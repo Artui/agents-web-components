@@ -1,0 +1,1325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connectors design</title>
+    <style>
+      /* A design study, not the element: every panel below is drawn by
+         connectors.js with the Quiet theme's token defaults copied from
+         src/ui/shell/token_styles.ts, so it reads as the panel would. */
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #161618);
+        --fg: light-dark(#1b1b1d, #ececee);
+        --accent: light-dark(#232326, #f0f0f2);
+        --ink-2: color-mix(in oklch, var(--fg) 78%, var(--bg));
+        --ink-3: color-mix(in oklch, var(--fg) 64%, var(--bg));
+        --line: color-mix(in oklch, var(--fg) 11%, var(--bg));
+        --line-strong: color-mix(in oklch, var(--fg) 20%, var(--bg));
+        --wash: color-mix(in oklch, var(--fg) 4.5%, var(--bg));
+        --hover: color-mix(in oklch, var(--fg) 6%, var(--bg));
+        --user-bg: color-mix(in oklch, var(--accent) 12%, var(--bg));
+        --ring: color-mix(in oklch, var(--accent) 40%, var(--fg));
+        --on-accent: light-dark(#ffffff, #111111);
+        --danger: light-dark(#b91c1c, #f87171);
+        --warn: light-dark(#a15c07, #fbbf24);
+        --success: light-dark(#15803d, #4ade80);
+        --page: light-dark(#f4f4f6, #0c0c0e);
+        --font: Inter, ui-sans-serif, system-ui, sans-serif;
+        --mono: ui-monospace, "SF Mono", Menlo, monospace;
+        --shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.04)),
+          0 12px 32px -16px light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.7));
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--fg);
+        background: var(--page);
+      }
+      header.bar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 18px;
+        padding: 10px 16px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      header.bar strong {
+        font-size: 15px;
+      }
+      header.bar small {
+        color: var(--ink-3);
+      }
+      .seg {
+        display: inline-flex;
+        margin-left: auto;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .seg button {
+        font: inherit;
+        font-size: 12.5px;
+        padding: 4px 10px;
+        border: 0;
+        background: transparent;
+        color: var(--ink-2);
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      main {
+        max-width: 1640px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+      }
+      .intro {
+        max-width: 760px;
+        color: var(--ink-2);
+      }
+      .intro h1 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        color: var(--fg);
+      }
+      .intro p {
+        margin: 0 0 10px;
+      }
+      .frames {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+        gap: 28px 22px;
+        margin-top: 22px;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+      figcaption {
+        margin-top: 10px;
+        font-size: 12.5px;
+        color: var(--ink-2);
+      }
+      figcaption b {
+        color: var(--fg);
+      }
+
+      /* The panel: the frame, header and body the element draws. */
+      .panel {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 640px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .ph {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 48px;
+        padding: 8px 8px 8px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .ph .title {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .ph .title small {
+        font-weight: 400;
+        color: var(--ink-3);
+        margin-left: 4px;
+      }
+      .hb {
+        flex: 0 0 auto;
+        display: inline-grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink-2);
+        cursor: pointer;
+      }
+      .hb:hover {
+        background: var(--hover);
+        color: var(--fg);
+      }
+      .hb[aria-pressed="true"] {
+        background: var(--hover);
+        color: var(--fg);
+      }
+      .hb svg,
+      .btn svg,
+      .row svg {
+        width: 17px;
+        height: 17px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .pb {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .pf {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-top: 1px solid var(--line);
+      }
+      .pf .grow {
+        flex: 1 1 auto;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: inherit;
+        font-size: 13px;
+        line-height: 1.3;
+        padding: 6px 11px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--fg);
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: var(--hover);
+      }
+      .btn.primary {
+        font-weight: 600;
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .btn.primary:hover {
+        opacity: 0.88;
+      }
+      .btn.ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--ink-2);
+      }
+      .btn.ghost:hover {
+        background: var(--hover);
+        color: var(--fg);
+      }
+      .btn.quiet-danger {
+        border-color: transparent;
+        background: transparent;
+        color: var(--danger);
+      }
+      .btn.quiet-danger:hover {
+        background: color-mix(in oklch, var(--danger) 9%, var(--bg));
+      }
+      .btn.block {
+        width: 100%;
+        justify-content: center;
+      }
+      :is(.btn, .hb, .row, input, textarea, .switch input):focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+
+      /* List */
+      .search {
+        padding: 10px 12px 4px;
+      }
+      .search input {
+        width: 100%;
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .group {
+        padding: 10px 12px 2px;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        display: flex;
+        justify-content: space-between;
+      }
+      .group span:last-child {
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 400;
+      }
+      .rows {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 4px 6px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 8px;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        color: inherit;
+        padding: 8px 8px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        cursor: pointer;
+      }
+      .row:hover {
+        background: var(--hover);
+      }
+      .row .name {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 600;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .row .when {
+        font-size: 11.5px;
+        color: var(--ink-3);
+        white-space: nowrap;
+      }
+      .row .desc {
+        grid-column: 1 / -1;
+        font-size: 12.5px;
+        color: var(--ink-2);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .row .meta {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        margin-top: 2px;
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+      .row .meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .row .meta svg {
+        width: 13px;
+        height: 13px;
+      }
+      .row.off .name,
+      .row.off .desc {
+        opacity: 0.55;
+      }
+      .tag {
+        font-size: 11px;
+        line-height: 1.5;
+        padding: 0 7px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        color: var(--ink-2);
+      }
+      .tag.warn {
+        border-color: color-mix(in oklch, var(--warn) 45%, var(--bg));
+        color: var(--warn);
+      }
+      .tag.danger {
+        border-color: color-mix(in oklch, var(--danger) 45%, var(--bg));
+        color: var(--danger);
+      }
+      .empty {
+        display: grid;
+        place-items: center;
+        gap: 10px;
+        text-align: center;
+        padding: 56px 28px;
+        color: var(--ink-2);
+      }
+      .empty h3 {
+        margin: 0;
+        font-size: 15px;
+        color: var(--fg);
+      }
+      .empty p {
+        margin: 0;
+        font-size: 13px;
+      }
+
+      /* Editor */
+      .form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 14px 14px 18px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .field label,
+      .field .label {
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      .field .hint {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+      .field .hint .count {
+        flex: 0 0 auto;
+        font-variant-numeric: tabular-nums;
+      }
+      .field input[type="text"],
+      .field textarea {
+        width: 100%;
+        font: inherit;
+        font-size: 13px;
+        padding: 7px 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--fg);
+        resize: vertical;
+      }
+      .slash {
+        display: flex;
+        align-items: stretch;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .slash span {
+        display: grid;
+        place-items: center;
+        padding: 0 4px 0 10px;
+        font-family: var(--mono);
+        color: var(--ink-3);
+        background: var(--wash);
+      }
+      .slash input[type="text"] {
+        border: 0;
+        border-radius: 0;
+        font-family: var(--mono);
+        background: var(--wash);
+      }
+      .field.bad .slash,
+      .field.bad textarea {
+        border-color: var(--danger);
+      }
+      .field .err {
+        font-size: 12px;
+        color: var(--danger);
+      }
+      .field textarea.body {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        line-height: 1.5;
+        min-height: 180px;
+      }
+      .scope {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .scope label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 400;
+        font-size: 13px;
+        padding: 5px 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .scope label:has(input:checked) {
+        border-color: var(--accent);
+        background: var(--user-bg);
+      }
+      .scope input {
+        margin: 0;
+        accent-color: var(--accent);
+      }
+      .switch {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 2px 12px;
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .switch + .switch {
+        margin-top: -8px;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+      }
+      .switch:has(+ .switch) {
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+      .switch b {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .switch small {
+        grid-column: 1;
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+      .switch input {
+        grid-row: 1 / 3;
+        grid-column: 2;
+        appearance: none;
+        width: 34px;
+        height: 20px;
+        margin: 0;
+        border-radius: 999px;
+        background: var(--line-strong);
+        position: relative;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .switch input::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--bg);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+        transition: transform 0.15s;
+      }
+      .switch input:checked {
+        background: var(--accent);
+      }
+      .switch input:checked::after {
+        transform: translateX(14px);
+      }
+      .notice {
+        display: flex;
+        gap: 8px;
+        padding: 8px 10px;
+        font-size: 12.5px;
+        border-radius: 8px;
+        border: 1px solid color-mix(in oklch, var(--warn) 40%, var(--bg));
+        background: color-mix(in oklch, var(--warn) 8%, var(--bg));
+        color: var(--fg);
+      }
+      .notice.info {
+        border-color: var(--line);
+        background: var(--wash);
+        color: var(--ink-2);
+      }
+      .notice svg {
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        margin-top: 1px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+      }
+
+      /* Transcript, for the draft-it-with-the-agent frame. */
+      .tx {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 14px;
+      }
+      .msg-user {
+        align-self: flex-end;
+        max-width: 85%;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: var(--user-bg);
+      }
+      .msg-ai {
+        max-width: 100%;
+      }
+      .msg-ai p {
+        margin: 0 0 6px;
+      }
+      .step {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        color: var(--ink-3);
+      }
+      .step::before {
+        content: "\2713";
+        color: var(--success);
+      }
+      .chip {
+        font-family: var(--mono);
+        font-size: 12px;
+        padding: 1px 7px;
+        border-radius: 6px;
+        background: var(--wash);
+        border: 1px solid var(--line);
+      }
+      .approval {
+        border: 1px solid var(--line-strong);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .approval .ah {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        background: var(--wash);
+        border-bottom: 1px solid var(--line);
+      }
+      .approval .ab {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+      }
+      .approval dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 12px;
+        margin: 0;
+      }
+      .approval dt {
+        color: var(--ink-3);
+      }
+      .approval dd {
+        margin: 0;
+        min-width: 0;
+      }
+      .approval pre {
+        margin: 0;
+        max-height: 150px;
+        overflow: auto;
+        padding: 8px 10px;
+        font-family: var(--mono);
+        font-size: 12px;
+        white-space: pre-wrap;
+        border-radius: 8px;
+        background: var(--wash);
+        border: 1px solid var(--line);
+      }
+      .approval .aa {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        padding: 0 12px 12px;
+      }
+      .composer {
+        margin: 0 12px 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 12px;
+        color: var(--ink-3);
+        font-size: 13px;
+      }
+      .toast {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 66px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: var(--fg);
+        color: var(--bg);
+        font-size: 12.5px;
+      }
+      section.open {
+        max-width: 860px;
+        margin-top: 36px;
+        color: var(--ink-2);
+      }
+      section.open h2 {
+        font-size: 16px;
+        color: var(--fg);
+        margin: 0 0 8px;
+      }
+      section.open li {
+        margin-bottom: 6px;
+      }
+      section.open code {
+        font-family: var(--mono);
+        font-size: 12.5px;
+      }
+      @media (max-width: 520px) {
+        .panel {
+          height: 600px;
+        }
+      }
+
+      /* Connectors: what the skills study did not need. */
+      h2.part {
+        margin: 40px 0 4px;
+        font-size: 17px;
+      }
+      p.part {
+        max-width: 760px;
+        margin: 0;
+        color: var(--ink-2);
+      }
+      .row .name.plain {
+        font-family: var(--font);
+      }
+      .row .url {
+        grid-column: 1 / -1;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--ink-3);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .status::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ink-3);
+      }
+      .status.ok {
+        color: var(--success);
+      }
+      .status.ok::before {
+        background: var(--success);
+      }
+      .status.warn {
+        color: var(--warn);
+      }
+      .status.warn::before {
+        background: var(--warn);
+      }
+      .status.bad {
+        color: var(--danger);
+      }
+      .status.bad::before {
+        background: var(--danger);
+      }
+      .row .why {
+        grid-column: 1 / -1;
+        font-size: 12px;
+        color: var(--danger);
+      }
+      .field select {
+        width: 100%;
+        font: inherit;
+        font-size: 13px;
+        padding: 7px 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .field.bad input[type="text"] {
+        border-color: var(--danger);
+      }
+      .field input[readonly] {
+        background: var(--wash);
+        color: var(--ink-2);
+      }
+      .wait {
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+        padding: 48px 24px 24px;
+        text-align: center;
+        color: var(--ink-2);
+      }
+      .wait h3 {
+        margin: 0;
+        font-size: 15px;
+        color: var(--fg);
+      }
+      .wait p {
+        margin: 0;
+        font-size: 13px;
+      }
+      .spinner {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2.5px solid var(--line-strong);
+        border-top-color: var(--fg);
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+        }
+      }
+      .popup {
+        position: absolute;
+        right: 14px;
+        bottom: 16px;
+        width: 250px;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: var(--bg);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        font-size: 12.5px;
+      }
+      .popup .chrome {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 9px;
+        background: var(--wash);
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      .pb.pinned {
+        display: flex;
+        flex-direction: column-reverse;
+      }
+      .popup .chrome span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .popup .chrome i {
+        flex: 0 0 auto;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--line-strong);
+      }
+      .popup .pbody {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+      }
+      .popup .pbody p {
+        margin: 0;
+      }
+      .tools {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 12px 16px;
+      }
+      .tool {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 3px 12px;
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .tool .tn {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 600;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .tool .td {
+        grid-column: 1;
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+      .tool .tm {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+      .tool.off .tn,
+      .tool.off .td {
+        opacity: 0.55;
+      }
+      .tool > .switch-only {
+        grid-row: 1 / 3;
+        grid-column: 2;
+      }
+      .switch-only {
+        appearance: none;
+        width: 34px;
+        height: 20px;
+        margin: 0;
+        border-radius: 999px;
+        background: var(--line-strong);
+        position: relative;
+        cursor: pointer;
+      }
+      .switch-only::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--bg);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+        transition: transform 0.15s;
+      }
+      .switch-only:checked {
+        background: var(--accent);
+      }
+      .switch-only:checked::after {
+        transform: translateX(14px);
+      }
+      .ask {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+      .ask .seg2 {
+        display: inline-flex;
+        border: 1px solid var(--line-strong);
+        border-radius: 7px;
+        overflow: hidden;
+      }
+      .ask .seg2 button {
+        font: inherit;
+        font-size: 12px;
+        padding: 2px 9px;
+        border: 0;
+        background: transparent;
+        color: var(--ink-2);
+        cursor: pointer;
+      }
+      .ask .seg2 button[aria-pressed="true"] {
+        background: var(--user-bg);
+        color: var(--fg);
+        font-weight: 600;
+      }
+      .ask .seg2 button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+      .ask .locked {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--ink-3);
+      }
+      .ask svg,
+      .locked svg {
+        width: 13px;
+        height: 13px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+      }
+      .tag.ok {
+        border-color: color-mix(in oklch, var(--success) 45%, var(--bg));
+        color: var(--success);
+      }
+      .policy {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        color: var(--ink-2);
+        background: var(--bg);
+      }
+      .toolcard {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-size: 12.5px;
+        overflow: hidden;
+      }
+      .toolcard .tch {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        padding: 7px 10px;
+      }
+      .toolcard .tch code {
+        font-family: var(--mono);
+        font-weight: 600;
+      }
+      .toolcard .tch .done {
+        margin-left: auto;
+        color: var(--success);
+      }
+      .toolcard pre {
+        margin: 0;
+        padding: 8px 10px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        white-space: pre-wrap;
+        border-top: 1px solid var(--line);
+        background: var(--wash);
+      }
+      .toolcard .note {
+        display: flex;
+        gap: 6px;
+        padding: 7px 10px;
+        border-top: 1px solid var(--line);
+        color: var(--ink-3);
+        font-size: 12px;
+      }
+      .toolcard .note svg {
+        flex: 0 0 auto;
+        width: 14px;
+        height: 14px;
+        margin-top: 2px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+      }
+      .via {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11.5px;
+        line-height: 1.5;
+        padding: 0 7px;
+        border-radius: 999px;
+        border: 1px dashed var(--line-strong);
+        color: var(--ink-2);
+      }
+      .via svg {
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+      }
+      .approval .aa {
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .approval .aa .remember {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: auto;
+        font-size: 12.5px;
+        color: var(--ink-2);
+      }
+      .approval .aa .remember input {
+        margin: 0;
+        accent-color: var(--accent);
+      }
+      .approval .aa .forbidden {
+        margin-right: auto;
+        font-size: 12px;
+        color: var(--ink-3);
+      }
+
+      /* The settings page around the element standing on its own. */
+      .host {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        min-height: 640px;
+        margin-top: 16px;
+        background: var(--page);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .host nav {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 16px 10px;
+        border-right: 1px solid var(--line);
+        background: var(--bg);
+        font-size: 13px;
+      }
+      .host nav b {
+        padding: 0 8px 10px;
+        font-size: 13px;
+      }
+      .host nav span {
+        padding: 6px 8px;
+        border-radius: 7px;
+        color: var(--ink-2);
+      }
+      .host nav span[aria-current] {
+        background: var(--hover);
+        color: var(--fg);
+        font-weight: 600;
+      }
+      .host .content {
+        padding: 20px 22px;
+        min-width: 0;
+      }
+      .host .content h3 {
+        margin: 0 0 2px;
+        font-size: 17px;
+      }
+      .host .content > p {
+        margin: 0 0 14px;
+        color: var(--ink-2);
+        font-size: 13px;
+      }
+      .host .panel {
+        max-width: 560px;
+        height: 560px;
+        box-shadow: none;
+      }
+      .host .tag-el {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--ink-3);
+        margin-bottom: 6px;
+      }
+      @media (max-width: 640px) {
+        .host {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .host nav {
+          flex-direction: row;
+          flex-wrap: wrap;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .host nav b {
+          width: 100%;
+        }
+        .host .content {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <strong>Connectors</strong>
+      <small>design study for the connectors panel; every frame is clickable</small>
+      <div class="seg" role="group" aria-label="Colour scheme">
+        <button type="button" data-theme-pick="light">Light</button>
+        <button type="button" data-theme-pick="dark">Dark</button>
+        <button type="button" data-theme-pick="system" aria-pressed="true">System</button>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Remote MCP servers a user connects</h1>
+        <p>
+          A connector is a remote MCP server the user adds by URL or from a preset the host
+          offers. Its tools join the agent's run once the user has signed in to it and chosen which
+          tools to turn on. Every call to a connector tool asks for approval, whatever the server
+          says about the tool, unless the host's policy lets the user always allow that tool.
+        </p>
+        <p>
+          The same panel is drawn twice: inside the chat, as the routines and skills views are,
+          and as <code>&lt;ag-ui-connectors&gt;</code> on a settings page of the host's own, with
+          no chat beside it.
+        </p>
+      </div>
+
+      <h2 class="part">Inside the chat</h2>
+      <p class="part">A full-panel view in place of the conversation, with a back arrow to it.</p>
+      <div class="frames">
+        <figure>
+          <div class="panel" data-start="list"></div>
+          <figcaption>
+            <b>1. The list.</b> One row per connector, grouped as the policy answers (personal or
+            team), each with its status: <b>connected</b> (and how many tools are on),
+            <b>needs authorization</b> (Connect), <b>tools changed</b> (Review), <b>refused by the
+            URL policy</b> (the reason, no way to connect), and off. A team connector the caller
+            may not write opens read-only.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="panel" data-start="add"></div>
+          <figcaption>
+            <b>2. Adding one.</b> A preset fills the name and the URL and locks the URL; Custom
+            leaves both free. A preset whose server takes a token asks for it here (pick Sentry);
+            it is tested straight away. The others sign in through the server's own page after saving. Try an
+            <code>http://</code> or private address: the URL policy refuses it under the field.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="panel" data-start="waiting"></div>
+          <figcaption>
+            <b>3. Connect.</b> The server's authorization page opens in a popup and the panel waits
+            for the callback's message. Click Allow in the drawn popup: the panel then tests the
+            server and lists its tools (frame 4). If the popup is blocked or closed, Open again.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="panel" data-start="tools" data-always="permit"></div>
+          <figcaption>
+            <b>4. Tools from the test, when the policy permits always allow.</b> One switch per tool
+            puts it in the run. Each tool that is on asks every time by default; the user may set
+            it to Always allow. What the server says about a tool (read-only, destructive) is shown
+            as its claim, not acted on.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="panel" data-start="tools" data-always="forbid"></div>
+          <figcaption>
+            <b>5. The same, when the policy does not permit it.</b> The choice is shown locked at
+            Ask every time, with one line saying why, rather than hidden, so a user who heard of it
+            learns it is the host's rule.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="panel" data-start="changed"></div>
+          <figcaption>
+            <b>6. Tools changed.</b> The server's tools differ from what the user approved. The
+            unchanged tools keep working; a new tool comes in off, a changed one is out of the run
+            until approved again, and a removed one is listed so the user sees it went.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="panel" data-start="chat" data-always="permit"></div>
+          <figcaption>
+            <b>7. Provenance, policy permits always allow.</b> A connector tool's card and its
+            approval card name the connector, its host, and that it is the user's own, not the
+            app's. The server marks <code>list_issues</code> read-only and it still asks. Always
+            allow sits on the card, beside Approve.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="panel" data-start="chat" data-always="forbid"></div>
+          <figcaption>
+            <b>8. Provenance, policy forbids it, and an MCP App.</b> No Always allow on the card,
+            only a line saying every call asks. Above it, a connector tool that carries an MCP Apps
+            view renders as a plain result, with one line saying the view is not shown.
+          </figcaption>
+        </figure>
+      </div>
+
+      <h2 class="part">On a page of its own: <code>&lt;ag-ui-connectors&gt;</code></h2>
+      <p class="part">
+        The same screens, on the host's settings page with no chat. Its first screen has no back
+        arrow (there is nothing to go back to); the screens behind a row do.
+      </p>
+      <div class="host">
+        <nav aria-label="Settings">
+          <b>Northwind settings</b>
+          <span>Profile</span>
+          <span aria-current="page">Connectors</span>
+          <span>Skills</span>
+          <span>Routines</span>
+          <span>Notifications</span>
+        </nav>
+        <div class="content">
+          <h3>Connectors</h3>
+          <p>Servers your assistant may call for you. Each call asks first.</p>
+          <div class="tag-el">&lt;ag-ui-connectors data-connectors-url="/agent/connectors/"&gt;</div>
+          <div class="panel" data-start="list" data-inline></div>
+        </div>
+      </div>
+
+      <section class="open">
+        <h2>Questions for the owner</h2>
+        <ol>
+          <li>
+            <b>Where Always allow is set</b>: on the tools screen (frame 4), on the approval card
+            (frame 7), or both. Recommended: both, the card's box sets the same stored answer.
+          </li>
+          <li>
+            <b>Always allow when the policy forbids it</b>: locked with its reason on the tools
+            screen and absent from the approval card with one line (frames 5 and 8), or hidden
+            everywhere. Recommended: as drawn.
+          </li>
+          <li>
+            <b>How the chat opens the panel</b>: the header holds six buttons at 240px, so a
+            Connectors button comes behind its own opt-in attribute, as the skill editor's does;
+            or only a row in the header's More menu. Recommended: the More menu row by default,
+            the header button behind an opt-in.
+          </li>
+          <li>
+            <b>Which tools are on after the first test</b>: none (the user turns each on, with Turn
+            all on), or all. Recommended: none, as drawn; the stored allow-list's empty value
+            already means none.
+          </li>
+          <li>
+            <b>Tools changed</b>: only the changed tools leave the run until reviewed (drawn), or
+            the whole connector stops. Recommended: only the changed tools.
+          </li>
+          <li>
+            <b>Off and Remove</b>: both (off keeps the sign-in and the tool choices, Remove deletes
+            the connector and revokes its credential), or Remove only. Recommended: both, as drawn.
+          </li>
+          <li>
+            <b>MCP Apps from a connector: out of the first cut?</b> A connector tool with a view
+            renders as a plain result (frame 8). Recommended: yes, out of the first cut.
+          </li>
+        </ol>
+      </section>
+    </main>
+    <script src="connectors.js"></script>
+  </body>
+</html>
