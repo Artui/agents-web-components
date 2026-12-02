@@ -206,9 +206,7 @@ export const SCENARIOS = [
       ["Nothing to open", "ping"],
       ["Readable arguments", "look up an invoice"],
       ["Sub-agents", "delegate this"],
-      ["Labels from arguments (0.19.0)", "search orders"],
     ],
-    attrs: { "data-tools-url": "/tools/" },
   },
   {
     slug: "approvals",

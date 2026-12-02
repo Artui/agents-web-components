@@ -57,7 +57,6 @@ export {
   X_DESTRUCTIVE_KEY,
   X_NAVIGATES_KEY,
   X_SUMMARY_KEY,
-  X_SUMMARY_TEMPLATE_KEY,
 } from "./constants.js";
 export type { ActivityRegistration } from "./core/activity_registration.js";
 export type { ActivityRenderContext } from "./core/activity_render_context.js";

@@ -1,16 +1,10 @@
-import {
-  MESSAGE_ROLE,
-  type ToolGroupDisplayMode,
-  X_SUMMARY_KEY,
-  X_SUMMARY_TEMPLATE_KEY,
-} from "../../constants.js";
+import { MESSAGE_ROLE, type ToolGroupDisplayMode, X_SUMMARY_KEY } from "../../constants.js";
 import type { AgUiToolCall } from "../../core/agui_client.js";
 import type { MessageRole } from "../../core/message_role.js";
 import { skillNameFrom } from "../../skills/skill_name_from.js";
 import type { ChartRenderer, ClientTool } from "../../tools/client_tool_registry.js";
 import { attachCopyButtons } from "../excerpts/attach_copy_buttons.js";
 import { fillUiString } from "../fill_ui_string.js";
-import { fillSummaryTemplate } from "../progress/fill_summary_template.js";
 import { prettifyToolName } from "../progress/prettify_tool_name.js";
 import { renderRunNotice } from "../progress/run_notice.js";
 import { ThoughtsBlock } from "../progress/thoughts_block.js";
@@ -45,8 +39,6 @@ export interface TranscriptHost {
   readonly toolSummaries: () => Record<string, string>;
   /** The server catalog's label for a tool, if it sent one. */
   readonly serverSummary: (name: string) => string | undefined;
-  /** The server catalog's `{name}` label template for a tool, if it sent one. */
-  readonly serverSummaryTemplate: (name: string) => string | undefined;
   /** The element's `formatToolPayload`, asked per region of a card. */
   readonly formatToolPayload: (payload: ToolPayload) => Node | string | null;
   /** The element's `toolDisplay`, read per card: it decides whether calls fold into a step group. */
@@ -503,7 +495,16 @@ export class Transcript {
     if (existing !== undefined) {
       return existing;
     }
-    const summary = this.#labelFor(call);
+    // Prefer the tool's own `x-summary`; then an explicit `toolSummaries`
+    // entry; then the fetched server catalog (`data-tools-url`). All cover
+    // server-side tools whose schema never reached the browser.
+    const labelled = this.#host.resolveTool(call.name)?.parameters[X_SUMMARY_KEY];
+    const summary =
+      typeof labelled === "string"
+        ? labelled
+        : (this.#host.toolSummaries()[call.name] ??
+          this.#host.serverSummary(call.name) ??
+          prettifyToolName(call.name));
     const card = new ToolCallCard(call.name, call.args, summary, this.#host.strings(), {
       // A thunk over the live property, not the property itself: the card keeps
       // this for the life of the call, and the result region is filled when the
@@ -519,32 +520,6 @@ export class Transcript {
     this.updateEmptyState();
     this.follow();
     return card;
-  }
-
-  /**
-   * The label a call's card and step row show.
-   *
-   * A template filled from the call's arguments comes first: the tool's own
-   * `x-summary-template`, else the server catalog's `summary_template`. One the
-   * arguments cannot fill falls through, whole, to the static chain: the tool's
-   * own `x-summary`; then an explicit `toolSummaries` entry; then the fetched
-   * server catalog (`data-tools-url`), which covers server-side tools whose
-   * schema never reached the browser; then the prettified name.
-   */
-  #labelFor(call: AgUiToolCall): string {
-    const parameters = this.#host.resolveTool(call.name)?.parameters;
-    const own = parameters?.[X_SUMMARY_TEMPLATE_KEY];
-    const template = typeof own === "string" ? own : this.#host.serverSummaryTemplate(call.name);
-    const filled = template === undefined ? null : fillSummaryTemplate(template, call.args);
-    if (filled !== null) {
-      return filled;
-    }
-    const labelled = parameters?.[X_SUMMARY_KEY];
-    return typeof labelled === "string"
-      ? labelled
-      : (this.#host.toolSummaries()[call.name] ??
-          this.#host.serverSummary(call.name) ??
-          prettifyToolName(call.name));
   }
 
   /** Redraw every step group's row, for a change of the inner display, which no card announces. */

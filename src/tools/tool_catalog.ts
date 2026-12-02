@@ -145,11 +145,6 @@ export class ToolCatalog {
     return this.#toolCatalog[name]?.summary;
   }
 
-  /** The server catalog's `{name}` label template for a tool, if it sent one. */
-  summaryTemplate(name: string): string | undefined {
-    return this.#toolCatalog[name]?.summaryTemplate;
-  }
-
   /** Fetch the server tool-label catalog from `data-tools-url`, if set. */
   async fetchCatalog(): Promise<void> {
     const url = this.#host.element.getAttribute("data-tools-url");
