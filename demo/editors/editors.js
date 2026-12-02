@@ -1,8 +1,9 @@
-// The editor elements: <ag-ui-routines> and <ag-ui-skills> mounted away from
-// the chat. /editors/ binds both to a chat that hands its editors to the page
+// The editor elements: <ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors>
+// mounted away from the chat. /editors/ binds both to a chat that hands its editors to the page
 // (data-editors="external"); /editors/?alone mounts them with only their URL
 // and their own CSRF token, no chat on the page.
 import { defineChat } from "/bundle.js";
+import { defineConnectors } from "/connectors.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
 import { defineSkills } from "/skills.bundle.js";
 
@@ -12,12 +13,16 @@ document.getElementById(alone ? "nav-alone" : "nav-bound").setAttribute("aria-cu
 
 const routines = document.createElement("ag-ui-routines");
 const skills = document.createElement("ag-ui-skills");
+const connectors = document.createElement("ag-ui-connectors");
+// The page's stylesheet sizes the other two; this one takes the same share of its card.
+connectors.style.flex = "1 1 auto";
 
 if (alone) {
   main.classList.add("alone");
   routines.setAttribute("data-routines-url", "/routines/routines/");
   skills.setAttribute("data-skill-editor-url", "/skills/editor/");
   skills.setAttribute("data-csrf-token", "demo-token");
+  connectors.setAttribute("data-connectors-url", "/connectors/");
   document.getElementById("hint").textContent =
     "No chat on this page: each element has only its URL, and the skills one its own CSRF token. " +
     "Make this a routine and Draft one with the agent are absent, and a routine's last result " +
@@ -35,6 +40,7 @@ if (alone) {
     "data-skill-editor-url": "/skills/editor/",
     "data-skill-editor-button": "",
     "data-slash-commands": "true",
+    "data-connectors-url": "/connectors/",
     "data-editors": "external",
   })) {
     chat.setAttribute(name, value);
@@ -43,15 +49,22 @@ if (alone) {
   main.append(chat);
   routines.setAttribute("for", "chat");
   skills.setAttribute("for", "chat");
+  connectors.setAttribute("for", "chat");
   document.getElementById("hint").textContent =
-    "Both elements are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
-    "Routines and Skills buttons, Make this a routine and the palette's Manage skills land here " +
+    "All three are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
+    "Routines and Skills buttons, More's Connectors row, Make this a routine and the palette's " +
+    "Manage skills land here " +
     "instead of in its panel. Send a turn, and Make this a routine appears at the foot of the list.";
   defineChat();
 }
 
 document.getElementById("routines-card").append(routines);
 document.getElementById("skills-card").append(skills);
+const card = document.createElement("div");
+card.className = "card";
+card.id = "connectors-card";
+card.append(connectors);
+document.getElementById("skills-card").after(card);
 document.addEventListener("ag-ui-routines-open-thread", (event) => {
   console.info("ag-ui-routines-open-thread", event.detail);
 });
@@ -61,3 +74,4 @@ document.addEventListener("ag-ui-open-editor", (event) => {
 });
 defineRoutines();
 defineSkills();
+defineConnectors();

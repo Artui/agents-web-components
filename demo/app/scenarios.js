@@ -128,7 +128,7 @@ export const SCENARIOS = [
     title: "Editor elements",
     since: "0.13.0",
     summary:
-      "<ag-ui-routines> and <ag-ui-skills> away from the chat: a settings page with both bound to a chat whose editors are external, so its Routines and Skills buttons land on the page, and the same two elements alone with only their URL.",
+      "<ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors> (0.20.0) away from the chat: a settings page with all three bound to a chat whose editors are external, so its Routines and Skills buttons and More's Connectors row land on the page, and the same elements alone with only their URL.",
     prompts: [],
     link: ["Open the editors page", "/editors/"],
   },
@@ -223,6 +223,23 @@ export const SCENARIOS = [
       ["Approved without asking", "approved without asking"],
       ["One pre-approved call", "one pre-approved call"],
     ],
+  },
+  {
+    slug: "connectors",
+    group: "Tools and approvals",
+    title: "Connectors",
+    since: "0.20.0",
+    summary:
+      "The caller's own MCP servers: the Connectors row in the header's More menu (or a header button) opens the panel to add one from a preset or a URL, sign in through a popup, and turn each tool on with Ask or Always allow. GitHub's tools changed since they were approved; a provider page that sends COOP still completes the sign-in when its popup closes. <ag-ui-connectors> alone is on the editors page.",
+    prompts: [],
+    link: ["Open the editors page", "/editors/"],
+    attrs: {
+      "data-connectors-url": "/connectors/",
+      "data-connector-presets": JSON.stringify([
+        { name: "Linear", url: "https://mcp.linear.app/mcp" },
+        { name: "Wiki (token)", url: "https://wiki.example/mcp", token: true },
+      ]),
+    },
   },
   {
     slug: "subagents",
