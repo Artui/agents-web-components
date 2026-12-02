@@ -247,12 +247,17 @@ export const TOOL_STEP_STYLES: string = `
   cursor: pointer;
 }
 
-/* A record drawn as a label/value list. The labels take at most two fifths of
-   the width, so a long key wraps rather than squeezing every value; a value keeps
-   the line breaks it was written with, since the region around it relaxed them. */
+/* A record drawn as a label/value list. The label column is as wide as its
+   widest label up to twenty characters, so a short key sits on one line and the
+   card grows to fit the list (up to its own max width); a longer key wraps in
+   that column. The value column keeps a floor of eight characters, so a long
+   key in a narrow card cannot starve it. The caps are lengths, not percentages:
+   a percentage here resolves against the card's own shrink-to-fit width and
+   squeezed every label. A value keeps the line breaks it was written with, since
+   the region around it relaxed them. */
 .tool-call-fields {
   display: grid;
-  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  grid-template-columns: fit-content(20ch) minmax(8ch, 1fr);
   gap: 2px 10px;
   margin: 0;
 }

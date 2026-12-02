@@ -279,11 +279,73 @@ describe("the View raw control", () => {
     );
     await send(el, "go");
     const list = part(card(el, "c1"), ".tool-call-fields");
-    const [longLabel, firstValue] = [...list.querySelectorAll("dt, dd")].map((cell) =>
-      cell.getBoundingClientRect(),
-    ) as [DOMRect, DOMRect];
+    const [longLabel, firstValue, , secondValue] = [...list.querySelectorAll("dt, dd")].map(
+      (cell) => cell.getBoundingClientRect(),
+    ) as [DOMRect, DOMRect, DOMRect, DOMRect];
     expect(firstValue.left).toBeGreaterThan(longLabel.left);
     expect(longLabel.right).toBeLessThanOrEqual(firstValue.left);
-    expect(longLabel.width).toBeLessThanOrEqual(list.getBoundingClientRect().width * 0.4 + 1);
+    expect(longLabel.height).toBeGreaterThan(secondValue.height * 1.5);
+    expect(firstValue.width).toBeGreaterThanOrEqual(40);
+  });
+
+  it("keeps a short label on one line and grows the card to fit it", async () => {
+    const el = mount(
+      (emit) => {
+        emit.runStart();
+        emit.toolCall("c1", "lookup_invoice", {
+          invoice_id: "INV-7",
+          "Include lines": true,
+          "Due date": "2026-12-31",
+        });
+        emit.runEnd();
+      },
+      attributesFor("flat", "full"),
+      "950px",
+    );
+    await send(el, "look up an invoice");
+    const first = card(el, "c1");
+    const list = part(first, ".tool-call-fields");
+    const fitted = list.getBoundingClientRect().width;
+    for (const label of list.querySelectorAll("dt")) {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      expect(range.getClientRects().length, label.textContent ?? "").toBe(1);
+    }
+    const labels = [...list.querySelectorAll("dt")].map((cell) => cell.getBoundingClientRect());
+    const values = [...list.querySelectorAll("dd")].map((cell) => cell.getBoundingClientRect());
+    for (const [index, value] of values.entries()) {
+      expect(value.height).toBe(labels[index]?.height);
+    }
+    expect(fitted).toBeGreaterThan(first.getBoundingClientRect().width * 0.8);
+    expect(first.getBoundingClientRect().width).toBeLessThan(560);
+  });
+
+  it("caps a very long key so the value keeps the room, and never overflows narrow", async () => {
+    const el = mount(
+      (emit) => {
+        emit.runStart();
+        emit.toolCall("c1", "q", {
+          a_very_long_argument_name_that_should_wrap_somewhere_else: "a value that is longer",
+          "Due date": "soon",
+        });
+        emit.runEnd();
+      },
+      attributesFor("flat", "full"),
+      "240px",
+    );
+    await send(el, "go");
+    const first = card(el, "c1");
+    const box = first.getBoundingClientRect();
+    const list = part(first, ".tool-call-fields");
+    expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+    for (const cell of list.querySelectorAll("dt, dd")) {
+      const rect = cell.getBoundingClientRect();
+      expect(rect.left).toBeGreaterThanOrEqual(box.left);
+      expect(rect.right).toBeLessThanOrEqual(box.right);
+    }
+    const [label, value] = [...list.querySelectorAll("dt, dd")].map((cell) =>
+      cell.getBoundingClientRect(),
+    ) as [DOMRect, DOMRect];
+    expect(value.width).toBeGreaterThanOrEqual(label.width / 2);
   });
 });
