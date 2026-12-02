@@ -565,7 +565,7 @@ describe("AgUiChat", () => {
     expect(card?.getAttribute("data-tool-name")).toBe("fill_field");
     // No label found anywhere -> auto-prettified snake_case fallback.
     expect(card?.querySelector(".tool-call-name")?.textContent).toBe("Fill field");
-    expect(card?.querySelector(".tool-call-args")?.textContent).toContain('"name": "city"');
+    expect(card?.querySelector(".tool-call-args")?.textContent).toBe("Namecity");
     // fill_field isn't registered here and no server result arrived, so the
     // card says the call did not finish rather than claiming it ran.
     expect(card?.getAttribute("data-status")).toBe("interrupted");
@@ -1106,15 +1106,15 @@ describe("AgUiChat", () => {
     const card = shadow(el).querySelector(".tool-call");
     expect(card?.getAttribute("data-status")).toBe("done");
     const result = card?.querySelector(".tool-call-result")?.textContent;
-    // Pretty-printed: the card formats a JSON payload rather than echoing the
-    // wire string.
-    expect(result).toContain('"projects": 3');
+    // Drawn as a readable list rather than echoing the wire string.
+    expect(result).toBe("Projects3");
     // The streamed result already settled it, so the executeTool sweep must
     // not overwrite with the fallback: headed as a result, holding only the payload.
     expect(
       card?.querySelector(".tool-call-section--result .tool-call-section-label")?.textContent,
     ).toBe(DEFAULT_UI_STRINGS.resultLabel);
-    expect(result).toBe('{\n  "projects": 3\n}');
+    card?.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+    expect(card?.querySelector(".tool-call-result")?.textContent).toBe('{\n  "projects": 3\n}');
     expect(shadow(el).querySelectorAll(".pending")).toHaveLength(0);
   });
 
@@ -1274,12 +1274,11 @@ describe("AgUiChat", () => {
     expect(shadow(el).querySelectorAll(".tool-call")).toHaveLength(2);
     const srv = shadow(el).querySelector<HTMLElement>('.tool-call[data-tool-name="server_tool"]');
     const srvResult = srv?.querySelector(".tool-call-result")?.textContent;
-    expect(srvResult).toContain('"found": 1');
+    expect(srvResult).toBe("Found1");
     expect(srv?.getAttribute("data-status")).toBe("done");
     expect(
       srv?.querySelector(".tool-call-section--result .tool-call-section-label")?.textContent,
     ).toBe(DEFAULT_UI_STRINGS.resultLabel);
-    expect(srvResult).toBe('{\n  "found": 1\n}');
     const ui = shadow(el).querySelector<HTMLElement>('.tool-call[data-tool-name="fill_field"]');
     expect(ui?.querySelector(".tool-call-result")?.textContent).toContain("filled-ok");
     // The frontend tool drove a second round, which finished cleanly.
@@ -2285,8 +2284,8 @@ describe("AgUiChat", () => {
     const card = shadow(el).querySelector(".tool-call");
     expect(card?.getAttribute("data-tool-name")).toBe("fill_field");
     expect(card?.getAttribute("data-status")).toBe("done");
-    expect(card?.querySelector(".tool-call-args")?.textContent).toContain('"city"');
-    expect(card?.querySelector(".tool-call-result")?.textContent).toContain('"filled"');
+    expect(card?.querySelector(".tool-call-args")?.textContent).toContain("city");
+    expect(card?.querySelector(".tool-call-result")?.textContent).toContain("filled");
     // Text turns still render, in order, around the card.
     expect([...shadow(el).querySelectorAll(".message")].map((b) => b.textContent)).toEqual([
       "fill the city",

@@ -239,7 +239,9 @@ describe("a tool call with arguments and a blank result", () => {
       await send(el, "ping");
       const card = find(shadow(el), ".tool-call");
       expect(card.getAttribute("data-status")).toBe("done");
-      expect(focusable(el, card)).toEqual([]);
+      // The arguments' View raw control is the one thing to focus where they show.
+      const raw = display === "full" ? [find(card, ".tool-call-raw-toggle")] : [];
+      expect(focusable(el, card)).toEqual(raw);
     });
   }
 
@@ -258,7 +260,7 @@ describe("a tool call with arguments and a blank result", () => {
     head.click();
     await tick();
     expect(find(group, ".tool-call-args").checkVisibility()).toBe(true);
-    expect(focusable(el, group)).toEqual([head]);
+    expect(focusable(el, group)).toEqual([head, find(group, ".tool-call-raw-toggle")]);
   });
 
   it("keeps the compact toggle, which folds the arguments", async () => {

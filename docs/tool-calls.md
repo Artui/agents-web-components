@@ -20,7 +20,8 @@ absent or unknown value reads as `grouped`):
   `data-tool-display="full"` to keep per-call cards.
 
 Whichever mode is on, a settled card's body holds **two labelled regions** — `Arguments` and
-`Result` (or `Error` / `Declined`) — each with its own part and each pretty-printed. They are
+`Result` (or `Error` / `Declined`) — each with its own part, a record drawn as a
+[readable list](#readable-arguments-and-results) and anything else pretty-printed. They are
 never run together into one block, so where the call ends and the answer begins is always
 visible. Style them via the `tool-card-args` / `tool-card-result` parts, their headings via
 `tool-card-section-label`, and the whole body via `tool-card-body`.
@@ -115,12 +116,37 @@ Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-gro
 <ag-ui-chat endpoint="/agent/" data-tool-display="full"></ag-ui-chat>
 ```
 
+### Readable arguments and results
+
+With no configuration, a card draws the arguments, and a result that parses to a JSON object,
+as a label/value list rather than as JSON. Only the top level is listed:
+
+- each key is labelled by the rule the card head uses for a tool name (`invoice_id` reads
+  "Invoice id");
+- a string or number is shown as written, keeping its line breaks;
+- `true` and `false` read as `toolPayloadYes` / `toolPayloadNo`, and `null` or an empty string
+  as `toolPayloadEmpty`;
+- a nested array is drawn as its length (`toolPayloadItems`, "{count} items") and a nested
+  object as its key count (`toolPayloadFields`, "{count} fields"), never as its contents.
+
+Any other result (an array, a scalar, an empty object, text that is not JSON) keeps the
+pretty-print. A region drawn as a list has a **View raw** control in its heading row
+(`toolPayloadViewRaw`, then `toolPayloadHideRaw`) that swaps the list for the exact JSON the
+card used to show, and back. Every key and value is set as text, never as markup.
+
+A call waiting on an approval shows its arguments in every display mode, so the approver reads
+this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw-toggle`,
+`tool-card-fields` (the list), `tool-card-field` (one row), `tool-card-field-label`,
+`tool-card-field-value`; a value the card worded itself carries `data-kind` (`boolean`,
+`empty` or `count`, else `text`).
+
 ### Drawing a card's body yourself
 
 A thirty-field result is a wall of JSON where a host wanted a table, or a
 sentence. `formatToolPayload` is the seam: it is asked about each region of each
 card and may return a `Node` to take it over, a `string` to replace its text, or
-`null` to leave the built-in pretty-print alone.
+`null` to leave the built-in rendering (the readable list, or the pretty-print)
+alone. A region the host draws gets no View raw control.
 
 ```js
 chat.formatToolPayload = (payload) => {

@@ -8,16 +8,29 @@ const toggle = (card: ToolCallCard) =>
   card.element.querySelector<HTMLButtonElement>(".tool-call-toggle");
 const section = (card: ToolCallCard, kind: string) =>
   card.element.querySelector<HTMLElement>(`.tool-call-section--${kind}`);
+const rawToggles = (card: ToolCallCard) => [
+  ...card.element.querySelectorAll<HTMLButtonElement>(".tool-call-raw-toggle"),
+];
+const rawToggle = (card: ToolCallCard) =>
+  card.element.querySelector<HTMLButtonElement>(".tool-call-section--result .tool-call-raw-toggle");
+const fields = (region: HTMLElement | null) =>
+  [...(region?.querySelectorAll(".tool-call-field") ?? [])].map((row) => [
+    row.querySelector("dt")?.textContent,
+    row.querySelector("dd")?.textContent,
+  ]);
 
 describe("ToolCallCard", () => {
-  it("renders the tool name, pretty-printed args, and a pending status", () => {
+  it("renders the tool name, readable args, and a pending status", () => {
     const card = new ToolCallCard("fill_field", { name: "city", value: "Paris" });
     expect(card.element.getAttribute("data-tool-name")).toBe("fill_field");
     expect(card.element.getAttribute("data-status")).toBe("pending");
     expect(card.element.getAttribute("part")).toBe("tool-card tool-card-pending");
     expect(card.element.querySelector(".tool-call-name")?.textContent).toBe("fill_field");
     expect(card.element.querySelector(".tool-call-status")?.textContent).toContain("running");
-    expect(args(card)?.textContent).toContain('"value": "Paris"');
+    expect(fields(args(card))).toEqual([
+      ["Name", "city"],
+      ["Value", "Paris"],
+    ]);
   });
 
   it("labels both regions, so the args and the result cannot run together", () => {
@@ -46,10 +59,11 @@ describe("ToolCallCard", () => {
     expect(toggle(card)).not.toBeNull();
   });
 
-  it("pretty-prints a JSON result and passes plain text through", () => {
+  it("pretty-prints a JSON result that is not a record and passes plain text through", () => {
     const structured = new ToolCallCard("q", {});
-    structured.settle("done", '{"count":42}');
-    expect(result(structured)?.textContent).toBe('{\n  "count": 42\n}');
+    structured.settle("done", '[1,{"a":2}]');
+    expect(result(structured)?.textContent).toBe('[\n  1,\n  {\n    "a": 2\n  }\n]');
+    expect(rawToggle(structured)).toBeNull();
 
     const plain = new ToolCallCard("q", {});
     plain.settle("done", "not json at all");
@@ -293,14 +307,145 @@ describe("ToolCallCard — the host presentation hook", () => {
     expect(result(card)?.textContent).toBe("<img src=x onerror=alert(1)>");
   });
 
-  it("falls through to the built-in pretty-print when the formatter declines", () => {
+  it("falls through to the built-in rendering when the formatter declines", () => {
     const card = new ToolCallCard("q", { a: 1 }, undefined, undefined, {
       formatPayload: () => null,
     });
     card.settle("done", '{"count":42}');
 
-    expect(args(card)?.textContent).toBe('{\n  "a": 1\n}');
-    expect(result(card)?.textContent).toBe('{\n  "count": 42\n}');
-    expect(result(card)?.hasAttribute("data-formatted")).toBe(false);
+    expect(fields(args(card))).toEqual([["A", "1"]]);
+    expect(fields(result(card))).toEqual([["Count", "42"]]);
+    expect(rawToggles(card)).toHaveLength(2);
+
+    const plain = new ToolCallCard("q", {}, undefined, undefined, { formatPayload: () => null });
+    plain.settle("done", "42 rows");
+    expect(result(plain)?.textContent).toBe("42 rows");
+    expect(result(plain)?.hasAttribute("data-formatted")).toBe(false);
+  });
+
+  it("offers no View raw control on a region the host drew", () => {
+    const card = new ToolCallCard("q", { a: 1 }, undefined, undefined, {
+      formatPayload: (payload) => (payload.kind === "result" ? "forty-two" : null),
+    });
+    card.settle("done", '{"count":42}');
+
+    expect(
+      rawToggles(card).map((toggle) => toggle.closest(".tool-call-section")?.className),
+    ).toEqual(["tool-call-section tool-call-section--args"]);
+    expect(result(card)?.textContent).toBe("forty-two");
+  });
+});
+
+describe("ToolCallCard — the readable list", () => {
+  it("labels each key by the tool-name rule and draws scalars as text", () => {
+    const card = new ToolCallCard("q", {
+      invoice_id: "INV-7",
+      "line.count": 3,
+      "due-date": "2026-12-31",
+    });
+    expect(fields(args(card))).toEqual([
+      ["Invoice id", "INV-7"],
+      ["Line count", "3"],
+      ["Due date", "2026-12-31"],
+    ]);
+    expect(args(card)?.getAttribute("data-formatted")).toBe("true");
+  });
+
+  it("draws booleans, null and an empty string from the string table", () => {
+    const strings = mergeUiStrings({
+      toolPayloadYes: "Oui",
+      toolPayloadNo: "Non",
+      toolPayloadEmpty: "Rien",
+    });
+    const card = new ToolCallCard(
+      "q",
+      { on: true, off: false, gone: null, blank: "" },
+      undefined,
+      strings,
+    );
+    expect(fields(args(card))).toEqual([
+      ["On", "Oui"],
+      ["Off", "Non"],
+      ["Gone", "Rien"],
+      ["Blank", "Rien"],
+    ]);
+    const kinds = [...(args(card)?.querySelectorAll("dd") ?? [])].map((cell) =>
+      cell.getAttribute("data-kind"),
+    );
+    expect(kinds).toEqual(["boolean", "boolean", "empty", "empty"]);
+  });
+
+  it("draws a nested array or object as a count, never as its contents", () => {
+    const strings = mergeUiStrings({
+      toolPayloadItems: "{count} rows",
+      toolPayloadFields: "{count} keys",
+    });
+    const card = new ToolCallCard("q", {}, undefined, strings);
+    card.settle("done", '{"orders":[{"id":1},{"id":2}],"filter":{"status":"open"},"total":2}');
+    expect(fields(result(card))).toEqual([
+      ["Orders", "2 rows"],
+      ["Filter", "1 keys"],
+      ["Total", "2"],
+    ]);
+    expect(result(card)?.textContent).not.toContain("open");
+  });
+
+  it("keeps the pretty-print for an empty record, a scalar and a non-JSON result", () => {
+    for (const text of ["{}", "42", '"filled"', "null", "plain words"]) {
+      const card = new ToolCallCard("q", {});
+      card.settle("done", text);
+      expect(result(card)?.querySelector(".tool-call-fields")).toBeNull();
+      expect(rawToggle(card)).toBeNull();
+    }
+  });
+
+  it("swaps to the exact text today's card shows under View raw, and back", () => {
+    const callArgs = { name: "city", value: "Paris" };
+    const card = new ToolCallCard("fill_field", callArgs);
+    card.settle("done", '{"count":42,"ok":true}');
+    const [argsToggle, resultToggle] = rawToggles(card) as [HTMLButtonElement, HTMLButtonElement];
+    expect(argsToggle.textContent).toBe("View raw");
+    expect(argsToggle.getAttribute("aria-pressed")).toBe("false");
+
+    argsToggle.click();
+    expect(args(card)?.textContent).toBe(JSON.stringify(callArgs, null, 2));
+    expect(args(card)?.hasAttribute("data-formatted")).toBe(false);
+    expect(argsToggle.textContent).toBe("Hide raw");
+    expect(argsToggle.getAttribute("aria-pressed")).toBe("true");
+
+    resultToggle.click();
+    expect(result(card)?.textContent).toBe(JSON.stringify({ count: 42, ok: true }, null, 2));
+
+    argsToggle.click();
+    expect(fields(args(card))).toEqual([
+      ["Name", "city"],
+      ["Value", "Paris"],
+    ]);
+    expect(args(card)?.getAttribute("data-formatted")).toBe("true");
+    expect(argsToggle.textContent).toBe("View raw");
+  });
+
+  it("draws the toggle words from the string table", () => {
+    const strings = mergeUiStrings({ toolPayloadViewRaw: "JSON", toolPayloadHideRaw: "Liste" });
+    const card = new ToolCallCard("q", { a: 1 }, undefined, strings);
+    const toggle = rawToggles(card)[0] as HTMLButtonElement;
+    expect(toggle.textContent).toBe("JSON");
+    toggle.click();
+    expect(toggle.textContent).toBe("Liste");
+  });
+
+  it("sets keys and values as text, never as markup", () => {
+    const card = new ToolCallCard("q", { "<b>k</b>": "<img src=x onerror=alert(1)>" });
+    expect(args(card)?.querySelector("img, b")).toBeNull();
+    expect(fields(args(card))).toEqual([["<b>k</b>", "<img src=x onerror=alert(1)>"]]);
+  });
+
+  it("puts the toggle in the region's heading row, beside its label", () => {
+    const card = new ToolCallCard("q", { a: 1 });
+    const head = section(card, "args")?.querySelector(".tool-call-section-head");
+    expect([...(head?.children ?? [])].map((child) => child.className)).toEqual([
+      "tool-call-section-label",
+      "tool-call-raw-toggle",
+    ]);
   });
 });

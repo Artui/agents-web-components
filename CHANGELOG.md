@@ -27,6 +27,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   boxed cards back sets `data-tool-group-display="full"`. A lone step's row is expandable under
   the same mode.
 
+- **A tool card draws a record as a readable list, not as JSON.** The arguments, and a result
+  that parses to a JSON object, show as a label/value list: each key labelled the way the card
+  head labels a tool name (`invoice_id` reads "Invoice id"), strings and numbers as written,
+  booleans and null in words, a nested array or object as a count. Any other result keeps the
+  pretty-print. Each list's heading row has a View raw control that swaps in the exact JSON the
+  card showed before. A deferred call awaiting approval shows the list in every display mode.
+  On by default, no opt-in; a host `formatToolPayload` that returns a node or string still owns
+  its region and gets no View raw control, and one returning `null` now falls through to the
+  list. New strings `toolPayloadViewRaw`, `toolPayloadHideRaw`, `toolPayloadYes`,
+  `toolPayloadNo`, `toolPayloadEmpty`, `toolPayloadItems` and `toolPayloadFields`; new parts
+  `tool-card-section-head`, `tool-card-raw-toggle`, `tool-card-fields`, `tool-card-field`,
+  `tool-card-field-label` and `tool-card-field-value`. A test or stylesheet that read a
+  region's text as JSON now reads the list.
+
 ## [0.18.0] — 2026-11-25
 
 ### Added
