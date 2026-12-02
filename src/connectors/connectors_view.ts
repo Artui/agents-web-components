@@ -481,7 +481,7 @@ export class ConnectorsView {
   /**
    * Watch the popup for closing. A provider page sending COOP cuts it off from
    * this window, so its callback cannot post and it reads closed at once: on
-   * closing the list is read again, and once more when this page next has focus.
+   * closing the list is read again, and again each time this page regains focus.
    */
   #watch(): void {
     const waiting = this.#waiting as Waiting;
@@ -493,7 +493,7 @@ export class ConnectorsView {
     waiting.timer = setInterval(() => {
       if (popup.closed) {
         this.#unwatch(waiting);
-        window.addEventListener("focus", this.#recheck, { once: true });
+        window.addEventListener("focus", this.#recheck);
         this.#recheck();
       }
     }, POPUP_POLL_MS);

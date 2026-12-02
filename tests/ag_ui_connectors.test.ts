@@ -594,7 +594,7 @@ describe("<ag-ui-connectors>", () => {
         expect(status(el)).toBe("Signed in to Linear; choose its tools");
       });
 
-      it("keeps waiting while it still reads unauthorized, and reads once more when the page regains focus", async () => {
+      it("keeps waiting while it still reads unauthorized, and reads again each time the page regains focus", async () => {
         const el = await mounted();
         await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
         const before = lists();
@@ -608,13 +608,29 @@ describe("<ag-ui-connectors>", () => {
         await flush();
         expect(lists()).toBe(before + 2);
         expect(title(el)).toBe("Connect Linear");
-        // The focus read is spent; a second focus asks nothing.
+        // Back mid-consent reads unauthorized; the return after Allow still completes.
         (rows[0] as Record<string, unknown>)["authorized"] = true;
         window.dispatchEvent(new Event("focus"));
         await flush();
-        expect(lists()).toBe(before + 2);
-        // Open again watches the new popup.
+        expect(lists()).toBe(before + 3);
+        expect(title(el)).toBe("Linear");
+        // Done waiting, a focus asks nothing.
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(before + 3);
+      });
+
+      it("watches the popup Open again opens in place of a closed one", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
         byText(el, "Open again").click();
+        const before = lists();
+        window.dispatchEvent(new Event("focus"));
+        await tick();
+        expect(lists()).toBe(before);
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
         (popups[1] as { closed: boolean }).closed = true;
         await tick();
         expect(title(el)).toBe("Linear");

@@ -56,8 +56,8 @@ only on the callback page's message, and only when both hold:
 A message from another origin, or from another window on the right origin, is ignored. A
 provider page that sends `Cross-Origin-Opener-Policy` cuts the popup off from the panel, so its
 callback cannot post: when the popup reads closed with no message, the panel reads the list
-again, and once more the next time the page has focus, and completes if the connector now reads
-signed in. Otherwise it keeps waiting. With a
+again, and again each time the page regains focus, and completes once the connector reads signed
+in. Until then it keeps waiting. With a
 token preset the token is posted to `authorize/` as `{"token": "..."}`; the server's flow reads it.
 
 **The tools.** After the first test no tool is on, and Turn all on switches them all. Each tool
