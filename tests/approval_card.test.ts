@@ -711,6 +711,24 @@ describe("a connector's call: its provenance line and Always allow", () => {
     expect(box.disabled).toBe(true);
   });
 
+  it("approves even when the write throws before it starts, and says it was not saved", async () => {
+    const node = host();
+    const alwaysAllow = {
+      tool: "delete_issue",
+      save: (): Promise<AlwaysAllowOutcome> => {
+        throw new Error("a connectors URL that does not parse");
+      },
+    };
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow });
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    await settled();
+    expect(node.querySelector(".approval-always-note")?.textContent).toBe(
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    );
+  });
+
   it("keeps the ticked box once the write is saved", async () => {
     const node = host();
     const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow: always() });

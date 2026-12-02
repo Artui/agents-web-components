@@ -143,9 +143,9 @@ export function requestApproval(
       settled = true;
       deny.disabled = true;
       approve.disabled = true;
-      always?.settle(approved);
       card.setAttribute("data-resolved", approved ? "approved" : "denied");
       resolve(approved);
+      always?.settle(approved);
     };
 
     deny.addEventListener("click", () => close(false));
@@ -218,7 +218,10 @@ function buildAlwaysAllow(
   const settle = (approved: boolean): void => {
     box.disabled = true;
     if (approved && box.checked) {
-      void alwaysAllow.save(id).then(show, () => show({ kind: "failed" }));
+      // Through a promise, so a save that throws before it starts fails like one that rejects.
+      void new Promise<AlwaysAllowOutcome>((done) => done(alwaysAllow.save(id))).then(show, () =>
+        show({ kind: "failed" }),
+      );
     }
   };
   return { root, settle };
