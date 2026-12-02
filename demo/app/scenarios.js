@@ -216,13 +216,15 @@ export const SCENARIOS = [
     title: "Approvals and questions",
     since: "0.1.0",
     summary:
-      "Three server-side approvals in one run, each answered on its own and editable before approving, the built-in ask_user question card, and calls a reviewer model or a routine approved with no one asked (0.7.0).",
+      "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, and calls a reviewer model or a routine approved with no one asked (0.7.0).",
     prompts: [
-      ["Three approvals", "import three rows"],
+      ["Three approvals, edited in fields", "import three rows"],
       ["A question", "ask me something"],
       ["Approved without asking", "approved without asking"],
       ["One pre-approved call", "one pre-approved call"],
     ],
+    // The catalog's argument projection is what turns the approval's JSON field into a form.
+    attrs: { "data-tools-url": "/tools/" },
   },
   {
     slug: "connectors",

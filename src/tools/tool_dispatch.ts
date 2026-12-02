@@ -295,6 +295,11 @@ export class ToolDispatch {
         if (editable) {
           request.args = card.args;
         }
+        // The projection the tool card reads its arguments by, so the form labels them alike.
+        const displays =
+          editable && request.toolName !== undefined
+            ? this.#host.tools.argumentDisplays(request.toolName)
+            : undefined;
         card?.mark(TOOL_CALL_STATUS.DEFERRED);
         // Before either renderer: a folded step group has no box to focus in.
         if (card !== undefined) {
@@ -310,6 +315,7 @@ export class ToolDispatch {
                   onEdit: (args: Record<string, unknown>) => {
                     editedArgs = args;
                   },
+                  ...(displays === undefined ? {} : { display: { arguments: displays } }),
                 }
               : {}),
           });

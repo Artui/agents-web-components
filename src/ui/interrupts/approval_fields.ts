@@ -1,0 +1,222 @@
+import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
+import { prettifyToolName } from "../progress/prettify_tool_name.js";
+import type { UiStrings } from "../ui_strings.js";
+
+/** What a field now holds, or null when it holds nothing its argument can take. */
+type FieldRead = { readonly value: unknown } | null;
+
+/** One argument's control, the kind stamped on its row, and how to read it back. */
+interface Field {
+  readonly kind: "text" | "number" | "checkbox" | "select" | "date";
+  readonly control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+  readonly read: () => FieldRead;
+}
+
+/** What the form read: the edited arguments, or the first field that refused. */
+export type ApprovalFieldsRead =
+  | { readonly args: Record<string, unknown> }
+  | { readonly invalid: string; readonly control: HTMLElement };
+
+/** A form over a call's arguments, built by {@link buildApprovalFields}. */
+export interface ApprovalFields {
+  readonly root: HTMLElement;
+  /** Focus the first field. */
+  readonly focus: () => void;
+  /** The arguments as the fields now say, in the call's key order; marks a refusing field invalid. */
+  readonly read: () => ApprovalFieldsRead;
+}
+
+const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** True for a `YYYY-MM-DD` string naming a real day, the only value a date input keeps as given. */
+function isCalendarDay(value: string): boolean {
+  if (!CALENDAR_DAY.test(value)) {
+    return false;
+  }
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+function input(type: string): HTMLInputElement {
+  const control = document.createElement("input");
+  control.type = type;
+  return control;
+}
+
+/**
+ * A text field. A string with a line break gets a text area, since a one-line
+ * input drops the breaks and an untouched value would read back changed. A null
+ * value shows empty and reads back null while it stays empty.
+ */
+function textField(value: string | null): Field {
+  const multiline = value?.includes("\n") === true;
+  const control = multiline ? document.createElement("textarea") : input("text");
+  control.value = value ?? "";
+  return {
+    kind: "text",
+    control,
+    read: () => ({ value: value === null && control.value === "" ? null : control.value }),
+  };
+}
+
+/** A number field; empty or unreadable text refuses rather than sending zero. */
+function numberField(value: number): Field {
+  const control = input("number");
+  control.step = "any";
+  control.value = String(value);
+  return {
+    kind: "number",
+    control,
+    read: () => {
+      const text = control.value.trim();
+      const parsed = Number(text);
+      return text === "" || !Number.isFinite(parsed) ? null : { value: parsed };
+    },
+  };
+}
+
+function checkboxField(value: boolean): Field {
+  const control = input("checkbox");
+  control.checked = value;
+  return { kind: "checkbox", control, read: () => ({ value: control.checked }) };
+}
+
+/** A date field over a calendar day; emptied, it refuses, since the call had a day. */
+function dateField(value: string): Field {
+  const control = input("date");
+  control.value = value;
+  return {
+    kind: "date",
+    control,
+    read: () => (control.value === "" ? null : { value: control.value }),
+  };
+}
+
+/**
+ * A select over an argument's choices, each drawn as its title and read back
+ * as its constant. A null value not among them gets a first, empty choice that
+ * reads back null.
+ */
+function selectField(
+  choices: NonNullable<ArgumentDisplay["choices"]>,
+  value: unknown,
+  strings: UiStrings,
+): Field {
+  const control = document.createElement("select");
+  const consts: unknown[] = [];
+  const add = (text: string, constant: unknown): void => {
+    const option = document.createElement("option");
+    option.value = String(consts.length);
+    option.textContent = text;
+    consts.push(constant);
+    control.append(option);
+  };
+  if (!choices.some((choice) => choice.const === value)) {
+    add(strings.toolPayloadEmpty, null);
+  }
+  for (const choice of choices) {
+    add(choice.title ?? String(choice.const), choice.const);
+  }
+  control.selectedIndex = consts.indexOf(value);
+  return { kind: "select", control, read: () => ({ value: consts[control.selectedIndex] }) };
+}
+
+/** The field one argument edits in, or null for a nested value, which no field holds. */
+function fieldFor(value: unknown, display: ArgumentDisplay, strings: UiStrings): Field | null {
+  if (value !== null && typeof value === "object") {
+    return null;
+  }
+  const { choices } = display;
+  if (choices !== undefined && (value === null || choices.some((c) => c.const === value))) {
+    return selectField(choices, value, strings);
+  }
+  if (typeof value === "boolean") {
+    return checkboxField(value);
+  }
+  if (typeof value === "number") {
+    return numberField(value);
+  }
+  if (typeof value === "string" && display.format === "date" && isCalendarDay(value)) {
+    return dateField(value);
+  }
+  return textField(typeof value === "string" ? value : null);
+}
+
+/**
+ * Build a form over a call's flat arguments from their projection, or return
+ * null when a shown argument is nested or none is shown, so the caller keeps
+ * the JSON field.
+ *
+ * The control follows the value, since the projection carries no type: a
+ * boolean is a checkbox, a number a number field, a constant among the
+ * argument's choices a select over their titles, a calendar day under a `date`
+ * format a date field, anything else text. A hidden argument gets no field and
+ * reads back as it came. Every label and choice lands as a text node.
+ */
+export function buildApprovalFields(
+  args: Record<string, unknown>,
+  displays: ArgumentDisplays | undefined,
+  strings: UiStrings,
+): ApprovalFields | null {
+  if (displays === undefined) {
+    return null;
+  }
+  const root = document.createElement("div");
+  root.className = "approval-fields";
+  root.setAttribute("part", "approval-fields");
+  const fields = new Map<string, { field: Field; label: string }>();
+  for (const [key, value] of Object.entries(args)) {
+    const display = displays.get(key) ?? {};
+    if (display.hidden === true) {
+      continue;
+    }
+    const field = fieldFor(value, display, strings);
+    if (field === null) {
+      return null;
+    }
+    const label = display.title ?? prettifyToolName(key);
+    const row = document.createElement("label");
+    row.className = "approval-field";
+    row.setAttribute("part", "approval-field");
+    row.setAttribute("data-key", key);
+    row.setAttribute("data-kind", field.kind);
+    const text = document.createElement("span");
+    text.className = "approval-field-label";
+    text.setAttribute("part", "approval-field-label");
+    text.textContent = label;
+    field.control.classList.add("approval-field-input");
+    field.control.setAttribute("part", "approval-field-input");
+    row.append(text, field.control);
+    root.append(row);
+    fields.set(key, { field, label });
+  }
+  const [first] = fields.values();
+  if (first === undefined) {
+    return null;
+  }
+  return {
+    root,
+    focus: () => first.field.control.focus(),
+    read: () => {
+      for (const { field } of fields.values()) {
+        field.control.removeAttribute("aria-invalid");
+      }
+      const out: [string, unknown][] = [];
+      for (const [key, value] of Object.entries(args)) {
+        const entry = fields.get(key);
+        if (entry === undefined) {
+          out.push([key, value]);
+          continue;
+        }
+        const read = entry.field.read();
+        if (read === null) {
+          entry.field.control.setAttribute("aria-invalid", "true");
+          return { invalid: entry.label, control: entry.field.control };
+        }
+        out.push([key, read.value]);
+      }
+      // Built from entries, so an own "__proto__" key stays a key rather than a prototype.
+      return { args: Object.fromEntries(out) };
+    },
+  };
+}

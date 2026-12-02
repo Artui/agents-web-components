@@ -172,7 +172,7 @@ paths.
 | `RenderMarkdownOptions` | type | `{ allowImages? }` — opt `<img>` back into the sanitized output. |
 | `requestApproval(host, request, options?)` | function | Append the inline approval card that gates a server-side tool. |
 | `ApprovalRequest` | type | What that card displays (`{ message?, toolName?, args? }`). |
-| `ApprovalOptions` | type | `{ signal?, strings?, onEdit? }` — abort resolves the card as denied; `strings` localizes it; passing `onEdit` offers the call's arguments for editing and is called only when they actually changed. |
+| `ApprovalOptions` | type | `{ signal?, strings?, onEdit?, display? }` — abort resolves the card as denied; `strings` localizes it; passing `onEdit` offers the call's arguments for editing and is called only when they actually changed; `display` is the call's argument projection, which with `onEdit` turns a flat call's editor into a labelled list with Edit (a field per argument) and Edit as JSON. |
 | `ApprovalRenderer` | type | Replace the built-in approval card outright (`AgUiChat.approvalRenderer`). |
 | `requestQuestion(host, request, options?)` | function | Append the inline `ask_user` card (radios and/or free text). |
 | `QuestionRequest` | type | What that card asks. |

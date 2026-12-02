@@ -436,6 +436,26 @@ const TOOL_CATALOG = [
     },
   },
   { name: "tag_record", summary: "Tag a record", summary_template: "Tag {record} with {tags}" },
+  {
+    // The gated call the approvals scenario edits: its titles label the form's
+    // fields, its choices fill a select, and the hidden key gets no field.
+    name: "create_event",
+    summary: "Create an event",
+    arguments: {
+      title: { title: "Event" },
+      day: { title: "Day", format: "date" },
+      start_hour: { title: "Starts at (hour)" },
+      calendar: {
+        title: "Calendar",
+        oneOf: [
+          { const: "team", title: "Team calendar" },
+          { const: "personal", title: "My calendar" },
+        ],
+      },
+      remind: { title: "Remind me" },
+      request_id: { "x-hidden": true },
+    },
+  },
 ];
 
 function emitToolCall(res, id, name, args, parentMessageId) {
@@ -841,10 +861,12 @@ async function handleAgent(res, body) {
     // call it belongs to some other way.
     const parent = id("msg");
     await streamText(res, parent, ["Three rows — ", "each needs your approval."]);
+    // A choice, a yes/no and a hidden key beside the text, day and number, so
+    // the approval form's Edit draws every kind of field it has.
     const rows = [
-      { title: "Design sync", day: "2026-08-14", start_hour: 14 },
-      { title: "Retro", day: "2026-08-15", start_hour: 10 },
-      { title: "One-on-one", day: "2026-08-15", start_hour: 16 },
+      { title: "Design sync", day: "2026-08-14", start_hour: 14, calendar: "team", remind: true, request_id: "req-81" },
+      { title: "Retro", day: "2026-08-15", start_hour: 10, calendar: "team", remind: false, request_id: "req-82" },
+      { title: "One-on-one", day: "2026-08-15", start_hour: 16, calendar: "personal", remind: true, request_id: "req-83" },
     ];
     const interrupts = rows.map((row) => {
       const callId = id("call");
