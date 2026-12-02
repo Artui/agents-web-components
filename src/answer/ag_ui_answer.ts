@@ -17,17 +17,22 @@ interface AnswerBody {
   readonly status?: unknown;
   readonly text?: unknown;
   readonly thread_id?: unknown;
+  /** Whether this reader may regenerate; a 409 carries none, read as allowed. */
+  readonly can_regenerate?: unknown;
+  /** Whether a shared run's tool call failed; read by a page that cares, never drawn here. */
+  readonly degraded?: unknown;
 }
 
 /**
  * `<ag-ui-answer src skill subject version>`: a one-click answer about one
- * subject, from a django-ag-ui answers mount (0.93.0+) at `src`.
+ * subject, from a django-ag-ui answers mount (0.95.0+) at `src`.
  *
  * It opens on a click or a keyboard activation of its button, never on hover,
  * since a miss starts a paid run. Opening asks `answers/<skill>/?subject=`
  * for the stored answer; a `404` POSTs `{subject}` and draws the run's AG-UI
- * stream as it arrives; a running answer is followed through the run log,
- * `threads/<id>/events/?after=0`. Regenerate POSTs `{subject, regenerate: true}`.
+ * stream as it arrives; a running answer, per-principal or shared, is followed
+ * through `answers/<skill>/events/?subject=&after=0`. Regenerate POSTs
+ * `{subject, regenerate: true}`, and hides when a body says `can_regenerate: false`.
  *
  * It sends no tools, messages or context, and never `version`: the server
  * resolves the version itself, so a change of `version` (or of `src`,
@@ -56,6 +61,7 @@ export class AgUiAnswer extends HTMLElement {
   readonly #warned = new Set<string>();
   #strings: AnswerStrings = DEFAULT_ANSWER_STRINGS;
   #state: AnswerState = "idle";
+  #canRegenerate = true;
   #attempt = 0;
   #abort: AbortController | null = null;
 
@@ -170,6 +176,7 @@ export class AgUiAnswer extends HTMLElement {
   }
 
   async #load(attempt: Attempt): Promise<void> {
+    this.#canRegenerate = true;
     try {
       const subject = encodeURIComponent(this.#subject());
       const response = await this.#request(`${this.#answerUrl()}?subject=${subject}`, attempt, {
@@ -218,22 +225,26 @@ export class AgUiAnswer extends HTMLElement {
       throw new Error(`answer request failed: ${response.status}`);
     }
     const body = (await response.json()) as AnswerBody;
+    if (this.#current(attempt)) {
+      this.#canRegenerate = body.can_regenerate !== false;
+    }
     if (body.status === "done" && typeof body.text === "string") {
       this.#show(body.text, attempt);
     } else if (typeof body.thread_id === "string") {
-      await this.#follow(body.thread_id, attempt);
+      await this.#follow(attempt);
     } else {
       throw new Error("answer response names neither an answer nor a run");
     }
   }
 
-  async #follow(threadId: string, attempt: Attempt): Promise<void> {
+  async #follow(attempt: Attempt): Promise<void> {
     if (!this.#current(attempt)) {
       return;
     }
     this.#state = "generating";
     this.#draw();
-    const eventsUrl = `${this.#base()}threads/${encodeURIComponent(threadId)}/events/?after=0`;
+    const subject = encodeURIComponent(this.#subject());
+    const eventsUrl = `${this.#answerUrl()}events/?subject=${subject}&after=0`;
     await this.#stream(
       () =>
         this.#request(eventsUrl, attempt, {
@@ -273,7 +284,7 @@ export class AgUiAnswer extends HTMLElement {
     const state = this.#state;
     this.#label.textContent = this.#strings.open;
     this.#regenerate.textContent = this.#strings.regenerate;
-    this.#regenerate.hidden = state !== "done";
+    this.#regenerate.hidden = state !== "done" || !this.#canRegenerate;
     this.#panel.dataset["state"] = state;
     this.#panel.setAttribute("aria-busy", String(state === "loading" || state === "generating"));
     const status =

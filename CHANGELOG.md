@@ -25,6 +25,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   More button, so a row that fitted without More now keeps at most four controls beside it; on
   `<ag-ui-connectors>` it is the element's URL. Without the attribute nothing changes.
 
+### Changed
+
+- **`<ag-ui-answer>` follows a running answer through `answers/<skill>/events/`, and hides
+  Regenerate when the server says the reader may not.** A running answer (`status:
+  "running"`, or a POST's `409`) is now followed at
+  `answers/<skill>/events/?subject=<id>&after=0`, never `threads/<id>/events/`, so a shared
+  answer (django-ag-ui `AnswerSkill(shared_subject=...)`) can be followed as a per-principal
+  one is. Every JSON body's `can_regenerate` is read: `false` hides Regenerate, `true` or
+  absent shows it; a `403` on Regenerate shows the failed state. `degraded` is not drawn.
+  No opt-in: nothing changes in the element's attributes, properties or events. The server
+  floor rises to django-ag-ui 0.95.0, the release with the new route: on an older mount a
+  running answer shows the failed state, while a stored or new one still draws.
+
 ## [0.20.0] — 2026-12-02
 
 ### Added
