@@ -437,7 +437,9 @@ describe("<ag-ui-chat>'s cards for a connector's tool calls", () => {
     const el = chat();
     await el.sendMessage("Find my bugs");
     await flush();
-    expect(provenance(el, "linear_search")).toBe("From Linear (mcp.linear.app), your connector");
+    expect(provenance(el, recorded.toolCallStart.toolCallName)).toBe(
+      "From Linear (mcp.linear.app), your connector",
+    );
     expect(provenance(el, "lookup_order")).toBeUndefined();
   });
 
@@ -449,7 +451,9 @@ describe("<ag-ui-chat>'s cards for a connector's tool calls", () => {
     el.remove();
     const again = chat();
     await flush();
-    expect(provenance(again, "linear_search")).toBe("From Linear (mcp.linear.app), your connector");
+    expect(provenance(again, recorded.toolCallStart.toolCallName)).toBe(
+      "From Linear (mcp.linear.app), your connector",
+    );
   });
 
   it("shows a connector's MCP App view as one line, and frames any other server's", async () => {

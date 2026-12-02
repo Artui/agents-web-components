@@ -1,6 +1,6 @@
 {
   "recordedBy": "record_connectors_fixture.py",
-  "djangoAgUi": "0.93.0",
+  "djangoAgUi": "0.95.0",
   "answers": {
     "listEmpty": {
       "status": 200,
@@ -16,6 +16,7 @@
         "url": "https://mcp.linear.app/mcp",
         "host": "mcp.linear.app",
         "enabled": true,
+        "sharedCredential": false,
         "authorized": false,
         "allowedTools": [],
         "approvedTools": [],
@@ -92,6 +93,7 @@
         "url": "https://mcp.linear.app/mcp",
         "host": "mcp.linear.app",
         "enabled": true,
+        "sharedCredential": false,
         "authorized": true,
         "allowedTools": [
           "delete_issue",
@@ -122,6 +124,7 @@
             "url": "https://mcp.linear.app/mcp",
             "host": "mcp.linear.app",
             "enabled": true,
+            "sharedCredential": false,
             "authorized": true,
             "allowedTools": [
               "delete_issue",
@@ -193,6 +196,7 @@
         "url": "https://mcp.linear.app/mcp",
         "host": "mcp.linear.app",
         "enabled": false,
+        "sharedCredential": false,
         "authorized": true,
         "allowedTools": [
           "delete_issue",
@@ -283,11 +287,13 @@
       "connector": {
         "id": "1",
         "name": "Linear",
-        "host": "mcp.linear.app"
+        "host": "mcp.linear.app",
+        "editable": true,
+        "sharedCredential": false
       }
     },
     "toolCallId": "call-1",
-    "toolCallName": "linear_search",
+    "toolCallName": "linear__delete_issue",
     "parentMessageId": "m-1"
   },
   "approvalFinished": {
@@ -306,11 +312,55 @@
             "connector": {
               "id": "1",
               "name": "Linear",
-              "host": "mcp.linear.app"
+              "host": "mcp.linear.app",
+              "editable": true,
+              "sharedCredential": false
             }
           }
         }
       ]
+    }
+  },
+  "readOnly": {
+    "toolCallStart": {
+      "type": "TOOL_CALL_START",
+      "metadata": {
+        "connector": {
+          "id": "4",
+          "name": "Shared wiki",
+          "host": "mcp.wiki.example",
+          "editable": false,
+          "sharedCredential": false
+        }
+      },
+      "toolCallId": "call-1",
+      "toolCallName": "shared_wiki__create_issue",
+      "parentMessageId": "m-1"
+    },
+    "approvalFinished": {
+      "type": "RUN_FINISHED",
+      "threadId": "t-1",
+      "runId": "r-1",
+      "outcome": {
+        "type": "interrupt",
+        "interrupts": [
+          {
+            "id": "ask-1",
+            "reason": "tool_approval",
+            "toolCallId": "call-1",
+            "metadata": {
+              "kind": "approval",
+              "connector": {
+                "id": "4",
+                "name": "Shared wiki",
+                "host": "mcp.wiki.example",
+                "editable": false,
+                "sharedCredential": false
+              }
+            }
+          }
+        ]
+      }
     }
   }
 }

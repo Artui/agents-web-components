@@ -84,7 +84,9 @@ class _Public:
 
 def _server(model: _Model, run_store: Any, conv_store: Any) -> AnswersServer:
     skill = AnswerSkill(SKILL, "Explain event {label}.", _Subjects())
-    shared = AnswerSkill(SHARED, "Explain event {label}.", _Subjects(), shared_subject=_Public())
+    shared = AnswerSkill(
+        SHARED, "Explain event {label}.", _Subjects(), shared_subject=_Public()
+    )
     return AnswersServer(
         ToolRegistry(),
         skills=[skill, shared],

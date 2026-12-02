@@ -3,6 +3,7 @@ import type { AlwaysAllowOutcome } from "../src/connectors/types.js";
 import type { ArgumentDisplay, ArgumentDisplays } from "../src/tools/parse_argument_displays.js";
 import { requestApproval } from "../src/ui/interrupts/approval_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import recorded from "./fixtures/connectors.json";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -608,10 +609,11 @@ describe("editing through the argument projection", () => {
 });
 
 describe("a connector's call: its provenance line and Always allow", () => {
-  const CONNECTOR = {
-    kind: "approval",
-    connector: { id: "1", name: "Linear", host: "mcp.linear.app" },
+  const CONNECTOR = recorded.approvalFinished.outcome.interrupts[0]?.metadata as {
+    kind: string;
+    connector: Record<string, unknown>;
   };
+  const READ_ONLY = recorded.readOnly.approvalFinished.outcome.interrupts[0]?.metadata;
 
   function always(outcome: Promise<AlwaysAllowOutcome> = Promise.resolve({ kind: "saved" })): {
     tool: string;
@@ -676,9 +678,11 @@ describe("a connector's call: its provenance line and Always allow", () => {
 
   it("offers no box for a connector the caller may not edit, and still names it", () => {
     const node = host();
-    const metadata = { connector: { ...CONNECTOR.connector, editable: false } };
-    void requestApproval(node, {}, { metadata, alwaysAllow: always() });
-    expect(node.querySelector(".connector-provenance")).not.toBeNull();
+    expect(READ_ONLY?.connector.editable).toBe(false);
+    void requestApproval(node, {}, { metadata: READ_ONLY, alwaysAllow: always() });
+    expect(node.querySelector(".connector-provenance")?.textContent).toBe(
+      "From Shared wiki (mcp.wiki.example), your connector",
+    );
     expect(node.querySelector(".approval-always")).toBeNull();
   });
 

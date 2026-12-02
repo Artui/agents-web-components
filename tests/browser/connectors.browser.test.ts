@@ -125,7 +125,11 @@ describe("connectors (real browser)", () => {
       vi.fn(async (url: string) =>
         url.endsWith("/test/")
           ? json(TOOLS)
-          : json({ connectors: [recorded.answers.list.body.connectors[0]] }),
+          : json({
+              connectors: [
+                { ...recorded.answers.list.body.connectors[0], allowedTools: [SEARCH?.name] },
+              ],
+            }),
       ),
     );
   });
