@@ -514,6 +514,7 @@ export class Transcript {
       // this for the life of the call, and the result region is filled when the
       // tool settles -- which can be long after a host set the hook.
       formatPayload: (payload) => this.#host.formatToolPayload(payload),
+      metadata: call.metadata,
     });
     this.#toolCards.set(call.id, card);
     if (groupsToolSteps(this.#host.toolDisplay())) {

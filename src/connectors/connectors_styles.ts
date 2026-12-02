@@ -235,4 +235,18 @@ export const CONNECTORS_STYLES = `
 .connector-reason[hidden] {
   display: none;
 }
+
+/* The connector a tool call came from, a line of its own under the card's head
+   in every display mode. A full row too where a step group lays the card out as
+   a wrapping row, so the name and host never squeeze the head. Here rather than
+   beside the card's own rules because an approval card names a connector the
+   same way. */
+.connector-provenance {
+  flex-basis: 100%;
+  min-width: 0;
+  font-family: var(--_font);
+  font-size: var(--_text-xs);
+  color: var(--_muted);
+  overflow-wrap: anywhere;
+}
 `;

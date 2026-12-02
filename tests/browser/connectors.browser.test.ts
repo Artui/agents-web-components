@@ -247,4 +247,61 @@ describe("connectors (real browser)", () => {
     expect(last.textContent).toContain(HOSTILE);
     expect((window as unknown as Record<string, unknown>)["__connectorPwned"]).toBeUndefined();
   });
+
+  describe("a connector's tool-call card", () => {
+    /** A run calling a connector's tool, its start as django-ag-ui stamps it. */
+    function run(connector: Record<string, unknown>): void {
+      const start = { ...recorded.toolCallStart, metadata: { connector } };
+      const frames = [
+        { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+        start,
+        { type: "TOOL_CALL_ARGS", toolCallId: start.toolCallId, delta: '{"query": "bugs"}' },
+        { type: "TOOL_CALL_END", toolCallId: start.toolCallId },
+        { type: "TOOL_CALL_RESULT", messageId: "res", toolCallId: start.toolCallId, content: "3" },
+        { type: "RUN_FINISHED", threadId: "t1", runId: "r1" },
+      ];
+      const body = frames.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(body, { headers: { "content-type": "text/event-stream" } })),
+      );
+    }
+
+    it("draws a connector name and host that carry markup as text", async () => {
+      run({ id: "1", name: HOSTILE, host: `x.example${HOSTILE}` });
+      const el = mount("320px", { "data-tool-display": "full" });
+      await el.sendMessage("Find my bugs");
+      await settle();
+      const line = q(el, ".tool-call .connector-provenance");
+      expect(line.textContent).toBe(`From ${HOSTILE} (x.example${HOSTILE}), your connector`);
+      expect(root(el).querySelector(".tool-call img")).toBeNull();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect((window as unknown as Record<string, unknown>)["__connectorPwned"]).toBeUndefined();
+    });
+
+    it.each(["grouped", "full", "compact", "minimal", "inline"])(
+      "shows the line inside its card at 240px in the %s display",
+      async (display) => {
+        run(recorded.toolCallStart.metadata.connector);
+        // A short line, so only its own rule, not its length, can put it on a row of its own.
+        const el = mount("240px", {
+          "data-tool-display": display,
+          "data-strings": JSON.stringify({ connectorProvenance: "{name}" }),
+        });
+        await el.sendMessage("Find my bugs");
+        await settle();
+        root(el).querySelector<HTMLElement>(".tool-group-head")?.click();
+        await settle();
+        const line = q(el, ".tool-call .connector-provenance");
+        const card = (line.closest(".tool-call") as HTMLElement).getBoundingClientRect();
+        const box = line.getBoundingClientRect();
+        expect(getComputedStyle(line).display).not.toBe("none");
+        // A row of its own, as wide as the card's content, beside nothing.
+        expect(box.width).toBeGreaterThanOrEqual(card.width - 24);
+        expect(box.left).toBeGreaterThanOrEqual(card.left - 1);
+        expect(box.right).toBeLessThanOrEqual(card.right + 1);
+        expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
+      },
+    );
+  });
 });

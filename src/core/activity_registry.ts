@@ -1,5 +1,15 @@
+import { PYDANTIC_AI_ACTIVITY_TYPE } from "../constants.js";
+import { renderMcpAppNotice } from "../ui/progress/mcp_app_notice.js";
 import { renderOrWarn } from "../ui/transcript/render_or_warn.js";
+import type { UiStrings } from "../ui/ui_strings.js";
 import type { ActivityRegistration } from "./activity_registration.js";
+
+/**
+ * The start of the `serverId` an MCP App view from one of the user's connectors
+ * names: django-spec-agents (0.31.0 and later) gives each connector's toolset the
+ * id `connector-<pk>`, and pydantic-ai puts that id on the view.
+ */
+const CONNECTOR_SERVER_PREFIX = "connector-";
 
 /** What the activity registry needs from the element that owns it. */
 export interface ActivityRegistryHost {
@@ -9,6 +19,8 @@ export interface ActivityRegistryHost {
   readonly afterTranscriptGrew: () => void;
   /** Append an ambient run notice to the current group. */
   readonly appendNotice: (icon: string, text: string, kind: string) => void;
+  /** The element's strings, read at draw time. */
+  readonly strings: () => UiStrings;
 }
 
 /**
@@ -33,6 +45,15 @@ export class ActivityRegistry {
   readonly #unhandledActivityTypes = new Set<string>();
   /** Chart blocks by activity message id, so an update redraws in place. */
   readonly #activityBlocks = new Map<string, HTMLElement>();
+  /**
+   * What a connector's MCP App view is drawn as instead, whoever registered the
+   * type: serving a third party's view is not in the first cut, so the call's
+   * card stands as a plain result and this one line says the view was left out.
+   */
+  readonly #withheldView: ActivityRegistration = {
+    type: PYDANTIC_AI_ACTIVITY_TYPE.MCP_APPS,
+    render: (content) => renderMcpAppNotice(content, this.#host.strings().connectorViewWithheld),
+  };
 
   constructor(host: ActivityRegistryHost) {
     this.#host = host;
@@ -77,7 +98,9 @@ export class ActivityRegistry {
    * {@link unhandledTypes} is the way to find out what arrived.
    */
   draw(messageId: string, activityType: string, content: unknown, live: boolean): void {
-    const registration = this.#activityRenderers.get(activityType);
+    const registration = isConnectorView(activityType, content)
+      ? this.#withheldView
+      : this.#activityRenderers.get(activityType);
     if (registration === undefined) {
       this.#unhandledActivityTypes.add(activityType);
       return;
@@ -161,6 +184,16 @@ function wrap(fragment: Node): HTMLElement {
   box.style.display = "contents";
   box.append(fragment);
   return box;
+}
+
+/** Whether `content` is an MCP App view one of the user's connectors served. */
+function isConnectorView(activityType: string, content: unknown): boolean {
+  const serverId = (content as { readonly serverId?: unknown } | null | undefined)?.serverId;
+  return (
+    activityType === PYDANTIC_AI_ACTIVITY_TYPE.MCP_APPS &&
+    typeof serverId === "string" &&
+    serverId.startsWith(CONNECTOR_SERVER_PREFIX)
+  );
 }
 
 /** Whether a renderer returned an empty fragment: see {@link ActivityRenderer}. */

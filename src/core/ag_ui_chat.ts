@@ -670,6 +670,7 @@ export class AgUiChat extends HTMLElement {
     ensureGroup: () => this.#transcript.ensureGroup(),
     afterTranscriptGrew: () => this.#transcript.afterGrew(),
     appendNotice: (icon, text, kind) => this.#transcript.appendNotice(icon, text, kind),
+    strings: () => this.#strings,
   });
 
   /** The action row under each finished answer, and the one row holding Retry. */
@@ -2243,6 +2244,11 @@ export class AgUiChat extends HTMLElement {
     this.#voice.dispose();
     this.#transcript.disposeScroller();
     this.#announcer.dispose();
+    // A sign-in wait holds a window listener and re-reads on focus; a view it reset cannot be
+    // shown again, so the panel goes with it and a remount comes back on the conversation.
+    if (this.#connectors.isOpen) {
+      this.#dropPanelView();
+    }
   }
 
   /** Parse the inline `data-strings` JSON overrides (empty when absent/malformed). */

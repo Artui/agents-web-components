@@ -1115,6 +1115,8 @@ export class ConversationHistory {
           id: call.id,
           name: call.function.name,
           args: this.#parseArgs(call.function.arguments),
+          // The start's metadata the client folded onto the stored call, a connector's among it.
+          metadata: call.metadata,
         };
         // Restored history goes through the same interception as the live
         // stream — otherwise a reload resurrects the raw `load_capability`
@@ -1245,6 +1247,7 @@ export class ConversationHistory {
 interface RestoredToolCall {
   readonly id: string;
   readonly function: { readonly name: string; readonly arguments?: unknown };
+  readonly metadata?: unknown;
 }
 
 /**
