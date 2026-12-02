@@ -975,6 +975,32 @@ async function handleAgent(res, body) {
     await sleep(2300);
     emit(res, { type: "REASONING_END", messageId: reasoning });
     await streamText(res, id("msg"), ["Thought it over ", "without a word."]);
+  } else if (/\blook up an invoice\b/i.test(prompt)) {
+    // Records drawn as a readable list: the arguments and an object result list
+    // their keys, nested values collapse to a count, and each region has View
+    // raw. The second call returns an array, which keeps the pretty-print.
+    const parent = id("msg");
+    const lookup = id("call");
+    const tags = id("call");
+    emitToolCall(res, lookup, "find_invoice", { invoice_id: "INV-2041", include_lines: true, note: null }, parent);
+    emitToolCall(res, tags, "list_invoice_tags", { invoice_id: "INV-2041" }, parent);
+    await sleep(500);
+    emitToolResult(
+      res,
+      lookup,
+      JSON.stringify({
+        invoice_id: "INV-2041",
+        customer: "Acme Ltd",
+        total: "1,240.00 EUR",
+        paid: false,
+        due_date: "2026-12-31",
+        lines: [{ sku: "A-1" }, { sku: "B-2" }, { sku: "C-3" }],
+        billing: { city: "Rotterdam", country: "NL" },
+        notes: "",
+      }),
+    );
+    emitToolResult(res, tags, JSON.stringify(["urgent", "q4"]));
+    await streamText(res, id("msg"), ["INV-2041 is open, due on 31 December."]);
   } else if (/\bping\b/i.test(prompt)) {
     // One server-side call with no arguments that returns nothing: the card or
     // the step row is a plain status line, with nothing to open.

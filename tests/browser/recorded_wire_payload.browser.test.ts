@@ -183,7 +183,7 @@ describe("an ordinary run, decoded from recorded bytes", () => {
     // TOOL_CALL_START.toolCallName, and the two TOOL_CALL_ARGS deltas joined
     // into one argument object. A single-frame payload would not prove the join.
     expect(text(el, ".tool-call-name")).toContain("Query orders");
-    expect(text(el, ".tool-call-args")).toContain("week");
+    expect(text(el, ".tool-call-args").toLowerCase()).toContain("week");
     expect(text(el, ".tool-call-args")).toContain("current");
     // TOOL_CALL_RESULT.content — the field the fake helper's comment names.
     expect(text(el, ".tool-call-result")).toContain("3 orders on Mon");

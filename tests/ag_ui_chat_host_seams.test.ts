@@ -126,7 +126,7 @@ describe("AgUiChat.formatToolPayload", () => {
     expect(shadow(el).querySelector(".tool-call-result")?.textContent).toBe("42 people");
   });
 
-  it("pretty-prints as before when no formatter is set", async () => {
+  it("draws a readable list, today's text behind View raw, when no formatter is set", async () => {
     const el = mountWithAgent((emit) => {
       emit.runStart();
       emit.toolCall("tc1", "count_users", {});
@@ -136,6 +136,8 @@ describe("AgUiChat.formatToolPayload", () => {
     await send(el, "how many?");
 
     const body = shadow(el).querySelector<HTMLElement>(".tool-call-result");
+    expect(body?.textContent).toBe("Count42");
+    shadow(el).querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
     expect(body?.textContent).toBe('{\n  "count": 42\n}');
     expect(body?.hasAttribute("data-formatted")).toBe(false);
   });

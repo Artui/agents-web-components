@@ -223,6 +223,69 @@ export const TOOL_STEP_STYLES: string = `
   white-space: normal;
 }
 
+/* The heading row of a region: its label, and the View raw control when the
+   region drew a readable list. Wraps, so the control drops under the label in a
+   narrow panel rather than pushing past the card's edge. */
+.tool-call-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+/* Plain text, like the Details control: it swaps what the region shows and
+   needs no frame of its own. Declares no display, so hidden still hides it. */
+.tool-call-raw-toggle {
+  border: none;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-size: 10px;
+  color: var(--_accent);
+  cursor: pointer;
+}
+
+/* A record drawn as a label/value list. The labels take at most two fifths of
+   the width, so a long key wraps rather than squeezing every value; a value keeps
+   the line breaks it was written with, since the region around it relaxed them. */
+.tool-call-fields {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.tool-call-field {
+  display: contents;
+}
+
+.tool-call-field-label {
+  color: var(--_muted);
+  overflow-wrap: anywhere;
+}
+
+.tool-call-field-value {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Words the card chose rather than the tool sent: an empty value, a yes or no,
+   and the count a nested value collapses to. */
+.tool-call-field-value[data-kind="empty"],
+.tool-call-field-value[data-kind="count"] {
+  color: var(--_muted);
+  font-style: italic;
+}
+
+/* Each class above that declares a display keeps the hidden attribute working. */
+.tool-call-section-head[hidden],
+.tool-call-fields[hidden],
+.tool-call-field[hidden] {
+  display: none;
+}
+
 /* Display modes are pure visibility over one DOM shape, selected from the host
    attribute rather than a value stamped on the card at build time, so flipping
    data-tool-display re-styles cards already on screen. See ToolCallCard.
