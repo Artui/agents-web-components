@@ -208,7 +208,8 @@ export const TOOL_STEP_STYLES: string = `
   color: var(--_fg);
 }
 
-/* A region a host formatter took over, marked by the card. Preformatted
+/* A region drawn as something other than raw text (a host formatter's node or
+   string, or the readable list), marked by the card. Preformatted
    whitespace is what makes the built-in block read as written, and it is the one
    thing a host cannot want: a table inherits it as mangled cell spacing, and a
    sentence as line breaks nobody typed.
@@ -271,8 +272,8 @@ export const TOOL_STEP_STYLES: string = `
   overflow-wrap: anywhere;
 }
 
-/* Words the card chose rather than the tool sent: an empty value, a yes or no,
-   and the count a nested value collapses to. */
+/* Words the card chose rather than the tool sent: an empty value and the count
+   a nested value collapses to. A yes or no is an answer, so it keeps full colour. */
 .tool-call-field-value[data-kind="empty"],
 .tool-call-field-value[data-kind="count"] {
   color: var(--_muted);

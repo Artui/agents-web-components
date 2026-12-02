@@ -126,8 +126,8 @@ as a label/value list rather than as JSON. Only the top level is listed:
 - a string or number is shown as written, keeping its line breaks;
 - `true` and `false` read as `toolPayloadYes` / `toolPayloadNo`, and `null` or an empty string
   as `toolPayloadEmpty`;
-- a nested array is drawn as its length (`toolPayloadItems`, "{count} items") and a nested
-  object as its key count (`toolPayloadFields`, "{count} fields"), never as its contents.
+- a nested array is drawn as its length (`toolPayloadItems`, "Items ({count})") and a nested
+  object as its key count (`toolPayloadFields`, "Fields ({count})"), never as its contents.
 
 Any other result (an array, a scalar, an empty object, text that is not JSON) keeps the
 pretty-print. A region drawn as a list has a **View raw** control in its heading row

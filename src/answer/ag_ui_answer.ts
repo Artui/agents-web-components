@@ -258,6 +258,7 @@ export class AgUiAnswer extends HTMLElement {
   #fail(attempt: Attempt): void {
     if (this.#current(attempt)) {
       this.#state = "failed";
+      this.#body.replaceChildren();
       this.#draw();
     }
   }

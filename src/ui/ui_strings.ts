@@ -936,8 +936,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolPayloadYes: "Yes",
   toolPayloadNo: "No",
   toolPayloadEmpty: "None",
-  toolPayloadItems: "{count} items",
-  toolPayloadFields: "{count} fields",
+  toolPayloadItems: "Items ({count})",
+  toolPayloadFields: "Fields ({count})",
   "skillScope:personal": "Personal",
   "skillScope:shared": "Company",
 };

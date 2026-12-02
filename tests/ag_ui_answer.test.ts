@@ -66,6 +66,15 @@ async function settled(element: AgUiAnswer): Promise<void> {
   });
 }
 
+function cutStream(frames: number, tail = ""): Response {
+  const parts = recorded.postStream.body.split("\n\n").slice(0, frames);
+  return new Response(`${parts.join("\n\n")}\n\n${tail}`, {
+    headers: { "Content-Type": recorded.postStream.content_type },
+  });
+}
+
+const RUN_ERROR_FRAME = `data: ${JSON.stringify({ type: "RUN_ERROR", message: "the model is down" })}\n\n`;
+
 beforeEach(() => {
   document.body.replaceChildren();
 });
@@ -360,6 +369,79 @@ describe("<ag-ui-answer>", () => {
     expect(element.state).toBe("loading");
     await settled(element);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the failure, not half an answer, when the stream is cut", async () => {
+    let gets = 0;
+    serve((_url, init) => {
+      if (init.method === "POST") {
+        return cutStream(5);
+      }
+      gets += 1;
+      return gets === 1 ? reply(recorded.get404) : new Promise<Response>(() => undefined);
+    });
+    const element = mount();
+    const trigger = part(element, "trigger");
+    trigger.click();
+    await settled(element);
+    expect(element.state).toBe("failed");
+    expect(part(element, "body").textContent).toBe("");
+    expect(part(element, "status").textContent).toBe("Could not load the answer.");
+    trigger.click();
+    trigger.click();
+    expect(element.state).toBe("loading");
+    expect(part(element, "body").textContent).toBe("");
+  });
+
+  it("shows the failure, not half an answer, on a RUN_ERROR mid-stream", async () => {
+    serve((_url, init) =>
+      init.method === "POST" ? cutStream(5, RUN_ERROR_FRAME) : reply(recorded.get404),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(element.state).toBe("failed");
+    expect(part(element, "body").textContent).toBe("");
+  });
+
+  it("leaves no half answer behind a failed Regenerate", async () => {
+    serve((_url, init) => (init.method === "POST" ? cutStream(5) : reply(recorded.getDone)));
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(part(element, "body").textContent).toContain("was created by the importer.");
+    part(element, "regenerate").click();
+    await vi.waitFor(() => expect(element.state).toBe("failed"));
+    expect(part(element, "body").textContent).toBe("");
+    expect(part(element, "regenerate").hidden).toBe(true);
+  });
+
+  it("sends nothing when a failed answer's panel is closed", async () => {
+    serve(
+      () => new Response("{}", { status: 500, headers: { "Content-Type": "application/json" } }),
+    );
+    const element = mount();
+    const trigger = part(element, "trigger");
+    trigger.click();
+    await settled(element);
+    trigger.click();
+    expect(element.open).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(element.state).toBe("failed");
+  });
+
+  it("keeps the answer when an attribute is set to the value it already has", async () => {
+    serve(() => reply(recorded.getDone));
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    element.setAttribute("version", "v1");
+    element.setAttribute("subject", "42");
+    expect(element.state).toBe("done");
+    expect(element.open).toBe(true);
+    expect(part(element, "body").textContent).toContain("was created by the importer.");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a closed panel's answer for the next open", async () => {

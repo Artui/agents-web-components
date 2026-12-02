@@ -39,6 +39,25 @@ describe("readAnswerStream", () => {
     expect(text).toBe("answered");
   });
 
+  it("never takes a user message that follows the assistant's for the answer", async () => {
+    const seen: string[] = [];
+    const text = await readAnswerStream(
+      sse([
+        STARTED,
+        { type: "TEXT_MESSAGE_START", messageId: "a", role: "assistant" },
+        { type: "TEXT_MESSAGE_CONTENT", messageId: "a", delta: "answered" },
+        { type: "TEXT_MESSAGE_END", messageId: "a" },
+        { type: "TEXT_MESSAGE_START", messageId: "u", role: "user" },
+        { type: "TEXT_MESSAGE_CONTENT", messageId: "u", delta: "asked" },
+        { type: "TEXT_MESSAGE_END", messageId: "u" },
+        { type: "RUN_FINISHED", threadId: "t", runId: "r" },
+      ]),
+      (partial) => seen.push(partial),
+    );
+    expect(text).toBe("answered");
+    expect(seen).toEqual(["answered"]);
+  });
+
   it("rejects a stream that ends before its run finished", async () => {
     await expect(
       readAnswerStream(

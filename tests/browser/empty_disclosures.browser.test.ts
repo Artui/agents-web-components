@@ -229,7 +229,7 @@ describe("a tool call with no arguments", () => {
 
 describe("a tool call with arguments and a blank result", () => {
   for (const display of ["full", "inline"]) {
-    it(`offers no toggle under ${display}, where the arguments are not behind it`, async () => {
+    it(`offers no Details toggle under ${display}, where the arguments are not behind it`, async () => {
       const el = mount((emit) => {
         emit.runStart();
         emit.toolCall("c1", "ping", { host: "x" });
@@ -245,7 +245,7 @@ describe("a tool call with arguments and a blank result", () => {
     });
   }
 
-  it("opens the grouped row onto the arguments, with no toggle under them", async () => {
+  it("opens the grouped row onto the arguments, with no Details toggle under them", async () => {
     const el = mount((emit) => {
       emit.runStart();
       emit.toolCall("c1", "ping", { host: "x" });
@@ -261,6 +261,30 @@ describe("a tool call with arguments and a blank result", () => {
     await tick();
     expect(find(group, ".tool-call-args").checkVisibility()).toBe(true);
     expect(focusable(el, group)).toEqual([head, find(group, ".tool-call-raw-toggle")]);
+  });
+
+  it("opens the grouped row, then the compact step, onto the arguments", async () => {
+    const el = mount((emit) => {
+      emit.runStart();
+      emit.toolCall("c1", "ping", { host: "x" });
+      emit.toolResult("c1", "");
+      emit.runEnd();
+    }, "grouped");
+    expect(el.hasAttribute("data-tool-group-display")).toBe(false);
+    await send(el, "ping");
+    const group = find(shadow(el), ".tool-group");
+    const head = find(group, ".tool-group-head");
+    expect(focusable(el, group)).toEqual([head]);
+    head.click();
+    await tick();
+    const toggle = find(group, ".tool-call-toggle");
+    expect(focusable(el, group)).toEqual([head, toggle]);
+    const args = find(group, ".tool-call-args");
+    expect(args.checkVisibility()).toBe(false);
+    toggle.click();
+    await tick();
+    expect(args.checkVisibility()).toBe(true);
+    expect(focusable(el, group)).toEqual([head, toggle, find(group, ".tool-call-raw-toggle")]);
   });
 
   it("keeps the compact toggle, which folds the arguments", async () => {

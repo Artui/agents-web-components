@@ -312,25 +312,31 @@ export function zodJsonSchemaInputs(metafile) {
     .map(([path]) => path);
 }
 
+// The bundles that inline zod, each built with a metafile and refused when it carries zod's JSON Schema code.
+export const ZOD_GUARDED_BUNDLES = [VENDORED_BUNDLE, ANSWER_BUNDLE];
+
 // Build only when run as a script, so the test above can import the options.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [, vendored] = await Promise.all([
-    build(LIBRARY),
-    build({ ...VENDORED_BUNDLE, metafile: true }),
-    build(A2UI_BUNDLE),
-    build(MCP_APPS_BUNDLE),
-    build(THREADS_BUNDLE),
-    build(INBOX_BUNDLE),
-    build(ROUTINES_BUNDLE),
-    build(SKILLS_BUNDLE),
-    build(ANSWER_BUNDLE),
-    buildSandboxProxyPage(SANDBOX_PROXY_PAGE),
+  const [, guarded] = await Promise.all([
+    Promise.all([
+      build(LIBRARY),
+      build(A2UI_BUNDLE),
+      build(MCP_APPS_BUNDLE),
+      build(THREADS_BUNDLE),
+      build(INBOX_BUNDLE),
+      build(ROUTINES_BUNDLE),
+      build(SKILLS_BUNDLE),
+      buildSandboxProxyPage(SANDBOX_PROXY_PAGE),
+    ]),
+    Promise.all(ZOD_GUARDED_BUNDLES.map((options) => build({ ...options, metafile: true }))),
   ]);
-  const jsonSchema = zodJsonSchemaInputs(vendored.metafile);
-  if (jsonSchema.length > 0) {
-    throw new Error(
-      `the vendored bundle carries zod's JSON Schema code (${jsonSchema.join(", ")}): ` +
-        "it was built against zod 4.2 or later, and the published bundle is built from zod 3",
-    );
-  }
+  guarded.forEach((built, index) => {
+    const jsonSchema = zodJsonSchemaInputs(built.metafile);
+    if (jsonSchema.length > 0) {
+      throw new Error(
+        `the bundle ${ZOD_GUARDED_BUNDLES[index]?.outfile} carries zod's JSON Schema code (${jsonSchema.join(", ")}): ` +
+          "it was built against zod 4.2 or later, and the published bundle is built from zod 3",
+      );
+    }
+  });
 }

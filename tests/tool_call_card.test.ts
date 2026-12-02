@@ -390,6 +390,16 @@ describe("ToolCallCard — the readable list", () => {
     expect(result(card)?.textContent).not.toContain("open");
   });
 
+  it("words a count of one the way it words any other, by default", () => {
+    const card = new ToolCallCard("q", {}, undefined, mergeUiStrings({}));
+    card.settle("done", '{"orders":[{"id":1}],"filter":{"status":"open"},"more":[1,2]}');
+    expect(fields(result(card))).toEqual([
+      ["Orders", "Items (1)"],
+      ["Filter", "Fields (1)"],
+      ["More", "Items (2)"],
+    ]);
+  });
+
   it("keeps the pretty-print for an empty record, a scalar and a non-JSON result", () => {
     for (const text of ["{}", "42", '"filled"', "null", "plain words"]) {
       const card = new ToolCallCard("q", {});

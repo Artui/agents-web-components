@@ -19,7 +19,24 @@ const RECORDED = JSON.parse(
 const ANSWER = "/answers/answers/explain-event/";
 const EVENTS = /^\/answers\/threads\/[^/]+\/events\/$/;
 const STEP_MS = 120;
-const stored = new Set();
+const GENERATED = JSON.parse(RECORDED.getDone.body).text;
+const stored = new Map();
+
+/** The text a recorded run's stream writes: its content deltas, in order. */
+function streamedText(captured) {
+  return captured.body
+    .split("\n\n")
+    .filter((frame) => frame.startsWith("data: "))
+    .map((frame) => JSON.parse(frame.slice(6)))
+    .filter((event) => event.type === "TEXT_MESSAGE_CONTENT")
+    .map((event) => event.delta)
+    .join("");
+}
+
+/** A recorded stored-answer body, with the text this subject last generated. */
+function withText(captured, text) {
+  return { ...captured, body: JSON.stringify({ ...JSON.parse(captured.body), text }) };
+}
 
 function send(res, captured) {
   res.writeHead(captured.status, { "Content-Type": captured.content_type });
@@ -54,7 +71,7 @@ export function answerRoute(req, res, path) {
       subject === "running"
         ? RECORDED.getRunning
         : stored.has(subject)
-          ? RECORDED.getDone
+          ? withText(RECORDED.getDone, stored.get(subject))
           : RECORDED.get404,
     );
     return true;
@@ -62,13 +79,14 @@ export function answerRoute(req, res, path) {
   if (path === ANSWER && req.method === "POST") {
     void body(req).then((asked) => {
       const fresh = !stored.has(asked.subject);
-      stored.add(asked.subject);
       if (asked.regenerate === true) {
+        stored.set(asked.subject, streamedText(RECORDED.postRegenerate));
         void trickle(res, RECORDED.postRegenerate);
       } else if (fresh) {
+        stored.set(asked.subject, GENERATED);
         void trickle(res, RECORDED.postStream);
       } else {
-        send(res, RECORDED.postCurrent);
+        send(res, withText(RECORDED.postCurrent, stored.get(asked.subject)));
       }
     });
     return true;
