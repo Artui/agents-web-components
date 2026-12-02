@@ -48,6 +48,7 @@ export class AgUiAnswer extends HTMLElement {
 
   readonly #trigger: HTMLButtonElement;
   readonly #label: HTMLSpanElement;
+  readonly #slot: HTMLSlotElement;
   readonly #panel: HTMLDivElement;
   readonly #body: HTMLDivElement;
   readonly #status: HTMLParagraphElement;
@@ -70,10 +71,11 @@ export class AgUiAnswer extends HTMLElement {
     this.#trigger.setAttribute("part", "trigger");
     this.#trigger.setAttribute("aria-expanded", "false");
     this.#trigger.setAttribute("aria-controls", "panel");
-    const slot = document.createElement("slot");
+    this.#slot = document.createElement("slot");
+    this.#slot.addEventListener("slotchange", () => this.#syncLabel());
     this.#label = document.createElement("span");
-    slot.append(this.#label);
-    this.#trigger.append(slot);
+    this.#label.className = "label";
+    this.#trigger.append(this.#slot, this.#label);
     this.#trigger.addEventListener("click", () => this.#toggle());
     this.#panel = document.createElement("div");
     this.#panel.className = "panel";
@@ -115,6 +117,10 @@ export class AgUiAnswer extends HTMLElement {
   set strings(input: AnswerStringsInput) {
     this.#strings = { ...DEFAULT_ANSWER_STRINGS, ...input };
     this.#draw();
+  }
+
+  connectedCallback(): void {
+    this.#syncLabel();
   }
 
   attributeChangedCallback(_name: string, old: string | null, value: string | null): void {
@@ -280,6 +286,17 @@ export class AgUiAnswer extends HTMLElement {
             : "";
     this.#status.textContent = status;
     this.#status.hidden = status === "";
+  }
+
+  /** The default label shows unless the slot holds an element or non-blank text. */
+  #syncLabel(): void {
+    this.#label.hidden = this.#slot
+      .assignedNodes({ flatten: true })
+      .some(
+        (node) =>
+          node.nodeType === Node.ELEMENT_NODE ||
+          (node.nodeType === Node.TEXT_NODE && (node as Text).data.trim() !== ""),
+      );
   }
 
   #subject(): string {
