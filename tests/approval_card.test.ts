@@ -664,6 +664,16 @@ describe("a connector's call: its provenance line and Always allow", () => {
     expect(node.querySelector(".approval-always")).toBeNull();
   });
 
+  it("still asks, and resolves on Approve, for connector-less metadata with an alwaysAllow", async () => {
+    const node = host();
+    const alwaysAllow = always();
+    const decision = requestApproval(node, {}, { metadata: { kind: "approval" }, alwaysAllow });
+    expect(node.querySelector(".approval-always")).toBeNull();
+    (node.querySelector(".approval-btn--approve") as HTMLButtonElement).click();
+    expect(await decision).toBe(true);
+    expect(alwaysAllow.save).not.toHaveBeenCalled();
+  });
+
   it("offers no box for a connector the caller may not edit, and still names it", () => {
     const node = host();
     const metadata = { connector: { ...CONNECTOR.connector, editable: false } };

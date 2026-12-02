@@ -94,14 +94,19 @@ answer the server would not apply.
 Approving with the box ticked approves the call at once; the write runs beside the resumed
 run and never holds it. The write reads the list, finds the connector by id and puts its entry
 back whole, every approved tool as it was and this one always allowed, as the tools screen's
-Save does. A policy that refuses (a `403`, such as "You may not always allow delete_issue.")
-shows the server's rule in the box's place; any other failure, or a tool the entry has not
-approved and allowed, shows "Always allow delete_issue was not saved, so it will ask again
+Save does. A policy that refuses (a `403` whose JSON body has an `error` string, such as "You
+may not always allow delete_issue.") shows the server's rule in the box's place; any other
+failure, a `403` that is not that JSON (Django's CSRF failure page, say: the write goes through
+the chat's `request()`, so it needs the CSRF header the chat's `headers` or `getHeaders` set,
+as [the editors do](editors.md)), or a tool the entry has not approved and
+allowed, shows "Always allow delete_issue was not saved, so it will ask again
 next time." The call stays approved either way. Unticked, or denied, nothing is written. Two
 ticked cards in one batch write one after the other, so the second keeps the first's tool. The
 chat's own connectors list reloads once a write is saved; an `<ag-ui-connectors>` elsewhere on
 the page shows it the next time it loads its list, since `ag_ui.connectors_changed` is the
-server's event and the chat does not forge one. A host's own `approvalRenderer` draws neither
+server's event and the chat does not forge one. A tools screen starts each tool's choices from
+the entry that list returned, never from an earlier test, so Save does not undo an Always
+allow saved here. A host's own `approvalRenderer` draws neither
 the line nor the box.
 
 **No MCP App views from a connector yet.** An `mcp-apps` activity whose `serverId` starts with

@@ -38,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `__`) and absent for a connector whose `editable` is `false`. Approving with it ticked
   approves the call at once and, alongside, reads the connectors list and puts that entry back
   whole with the tool always allowed, so a later run skips the question; a policy's refusal
-  (`403`) shows the server's rule in the box's place, and any other failure a line saying it
+  (a `403` with a JSON `error`; any other `403`, such as a CSRF page, is a failure) shows the server's rule in the box's place, and any other failure a line saying it
   was not saved, neither holding the approval. Unticked, or denied, nothing is written. Writes
   from one batch go one after another; an open connectors list in the chat reloads once one is
   saved. `requestApproval` takes `metadata` and `alwaysAllow` options; a host's own

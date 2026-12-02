@@ -711,6 +711,40 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
     ]);
   });
 
+  it("keeps writing after one write rejects, so the next card still saves", async () => {
+    gate("linear__search", "linear__delete_issue");
+    const lone = "\ud800";
+    const first = (finish as never as { outcome: { interrupts: Record<string, unknown>[] } })
+      .outcome.interrupts[0] as { metadata: Record<string, unknown> };
+    first.metadata = { ...first.metadata, connector: { ...CONNECTOR.connector, id: lone } };
+    rows = [
+      { ...LISTED, id: lone },
+      { ...LISTED, alwaysAllowedTools: [] },
+    ];
+    const el = await asked();
+    approve(el, true, 0);
+    approve(el, true, 1);
+    await flush();
+    expect(connectorCalls().map((one) => one.method)).toEqual(["GET", "GET", "PUT"]);
+    expect(q(el, ".approval-always-note").textContent).toMatch(/search was not saved/);
+    expect(root(el).querySelectorAll(".approval-always-note")).toHaveLength(1);
+  });
+
+  it("calls a 403 that is not the policy's JSON a failure, not a refusal", async () => {
+    gate("linear__delete_issue");
+    onPut = async () =>
+      new Response("<h1>CSRF verification failed</h1>", {
+        status: 403,
+        headers: { "Content-Type": "text/html" },
+      });
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    expect(q(el, ".approval-always-note").textContent).toBe(
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    );
+  });
+
   it("reloads the chat's open connectors list once saved, and not after a refusal", async () => {
     gate("linear__delete_issue", "linear__search");
     rows = [{ ...LISTED, alwaysAllowedTools: [] }];

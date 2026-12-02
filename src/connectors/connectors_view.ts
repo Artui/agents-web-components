@@ -100,7 +100,7 @@ export class ConnectorsView {
   alwaysAllow(url: string, id: string, tool: string): Promise<AlwaysAllowOutcome> {
     const client = new ConnectorsClient(url, (to, init) => this.#host.request(to, init));
     const outcome = this.#writes.then(() => client.alwaysAllow(id, tool));
-    this.#writes = outcome;
+    this.#writes = outcome.catch(() => undefined);
     return outcome.then((done) => {
       if (done.kind === "saved") {
         this.refresh();
@@ -905,7 +905,10 @@ class ConnectorsClient {
     if (answer.ok) {
       return { kind: "saved" };
     }
-    return answer.status === 403 ? { kind: "forbidden", rule: answer.error } : { kind: "failed" };
+    // A policy's refusal says why in JSON; a `403` without that is not the policy (a CSRF page).
+    return answer.status === 403 && answer.error !== null
+      ? { kind: "forbidden", rule: answer.error }
+      : { kind: "failed" };
   }
 
   setEnabled(id: string, enabled: boolean): Promise<Answer<ConnectorEntry>> {
