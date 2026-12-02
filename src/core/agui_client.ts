@@ -32,6 +32,11 @@ export interface AgUiToolCall {
   readonly id: string;
   readonly name: string;
   readonly args: Record<string, unknown>;
+  /**
+   * The `metadata` its `TOOL_CALL_START` carried, unread: django-ag-ui names a
+   * connector's call there (`connector`). Absent when the start carried none.
+   */
+  readonly metadata?: unknown;
 }
 
 /**
@@ -1093,6 +1098,8 @@ export class AgUiClient {
     // Charts whose patch has been dispatched but not yet applied. Scoped to the
     // subscriber, so it cannot outlive the run that created it.
     const pendingDeltas = new Set<string>();
+    // Each call's start `metadata`, kept for its end, which is where the call is surfaced.
+    const startMetadata = new Map<string, unknown>();
     // The run this round's stream declared. Per subscriber, so per round: a
     // turn that calls a tool is two runs, and its answer belongs to the second.
     //
@@ -1144,16 +1151,23 @@ export class AgUiClient {
           event.metadata,
         );
       },
+      onToolCallStartEvent({ event }) {
+        if (event.metadata !== undefined) {
+          startMetadata.set(event.toolCallId, event.metadata);
+        }
+      },
       onToolCallEndEvent({ event, toolCallName, toolCallArgs }) {
         // A sub-agent's call, tagged by the delegation it ran in: the panel follows it from
         // the CUSTOM step, and the parent never draws or dispatches it.
         if (event.subagentRunId !== undefined) {
           return;
         }
+        const metadata = startMetadata.get(event.toolCallId);
         const call: AgUiToolCall = {
           id: event.toolCallId,
           name: toolCallName,
           args: toolCallArgs,
+          ...(metadata === undefined ? {} : { metadata }),
         };
         pending.push(call);
         h.onToolCall(call);

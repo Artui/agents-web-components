@@ -641,6 +641,32 @@ async function handleAgent(res, body) {
     return;
   }
 
+  // A connector's tool call, its start stamped as django-ag-ui 0.93.0 stamps it,
+  // so its card names GitHub. Asked for its app view, the view it returned
+  // (serverId connector-1) is left out, and the sales view after it is framed.
+  if (/\bconnector's (tool|app view)\b/i.test(prompt)) {
+    const parent = id("msg");
+    const call = id("call");
+    const connector = { id: "1", name: "GitHub", host: "api.github.example" };
+    emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: parent, metadata: { connector } });
+    emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
+    emit(res, { type: "TOOL_CALL_END", toolCallId: call });
+    await sleep(400);
+    emitToolResult(res, call, "2 open pull requests");
+    const result = (text) => ({ content: [{ type: "text", text }] });
+    if (/\bapp view\b/i.test(prompt)) {
+      emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://github/pulls.html", toolInput: { state: "open" }, result: result("2 open pull requests"), serverId: "connector-1", serverHash: "connector-1" } });
+      const sales = id("call");
+      emitToolCall(res, sales, "show_sales_app", { week: "current" }, parent);
+      emitToolResult(res, sales, "12 orders this week");
+      emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://sales/week.html", toolInput: { week: "current" }, result: result("12 orders this week"), serverId: "sales", serverHash: "sales" } });
+    }
+    await streamText(res, id("msg"), ["Two pull requests are open on GitHub."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
   // An MCP App view, in the mcp-apps activity shape. With a server id the
   // ./mcp-apps entry frames it from /mcp-apps/; without one it is the notice.
   if (/\bmcp app\b/i.test(prompt)) {

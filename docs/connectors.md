@@ -73,6 +73,22 @@ Approve changes saves.
 **Off and Remove.** Turn off keeps the sign-in and the choices; Remove deletes the connector and
 signs out of it.
 
+## In the conversation
+
+**Whose tool it is.** django-ag-ui (0.93.0 and later) names the connector on each of its tools'
+`TOOL_CALL_START`, as `metadata.connector` (`{id, name, host}`). The chat's card for that call
+then carries a line under its head, "From Linear (mcp.linear.app), your connector", in every
+`data-tool-display` mode; a card read back from a stored conversation carries it too, when the
+store kept the call's `metadata`. The name and host are set as text. A tool the server marks
+read-only still asks before every call: the line says where the call goes, never that it is safe.
+Nothing to opt into.
+
+**No MCP App views from a connector yet.** An `mcp-apps` activity whose `serverId` starts with
+`connector-` (django-spec-agents names each connector's toolset `connector-<id>`) is drawn as one
+line, the `connectorViewWithheld` string, in place of the view, whoever registered the
+`mcp-apps` renderer; the call's card stands as a plain result. A view from any other server is
+unchanged.
+
 ## Parts
 
 | Part | What it is |
@@ -85,6 +101,7 @@ signs out of it.
 | `connector-wait` | The waiting screen while the popup signs in. |
 | `connector-tools` | A connector's tool list. |
 | `connector-tool` | One tool; `data-status` is the test's `approved`, `changed` or `new`. |
+| `connector-provenance` | In the chat, the line on a connector's tool-call card; `data-connector-id` is its id. |
 
 ## Strings
 
@@ -93,7 +110,8 @@ Every label is a key of the strings table, overridable like the chat's
 `connectorNeedsAuth`, `connectorChanged`, `connectorRefused`, `connectorUnreachable`,
 `connectorOff`, `connectorAsk`, `connectorAlwaysAllow`, `connectorAsksEveryTime`,
 `connectorTurnAllOn` and the rest of the `connector*` keys in `ConnectorsStrings`. Templates take
-`{name}`, `{on}` and `{count}`.
+`{name}`, `{on}` and `{count}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
+line on a connector's card and `connectorViewWithheld` the line in place of its view.
 
 ## Events
 

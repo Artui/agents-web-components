@@ -276,5 +276,41 @@
       "id": "7",
       "name": "Linear"
     }
+  },
+  "toolCallStart": {
+    "type": "TOOL_CALL_START",
+    "metadata": {
+      "connector": {
+        "id": "1",
+        "name": "Linear",
+        "host": "mcp.linear.app"
+      }
+    },
+    "toolCallId": "call-1",
+    "toolCallName": "linear_search",
+    "parentMessageId": "m-1"
+  },
+  "approvalFinished": {
+    "type": "RUN_FINISHED",
+    "threadId": "t-1",
+    "runId": "r-1",
+    "outcome": {
+      "type": "interrupt",
+      "interrupts": [
+        {
+          "id": "ask-1",
+          "reason": "tool_approval",
+          "toolCallId": "call-1",
+          "metadata": {
+            "kind": "approval",
+            "connector": {
+              "id": "1",
+              "name": "Linear",
+              "host": "mcp.linear.app"
+            }
+          }
+        }
+      ]
+    }
   }
 }

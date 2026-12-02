@@ -40,6 +40,14 @@ from django_spec_agents.connectors import (  # noqa: E402
 )
 from pydantic_ai.tools import ToolDefinition  # noqa: E402
 
+from ag_ui.core import (  # noqa: E402
+    Interrupt,
+    RunFinishedEvent,
+    RunFinishedInterruptOutcome,
+    ToolCallStartEvent,
+)
+
+from django_ag_ui.agent.stamp_connector_calls import stamp_connector_calls  # noqa: E402
 from django_ag_ui.connectors import connector_editor_view  # noqa: E402
 from django_ag_ui.connectors.connector_authorization_view import (  # noqa: E402
     ConnectorAuthorizationView,
@@ -117,6 +125,33 @@ LISTED = [
     tool("search", "Search issues.", SEARCH),
     tool("delete_issue", "Delete an issue for good.", {"type": "object"}),
 ]
+
+
+def dumped(event):
+    wire = event.model_dump(mode="json", by_alias=True)
+    wire = {key: value for key, value in wire.items() if value is not None}
+    wire.pop("timestamp", None)
+    return wire
+
+
+def stamped_run(connector):
+    calls = {"linear_search": connector}
+    asked = Interrupt(
+        id="ask-1", reason="tool_approval", tool_call_id="call-1", metadata={"kind": "approval"}
+    )
+
+    async def stream():
+        yield ToolCallStartEvent(
+            tool_call_id="call-1", tool_call_name="linear_search", parent_message_id="m-1"
+        )
+        yield RunFinishedEvent(
+            thread_id="t-1", run_id="r-1", outcome=RunFinishedInterruptOutcome(interrupts=[asked])
+        )
+
+    async def collect():
+        return [dumped(event) async for event in stamp_connector_calls(stream(), calls)]
+
+    return async_to_sync(collect)()
 
 
 def main() -> None:
@@ -197,15 +232,16 @@ def main() -> None:
     refused = answer("post", {"name": "Wiki", "url": "https://refused.example/mcp"})
     answers["refusedTest"] = answer("post", {}, cid=refused["body"]["id"], action="test")
     answers["unauthenticated"] = answer("get", anonymous=True)
-    event = connectors_changed("7", "Linear").model_dump(mode="json", by_alias=True)
-    event = {key: value for key, value in event.items() if value is not None}
-    event.pop("timestamp")
+    event = dumped(connectors_changed("7", "Linear"))
+    run = stamped_run({"id": str(cid), "name": "Linear", "host": "mcp.linear.app"})
     record = {
         "recordedBy": "record_connectors_fixture.py",
         "djangoAgUi": version("django-ag-ui"),
         "answers": answers,
         "pages": pages,
         "connectorsChanged": event,
+        "toolCallStart": run[0],
+        "approvalFinished": run[1],
     }
     OUT.write_text(json.dumps(record, indent=2) + "\n")
 

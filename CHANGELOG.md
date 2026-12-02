@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Opt-in: setting `data-connectors-url` on the chat makes the More row appear, and with it the
   More button, so a row that fitted without More now keeps at most four controls beside it; on
   `<ag-ui-connectors>` it is the element's URL. Without the attribute nothing changes.
+  A connector's tool call (its `TOOL_CALL_START` carries `metadata.connector`) shows the
+  connector's name, its host and "your connector" on its card, live, and read back when the
+  store kept the call's `metadata`. An MCP App view from a connector (`serverId`
+  `connector-<id>`) is drawn as one line saying it is not shown, live and read back, whoever
+  registered `mcp-apps`. Neither needs an opt-in, but a host with its own `data-strings` table
+  should translate the two new keys, `connectorProvenance` (`{name}`, `{host}`) and
+  `connectorViewWithheld`, or those lines read in English. A chat removed or moved while its
+  connectors panel is open drops a sign-in wait and comes back on the conversation.
 - **An approval form for a gated call's arguments.** Under `approveWithEdits`, a call whose
   tool has an argument projection (the catalog's `arguments`, or a client tool's
   `parameters.properties`) and no nested argument reads on the approval card as a labelled

@@ -1,5 +1,6 @@
 import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { renderConnectorProvenance } from "./connector_provenance.js";
 import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
 
 /** Any state a tool-call card can be in. */
@@ -130,6 +131,8 @@ export interface ToolCallCardOptions {
   readonly formatPayload?: ToolPayloadFormatter;
   /** How the arguments read: their titles, formats, enum labels and hidden keys. Never the result. */
   readonly display?: PayloadDisplay;
+  /** The call's `TOOL_CALL_START` metadata: a connector's call shows the connector it came from. */
+  readonly metadata?: unknown;
 }
 
 /**
@@ -304,7 +307,16 @@ export class ToolCallCard {
     this.subagentSlot.className = "tool-call-subagent";
     this.subagentSlot.setAttribute("part", "tool-card-subagent");
 
-    this.element.append(head, this.subagentSlot, this.#toggle, body, this.approvalSlot);
+    // Beside the head rather than in the body, so every display mode shows whose tool this is.
+    const provenance = renderConnectorProvenance(options.metadata, strings.connectorProvenance);
+    this.element.append(
+      head,
+      ...(provenance === null ? [] : [provenance]),
+      this.subagentSlot,
+      this.#toggle,
+      body,
+      this.approvalSlot,
+    );
   }
 
   /**

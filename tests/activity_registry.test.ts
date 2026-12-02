@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ActivityRegistry } from "../src/core/activity_registry.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 function host() {
   const group = document.createElement("div");
@@ -16,6 +17,7 @@ function host() {
     ensureGroup: vi.fn(() => group),
     afterTranscriptGrew: vi.fn(),
     appendNotice: vi.fn(),
+    strings: () => DEFAULT_UI_STRINGS,
   };
 }
 
@@ -167,5 +169,45 @@ describe("a renderer that returns an empty fragment", () => {
 
     expect(h.group.querySelectorAll(".drawn")).toHaveLength(0);
     expect(h.group.children).toHaveLength(0);
+  });
+});
+
+describe("an MCP App view from one of the user's connectors", () => {
+  const view = (serverId?: unknown) => ({
+    resourceUri: "ui://linear/board.html",
+    toolInput: {},
+    result: { content: [] },
+    ...(serverId === undefined ? {} : { serverId }),
+  });
+
+  function registry(): { readonly h: ReturnType<typeof host>; readonly r: ActivityRegistry } {
+    const h = host();
+    const r = new ActivityRegistry(h);
+    r.register({ type: "mcp-apps", render: drawn });
+    r.register({ type: "chart", render: drawn });
+    return { h, r };
+  }
+
+  it("is drawn as one line saying it is not shown, whoever registered the type", () => {
+    const { h, r } = registry();
+    r.draw("v1", "mcp-apps", view("connector-7"), true);
+    r.draw("v1", "mcp-apps", view("connector-7"), true);
+
+    expect(h.group.querySelector(".drawn")).toBeNull();
+    expect([...h.group.querySelectorAll(".run-notice-text")].map((n) => n.textContent)).toEqual([
+      DEFAULT_UI_STRINGS.connectorViewWithheld,
+    ]);
+  });
+
+  it("leaves a view from any other server, one with none, and other types to their renderer", () => {
+    const { h, r } = registry();
+    r.draw("v1", "mcp-apps", view("sales"), true);
+    r.draw("v2", "mcp-apps", view(), true);
+    r.draw("v3", "mcp-apps", view(7), true);
+    r.draw("v4", "mcp-apps", null, true);
+    r.draw("v5", "chart", view("connector-7"), true);
+
+    expect(h.group.querySelectorAll(".drawn")).toHaveLength(5);
+    expect(h.group.querySelector(".run-notice")).toBeNull();
   });
 });

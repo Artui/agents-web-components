@@ -6,7 +6,10 @@ import {
 } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
+import { registerMcpApps } from "../src/mcp_apps.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import recorded from "./fixtures/connectors.json";
+import { FakeIntersectionObserver } from "./helpers/fake_intersection.js";
 
 const URL_BASE = "/agent/connectors/";
 const A = recorded.answers;
@@ -21,6 +24,8 @@ interface Seen {
 let seen: Seen[];
 let rows: Record<string, unknown>[];
 let popup: { location: { href: string }; close: () => void };
+/** What the agent streams between its RUN_STARTED and RUN_FINISHED. */
+let streamed: Record<string, unknown>[];
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -40,6 +45,7 @@ function install(): void {
       if (url === "/agent/") {
         const frames = [
           { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+          ...streamed,
           { type: "RUN_FINISHED", threadId: "t1", runId: "r1" },
         ]
           .map((event) => `data: ${JSON.stringify(event)}\n\n`)
@@ -134,6 +140,7 @@ describe("<ag-ui-chat>'s connectors panel", () => {
     sessionStorage.clear();
     seen = [];
     rows = [];
+    streamed = [];
     install();
   });
 
@@ -309,6 +316,31 @@ describe("<ag-ui-chat>'s connectors panel", () => {
     expect(seen.some((one) => one.url.endsWith("/test/"))).toBe(false);
   });
 
+  it("drops a sign-in wait and its panel when the chat leaves the page", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    const lists = (): number => seen.filter((one) => one.url === URL_BASE).length;
+    el.openConnectors();
+    await flush();
+    byText(el, "Add a connector").click();
+    field(el, "name", "Linear");
+    field(el, "url", "https://mcp.linear.app/mcp");
+    byText(el, "Save and connect").click();
+    await flush();
+    const before = lists();
+    const removed = vi.spyOn(window, "removeEventListener");
+    el.remove();
+    authorized();
+    window.dispatchEvent(new Event("focus"));
+    await flush();
+    expect(removed.mock.calls.map(([type]) => type)).toEqual(
+      expect.arrayContaining(["message", "focus"]),
+    );
+    expect(seen.some((one) => one.url.endsWith("/test/"))).toBe(false);
+    expect(lists()).toBe(before);
+    document.body.append(el);
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
+  });
+
   it("steps back through the panel's screens before closing", async () => {
     const el = chat({ "data-connectors-url": URL_BASE });
     el.openConnectors();
@@ -329,5 +361,102 @@ describe("<ag-ui-chat>'s connectors panel", () => {
     expect(last).toBe(host);
     const rules = [...(builtIn?.cssRules ?? [])].map((rule) => rule.cssText).join("\n");
     expect(rules).toContain(".connector-tools-head");
+  });
+});
+
+describe("<ag-ui-chat>'s cards for a connector's tool calls", () => {
+  const OTHER_START = {
+    type: "TOOL_CALL_START",
+    toolCallId: "call-2",
+    toolCallName: "lookup_order",
+    parentMessageId: "m-1",
+  };
+
+  /** One call over the wire, from the given start to its result. */
+  function call(start: Record<string, unknown>): Record<string, unknown>[] {
+    const id = start["toolCallId"];
+    return [
+      start,
+      { type: "TOOL_CALL_ARGS", toolCallId: id, delta: '{"query": "bugs"}' },
+      { type: "TOOL_CALL_END", toolCallId: id },
+      { type: "TOOL_CALL_RESULT", messageId: `result-${id}`, toolCallId: id, content: "3 found" },
+    ];
+  }
+
+  function view(messageId: string, serverId: string): Record<string, unknown> {
+    return {
+      type: "ACTIVITY_SNAPSHOT",
+      messageId,
+      activityType: "mcp-apps",
+      content: {
+        resourceUri: "ui://board/view.html",
+        toolInput: { query: "bugs" },
+        result: { content: [{ type: "text", text: "3 found" }] },
+        serverId,
+        serverHash: serverId,
+      },
+    };
+  }
+
+  function provenance(el: Element, tool: string): string | null | undefined {
+    const card = q(el, `.tool-call[data-tool-name="${tool}"]`);
+    return card.querySelector(".connector-provenance")?.textContent;
+  }
+
+  beforeAll(() => {
+    defineChat();
+  });
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    sessionStorage.clear();
+    seen = [];
+    rows = [];
+    streamed = [];
+    install();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("names the connector, its host and that it is yours, on that call's card alone", async () => {
+    streamed = [...call(recorded.toolCallStart), ...call(OTHER_START)];
+    const el = chat();
+    await el.sendMessage("Find my bugs");
+    await flush();
+    expect(provenance(el, "linear_search")).toBe("From Linear (mcp.linear.app), your connector");
+    expect(provenance(el, "lookup_order")).toBeUndefined();
+  });
+
+  it("names it again when the conversation is read back", async () => {
+    streamed = call(recorded.toolCallStart);
+    const el = chat();
+    await el.sendMessage("Find my bugs");
+    await flush();
+    el.remove();
+    const again = chat();
+    await flush();
+    expect(provenance(again, "linear_search")).toBe("From Linear (mcp.linear.app), your connector");
+  });
+
+  it("shows a connector's MCP App view as one line, and frames any other server's", async () => {
+    FakeIntersectionObserver.install();
+    streamed = [
+      ...call(recorded.toolCallStart),
+      view("v-1", `connector-${recorded.toolCallStart.metadata.connector.id}`),
+      ...call(OTHER_START),
+      view("v-2", "sales"),
+    ];
+    const el = chat();
+    registerMcpApps(el, { url: "/agent/mcp-apps/" });
+    await el.sendMessage("Show the board");
+    await flush();
+    expect(root(el).querySelectorAll(".mcp-app-view")).toHaveLength(1);
+    const notices = [...root(el).querySelectorAll(".run-notice--mcp-app")];
+    expect(notices.map((notice) => notice.textContent)).toEqual([
+      expect.stringContaining(DEFAULT_UI_STRINGS.connectorViewWithheld),
+    ]);
   });
 });
