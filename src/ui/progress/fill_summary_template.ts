@@ -1,3 +1,6 @@
+import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
+import { argumentChoiceTitle } from "./argument_choice_title.js";
+
 /** A placeholder as django-spec-agents reads one: anything between a brace pair, no brace inside. */
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 
@@ -11,10 +14,15 @@ const PLACEHOLDER = /\{([^{}]*)\}/g;
  * label rather than showing a half-filled sentence. A stray brace outside a
  * placeholder is unfillable too, so literal braces never reach the label. The
  * result is plain text: a caller sets it as `textContent`, never as markup.
+ *
+ * With `displays`, a filled value that strictly equals a choice's constant
+ * reads as that choice's non-blank title, as the readable arguments list draws
+ * it; any other value fills as itself.
  */
 export function fillSummaryTemplate(
   template: string,
   args: Readonly<Record<string, unknown>>,
+  displays?: ArgumentDisplays,
 ): string | null {
   let unfillable = false;
   // The function form of replace: a string replacement would expand $& in a value.
@@ -25,7 +33,8 @@ export function fillSummaryTemplate(
       unfillable = true;
       return "";
     }
-    return text;
+    const title = argumentChoiceTitle(displays?.get(name), value);
+    return title === undefined || title.trim() === "" ? text : title;
   });
   if (unfillable || /[{}]/.test(template.replace(PLACEHOLDER, ""))) {
     return null;

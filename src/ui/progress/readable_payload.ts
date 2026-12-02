@@ -1,5 +1,6 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import type { UiStrings } from "../ui_strings.js";
+import { argumentChoiceTitle } from "./argument_choice_title.js";
 import { prettifyToolName } from "./prettify_tool_name.js";
 
 /** What a value drew as, stamped on its cell so the shadow CSS can mute the words it chose. */
@@ -63,7 +64,7 @@ function describeArgument(
   display: ArgumentDisplay,
   locale: string | undefined,
 ): string | null {
-  const label = display.choices?.find((choice) => choice.const === value)?.title;
+  const label = argumentChoiceTitle(display, value);
   if (label !== undefined) {
     return label;
   }

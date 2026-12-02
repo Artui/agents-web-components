@@ -25,6 +25,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   More button, so a row that fitted without More now keeps at most four controls beside it; on
   `<ag-ui-connectors>` it is the element's URL. Without the attribute nothing changes.
 
+### Changed
+
+- **A summary template fills an enumerated argument with its label.** A `{status}` placeholder
+  whose value strictly equals a choice's `const` in the call's argument display (a client tool's
+  `parameters.properties`, else the catalog's `arguments`) now reads that choice's `title`, as
+  the readable arguments list already did: "Search orders for acme in Running late", not "in
+  late". A value no choice matches, a blank title and a tool with no choices fill with the raw
+  value as before. No opt-in: a template over an argument that declares labelled choices
+  changes its wording, nothing else.
+
 ## [0.20.0] — 2026-12-02
 
 ### Added
