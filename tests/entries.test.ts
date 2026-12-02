@@ -8,6 +8,7 @@ import * as buildConfig from "../esbuild.config.mjs";
 import {
   A2UI_BUNDLE,
   ANSWER_BUNDLE,
+  CONNECTORS_BUNDLE,
   INBOX_BUNDLE,
   LIBRARY,
   MCP_APPS_BUNDLE,
@@ -20,6 +21,7 @@ import * as a2ui from "../src/a2ui.js";
 import * as answer from "../src/answer.js";
 import * as bundle from "../src/bundle.js";
 import * as chat from "../src/chat.js";
+import * as connectors from "../src/connectors.js";
 import { ELEMENT_TAG } from "../src/constants.js";
 import * as inbox from "../src/inbox.js";
 import * as index from "../src/index.js";
@@ -325,6 +327,9 @@ describe("the package entries", () => {
     "src/skills/define_skills.ts",
     "src/skills/skills_element_strings.ts",
     "src/ui/standalone/",
+    "src/connectors.ts",
+    "src/connectors/ag_ui_connectors.ts",
+    "src/connectors/define_connectors.ts",
   ];
   const editorOnly = (path: string): boolean => EDITOR_ONLY.some((own) => path.startsWith(own));
 
@@ -336,9 +341,17 @@ describe("the package entries", () => {
       "defineRoutines",
     ]);
     expect(Object.keys(skills).sort()).toEqual(["AgUiSkills", "SKILLS_TAG", "defineSkills"]);
+    expect(Object.keys(connectors).sort()).toEqual([
+      "AgUiConnectors",
+      "CONNECTORS_CHANGED_CUSTOM_NAME",
+      "CONNECTORS_TAG",
+      "CONNECTOR_AUTHORIZED_MESSAGE",
+      "defineConnectors",
+    ]);
     for (const [name, entry, outfile] of [
       ["routines", "src/routines.ts", ROUTINES_BUNDLE],
       ["skills", "src/skills.ts", SKILLS_BUNDLE],
+      ["connectors", "src/connectors.ts", CONNECTORS_BUNDLE],
     ] as const) {
       expect(MANIFEST.exports[`./${name}`]).toEqual({
         types: `./dist/${name}.d.ts`,
@@ -350,13 +363,23 @@ describe("the package entries", () => {
         import: `./${outfile.outfile}`,
       });
     }
-    expect(Object.keys(index).filter((name) => name in routines || name in skills)).toEqual([]);
+    expect(
+      Object.keys(index).filter((name) => name in routines || name in skills || name in connectors),
+    ).toEqual([]);
     expect(customElements.get(routines.ROUTINES_TAG)).toBeUndefined();
     expect(customElements.get(skills.SKILLS_TAG)).toBeUndefined();
+    expect(customElements.get(connectors.CONNECTORS_TAG)).toBeUndefined();
   });
 
   it("keeps the editor elements out of the main bundle", async () => {
-    for (const name of ["AgUiRoutines", "defineRoutines", "AgUiSkills", "defineSkills"]) {
+    for (const name of [
+      "AgUiRoutines",
+      "defineRoutines",
+      "AgUiSkills",
+      "defineSkills",
+      "AgUiConnectors",
+      "defineConnectors",
+    ]) {
       expect(Object.keys(bundle)).not.toContain(name);
     }
     const result = await build({ ...VENDORED_BUNDLE, write: false, metafile: true });
@@ -367,6 +390,7 @@ describe("the package entries", () => {
     for (const [entry, options] of [
       ["src/routines.ts", ROUTINES_BUNDLE],
       ["src/skills.ts", SKILLS_BUNDLE],
+      ["src/connectors.ts", CONNECTORS_BUNDLE],
     ] as const) {
       const result = await build({ ...options, write: false, metafile: true });
       const inputs = Object.keys(result.metafile.inputs);

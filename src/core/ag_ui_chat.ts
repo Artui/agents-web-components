@@ -1,9 +1,12 @@
 import type { Context, Message, Tool } from "@ag-ui/core";
+import { CONNECTORS_STYLES } from "../connectors/connectors_styles.js";
+import { ConnectorsView } from "../connectors/connectors_view.js";
 import {
   ATTACHMENT_EVENT,
   BAR_HEIGHT_EVENT,
   CHART_ACTIVITY_TYPE,
   COMPACTION_ACTIVITY_TYPE,
+  CONNECTORS_CHANGED_CUSTOM_NAME,
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
   ICON_MAXIMIZE,
@@ -120,6 +123,7 @@ import {
 import { type AgentFactory, createHttpAgent } from "./create_http_agent.js";
 import { DetachedRuns } from "./detached_runs.js";
 import type { BarHeightDetail } from "./events/bar_height_detail.js";
+import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { DockWidthDetail } from "./events/dock_width_detail.js";
 import type { MaximizeDetail } from "./events/maximize_detail.js";
 import type { OpenEditorDetail } from "./events/open_editor_detail.js";
@@ -1091,6 +1095,8 @@ export class AgUiChat extends HTMLElement {
   readonly #skillEditor: SkillEditor;
   /** The routines view, offered when `data-routines-url` is set. */
   readonly #routines: RoutinesView;
+  /** The connectors panel, offered when `data-connectors-url` is set; `<ag-ui-connectors>` draws the same. */
+  readonly #connectors: ConnectorsView;
 
   constructor() {
     super();
@@ -1284,7 +1290,15 @@ export class AgUiChat extends HTMLElement {
     });
     this.#panelView = new PanelView(
       () => this.#strings.backToConversation,
-      () => (this.#routines.isOpen ? this.#routines.back() : this.#skillEditor.back()),
+      () => {
+        if (this.#routines.isOpen) {
+          this.#routines.back();
+        } else if (this.#connectors.isOpen) {
+          this.#connectors.back();
+        } else {
+          this.#skillEditor.back();
+        }
+      },
     );
     this.#skillEditor = new SkillEditor({
       view: this.#panelView,
@@ -1308,6 +1322,21 @@ export class AgUiChat extends HTMLElement {
         void this.switchThread(threadId).catch(() => {});
       },
       onClose: () => this.closeRoutines(),
+    });
+    this.#connectors = new ConnectorsView({
+      view: this.#panelView,
+      strings: () => this.#strings,
+      request: (url, init) => this.request(url, init),
+      presets: () => this.getAttribute("data-connector-presets"),
+      onClose: () => this.closeConnectors(),
+    });
+    // A run that saved or removed a connector: an open list loads again.
+    this.addEventListener(CUSTOM_AGENT_EVENT, (event) => {
+      if (
+        (event as CustomEvent<CustomAgentDetail>).detail.name === CONNECTORS_CHANGED_CUSTOM_NAME
+      ) {
+        this.#connectors.refresh();
+      }
     });
     this.#drawer = new ThreadDrawer({
       onSelect: (threadId) => {
@@ -2435,6 +2464,7 @@ export class AgUiChat extends HTMLElement {
   #dropPanelView(): void {
     this.#skillEditor.reset();
     this.#routines.reset();
+    this.#connectors.reset();
     this.#panelView.close();
     this.#chat.toggleAttribute("data-panel-view", false);
   }
@@ -2484,6 +2514,32 @@ export class AgUiChat extends HTMLElement {
     } else {
       this.#routines.open(client);
     }
+  }
+
+  /**
+   * Open the connectors panel in place of the conversation: the caller's
+   * connectors from `data-connectors-url` (django-ag-ui's connectors editor),
+   * with the add form, Connect and each one's tools; the same panel
+   * `<ag-ui-connectors>` draws. Without the attribute it does nothing.
+   */
+  openConnectors(): void {
+    const url = this.getAttribute("data-connectors-url");
+    if (url === null || url === "") {
+      return;
+    }
+    this.#skillsMenu.close();
+    this.#dropPanelView();
+    this.#chat.toggleAttribute("data-panel-view", true);
+    this.#connectors.open(url);
+  }
+
+  /** Close the connectors panel and return to the conversation, with focus in the composer. */
+  closeConnectors(): void {
+    if (!this.#connectors.isOpen) {
+      return;
+    }
+    this.#dropPanelView();
+    this.#input.focus();
   }
 
   /** `data-routines-url`, with an empty value meaning unset. */
@@ -3879,7 +3935,7 @@ export class AgUiChat extends HTMLElement {
     this.#placement.enableLauncherDrag(signal);
 
     this.#placement.mountResizeGrips(this.#chat);
-    this.#builtInSheet = adoptStyles(this.#root, this.#extraStyles);
+    this.#builtInSheet = adoptStyles(this.#root, this.#extraStyles, CONNECTORS_STYLES);
     const probe = this.#placement.probe;
     probe.className = "viewport-probe";
     probe.setAttribute("aria-hidden", "true");

@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`<ag-ui-connectors>`, and a connectors panel in the chat.** A new entry,
+  `./connectors` (and `./connectors/bundle`), draws django-ag-ui 0.93.0's connectors editor:
+  the user's remote MCP servers with their status, an add form with host presets
+  (`data-connector-presets`), sign-in in a popup that completes only on a message from the
+  connectors URL's origin and from that popup, and each connector's tools with Turn all on and
+  a per-tool Ask or Always allow that the server's policy can lock. Changed tools wait for
+  approval; Off keeps the sign-in, Remove signs out. `<ag-ui-chat>` gains `openConnectors()` and
+  `closeConnectors()`, and an open list reloads on `ag_ui.connectors_changed`. Opt-in: set
+  `data-connectors-url` on the element or the chat; without it nothing changes.
 - **A tool-call label can be filled from the call's arguments.** A tool schema's
   `x-summary-template` (`X_SUMMARY_TEMPLATE_KEY`), or the `data-tools-url` catalog's
   `summary_template` that django-spec-agents 0.31.0 emits, such as

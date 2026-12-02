@@ -1,0 +1,265 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  CONNECTORS_CHANGED_CUSTOM_NAME,
+  CUSTOM_AGENT_EVENT,
+  ELEMENT_TAG,
+} from "../src/constants.js";
+import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import { defineChat } from "../src/core/define_chat.js";
+import recorded from "./fixtures/connectors.json";
+
+const URL_BASE = "/agent/connectors/";
+const A = recorded.answers;
+
+interface Seen {
+  readonly url: string;
+  readonly method: string;
+  readonly headers: Headers;
+  readonly body: unknown;
+}
+
+let seen: Seen[];
+let rows: Record<string, unknown>[];
+let popup: { location: { href: string }; close: () => void };
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/** The connectors editor and the agent on `fetch`, answering as django-ag-ui 0.93.0 does. */
+function install(): void {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
+      const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
+      seen.push({ url, method, headers: new Headers(init.headers), body });
+      if (url === "/agent/") {
+        const frames = [
+          { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+          { type: "RUN_FINISHED", threadId: "t1", runId: "r1" },
+        ]
+          .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+          .join("");
+        return new Response(frames, { headers: { "Content-Type": "text/event-stream" } });
+      }
+      if (url === URL_BASE && method === "GET") {
+        return json(200, { connectors: rows });
+      }
+      if (url === URL_BASE && method === "POST") {
+        rows = [{ ...A.created.body, name: body.name, url: body.url }];
+        return json(201, rows[0]);
+      }
+      if (url.endsWith("/test/")) {
+        return json(200, A.firstTest.body);
+      }
+      if (method === "PUT") {
+        rows = [A.reviewed.body];
+        return json(200, A.reviewed.body);
+      }
+      return json(404, { error: "not found" });
+    }),
+  );
+  popup = { location: { href: "" }, close: () => undefined };
+  vi.spyOn(window, "open").mockImplementation(() => popup as unknown as Window);
+}
+
+async function flush(): Promise<void> {
+  for (let i = 0; i < 3; i += 1) {
+    for (let j = 0; j < 20; j += 1) {
+      await Promise.resolve();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+function chat(attrs: Record<string, string> = {}): AgUiChat {
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("endpoint", "/agent/");
+  el.setAttribute("data-start-open", "");
+  for (const [name, value] of Object.entries(attrs)) {
+    el.setAttribute(name, value);
+  }
+  document.body.append(el);
+  return el;
+}
+
+function root(el: Element): ShadowRoot {
+  return el.shadowRoot as ShadowRoot;
+}
+
+function q<T extends Element = HTMLElement>(el: Element, selector: string): T {
+  const found = root(el).querySelector<T>(selector);
+  if (found === null) {
+    throw new Error(`expected ${selector}`);
+  }
+  return found;
+}
+
+function byText(el: Element, text: string): HTMLButtonElement {
+  const found = [...root(el).querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.textContent === text,
+  );
+  if (found === undefined) {
+    throw new Error(`expected a button "${text}"`);
+  }
+  return found;
+}
+
+function field(el: Element, key: string, value: string): void {
+  const control = q<HTMLInputElement>(el, `#connector-field-${key}`);
+  control.value = value;
+}
+
+function authorized(): void {
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      data: recorded.pages.callbackOk.message,
+      origin: location.origin,
+      source: popup as unknown as MessageEventSource,
+    }),
+  );
+}
+
+describe("<ag-ui-chat>'s connectors panel", () => {
+  beforeAll(() => {
+    defineChat();
+  });
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    sessionStorage.clear();
+    seen = [];
+    rows = [];
+    install();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the same panel in place of the conversation, through the chat's request", async () => {
+    rows = [A.list.body.connectors[0] as Record<string, unknown>];
+    const el = chat({ "data-connectors-url": URL_BASE });
+    el.headers = { "X-Tenant": "t1" };
+    el.openConnectors();
+    await flush();
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
+    expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+    expect(q(el, ".header-btn--back").hidden).toBe(false);
+    expect(q(el, ".skill-row-name").textContent).toBe("Linear");
+    expect(seen.find((one) => one.url === URL_BASE)?.headers.get("X-Tenant")).toBe("t1");
+
+    q<HTMLButtonElement>(el, ".header-btn--back").click();
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
+    expect(root(el).activeElement).toBe(q(el, "textarea"));
+    el.closeConnectors();
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
+  });
+
+  it("does nothing without a connectors URL, or with an empty one", async () => {
+    for (const attrs of [{}, { "data-connectors-url": "" }]) {
+      const el = chat(attrs);
+      el.openConnectors();
+      await flush();
+      expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
+      el.remove();
+    }
+    expect(seen.filter((one) => one.url.includes("connectors"))).toEqual([]);
+  });
+
+  it("puts a connector added, signed in to and chosen into the next run, with no reload", async () => {
+    const el = chat({
+      "data-connectors-url": URL_BASE,
+      "data-connector-presets": '[{"name": "Linear", "url": "https://mcp.linear.app/mcp"}]',
+    });
+    el.openConnectors();
+    await flush();
+    byText(el, "Add a connector").click();
+    const select = q<HTMLSelectElement>(el, "#connector-field-preset");
+    select.value = "0";
+    select.dispatchEvent(new Event("change"));
+    byText(el, "Save and connect").click();
+    await flush();
+    expect(popup.location.href).toBe(`${URL_BASE}1/authorize/`);
+    authorized();
+    await flush();
+    byText(el, "Turn all on").click();
+    byText(el, "Save").click();
+    await flush();
+    expect(q(el, ".panel-view-status").textContent).toBe("Saved Linear");
+    q<HTMLButtonElement>(el, ".header-btn--back").click();
+
+    await el.sendMessage("What did I close on Linear this week?");
+    await flush();
+    const put = seen.findIndex((one) => one.method === "PUT");
+    const run = seen.findIndex((one) => one.url === "/agent/");
+    expect(put).toBeGreaterThan(-1);
+    expect(run).toBeGreaterThan(put);
+    expect(
+      (seen[put]?.body as { tools: { allowed: boolean }[] } | undefined)?.tools.map(
+        (t) => t.allowed,
+      ),
+    ).toEqual([true, true]);
+    expect(document.body.contains(el)).toBe(true);
+  });
+
+  it("reloads an open list when a run saved or removed a connector, and nothing when closed", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    const lists = (): number => seen.filter((one) => one.url === URL_BASE).length;
+    const changed = (name: string): void => {
+      el.dispatchEvent(new CustomEvent(CUSTOM_AGENT_EVENT, { detail: { name, value: null } }));
+    };
+    changed(CONNECTORS_CHANGED_CUSTOM_NAME);
+    await flush();
+    expect(lists()).toBe(0);
+    el.openConnectors();
+    await flush();
+    changed("ag_ui.other");
+    changed(CONNECTORS_CHANGED_CUSTOM_NAME);
+    await flush();
+    expect(lists()).toBe(2);
+  });
+
+  it("drops a wait when another panel view replaces it", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE, "data-routines-url": "/agent/routines/" });
+    el.openConnectors();
+    await flush();
+    byText(el, "Add a connector").click();
+    field(el, "name", "Linear");
+    field(el, "url", "https://mcp.linear.app/mcp");
+    byText(el, "Save and connect").click();
+    await flush();
+    el.openRoutines();
+    q(el, ".panel-view").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    authorized();
+    await flush();
+    expect(seen.some((one) => one.url.endsWith("/test/"))).toBe(false);
+  });
+
+  it("steps back through the panel's screens before closing", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    el.openConnectors();
+    await flush();
+    byText(el, "Add a connector").click();
+    q(el, ".panel-view").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
+  });
+
+  it("carries its rules in the built-in sheet, so a host's sheet still comes last", () => {
+    const el = chat();
+    const host = new CSSStyleSheet();
+    el.extraStyles = [host];
+    const [builtIn, last] = root(el).adoptedStyleSheets;
+    expect(root(el).adoptedStyleSheets).toHaveLength(2);
+    expect(last).toBe(host);
+    const rules = [...(builtIn?.cssRules ?? [])].map((rule) => rule.cssText).join("\n");
+    expect(rules).toContain(".connector-tools-head");
+  });
+});

@@ -75,6 +75,14 @@
     "./answer/bundle": {
       "types": "./dist/answer.d.ts",
       "import": "./dist/agents-web-components.answer.bundle.js"
+    },
+    "./connectors": {
+      "types": "./dist/connectors.d.ts",
+      "import": "./dist/connectors.js"
+    },
+    "./connectors/bundle": {
+      "types": "./dist/connectors.d.ts",
+      "import": "./dist/agents-web-components.connectors.bundle.js"
     }
   },
   "sideEffects": false,
