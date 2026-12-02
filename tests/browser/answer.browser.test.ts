@@ -30,6 +30,20 @@ function mount(): AgUiAnswer {
   return element;
 }
 
+function mountWith(inner: string): AgUiAnswer {
+  const element = mount();
+  element.innerHTML = inner;
+  return element;
+}
+
+function label(element: AgUiAnswer): HTMLElement {
+  return element.shadowRoot?.querySelector(".label") as HTMLElement;
+}
+
+async function settle(): Promise<void> {
+  await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+}
+
 function part(element: AgUiAnswer, name: string): HTMLElement {
   return element.shadowRoot?.querySelector(`[part="${name}"]`) as HTMLElement;
 }
@@ -89,5 +103,60 @@ describe("<ag-ui-answer> in a browser", () => {
     const element = mount();
     expect(getComputedStyle(part(element, "panel")).display).toBe("none");
     expect(getComputedStyle(part(element, "trigger")).display).not.toBe("none");
+  });
+
+  it("shows the default label when the markup is written over two lines with no label", async () => {
+    const element = mountWith("\n");
+    await settle();
+    expect(label(element).hidden).toBe(false);
+    expect(label(element).textContent).toBe("Explain");
+    expect(label(element).getBoundingClientRect().width).toBeGreaterThan(20);
+    expect(part(element, "trigger").getBoundingClientRect().width).toBeGreaterThan(40);
+  });
+
+  it("shows the default label with no children at all", async () => {
+    const element = mount();
+    await settle();
+    expect(label(element).getBoundingClientRect().width).toBeGreaterThan(20);
+  });
+
+  it("replaces the default label with a slotted text label", async () => {
+    const element = mountWith("  Why?  ");
+    await settle();
+    expect(label(element).hidden).toBe(true);
+    expect(getComputedStyle(label(element)).display).toBe("none");
+    expect(label(element).getBoundingClientRect().width).toBe(0);
+    expect(part(element, "trigger").getBoundingClientRect().width).toBeGreaterThan(30);
+  });
+
+  it("replaces the default label with a slotted element label", async () => {
+    const element = mountWith("<em>Why?</em>");
+    await settle();
+    expect(label(element).hidden).toBe(true);
+    expect(getComputedStyle(label(element)).display).toBe("none");
+  });
+
+  it("brings the default label back when the slotted label is removed", async () => {
+    const element = mountWith("<em>Why?</em>");
+    await settle();
+    expect(label(element).hidden).toBe(true);
+    element.replaceChildren();
+    await settle();
+    expect(label(element).hidden).toBe(false);
+    expect(label(element).getBoundingClientRect().width).toBeGreaterThan(20);
+    element.textContent = "Why?";
+    await settle();
+    expect(label(element).hidden).toBe(true);
+    element.textContent = "\n  ";
+    await settle();
+    expect(label(element).hidden).toBe(false);
+  });
+
+  it("keeps the label drawn from strings.open", async () => {
+    const element = mountWith("\n");
+    element.strings = { open: "Tell me more" };
+    await settle();
+    expect(label(element).textContent).toBe("Tell me more");
+    expect(label(element).getBoundingClientRect().width).toBeGreaterThan(20);
   });
 });
