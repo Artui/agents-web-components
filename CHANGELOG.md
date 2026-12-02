@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A tool-call label can be filled from the call's arguments.** A tool schema's
+  `x-summary-template` (`X_SUMMARY_TEMPLATE_KEY`), or the `data-tools-url` catalog's
+  `summary_template` that django-spec-agents 0.31.0 emits, such as
+  `"Search orders for {query}"`, labels the card head and the step-group row with the filled
+  sentence. Placeholders fill from top-level string, number and boolean arguments; if any
+  cannot be filled the label is the static one, as before. A filled template outranks every
+  static label, a host's `toolSummaries` entry included. Values are set as text.
+  `ToolCatalogEntry` gains `summaryTemplate`. No opt-in: the server or tool supplies the
+  template, and a tool without one labels exactly as before.
+
 ### Changed
 
 - **An opened step group draws its calls compact by default.** `data-tool-group-display` (and
