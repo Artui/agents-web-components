@@ -44,11 +44,9 @@ function shadow(el: AgUiChat): ShadowRoot {
 async function mount(
   calls: (emit: Emit) => void,
   display: { readonly tool: string; readonly catalog?: boolean } = { tool: "grouped" },
+  catalog: unknown = fixture.catalog,
 ): Promise<AgUiChat> {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({ json: () => Promise.resolve(fixture.catalog) }),
-  );
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: () => Promise.resolve(catalog) }));
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("data-start-open", "");
@@ -155,6 +153,74 @@ describe("a server tool's catalog summary_template", () => {
       "Search orders for acme in late",
       "Search orders for globex in open",
     ]);
+  });
+});
+
+describe("a catalog's argument choices in the template", () => {
+  // The catalog's arguments projection as the demo serves it: status has enum labels.
+  const catalog = fixture.catalog.map((entry) =>
+    entry.name === "search_orders"
+      ? {
+          ...entry,
+          arguments: {
+            query: { title: "Customer" },
+            status: {
+              oneOf: [
+                { const: "late", title: "Running late" },
+                { const: "open", title: "Awaiting reply" },
+              ],
+            },
+          },
+        }
+      : entry,
+  );
+
+  it("labels the card and the step row with the choice's title", async () => {
+    const el = await mount(
+      (emit) => emit.toolCall("tc1", "search_orders", { query: "acme", status: "late" }),
+      { tool: "grouped" },
+      catalog,
+    );
+    await send(el);
+    expect(cardNames(el)).toEqual(["Search orders for acme in Running late"]);
+    expect(rowLabel(el)).toBe("Search orders for acme in Running late");
+  });
+
+  it("fills a value outside the choices with the raw value", async () => {
+    const el = await mount(
+      (emit) => emit.toolCall("tc1", "search_orders", { query: "acme", status: "gone" }),
+      { tool: "grouped" },
+      catalog,
+    );
+    await send(el);
+    expect(cardNames(el)).toEqual(["Search orders for acme in gone"]);
+  });
+
+  it("fills a tool with no arguments projection with the raw value", async () => {
+    const el = await mount((emit) =>
+      emit.toolCall("tc1", "search_orders", { query: "acme", status: "late" }),
+    );
+    await send(el);
+    expect(rowLabel(el)).toBe("Search orders for acme in late");
+  });
+
+  it("reads a client tool's own choices before the catalog's", async () => {
+    const el = await mount(
+      (emit) => emit.toolCall("tc1", "search_orders", { query: "acme", status: "late" }),
+      { tool: "grouped" },
+      catalog,
+    );
+    el.registerTool({
+      name: "search_orders",
+      description: "own",
+      parameters: {
+        ...fixture.schemas.search_orders,
+        properties: { status: { oneOf: [{ const: "late", title: "Overdue" }] } },
+      },
+      handler: () => "ok",
+    });
+    await send(el);
+    expect(rowLabel(el)).toBe("Search orders for acme in Overdue");
   });
 });
 

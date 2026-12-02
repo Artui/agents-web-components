@@ -540,7 +540,10 @@ export class Transcript {
     const parameters = this.#host.resolveTool(call.name)?.parameters;
     const own = parameters?.[X_SUMMARY_TEMPLATE_KEY];
     const template = typeof own === "string" ? own : this.#host.serverSummaryTemplate(call.name);
-    const filled = template === undefined ? null : fillSummaryTemplate(template, call.args);
+    const filled =
+      template === undefined
+        ? null
+        : fillSummaryTemplate(template, call.args, this.#host.argumentDisplays(call.name));
     if (filled !== null) {
       return filled;
     }

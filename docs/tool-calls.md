@@ -235,6 +235,14 @@ above, never a half-filled sentence or literal braces. A filled value is set as 
 markup in an argument shows as the characters it is. A tool without a template labels
 exactly as before.
 
+A placeholder whose argument is an enumerated choice fills with the choice's label, the one the
+readable arguments list draws: with `status` declared as `oneOf: [{ "const": "late", "title":
+"Running late" }]` (a client tool's `parameters.properties` first, then the catalog's
+`arguments`), `"Search orders in {status}"` called with `{ "status": "late" }` reads *Search
+orders in Running late*. A value no choice matches, or a tool that declares no choices, fills
+with the raw value; a constant matches by strict equality, so `"1"` never matches `1`. Argument
+titles and date formats do not apply in the template.
+
 Every card leads with a **status icon** drawn entirely in CSS — a spinning ring while the call
 runs, then a check / cross / slash / dotted ring on success / error / decline / not finished.
 Re-theme it via custom properties (or the `tool-card-icon` part): `--ag-ui-tool-icon-done`,
