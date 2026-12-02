@@ -1,4 +1,7 @@
+import { fillUiString } from "../fill_ui_string.js";
+import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { buildApprovalFields } from "./approval_fields.js";
 
 /** What the inline approval card displays for one server-side-tool interrupt. */
 export interface ApprovalRequest {
@@ -49,6 +52,13 @@ export interface ApprovalOptions {
    * offer to.
    */
   onEdit?: (args: Record<string, unknown>) => void;
+  /**
+   * How the call's arguments read to a person, the tool card's own `display`.
+   * With its `arguments` and {@link onEdit}, a flat call reads as a labelled
+   * list with Edit (a field per argument) and Edit as JSON; without, the
+   * card is unchanged.
+   */
+  display?: PayloadDisplay;
 }
 
 /**
@@ -141,17 +151,41 @@ export function requestApproval(
   });
 }
 
-/** The editable-arguments region, or `null` when this card does not offer one. */
+/** A button on the approval card that opens one way of editing the call. */
+function modeButton(mode: "fields" | "json", label: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `approval-mode approval-mode--${mode}`;
+  button.textContent = label;
+  return button;
+}
+
+/** Show an approval card's refusal and put the cursor where it is fixed. */
+function refuse(error: HTMLElement, message: string, control: HTMLElement): false {
+  error.textContent = message;
+  error.hidden = false;
+  control.focus();
+  return false;
+}
+
+/**
+ * The editable-arguments region, or `null` when this card does not offer one.
+ *
+ * With an argument projection (`options.display.arguments`) and a flat call,
+ * the arguments read as a labelled list, Edit opens a field per argument and
+ * Edit as JSON opens the JSON field; otherwise the JSON field shows at once.
+ */
 function buildEditor(
   request: ApprovalRequest,
   options: ApprovalOptions,
   strings: UiStrings,
 ): { root: HTMLElement; commit: () => boolean } | null {
-  const { onEdit } = options;
-  if (onEdit === undefined || request.args === undefined) {
+  const { onEdit, display } = options;
+  const args = request.args;
+  if (onEdit === undefined || args === undefined) {
     return null;
   }
-  const original = JSON.stringify(request.args, null, 2);
+  const original = JSON.stringify(args, null, 2);
   const root = document.createElement("div");
   root.className = "approval-edit";
   root.setAttribute("part", "approval-edit");
@@ -172,31 +206,70 @@ function buildEditor(
   error.setAttribute("role", "alert");
   error.hidden = true;
 
-  root.append(field, error);
-  return {
-    root,
-    commit: () => {
-      if (field.value === original) {
-        return true;
-      }
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(field.value);
-      } catch {
-        error.textContent = strings.approvalArgsInvalid;
-        error.hidden = false;
-        field.focus();
-        return false;
-      }
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        error.textContent = strings.approvalArgsNotAnObject;
-        error.hidden = false;
-        field.focus();
-        return false;
+  const commitJson = (): boolean => {
+    if (field.value === original) {
+      return true;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(field.value);
+    } catch {
+      return refuse(error, strings.approvalArgsInvalid, field);
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return refuse(error, strings.approvalArgsNotAnObject, field);
+    }
+    error.hidden = true;
+    onEdit(parsed as Record<string, unknown>);
+    return true;
+  };
+
+  const list = renderReadablePayload(args, strings, display);
+  const form = buildApprovalFields(args, display?.arguments, strings);
+  if (list === null || form === null) {
+    root.append(field, error);
+    return { root, commit: commitJson };
+  }
+
+  const modes = document.createElement("div");
+  modes.className = "approval-modes";
+  modes.setAttribute("part", "approval-modes");
+  const editFields = modeButton("fields", strings.approvalEditFields);
+  const editJson = modeButton("json", strings.approvalEditJson);
+  editFields.setAttribute("part", "approval-mode approval-mode-fields");
+  editJson.setAttribute("part", "approval-mode approval-mode-json");
+  modes.append(editFields, editJson);
+  form.root.hidden = true;
+  field.hidden = true;
+
+  // Approving from the list sends the call as proposed; a mode, once opened, stays.
+  let commit = (): boolean => true;
+  const open = (shown: HTMLElement, focus: () => void, next: () => boolean): void => {
+    list.hidden = true;
+    modes.hidden = true;
+    shown.hidden = false;
+    commit = next;
+    focus();
+  };
+  editFields.addEventListener("click", () =>
+    open(form.root, form.focus, () => {
+      const read = form.read();
+      if ("invalid" in read) {
+        return refuse(
+          error,
+          fillUiString(strings.approvalFieldInvalid, { field: read.invalid }),
+          read.control,
+        );
       }
       error.hidden = true;
-      onEdit(parsed as Record<string, unknown>);
+      if (JSON.stringify(read.args) !== JSON.stringify(args)) {
+        onEdit(read.args);
+      }
       return true;
-    },
-  };
+    }),
+  );
+  editJson.addEventListener("click", () => open(field, () => field.focus(), commitJson));
+
+  root.append(list, modes, form.root, field, error);
+  return { root, commit: () => commit() };
 }

@@ -76,3 +76,65 @@ describe("a server tool's catalog arguments", () => {
     expect(labels(root)).toEqual(["Note"]);
   });
 });
+
+describe("a gated call's approval form, under approveWithEdits", () => {
+  it("edits the call through its catalog arguments and resumes with the choice's constant", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ json: () => Promise.resolve(fixture.catalog) }),
+    );
+    const handle = makeFakeAgent({
+      script: (emit, params) => {
+        emit.runStart();
+        if (params.resume === undefined) {
+          emit.toolCall("tc1", "file_ticket", {
+            customer_ref: "C-9",
+            status: "open",
+            trace_id: "t",
+          });
+          emit.interrupt([{ id: "int-tc1", reason: "tool_call", toolCallId: "tc1" } as never]);
+          return;
+        }
+        emit.runEnd();
+      },
+    });
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-start-open", "");
+    el.setAttribute("data-tools-url", "/agent/tools/");
+    el.agentFactory = () => handle.agent;
+    el.approveWithEdits = true;
+    document.body.appendChild(el);
+    await flush();
+    const root = el.shadowRoot as ShadowRoot;
+    const input = root.querySelector<HTMLTextAreaElement>(".input") as HTMLTextAreaElement;
+    input.value = "go";
+    root.querySelector<HTMLButtonElement>(".send")?.click();
+    await flush();
+
+    root.querySelector<HTMLButtonElement>(".approval-mode--fields")?.click();
+    const rows = [...root.querySelectorAll(".approval-field-label")].map((l) => l.textContent);
+    expect(rows).toEqual(["Customer", "Status"]);
+    const status = root.querySelector(
+      '.approval-field[data-key="status"] select',
+    ) as HTMLSelectElement;
+    expect([...status.options].map((option) => option.textContent)).toEqual([
+      "Awaiting reply",
+      "Closed",
+    ]);
+    status.selectedIndex = 1;
+    root.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await flush();
+
+    expect(handle.runParams[1]?.resume).toEqual([
+      {
+        interruptId: "int-tc1",
+        status: "resolved",
+        payload: {
+          approved: true,
+          editedArgs: { customer_ref: "C-9", status: "done", trace_id: "t" },
+        },
+      },
+    ]);
+  });
+});

@@ -330,6 +330,13 @@ export interface UiStrings extends ConnectorsStrings {
   approvalArgsInvalid: string;
   /** Shown when the edited arguments parse but are not a JSON object. */
   approvalArgsNotAnObject: string;
+  // ── Approval form ───────────────────────────────────────────────────────────
+  /** Opens fields over a call's arguments on an approval card. */
+  approvalEditFields: string;
+  /** Opens the call's arguments as JSON on an approval card. */
+  approvalEditJson: string;
+  /** Shown when an approval card's field holds no valid value. Token: `{field}`, its label. */
+  approvalFieldInvalid: string;
   /** `aria-label` of the follow-up suggestion chips row. */
   suggestions: string;
   /** `aria-label` of a message's action row. */
@@ -797,6 +804,9 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   approvalEditArgs: "Edit the arguments before approving",
   approvalArgsInvalid: "That is not valid JSON, so nothing was sent.",
   approvalArgsNotAnObject: "Arguments have to be a JSON object.",
+  approvalEditFields: "Edit",
+  approvalEditJson: "Edit as JSON",
+  approvalFieldInvalid: "{field} needs a valid value, so nothing was sent.",
   suggestions: "Suggested follow-ups",
   messageActions: "Message actions",
   quoteSelection: "Quote",

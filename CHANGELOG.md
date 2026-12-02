@@ -24,6 +24,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Opt-in: setting `data-connectors-url` on the chat makes the More row appear, and with it the
   More button, so a row that fitted without More now keeps at most four controls beside it; on
   `<ag-ui-connectors>` it is the element's URL. Without the attribute nothing changes.
+- **An approval form for a gated call's arguments.** Under `approveWithEdits`, a call whose
+  tool has an argument projection (the catalog's `arguments`, or a client tool's
+  `parameters.properties`) and no nested argument reads on the approval card as a labelled
+  list, with Edit and Edit as JSON. Edit opens a field per argument, labelled by its title: a
+  checkbox for a boolean, a number field for a number, a select over the choices' titles that
+  sends the choice's constant, a date field for a `format: date` day, text otherwise. A hidden
+  argument gets no field and is sent unchanged, an emptied text field sends an empty string
+  (a null one stays null), and an emptied number or date field refuses on the card, naming it,
+  as unparseable JSON does. Edit as JSON is the JSON field as before, and a nested call or a
+  tool with no projection gets it at once. `requestApproval` takes a `display` option for
+  the projection, and a field left alone sends its value as it came. Opt-in: only a host that
+  sets `approveWithEdits` sees the form, and one that already sets it sees it wherever its
+  server ships argument projections. For every host, the approval card's actions row now
+  wraps: where Deny and Approve do not fit side by side (a narrow panel, the card inside a
+  tool card), Approve drops under Deny instead of Deny overflowing the card; that is the only
+  change without `approveWithEdits`.
 
 ### Changed
 
