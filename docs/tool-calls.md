@@ -8,7 +8,7 @@ absent or unknown value reads as `grouped`):
 
 - `grouped` — the default. A run's consecutive tool calls fold into one quiet row, **"Worked
   through 5 steps"**, with a note such as **"1 failed"** beside it, and the calls one click down
-  as `full` cards, or in the mode `data-tool-group-display` names. Anything else in the turn (text, a confirmation, a question) ends the group, and
+  as compact rows, or in the mode `data-tool-group-display` names. Anything else in the turn (text, a confirmation, a question) ends the group, and
   the next call starts a new one; a call's own rendered output does not. A group of one call shows that call's own label. See
   [The step group](#the-step-group).
 - `inline` — the lightest mode: a single status row (icon + summary, no card chrome) with the
@@ -20,7 +20,8 @@ absent or unknown value reads as `grouped`):
   `data-tool-display="full"` to keep per-call cards.
 
 Whichever mode is on, a settled card's body holds **two labelled regions** — `Arguments` and
-`Result` (or `Error` / `Declined`) — each with its own part and each pretty-printed. They are
+`Result` (or `Error` / `Declined`) — each with its own part, a record drawn as a
+[readable list](#readable-arguments-and-results) and anything else pretty-printed. They are
 never run together into one block, so where the call ends and the answer begins is always
 visible. Style them via the `tool-card-args` / `tool-card-result` parts, their headings via
 `tool-card-section-label`, and the whole body via `tool-card-body`.
@@ -44,14 +45,14 @@ new mode builds (the group stops generating a box and its row is hidden).
 
 ### Choosing how a group draws its calls
 
-Under `grouped`, an opened group draws its calls as `full` cards unless the
+Under `grouped`, an opened group draws its calls as `compact` rows unless the
 `data-tool-group-display` attribute (or `toolGroupDisplay` property) names another of the card
-modes: `compact`, `minimal` or `inline`. Each draws the regions the flat card of that mode draws,
+modes: `full`, `minimal` or `inline`. Each draws the regions the flat card of that mode draws,
 laid out as a row of the group's list rather than as a boxed card. An absent or unknown value
-reads as `full`, so nothing changes for a host that does not set it.
+reads as `compact`; a host that wants the boxed cards back sets `data-tool-group-display="full"`.
 
 ```html
-<ag-ui-chat endpoint="/agent/" data-tool-group-display="compact"></ag-ui-chat>
+<ag-ui-chat endpoint="/agent/" data-tool-group-display="full"></ag-ui-chat>
 ```
 
 It is read only under `grouped`. Under one of the four card modes the groups are flattened into
@@ -115,12 +116,37 @@ Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-gro
 <ag-ui-chat endpoint="/agent/" data-tool-display="full"></ag-ui-chat>
 ```
 
+### Readable arguments and results
+
+With no configuration, a card draws the arguments, and a result that parses to a JSON object,
+as a label/value list rather than as JSON. Only the top level is listed:
+
+- each key is labelled by the rule the card head uses for a tool name (`invoice_id` reads
+  "Invoice id");
+- a string or number is shown as written, keeping its line breaks;
+- `true` and `false` read as `toolPayloadYes` / `toolPayloadNo`, and `null` or an empty string
+  as `toolPayloadEmpty`;
+- a nested array is drawn as its length (`toolPayloadItems`, "Items ({count})") and a nested
+  object as its key count (`toolPayloadFields`, "Fields ({count})"), never as its contents.
+
+Any other result (an array, a scalar, an empty object, text that is not JSON) keeps the
+pretty-print. A region drawn as a list has a **View raw** control in its heading row
+(`toolPayloadViewRaw`, then `toolPayloadHideRaw`) that swaps the list for the exact JSON the
+card used to show, and back. Every key and value is set as text, never as markup.
+
+A call waiting on an approval shows its arguments in every display mode, so the approver reads
+this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw-toggle`,
+`tool-card-fields` (the list), `tool-card-field` (one row), `tool-card-field-label`,
+`tool-card-field-value`; a value the card worded itself carries `data-kind` (`boolean`,
+`empty` or `count`, else `text`).
+
 ### Drawing a card's body yourself
 
 A thirty-field result is a wall of JSON where a host wanted a table, or a
 sentence. `formatToolPayload` is the seam: it is asked about each region of each
 card and may return a `Node` to take it over, a `string` to replace its text, or
-`null` to leave the built-in pretty-print alone.
+`null` to leave the built-in rendering (the readable list, or the pretty-print)
+alone. A region the host draws gets no View raw control.
 
 ```js
 chat.formatToolPayload = (payload) => {

@@ -80,7 +80,8 @@ function settledCard(el: AgUiChat, format: ConstructorParameters<typeof ToolCall
     format,
   );
   part(shadow(el), ".messages").appendChild(card.element);
-  card.settle("done", '{"count":3}');
+  // An array, which keeps the pretty-print: a record would draw the readable list.
+  card.settle("done", '[{"count":3}]');
   // The result region lives behind the details toggle in the default mode.
   part(card.element, ".tool-call-toggle").click();
   return card.element;

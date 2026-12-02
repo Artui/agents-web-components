@@ -76,6 +76,8 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
 - **`<ag-ui-skills>`** (`./skills`): the stored-skill editor as an element of its own.
   [The editors](https://artui.github.io/agents-web-components/editors/#the-skills-element). `data-editors="external"` on the chat
   hands its editor buttons to these two elements.
+- **`<ag-ui-answer>`** (`./answer`): a one-click answer about one subject, from a django-ag-ui
+  answers mount. [One-click answers](https://artui.github.io/agents-web-components/answer/).
 
 ## Topics
 

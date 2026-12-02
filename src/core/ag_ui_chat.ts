@@ -1921,8 +1921,8 @@ export class AgUiChat extends HTMLElement {
   /**
    * How an opened step group draws its calls, from the
    * `data-tool-group-display` attribute (`full` / `compact` / `minimal` /
-   * `inline`). Defaults to `full`, for an absent attribute and for a value the
-   * element does not know, which is what a group drew before the attribute.
+   * `inline`). Defaults to `compact`, for an absent attribute and for a value the
+   * element does not know; `full` is the explicit opt-out.
    *
    * Read only while `toolDisplay` is `grouped`: under a card mode the groups
    * are flattened into that mode's cards. Applied by the shadow CSS from the
@@ -1933,11 +1933,11 @@ export class AgUiChat extends HTMLElement {
     if (
       attr === TOOL_GROUP_DISPLAY.INLINE ||
       attr === TOOL_GROUP_DISPLAY.MINIMAL ||
-      attr === TOOL_GROUP_DISPLAY.COMPACT
+      attr === TOOL_GROUP_DISPLAY.FULL
     ) {
       return attr;
     }
-    return TOOL_GROUP_DISPLAY.FULL;
+    return TOOL_GROUP_DISPLAY.COMPACT;
   }
 
   set toolGroupDisplay(value: ToolGroupDisplayMode) {

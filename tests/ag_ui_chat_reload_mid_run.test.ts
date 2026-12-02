@@ -527,7 +527,7 @@ describe("the navigating tool a reload was expected by", () => {
     // out, rather than spinning as though the navigation were still under way.
     expect(during).toHaveLength(1);
     expect(during[0]?.status).toBe("done");
-    expect(during[0]?.result).toContain('"navigated": true');
+    expect(during[0]?.result).toContain("NavigatedYes");
     // And it keeps saying so once the run settles. Left unsettled, the sweep
     // that closes a run found it pending and called it not finished -- the
     // opposite of what happened, on the one call that is known to have.

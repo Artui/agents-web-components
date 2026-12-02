@@ -619,6 +619,21 @@ export interface UiStrings {
   childReport: string;
   /** Title of a question a child session asks its parent. Token: `{agent}`. */
   childQuestion: string;
+  // ── Readable tool payloads ──────────────────────────────────────────────────
+  /** The control on a tool card region that swaps its readable list for the raw JSON. */
+  toolPayloadViewRaw: string;
+  /** The same control while the raw JSON shows, which swaps the list back. */
+  toolPayloadHideRaw: string;
+  /** A true value in a tool card's readable list. */
+  toolPayloadYes: string;
+  /** A false value in a tool card's readable list. */
+  toolPayloadNo: string;
+  /** A null or empty-string value in a tool card's readable list. */
+  toolPayloadEmpty: string;
+  /** A nested array in a tool card's readable list, drawn as its length. Token: `{count}`. */
+  toolPayloadItems: string;
+  /** A nested object in a tool card's readable list, drawn as its key count. Token: `{count}`. */
+  toolPayloadFields: string;
   // ── Skill scope ─────────────────────────────────────────────────────────────
   /** The skill editor row's badge for a skill whose `scope` is `"personal"`. */
   "skillScope:personal": string;
@@ -916,6 +931,13 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   answeredByModel: "Answered by {model}",
   childReport: "Report from {agent}",
   childQuestion: "Question from {agent}",
+  toolPayloadViewRaw: "View raw",
+  toolPayloadHideRaw: "Hide raw",
+  toolPayloadYes: "Yes",
+  toolPayloadNo: "No",
+  toolPayloadEmpty: "None",
+  toolPayloadItems: "Items ({count})",
+  toolPayloadFields: "Fields ({count})",
   "skillScope:personal": "Personal",
   "skillScope:shared": "Company",
 };

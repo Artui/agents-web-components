@@ -1,5 +1,6 @@
 import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { renderReadablePayload } from "./readable_payload.js";
 
 /** Any state a tool-call card can be in. */
 export type ToolCallStatus = (typeof TOOL_CALL_STATUS)[keyof typeof TOOL_CALL_STATUS];
@@ -48,12 +49,21 @@ function answeredByLabels(strings: UiStrings): ReadonlyMap<string, string> {
   ]);
 }
 
-/** Pretty-print a JSON payload; fall back to the raw text if it isn't JSON. */
-function formatPayload(text: string): string {
+/**
+ * Pretty-print a JSON payload; fall back to the raw text if it isn't JSON. This
+ * is the raw view, the text the card showed before the readable list existed.
+ */
+function prettyPrint(text: string): string {
+  const parsed = parseJson(text);
+  return parsed === undefined ? text : JSON.stringify(parsed, null, 2);
+}
+
+/** Parse a result string, or `undefined` when it is not JSON. */
+function parseJson(text: string): unknown {
   try {
-    return JSON.stringify(JSON.parse(text), null, 2);
+    return JSON.parse(text);
   } catch {
-    return text;
+    return undefined;
   }
 }
 
@@ -89,7 +99,7 @@ export type ToolPayload =
  * table or a summary line than a wall of pretty-printed JSON.
  *
  * Return a `Node` to take the region over, a `string` to replace its text, or
- * `null` to fall through to the built-in pretty-print -- so a formatter that
+ * `null` to fall through to the built-in rendering -- so a formatter that
  * only cares about one tool, or only about results, declines the rest rather
  * than reimplementing them.
  *
@@ -106,6 +116,14 @@ export type ToolPayload =
  */
 export type ToolPayloadFormatter = (payload: ToolPayload) => Node | string | null;
 
+/** One labelled region of a card's body, as {@link ToolCallCard} builds it. */
+interface Section {
+  readonly root: HTMLDivElement;
+  readonly head: HTMLDivElement;
+  readonly label: HTMLSpanElement;
+  readonly body: HTMLPreElement;
+}
+
 /** Optional per-card wiring beyond the name, arguments, label and strings. */
 export interface ToolCallCardOptions {
   /** Host presentation hook for both body regions. See {@link ToolPayloadFormatter}. */
@@ -118,7 +136,8 @@ export interface ToolCallCardOptions {
  * Construction renders a status icon, the tool name, a status pill, and a body
  * of two separately-headed regions — arguments and result — each with its own
  * `part`. {@link settle} fills in the result and flips the pill. Both payloads
- * are pretty-printed and never concatenated into one block.
+ * drawn apart and never concatenated into one block: a record as a readable
+ * label/value list with a View raw control, anything else pretty-printed.
  *
  * The card renders one DOM shape in every display mode and lets CSS decide what
  * shows, selecting visibility from the host attribute rather than a value
@@ -132,7 +151,7 @@ export interface ToolCallCardOptions {
  * the card reaching into the host stylesheet.
  *
  * Either region may be drawn by the host instead: `options.formatPayload` is
- * asked about each one and pretty-prints as before whenever it declines. The
+ * asked about each one and the built-in rendering runs whenever it declines. The
  * arguments are offered from the constructor and the result from {@link settle},
  * because that is when each exists -- so a formatter is asked twice per card,
  * potentially long apart.
@@ -179,9 +198,8 @@ export class ToolCallCard {
   readonly #status: HTMLSpanElement;
   readonly #decision: HTMLSpanElement;
   readonly #toggle: HTMLButtonElement;
-  readonly #resultSection: HTMLDivElement;
+  readonly #resultSection: Section;
   readonly #resultLabel: HTMLSpanElement;
-  readonly #resultBody: HTMLPreElement;
   readonly #strings: UiStrings;
   /**
    * The arguments this call was made with.
@@ -243,8 +261,9 @@ export class ToolCallCard {
 
     const argsSection = this.#section("args", strings.argumentsLabel);
     this.#renderPayload(
-      argsSection.body,
+      argsSection,
       { kind: "arguments", toolName: name, args },
+      args,
       JSON.stringify(args, null, 2),
     );
     // Drop the region rather than frame an empty object. The marker is what
@@ -255,9 +274,8 @@ export class ToolCallCard {
     this.element.toggleAttribute("data-has-args", hasArgs);
 
     const resultSection = this.#section("result", strings.resultLabel);
-    this.#resultSection = resultSection.root;
+    this.#resultSection = resultSection;
     this.#resultLabel = resultSection.label;
-    this.#resultBody = resultSection.body;
     // Nothing to show until `settle` supplies it, or a pending card expands
     // onto an empty region.
     resultSection.root.hidden = true;
@@ -381,11 +399,12 @@ export class ToolCallCard {
     }
     this.#resultLabel.textContent = resultLabels(this.#strings)[status];
     this.#renderPayload(
-      this.#resultBody,
+      this.#resultSection,
       { kind: "result", toolName: this.#name, status, text },
-      formatPayload(text),
+      parseJson(text),
+      prettyPrint(text),
     );
-    this.#resultSection.hidden = false;
+    this.#resultSection.root.hidden = false;
     // Read by the shadow CSS, which offers the toggle only over something, and
     // by a step group, which offers its row on the same terms.
     this.element.setAttribute("data-has-result", "");
@@ -407,59 +426,92 @@ export class ToolCallCard {
   }
 
   /**
-   * Fill one body region, offering it to the host formatter first.
+   * Fill one body region: the host formatter first, then the built-in readable
+   * list, then `raw`, the pretty-printed text the card has always shown.
    *
-   * `fallback` is computed by the caller rather than here because the two
-   * regions build it differently -- arguments are already parsed, a result is a
-   * string that may or may not be JSON -- and because a formatter that takes
-   * the region over should not have paid for a pretty-print nobody sees. It is
-   * cheap either way; the point is that the built-in rendering stays written
-   * once, beside the payload it belongs to.
+   * The caller parses and prints because the two regions differ -- arguments are
+   * already a record, a result is a string that may or may not be JSON. `value`
+   * is the parsed payload, `undefined` for a result that is not JSON.
    *
    * The `data-formatted` marker is what the shadow CSS reads to relax the
-   * preformatted whitespace on a region a host owns -- a table inherits it as
-   * mangled cell spacing, a sentence as line breaks nobody typed. Marked for a
-   * returned string too: one rule, and a summary line wants ordinary wrapping
-   * as much as a table does.
+   * preformatted whitespace on a region drawn as something other than raw text --
+   * a table inherits it as mangled cell spacing, a sentence as line breaks nobody
+   * typed. Marked for a returned string too: one rule, and a summary line wants
+   * ordinary wrapping as much as a table does.
+   *
+   * Only the readable list gets the View raw control. A region a host owns is
+   * the host's to draw, and a region already showing raw text has nothing else
+   * to show.
    */
-  #renderPayload(body: HTMLPreElement, payload: ToolPayload, fallback: string): void {
+  #renderPayload(section: Section, payload: ToolPayload, value: unknown, raw: string): void {
+    const { body } = section;
     const rendered = this.#formatPayload === null ? null : this.#formatPayload(payload);
-    if (rendered === null) {
-      body.textContent = fallback;
+    if (rendered !== null) {
+      body.setAttribute("data-formatted", "true");
+      if (typeof rendered === "string") {
+        body.textContent = rendered;
+        return;
+      }
+      body.replaceChildren(rendered);
       return;
     }
-    body.setAttribute("data-formatted", "true");
-    if (typeof rendered === "string") {
-      body.textContent = rendered;
+    const list = renderReadablePayload(value, this.#strings);
+    if (list === null) {
+      body.textContent = raw;
       return;
     }
-    body.replaceChildren(rendered);
+    const showList = (): void => {
+      body.setAttribute("data-formatted", "true");
+      body.replaceChildren(list);
+    };
+    showList();
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "tool-call-raw-toggle";
+    toggle.setAttribute("part", "tool-card-raw-toggle");
+    toggle.setAttribute("aria-pressed", "false");
+    toggle.textContent = this.#strings.toolPayloadViewRaw;
+    toggle.addEventListener("click", () => {
+      const showRaw = toggle.getAttribute("aria-pressed") !== "true";
+      toggle.setAttribute("aria-pressed", String(showRaw));
+      toggle.textContent = showRaw
+        ? this.#strings.toolPayloadHideRaw
+        : this.#strings.toolPayloadViewRaw;
+      if (showRaw) {
+        body.removeAttribute("data-formatted");
+        body.textContent = raw;
+        return;
+      }
+      showList();
+    });
+    section.head.append(toggle);
   }
 
-  /** Build one labelled region of the body: a heading plus a payload block. */
-  #section(
-    kind: string,
-    labelText: string,
-  ): {
-    root: HTMLDivElement;
-    label: HTMLSpanElement;
-    body: HTMLPreElement;
-  } {
+  /**
+   * Build one labelled region of the body: a heading row, which holds the label
+   * and any View raw control, over a payload block.
+   */
+  #section(kind: string, labelText: string): Section {
     const root = document.createElement("div");
     root.className = `tool-call-section tool-call-section--${kind}`;
     root.setAttribute("part", `tool-card-section tool-card-${kind}-section`);
+
+    const head = document.createElement("div");
+    head.className = "tool-call-section-head";
+    head.setAttribute("part", "tool-card-section-head");
 
     const label = document.createElement("span");
     label.className = "tool-call-section-label";
     label.setAttribute("part", `tool-card-section-label tool-card-${kind}-label`);
     label.textContent = labelText;
+    head.append(label);
 
     const body = document.createElement("pre");
     body.className = `tool-call-${kind}`;
     body.setAttribute("part", `tool-card-${kind}`);
 
-    root.append(label, body);
-    return { root, label, body };
+    root.append(head, body);
+    return { root, head, label, body };
   }
 
   #expanded(): boolean {

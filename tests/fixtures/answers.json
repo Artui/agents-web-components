@@ -1,0 +1,51 @@
+{
+  "generator": "scripts/record_answer_fixtures.py",
+  "djangoAgUi": "0.93.0",
+  "get404": {
+    "status": 404,
+    "content_type": "application/json",
+    "body": "{\"error\": \"no such answer\"}"
+  },
+  "postStream": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":1796204201183,\"threadId\":\"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\",\"runId\":\"2afdb8e9207d48cdb7fdfa54c5aec7a3\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":1796204201188,\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204201189,\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\",\"delta\":\"**Event \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204201189,\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\",\"delta\":\"42** \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204201190,\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\",\"delta\":\"was \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204201190,\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\",\"delta\":\"*created* \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204201190,\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\",\"delta\":\"by \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204201190,\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\",\"delta\":\"the \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204201190,\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\",\"delta\":\"importer.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":1796204201191,\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"1c058c18-a821-42de-8e7b-537b16da7b21\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":1796204201194,\"threadId\":\"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\",\"runId\":\"2afdb8e9207d48cdb7fdfa54c5aec7a3\",\"outcome\":{\"type\":\"success\"}}\n\n"
+  },
+  "getDone": {
+    "status": 200,
+    "content_type": "application/json",
+    "body": "{\"thread_id\": \"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\", \"status\": \"done\", \"text\": \"**Event 42** was *created* by the importer.\", \"generated_at\": \"2026-12-02T09:36:41.194425+00:00\"}"
+  },
+  "postCurrent": {
+    "status": 200,
+    "content_type": "application/json",
+    "body": "{\"thread_id\": \"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\", \"status\": \"done\", \"text\": \"**Event 42** was *created* by the importer.\", \"generated_at\": \"2026-12-02T09:36:41.194425+00:00\"}"
+  },
+  "getRunning": {
+    "status": 200,
+    "content_type": "application/json",
+    "body": "{\"thread_id\": \"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\", \"status\": \"running\", \"text\": \"\", \"generated_at\": null}"
+  },
+  "post409": {
+    "status": 409,
+    "content_type": "application/json",
+    "body": "{\"error\": \"the answer is being generated\", \"thread_id\": \"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\"}"
+  },
+  "eventsLiveProbe": {
+    "live_meta": {
+      "status": 200,
+      "content_type": "text/event-stream"
+    },
+    "live_terminated_while_held": false
+  },
+  "eventsReplay": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":1796204201203,\"threadId\":\"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\",\"runId\":\"c74fe192c0664689835607af525e0c82\",\"protocolVersion\":\"1.0\",\"input\":{\"threadId\":\"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\",\"runId\":\"c74fe192c0664689835607af525e0c82\",\"messages\":[{\"id\":\"652305ec385f43c3afd4558b07daa65b\",\"role\":\"user\",\"content\":\"Explain event Event 42.\"}],\"tools\":[],\"context\":[]}}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"652305ec385f43c3afd4558b07daa65b\",\"role\":\"user\",\"content\":\"Explain event Event 42.\"}]}\n\nid: 2\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":1796204201206,\"messageId\":\"cfc288e6-2ca9-4695-859d-94223fca596f\",\"role\":\"assistant\"}\n\nid: 3\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204201207,\"messageId\":\"cfc288e6-2ca9-4695-859d-94223fca596f\",\"delta\":\"**Event 42** was *regenerated*.\"}\n\nid: 4\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":1796204202211,\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"cfc288e6-2ca9-4695-859d-94223fca596f\"}\n\nid: 5\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":1796204202215,\"threadId\":\"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\",\"runId\":\"c74fe192c0664689835607af525e0c82\",\"outcome\":{\"type\":\"success\"}}\n\n"
+  },
+  "postRegenerate": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":1796204202223,\"threadId\":\"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\",\"runId\":\"b6c26c892e79470a86c0a4b7ca6ebd60\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":1796204202226,\"messageId\":\"af1710be-d6c8-4424-86ad-0992ce8644ab\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204202227,\"messageId\":\"af1710be-d6c8-4424-86ad-0992ce8644ab\",\"delta\":\"**Event \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204202228,\"messageId\":\"af1710be-d6c8-4424-86ad-0992ce8644ab\",\"delta\":\"42** \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204202228,\"messageId\":\"af1710be-d6c8-4424-86ad-0992ce8644ab\",\"delta\":\"was \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204202228,\"messageId\":\"af1710be-d6c8-4424-86ad-0992ce8644ab\",\"delta\":\"*regenerated \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1796204202228,\"messageId\":\"af1710be-d6c8-4424-86ad-0992ce8644ab\",\"delta\":\"again*.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":1796204202228,\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"af1710be-d6c8-4424-86ad-0992ce8644ab\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":1796204202232,\"threadId\":\"ans-694f3a3e8d615963eeccb1217e7f29137dd24f70\",\"runId\":\"b6c26c892e79470a86c0a4b7ca6ebd60\",\"outcome\":{\"type\":\"success\"}}\n\n"
+  }
+}
