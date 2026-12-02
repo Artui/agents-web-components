@@ -1632,7 +1632,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-tools-url</code></td>
 <td>—</td>
-<td>URL of a server tool-label catalog (<code>[{ name, summary, description? }]</code>), fetched with the element's headers and cookie policy; labels tool-call cards for server-side tools.</td>
+<td>URL of a server tool-label catalog (<code>[{ name, summary, summary_template?, description?, arguments? }]</code>), fetched with the element's headers and cookie policy; labels tool-call cards for server-side tools and <a href="../tool-calls/#what-the-server-says-about-each-argument">their arguments</a>.</td>
 </tr>
 <tr>
 <td><code>user-key</code></td>
@@ -1932,7 +1932,9 @@ the django-ag-ui <code>@tool</code> registry), whose schema never reaches the br
 <code>chat.toolSummaries = { list_projects: "Search projects" }</code>. Or point
 <code>data-tools-url</code> at a server catalog endpoint (django-ag-ui's <code>tools/</code>) and the
 labels are fetched automatically — per card, <code>x-summary</code> → an explicit
-<code>toolSummaries</code> entry → the fetched catalog → the raw name.</p>
+<code>toolSummaries</code> entry → the fetched catalog → the raw name. A
+<a href="../tool-calls/#a-label-filled-from-the-calls-arguments">summary template</a> the call's
+arguments can fill comes before all of them.</p>
 <p><code>sharedState</code> is AG-UI shared state, documented under
 <a href="../concepts/#the-run-loop-and-the-ag-ui-client">the run loop</a>; <code>unread</code> and <code>unhandledActivityTypes</code> are
 read-only counters, covered under <a href="../header-and-panel/#the-unread-badge">the unread badge</a> and

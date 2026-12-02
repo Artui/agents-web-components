@@ -1870,6 +1870,21 @@ paths.</p>
 <td>One row of that catalog.</td>
 </tr>
 <tr>
+<td><code>ArgumentDisplays</code></td>
+<td>type</td>
+<td>A catalog entry's <code>arguments</code> projection, read: argument name to its <code>ArgumentDisplay</code> (a <code>Map</code>).</td>
+</tr>
+<tr>
+<td><code>ArgumentDisplay</code></td>
+<td>type</td>
+<td>How one argument reads: <code>{ title?, format?, choices?, hidden? }</code>.</td>
+</tr>
+<tr>
+<td><code>ArgumentChoice</code></td>
+<td>type</td>
+<td>One choice of an enumerated argument: <code>{ const, title? }</code>.</td>
+</tr>
+<tr>
 <td><code>prettifyToolName(name)</code></td>
 <td>function</td>
 <td>Last fallback of the tool-card label chain (<code>delete_record</code> reads as <em>Delete record</em>).</td>
@@ -2222,7 +2237,12 @@ paths.</p>
 <tr>
 <td><code>ToolCallCardOptions</code></td>
 <td>type</td>
-<td>Per-card wiring beyond name / args / label / strings — currently <code>formatPayload</code>.</td>
+<td>Per-card wiring beyond name / args / label / strings: <code>formatPayload</code> and <code>display</code> (a <code>PayloadDisplay</code>, read by the arguments region only).</td>
+</tr>
+<tr>
+<td><code>PayloadDisplay</code></td>
+<td>type</td>
+<td>How a card's arguments read: <code>{ arguments?, locale? }</code>, an <code>ArgumentDisplays</code> map and the <code>Intl</code> locale dates draw in.</td>
 </tr>
 <tr>
 <td><code>requestConfirmation(host, request, options?)</code></td>
@@ -2549,6 +2569,10 @@ paths.</p>
 <tr>
 <td><code>X_SUMMARY_KEY</code></td>
 <td>JSON-Schema key carrying a short tool-card label.</td>
+</tr>
+<tr>
+<td><code>X_SUMMARY_TEMPLATE_KEY</code></td>
+<td>JSON-Schema key carrying a tool-card label with <code>{name}</code> placeholders filled from the call's arguments.</td>
 </tr>
 <tr>
 <td><code>MAX_TOOL_ROUNDS</code></td>

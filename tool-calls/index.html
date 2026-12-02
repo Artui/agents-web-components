@@ -677,6 +677,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Readable arguments and results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-server-says-about-each-argument" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the server says about each argument
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -684,6 +701,17 @@
     <span class="md-ellipsis">
       
         Drawing a card's body yourself
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-label-filled-from-the-calls-arguments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A label filled from the call's arguments
       
     </span>
   </a>
@@ -1503,6 +1531,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Readable arguments and results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-server-says-about-each-argument" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the server says about each argument
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -1510,6 +1555,17 @@
     <span class="md-ellipsis">
       
         Drawing a card's body yourself
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-label-filled-from-the-calls-arguments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A label filled from the call's arguments
       
     </span>
   </a>
@@ -1758,6 +1814,21 @@ this list too. Parts: <code>tool-card-section-head</code> (the heading row), <co
 <code>tool-card-fields</code> (the list), <code>tool-card-field</code> (one row), <code>tool-card-field-label</code>,
 <code>tool-card-field-value</code>; a value the card worded itself carries <code>data-kind</code> (<code>boolean</code>,
 <code>empty</code> or <code>count</code>, else <code>text</code>).</p>
+<h4 id="what-the-server-says-about-each-argument">What the server says about each argument<a class="headerlink" href="#what-the-server-says-about-each-argument" title="Permanent link">&para;</a></h4>
+<p>The arguments list reads more of the tool's schema when it has it: a client tool's own
+<code>parameters.properties</code>, else the <code>arguments</code> projection on the <code>data-tools-url</code> catalog's
+entry, which django-spec-agents 0.31.0 and later emit, translated, for the request's locale.
+Per argument:</p>
+<ul>
+<li><code>title</code> replaces the prettified key;</li>
+<li><code>oneOf: [{const, title}]</code> draws a value equal to a <code>const</code> as its <code>title</code> (the View raw JSON
+  keeps the constant);</li>
+<li><code>format: "date"</code> and <code>"date-time"</code> draw a string through <code>Intl.DateTimeFormat</code> in the
+  browser's locale (a date as its calendar day), and fall back to the text if it does not parse;</li>
+<li><code>x-hidden: true</code> leaves the argument out of the list; View raw still shows it.</li>
+</ul>
+<p>A malformed <code>arguments</code> costs only itself: the entry keeps its label. The result region never
+reads them, since a result's keys are not arguments.</p>
 <h3 id="drawing-a-cards-body-yourself">Drawing a card's body yourself<a class="headerlink" href="#drawing-a-cards-body-yourself" title="Permanent link">&para;</a></h3>
 <p>A thirty-field result is a wall of JSON where a host wanted a table, or a
 sentence. <code>formatToolPayload</code> is the seam: it is asked about each region of each
@@ -1809,6 +1880,20 @@ reload, because it is read off the stored message. It is display only: the serve
 is the authority.</p>
 <p>If a tool's schema carries an <code>x-summary</code> string (use <code>X_SUMMARY_KEY</code>), the card shows it on the
 label instead of the raw tool name.</p>
+<h3 id="a-label-filled-from-the-calls-arguments">A label filled from the call's arguments<a class="headerlink" href="#a-label-filled-from-the-calls-arguments" title="Permanent link">&para;</a></h3>
+<p>A tool can name what this call does rather than what the tool is. An <code>x-summary-template</code>
+string at the schema root (use <code>X_SUMMARY_TEMPLATE_KEY</code>), or a <code>summary_template</code> on the
+tool's entry in the <code>data-tools-url</code> catalog, holds <code>{name}</code> placeholders that the call's
+top-level arguments fill: <code>"Search orders for {query}"</code> called with <code>{ "query": "acme" }</code>
+labels the card head, and the step-group row, <em>Search orders for acme</em>. django-spec-agents
+0.31.0 and later emit both from <code>@tool(summary_template=...)</code>.</p>
+<p>The schema's template comes first, then the catalog's. Each placeholder fills from an
+argument that is a non-empty string, a finite number or a boolean. If any placeholder
+cannot be filled (the argument is missing, empty, nested or an array or object; the name is
+dotted; or the template has a stray brace), the label is the static one, through the chain
+above, never a half-filled sentence or literal braces. A filled value is set as text, so
+markup in an argument shows as the characters it is. A tool without a template labels
+exactly as before.</p>
 <p>Every card leads with a <strong>status icon</strong> drawn entirely in CSS — a spinning ring while the call
 runs, then a check / cross / slash / dotted ring on success / error / decline / not finished.
 Re-theme it via custom properties (or the <code>tool-card-icon</code> part): <code>--ag-ui-tool-icon-done</code>,
