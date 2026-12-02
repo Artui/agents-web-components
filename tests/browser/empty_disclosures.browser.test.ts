@@ -250,6 +250,7 @@ describe("a tool call with arguments and a blank result", () => {
       emit.toolResult("c1", "");
       emit.runEnd();
     }, "grouped");
+    el.setAttribute("data-tool-group-display", "full");
     await send(el, "ping");
     const group = find(shadow(el), ".tool-group");
     const head = find(group, ".tool-group-head");

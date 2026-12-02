@@ -133,16 +133,25 @@ describe("an opened group under each inner mode", () => {
     });
   }
 
-  it("draws full cards for an absent inner value, as before the attribute existed", async () => {
-    const expected = await flatReference("full");
+  it("draws compact cards for an absent inner value", async () => {
+    const expected = await flatReference("compact");
     const el = await openGroup({});
     expect(faces(el)).toEqual(expected);
   });
 
-  it("draws full cards for an inner value it does not know", async () => {
-    const expected = await flatReference("full");
+  it("draws compact cards for an inner value it does not know", async () => {
+    const expected = await flatReference("compact");
     const el = await openGroup({ "data-tool-group-display": "dense" });
     expect(faces(el)).toEqual(expected);
+  });
+
+  it("reads computed style as compact for an absent value and full for an explicit full", async () => {
+    const compact = await openGroup({});
+    const [card] = cards(compact) as [HTMLElement];
+    expect(regions(card)).toMatchObject({ toggle: true, args: false, result: false });
+    const full = await openGroup({ "data-tool-group-display": "full" });
+    const [fullCard] = cards(full) as [HTMLElement];
+    expect(regions(fullCard)).toMatchObject({ toggle: true, args: true });
   });
 });
 
@@ -150,10 +159,10 @@ describe("the inner attribute", () => {
   it("restyles a group already on screen when it changes", async () => {
     const el = await openGroup({});
     const [card] = cards(el) as [HTMLElement];
-    expect(regions(card)).toMatchObject({ toggle: true, args: true });
-
-    el.setAttribute("data-tool-group-display", "compact");
     expect(regions(card)).toMatchObject({ toggle: true, args: false, result: false });
+
+    el.setAttribute("data-tool-group-display", "full");
+    expect(regions(card)).toMatchObject({ toggle: true, args: true });
 
     el.setAttribute("data-tool-group-display", "minimal");
     expect(regions(card)).toMatchObject({ toggle: false, body: false });
@@ -162,7 +171,7 @@ describe("the inner attribute", () => {
     expect(regions(card)).toMatchObject({ toggle: true, args: false });
 
     el.removeAttribute("data-tool-group-display");
-    expect(regions(card)).toMatchObject({ toggle: true, args: true });
+    expect(regions(card)).toMatchObject({ toggle: true, args: false, result: false });
   });
 
   it("gives way to an outer card mode, which flattens the group into that mode's cards", async () => {

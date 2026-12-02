@@ -487,8 +487,8 @@ export const TOOL_DISPLAY = {
  * flattens the groups into its own cards and this value is ignored there.
  *
  * The same four card modes as {@link TOOL_DISPLAY}, applied to the calls inside
- * the group: `full` (the default, and what an absent or unknown value reads
- * as), `compact`, `minimal` and `inline`. A call waiting on an approval shows
+ * the group: `compact` (the default, and what an absent or unknown value reads
+ * as), `full` (the opt-out), `minimal` and `inline`. A call waiting on an approval shows
  * its arguments in every one of them.
  */
 export const TOOL_GROUP_DISPLAY = {

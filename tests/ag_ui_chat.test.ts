@@ -199,14 +199,14 @@ describe("AgUiChat", () => {
     expect(mount({ "data-tool-display": "bogus" }).toolDisplay).toBe("grouped");
   });
 
-  it("reads the group's inner mode from data-tool-group-display, full unless it knows the value", () => {
-    expect(mount().toolGroupDisplay).toBe("full");
+  it("reads the group's inner mode from data-tool-group-display, compact unless it knows the value", () => {
+    expect(mount().toolGroupDisplay).toBe("compact");
     expect(mount({ "data-tool-group-display": "inline" }).toolGroupDisplay).toBe("inline");
     expect(mount({ "data-tool-group-display": "minimal" }).toolGroupDisplay).toBe("minimal");
     expect(mount({ "data-tool-group-display": "compact" }).toolGroupDisplay).toBe("compact");
     expect(mount({ "data-tool-group-display": "full" }).toolGroupDisplay).toBe("full");
-    expect(mount({ "data-tool-group-display": "grouped" }).toolGroupDisplay).toBe("full");
-    expect(mount({ "data-tool-group-display": "bogus" }).toolGroupDisplay).toBe("full");
+    expect(mount({ "data-tool-group-display": "grouped" }).toolGroupDisplay).toBe("compact");
+    expect(mount({ "data-tool-group-display": "bogus" }).toolGroupDisplay).toBe("compact");
   });
 
   it("reflects toolGroupDisplay to its attribute", () => {

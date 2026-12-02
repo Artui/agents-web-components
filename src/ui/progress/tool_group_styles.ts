@@ -21,16 +21,25 @@ const GROUPED = `:host(:where(:not(${CARD_MODES})))`;
 /** The host in one of the four card modes, where a group drawn earlier is flattened. */
 const CARDS = `:host(:is(${CARD_MODES}))`;
 
+/** The inner values other than compact, which is what an absent or unknown one reads as. */
+const NOT_COMPACT = [
+  '[data-tool-group-display="full"]',
+  '[data-tool-group-display="minimal"]',
+  '[data-tool-group-display="inline"]',
+].join(", ");
+
 /**
  * A card inside an opened group, with the host in grouped mode and the given
  * data-tool-group-display. The inner attribute sits inside the same :host()
  * as the grouped test, since the host is featureless outside it, and being
  * grouped-only is what lets an outer card mode flatten the group into its own
- * cards: none of these rules match there. Full is no rule at all, so an absent
- * or unknown inner value draws the full card a group always drew.
+ * cards: none of these rules match there. Compact is the default, so its
+ * selector matches an absent or unknown value too; full is the opt-out and has
+ * no rule at all, so an explicit full draws the full card.
  */
 function inner(mode: string): string {
-  return `:host(:where(:not(${CARD_MODES}))[data-tool-group-display="${mode}"]) .tool-group-list .tool-call`;
+  const test = mode === "compact" ? `:not(${NOT_COMPACT})` : `[data-tool-group-display="${mode}"]`;
+  return `:host(:where(:not(${CARD_MODES}))${test}) .tool-group-list .tool-call`;
 }
 
 export const TOOL_GROUP_STYLES: string = `
@@ -260,7 +269,7 @@ ${inner("minimal")} .tool-call-body {
 /* The toggle over nothing, as the card modes refuse it: under every inner mode
    but compact the arguments are not behind the toggle, so a call whose result
    is missing or blank has nothing for it to open. */
-:host(:where(:not(${CARD_MODES})):not([data-tool-group-display="compact"])) .tool-group-list .tool-call:not([data-has-result]) .tool-call-toggle {
+:host(:where(:not(${CARD_MODES})):is(${NOT_COMPACT})) .tool-group-list .tool-call:not([data-has-result]) .tool-call-toggle {
   display: none;
 }
 
