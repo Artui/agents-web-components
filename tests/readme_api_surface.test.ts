@@ -98,6 +98,8 @@ function sources(dir: string): string[] {
 const THREADS_DIR = join("src", "threads");
 const AGENTS_DIR = join("src", "agents");
 const INBOX_DIR = join("src", "inbox");
+/** The answer element is documented on its own page, not in a README section. */
+const ANSWER_DIR = join("src", "answer");
 
 /** The editor elements, likewise: their shared base, the routines element, and the skills element's files beside the chat's. */
 const EDITOR_BASE = [join("src", "ui", "standalone")];
@@ -118,6 +120,7 @@ const OWN_SECTIONS = [
   THREADS_DIR,
   AGENTS_DIR,
   INBOX_DIR,
+  ANSWER_DIR,
   ...EDITOR_BASE,
   ...ROUTINES_ELEMENT,
   ...SKILLS_ELEMENT,
@@ -787,6 +790,20 @@ describe("the README's inbox section", () => {
 
     expect(read.length).toBeGreaterThan(0);
     expect([...new Set(read)].filter((name) => !reference.includes(`\`${name}\``))).toEqual([]);
+  });
+});
+
+describe("the answer element's page", () => {
+  it("names every attribute the answer element reads", () => {
+    const page = readFileSync(join("docs", "answer.md"), "utf8");
+    const read = [
+      ...sources(ANSWER_DIR)
+        .join("\n")
+        .matchAll(/getAttribute\("([a-z][a-z0-9-]*)"\)/g),
+    ].map((match) => match[1] ?? "");
+
+    expect(read.length).toBeGreaterThan(0);
+    expect([...new Set(read)].filter((name) => !page.includes(`| \`${name}\` |`))).toEqual([]);
   });
 });
 

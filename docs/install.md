@@ -18,6 +18,8 @@ The package ships two builds (see [`package.json` exports](https://github.com/Ar
 | `@artooi/agents-web-components/routines/bundle` | The same entry as a vendored file, minified, inlining none of the chat or the provider | Beside `/bundle`, or alone, with no build step. |
 | `@artooi/agents-web-components/skills` | `<ag-ui-skills>`, the stored-skill editor as an element of its own: `AgUiSkills` and `defineSkills` | When the skills live on a page of their own, away from the chat. |
 | `@artooi/agents-web-components/skills/bundle` | The same entry as a vendored file, minified, inlining none of the chat or the provider | Beside `/bundle`, or alone, with no build step. |
+| `@artooi/agents-web-components/answer` | `<ag-ui-answer>`, a one-click answer about one subject from a django-ag-ui answers mount: `AgUiAnswer` and `defineAnswer` | Beside anything, or alone; it needs no chat. |
+| `@artooi/agents-web-components/answer/bundle` | The same entry as a vendored file, minified, inlining the protocol packages and none of the chat | Beside `/bundle`, or alone, with no build step; the main bundle does not carry the answer. |
 | `@artooi/agents-web-components/bundle` | ESM bundle with `@ag-ui/*` **inlined**, minified | Drop in via a single `<script type="module">` with no build step. |
 
 ## The vendored-bundle story

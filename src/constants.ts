@@ -892,3 +892,6 @@ export const ROUTINES_OPEN_THREAD_EVENT = "ag-ui-routines-open-thread";
  * `defaultPrevented` as answered; one that is not answered is the host's to place.
  */
 export const OPEN_EDITOR_EVENT = "ag-ui-open-editor";
+
+/** The Custom Element tag name registered by {@link defineAnswer}. */
+export const ANSWER_TAG = "ag-ui-answer";

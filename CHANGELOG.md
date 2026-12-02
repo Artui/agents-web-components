@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ToolCatalogEntry` gains `summaryTemplate`. No opt-in: the server or tool supplies the
   template, and a tool without one labels exactly as before.
 
+- **`<ag-ui-answer>`: a one-click answer about one subject.** A new element in a new entry,
+  `./answer` (and `./answer/bundle`), with `defineAnswer`; nothing changes for a host that does
+  not import it. `<ag-ui-answer src skill subject version>` talks to a django-ag-ui 0.93.0+
+  answers mount: a click or keyboard activation, never a hover, asks
+  `answers/<skill>/?subject=` and draws a stored answer; a `404` POSTs `{subject}` once and
+  draws the run's stream as it arrives; a running answer (or a POST's `409`) is followed
+  through `threads/<id>/events/?after=0`; Regenerate POSTs `{subject, regenerate: true}`. It
+  sends no tools, messages or context, and never `version`: a change to it discards the answer
+  shown, so the next open asks again. The answer is sanitised markdown. `headers`,
+  `getHeaders` and `credentials` authenticate it as they do the chat. See
+  [One-click answers](https://artui.github.io/agents-web-components/answer/).
+
 ### Changed
 
 - **An opened step group draws its calls compact by default.** `data-tool-group-display` (and

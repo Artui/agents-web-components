@@ -9,6 +9,7 @@
 //   - dist/agents-web-components.inbox.bundle.js — the inbox alone, likewise
 //   - dist/agents-web-components.routines.bundle.js — the routines editor alone, likewise
 //   - dist/agents-web-components.skills.bundle.js — the skill editor alone, likewise
+//   - dist/agents-web-components.answer.bundle.js — the answer alone, likewise
 //   - dist/sandbox-proxy.html — the MCP Apps sandbox proxy page, its script inlined
 //
 // The vendored bundle is what django-admin-agent ships under its
@@ -117,6 +118,7 @@ export const LIBRARY = {
     "src/inbox.ts",
     "src/routines.ts",
     "src/skills.ts",
+    "src/answer.ts",
   ],
   outdir: "dist",
   splitting: true,
@@ -221,6 +223,22 @@ export const SKILLS_BUNDLE = {
   minify: true,
 };
 
+/**
+ * The answer as an eighth vendored file, loaded beside the main bundle by a
+ * host that offers one-click answers. It talks to an answers mount itself, so
+ * it inlines the protocol packages to read the run's stream, and none of the
+ * chat (tests/entries.test.ts).
+ *
+ * @type {import("esbuild").BuildOptions}
+ */
+export const ANSWER_BUNDLE = {
+  ...SHARED,
+  entryPoints: ["src/answer.ts"],
+  outfile: "dist/agents-web-components.answer.bundle.js",
+  minify: true,
+  plugins: [zodNamespaceImport],
+};
+
 /** Where the build writes the sandbox proxy page, as `package.json` exports it. */
 export const SANDBOX_PROXY_PAGE = "dist/sandbox-proxy.html";
 
@@ -305,6 +323,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     build(INBOX_BUNDLE),
     build(ROUTINES_BUNDLE),
     build(SKILLS_BUNDLE),
+    build(ANSWER_BUNDLE),
     buildSandboxProxyPage(SANDBOX_PROXY_PAGE),
   ]);
   const jsonSchema = zodJsonSchemaInputs(vendored.metafile);
