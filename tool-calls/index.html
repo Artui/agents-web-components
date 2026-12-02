@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -669,6 +669,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#readable-arguments-and-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Readable arguments and results
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#drawing-a-cards-body-yourself" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1002,6 +1013,34 @@
     
   
     The editors on a page of their own
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One-click answers
   
 
     
@@ -1456,6 +1495,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#readable-arguments-and-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Readable arguments and results
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#drawing-a-cards-body-yourself" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1571,7 +1621,7 @@ absent or unknown value reads as <code>grouped</code>):</p>
 <ul>
 <li><code>grouped</code> — the default. A run's consecutive tool calls fold into one quiet row, <strong>"Worked
   through 5 steps"</strong>, with a note such as <strong>"1 failed"</strong> beside it, and the calls one click down
-  as <code>full</code> cards, or in the mode <code>data-tool-group-display</code> names. Anything else in the turn (text, a confirmation, a question) ends the group, and
+  as compact rows, or in the mode <code>data-tool-group-display</code> names. Anything else in the turn (text, a confirmation, a question) ends the group, and
   the next call starts a new one; a call's own rendered output does not. A group of one call shows that call's own label. See
   <a href="#the-step-group">The step group</a>.</li>
 <li><code>inline</code> — the lightest mode: a single status row (icon + summary, no card chrome) with the
@@ -1583,7 +1633,8 @@ absent or unknown value reads as <code>grouped</code>):</p>
   <code>data-tool-display="full"</code> to keep per-call cards.</li>
 </ul>
 <p>Whichever mode is on, a settled card's body holds <strong>two labelled regions</strong> — <code>Arguments</code> and
-<code>Result</code> (or <code>Error</code> / <code>Declined</code>) — each with its own part and each pretty-printed. They are
+<code>Result</code> (or <code>Error</code> / <code>Declined</code>) — each with its own part, a record drawn as a
+<a href="#readable-arguments-and-results">readable list</a> and anything else pretty-printed. They are
 never run together into one block, so where the call ends and the answer begins is always
 visible. Style them via the <code>tool-card-args</code> / <code>tool-card-result</code> parts, their headings via
 <code>tool-card-section-label</code>, and the whole body via <code>tool-card-body</code>.</p>
@@ -1601,12 +1652,12 @@ each card is built: switching <strong>to</strong> <code>grouped</code> folds onl
 switching <strong>away</strong> from it flattens the groups already drawn, by CSS, into exactly the cards the
 new mode builds (the group stops generating a box and its row is hidden).</p>
 <h3 id="choosing-how-a-group-draws-its-calls">Choosing how a group draws its calls<a class="headerlink" href="#choosing-how-a-group-draws-its-calls" title="Permanent link">&para;</a></h3>
-<p>Under <code>grouped</code>, an opened group draws its calls as <code>full</code> cards unless the
+<p>Under <code>grouped</code>, an opened group draws its calls as <code>compact</code> rows unless the
 <code>data-tool-group-display</code> attribute (or <code>toolGroupDisplay</code> property) names another of the card
-modes: <code>compact</code>, <code>minimal</code> or <code>inline</code>. Each draws the regions the flat card of that mode draws,
+modes: <code>full</code>, <code>minimal</code> or <code>inline</code>. Each draws the regions the flat card of that mode draws,
 laid out as a row of the group's list rather than as a boxed card. An absent or unknown value
-reads as <code>full</code>, so nothing changes for a host that does not set it.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-group-display</span><span class="o">=</span><span class="s">"compact"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+reads as <code>compact</code>; a host that wants the boxed cards back sets <code>data-tool-group-display="full"</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-group-display</span><span class="o">=</span><span class="s">"full"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>It is read only under <code>grouped</code>. Under one of the four card modes the groups are flattened into
 that mode's cards and the inner value is ignored; switching back to <code>grouped</code> applies it again.
@@ -1686,11 +1737,33 @@ opened, each of those cards says so itself and the row drops the count. <code>da
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="cm">&lt;!-- Keep per-call cards, as before grouped was the default --&gt;</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-display</span><span class="o">=</span><span class="s">"full"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
+<h3 id="readable-arguments-and-results">Readable arguments and results<a class="headerlink" href="#readable-arguments-and-results" title="Permanent link">&para;</a></h3>
+<p>With no configuration, a card draws the arguments, and a result that parses to a JSON object,
+as a label/value list rather than as JSON. Only the top level is listed:</p>
+<ul>
+<li>each key is labelled by the rule the card head uses for a tool name (<code>invoice_id</code> reads
+  "Invoice id");</li>
+<li>a string or number is shown as written, keeping its line breaks;</li>
+<li><code>true</code> and <code>false</code> read as <code>toolPayloadYes</code> / <code>toolPayloadNo</code>, and <code>null</code> or an empty string
+  as <code>toolPayloadEmpty</code>;</li>
+<li>a nested array is drawn as its length (<code>toolPayloadItems</code>, "Items ({count})") and a nested
+  object as its key count (<code>toolPayloadFields</code>, "Fields ({count})"), never as its contents.</li>
+</ul>
+<p>Any other result (an array, a scalar, an empty object, text that is not JSON) keeps the
+pretty-print. A region drawn as a list has a <strong>View raw</strong> control in its heading row
+(<code>toolPayloadViewRaw</code>, then <code>toolPayloadHideRaw</code>) that swaps the list for the exact JSON the
+card used to show, and back. Every key and value is set as text, never as markup.</p>
+<p>A call waiting on an approval shows its arguments in every display mode, so the approver reads
+this list too. Parts: <code>tool-card-section-head</code> (the heading row), <code>tool-card-raw-toggle</code>,
+<code>tool-card-fields</code> (the list), <code>tool-card-field</code> (one row), <code>tool-card-field-label</code>,
+<code>tool-card-field-value</code>; a value the card worded itself carries <code>data-kind</code> (<code>boolean</code>,
+<code>empty</code> or <code>count</code>, else <code>text</code>).</p>
 <h3 id="drawing-a-cards-body-yourself">Drawing a card's body yourself<a class="headerlink" href="#drawing-a-cards-body-yourself" title="Permanent link">&para;</a></h3>
 <p>A thirty-field result is a wall of JSON where a host wanted a table, or a
 sentence. <code>formatToolPayload</code> is the seam: it is asked about each region of each
 card and may return a <code>Node</code> to take it over, a <code>string</code> to replace its text, or
-<code>null</code> to leave the built-in pretty-print alone.</p>
+<code>null</code> to leave the built-in rendering (the readable list, or the pretty-print)
+alone. A region the host draws gets no View raw control.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatToolPayload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">.</span><span class="nx">kind</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"result"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">toolName</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"list_orders"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w"> </span><span class="c1">// everything else keeps the default rendering</span>
