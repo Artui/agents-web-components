@@ -176,6 +176,8 @@ const CONNECT_TIME_ATTRIBUTES = [
   "data-skill-editor-url",
   "data-skill-editor-button",
   "data-routines-url",
+  "data-connectors-url",
+  "data-connectors-button",
   "data-skills",
   "data-prompt-chips",
   "data-slash-commands",
@@ -2435,7 +2437,11 @@ export class AgUiChat extends HTMLElement {
    * palette row) asking for an editor: opened in the panel, or, with
    * `data-editors="external"`, handed to the page as {@link OPEN_EDITOR_EVENT}.
    */
-  #openEditor(editor: "routines" | "skills", fromConversation: boolean, open: () => void): void {
+  #openEditor(
+    editor: "routines" | "skills" | "connectors",
+    fromConversation: boolean,
+    open: () => void,
+  ): void {
     if (this.getAttribute("data-editors") !== "external") {
       open();
       return;
@@ -2523,8 +2529,8 @@ export class AgUiChat extends HTMLElement {
    * `<ag-ui-connectors>` draws. Without the attribute it does nothing.
    */
   openConnectors(): void {
-    const url = this.getAttribute("data-connectors-url");
-    if (url === null || url === "") {
+    const url = this.#connectorsUrl();
+    if (url === null) {
       return;
     }
     this.#skillsMenu.close();
@@ -2540,6 +2546,12 @@ export class AgUiChat extends HTMLElement {
     }
     this.#dropPanelView();
     this.#input.focus();
+  }
+
+  /** `data-connectors-url`, with an empty value meaning unset. */
+  #connectorsUrl(): string | null {
+    const url = this.getAttribute("data-connectors-url");
+    return url === null || url === "" ? null : url;
   }
 
   /** `data-routines-url`, with an empty value meaning unset. */
@@ -3735,6 +3747,11 @@ export class AgUiChat extends HTMLElement {
         this.#routinesUrl() === null
           ? null
           : () => this.#openEditor("routines", true, () => this.makeRoutine()),
+      onConnectors:
+        this.#connectorsUrl() === null
+          ? null
+          : () => this.#openEditor("connectors", false, () => this.openConnectors()),
+      connectorsButton: this.hasAttribute("data-connectors-button"),
       onHistory: () => this.openThreads(),
       onCheckpoints: () => this.toggleCheckpoints(),
       onNewChat: () => this.newChat(),

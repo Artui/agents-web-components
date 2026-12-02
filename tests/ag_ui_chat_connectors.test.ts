@@ -172,6 +172,74 @@ describe("<ag-ui-chat>'s connectors panel", () => {
     expect(seen.filter((one) => one.url.includes("connectors"))).toEqual([]);
   });
 
+  it("offers a Connectors row in the More menu by default, which opens the panel", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    const row = q<HTMLButtonElement>(el, ".header-menu > .header-btn--connectors");
+    expect(row.getAttribute("role")).toBe("menuitem");
+    expect(row.getAttribute("aria-label")).toBe("Connectors");
+    expect(root(el).querySelectorAll(".header-btn--connectors")).toHaveLength(1);
+    expect(q(el, ".header-controls > .header-btn--more")).toBeTruthy();
+    q<HTMLButtonElement>(el, ".header-btn--more").click();
+    row.click();
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+    expect(q(el, ".header-menu").hidden).toBe(true);
+  });
+
+  it("offers no Connectors entry without a connectors URL, or with an empty one", () => {
+    for (const attrs of [{ "data-connectors-button": "" }, { "data-connectors-url": "" }]) {
+      const el = chat(attrs);
+      expect(root(el).querySelector(".header-btn--connectors")).toBeNull();
+      el.remove();
+    }
+  });
+
+  it("puts a header button in the row instead of the menu with data-connectors-button", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE, "data-connectors-button": "" });
+    const button = q<HTMLButtonElement>(el, ".header-controls > .header-btn--connectors");
+    expect(root(el).querySelectorAll(".header-btn--connectors")).toHaveLength(1);
+    expect(button.hasAttribute("role")).toBe(false);
+    expect(root(el).querySelector(".header-btn--more")).toBeNull();
+    button.click();
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+  });
+
+  it("keeps at most four controls beside the More button its row seats", () => {
+    // History, checkpoints, new chat and the window controls: a row of five, which fits alone.
+    const el = chat({ "data-connectors-url": URL_BASE, "data-runs-url": "/runs/" });
+    const inline = [...root(el).querySelectorAll(".header-controls > .header-btn")];
+    expect(inline.filter((b) => !b.matches(".header-btn--more"))).toHaveLength(4);
+    expect(q(el, ".header-menu > .header-btn--checkpoints")).toBeTruthy();
+  });
+
+  it("keeps the menu's order: moved controls, Make this a routine, then Connectors", async () => {
+    const el = chat({
+      "data-connectors-url": URL_BASE,
+      "data-routines-url": "/agent/routines/",
+      "data-skill-editor-url": "/agent/skills/",
+      "data-skill-editor-button": "",
+      "data-theme-toggle": "",
+    });
+    await el.sendMessage("check the build");
+    await flush();
+    const names = [...q(el, ".header-menu").children].map((item) =>
+      item.className.replace("header-btn header-btn--", ""),
+    );
+    expect(names.at(-1)).toBe("connectors");
+    expect(names.at(-2)).toBe("make-routine");
+    expect(names.length).toBeGreaterThan(2);
+  });
+
+  it("hands the row to the page as the connectors editor under data-editors=external", () => {
+    const el = chat({ "data-connectors-url": URL_BASE, "data-editors": "external" });
+    const asked: unknown[] = [];
+    el.addEventListener("ag-ui-open-editor", (event) => asked.push((event as CustomEvent).detail));
+    q<HTMLButtonElement>(el, ".header-btn--connectors").click();
+    expect(asked).toEqual([{ editor: "connectors", fromConversation: false }]);
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
+  });
+
   it("puts a connector added, signed in to and chosen into the next run, with no reload", async () => {
     const el = chat({
       "data-connectors-url": URL_BASE,

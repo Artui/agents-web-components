@@ -39,7 +39,7 @@ let seen: Seen[];
 let rows: Record<string, unknown>[];
 let tests: Map<string, Reply>;
 let replies: Map<string, Reply>;
-let popups: { location: { href: string }; close: ReturnType<typeof vi.fn> }[];
+let popups: { location: { href: string }; close: ReturnType<typeof vi.fn>; closed: boolean }[];
 let opened: (string | undefined)[];
 /** How many requests had gone out when each popup opened. */
 let openedAfter: number[];
@@ -99,7 +99,7 @@ function install(): void {
     if (blocked) {
       return null;
     }
-    const popup = { location: { href: String(url ?? "") }, close: vi.fn() };
+    const popup = { location: { href: String(url ?? "") }, close: vi.fn(), closed: false };
     popups.push(popup);
     return popup as unknown as Window;
   });
@@ -561,6 +561,98 @@ describe("<ag-ui-connectors>", () => {
       post(OK);
       await flush();
       expect(title(el)).toBe("Linear");
+    });
+
+    describe("a popup that closes without a message", () => {
+      const lists = (): number =>
+        seen.filter((one) => one.method === "GET" && one.url === URL_BASE).length;
+      const tick = async (): Promise<void> => {
+        vi.advanceTimersByTime(500);
+        await flush();
+      };
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("reads the list again once it closes, and completes if the connector now reads signed in", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        const before = lists();
+        await tick();
+        expect(lists()).toBe(before);
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        await tick();
+        expect(lists()).toBe(before + 1);
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("keeps waiting while it still reads unauthorized, and reads once more when the page regains focus", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        const before = lists();
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        await tick();
+        expect(lists()).toBe(before + 1);
+        expect(title(el)).toBe("Connect Linear");
+        expect(q(el, ".connector-wait [role=alert]").hidden).toBe(true);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(before + 2);
+        expect(title(el)).toBe("Connect Linear");
+        // The focus read is spent; a second focus asks nothing.
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(before + 2);
+        // Open again watches the new popup.
+        byText(el, "Open again").click();
+        (popups[1] as { closed: boolean }).closed = true;
+        await tick();
+        expect(title(el)).toBe("Linear");
+      });
+
+      it("finds nothing when the list cannot be read, or the connector is gone from it", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        replies.set(`GET ${URL_BASE}`, { status: 500, body: null });
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        expect(title(el)).toBe("Connect Linear");
+        replies.set(`GET ${URL_BASE}`, { status: 200, body: { connectors: [] } });
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(title(el)).toBe("Connect Linear");
+      });
+
+      it("stops watching once the wait is left, and never watches a blocked popup", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        byText(el, "Cancel").click();
+        await flush();
+        const before = lists();
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(before);
+        blocked = true;
+        await addConnector(el, "Notion", "https://mcp.notion.com/mcp");
+        const after = lists();
+        await tick();
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(after);
+        expect(vi.getTimerCount()).toBe(0);
+      });
     });
 
     it("says a refused sign-in, and keeps waiting for another try", async () => {

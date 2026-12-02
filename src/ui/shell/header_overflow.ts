@@ -18,6 +18,8 @@ export interface HeaderOverflowOptions {
   readonly movable: readonly HTMLButtonElement[];
   /** A control that lives only in the menu, and only while {@link HeaderOverflow.offer} says so. */
   readonly menuOnly?: HTMLButtonElement | null;
+  /** Controls that live only in the menu and always show there, after every other item. */
+  readonly pinned?: readonly HTMLButtonElement[];
   readonly label: string;
   readonly signal: AbortSignal;
 }
@@ -90,8 +92,15 @@ export class HeaderOverflow {
       extra.setAttribute("role", "menuitem");
       extra.tabIndex = -1;
     }
+    const pinned = this.#options.pinned ?? [];
+    for (const b of pinned) {
+      b.setAttribute("role", "menuitem");
+      b.tabIndex = -1;
+    }
     const offered = extra !== null && this.#offered;
-    if (offered) {
+    // The menu is in the row anyway, so the row's cap is the one beside More.
+    const seated = offered || pinned.length > 0;
+    if (seated) {
       this.#seat();
     }
     const laidOut = header.clientWidth > 0;
@@ -100,7 +109,7 @@ export class HeaderOverflow {
     // A menu of one is a button behind a click, so one control over the cap stays.
     let inline = present.length;
     const overCap = (): boolean =>
-      inline > INLINE_CAP + 1 || ((offered || this.#moved()) && inline > INLINE_CAP);
+      inline > INLINE_CAP + 1 || ((seated || this.#moved()) && inline > INLINE_CAP);
     for (const b of movable) {
       if (!overCap() && !crowded()) {
         break;
@@ -111,6 +120,8 @@ export class HeaderOverflow {
     if (offered) {
       this.menu.append(extra);
     }
+    // Appended last: a moved control finds its place by row order, which a pinned one is not in.
+    this.menu.append(...pinned);
     if (was && this.#moved()) {
       this.show(false);
     }

@@ -21,14 +21,20 @@ when it has none of its own. Under a provider the URL is always the element's ow
 provider's directory names no connectors route. The first screen has no back arrow. A no-build
 page loads `@artooi/agents-web-components/connectors/bundle`.
 
-In the chat, set `data-connectors-url` and call `openConnectors()`; `closeConnectors()` returns to
-the conversation, and Escape or the back arrow steps back one screen at a time.
+In the chat, set `data-connectors-url`: a Connectors row appears in the header's
+[More menu](header-and-panel.md#the-header-row-and-its-more-menu), which is then always in the
+row, and `openConnectors()` opens the same panel. Add `data-connectors-button` for a header
+button instead of the row; on a narrow panel it moves into More like the other optional
+controls. Under `data-editors="external"` the row or button fires `ag-ui-open-editor` with
+`editor: "connectors"` instead of opening the panel. `closeConnectors()` returns to the
+conversation, and Escape or the back arrow steps back one screen at a time.
 
 ## Attributes
 
 | Attribute | Read | Meaning |
 | --- | --- | --- |
-| `data-connectors-url` | live on the element; in the chat, when the panel opens | django-ag-ui's `connectors/` route. Without it the element shows nothing and `openConnectors()` does nothing. |
+| `data-connectors-url` | live on the element; in the chat, at connect | django-ag-ui's `connectors/` route. Without it the element shows nothing and `openConnectors()` does nothing. |
+| `data-connectors-button` | in the chat, at connect | A header button for the panel instead of the More row. |
 | `data-connector-presets` | when the add form opens | A JSON array of `{"name", "url", "token"?}`. A preset fills the name and fills and locks the URL. `"token": true` asks for a token instead of opening a sign-in popup, then tests the server at once. On `<ag-ui-connectors>` its own, else the bound chat's. |
 | `for` | live | The `id` of the chat to bind to. |
 
@@ -47,7 +53,11 @@ only on the callback page's message, and only when both hold:
 - `event.origin` is the origin of `data-connectors-url` resolved against `document.baseURI`;
 - `event.source` is the popup this panel opened.
 
-A message from another origin, or from another window on the right origin, is ignored. With a
+A message from another origin, or from another window on the right origin, is ignored. A
+provider page that sends `Cross-Origin-Opener-Policy` cuts the popup off from the panel, so its
+callback cannot post: when the popup reads closed with no message, the panel reads the list
+again, and once more the next time the page has focus, and completes if the connector now reads
+signed in. Otherwise it keeps waiting. With a
 token preset the token is posted to `authorize/` as `{"token": "..."}`; the server's flow reads it.
 
 **The tools.** After the first test no tool is on, and Turn all on switches them all. Each tool

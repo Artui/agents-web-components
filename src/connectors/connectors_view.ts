@@ -13,6 +13,8 @@ import type {
 /** The window name every Connect opens, so Open again reuses the window rather than stacking them. */
 const POPUP_NAME = "ag-ui-connector";
 const POPUP_FEATURES = "popup,width=520,height=680";
+/** How often a Connect checks whether its popup has closed. */
+const POPUP_POLL_MS = 500;
 
 type Screen = "list" | "add" | "waiting" | "detail";
 
@@ -28,10 +30,11 @@ type Answer<T> = { readonly ok: true; readonly value: T } | Refusal;
 
 type ToolsTest = Extract<ConnectorTest, { readonly kind: "tools" }>;
 
-/** The Connect in progress: the connector, and the popup a message must come from. */
+/** The Connect in progress: the connector, the popup a message must come from, and its watch. */
 interface Waiting {
   readonly entry: ConnectorEntry;
   popup: Window | null;
+  timer: ReturnType<typeof setInterval> | undefined;
 }
 
 /** A tool's choice on the tools screen: in the run, and whether its calls skip the question. */
@@ -121,6 +124,7 @@ export class ConnectorsView {
     this.#screen = screen;
     if (this.#waiting !== null) {
       window.removeEventListener("message", this.#onMessage);
+      this.#unwatch(this.#waiting);
       this.#waiting = null;
     }
   }
@@ -404,8 +408,9 @@ export class ConnectorsView {
     if (navigate && popup !== null) {
       popup.location.href = this.#api.authorizeUrl(entry.id);
     }
-    this.#waiting = { entry, popup };
+    this.#waiting = { entry, popup, timer: undefined };
     window.addEventListener("message", this.#onMessage);
+    this.#watch();
     const wrap = element("div", "connector-wait");
     wrap.setAttribute("part", "connector-wait");
     const spinner = element("div", "connector-spinner");
@@ -420,6 +425,7 @@ export class ConnectorsView {
       waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
       line.textContent = strings.connectorBlocked;
       line.hidden = waiting.popup !== null;
+      this.#watch();
     });
     const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
     cancel.addEventListener("click", () => this.#showList());
@@ -459,14 +465,54 @@ export class ConnectorsView {
       return;
     }
     if (data.ok === true) {
-      this.#tests.delete(waiting.entry.id);
-      const entry = { ...waiting.entry, authorized: true };
-      this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
+      this.#signedIn({ ...waiting.entry, authorized: true });
       return;
     }
     const line = this.#line as HTMLElement;
     line.textContent = fill(this.#strings.connectorNotConnected, waiting.entry);
     line.hidden = false;
+  };
+
+  #signedIn(entry: ConnectorEntry): void {
+    this.#tests.delete(entry.id);
+    this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
+  }
+
+  /**
+   * Watch the popup for closing. A provider page sending COOP cuts it off from
+   * this window, so its callback cannot post and it reads closed at once: on
+   * closing the list is read again, and once more when this page next has focus.
+   */
+  #watch(): void {
+    const waiting = this.#waiting as Waiting;
+    this.#unwatch(waiting);
+    const popup = waiting.popup;
+    if (popup === null) {
+      return;
+    }
+    waiting.timer = setInterval(() => {
+      if (popup.closed) {
+        this.#unwatch(waiting);
+        window.addEventListener("focus", this.#recheck, { once: true });
+        this.#recheck();
+      }
+    }, POPUP_POLL_MS);
+  }
+
+  #unwatch(waiting: Waiting): void {
+    clearInterval(waiting.timer);
+    window.removeEventListener("focus", this.#recheck);
+  }
+
+  /** Complete the wait if the list now says the connector is signed in. */
+  readonly #recheck = (): void => {
+    const { id } = (this.#waiting as Waiting).entry;
+    this.#then(this.#api.list(), (answer) => {
+      const entry = answer.ok ? answer.value.find((one) => one.id === id) : undefined;
+      if (entry?.authorized === true) {
+        this.#signedIn(entry);
+      }
+    });
   };
 
   // The connector's screen: its tools from a test.
