@@ -98,14 +98,15 @@ slugs (`pymdownx.slugs`), so links keep working across a move between pages.
    (`./fill_field.ts`), never from an entry file. A new entry is a line in `LIBRARY` in
    `esbuild.config.mjs`, an `exports` key in `package.json`, a re-export in `src/bundle.ts`,
    and a row in `tests/entries.test.ts`. The exceptions are `src/a2ui/`, `src/mcp_apps/`,
-   `src/threads/`, `src/inbox/`, `src/answer/`, and the editor elements (`src/routines.ts`,
-   `src/skills.ts`):
+   `src/threads/`, `src/inbox/`, `src/answer/`, `src/connectors/`, and the editor elements
+   (`src/routines.ts`, `src/skills.ts`):
    each its own entry (`./a2ui` and `./a2ui/bundle`, `./mcp-apps` and `./mcp-apps/bundle`,
    `./threads` and `./threads/bundle`, `./inbox` and `./inbox/bundle`, `./routines` and
-   `./routines/bundle`, `./skills` and `./skills/bundle`, `./answer` and `./answer/bundle`),
+   `./routines/bundle`, `./skills` and `./skills/bundle`, `./answer` and `./answer/bundle`, `./connectors` and
+   `./connectors/bundle`),
    deliberately absent from
    `src/bundle.ts` so the main bundle carries none of them, reaching the element only through
-   the `chat` it is handed or bound to; `tests/entries.test.ts` enforces all seven.
+   the `chat` it is handed or bound to; `tests/entries.test.ts` enforces all eight.
 7. **Use `.js` extensions in import specifiers** (`import { x } from "./x.js"`) even though the
    source file is `x.ts` — NodeNext convention. tsc, esbuild, and Vitest all resolve `.js` →
    `.ts`/`.d.ts` correctly, and the emitted `.d.ts` keeps `./x.js`, so consumers resolve
@@ -131,6 +132,9 @@ slugs (`pymdownx.slugs`), so links keep working across a move between pages.
    `ui/skill_editor/`), which take narrowed strings so the editor bundles stay free of
    `ui_strings.ts`. `src/answer/` is a twelfth, `<ag-ui-answer>`, its own entry the same way;
    it needs no chat and reads a django-ag-ui answers mount over `fetch` alone.
+   `src/connectors/` is a thirteenth, `<ag-ui-connectors>`, its own entry the same way; it
+   extends `EditorElement`, and the chat draws its `ConnectorsView` in the panel, so the view
+   and its strings sit there rather than under `ui/`.
 
    Every rule above this one governs a *file*, so a package can obey all eight and still
    put everything it owns in one flat directory — which is what `src/ui/` was at 37

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`<ag-ui-connectors>`, and a connectors panel in the chat.** A new entry,
+  `./connectors` (and `./connectors/bundle`), draws django-ag-ui 0.93.0's connectors editor:
+  the user's remote MCP servers with their status, an add form with host presets
+  (`data-connector-presets`), sign-in in a popup that completes only on a message from the
+  connectors URL's origin and from that popup (or, when the popup closes without one, as a
+  provider page sending COOP forces, on the list reading the connector signed in), and each
+  connector's tools with Turn all on and a per-tool Ask or Always allow that the server's policy
+  can lock. Changed tools wait for approval; Off keeps the sign-in, Remove signs out.
+  `<ag-ui-chat>` gains `openConnectors()` and `closeConnectors()` and a Connectors row in the
+  header's More menu (a header button instead with `data-connectors-button`), and an open list
+  reloads on `ag_ui.connectors_changed`. Under `data-editors="external"` the row asks the page
+  with `ag-ui-open-editor`, `editor: "connectors"`, which a bound `<ag-ui-connectors>` answers.
+  Opt-in: setting `data-connectors-url` on the chat makes the More row appear, and with it the
+  More button, so a row that fitted without More now keeps at most four controls beside it; on
+  `<ag-ui-connectors>` it is the element's URL. Without the attribute nothing changes.
+
 ## [0.20.0] — 2026-12-02
 
 ### Added

@@ -1,0 +1,214 @@
+#!/usr/bin/env python
+"""Record django-ag-ui's connectors answers into ``tests/fixtures/connectors.json``.
+
+Every body is written by the released ``ConnectorEditorView`` and
+``ConnectorAuthorizationView`` over a real model; only the remote server's tool listing is
+stood in for. Run it from the repository root::
+
+    uv run --no-project --with 'django-ag-ui[connectors]==0.93.0' \\
+        python scripts/record_connectors_fixture.py
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from importlib.metadata import version
+from pathlib import Path
+
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=["django.contrib.auth", "django.contrib.contenttypes"],
+    DATABASES={"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}},
+    SECRET_KEY="record",
+    USE_TZ=True,
+    ALLOWED_HOSTS=["testserver"],
+)
+django.setup()
+
+from asgiref.sync import async_to_sync  # noqa: E402
+from django.contrib.auth.models import AnonymousUser, User  # noqa: E402
+from django.core.management import call_command  # noqa: E402
+from django.db import connection  # noqa: E402
+from django.test import RequestFactory  # noqa: E402
+from django_spec_agents.connectors import (  # noqa: E402
+    AbstractConnector,
+    ConnectorUrlRefusedError,
+    UrlPolicy,
+)
+from pydantic_ai.tools import ToolDefinition  # noqa: E402
+
+from django_ag_ui.connectors import connector_editor_view  # noqa: E402
+from django_ag_ui.connectors.connector_authorization_view import (  # noqa: E402
+    ConnectorAuthorizationView,
+)
+from django_ag_ui.connectors.connectors_changed import connectors_changed  # noqa: E402
+from django_ag_ui.connectors.types.connector_mount import ConnectorMount  # noqa: E402
+
+OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "connectors.json"
+
+
+class OpenPolicy(UrlPolicy):
+    def check_url(self, url):
+        if "10.0.0.1" in url:
+            raise ConnectorUrlRefusedError("A private address: only https to a public host.")
+
+
+class Connector(AbstractConnector):
+    class Meta:
+        app_label = "auth"
+
+    @classmethod
+    def url_policy(cls):
+        return OpenPolicy()
+
+
+class Policy:
+    forbid = frozenset({"delete_issue"})
+
+    def visible(self, request):
+        return Connector.objects.order_by("pk")
+
+    def can_write(self, request, connector):
+        return True
+
+    def new_connector(self, request):
+        return Connector()
+
+    def can_always_allow(self, request, connector, tool_name):
+        return tool_name not in self.forbid
+
+
+class Store:
+    def __init__(self):
+        self.held = {}
+
+    async def get(self, connector, user):
+        return self.held.get(connector.pk)
+
+    async def save(self, connector, user, credential):
+        self.held[connector.pk] = credential
+
+    async def revoke(self, connector, user):
+        self.held.pop(connector.pk, None)
+
+    async def revoke_all(self, connector):
+        self.held.pop(connector.pk, None)
+
+
+class Flow:
+    async def begin(self, request, connector):
+        return f"https://auth.example/authorize?state={connector.pk}"
+
+    async def complete(self, request, connector):
+        if request.GET.get("error"):
+            raise RuntimeError("denied")
+        return "token"
+
+
+def tool(name, description, schema):
+    return ToolDefinition(name=name, description=description, parameters_json_schema=schema)
+
+
+SEARCH = {"type": "object", "properties": {"query": {"type": "string"}}}
+LISTED = [
+    tool("search", "Search issues.", SEARCH),
+    tool("delete_issue", "Delete an issue for good.", {"type": "object"}),
+]
+
+
+def main() -> None:
+    call_command("migrate", verbosity=0)
+    with connection.schema_editor() as editor:
+        editor.create_model(Connector)
+    user = User.objects.create(username="recorder")
+    mount = ConnectorMount(policy=Policy(), store=Store(), flow=Flow())
+    editor_view = connector_editor_view.ConnectorEditorView(mount, csrf_exempt=True)
+    authorize = ConnectorAuthorizationView(mount, callback=False, csrf_exempt=True)
+    callback = ConnectorAuthorizationView(mount, callback=True, csrf_exempt=True)
+    factory = RequestFactory()
+    listed = list(LISTED)
+
+    async def tools(connector, credential):
+        if connector.url.startswith("https://down."):
+            raise OSError("no answer")
+        if "refused" in connector.url:
+            raise ConnectorUrlRefusedError("Resolves to a private address.")
+        return listed
+
+    connector_editor_view.list_server_tools = tools
+
+    def answer(method, body=None, *, cid=None, action=None, anonymous=False):
+        path = "/connectors/" if cid is None else f"/connectors/{cid}/"
+        if method == "get":
+            request = factory.get(path)
+        else:
+            request = getattr(factory, method)(
+                path, data=json.dumps(body), content_type="application/json"
+            )
+        request.user = AnonymousUser() if anonymous else user
+        response = async_to_sync(editor_view)(request, cid, action)
+        content = json.loads(response.content) if response.content else None
+        return {"status": response.status_code, "body": content}
+
+    answers = {"listEmpty": answer("get")}
+    answers["created"] = answer("post", {"name": "Linear", "url": "https://mcp.linear.app/mcp"})
+    cid = answers["created"]["body"]["id"]
+    answers["refusedUrl"] = answer("post", {"name": "Wiki", "url": "http://10.0.0.1/mcp"})
+    answers["missingName"] = answer("post", {"name": "", "url": "https://mcp.linear.app/mcp"})
+    request = factory.get(f"/connectors/{cid}/authorize/")
+    request.user = user
+    begun = async_to_sync(authorize)(request, cid)
+    answers["authorizeRedirect"] = {"status": begun.status_code, "location": begun["Location"]}
+    pages = {}
+    for key, query in (("callbackOk", ""), ("callbackFailed", "?error=denied")):
+        request = factory.get(f"/connectors/{cid}/callback/{query}")
+        request.user = user
+        page = async_to_sync(callback)(request, cid).content.decode()
+        found = re.search(r"postMessage\((.*), (\".*\")\);", page)
+        pages[key] = {"message": json.loads(found.group(1)), "origin": json.loads(found.group(2))}
+    request = factory.post(
+        f"/connectors/{cid}/authorize/", data='{"token": "t"}', content_type="application/json"
+    )
+    request.user = user
+    posted = async_to_sync(authorize)(request, cid)
+    answers["authorizePosted"] = {"status": posted.status_code, "body": json.loads(posted.content)}
+    answers["firstTest"] = answer("post", {}, cid=cid, action="test")
+    review = [
+        {"name": t["name"], "schemaHash": t["schemaHash"], "allowed": True, "alwaysAllowed": False}
+        for t in answers["firstTest"]["body"]["tools"]
+    ]
+    review[0]["alwaysAllowed"] = True
+    answers["reviewed"] = answer("put", {"name": "Linear", "tools": review}, cid=cid)
+    answers["list"] = answer("get")
+    forbidden = [dict(review[0]), {**review[1], "alwaysAllowed": True}]
+    answers["alwaysRefused"] = answer("put", {"name": "Linear", "tools": forbidden}, cid=cid)
+    listed[0] = tool("search", "Search issues.", {"type": "object"})
+    listed[1] = tool("create_issue", "Open an issue.", {"type": "object"})
+    answers["changedTest"] = answer("post", {}, cid=cid, action="test")
+    answers["off"] = answer("patch", {"enabled": False}, cid=cid)
+    answers["badPatch"] = answer("patch", {"enabled": "no"}, cid=cid)
+    answers["removed"] = answer("delete", cid=cid)
+    answers["notFound"] = answer("delete", cid=cid)
+    down = answer("post", {"name": "Down", "url": "https://down.example/mcp"})
+    answers["unreachableTest"] = answer("post", {}, cid=down["body"]["id"], action="test")
+    refused = answer("post", {"name": "Wiki", "url": "https://refused.example/mcp"})
+    answers["refusedTest"] = answer("post", {}, cid=refused["body"]["id"], action="test")
+    answers["unauthenticated"] = answer("get", anonymous=True)
+    event = connectors_changed("7", "Linear").model_dump(mode="json", by_alias=True)
+    event = {key: value for key, value in event.items() if value is not None}
+    event.pop("timestamp")
+    record = {
+        "recordedBy": "record_connectors_fixture.py",
+        "djangoAgUi": version("django-ag-ui"),
+        "answers": answers,
+        "pages": pages,
+        "connectorsChanged": event,
+    }
+    OUT.write_text(json.dumps(record, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

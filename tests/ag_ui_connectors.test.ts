@@ -1,0 +1,1074 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgUiAgents } from "../src/agents/ag_ui_agents.js";
+import { defineAgents } from "../src/agents/define_agents.js";
+import type { AgentEntry } from "../src/agents/types.js";
+import type { AgUiConnectors } from "../src/connectors/ag_ui_connectors.js";
+import { DEFAULT_CONNECTORS_STRINGS } from "../src/connectors/connectors_strings.js";
+import { defineConnectors } from "../src/connectors/define_connectors.js";
+import {
+  AGENTS_TAG,
+  CONNECTOR_AUTHORIZED_MESSAGE,
+  CONNECTORS_CHANGED_CUSTOM_NAME,
+  CONNECTORS_TAG,
+  CUSTOM_AGENT_EVENT,
+  ELEMENT_TAG,
+  OPEN_EDITOR_EVENT,
+} from "../src/constants.js";
+import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import { defineChat } from "../src/core/define_chat.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import recorded from "./fixtures/connectors.json";
+
+const URL_BASE = "/c/";
+const A = recorded.answers;
+const LINEAR = A.created.body;
+const REVIEWED = A.reviewed.body;
+const OK = recorded.pages.callbackOk.message;
+const FAILED = recorded.pages.callbackFailed.message;
+
+interface Seen {
+  readonly url: string;
+  readonly method: string;
+  readonly headers: Headers;
+  readonly body: unknown;
+}
+
+type Reply = { readonly status: number; readonly body: unknown };
+
+let seen: Seen[];
+let rows: Record<string, unknown>[];
+let tests: Map<string, Reply>;
+let replies: Map<string, Reply>;
+let popups: { location: { href: string }; close: ReturnType<typeof vi.fn>; closed: boolean }[];
+let opened: (string | undefined)[];
+/** How many requests had gone out when each popup opened. */
+let openedAfter: number[];
+let blocked: boolean;
+
+function respond(reply: Reply): Response {
+  return reply.body === null
+    ? new Response(null, { status: reply.status })
+    : new Response(JSON.stringify(reply.body), {
+        status: reply.status,
+        headers: { "Content-Type": "application/json" },
+      });
+}
+
+function install(): void {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
+      const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
+      seen.push({ url, method, headers: new Headers(init.headers), body });
+      const key = `${method} ${url}`;
+      const reply = replies.get(key);
+      if (reply !== undefined) {
+        return respond(reply);
+      }
+      if (url === "/agents/") {
+        return respond({ status: 200, body: { agents: [agentEntry()] } });
+      }
+      if (key === `GET ${URL_BASE}`) {
+        return respond({ status: 200, body: { connectors: rows } });
+      }
+      if (key === `POST ${URL_BASE}`) {
+        const created = { ...LINEAR, id: String(rows.length + 1), name: body.name, url: body.url };
+        rows.push(created);
+        return respond({ status: 201, body: created });
+      }
+      const test = /^\/c\/([^/]+)\/test\/$/.exec(url);
+      if (test !== null && method === "POST") {
+        return respond(tests.get(test[1] as string) ?? A.firstTest);
+      }
+      if (method === "PUT" || method === "PATCH") {
+        return respond({ status: 200, body: { ...REVIEWED, enabled: body.enabled !== false } });
+      }
+      if (method === "DELETE") {
+        return respond({ status: 204, body: null });
+      }
+      if (url.endsWith("/authorize/") && method === "POST") {
+        return respond(A.authorizePosted);
+      }
+      return respond({ status: 404, body: { error: "not found" } });
+    }),
+  );
+  vi.spyOn(window, "open").mockImplementation((url?: string | URL) => {
+    opened.push(url === undefined ? undefined : String(url));
+    openedAfter.push(seen.length);
+    if (blocked) {
+      return null;
+    }
+    const popup = { location: { href: String(url ?? "") }, close: vi.fn(), closed: false };
+    popups.push(popup);
+    return popup as unknown as Window;
+  });
+}
+
+function agentEntry(): AgentEntry {
+  return {
+    id: "a",
+    name: "a",
+    description: "a",
+    endpoint: "/a/",
+    tools_url: null,
+    threads_url: null,
+    runs_url: null,
+    skills_url: null,
+    skill_editor_url: "/a/skills/editor/",
+    routines_url: "/a/routines/",
+    attachments_url: null,
+    transcribe_url: null,
+  };
+}
+
+async function flush(): Promise<void> {
+  for (let i = 0; i < 3; i += 1) {
+    for (let j = 0; j < 20; j += 1) {
+      await Promise.resolve();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+function connectors(attrs: Record<string, string> = { "data-connectors-url": URL_BASE }) {
+  const el = document.createElement(CONNECTORS_TAG) as AgUiConnectors;
+  for (const [name, value] of Object.entries(attrs)) {
+    el.setAttribute(name, value);
+  }
+  return el;
+}
+
+async function mounted(attrs?: Record<string, string>): Promise<AgUiConnectors> {
+  const el = connectors(attrs);
+  document.body.append(el);
+  await flush();
+  return el;
+}
+
+function root(el: Element): ShadowRoot {
+  return el.shadowRoot as ShadowRoot;
+}
+
+function q<T extends Element = HTMLElement>(el: Element, selector: string): T {
+  const found = root(el).querySelector<T>(selector);
+  if (found === null) {
+    throw new Error(`expected ${selector}`);
+  }
+  return found;
+}
+
+function all(el: Element, selector: string): HTMLElement[] {
+  return [...root(el).querySelectorAll<HTMLElement>(selector)];
+}
+
+function byText(el: Element, text: string): HTMLButtonElement {
+  const found = all(el, "button").find((button) => button.textContent === text);
+  if (found === undefined) {
+    throw new Error(`expected a button "${text}"`);
+  }
+  return found as HTMLButtonElement;
+}
+
+function title(el: Element): string {
+  return q(el, ".panel-view-title").textContent ?? "";
+}
+
+function status(el: Element): string {
+  return q(el, ".panel-view-status").textContent ?? "";
+}
+
+function row(el: Element, name: string): HTMLElement {
+  const found = all(el, ".skill-row").find(
+    (one) => one.querySelector(".skill-row-name")?.textContent === name,
+  );
+  if (found === undefined) {
+    throw new Error(`expected a row ${name}`);
+  }
+  return found;
+}
+
+function post(data: unknown, origin = location.origin, source: unknown = popups.at(-1)): void {
+  window.dispatchEvent(
+    new MessageEvent("message", { data, origin, source: source as MessageEventSource }),
+  );
+}
+
+function entry(overrides: Record<string, unknown>): Record<string, unknown> {
+  return { ...LINEAR, ...overrides };
+}
+
+function setField(el: Element, key: string, value: string): void {
+  const control = q<HTMLInputElement | HTMLSelectElement>(el, `#connector-field-${key}`);
+  control.value = value;
+  control.dispatchEvent(new Event("change"));
+}
+
+async function addConnector(el: Element, name: string, url: string): Promise<void> {
+  byText(el, "Add a connector").click();
+  setField(el, "name", name);
+  setField(el, "url", url);
+  byText(el, "Save and connect").click();
+  await flush();
+}
+
+describe("<ag-ui-connectors>", () => {
+  beforeAll(() => {
+    defineChat();
+    defineAgents();
+    defineConnectors();
+    defineConnectors();
+  });
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    sessionStorage.clear();
+    seen = [];
+    rows = [];
+    tests = new Map();
+    replies = new Map();
+    popups = [];
+    opened = [];
+    openedAfter = [];
+    blocked = false;
+    install();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  describe("the list", () => {
+    it("alone, with only its URL, lists with no back arrow and every status", async () => {
+      rows = [
+        entry({ id: "1", name: "Fresh", authorized: true }),
+        entry({ id: "2", name: "Unsigned" }),
+        entry({ id: "3", name: "Paused", enabled: false, authorized: true }),
+        entry({ id: "4", name: "Wiki", authorized: true }),
+        entry({ id: "5", name: "Down", authorized: true }),
+        { ...REVIEWED, id: "6", name: "Moved" },
+        { ...REVIEWED, id: "7", name: "Steady" },
+      ];
+      tests.set("4", A.refusedTest);
+      tests.set("5", A.unreachableTest);
+      tests.set("6", A.changedTest);
+      tests.set("7", { status: 200, body: { tools: A.changedTest.body.tools, removed: [] } });
+      const el = await mounted({ "data-connectors-url": URL_BASE, "data-csrf-token": "tok" });
+      expect(title(el)).toBe("Connectors");
+      expect(q(el, ".panel-view-sub").textContent).toBe("7");
+      expect(q(el, ".header-btn--back").hidden).toBe(true);
+      const statuses = all(el, ".skill-row").map((one) => [
+        one.dataset["status"],
+        one.querySelector(".connector-status")?.textContent,
+        one.querySelector(":scope > .skill-editor-btn")?.textContent ?? null,
+      ]);
+      expect(statuses).toEqual([
+        ["connected", "Connected · 0 of 2 tools on", null],
+        ["auth", "Needs authorization", "Connect"],
+        ["off", "Off", "Turn on"],
+        ["refused", "Refused by the URL policy", null],
+        ["unreachable", "Not reachable", null],
+        ["changed", "Tools changed", "Review"],
+        ["changed", "Tools changed", "Review"],
+      ]);
+      expect(row(el, "Wiki").querySelector(".connector-reason")?.textContent).toBe(
+        "Resolves to a private address.",
+      );
+      expect(row(el, "Paused").className).toBe("skill-row skill-row--off");
+      const tested = seen.filter((one) => one.url.endsWith("/test/")).map((one) => one.url);
+      expect(tested).toEqual([
+        "/c/1/test/",
+        "/c/4/test/",
+        "/c/5/test/",
+        "/c/6/test/",
+        "/c/7/test/",
+      ]);
+      expect(seen.every((one) => one.headers.get("X-CSRFToken") === "tok")).toBe(true);
+      expect(seen.find((one) => one.url === "/c/1/test/")?.body).toEqual({});
+      expect(seen.find((one) => one.url === "/c/1/test/")?.headers.get("Content-Type")).toBe(
+        "application/json",
+      );
+    });
+
+    it("counts a connected row's tools from the approved snapshot until a test answers", async () => {
+      rows = [{ ...REVIEWED, id: "7", name: "Steady" }];
+      replies.set("POST /c/7/test/", { status: 200, body: { tools: [], removed: [] } });
+      let answer: (value: Response) => void = () => undefined;
+      const pending = new Promise<Response>((resolve) => {
+        answer = resolve;
+      });
+      const plain = globalThis.fetch;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string, init?: RequestInit) =>
+          url.endsWith("/test/") ? pending : plain(url, init),
+        ),
+      );
+      const el = await mounted();
+      expect(q(el, ".connector-status").textContent).toBe("Connected · 2 of 2 tools on");
+      answer(respond({ status: 200, body: { tools: A.firstTest.body.tools, removed: [] } }));
+      await flush();
+      expect(q(el, ".connector-status").textContent).toBe("Tools changed");
+    });
+
+    it("draws the empty state, whose Add opens the form", async () => {
+      const el = await mounted();
+      expect(q(el, ".skill-empty h3").textContent).toBe("No connectors yet");
+      expect(root(el).querySelector(".panel-view-footer")?.hasAttribute("hidden")).toBe(true);
+      q<HTMLButtonElement>(el, ".skill-empty button").click();
+      expect(title(el)).toBe("Add a connector");
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      q<HTMLButtonElement>(el, ".header-btn--new-connector").click();
+      expect(title(el)).toBe("Add a connector");
+    });
+
+    it("says the list could not be loaded", async () => {
+      replies.set(`GET ${URL_BASE}`, A.unauthenticated);
+      const el = await mounted();
+      expect(q(el, ".skill-editor-unavailable").textContent).toBe(
+        "Connectors could not be loaded.",
+      );
+    });
+
+    it("treats a request that never answered, or a body without a list, as not loaded", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+      const el = await mounted();
+      expect(q(el, ".skill-editor-unavailable")).toBeTruthy();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => respond({ status: 200, body: { rows: [] } })),
+      );
+      el.reload();
+      await flush();
+      expect(q(el, ".skill-editor-unavailable")).toBeTruthy();
+    });
+
+    it("drops what a list answers when the payload is malformed, keeping what it can read", async () => {
+      rows = [
+        null as unknown as Record<string, unknown>,
+        { id: 1, name: "x", url: "u" },
+        { id: "1", name: 2, url: "u" },
+        { id: "1", name: "x", url: 3 },
+        {
+          id: "9",
+          name: "Bare",
+          url: "https://bare.example/mcp",
+          allowedTools: "all",
+          approvedTools: [null, { name: "a" }, { name: "b", schemaHash: "h" }],
+          alwaysAllowedTools: [1, "b"],
+        },
+        { id: "8", name: "Loose", url: "https://loose.example/mcp", approvedTools: "all" },
+      ];
+      const el = await mounted();
+      expect(all(el, ".skill-row")).toHaveLength(2);
+      expect(row(el, "Loose").dataset["status"]).toBe("auth");
+      expect(row(el, "Bare").querySelector(".skill-row-desc")?.textContent).toBe("");
+      expect(row(el, "Bare").dataset["status"]).toBe("auth");
+    });
+
+    it("turns an off connector on from its row, and announces a refusal", async () => {
+      rows = [entry({ id: "3", name: "Paused", enabled: false })];
+      const el = await mounted();
+      byText(el, "Turn on").click();
+      await flush();
+      expect(seen.find((one) => one.method === "PATCH")?.body).toEqual({ enabled: true });
+      replies.set("PATCH /c/3/", A.badPatch);
+      byText(el, "Turn on").click();
+      await flush();
+      expect(status(el)).toBe(A.badPatch.body.error);
+    });
+  });
+
+  describe("adding and connecting", () => {
+    it("opens the popup inside the click, then completes on the callback's message alone", async () => {
+      const el = await mounted();
+      byText(el, "Add a connector").click();
+      setField(el, "name", " Linear ");
+      setField(el, "url", "https://mcp.linear.app/mcp");
+      byText(el, "Save and connect").click();
+      expect(opened).toEqual([""]);
+      expect(openedAfter).toEqual([seen.findIndex((one) => one.method === "POST")]);
+      await flush();
+      expect(seen.find((one) => one.method === "POST")?.body).toEqual({
+        name: "Linear",
+        url: "https://mcp.linear.app/mcp",
+      });
+      expect(popups[0]?.location.href).toBe("/c/1/authorize/");
+      expect(title(el)).toBe("Connect Linear");
+      expect(q(el, ".connector-wait h3").textContent).toBe("Waiting for Linear");
+      expect(q(el, ".connector-wait [role=alert]").hidden).toBe(true);
+
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+      expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      const boxes = all(el, ".connector-tool input[type=checkbox]") as HTMLInputElement[];
+      expect(boxes.map((box) => box.checked)).toEqual([false, false]);
+      expect(all(el, ".connector-ask").every((ask) => ask.hidden)).toBe(true);
+      expect(q(el, ".connector-count").textContent).toBe("0 of 2 on");
+      expect(all(el, ".connector-tag").map((tag) => tag.textContent)).toEqual(["New", "New"]);
+    });
+
+    it("turns all on, sets Always allow where the policy permits, and saves every tool", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(OK);
+      await flush();
+      byText(el, "Turn all on").click();
+      expect(q(el, ".connector-count").textContent).toBe("2 of 2 on");
+      const [search, remove] = all(el, ".connector-tool");
+      expect(remove?.querySelector(".connector-locked")?.textContent).toBe("Asks every time");
+      expect(remove?.querySelector(".connector-seg")).toBeNull();
+      expect(all(el, ".connector-notice").at(-1)?.textContent).toBe(
+        DEFAULT_CONNECTORS_STRINGS.connectorAlwaysForbidden,
+      );
+      const always = search?.querySelectorAll<HTMLButtonElement>(".connector-seg-btn")[1];
+      always?.click();
+      expect(always?.getAttribute("aria-pressed")).toBe("true");
+      search?.querySelectorAll<HTMLButtonElement>(".connector-seg-btn")[0]?.click();
+      always?.click();
+      byText(el, "Save").click();
+      await flush();
+      const put = seen.find((one) => one.method === "PUT");
+      expect(put?.url).toBe("/c/1/");
+      expect(put?.body).toEqual({
+        name: "Linear",
+        tools: [
+          {
+            name: "search",
+            schemaHash: A.firstTest.body.tools[0]?.schemaHash,
+            allowed: true,
+            alwaysAllowed: true,
+          },
+          {
+            name: "delete_issue",
+            schemaHash: A.firstTest.body.tools[1]?.schemaHash,
+            allowed: true,
+            alwaysAllowed: false,
+          },
+        ],
+      });
+      expect(title(el)).toBe("Connectors");
+      expect(status(el)).toBe("Saved Linear");
+    });
+
+    it("never stores Always allow for a tool switched off", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(OK);
+      await flush();
+      const [search] = all(el, ".connector-tool");
+      const box = search?.querySelector("input") as HTMLInputElement;
+      box.checked = true;
+      box.dispatchEvent(new Event("change"));
+      expect(search?.querySelector<HTMLElement>(".connector-ask")?.hidden).toBe(false);
+      search?.querySelectorAll<HTMLButtonElement>(".connector-seg-btn")[1]?.click();
+      box.checked = false;
+      box.dispatchEvent(new Event("change"));
+      expect(search?.className).toContain("connector-tool--off");
+      byText(el, "Save").click();
+      await flush();
+      const put = seen.find((one) => one.method === "PUT")?.body as {
+        tools: { allowed: boolean; alwaysAllowed: boolean }[];
+      };
+      expect(put.tools[0]).toMatchObject({ allowed: false, alwaysAllowed: false });
+    });
+
+    it("ignores a message from another origin, even from the popup", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(OK, "https://evil.example");
+      await flush();
+      expect(title(el)).toBe("Connect Linear");
+      expect(seen.some((one) => one.url.endsWith("/test/"))).toBe(false);
+    });
+
+    it("ignores a message on the right origin from a window other than the popup", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(OK, location.origin, window);
+      await flush();
+      expect(title(el)).toBe("Connect Linear");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+    });
+
+    it("ignores another message type, another connector's id and a body that is not an object", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post({ ...OK, type: "other" });
+      post({ ...OK, id: "2" });
+      post("ag_ui.connector_authorized");
+      post(null);
+      await flush();
+      expect(title(el)).toBe("Connect Linear");
+    });
+
+    it("takes the origin from the URL as the document resolves it, not the page's", async () => {
+      replies.set("GET https://api.example/c/", { status: 200, body: { connectors: [] } });
+      replies.set("POST https://api.example/c/", A.created);
+      const el = await mounted({ "data-connectors-url": "https://api.example/c" });
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      expect(popups[0]?.location.href).toBe("https://api.example/c/1/authorize/");
+      post(OK, location.origin);
+      await flush();
+      expect(title(el)).toBe("Connect Linear");
+      post(OK, "https://api.example");
+      await flush();
+      expect(title(el)).toBe("Linear");
+    });
+
+    it("leaves the form for the list on Cancel, writing nothing", async () => {
+      const el = await mounted();
+      byText(el, "Add a connector").click();
+      byText(el, "Cancel").click();
+      await flush();
+      expect(title(el)).toBe("Connectors");
+      expect(seen.some((one) => one.method !== "GET")).toBe(false);
+    });
+
+    it("stops listening once the wait is cancelled", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      byText(el, "Cancel").click();
+      await flush();
+      expect(title(el)).toBe("Connectors");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Connectors");
+      expect(seen.some((one) => one.url.endsWith("/1/test/"))).toBe(false);
+    });
+
+    it("says a blocked popup was blocked, completes nothing without one, and opens it again", async () => {
+      blocked = true;
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      const line = q(el, ".connector-wait [role=alert]");
+      expect(line.hidden).toBe(false);
+      expect(line.textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorBlocked);
+      post(OK, location.origin, null);
+      await flush();
+      expect(title(el)).toBe("Connect Linear");
+      byText(el, "Open again").click();
+      expect(line.hidden).toBe(false);
+      blocked = false;
+      byText(el, "Open again").click();
+      expect(opened.at(-1)).toBe("/c/1/authorize/");
+      expect(line.hidden).toBe(true);
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+    });
+
+    describe("a popup that closes without a message", () => {
+      const lists = (): number =>
+        seen.filter((one) => one.method === "GET" && one.url === URL_BASE).length;
+      const tick = async (): Promise<void> => {
+        vi.advanceTimersByTime(500);
+        await flush();
+      };
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("reads the list again once it closes, and completes if the connector now reads signed in", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        const before = lists();
+        await tick();
+        expect(lists()).toBe(before);
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        await tick();
+        expect(lists()).toBe(before + 1);
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("keeps waiting while it still reads unauthorized, and reads again each time the page regains focus", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        const before = lists();
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        await tick();
+        expect(lists()).toBe(before + 1);
+        expect(title(el)).toBe("Connect Linear");
+        expect(q(el, ".connector-wait [role=alert]").hidden).toBe(true);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(before + 2);
+        expect(title(el)).toBe("Connect Linear");
+        // Back mid-consent reads unauthorized; the return after Allow still completes.
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(before + 3);
+        expect(title(el)).toBe("Linear");
+        // Done waiting, a focus asks nothing.
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(before + 3);
+      });
+
+      it("watches the popup Open again opens in place of a closed one", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        byText(el, "Open again").click();
+        const before = lists();
+        window.dispatchEvent(new Event("focus"));
+        await tick();
+        expect(lists()).toBe(before);
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        (popups[1] as { closed: boolean }).closed = true;
+        await tick();
+        expect(title(el)).toBe("Linear");
+      });
+
+      it("finds nothing when the list cannot be read, or the connector is gone from it", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        replies.set(`GET ${URL_BASE}`, { status: 500, body: null });
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        expect(title(el)).toBe("Connect Linear");
+        replies.set(`GET ${URL_BASE}`, { status: 200, body: { connectors: [] } });
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(title(el)).toBe("Connect Linear");
+      });
+
+      it("stops watching once the wait is left, and never watches a blocked popup", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        byText(el, "Cancel").click();
+        await flush();
+        const before = lists();
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(before);
+        blocked = true;
+        await addConnector(el, "Notion", "https://mcp.notion.com/mcp");
+        const after = lists();
+        await tick();
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(lists()).toBe(after);
+        expect(vi.getTimerCount()).toBe(0);
+      });
+    });
+
+    it("says a refused sign-in, and keeps waiting for another try", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(FAILED);
+      await flush();
+      const line = q(el, ".connector-wait [role=alert]");
+      expect(line.hidden).toBe(false);
+      expect(line.textContent).toBe("Linear was not connected. Open again to retry, or cancel.");
+      byText(el, "Open again").click();
+      expect(line.hidden).toBe(true);
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+    });
+
+    it("connects from a row and from the connector's screen, opening the page inside the click", async () => {
+      rows = [entry({ id: "2", name: "Unsigned" })];
+      const el = await mounted();
+      byText(el, "Connect").click();
+      expect(opened).toEqual(["/c/2/authorize/"]);
+      expect(title(el)).toBe("Connect Unsigned");
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(q(el, ".connector-notice").textContent).toBe(
+        "Sign in to Unsigned to choose its tools.",
+      );
+      byText(el, "Connect").click();
+      expect(opened.at(-1)).toBe("/c/2/authorize/");
+    });
+
+    it("refuses a form with a field missing, and shows each refusal of the server where it belongs", async () => {
+      const el = await mounted();
+      byText(el, "Add a connector").click();
+      byText(el, "Save and connect").click();
+      expect(all(el, ".skill-field-error").map((one) => one.hidden)).toEqual([false, false, true]);
+      expect(opened).toEqual([]);
+      replies.set(`POST ${URL_BASE}`, A.refusedUrl);
+      setField(el, "name", "Wiki");
+      setField(el, "url", "http://10.0.0.1/mcp");
+      byText(el, "Save and connect").click();
+      await flush();
+      expect(popups[0]?.close).toHaveBeenCalled();
+      const url = q(el, "[data-field=url]");
+      expect(url.className).toContain("skill-field--bad");
+      expect(url.querySelector(".skill-field-error")?.textContent).toBe(A.refusedUrl.body.error);
+      expect(q(el, "[data-field=name] .skill-field-error").hidden).toBe(true);
+      replies.set(`POST ${URL_BASE}`, A.missingName);
+      byText(el, "Save and connect").click();
+      await flush();
+      expect(q(el, "[data-field=name] .skill-field-error").textContent).toBe(
+        A.missingName.body.error,
+      );
+      replies.set(`POST ${URL_BASE}`, { status: 403, body: { error: "You may not add this." } });
+      byText(el, "Save and connect").click();
+      await flush();
+      expect(q(el, ".skill-form-error").textContent).toBe("You may not add this.");
+      expect(q(el, ".skill-form-error").hidden).toBe(false);
+      replies.set(`POST ${URL_BASE}`, { status: 500, body: null });
+      blocked = true;
+      byText(el, "Save and connect").click();
+      await flush();
+      expect(q(el, ".skill-form-error").textContent).toBe("Could not save. Try again.");
+      replies.set(`POST ${URL_BASE}`, { status: 201, body: { id: 5 } });
+      byText(el, "Save and connect").click();
+      await flush();
+      expect(q(el, ".skill-form-error").textContent).toBe("Could not save. Try again.");
+    });
+
+    it("fills and locks the URL from a preset, and a token preset asks for it and tests at once", async () => {
+      const presets = [
+        { name: "Linear", url: "https://mcp.linear.app/mcp" },
+        { name: "Sentry", url: "https://mcp.sentry.dev/mcp", token: true },
+        { name: 1 },
+        null,
+      ];
+      const el = await mounted({
+        "data-connectors-url": URL_BASE,
+        "data-connector-presets": JSON.stringify(presets),
+      });
+      byText(el, "Add a connector").click();
+      const select = q<HTMLSelectElement>(el, "#connector-field-preset");
+      expect([...select.options].map((option) => option.textContent)).toEqual([
+        "Custom server",
+        "Linear",
+        "Sentry",
+      ]);
+      setField(el, "preset", "0");
+      const url = q<HTMLInputElement>(el, "#connector-field-url");
+      expect([url.value, url.readOnly]).toEqual(["https://mcp.linear.app/mcp", true]);
+      expect(q(el, "[data-field=url] .skill-field-hint").textContent).toBe("Set by the preset.");
+      expect(q(el, "[data-field=token]").hidden).toBe(true);
+      setField(el, "preset", "1");
+      expect(q(el, "[data-field=token]").hidden).toBe(false);
+      byText(el, "Save and test").click();
+      expect(q(el, "[data-field=token] .skill-field-error").hidden).toBe(false);
+      setField(el, "token", "sk-1");
+      byText(el, "Save and test").click();
+      await flush();
+      expect(opened).toEqual([]);
+      expect(seen.find((one) => one.url === "/c/1/authorize/")?.body).toEqual({ token: "sk-1" });
+      expect(title(el)).toBe("Sentry");
+      expect(seen.at(-1)?.url).toBe("/c/1/test/");
+      expect(all(el, ".connector-tool")).toHaveLength(2);
+    });
+
+    it("goes back to the custom server from a preset", async () => {
+      const el = await mounted({
+        "data-connectors-url": URL_BASE,
+        "data-connector-presets": '[{"name": "Sentry", "url": "https://s.example", "token": true}]',
+      });
+      byText(el, "Add a connector").click();
+      setField(el, "preset", "0");
+      setField(el, "preset", "");
+      const url = q<HTMLInputElement>(el, "#connector-field-url");
+      expect([url.value, url.readOnly]).toEqual(["", false]);
+      expect(q(el, "[data-field=token]").hidden).toBe(true);
+      expect(byText(el, "Save and connect")).toBeTruthy();
+    });
+
+    it("offers no presets for an attribute that is not a JSON array", async () => {
+      for (const raw of ["{", '{"name": "x"}']) {
+        const el = await mounted({
+          "data-connectors-url": URL_BASE,
+          "data-connector-presets": raw,
+        });
+        byText(el, "Add a connector").click();
+        expect(root(el).querySelector("#connector-field-preset")).toBeNull();
+        el.remove();
+      }
+    });
+
+    it("lands on the connector's screen with the server's refusal when the token is refused", async () => {
+      replies.set("POST /c/1/authorize/", { status: 400, body: { error: "Bad token." } });
+      const el = await mounted({
+        "data-connectors-url": URL_BASE,
+        "data-connector-presets": '[{"name": "Sentry", "url": "https://s.example", "token": true}]',
+      });
+      byText(el, "Add a connector").click();
+      setField(el, "preset", "0");
+      setField(el, "token", "sk-1");
+      byText(el, "Save and test").click();
+      await flush();
+      expect(title(el)).toBe("Sentry");
+      expect(status(el)).toBe("Bad token.");
+      expect(byText(el, "Connect")).toBeTruthy();
+    });
+  });
+
+  describe("a connector's screen", () => {
+    it("reviews changed tools: new ones off, changed ones as they were, removed ones listed and left out", async () => {
+      rows = [{ ...REVIEWED, id: "6", name: "Moved" }];
+      tests.set("6", A.changedTest);
+      const el = await mounted();
+      byText(el, "Review").click();
+      expect(title(el)).toBe("Moved");
+      expect(all(el, ".connector-notice")[0]?.textContent).toBe(
+        DEFAULT_CONNECTORS_STRINGS.connectorChangedNotice,
+      );
+      expect(all(el, ".connector-notice")[1]?.textContent).toBe(
+        DEFAULT_CONNECTORS_STRINGS.connectorAskNotice,
+      );
+      const tools = all(el, ".connector-tool");
+      expect(
+        tools.map((tool) => [tool.dataset["status"], tool.querySelector("input")?.checked]),
+      ).toEqual([
+        ["changed", true],
+        ["new", false],
+        [undefined, undefined],
+      ]);
+      expect(tools.map((tool) => tool.querySelector(".connector-tag")?.textContent)).toEqual([
+        "Changed",
+        "New",
+        "Removed",
+      ]);
+      const pressed = tools[0]?.querySelectorAll(".connector-seg-btn")[1];
+      expect(pressed?.getAttribute("aria-pressed")).toBe("true");
+      byText(el, "Approve changes").click();
+      await flush();
+      const put = seen.find((one) => one.method === "PUT")?.body as { tools: { name: string }[] };
+      expect(put.tools.map((tool) => tool.name)).toEqual(["search", "create_issue"]);
+    });
+
+    it("tests again, and shows a refusal and a silence", async () => {
+      rows = [entry({ id: "4", name: "Wiki", authorized: true })];
+      tests.set("4", A.refusedTest);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(q(el, ".connector-reason").textContent).toBe("Resolves to a private address.");
+      tests.set("4", A.unreachableTest);
+      byText(el, "Test again").click();
+      expect(q(el, ".connector-notice").textContent).toBe("Asking the server for its tools…");
+      await flush();
+      expect(q(el, ".connector-notice").textContent).toBe(
+        "The server did not list its tools. Test again later.",
+      );
+      tests.set("4", { status: 200, body: { tools: [], removed: [] } });
+      byText(el, "Test again").click();
+      await flush();
+      expect(q(el, ".connector-count").textContent).toBe("The server lists no tools.");
+      tests.set("4", { status: 200, body: { tools: "none" } });
+      byText(el, "Test again").click();
+      await flush();
+      expect(q(el, ".connector-notice").textContent).toContain("did not list");
+      tests.set("4", { status: 200, body: null });
+      byText(el, "Test again").click();
+      await flush();
+      expect(q(el, ".connector-notice").textContent).toContain("did not list");
+      tests.set("4", { status: 422, body: { status: "refused" } });
+      byText(el, "Test again").click();
+      await flush();
+      expect(q(el, ".connector-reason").textContent).toBe("");
+    });
+
+    it("reads a test's tools leniently, dropping what it cannot name", async () => {
+      rows = [entry({ id: "1", name: "Odd", authorized: true })];
+      tests.set("1", {
+        status: 200,
+        body: {
+          tools: [null, { name: "a" }, { name: "b", schemaHash: "h", status: "approved" }],
+        },
+      });
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      const tools = all(el, ".connector-tool");
+      expect(tools).toHaveLength(1);
+      expect(tools[0]?.querySelector("small")?.textContent).toBe("");
+      expect(tools[0]?.querySelector(".connector-tag")).toBeNull();
+    });
+
+    it("turns a connector off keeping its sign-in, on again, and removes it", async () => {
+      rows = [entry({ id: "1", name: "Linear", authorized: true })];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Turn off").click();
+      await flush();
+      expect(seen.find((one) => one.method === "PATCH")?.body).toEqual({ enabled: false });
+      expect(status(el)).toBe("Linear is off; its sign-in and tools are kept");
+      rows = [entry({ id: "1", name: "Linear", authorized: true, enabled: false })];
+      el.reload();
+      await flush();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(all(el, ".panel-view-footer button").map((one) => one.textContent)).toEqual([
+        "Remove",
+        "Turn on",
+      ]);
+      byText(el, "Remove").click();
+      await flush();
+      expect(seen.find((one) => one.method === "DELETE")?.url).toBe("/c/1/");
+      expect(status(el)).toBe("Removed Linear and signed out of it");
+    });
+
+    it("announces a refused save, removal or toggle, in the server's words or its own", async () => {
+      rows = [entry({ id: "1", name: "Linear", authorized: true })];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      replies.set("PUT /c/1/", A.alwaysRefused);
+      byText(el, "Save").click();
+      await flush();
+      expect(status(el)).toBe(A.alwaysRefused.body.error);
+      replies.set("DELETE /c/1/", A.notFound);
+      byText(el, "Remove").click();
+      await flush();
+      expect(status(el)).toBe("not found");
+      replies.set("PATCH /c/1/", { status: 500, body: null });
+      byText(el, "Turn off").click();
+      await flush();
+      expect(status(el)).toBe("Could not save. Try again.");
+      expect(title(el)).toBe("Linear");
+    });
+
+    it("drops an answer for a screen left behind", async () => {
+      rows = [entry({ id: "1", name: "Linear", authorized: true })];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Test again").click();
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      expect(title(el)).toBe("Connectors");
+    });
+
+    it("steps back from the screen to the list with Escape", async () => {
+      rows = [entry({ id: "1", name: "Linear", authorized: true })];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(q(el, ".header-btn--back").getAttribute("aria-label")).toBe("Back to the connectors");
+      q(el, ".panel-view").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await flush();
+      expect(title(el)).toBe("Connectors");
+      q(el, ".panel-view").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(title(el)).toBe("Connectors");
+    });
+
+    it("leaves a template key it does not know as written", async () => {
+      rows = [entry({ id: "2", name: "Unsigned" })];
+      const el = await mounted();
+      el.strings = { connectorNeedsAuthBody: "Sign in to {name} at {where}." };
+      await flush();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(q(el, ".connector-notice").textContent).toBe("Sign in to Unsigned at {where}.");
+    });
+  });
+
+  describe("binding", () => {
+    function chat(attrs: Record<string, string>): AgUiChat {
+      const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+      el.id = "chat";
+      el.setAttribute("endpoint", "/a/");
+      for (const [name, value] of Object.entries(attrs)) {
+        el.setAttribute(name, value);
+      }
+      return el;
+    }
+
+    it("bound to a chat, takes its URL, presets and request, and reloads on a run's change", async () => {
+      const host = chat({
+        "data-connectors-url": URL_BASE,
+        "data-connector-presets": '[{"name": "Linear", "url": "https://mcp.linear.app/mcp"}]',
+      });
+      host.headers = { "X-Tenant": "t1" };
+      const el = connectors({ for: "chat" });
+      document.body.append(host, el);
+      await flush();
+      expect(el.url).toBe(URL_BASE);
+      expect(seen.find((one) => one.url === URL_BASE)?.headers.get("X-Tenant")).toBe("t1");
+      const lists = (): number => seen.filter((one) => one.url === URL_BASE).length;
+      const before = lists();
+      host.dispatchEvent(
+        new CustomEvent(CUSTOM_AGENT_EVENT, { detail: { name: "other", value: null } }),
+      );
+      host.dispatchEvent(
+        new CustomEvent(CUSTOM_AGENT_EVENT, {
+          detail: { name: CONNECTORS_CHANGED_CUSTOM_NAME, value: recorded.connectorsChanged.value },
+        }),
+      );
+      await flush();
+      expect(lists()).toBe(before + 1);
+      byText(el, "Add a connector").click();
+      expect(root(el).querySelector("#connector-field-preset")).not.toBeNull();
+      host.dispatchEvent(
+        new CustomEvent(CUSTOM_AGENT_EVENT, {
+          detail: { name: CONNECTORS_CHANGED_CUSTOM_NAME, value: null },
+        }),
+      );
+      await flush();
+      expect(title(el)).toBe("Add a connector");
+    });
+
+    it("answers the chat's ask for the connectors editor", async () => {
+      const host = chat({ "data-connectors-url": URL_BASE });
+      const el = connectors({ for: "chat" });
+      document.body.append(host, el);
+      await flush();
+      const ask = new CustomEvent(OPEN_EDITOR_EVENT, {
+        detail: { editor: "connectors", fromConversation: false },
+        cancelable: true,
+      });
+      host.dispatchEvent(ask);
+      expect(ask.defaultPrevented).toBe(true);
+    });
+
+    it("under <ag-ui-agents>, reads its own URL through the provider, and nothing without one", async () => {
+      const provider = document.createElement(AGENTS_TAG) as AgUiAgents;
+      provider.setAttribute("data-agents-url", "/agents/");
+      provider.headers = { "X-Tenant": "t2" };
+      const own = connectors();
+      const bare = connectors({});
+      const empty = connectors({ "data-connectors-url": "" });
+      provider.append(own, bare, empty);
+      document.body.append(provider);
+      await flush();
+      expect(own.provider).toBe(provider);
+      expect(bare.url).toBeNull();
+      expect(empty.url).toBeNull();
+      expect(seen.find((one) => one.url === URL_BASE)?.headers.get("X-Tenant")).toBe("t2");
+      expect(seen.filter((one) => one.url === URL_BASE)).toHaveLength(1);
+      expect(q(own, ".panel-view-title").textContent).toBe("Connectors");
+    });
+
+    it("forgets the wait when removed from the page", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      el.remove();
+      post(OK);
+      await flush();
+      expect(seen.some((one) => one.url.endsWith("/test/"))).toBe(false);
+    });
+  });
+
+  it("carries the same English in the chat's strings", () => {
+    for (const [key, value] of Object.entries(DEFAULT_CONNECTORS_STRINGS)) {
+      expect([key, DEFAULT_UI_STRINGS[key as keyof typeof DEFAULT_UI_STRINGS]]).toEqual([
+        key,
+        value,
+      ]);
+    }
+    expect(CONNECTOR_AUTHORIZED_MESSAGE).toBe(OK.type);
+    expect(CONNECTORS_CHANGED_CUSTOM_NAME).toBe(recorded.connectorsChanged.name);
+  });
+});

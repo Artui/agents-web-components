@@ -71,6 +71,7 @@ const BUNDLES = new Map([
   ["/routines.bundle.js", "agents-web-components.routines.bundle.js"],
   ["/skills.bundle.js", "agents-web-components.skills.bundle.js"],
   ["/answer.bundle.js", "agents-web-components.answer.bundle.js"],
+  ["/connectors.bundle.js", "agents-web-components.connectors.bundle.js"],
 ]);
 
 /** The page or file a GET path names, or undefined. */
@@ -189,6 +190,216 @@ function editorRoute(req, res, path) {
     }
     EDITOR_SKILLS[index] = { ...current, ...draft, id, enabled: current.enabled };
     json(200, EDITOR_SKILLS[index]);
+  });
+}
+
+// The connectors editor (django-ag-ui 0.93.0's connectors/ mount) in memory.
+// /connectors/ and /connectors-coop/ share it; the second's consent page sends
+// Cross-Origin-Opener-Policy, which cuts the popup off from the chat the way a
+// real provider's sign-in page does, so its callback cannot post.
+const CONNECTOR_TOOLS = {
+  "mcp.linear.app": [
+    ["search", "Search issues.", true],
+    ["create_issue", "Open an issue.", true],
+    ["delete_issue", "Delete an issue for good.", false],
+  ],
+  "api.github.example": [
+    ["list_pull_requests", "List open pull requests.", true],
+    ["merge_pull_request", "Merge a pull request.", false],
+  ],
+  "wiki.example": [["read_page", "Read a wiki page by its title.", true]],
+};
+const CONNECTOR_HASHES = { list_pull_requests: "h-list-v2" };
+const CONNECTORS = [
+  {
+    id: "1",
+    name: "GitHub",
+    url: "https://api.github.example/mcp",
+    host: "api.github.example",
+    enabled: true,
+    authorized: true,
+    allowedTools: ["list_pull_requests"],
+    approvedTools: [
+      { name: "list_pull_requests", schemaHash: "h-list-v1" },
+      { name: "close_issue", schemaHash: "h-close_issue-v1" },
+    ],
+    alwaysAllowedTools: [],
+  },
+];
+let connectorIds = 1;
+
+function connectorTools(connector) {
+  const approved = new Map(connector.approvedTools.map((tool) => [tool.name, tool.schemaHash]));
+  const offered = CONNECTOR_TOOLS[connector.host] ?? [];
+  const tools = offered.map(([name, description, canAlwaysAllow]) => {
+    const schemaHash = CONNECTOR_HASHES[name] ?? `h-${name}-v1`;
+    const status = !approved.has(name)
+      ? "new"
+      : approved.get(name) === schemaHash
+        ? "approved"
+        : "changed";
+    return {
+      name,
+      description,
+      inputSchema: { type: "object" },
+      schemaHash,
+      status,
+      allowed: connector.allowedTools.includes(name),
+      alwaysAllowed: connector.alwaysAllowedTools.includes(name),
+      canAlwaysAllow,
+    };
+  });
+  const names = new Set(offered.map(([name]) => name));
+  return { tools, removed: [...approved.keys()].filter((name) => !names.has(name)) };
+}
+
+function connectorPage(res, title, script, coop) {
+  const headers = { "Content-Type": "text/html; charset=utf-8" };
+  if (coop) {
+    headers["Cross-Origin-Opener-Policy"] = "same-origin";
+  }
+  res.writeHead(200, headers);
+  res.end(
+    `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>` +
+      '<style>body{font:15px system-ui;margin:2rem;line-height:1.5}a{margin-right:1rem}</style>' +
+      `</head><body>${script}</body></html>`,
+  );
+}
+
+function connectorsRoute(req, res, match) {
+  const [, mount, id, action] = match;
+  const base = `/${mount}/`;
+  const coop = mount === "connectors-coop";
+  const json = (status, body) => {
+    res.writeHead(status, body === null ? {} : { "Content-Type": "application/json" });
+    res.end(body === null ? undefined : JSON.stringify(body));
+  };
+  const connector = CONNECTORS.find((one) => one.id === id);
+  if (id !== undefined && connector === undefined) {
+    json(404, { error: "not found" });
+    return;
+  }
+  if (req.method === "GET" && action === "authorize") {
+    // The flow's redirect to the provider: here a consent page on this origin.
+    res.writeHead(302, { Location: `${base}${id}/consent/` });
+    res.end();
+    return;
+  }
+  if (req.method === "GET" && action === "consent") {
+    const back = `${base}${id}/callback/`;
+    connectorPage(
+      res,
+      `Sign in to ${connector.name}`,
+      `<h1>${connector.name} wants access</h1>` +
+        `<p>A stand-in for the provider's consent page${coop ? ", sent with Cross-Origin-Opener-Policy, so the callback cannot reach the chat" : ""}.</p>` +
+        `<a href="${back}">Allow</a><a href="${back}?error=denied">Deny</a>`,
+      coop,
+    );
+    return;
+  }
+  if (req.method === "GET" && action === "callback") {
+    // django-ag-ui's callback page, posting to its opener from the mount's origin.
+    const ok = !(req.url ?? "").includes("error=");
+    connector.authorized = connector.authorized || ok;
+    const message = JSON.stringify({ type: "ag_ui.connector_authorized", id, ok });
+    const title = ok ? `Connected ${connector.name}` : `${connector.name} was not connected`;
+    connectorPage(
+      res,
+      title,
+      `<p>${title}. You can close this window.</p><script>` +
+        `if (window.opener) { window.opener.postMessage(${message}, location.origin); }` +
+        "window.close();</script>",
+      false,
+    );
+    return;
+  }
+  if (req.method === "GET" && id === undefined) {
+    json(200, { connectors: CONNECTORS });
+    return;
+  }
+  if (req.method === "GET") {
+    res.writeHead(405, { Allow: "PUT, PATCH, DELETE" });
+    res.end();
+    return;
+  }
+  if (req.method === "DELETE") {
+    CONNECTORS.splice(CONNECTORS.indexOf(connector), 1);
+    json(204, null);
+    return;
+  }
+  let raw = "";
+  req.on("data", (chunk) => {
+    raw += chunk;
+  });
+  req.on("end", () => {
+    const body = JSON.parse(raw || "{}");
+    if (id === undefined) {
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      if (name === "") {
+        json(400, { error: "A connector needs 'name' as a string.", field: "name" });
+        return;
+      }
+      let host = "";
+      try {
+        const parsed = new URL(body.url);
+        host = parsed.protocol === "https:" ? parsed.hostname : "";
+      } catch {}
+      if (host === "" || /^(localhost|10\.|192\.168\.|127\.)/.test(host)) {
+        json(400, { error: "A private address: only https to a public host.", field: "url" });
+        return;
+      }
+      connectorIds += 1;
+      const created = {
+        id: String(connectorIds),
+        name,
+        url: body.url,
+        host,
+        enabled: true,
+        authorized: false,
+        allowedTools: [],
+        approvedTools: [],
+        alwaysAllowedTools: [],
+      };
+      CONNECTORS.push(created);
+      json(201, created);
+      return;
+    }
+    if (action === "authorize") {
+      connector.authorized = typeof body.token === "string" && body.token !== "";
+      json(200, { id, authorized: connector.authorized });
+      return;
+    }
+    if (action === "test") {
+      if (connector.host.startsWith("down.")) {
+        json(502, { error: "The server did not list its tools.", status: "unreachable" });
+      } else if (connector.host.startsWith("refused.")) {
+        json(422, { error: "Resolves to a private address.", status: "refused" });
+      } else {
+        json(200, connectorTools(connector));
+      }
+      return;
+    }
+    if (req.method === "PATCH") {
+      connector.enabled = body.enabled === true;
+      json(200, connector);
+      return;
+    }
+    const tools = Array.isArray(body.tools) ? body.tools : [];
+    const offered = connectorTools(connector).tools;
+    const refused = tools.find(
+      (tool) => tool.alwaysAllowed && !offered.find((one) => one.name === tool.name)?.canAlwaysAllow,
+    );
+    if (refused !== undefined) {
+      json(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
+      return;
+    }
+    Object.assign(connector, {
+      name: typeof body.name === "string" ? body.name : connector.name,
+      approvedTools: tools.map(({ name, schemaHash }) => ({ name, schemaHash })),
+      allowedTools: tools.filter((tool) => tool.allowed).map((tool) => tool.name),
+      alwaysAllowedTools: tools.filter((tool) => tool.alwaysAllowed).map((tool) => tool.name),
+    });
+    json(200, connector);
   });
 }
 
@@ -1707,6 +1918,11 @@ const server = createServer((req, res) => {
   }
   if (path === "/skills/" || path.startsWith("/skills/editor/")) {
     editorRoute(req, res, path);
+    return;
+  }
+  const connectors = /^\/(connectors|connectors-coop)\/(?:([^/]+)\/(?:(test|authorize|consent|callback)\/)?)?$/.exec(path);
+  if (connectors !== null) {
+    connectorsRoute(req, res, connectors);
     return;
   }
   if (req.method === "GET" && req.url === "/tools/") {

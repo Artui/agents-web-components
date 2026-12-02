@@ -1,3 +1,6 @@
+import { DEFAULT_CONNECTORS_STRINGS } from "../connectors/connectors_strings.js";
+import type { ConnectorsStrings } from "../connectors/types.js";
+
 /**
  * The flat table of every user-facing string the chat shell renders — labels,
  * placeholders, `aria-label`s, and `title` tooltips. A localizable seam, not a
@@ -9,7 +12,7 @@
  * in; the token names are noted on each key, and a translation must keep them
  * verbatim.
  */
-export interface UiStrings {
+export interface UiStrings extends ConnectorsStrings {
   // ── Header ────────────────────────────────────────────────────────────────
   /** Default header title (the `title-text` attribute overrides per element). */
   title: string;
@@ -645,6 +648,8 @@ export interface UiStrings {
 
 /** The built-in English strings — the fallback every override merges over. */
 export const DEFAULT_UI_STRINGS: UiStrings = {
+  // The connectors panel's text, which <ag-ui-connectors> carries alone too.
+  ...DEFAULT_CONNECTORS_STRINGS,
   title: "Assistant",
   chatHistory: "Chat history",
   closeHistory: "Close history",

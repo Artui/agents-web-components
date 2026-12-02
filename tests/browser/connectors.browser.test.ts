@@ -1,0 +1,250 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ELEMENT_TAG } from "../../src/constants.js";
+import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
+import { defineChat } from "../../src/core/define_chat.js";
+import recorded from "../fixtures/connectors.json";
+
+/**
+ * The connectors entry in the header and the connectors panel at the narrow
+ * end, in Chromium: each assertion is a used width, a computed display or what
+ * HTML actually landed, which happy-dom answers agreeably whatever the CSS says.
+ */
+
+const URL_BASE = "/agent/connectors/";
+const HOSTILE = '<img src="x" onerror="window.__connectorPwned = 1">';
+const [SEARCH, DELETE] = recorded.answers.firstTest.body.tools;
+const TOOLS = {
+  tools: [
+    { ...SEARCH, status: "approved", allowed: true },
+    { ...DELETE, status: "approved", allowed: false },
+    { ...SEARCH, name: "a_tool_whose_name_runs_past_a_narrow_panel", description: HOSTILE },
+  ],
+  removed: [],
+};
+
+/** Every header control the fullest header carries, the connectors button included. */
+const EVERY = [
+  "skills",
+  "routines",
+  "connectors",
+  "history",
+  "checkpoints",
+  "new",
+  "theme",
+  "maximize",
+  "collapse",
+];
+
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function mount(width: string, extra: Record<string, string> = {}): AgUiChat {
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("endpoint", "/agent/");
+  el.setAttribute("placement", "floating");
+  el.setAttribute("title-text", "Admin Copilot");
+  el.setAttribute("data-start-open", "");
+  el.setAttribute("data-connectors-url", URL_BASE);
+  for (const [name, value] of Object.entries(extra)) {
+    el.setAttribute(name, value);
+  }
+  el.style.setProperty("--ag-ui-width", width);
+  document.body.appendChild(el);
+  return el;
+}
+
+/** The fullest header: every optional control, the connectors button among them. */
+function fullest(width: string): AgUiChat {
+  return mount(width, {
+    "data-theme-toggle": "",
+    "data-runs-url": "/runs/",
+    "data-skill-editor-url": "/skills/editor/",
+    "data-skill-editor-button": "",
+    "data-routines-url": "/routines/",
+    "data-connectors-button": "",
+  });
+}
+
+function root(el: AgUiChat): ShadowRoot {
+  return el.shadowRoot as ShadowRoot;
+}
+
+function q(el: AgUiChat, selector: string): HTMLElement {
+  const found = root(el).querySelector<HTMLElement>(selector);
+  if (found === null) {
+    throw new Error(`no ${selector} in the shadow root`);
+  }
+  return found;
+}
+
+function inline(el: AgUiChat): HTMLElement[] {
+  return [...root(el).querySelectorAll<HTMLElement>(".header-controls > .header-btn")];
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 8; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+/** The row fits its header, keeps at most four beside More and leaves the title readable. */
+function expectRowFits(el: AgUiChat): void {
+  const header = q(el, ".header");
+  expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth + 1);
+  expect(inline(el).filter((b) => !b.matches(".header-btn--more")).length).toBeLessThanOrEqual(4);
+  expect(q(el, ".header-title").clientWidth).toBeGreaterThanOrEqual(64);
+  const box = header.getBoundingClientRect();
+  for (const button of inline(el)) {
+    const rect = button.getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(box.left - 1);
+    expect(rect.right).toBeLessThanOrEqual(box.right + 1);
+  }
+}
+
+/** Open the panel on Linear's tools screen. */
+async function toolsScreen(el: AgUiChat): Promise<void> {
+  el.openConnectors();
+  await settle();
+  q(el, ".skill-row-open").click();
+  await settle();
+}
+
+describe("connectors (real browser)", () => {
+  beforeAll(() => {
+    defineChat();
+  });
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.endsWith("/test/")
+          ? json(TOOLS)
+          : json({ connectors: [recorded.answers.list.body.connectors[0]] }),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    for (const el of document.querySelectorAll(ELEMENT_TAG)) {
+      el.remove();
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it("fits the fullest header with the connectors button at 240px, every control reachable", async () => {
+    const el = fullest("240px");
+    await settle();
+    expectRowFits(el);
+    q(el, ".header-btn--more").dispatchEvent(new MouseEvent("click", { detail: 1 }));
+    const panel = q(el, ".chat").getBoundingClientRect();
+    for (const name of EVERY) {
+      const button = q(el, `.header-btn--${name}`);
+      expect(button.closest(".header-controls, .header-menu"), name).not.toBeNull();
+      const rect = button.getBoundingClientRect();
+      expect(rect.width, name).toBeGreaterThan(20);
+      expect(rect.left, name).toBeGreaterThanOrEqual(panel.left);
+      expect(rect.right, name).toBeLessThanOrEqual(panel.right);
+      expect(rect.bottom, name).toBeLessThanOrEqual(panel.bottom);
+    }
+  });
+
+  it.each(["480px", "240px"])(
+    "puts Connectors last in the More menu by default, named, inside the panel at %s",
+    async (width) => {
+      const el = mount(width, { "data-runs-url": "/runs/" });
+      await settle();
+      expectRowFits(el);
+      q(el, ".header-btn--more").dispatchEvent(new MouseEvent("click", { detail: 1 }));
+      const row = q(el, ".header-menu > .header-btn--connectors:last-child");
+      expect(getComputedStyle(row, "::after").content).toBe('"Connectors"');
+      const rect = row.getBoundingClientRect();
+      const panel = q(el, ".chat").getBoundingClientRect();
+      expect(rect.width).toBeGreaterThan(20);
+      expect(rect.left).toBeGreaterThanOrEqual(panel.left);
+      expect(rect.right).toBeLessThanOrEqual(panel.right);
+    },
+  );
+
+  it("keeps each tool row's switch and its Ask and Always allow inside the row at 240px", async () => {
+    const el = mount("240px");
+    await toolsScreen(el);
+    const rows = [...root(el).querySelectorAll<HTMLElement>(".connector-tool")];
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      const box = row.getBoundingClientRect();
+      const inside = (node: Element, name: string): void => {
+        const rect = node.getBoundingClientRect();
+        expect(rect.width, name).toBeGreaterThan(0);
+        expect(rect.left, name).toBeGreaterThanOrEqual(box.left - 1);
+        expect(rect.right, name).toBeLessThanOrEqual(box.right + 1);
+      };
+      inside(row.querySelector("input[type=checkbox]") as Element, "switch");
+      const ask = row.querySelector(".connector-ask") as HTMLElement;
+      if (!ask.hidden) {
+        for (const segment of ask.querySelectorAll(".connector-seg-btn")) {
+          inside(segment, segment.textContent ?? "");
+        }
+      }
+    }
+    expect(rows[0]?.querySelectorAll(".connector-seg-btn")).toHaveLength(2);
+    expect(q(el, ".connector-tools").scrollWidth).toBeLessThanOrEqual(
+      q(el, ".connector-tools").clientWidth + 1,
+    );
+  });
+
+  it("lays out nothing that is hidden: the token field, an off tool's Ask, and every class with a display", async () => {
+    const el = mount("320px");
+    await toolsScreen(el);
+    const offAsk = root(el).querySelectorAll<HTMLElement>(".connector-ask")[1] as HTMLElement;
+    expect(offAsk.hidden).toBe(true);
+    expect(getComputedStyle(offAsk).display).toBe("none");
+
+    const body = q(el, ".connector-tools");
+    for (const name of [
+      "connector-reason",
+      "connector-wait",
+      "connector-wait-actions",
+      "connector-tools-head",
+      "connector-tools",
+      "connector-tool",
+      "connector-ask",
+      "connector-seg",
+      "connector-locked",
+    ]) {
+      const probe = document.createElement("div");
+      probe.className = name;
+      probe.hidden = true;
+      body.append(probe);
+      expect(getComputedStyle(probe).display, name).toBe("none");
+      probe.remove();
+    }
+
+    el.closeConnectors();
+    el.openConnectors();
+    await settle();
+    const add = [...root(el).querySelectorAll<HTMLButtonElement>("button")].find(
+      (button) => button.textContent === "Add a connector",
+    ) as HTMLButtonElement;
+    add.click();
+    await settle();
+    const token = (q(el, "#connector-field-token").closest(".skill-field") as HTMLElement) ?? null;
+    expect(token.hidden).toBe(true);
+    expect(getComputedStyle(token).display).toBe("none");
+  });
+
+  it("draws a tool description that carries markup as text", async () => {
+    const el = mount("320px");
+    await toolsScreen(el);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(root(el).querySelector(".connector-tools img")).toBeNull();
+    const last = root(el).querySelectorAll(".connector-tool")[2] as HTMLElement;
+    expect(last.textContent).toContain(HOSTILE);
+    expect((window as unknown as Record<string, unknown>)["__connectorPwned"]).toBeUndefined();
+  });
+});

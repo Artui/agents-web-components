@@ -1,0 +1,280 @@
+{
+  "recordedBy": "record_connectors_fixture.py",
+  "djangoAgUi": "0.93.0",
+  "answers": {
+    "listEmpty": {
+      "status": 200,
+      "body": {
+        "connectors": []
+      }
+    },
+    "created": {
+      "status": 201,
+      "body": {
+        "id": "1",
+        "name": "Linear",
+        "url": "https://mcp.linear.app/mcp",
+        "host": "mcp.linear.app",
+        "enabled": true,
+        "authorized": false,
+        "allowedTools": [],
+        "approvedTools": [],
+        "alwaysAllowedTools": []
+      }
+    },
+    "refusedUrl": {
+      "status": 400,
+      "body": {
+        "error": "A private address: only https to a public host.",
+        "field": "url"
+      }
+    },
+    "missingName": {
+      "status": 400,
+      "body": {
+        "error": "A connector needs 'name' as a string.",
+        "field": "name"
+      }
+    },
+    "authorizeRedirect": {
+      "status": 302,
+      "location": "https://auth.example/authorize?state=1"
+    },
+    "authorizePosted": {
+      "status": 200,
+      "body": {
+        "id": "1",
+        "authorized": true
+      }
+    },
+    "firstTest": {
+      "status": 200,
+      "body": {
+        "tools": [
+          {
+            "name": "search",
+            "description": "Search issues.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              }
+            },
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+            "status": "new",
+            "allowed": false,
+            "alwaysAllowed": false,
+            "canAlwaysAllow": true
+          },
+          {
+            "name": "delete_issue",
+            "description": "Delete an issue for good.",
+            "inputSchema": {
+              "type": "object"
+            },
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+            "status": "new",
+            "allowed": false,
+            "alwaysAllowed": false,
+            "canAlwaysAllow": false
+          }
+        ],
+        "removed": []
+      }
+    },
+    "reviewed": {
+      "status": 200,
+      "body": {
+        "id": "1",
+        "name": "Linear",
+        "url": "https://mcp.linear.app/mcp",
+        "host": "mcp.linear.app",
+        "enabled": true,
+        "authorized": true,
+        "allowedTools": [
+          "delete_issue",
+          "search"
+        ],
+        "approvedTools": [
+          {
+            "name": "search",
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef"
+          },
+          {
+            "name": "delete_issue",
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774"
+          }
+        ],
+        "alwaysAllowedTools": [
+          "search"
+        ]
+      }
+    },
+    "list": {
+      "status": 200,
+      "body": {
+        "connectors": [
+          {
+            "id": "1",
+            "name": "Linear",
+            "url": "https://mcp.linear.app/mcp",
+            "host": "mcp.linear.app",
+            "enabled": true,
+            "authorized": true,
+            "allowedTools": [
+              "delete_issue",
+              "search"
+            ],
+            "approvedTools": [
+              {
+                "name": "search",
+                "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef"
+              },
+              {
+                "name": "delete_issue",
+                "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774"
+              }
+            ],
+            "alwaysAllowedTools": [
+              "search"
+            ]
+          }
+        ]
+      }
+    },
+    "alwaysRefused": {
+      "status": 403,
+      "body": {
+        "error": "You may not always allow delete_issue.",
+        "field": "tools"
+      }
+    },
+    "changedTest": {
+      "status": 200,
+      "body": {
+        "tools": [
+          {
+            "name": "search",
+            "description": "Search issues.",
+            "inputSchema": {
+              "type": "object"
+            },
+            "schemaHash": "250e5a28fe9e0afa93dc12cd70fde93fb236e8adfe1c3cf47ee193a76cbf2113",
+            "status": "changed",
+            "allowed": true,
+            "alwaysAllowed": true,
+            "canAlwaysAllow": true
+          },
+          {
+            "name": "create_issue",
+            "description": "Open an issue.",
+            "inputSchema": {
+              "type": "object"
+            },
+            "schemaHash": "679de9a610adf78d3f5ab39575e680ab513aee0de6fcfb8561b168950d9a0aad",
+            "status": "new",
+            "allowed": false,
+            "alwaysAllowed": false,
+            "canAlwaysAllow": true
+          }
+        ],
+        "removed": [
+          "delete_issue"
+        ]
+      }
+    },
+    "off": {
+      "status": 200,
+      "body": {
+        "id": "1",
+        "name": "Linear",
+        "url": "https://mcp.linear.app/mcp",
+        "host": "mcp.linear.app",
+        "enabled": false,
+        "authorized": true,
+        "allowedTools": [
+          "delete_issue",
+          "search"
+        ],
+        "approvedTools": [
+          {
+            "name": "search",
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef"
+          },
+          {
+            "name": "delete_issue",
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774"
+          }
+        ],
+        "alwaysAllowedTools": [
+          "search"
+        ]
+      }
+    },
+    "badPatch": {
+      "status": 400,
+      "body": {
+        "error": "PATCH takes {'enabled': true} or {'enabled': false}.",
+        "field": "enabled"
+      }
+    },
+    "removed": {
+      "status": 204,
+      "body": null
+    },
+    "notFound": {
+      "status": 404,
+      "body": {
+        "error": "not found"
+      }
+    },
+    "unreachableTest": {
+      "status": 502,
+      "body": {
+        "error": "The server did not list its tools.",
+        "status": "unreachable"
+      }
+    },
+    "refusedTest": {
+      "status": 422,
+      "body": {
+        "error": "Resolves to a private address.",
+        "status": "refused"
+      }
+    },
+    "unauthenticated": {
+      "status": 401,
+      "body": {
+        "error": "authentication required"
+      }
+    }
+  },
+  "pages": {
+    "callbackOk": {
+      "message": {
+        "type": "ag_ui.connector_authorized",
+        "id": "1",
+        "ok": true
+      },
+      "origin": "http://testserver"
+    },
+    "callbackFailed": {
+      "message": {
+        "type": "ag_ui.connector_authorized",
+        "id": "1",
+        "ok": false
+      },
+      "origin": "http://testserver"
+    }
+  },
+  "connectorsChanged": {
+    "type": "CUSTOM",
+    "name": "ag_ui.connectors_changed",
+    "value": {
+      "id": "7",
+      "name": "Linear"
+    }
+  }
+}

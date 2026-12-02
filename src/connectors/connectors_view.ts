@@ -1,0 +1,992 @@
+import { CONNECTOR_AUTHORIZED_MESSAGE, ICON_PLUS } from "../constants.js";
+import { headerButton } from "../ui/shell/header_button.js";
+import type {
+  ApprovedConnectorTool,
+  ConnectorEntry,
+  ConnectorPreset,
+  ConnectorsStrings,
+  ConnectorsViewHost,
+  ConnectorTest,
+  ConnectorTool,
+} from "./types.js";
+
+/** The window name every Connect opens, so Open again reuses the window rather than stacking them. */
+const POPUP_NAME = "ag-ui-connector";
+const POPUP_FEATURES = "popup,width=520,height=680";
+/** How often a Connect checks whether its popup has closed. */
+const POPUP_POLL_MS = 500;
+
+type Screen = "list" | "add" | "waiting" | "detail";
+
+/** A refusal: the HTTP status (`0` when nothing answered), the server's message and the field it named. */
+interface Refusal {
+  readonly ok: false;
+  readonly status: number;
+  readonly error: string | null;
+  readonly field: string | null;
+}
+
+type Answer<T> = { readonly ok: true; readonly value: T } | Refusal;
+
+type ToolsTest = Extract<ConnectorTest, { readonly kind: "tools" }>;
+
+/** The Connect in progress: the connector, the popup a message must come from, and its watch. */
+interface Waiting {
+  readonly entry: ConnectorEntry;
+  popup: Window | null;
+  timer: ReturnType<typeof setInterval> | undefined;
+}
+
+/** A tool's choice on the tools screen: in the run, and whether its calls skip the question. */
+interface Choice {
+  on: boolean;
+  always: boolean;
+}
+
+/**
+ * The connectors panel: the caller's connectors from django-ag-ui's editor
+ * (0.93.0), each with its status; the add form, with the host's presets;
+ * Connect, which opens the authorization page in a popup and waits for its
+ * callback's message; and the tools screen from a test, with each tool's
+ * switch and its Ask or Always allow. Drawn by `<ag-ui-chat>` in its panel and
+ * by `<ag-ui-connectors>` on a page of its own, into the {@link PanelView}
+ * each hands it.
+ *
+ * Every answer is for the screen that asked: moving to another screen drops
+ * what is still in flight, and leaving the waiting screen stops listening.
+ */
+export class ConnectorsView {
+  readonly #host: ConnectorsViewHost;
+  #client: ConnectorsClient | null = null;
+  #screen: Screen | null = null;
+  #generation = 0;
+  /** Each connector's last test, kept while the view is open so the list does not ask again. */
+  readonly #tests = new Map<string, ConnectorTest>();
+  readonly #rows = new Map<string, HTMLElement>();
+  #waiting: Waiting | null = null;
+  /** The waiting screen's alert line, which a blocked popup or a failed callback fills. */
+  #line: HTMLElement | null = null;
+
+  constructor(host: ConnectorsViewHost) {
+    this.#host = host;
+  }
+
+  /** Whether the view holds a connectors URL, open in its panel. */
+  get isOpen(): boolean {
+    return this.#client !== null;
+  }
+
+  /** Whether the list is on screen, where the inline element draws no back arrow. */
+  get atRoot(): boolean {
+    return this.#screen === "list";
+  }
+
+  /** Show the connectors at `url`, the editor's base. */
+  open(url: string): void {
+    this.reset();
+    this.#client = new ConnectorsClient(url, (to, init) => this.#host.request(to, init));
+    this.#showList();
+  }
+
+  /** Forget everything and drop every answer in flight. */
+  reset(): void {
+    this.#enter(null);
+    this.#client = null;
+    this.#tests.clear();
+  }
+
+  /** Back one screen: to the list, or from the list to whatever holds the view. */
+  back(): void {
+    if (this.#screen === "list") {
+      this.#host.onClose();
+    } else {
+      this.#showList();
+    }
+  }
+
+  /** A run saved or removed a connector: an open list loads again. */
+  refresh(): void {
+    if (this.#screen === "list") {
+      this.#showList();
+    }
+  }
+
+  get #strings(): ConnectorsStrings {
+    return this.#host.strings();
+  }
+
+  get #api(): ConnectorsClient {
+    return this.#client as ConnectorsClient;
+  }
+
+  #enter(screen: Screen | null): void {
+    this.#generation += 1;
+    this.#screen = screen;
+    if (this.#waiting !== null) {
+      window.removeEventListener("message", this.#onMessage);
+      this.#unwatch(this.#waiting);
+      this.#waiting = null;
+    }
+  }
+
+  /** Run `next` with `answer`'s value unless the view moved to another screen meanwhile. */
+  #then<T>(answer: Promise<T>, next: (value: T) => void): void {
+    const generation = this.#generation;
+    void answer.then((value) => {
+      if (generation === this.#generation) {
+        next(value);
+      }
+    });
+  }
+
+  /** What a refusal says: the server's message, else the panel's own. */
+  #refused(answer: Refusal): string {
+    return answer.error ?? this.#strings.connectorSaveFailed;
+  }
+
+  #test(entry: ConnectorEntry): Promise<ConnectorTest> {
+    return this.#api.test(entry.id).then((test) => {
+      this.#tests.set(entry.id, test);
+      return test;
+    });
+  }
+
+  // The list.
+
+  #showList(announce = ""): void {
+    this.#enter("list");
+    this.#then(this.#api.list(), (answer) => {
+      const strings = this.#strings;
+      if (!answer.ok) {
+        const line = element("p", "skill-editor-unavailable", strings.connectorsUnavailable);
+        line.setAttribute("role", "alert");
+        this.#host.view.show({ title: strings.connectors, body: [line] });
+        return;
+      }
+      const add = headerButton("new-connector", strings.connectorAdd, ICON_PLUS);
+      add.addEventListener("click", () => this.#showAdd());
+      this.#rows.clear();
+      const rows = element("div", "skill-rows");
+      rows.setAttribute("part", "connector-rows");
+      for (const entry of answer.value) {
+        const row = this.#row(entry);
+        this.#rows.set(entry.id, row);
+        rows.append(row);
+      }
+      this.#host.view.show(
+        answer.value.length === 0
+          ? { title: strings.connectors, actions: [add], body: [this.#empty()] }
+          : {
+              title: strings.connectors,
+              sub: String(answer.value.length),
+              actions: [add],
+              body: [rows],
+              footer: [this.#addButton("skill-editor-btn skill-editor-btn--block")],
+            },
+      );
+      this.#host.view.announce(announce);
+      for (const entry of answer.value) {
+        if (entry.enabled && entry.authorized && !this.#tests.has(entry.id)) {
+          this.#then(this.#test(entry), () => {
+            const fresh = this.#row(entry);
+            (this.#rows.get(entry.id) as HTMLElement).replaceWith(fresh);
+            this.#rows.set(entry.id, fresh);
+          });
+        }
+      }
+    });
+  }
+
+  #addButton(className: string): HTMLButtonElement {
+    const add = button(className, this.#strings.connectorAdd);
+    add.addEventListener("click", () => this.#showAdd());
+    return add;
+  }
+
+  #empty(): HTMLElement {
+    const strings = this.#strings;
+    const wrap = element("div", "skill-empty");
+    wrap.setAttribute("part", "connector-empty");
+    wrap.append(
+      element("h3", "", strings.connectorNone),
+      element("p", "", strings.connectorNoneBody),
+      this.#addButton("skill-editor-btn skill-editor-btn--primary"),
+    );
+    return wrap;
+  }
+
+  /** A row's status, its text, and the refusal's reason when there is one. */
+  #status(entry: ConnectorEntry): readonly [string, string, string?] {
+    const strings = this.#strings;
+    const test = this.#tests.get(entry.id);
+    if (!entry.enabled) {
+      return ["off", strings.connectorOff];
+    }
+    if (!entry.authorized) {
+      return ["auth", strings.connectorNeedsAuth];
+    }
+    if (test?.kind === "refused") {
+      return ["refused", strings.connectorRefused, test.reason];
+    }
+    if (test?.kind === "unreachable") {
+      return ["unreachable", strings.connectorUnreachable];
+    }
+    if (test !== undefined && changed(entry, test)) {
+      return ["changed", strings.connectorChanged];
+    }
+    const count = test === undefined ? entry.approvedTools.length : test.tools.length;
+    return [
+      "connected",
+      fill(strings.connectorConnected, { on: entry.allowedTools.length, count }),
+    ];
+  }
+
+  #row(entry: ConnectorEntry): HTMLElement {
+    const strings = this.#strings;
+    const [status, text, reason] = this.#status(entry);
+    const row = element("div", status === "off" ? "skill-row skill-row--off" : "skill-row");
+    row.setAttribute("part", "connector-row");
+    row.dataset["status"] = status;
+    const open = button("skill-row-open", "");
+    const line = element("span", "skill-row-line");
+    line.append(element("span", "skill-row-name", entry.name));
+    const meta = element("span", "skill-row-meta");
+    const badge = element("span", "connector-status", text);
+    badge.setAttribute("part", "connector-status");
+    meta.append(badge);
+    open.append(line, element("span", "skill-row-desc", entry.host), meta);
+    if (reason !== undefined) {
+      open.append(element("span", "connector-reason", reason));
+    }
+    open.addEventListener("click", () => this.#showDetail(entry));
+    row.append(open);
+    const actions: Readonly<Record<string, readonly [string, () => void]>> = {
+      auth: [strings.connectorConnect, () => this.#connect(entry)],
+      changed: [strings.connectorReview, () => this.#showDetail(entry)],
+      off: [strings.connectorTurnOn, () => this.#setEnabled(entry, true)],
+    };
+    const action = actions[status];
+    if (action !== undefined) {
+      const act = button("skill-editor-btn skill-editor-btn--ghost", action[0]);
+      act.addEventListener("click", action[1]);
+      row.append(act);
+    }
+    return row;
+  }
+
+  #setEnabled(entry: ConnectorEntry, enabled: boolean): void {
+    const strings = this.#strings;
+    this.#then(this.#api.setEnabled(entry.id, enabled), (answer) => {
+      if (answer.ok) {
+        this.#showList(enabled ? "" : fill(strings.connectorIsOff, entry));
+      } else {
+        this.#host.view.announce(this.#refused(answer));
+      }
+    });
+  }
+
+  // The add form.
+
+  #showAdd(): void {
+    this.#enter("add");
+    const strings = this.#strings;
+    const presets = parsePresets(this.#host.presets());
+    const form = element("form", "skill-form connector-form") as HTMLFormElement;
+    form.setAttribute("part", "connector-form");
+    form.noValidate = true;
+    const name = input("text");
+    const url = input("url");
+    url.spellcheck = false;
+    url.placeholder = "https://example.com/mcp";
+    const token = input("password");
+    token.autocomplete = "off";
+    const nameField = field("name", strings.connectorName, name, strings.connectorNameHint);
+    const urlField = field("url", strings.connectorUrl, url, strings.connectorUrlHint);
+    const tokenField = field("token", strings.connectorToken, token, strings.connectorTokenHint);
+    tokenField.wrap.hidden = true;
+    const formError = element("div", "skill-form-error");
+    formError.setAttribute("role", "alert");
+    formError.hidden = true;
+    const save = button("skill-editor-btn skill-editor-btn--primary", strings.connectorSaveConnect);
+    save.addEventListener("click", () => form.requestSubmit());
+    let preset: ConnectorPreset | undefined;
+    if (presets.length > 0) {
+      const select = document.createElement("select");
+      for (const [value, text] of [
+        ["", strings.connectorCustom],
+        ...presets.map((option, at) => [String(at), option.name]),
+      ]) {
+        const option = element("option", "", text) as HTMLOptionElement;
+        option.value = value as string;
+        select.append(option);
+      }
+      select.addEventListener("change", () => {
+        preset = select.value === "" ? undefined : presets[Number(select.value)];
+        name.value = preset?.name ?? "";
+        url.value = preset?.url ?? "";
+        url.readOnly = preset !== undefined;
+        urlField.hint.textContent =
+          preset === undefined ? strings.connectorUrlHint : strings.connectorUrlLocked;
+        tokenField.wrap.hidden = preset?.token !== true;
+        save.textContent =
+          preset?.token === true ? strings.connectorSaveTest : strings.connectorSaveConnect;
+      });
+      form.append(
+        field("preset", strings.connectorStartFrom, select, strings.connectorPresetHint).wrap,
+      );
+    }
+    const notice = element("p", "connector-notice", strings.connectorAddNotice);
+    form.append(nameField.wrap, urlField.wrap, tokenField.wrap, notice, formError);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const missing = [nameField, urlField, ...(preset?.token === true ? [tokenField] : [])].filter(
+        (one) => one.control.value.trim() === "",
+      );
+      for (const one of [nameField, urlField, tokenField]) {
+        one.say(missing.includes(one) ? strings.connectorRequired : null);
+      }
+      formError.hidden = true;
+      if (missing.length > 0) {
+        return;
+      }
+      const tokenValue = preset?.token === true ? token.value.trim() : null;
+      // Opened before the request, while the click still allows a popup.
+      const popup = tokenValue === null ? window.open("", POPUP_NAME, POPUP_FEATURES) : null;
+      this.#then(this.#api.create(name.value.trim(), url.value.trim()), (answer) => {
+        if (!answer.ok) {
+          popup?.close();
+          const at = new Map([
+            ["name", nameField],
+            ["url", urlField],
+          ]).get(answer.field ?? "");
+          const message = this.#refused(answer);
+          if (at === undefined) {
+            formError.textContent = message;
+            formError.hidden = false;
+          } else {
+            at.say(message);
+          }
+          return;
+        }
+        if (tokenValue === null) {
+          this.#wait(answer.value, popup, true);
+        } else {
+          this.#authorizeWith(answer.value, tokenValue);
+        }
+      });
+    });
+    const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
+    cancel.addEventListener("click", () => this.#showList());
+    this.#host.view.show({
+      title: strings.connectorAdd,
+      body: [form],
+      footer: [element("span", "skill-editor-grow"), cancel, save],
+    });
+  }
+
+  /** A token preset: the token goes to `authorize/`, then the server is tested at once. */
+  #authorizeWith(entry: ConnectorEntry, token: string): void {
+    this.#then(this.#api.authorize(entry.id, token), (answer) => {
+      if (answer.ok) {
+        this.#showDetail({ ...entry, authorized: true });
+      } else {
+        this.#showDetail(entry, this.#refused(answer));
+      }
+    });
+  }
+
+  // Connect: the popup and its message.
+
+  /** Open the authorization page now, inside the click, and wait for it. */
+  #connect(entry: ConnectorEntry): void {
+    this.#wait(entry, window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES));
+  }
+
+  #wait(entry: ConnectorEntry, popup: Window | null, navigate = false): void {
+    this.#enter("waiting");
+    const strings = this.#strings;
+    if (navigate && popup !== null) {
+      popup.location.href = this.#api.authorizeUrl(entry.id);
+    }
+    this.#waiting = { entry, popup, timer: undefined };
+    window.addEventListener("message", this.#onMessage);
+    this.#watch();
+    const wrap = element("div", "connector-wait");
+    wrap.setAttribute("part", "connector-wait");
+    const spinner = element("div", "connector-spinner");
+    spinner.setAttribute("role", "progressbar");
+    spinner.setAttribute("aria-label", fill(strings.connectorWaiting, entry));
+    const line = element("p", "connector-notice", strings.connectorBlocked);
+    line.setAttribute("role", "alert");
+    line.hidden = popup !== null;
+    const again = button("skill-editor-btn", strings.connectorOpenAgain);
+    again.addEventListener("click", () => {
+      const waiting = this.#waiting as Waiting;
+      waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
+      line.textContent = strings.connectorBlocked;
+      line.hidden = waiting.popup !== null;
+      this.#watch();
+    });
+    const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
+    cancel.addEventListener("click", () => this.#showList());
+    const buttons = element("div", "connector-wait-actions");
+    buttons.append(again, cancel);
+    wrap.append(
+      spinner,
+      element("h3", "", fill(strings.connectorWaiting, entry)),
+      element("p", "", strings.connectorWaitingBody),
+      element("p", "connector-url", entry.host),
+      line,
+      buttons,
+    );
+    this.#line = line;
+    this.#host.view.show({ title: fill(strings.connectorConnectTitle, entry), body: [wrap] });
+  }
+
+  /**
+   * The callback page's answer. Taken only from the popup this view opened
+   * and only on the connectors URL's own origin: anything else, a page on
+   * another origin or another window on this one, completes nothing.
+   */
+  readonly #onMessage = (event: MessageEvent): void => {
+    const waiting = this.#waiting as Waiting;
+    const data = (typeof event.data === "object" && event.data !== null ? event.data : {}) as {
+      readonly type?: unknown;
+      readonly id?: unknown;
+      readonly ok?: unknown;
+    };
+    if (
+      event.origin !== this.#api.origin ||
+      event.source !== waiting.popup ||
+      waiting.popup === null ||
+      data.type !== CONNECTOR_AUTHORIZED_MESSAGE ||
+      data.id !== waiting.entry.id
+    ) {
+      return;
+    }
+    if (data.ok === true) {
+      this.#signedIn({ ...waiting.entry, authorized: true });
+      return;
+    }
+    const line = this.#line as HTMLElement;
+    line.textContent = fill(this.#strings.connectorNotConnected, waiting.entry);
+    line.hidden = false;
+  };
+
+  #signedIn(entry: ConnectorEntry): void {
+    this.#tests.delete(entry.id);
+    this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
+  }
+
+  /**
+   * Watch the popup for closing. A provider page sending COOP cuts it off from
+   * this window, so its callback cannot post and it reads closed at once: on
+   * closing the list is read again, and again each time this page regains focus.
+   */
+  #watch(): void {
+    const waiting = this.#waiting as Waiting;
+    this.#unwatch(waiting);
+    const popup = waiting.popup;
+    if (popup === null) {
+      return;
+    }
+    waiting.timer = setInterval(() => {
+      if (popup.closed) {
+        this.#unwatch(waiting);
+        window.addEventListener("focus", this.#recheck);
+        this.#recheck();
+      }
+    }, POPUP_POLL_MS);
+  }
+
+  #unwatch(waiting: Waiting): void {
+    clearInterval(waiting.timer);
+    window.removeEventListener("focus", this.#recheck);
+  }
+
+  /** Complete the wait if the list now says the connector is signed in. */
+  readonly #recheck = (): void => {
+    const { id } = (this.#waiting as Waiting).entry;
+    this.#then(this.#api.list(), (answer) => {
+      const entry = answer.ok ? answer.value.find((one) => one.id === id) : undefined;
+      if (entry?.authorized === true) {
+        this.#signedIn(entry);
+      }
+    });
+  };
+
+  // The connector's screen: its tools from a test.
+
+  #showDetail(entry: ConnectorEntry, announce = ""): void {
+    this.#enter("detail");
+    const cached = this.#tests.get(entry.id);
+    this.#drawDetail(entry, cached);
+    this.#host.view.announce(announce);
+    if (cached === undefined && entry.enabled && entry.authorized) {
+      this.#then(this.#test(entry), (test) => {
+        this.#drawDetail(entry, test);
+        this.#host.view.announce(announce);
+      });
+    }
+  }
+
+  #drawDetail(entry: ConnectorEntry, test: ConnectorTest | undefined): void {
+    const strings = this.#strings;
+    const body: Node[] = [element("p", "connector-url", entry.url)];
+    const footer: Node[] = [];
+    const remove = button("skill-editor-btn skill-editor-btn--danger", strings.connectorRemove);
+    remove.addEventListener("click", () => {
+      this.#then(this.#api.remove(entry.id), (answer) => {
+        if (answer.ok) {
+          this.#tests.delete(entry.id);
+          this.#showList(fill(strings.connectorRemoved, entry));
+        } else {
+          this.#host.view.announce(this.#refused(answer));
+        }
+      });
+    });
+    const toggle = button(
+      "skill-editor-btn skill-editor-btn--ghost",
+      entry.enabled ? strings.connectorTurnOff : strings.connectorTurnOn,
+    );
+    toggle.addEventListener("click", () => this.#setEnabled(entry, !entry.enabled));
+    footer.push(remove, toggle);
+    if (!entry.authorized) {
+      const connect = button(
+        "skill-editor-btn skill-editor-btn--primary",
+        strings.connectorConnect,
+      );
+      connect.addEventListener("click", () => this.#connect(entry));
+      body.push(element("p", "connector-notice", fill(strings.connectorNeedsAuthBody, entry)));
+      footer.push(element("span", "skill-editor-grow"), connect);
+    } else if (entry.enabled) {
+      const again = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorTestAgain);
+      again.addEventListener("click", () => {
+        this.#tests.delete(entry.id);
+        this.#showDetail(entry);
+      });
+      footer.push(again, element("span", "skill-editor-grow"));
+      if (test === undefined) {
+        body.push(element("p", "connector-notice", strings.connectorTesting));
+      } else if (test.kind === "refused") {
+        body.push(element("p", "connector-notice connector-reason", test.reason));
+      } else if (test.kind === "unreachable") {
+        body.push(element("p", "connector-notice", strings.connectorUnreachableBody));
+      } else {
+        footer.push(this.#tools(entry, test, body));
+      }
+    }
+    this.#host.view.show({ title: entry.name, body, footer });
+  }
+
+  /** Append the tools screen's body to `body`, and return its Save button. */
+  #tools(entry: ConnectorEntry, test: ToolsTest, body: Node[]): Node {
+    const strings = this.#strings;
+    const choices = new Map<string, Choice>();
+    for (const tool of test.tools) {
+      const on = tool.status !== "new" && tool.allowed;
+      choices.set(tool.name, { on, always: on && tool.alwaysAllowed && tool.canAlwaysAllow });
+    }
+    const count = element("span", "connector-count");
+    const recount = (): void => {
+      const on = [...choices.values()].filter((choice) => choice.on).length;
+      count.textContent = fill(strings.connectorToolsOn, { on, count: test.tools.length });
+    };
+    const isChanged = changed(entry, test);
+    if (isChanged) {
+      body.push(element("p", "connector-notice", strings.connectorChangedNotice));
+    }
+    const forbidden = test.tools.some((tool) => !tool.canAlwaysAllow);
+    body.push(
+      element(
+        "p",
+        "connector-notice",
+        forbidden ? strings.connectorAlwaysForbidden : strings.connectorAskNotice,
+      ),
+    );
+    const list = element("div", "connector-tools");
+    list.setAttribute("part", "connector-tools");
+    const switches: (() => void)[] = [];
+    for (const tool of test.tools) {
+      const [row, turnOn] = this.#toolRow(tool, choices.get(tool.name) as Choice, recount);
+      list.append(row);
+      switches.push(turnOn);
+    }
+    for (const name of test.removed) {
+      const row = element("div", "connector-tool connector-tool--removed");
+      row.setAttribute("part", "connector-tool");
+      row.append(
+        element("code", "connector-tool-name", name),
+        element("span", "connector-tag", strings.connectorToolRemoved),
+        element("span", "connector-tool-desc", strings.connectorToolRemovedBody),
+      );
+      list.append(row);
+    }
+    const head = element("div", "connector-tools-head");
+    if (test.tools.length > 0) {
+      const all = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorTurnAllOn);
+      all.addEventListener("click", () => {
+        for (const turnOn of switches) {
+          turnOn();
+        }
+      });
+      head.append(count, all);
+    } else {
+      head.append(element("span", "connector-count", strings.connectorNoTools));
+    }
+    recount();
+    body.push(head, list);
+    const save = button(
+      "skill-editor-btn skill-editor-btn--primary",
+      isChanged ? strings.connectorApproveChanges : strings.connectorSave,
+    );
+    save.addEventListener("click", () => {
+      const tools = test.tools.map((tool) => {
+        const choice = choices.get(tool.name) as Choice;
+        return {
+          name: tool.name,
+          schemaHash: tool.schemaHash,
+          allowed: choice.on,
+          alwaysAllowed: choice.on && choice.always,
+        };
+      });
+      this.#then(this.#api.update(entry.id, { name: entry.name, tools }), (answer) => {
+        if (answer.ok) {
+          this.#tests.delete(entry.id);
+          this.#showList(fill(strings.connectorSaved, entry));
+        } else {
+          this.#host.view.announce(this.#refused(answer));
+        }
+      });
+    });
+    return save;
+  }
+
+  /** One tool's row, and a function turning it on as Turn all on does. */
+  #toolRow(
+    tool: ConnectorTool,
+    choice: Choice,
+    recount: () => void,
+  ): readonly [HTMLElement, () => void] {
+    const strings = this.#strings;
+    const row = element("div", "connector-tool");
+    row.setAttribute("part", "connector-tool");
+    row.dataset["status"] = tool.status;
+    const label = element("label", "skill-switch");
+    const text = element("span", "");
+    text.append(element("b", "connector-tool-name", tool.name));
+    text.append(element("small", "", tool.description));
+    const box = input("checkbox");
+    box.checked = choice.on;
+    box.setAttribute("aria-label", fill(strings.connectorToolInRun, tool));
+    label.append(text, box);
+    row.append(label);
+    if (tool.status !== "approved") {
+      const tag = tool.status === "new" ? strings.connectorToolNew : strings.connectorToolChanged;
+      row.append(element("span", "connector-tag", tag));
+    }
+    const ask = element("div", "connector-ask");
+    ask.append(element("span", "", strings.connectorOnEachCall));
+    if (tool.canAlwaysAllow) {
+      const group = element("span", "connector-seg");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", strings.connectorOnEachCall);
+      const askButton = button("connector-seg-btn", strings.connectorAsk);
+      const always = button("connector-seg-btn", strings.connectorAlwaysAllow);
+      const paint = (): void => {
+        askButton.setAttribute("aria-pressed", String(!choice.always));
+        always.setAttribute("aria-pressed", String(choice.always));
+      };
+      for (const [control, value] of [
+        [askButton, false],
+        [always, true],
+      ] as const) {
+        control.addEventListener("click", () => {
+          choice.always = value;
+          paint();
+        });
+      }
+      paint();
+      group.append(askButton, always);
+      ask.append(group);
+    } else {
+      ask.append(element("span", "connector-locked", strings.connectorAsksEveryTime));
+    }
+    row.append(ask);
+    const sync = (): void => {
+      choice.on = box.checked;
+      ask.hidden = !choice.on;
+      row.classList.toggle("connector-tool--off", !choice.on);
+      recount();
+    };
+    box.addEventListener("change", sync);
+    ask.hidden = !choice.on;
+    row.classList.toggle("connector-tool--off", !choice.on);
+    return [
+      row,
+      () => {
+        box.checked = true;
+        sync();
+      },
+    ];
+  }
+}
+
+/** Whether the server's tools differ from the approved snapshot; a first test, with none approved, does not. */
+function changed(entry: ConnectorEntry, test: ToolsTest): boolean {
+  return (
+    entry.approvedTools.length > 0 &&
+    (test.removed.length > 0 || test.tools.some((tool) => tool.status !== "approved"))
+  );
+}
+
+/** `template` with each `{key}` that `values` has replaced by its value. */
+function fill(template: string, values: object): string {
+  const known = values as Readonly<Record<string, unknown>>;
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
+    key in known ? String(known[key]) : whole,
+  );
+}
+
+function element(tag: string, className: string, text = ""): HTMLElement {
+  const node = document.createElement(tag);
+  if (className !== "") {
+    node.className = className;
+  }
+  node.textContent = text;
+  return node;
+}
+
+function button(className: string, text: string): HTMLButtonElement {
+  const node = element("button", className, text) as HTMLButtonElement;
+  node.type = "button";
+  return node;
+}
+
+function input(type: string): HTMLInputElement {
+  const node = document.createElement("input");
+  node.type = type;
+  return node;
+}
+
+/** A labelled field as the skill form draws one: its control, hint and error line. */
+function field(
+  key: string,
+  label: string,
+  control: HTMLInputElement | HTMLSelectElement,
+  hint: string,
+): {
+  readonly wrap: HTMLElement;
+  readonly control: HTMLInputElement | HTMLSelectElement;
+  readonly hint: HTMLElement;
+  say(error: string | null): void;
+} {
+  const wrap = element("div", "skill-field");
+  wrap.dataset["field"] = key;
+  const caption = element("label", "skill-field-label", label) as HTMLLabelElement;
+  control.id = `connector-field-${key}`;
+  caption.htmlFor = control.id;
+  const error = element("div", "skill-field-error");
+  error.setAttribute("role", "alert");
+  error.hidden = true;
+  const note = element("div", "skill-field-hint", hint);
+  wrap.append(caption, control, error, note);
+  return {
+    wrap,
+    control,
+    hint: note,
+    say(message) {
+      error.textContent = message ?? "";
+      error.hidden = message === null;
+      wrap.classList.toggle("skill-field--bad", message !== null);
+    },
+  };
+}
+
+/** The host's presets, `data-connector-presets` as a JSON array; anything else offers none. */
+function parsePresets(raw: string | null): readonly ConnectorPreset[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw ?? "[]");
+  } catch {
+    return [];
+  }
+  return (Array.isArray(parsed) ? parsed : []).flatMap((item: unknown) => {
+    const { name, url, token } = (item ?? {}) as Record<string, unknown>;
+    return typeof name === "string" && typeof url === "string"
+      ? [{ name, url, token: token === true }]
+      : [];
+  });
+}
+
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+/**
+ * The calls django-ag-ui's connectors editor and authorization views answer
+ * (0.93.0), over the element's own authenticated `request`. Every write sends
+ * a JSON body: the views check CSRF by default and refuse any other type.
+ */
+class ConnectorsClient {
+  readonly #base: string;
+  readonly #request: ConnectorsViewHost["request"];
+  /** The connectors URL's own origin, resolved against the document: the only one a callback may post from. */
+  readonly origin: string;
+
+  constructor(url: string, request: ConnectorsViewHost["request"]) {
+    // The item routes are `<base><id>/`; Django cannot redirect a PUT to add a slash.
+    this.#base = url.endsWith("/") ? url : `${url}/`;
+    this.#request = request;
+    this.origin = new URL(this.#base, document.baseURI).origin;
+  }
+
+  authorizeUrl(id: string): string {
+    return `${this.#item(id)}authorize/`;
+  }
+
+  list(): Promise<Answer<readonly ConnectorEntry[]>> {
+    return this.#call(this.#base, { method: "GET" }, (body) => {
+      const rows = (body as { connectors?: unknown } | null)?.connectors;
+      return Array.isArray(rows) ? rows.flatMap(parseEntry) : null;
+    });
+  }
+
+  create(name: string, url: string): Promise<Answer<ConnectorEntry>> {
+    return this.#write(this.#base, "POST", { name, url }, entryOrNull);
+  }
+
+  update(id: string, body: object): Promise<Answer<ConnectorEntry>> {
+    return this.#write(this.#item(id), "PUT", body, entryOrNull);
+  }
+
+  setEnabled(id: string, enabled: boolean): Promise<Answer<ConnectorEntry>> {
+    return this.#write(this.#item(id), "PATCH", { enabled }, entryOrNull);
+  }
+
+  remove(id: string): Promise<Answer<null>> {
+    return this.#call(this.#item(id), { method: "DELETE" }, () => null, true);
+  }
+
+  /** A token preset's credential, posted to `authorize/` as `{"token": ...}` for the host's flow to read. */
+  authorize(id: string, token: string): Promise<Answer<null>> {
+    return this.#write(this.authorizeUrl(id), "POST", { token }, () => null, true);
+  }
+
+  /** The server's tools against the approved snapshot; `422` is a refused URL, anything else no answer. */
+  async test(id: string): Promise<ConnectorTest> {
+    const answer = await this.#write(`${this.#item(id)}test/`, "POST", {}, parseTest);
+    if (answer.ok) {
+      return answer.value;
+    }
+    return answer.status === 422
+      ? { kind: "refused", reason: answer.error ?? "" }
+      : { kind: "unreachable" };
+  }
+
+  #item(id: string): string {
+    return `${this.#base}${encodeURIComponent(id)}/`;
+  }
+
+  #write<T>(
+    url: string,
+    method: string,
+    body: object,
+    parse: (body: unknown) => T | null,
+    empty = false,
+  ): Promise<Answer<T>> {
+    const init = { method, headers: JSON_HEADERS, body: JSON.stringify(body) };
+    return this.#call(url, init, parse, empty);
+  }
+
+  async #call<T>(
+    url: string,
+    init: RequestInit,
+    parse: (body: unknown) => T | null,
+    empty = false,
+  ): Promise<Answer<T>> {
+    let response: Response;
+    try {
+      response = await this.#request(url, init);
+    } catch {
+      return { ok: false, status: 0, error: null, field: null };
+    }
+    const body: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const { error, field } = (body ?? {}) as { error?: unknown; field?: unknown };
+      return {
+        ok: false,
+        status: response.status,
+        error: typeof error === "string" ? error : null,
+        field: typeof field === "string" ? field : null,
+      };
+    }
+    const value = parse(body);
+    if (value === null && !empty) {
+      return { ok: false, status: response.status, error: null, field: null };
+    }
+    return { ok: true, value: value as T };
+  }
+}
+
+function strings(raw: unknown): readonly string[] {
+  return Array.isArray(raw) ? raw.filter((item) => typeof item === "string") : [];
+}
+
+function parseEntry(raw: unknown): ConnectorEntry[] {
+  const row = (raw ?? {}) as Record<string, unknown>;
+  const { id, name, url } = row;
+  if (typeof id !== "string" || typeof name !== "string" || typeof url !== "string") {
+    return [];
+  }
+  const approved = Array.isArray(row["approvedTools"]) ? row["approvedTools"] : [];
+  return [
+    {
+      id,
+      name,
+      url,
+      host: typeof row["host"] === "string" ? row["host"] : "",
+      enabled: row["enabled"] !== false,
+      authorized: row["authorized"] === true,
+      allowedTools: strings(row["allowedTools"]),
+      approvedTools: approved.flatMap((tool: unknown): ApprovedConnectorTool[] => {
+        const { name: toolName, schemaHash } = (tool ?? {}) as Record<string, unknown>;
+        return typeof toolName === "string" && typeof schemaHash === "string"
+          ? [{ name: toolName, schemaHash }]
+          : [];
+      }),
+      alwaysAllowedTools: strings(row["alwaysAllowedTools"]),
+    },
+  ];
+}
+
+function entryOrNull(raw: unknown): ConnectorEntry | null {
+  return parseEntry(raw)[0] ?? null;
+}
+
+function parseTest(raw: unknown): ConnectorTest | null {
+  const { tools, removed } = (raw ?? {}) as { tools?: unknown; removed?: unknown };
+  if (!Array.isArray(tools)) {
+    return null;
+  }
+  return {
+    kind: "tools",
+    tools: tools.flatMap((item: unknown): ConnectorTool[] => {
+      const tool = (item ?? {}) as Record<string, unknown>;
+      const { name, schemaHash, status } = tool;
+      if (typeof name !== "string" || typeof schemaHash !== "string") {
+        return [];
+      }
+      return [
+        {
+          name,
+          schemaHash,
+          description: typeof tool["description"] === "string" ? tool["description"] : "",
+          status: status === "approved" || status === "changed" ? status : "new",
+          allowed: tool["allowed"] === true,
+          alwaysAllowed: tool["alwaysAllowed"] === true,
+          canAlwaysAllow: tool["canAlwaysAllow"] === true,
+        },
+      ];
+    }),
+    removed: strings(removed),
+  };
+}

@@ -1,0 +1,105 @@
+# Connectors
+
+A connector is a remote MCP server the signed-in user adds to their agent: its tools join their
+runs once they sign in to it and choose which tools to allow. django-ag-ui serves the routes
+(`connectors/`, from 0.93.0); this package draws them in two places, as `<ag-ui-connectors>` and
+as a panel inside `<ag-ui-chat>`. Both are the same view.
+
+```html
+<ag-ui-connectors data-connectors-url="/agent/connectors/"></ag-ui-connectors>
+
+<script type="module">
+  import { defineConnectors } from "@artooi/agents-web-components/connectors";
+  defineConnectors();
+</script>
+```
+
+The element needs only its URL. It binds like the [editor elements](editors.md): `for` names a
+chat's `id`, the `chat` property wins over `for`, and with neither it binds to the chat of an
+enclosing `<ag-ui-agents>`. Bound to a chat directly, it reads the chat's `data-connectors-url`
+when it has none of its own. Under a provider the URL is always the element's own, since the
+provider's directory names no connectors route. The first screen has no back arrow. A no-build
+page loads `@artooi/agents-web-components/connectors/bundle`.
+
+In the chat, set `data-connectors-url`: a Connectors row appears in the header's
+[More menu](header-and-panel.md#the-header-row-and-its-more-menu), which is then always in the
+row, and `openConnectors()` opens the same panel. Add `data-connectors-button` for a header
+button instead of the row; on a narrow panel it moves into More like the other optional
+controls. Under `data-editors="external"` the row or button fires `ag-ui-open-editor` with
+`editor: "connectors"` instead of opening the panel. `closeConnectors()` returns to the
+conversation, and Escape or the back arrow steps back one screen at a time.
+
+## Attributes
+
+| Attribute | Read | Meaning |
+| --- | --- | --- |
+| `data-connectors-url` | live on the element; in the chat, at connect | django-ag-ui's `connectors/` route. Without it the element shows nothing and `openConnectors()` does nothing. |
+| `data-connectors-button` | in the chat, at connect | A header button for the panel instead of the More row. |
+| `data-connector-presets` | when the add form opens | A JSON array of `{"name", "url", "token"?}`. A preset fills the name and fills and locks the URL. `"token": true` asks for a token instead of opening a sign-in popup, then tests the server at once. On `<ag-ui-connectors>` its own, else the bound chat's. |
+| `for` | live | The `id` of the chat to bind to. |
+
+## What it shows
+
+**The list.** Each row is a connector with one of five statuses, plus off: connected (with how
+many of its tools are on), Needs authorization (Connect), Tools changed (Review), Refused by the
+URL policy (with the server's reason), Not reachable, and Off (Turn on). Opening the list tests
+each enabled, signed-in connector once, which makes one connection to each server.
+
+**Adding.** Name and URL, or a preset. Save and connect opens a popup in the same click (so the
+browser allows it), creates the connector, and points the popup at its `authorize/` route. The
+panel waits, with Open again (for a blocked or closed popup) and Cancel. The sign-in completes
+only on the callback page's message, and only when both hold:
+
+- `event.origin` is the origin of `data-connectors-url` resolved against `document.baseURI`;
+- `event.source` is the popup this panel opened.
+
+A message from another origin, or from another window on the right origin, is ignored. A
+provider page that sends `Cross-Origin-Opener-Policy` cuts the popup off from the panel, so its
+callback cannot post: when the popup reads closed with no message, the panel reads the list
+again, and again each time the page regains focus, and completes once the connector reads signed
+in. Until then it keeps waiting. With a
+token preset the token is posted to `authorize/` as `{"token": "..."}`; the server's flow reads it.
+
+**The tools.** After the first test no tool is on, and Turn all on switches them all. Each tool
+that is on asks before every call, or, where the server's policy allows it, can be set to Always
+allow; where it does not, the choice is locked at Asks every time with the host's rule line.
+Saving writes `PUT connectors/<id>/`, and the next run uses the new choice without a reload: the
+server resolves the caller's connectors when each run starts.
+
+**Tools changed.** When a test finds new, changed or removed tools, only those leave the run until
+approved: a new tool comes in off, a changed one keeps its choice, and a removed one is listed.
+Approve changes saves.
+
+**Off and Remove.** Turn off keeps the sign-in and the choices; Remove deletes the connector and
+signs out of it.
+
+## Parts
+
+| Part | What it is |
+| --- | --- |
+| `connector-rows` | The list. |
+| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `refused`, `unreachable` or `off`. |
+| `connector-status` | The row's status line. |
+| `connector-empty` | The empty state, with its Add button. |
+| `connector-form` | The add form. |
+| `connector-wait` | The waiting screen while the popup signs in. |
+| `connector-tools` | A connector's tool list. |
+| `connector-tool` | One tool; `data-status` is the test's `approved`, `changed` or `new`. |
+
+## Strings
+
+Every label is a key of the strings table, overridable like the chat's
+([Internationalization](i18n.md)): `connectors`, `connectorAdd`, `connectorConnected`,
+`connectorNeedsAuth`, `connectorChanged`, `connectorRefused`, `connectorUnreachable`,
+`connectorOff`, `connectorAsk`, `connectorAlwaysAllow`, `connectorAsksEveryTime`,
+`connectorTurnAllOn` and the rest of the `connector*` keys in `ConnectorsStrings`. Templates take
+`{name}`, `{on}` and `{count}`.
+
+## Events
+
+- A run that saves or removes a connector sends the CUSTOM event `ag_ui.connectors_changed`
+  (`CONNECTORS_CHANGED_CUSTOM_NAME`, value `{id, name}`). An open list in the chat, or in an
+  element bound to it, loads again.
+- The popup's callback page posts `{type: "ag_ui.connector_authorized", id, ok}`
+  (`CONNECTOR_AUTHORIZED_MESSAGE`) to its opener.
+- The element answers `ag-ui-open-editor` with `editor: "connectors"`, as the editor elements do.

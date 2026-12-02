@@ -1,6 +1,7 @@
 import {
   ICON_CHECKPOINTS,
   ICON_CHEVRON_DOWN,
+  ICON_CONNECTORS,
   ICON_HISTORY,
   ICON_MAXIMIZE,
   ICON_NEW_CHAT,
@@ -32,6 +33,10 @@ export interface HeaderOptions {
   readonly onRoutines: (() => void) | null;
   /** Opens a routine from the conversation; `null` without a routines endpoint. */
   readonly onMakeRoutine: (() => void) | null;
+  /** Opens the connectors panel; `null` when the host did not configure one. */
+  readonly onConnectors: (() => void) | null;
+  /** Whether the connectors entry is a header button rather than a More row. */
+  readonly connectorsButton: boolean;
   readonly onHistory: () => void;
   readonly onCheckpoints: () => void;
   readonly onNewChat: () => void;
@@ -124,6 +129,13 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     make = headerButton("make-routine", strings.makeRoutine, ICON_ROUTINES);
     make.addEventListener("click", options.onMakeRoutine);
   }
+  // A More row by default; a header button only when the host asks for one.
+  let connectors: HTMLButtonElement | null = null;
+  if (options.onConnectors !== null) {
+    connectors = headerButton("connectors", strings.connectors, ICON_CONNECTORS);
+    connectors.addEventListener("click", options.onConnectors);
+  }
+  const inRow = options.connectorsButton ? connectors : null;
   // Optional built-in theme toggle: off unless the host opts in, so
   // it never competes with a host-supplied switch in `slot="header-actions"`.
   const toggle = options.themeToggle;
@@ -140,8 +152,18 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
   const shown = options.withCheckpoints ? checkpoints : null;
   const present = (xs: readonly (HTMLButtonElement | null)[]): HTMLButtonElement[] =>
     xs.filter((x): x is HTMLButtonElement => x !== null);
-  const row = present([skills, routines, history, shown, newChat, toggle, maximize, collapse]);
-  controls.append(...present([skills, routines, history, shown, newChat, toggle, collapse]));
+  const row = present([
+    skills,
+    routines,
+    inRow,
+    history,
+    shown,
+    newChat,
+    toggle,
+    maximize,
+    collapse,
+  ]);
+  controls.append(...present([skills, routines, inRow, history, shown, newChat, toggle, collapse]));
   header.append(title, headerActions, controls);
   const overflow = new HeaderOverflow({
     header,
@@ -149,8 +171,9 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     controls,
     row,
     // The first to leave the row as it narrows; new chat and the window controls never do.
-    movable: present([toggle, skills, routines, shown, history]),
+    movable: present([toggle, inRow, skills, routines, shown, history]),
     menuOnly: make,
+    pinned: inRow === null ? present([connectors]) : [],
     label: strings.moreControls,
     signal: options.signal,
   });
