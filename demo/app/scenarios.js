@@ -133,6 +133,16 @@ export const SCENARIOS = [
     link: ["Open the editors page", "/editors/"],
   },
   {
+    slug: "answer",
+    group: "Conversation",
+    title: "One-click answers",
+    since: "0.19.0",
+    summary:
+      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown.",
+    prompts: [],
+    link: ["Open the answers page", "/answer/"],
+  },
+  {
     slug: "threads",
     group: "Conversation",
     title: "Threads and durability",

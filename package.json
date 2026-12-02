@@ -67,6 +67,14 @@
     "./skills/bundle": {
       "types": "./dist/skills.d.ts",
       "import": "./dist/agents-web-components.skills.bundle.js"
+    },
+    "./answer": {
+      "types": "./dist/answer.d.ts",
+      "import": "./dist/answer.js"
+    },
+    "./answer/bundle": {
+      "types": "./dist/answer.d.ts",
+      "import": "./dist/agents-web-components.answer.bundle.js"
     }
   },
   "sideEffects": false,
