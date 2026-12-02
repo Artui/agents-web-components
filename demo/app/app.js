@@ -924,10 +924,13 @@ function mount(pathname, restart) {
 
   // ── MCP Apps ─────────────────────────────────────────────────────────────────
 
-  // Registered on its own scenario only, so every other page shows the
+  // Registered on its own scenario, and on Connectors, which shows a connector's
+  // view left out whoever registered the type; every other page shows the
   // element's built-in notice: in 0.5.0 the two draw the same thing.
-  if (on("mcp-apps")) {
+  if (on("mcp-apps", "connectors")) {
     registerMcpApps(chat, { url: "/mcp-apps/" });
+  }
+  if (on("mcp-apps")) {
     $("mcp-out").textContent = 'registerMcpApps(chat, { url: "/mcp-apps/" }) from /mcp-apps.bundle.js';
   }
 

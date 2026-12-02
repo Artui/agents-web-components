@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Opt-in: setting `data-connectors-url` on the chat makes the More row appear, and with it the
   More button, so a row that fitted without More now keeps at most four controls beside it; on
   `<ag-ui-connectors>` it is the element's URL. Without the attribute nothing changes.
+  A connector's tool call (its `TOOL_CALL_START` carries `metadata.connector`) shows the
+  connector's name, its host and "your connector" on its card, live and read back, and an MCP
+  App view from a connector (`serverId` `connector-<id>`) is drawn as one line saying it is not
+  shown; both need no opt-in. A chat removed during a sign-in wait drops the wait.
 
 ## [0.20.0] — 2026-12-02
 
