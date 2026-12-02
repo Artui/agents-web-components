@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-02
+
+### Added
+
+- **`<ag-ui-answer>`: a one-click answer about one subject.** A new element in a new entry,
+  `./answer` (and `./answer/bundle`), with `defineAnswer`; nothing changes for a host that does
+  not import it. `<ag-ui-answer src skill subject version>` talks to a django-ag-ui 0.93.0+
+  answers mount: a click or keyboard activation, never a hover, asks
+  `answers/<skill>/?subject=` and draws a stored answer; a `404` POSTs `{subject}` once and
+  draws the run's stream as it arrives; a running answer (or a POST's `409`) is followed
+  through `threads/<id>/events/?after=0`; Regenerate POSTs `{subject, regenerate: true}`. It
+  sends no tools, messages or context, and never `version`: a change to it discards the answer
+  shown, so the next open asks again. The answer is sanitised markdown. `headers`,
+  `getHeaders` and `credentials` authenticate it as they do the chat. See
+  [One-click answers](https://artui.github.io/agents-web-components/answer/).
+
+### Changed
+
+- **An opened step group draws its calls compact by default.** `data-tool-group-display` (and
+  `toolGroupDisplay`) now reads `compact` for an absent or unknown value, where it read `full`,
+  and the shadow CSS draws compact rows to match. No opt-in is needed; a host that wants the
+  boxed cards back sets `data-tool-group-display="full"`. A lone step's row is expandable under
+  the same mode.
+
+- **A tool card draws a record as a readable list, not as JSON.** The arguments, and a result
+  that parses to a JSON object, show as a label/value list: each key labelled the way the card
+  head labels a tool name (`invoice_id` reads "Invoice id"), strings and numbers as written,
+  booleans and null in words, a nested array or object as a count. Any other result keeps the
+  pretty-print. Each list's heading row has a View raw control that swaps in the exact JSON the
+  card showed before. A deferred call awaiting approval shows the list in every display mode.
+  On by default, no opt-in; a host `formatToolPayload` that returns a node or string still owns
+  its region and gets no View raw control, and one returning `null` now falls through to the
+  list. New strings `toolPayloadViewRaw`, `toolPayloadHideRaw`, `toolPayloadYes`,
+  `toolPayloadNo`, `toolPayloadEmpty`, `toolPayloadItems` and `toolPayloadFields`; new parts
+  `tool-card-section-head`, `tool-card-raw-toggle`, `tool-card-fields`, `tool-card-field`,
+  `tool-card-field-label` and `tool-card-field-value`. A test or stylesheet that read a
+  region's text as JSON now reads the list.
+
 ## [0.18.0] — 2026-11-25
 
 ### Added
@@ -1065,7 +1103,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/Artui/agents-web-components/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Artui/agents-web-components/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Artui/agents-web-components/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Artui/agents-web-components/compare/v0.15.0...v0.16.0

@@ -9,6 +9,7 @@
 //   - dist/agents-web-components.inbox.bundle.js — the inbox alone, likewise
 //   - dist/agents-web-components.routines.bundle.js — the routines editor alone, likewise
 //   - dist/agents-web-components.skills.bundle.js — the skill editor alone, likewise
+//   - dist/agents-web-components.answer.bundle.js — the answer alone, likewise
 //   - dist/sandbox-proxy.html — the MCP Apps sandbox proxy page, its script inlined
 //
 // The vendored bundle is what django-admin-agent ships under its
@@ -117,6 +118,7 @@ export const LIBRARY = {
     "src/inbox.ts",
     "src/routines.ts",
     "src/skills.ts",
+    "src/answer.ts",
   ],
   outdir: "dist",
   splitting: true,
@@ -221,6 +223,22 @@ export const SKILLS_BUNDLE = {
   minify: true,
 };
 
+/**
+ * The answer as an eighth vendored file, loaded beside the main bundle by a
+ * host that offers one-click answers. It talks to an answers mount itself, so
+ * it inlines the protocol packages to read the run's stream, and none of the
+ * chat (tests/entries.test.ts).
+ *
+ * @type {import("esbuild").BuildOptions}
+ */
+export const ANSWER_BUNDLE = {
+  ...SHARED,
+  entryPoints: ["src/answer.ts"],
+  outfile: "dist/agents-web-components.answer.bundle.js",
+  minify: true,
+  plugins: [zodNamespaceImport],
+};
+
 /** Where the build writes the sandbox proxy page, as `package.json` exports it. */
 export const SANDBOX_PROXY_PAGE = "dist/sandbox-proxy.html";
 
@@ -294,24 +312,31 @@ export function zodJsonSchemaInputs(metafile) {
     .map(([path]) => path);
 }
 
+// The bundles that inline zod, each built with a metafile and refused when it carries zod's JSON Schema code.
+export const ZOD_GUARDED_BUNDLES = [VENDORED_BUNDLE, ANSWER_BUNDLE];
+
 // Build only when run as a script, so the test above can import the options.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [, vendored] = await Promise.all([
-    build(LIBRARY),
-    build({ ...VENDORED_BUNDLE, metafile: true }),
-    build(A2UI_BUNDLE),
-    build(MCP_APPS_BUNDLE),
-    build(THREADS_BUNDLE),
-    build(INBOX_BUNDLE),
-    build(ROUTINES_BUNDLE),
-    build(SKILLS_BUNDLE),
-    buildSandboxProxyPage(SANDBOX_PROXY_PAGE),
+  const [, guarded] = await Promise.all([
+    Promise.all([
+      build(LIBRARY),
+      build(A2UI_BUNDLE),
+      build(MCP_APPS_BUNDLE),
+      build(THREADS_BUNDLE),
+      build(INBOX_BUNDLE),
+      build(ROUTINES_BUNDLE),
+      build(SKILLS_BUNDLE),
+      buildSandboxProxyPage(SANDBOX_PROXY_PAGE),
+    ]),
+    Promise.all(ZOD_GUARDED_BUNDLES.map((options) => build({ ...options, metafile: true }))),
   ]);
-  const jsonSchema = zodJsonSchemaInputs(vendored.metafile);
-  if (jsonSchema.length > 0) {
-    throw new Error(
-      `the vendored bundle carries zod's JSON Schema code (${jsonSchema.join(", ")}): ` +
-        "it was built against zod 4.2 or later, and the published bundle is built from zod 3",
-    );
-  }
+  guarded.forEach((built, index) => {
+    const jsonSchema = zodJsonSchemaInputs(built.metafile);
+    if (jsonSchema.length > 0) {
+      throw new Error(
+        `the bundle ${ZOD_GUARDED_BUNDLES[index]?.outfile} carries zod's JSON Schema code (${jsonSchema.join(", ")}): ` +
+          "it was built against zod 4.2 or later, and the published bundle is built from zod 3",
+      );
+    }
+  });
 }

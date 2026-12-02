@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import * as buildConfig from "../esbuild.config.mjs";
 import {
   A2UI_BUNDLE,
+  ANSWER_BUNDLE,
   INBOX_BUNDLE,
   LIBRARY,
   MCP_APPS_BUNDLE,
@@ -16,6 +17,7 @@ import {
   VENDORED_BUNDLE,
 } from "../esbuild.config.mjs";
 import * as a2ui from "../src/a2ui.js";
+import * as answer from "../src/answer.js";
 import * as bundle from "../src/bundle.js";
 import * as chat from "../src/chat.js";
 import { ELEMENT_TAG } from "../src/constants.js";
@@ -138,10 +140,67 @@ describe("the package entries", () => {
     ).toEqual([]);
   });
 
+  it("publishes the answer as its own entry and its own vendored file", () => {
+    expect(Object.keys(answer).sort()).toEqual(["ANSWER_TAG", "AgUiAnswer", "defineAnswer"]);
+    expect(Object.keys(index).filter((name) => name in answer)).toEqual([]);
+    expect(MANIFEST.exports["./answer"]).toEqual({
+      types: "./dist/answer.d.ts",
+      import: "./dist/answer.js",
+    });
+    expect(LIBRARY.entryPoints).toContain("src/answer.ts");
+    expect(ANSWER_BUNDLE.entryPoints).toEqual(["src/answer.ts"]);
+    expect(MANIFEST.exports["./answer/bundle"]).toEqual({
+      types: "./dist/answer.d.ts",
+      import: `./${ANSWER_BUNDLE.outfile}`,
+    });
+  });
+
+  it("keeps the answer out of the main bundle", async () => {
+    expect(Object.keys(bundle)).not.toContain("defineAnswer");
+    expect(Object.keys(bundle)).not.toContain("AgUiAnswer");
+    const result = await build({ ...VENDORED_BUNDLE, write: false, metafile: true });
+    const inputs = Object.keys(result.metafile.inputs);
+    expect(inputs.filter((path) => path.startsWith("src/answer"))).toEqual([]);
+  });
+
+  it("runs the zod JSON Schema guard on the answer bundle's metafile too", async () => {
+    expect(buildConfig.ZOD_GUARDED_BUNDLES).toContain(ANSWER_BUNDLE);
+    const result = await build({ ...ANSWER_BUNDLE, write: false, metafile: true });
+    const output = Object.entries(result.metafile.outputs).find(([path]) =>
+      path.endsWith(".answer.bundle.js"),
+    );
+    const inputs = Object.keys(output?.[1].inputs ?? {});
+    expect(inputs.some((path) => /[\\/]zod[\\/]/.test(path))).toBe(true);
+    expect(buildConfig.zodJsonSchemaInputs(result.metafile)).toEqual([]);
+  });
+
+  // The answer reads a run's stream itself, so unlike the other standalone
+  // entries its bundle inlines the protocol packages; the chat stays out.
+  it("keeps the element and its string table out of the answer bundle", async () => {
+    const result = await build({ ...ANSWER_BUNDLE, write: false, metafile: true });
+    const inputs = Object.keys(result.metafile.inputs);
+    expect(inputs).toContain("src/answer.ts");
+    expect(
+      inputs.filter(
+        (path) =>
+          path === "src/index.ts" ||
+          path === "src/chat.ts" ||
+          path === "src/core/ag_ui_chat.ts" ||
+          path === "src/agents/ag_ui_agents.ts" ||
+          path === "src/ui/ui_strings.ts" ||
+          path.startsWith("src/a2ui") ||
+          path.startsWith("src/mcp_apps") ||
+          path.startsWith("src/threads") ||
+          path.startsWith("src/inbox"),
+      ),
+    ).toEqual([]);
+  });
+
   it("defines nothing at import", () => {
     expect(customElements.get(ELEMENT_TAG)).toBeUndefined();
     expect(customElements.get(threads.THREADS_TAG)).toBeUndefined();
     expect(customElements.get(inbox.INBOX_TAG)).toBeUndefined();
+    expect(customElements.get(answer.ANSWER_TAG)).toBeUndefined();
   });
 
   it("declares itself free of import side effects", () => {

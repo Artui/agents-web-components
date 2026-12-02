@@ -208,7 +208,8 @@ export const TOOL_STEP_STYLES: string = `
   color: var(--_fg);
 }
 
-/* A region a host formatter took over, marked by the card. Preformatted
+/* A region drawn as something other than raw text (a host formatter's node or
+   string, or the readable list), marked by the card. Preformatted
    whitespace is what makes the built-in block read as written, and it is the one
    thing a host cannot want: a table inherits it as mangled cell spacing, and a
    sentence as line breaks nobody typed.
@@ -221,6 +222,74 @@ export const TOOL_STEP_STYLES: string = `
 .tool-call-args[data-formatted],
 .tool-call-result[data-formatted] {
   white-space: normal;
+}
+
+/* The heading row of a region: its label, and the View raw control when the
+   region drew a readable list. Wraps, so the control drops under the label in a
+   narrow panel rather than pushing past the card's edge. */
+.tool-call-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+/* Plain text, like the Details control: it swaps what the region shows and
+   needs no frame of its own. Declares no display, so hidden still hides it. */
+.tool-call-raw-toggle {
+  border: none;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-size: 10px;
+  color: var(--_accent);
+  cursor: pointer;
+}
+
+/* A record drawn as a label/value list. The label column is as wide as its
+   widest label up to twenty characters, so a short key sits on one line and the
+   card grows to fit the list (up to its own max width); a longer key wraps in
+   that column. The value column keeps a floor of eight characters, so a long
+   key in a narrow card cannot starve it. The caps are lengths, not percentages:
+   a percentage here resolves against the card's own shrink-to-fit width and
+   squeezed every label. A value keeps the line breaks it was written with, since
+   the region around it relaxed them. */
+.tool-call-fields {
+  display: grid;
+  grid-template-columns: fit-content(20ch) minmax(8ch, 1fr);
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.tool-call-field {
+  display: contents;
+}
+
+.tool-call-field-label {
+  color: var(--_muted);
+  overflow-wrap: anywhere;
+}
+
+.tool-call-field-value {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Words the card chose rather than the tool sent: an empty value and the count
+   a nested value collapses to. A yes or no is an answer, so it keeps full colour. */
+.tool-call-field-value[data-kind="empty"],
+.tool-call-field-value[data-kind="count"] {
+  color: var(--_muted);
+  font-style: italic;
+}
+
+/* Each class above that declares a display keeps the hidden attribute working. */
+.tool-call-section-head[hidden],
+.tool-call-fields[hidden],
+.tool-call-field[hidden] {
+  display: none;
 }
 
 /* Display modes are pure visibility over one DOM shape, selected from the host
