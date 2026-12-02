@@ -854,6 +854,35 @@ describe("<ag-ui-connectors>", () => {
       expect(put.tools.map((tool) => tool.name)).toEqual(["search", "create_issue"]);
     });
 
+    it("seeds the choices from the listed entry, not a test cached before another view saved", async () => {
+      const approved = (always: boolean): Reply => ({
+        status: 200,
+        body: {
+          ...A.firstTest.body,
+          tools: A.firstTest.body.tools.map((tool) => ({
+            ...tool,
+            status: "approved",
+            allowed: true,
+            alwaysAllowed: always && tool.name === "search",
+          })),
+        },
+      });
+      rows = [entry({ ...REVIEWED, alwaysAllowedTools: [] })];
+      tests.set("1", approved(false));
+      const el = await mounted();
+      rows = [entry({ ...REVIEWED, alwaysAllowedTools: ["search"] })];
+      el.reload();
+      await flush();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      byText(el, "Save").click();
+      await flush();
+      const put = seen.find((one) => one.method === "PUT")?.body as {
+        tools: { name: string; alwaysAllowed: boolean }[];
+      };
+      expect(put.tools.find((tool) => tool.name === "search")?.alwaysAllowed).toBe(true);
+    });
+
     it("tests again, and shows a refusal and a silence", async () => {
       rows = [entry({ id: "4", name: "Wiki", authorized: true })];
       tests.set("4", A.refusedTest);

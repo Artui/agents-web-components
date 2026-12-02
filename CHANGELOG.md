@@ -44,7 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   saved. `requestApproval` takes `metadata` and `alwaysAllow` options; a host's own
   `approvalRenderer` gets neither the line nor the box. Opt-in: the box needs
   `data-connectors-url`; the line needs nothing. A host with its own `data-strings` table
-  should translate `approvalAlwaysAllow` and `approvalAlwaysAllowFailed` (`{tool}`).
+  should translate `approvalAlwaysAllow` and `approvalAlwaysAllowFailed` (`{tool}`), and
+  `connectorAlwaysForbidden`, the notice on a connector's tools screen when the server's policy
+  locks Always allow.
 - **An approval form for a gated call's arguments.** Under `approveWithEdits`, a call whose
   tool has an argument projection (the catalog's `arguments`, or a client tool's
   `parameters.properties`) and no nested argument reads on the approval card as a labelled
@@ -61,6 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wraps: where Deny and Approve do not fit side by side (a narrow panel, the card inside a
   tool card), Approve drops under Deny instead of Deny overflowing the card; that is the only
   change without `approveWithEdits`.
+  A host with its own `data-strings` table should translate the form's three new keys,
+  `approvalEditFields`, `approvalEditJson` and `approvalFieldInvalid`, or its buttons and
+  refusal read in English.
 
 ### Changed
 

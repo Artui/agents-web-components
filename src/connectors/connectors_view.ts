@@ -605,8 +605,9 @@ export class ConnectorsView {
     const strings = this.#strings;
     const choices = new Map<string, Choice>();
     for (const tool of test.tools) {
-      const on = tool.status !== "new" && tool.allowed;
-      choices.set(tool.name, { on, always: on && tool.alwaysAllowed && tool.canAlwaysAllow });
+      const on = tool.status !== "new" && entry.allowedTools.includes(tool.name);
+      const always = on && entry.alwaysAllowedTools.includes(tool.name) && tool.canAlwaysAllow;
+      choices.set(tool.name, { on, always });
     }
     const count = element("span", "connector-count");
     const recount = (): void => {

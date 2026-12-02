@@ -128,7 +128,7 @@ export const SCENARIOS = [
     title: "Editor elements",
     since: "0.13.0",
     summary:
-      "<ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors> (0.20.0) away from the chat: a settings page with all three bound to a chat whose editors are external, so its Routines and Skills buttons and More's Connectors row land on the page, and the same elements alone with only their URL.",
+      "<ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors> (0.21.0) away from the chat: a settings page with all three bound to a chat whose editors are external, so its Routines and Skills buttons and More's Connectors row land on the page, and the same elements alone with only their URL.",
     prompts: [],
     link: ["Open the editors page", "/editors/"],
   },
@@ -230,7 +230,7 @@ export const SCENARIOS = [
     slug: "connectors",
     group: "Tools and approvals",
     title: "Connectors",
-    since: "0.20.0",
+    since: "0.21.0",
     summary:
       "The caller's own MCP servers: the Connectors row in the header's More menu (or a header button) opens the panel to add one from a preset or a URL, sign in through a popup, and turn each tool on with Ask or Always allow. GitHub's tools changed since they were approved; a provider page that sends COOP still completes the sign-in when its popup closes. <ag-ui-connectors> alone is on the editors page. A connector's tool call names the connector on its card, and its MCP App view is left out with one line while another server's is framed. A connector's call that asks names the connector on its approval card with an Always allow box: ticked, listing pull requests is saved and the next ask runs straight through; merging is refused by the editor's policy, whose rule replaces the box.",
     prompts: [

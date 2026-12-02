@@ -607,6 +607,30 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
     expect(root(el).querySelector(".approval-always-note")).toBeNull();
   });
 
+  it("puts an approved tool that is not allowed back off, and not always allowed", async () => {
+    gate("linear__delete_issue");
+    const parked = { name: "archive_issue", schemaHash: "parked-hash" };
+    rows = [
+      {
+        ...LISTED,
+        approvedTools: [...LISTED.approvedTools, parked],
+        allowedTools: ["search", "delete_issue"],
+        alwaysAllowedTools: [],
+      },
+    ];
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    const put = connectorCalls().find((one) => one.method === "PUT")?.body as {
+      tools: { name: string; allowed: boolean; alwaysAllowed: boolean }[];
+    };
+    expect(put.tools.find((tool) => tool.name === "archive_issue")).toEqual({
+      ...parked,
+      allowed: false,
+      alwaysAllowed: false,
+    });
+  });
+
   it("shows the server's rule in the box's place when the policy refuses", async () => {
     gate("linear__delete_issue");
     onPut = async () => json(A.alwaysRefused.status, A.alwaysRefused.body);
