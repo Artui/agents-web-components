@@ -192,6 +192,22 @@ describe("<ag-ui-answer>", () => {
     expect(part(element, "regenerate").hidden).toBe(false);
   });
 
+  it("fails on a running answer when the mount has no events route, as before 0.95.0", async () => {
+    serve((url) =>
+      url === EVENTS
+        ? new Response("<h1>Not Found</h1>", {
+            status: 404,
+            headers: { "Content-Type": "text/html" },
+          })
+        : reply(recorded.getRunning),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(element.state).toBe("failed");
+    expect(calls().at(-1)?.url).toBe(EVENTS);
+  });
+
   it("follows a running shared answer, and hides the Regenerate its body refuses", async () => {
     serve((url) =>
       url === EVENTS ? reply(recorded.sharedEventsReplay) : reply(recorded.sharedGetRunning),
