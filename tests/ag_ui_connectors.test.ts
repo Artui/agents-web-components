@@ -883,6 +883,65 @@ describe("<ag-ui-connectors>", () => {
       expect(put.tools.find((tool) => tool.name === "search")?.alwaysAllowed).toBe(true);
     });
 
+    it("turns a tool off that another view turned off since the cached test", async () => {
+      const allOn: Reply = {
+        status: 200,
+        body: {
+          ...A.firstTest.body,
+          tools: A.firstTest.body.tools.map((tool) => ({
+            ...tool,
+            status: "approved",
+            allowed: true,
+            alwaysAllowed: false,
+          })),
+        },
+      };
+      rows = [
+        entry({ ...REVIEWED, allowedTools: ["search", "delete_issue"], alwaysAllowedTools: [] }),
+      ];
+      tests.set("1", allOn);
+      const el = await mounted();
+      rows = [entry({ ...REVIEWED, allowedTools: ["delete_issue"], alwaysAllowedTools: [] })];
+      el.reload();
+      await flush();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      byText(el, "Save").click();
+      await flush();
+      const put = seen.find((one) => one.method === "PUT")?.body as {
+        tools: { name: string; allowed: boolean }[];
+      };
+      expect(put.tools.find((tool) => tool.name === "search")?.allowed).toBe(false);
+      expect(put.tools.find((tool) => tool.name === "delete_issue")?.allowed).toBe(true);
+    });
+
+    it("keeps a listed Always allow off where the test says the policy forbids it", async () => {
+      const forbidden: Reply = {
+        status: 200,
+        body: {
+          ...A.firstTest.body,
+          tools: A.firstTest.body.tools.map((tool) => ({
+            ...tool,
+            status: "approved",
+            allowed: true,
+            alwaysAllowed: false,
+            canAlwaysAllow: false,
+          })),
+        },
+      };
+      rows = [entry({ ...REVIEWED, alwaysAllowedTools: ["search"] })];
+      tests.set("1", forbidden);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      byText(el, "Save").click();
+      await flush();
+      const put = seen.find((one) => one.method === "PUT")?.body as {
+        tools: { name: string; alwaysAllowed: boolean }[];
+      };
+      expect(put.tools.find((tool) => tool.name === "search")?.alwaysAllowed).toBe(false);
+    });
+
     it("tests again, and shows a refusal and a silence", async () => {
       rows = [entry({ id: "4", name: "Wiki", authorized: true })];
       tests.set("4", A.refusedTest);
