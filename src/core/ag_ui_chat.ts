@@ -1119,6 +1119,8 @@ export class AgUiChat extends HTMLElement {
       resolveTool: (name) => this.#tools.resolve(name),
       toolSummaries: () => this.toolSummaries,
       serverSummary: (name) => this.#tools.summary(name),
+      serverSummaryTemplate: (name) => this.#tools.summaryTemplate(name),
+      argumentDisplays: (name) => this.#tools.argumentDisplays(name),
       toolDisplay: () => this.toolDisplay,
       toolGroupDisplay: () => this.toolGroupDisplay,
       // A thunk over the live property, not the property itself: the card keeps

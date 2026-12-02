@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-02
+
+### Added
+
+- **A tool-call label can be filled from the call's arguments.** A tool schema's
+  `x-summary-template` (`X_SUMMARY_TEMPLATE_KEY`), or the `data-tools-url` catalog's
+  `summary_template` that django-spec-agents 0.31.0 emits, such as
+  `"Search orders for {query}"`, labels the card head and the step-group row with the filled
+  sentence. Placeholders fill from top-level string, number and boolean arguments; if any
+  cannot be filled the label is the static one, as before. A filled template outranks every
+  static label, a host's `toolSummaries` entry included. Values are set as text.
+  `ToolCatalogEntry` gains `summaryTemplate`. No opt-in: the server or tool supplies the
+  template, and a tool without one labels exactly as before.
+- **A tool card's arguments read by what the server says about each one.** The
+  `data-tools-url` catalog's `arguments` projection (django-spec-agents 0.31.0 and later), or a
+  client tool's own `parameters.properties`, labels an argument by its `title`, draws an enum
+  constant as its `oneOf` label, draws a `date` or `date-time` string through `Intl` in the
+  browser's locale, and leaves an `x-hidden` argument out of the list. View raw still shows the
+  exact JSON, constants and hidden arguments included. `ToolCatalogEntry` gains `arguments`, and
+  `ToolCallCardOptions` gains `display` (a `PayloadDisplay`, the arguments region only), with
+  `ArgumentDisplays`, `ArgumentDisplay`, `ArgumentChoice` and `PayloadDisplay` exported as types;
+  a malformed projection costs that field, never the entry. No opt-in: a catalog or schema
+  without these keys draws exactly as before.
+
 ## [0.19.0] — 2026-12-02
 
 ### Added
@@ -1103,7 +1127,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Artui/agents-web-components/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Artui/agents-web-components/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Artui/agents-web-components/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Artui/agents-web-components/compare/v0.16.0...v0.17.0

@@ -205,6 +205,28 @@ async function streamText(res, messageId, chunks) {
   emit(res, { type: "TEXT_MESSAGE_END", messageId });
 }
 
+const TOOL_CATALOG = [
+  {
+    name: "search_orders",
+    summary: "Search orders",
+    summary_template: "Search orders for {query} in {status}",
+    // How each argument reads in the card's list: a title, enum labels, a date
+    // format and a hidden key, as django-spec-agents projects them.
+    arguments: {
+      query: { title: "Customer" },
+      status: {
+        oneOf: [
+          { const: "late", title: "Running late" },
+          { const: "open", title: "Awaiting reply" },
+        ],
+      },
+      since: { format: "date" },
+      trace_id: { "x-hidden": true },
+    },
+  },
+  { name: "tag_record", summary: "Tag a record", summary_template: "Tag {record} with {tags}" },
+];
+
 function emitToolCall(res, id, name, args, parentMessageId) {
   emit(res, { type: "TOOL_CALL_START", toolCallId: id, toolCallName: name, parentMessageId });
   emit(res, { type: "TOOL_CALL_ARGS", toolCallId: id, delta: JSON.stringify(args) });
@@ -969,6 +991,25 @@ async function handleAgent(res, body) {
     const parent = id("msg");
     await streamText(res, parent, ["Trying the flaky one…"]);
     emitToolCall(res, id("call"), "break_something", {}, parent);
+  } else if (/\bsearch orders\b/i.test(prompt)) {
+    // Labels filled from the call's arguments: the /tools/ catalog gives these
+    // tools a summary_template. The first fills; the second lacks an argument
+    // and the third's is a list, so both show the static summary instead. The
+    // catalog's arguments projection labels the first card's arguments list.
+    const parent = id("msg");
+    await streamText(res, parent, ["Looking those up…"]);
+    const calls = [
+      ["search_orders", { query: "acme", status: "late", since: "2026-11-01", trace_id: "req-81f2" }],
+      ["search_orders", { query: "globex" }],
+      ["tag_record", { record: "order-17", tags: ["urgent", "vip"] }],
+    ];
+    for (const [name, args] of calls) {
+      const call = id("call");
+      emitToolCall(res, call, name, args, parent);
+      await sleep(400);
+      emitToolResult(res, call, JSON.stringify({ ok: true }));
+    }
+    await streamText(res, id("msg"), ["Done."]);
   } else if (/\bthink silently\b/i.test(prompt)) {
     // Reasoning that carries no text, the way a provider sends redacted
     // thinking or reasoning with its summaries off: a start and an end and
@@ -1666,6 +1707,13 @@ const server = createServer((req, res) => {
   }
   if (path === "/skills/" || path.startsWith("/skills/editor/")) {
     editorRoute(req, res, path);
+    return;
+  }
+  if (req.method === "GET" && req.url === "/tools/") {
+    // The tool-label catalog, entries as django-spec-agents' build_tool_catalog
+    // writes them (tests/fixtures/summary_template.json is the recorded output).
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(TOOL_CATALOG));
     return;
   }
   if (req.method === "GET" && req.url === "/runs/") {

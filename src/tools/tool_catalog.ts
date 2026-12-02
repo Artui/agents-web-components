@@ -13,6 +13,7 @@ import { type ClientTool, ClientToolRegistry } from "./client_tool_registry.js";
 import { createPageActionTools, PAGE_ACTIONS } from "./page_action_tools.js";
 import type { PageMap } from "./page_map.js";
 import { createPageStateTools, type PageState } from "./page_state.js";
+import { type ArgumentDisplays, parseArgumentDisplays } from "./parse_argument_displays.js";
 import { parseToolCatalog, type ToolCatalogEntry } from "./parse_tool_catalog.js";
 import { createRouteTools, type RouteMap } from "./route_map.js";
 
@@ -143,6 +144,21 @@ export class ToolCatalog {
   /** The server catalog's label for a tool, if it sent one. */
   summary(name: string): string | undefined {
     return this.#toolCatalog[name]?.summary;
+  }
+
+  /** The server catalog's `{name}` label template for a tool, if it sent one. */
+  summaryTemplate(name: string): string | undefined {
+    return this.#toolCatalog[name]?.summaryTemplate;
+  }
+
+  /**
+   * How a tool's arguments read to a person: a client tool's own
+   * `parameters.properties` first, then the server catalog's `arguments`, the
+   * order the card label resolves in. Undefined when neither says anything.
+   */
+  argumentDisplays(name: string): ArgumentDisplays | undefined {
+    const properties = this.resolve(name)?.parameters["properties"];
+    return parseArgumentDisplays(properties) ?? this.#toolCatalog[name]?.arguments;
   }
 
   /** Fetch the server tool-label catalog from `data-tools-url`, if set. */

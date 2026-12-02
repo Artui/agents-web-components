@@ -74,6 +74,9 @@ paths.
 | `X_DESTRUCTIVE_KEY` / `X_NAVIGATES_KEY` | const | The JSON-Schema extension keys. |
 | `parseToolCatalog(data)` | function | Parse a fetched `data-tools-url` catalog into a `Record<string, ToolCatalogEntry>` — whole entries, not bare summaries, so a caller can reach `description` too. Malformed input yields an empty map rather than throwing. |
 | `ToolCatalogEntry` | type | One row of that catalog. |
+| `ArgumentDisplays` | type | A catalog entry's `arguments` projection, read: argument name to its `ArgumentDisplay` (a `Map`). |
+| `ArgumentDisplay` | type | How one argument reads: `{ title?, format?, choices?, hidden? }`. |
+| `ArgumentChoice` | type | One choice of an enumerated argument: `{ const, title? }`. |
 | `prettifyToolName(name)` | function | Last fallback of the tool-card label chain (`delete_record` reads as *Delete record*). |
 
 ## Host seams
@@ -157,7 +160,8 @@ paths.
 | `ToolGroupDisplayMode` | type | How an opened step group draws its calls (`TOOL_GROUP_DISPLAY`'s values). |
 | `ToolPayloadFormatter` | type | Draws one region of a card's body (`AgUiChat.formatToolPayload`); `null` falls through to the built-in pretty-print. |
 | `ToolPayload` | type | The region being drawn: `arguments` (the parsed record) or `result` (the raw string and its outcome). |
-| `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings — currently `formatPayload`. |
+| `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings: `formatPayload` and `display` (a `PayloadDisplay`, read by the arguments region only). |
+| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale? }`, an `ArgumentDisplays` map and the `Intl` locale dates draw in. |
 | `requestConfirmation(host, request, options?)` | function | Append the inline confirmation card to the transcript. |
 | `ConfirmationRequest` | type | What the card displays. |
 | `ConfirmationOptions` | type | `{ signal?, strings?, onAlwaysAllow? }` — abort resolves the card as declined; `strings` localizes it; passing `onAlwaysAllow` is what adds the third button. |
@@ -234,5 +238,6 @@ paths.
 | `TOOL_OUTCOME` | How a tool call ended, as a server states it on `TOOL_CALL_RESULT` (`success` / `failed` / `denied`). |
 | `X_CONFIRM_KEY` | Confirmation-prompt key: on a tool's JSON Schema for a client-side confirmation, and in an AG-UI interrupt's `metadata` for a server-side approval. |
 | `X_SUMMARY_KEY` | JSON-Schema key carrying a short tool-card label. |
+| `X_SUMMARY_TEMPLATE_KEY` | JSON-Schema key carrying a tool-card label with `{name}` placeholders filled from the call's arguments. |
 | `MAX_TOOL_ROUNDS` | Upper bound on tool-call → re-run rounds per send. |
 | `VERSION` | The package version string. |

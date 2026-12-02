@@ -304,6 +304,13 @@ export const X_CONFIRM_KEY = "x-confirm";
 export const X_SUMMARY_KEY = "x-summary";
 
 /**
+ * Schema-root key holding a label with `{name}` placeholders (e.g.
+ * `"Search orders for {query}"`), filled from the call's top-level arguments.
+ * A placeholder the arguments cannot fill shows the static label instead.
+ */
+export const X_SUMMARY_TEMPLATE_KEY = "x-summary-template";
+
+/**
  * Schema-root key marking a tool as navigating — its handler triggers a full
  * page reload. The element checkpoints the call before the reload and resumes
  * the run loop once the next page mounts.

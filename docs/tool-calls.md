@@ -140,6 +140,23 @@ this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw
 `tool-card-field-value`; a value the card worded itself carries `data-kind` (`boolean`,
 `empty` or `count`, else `text`).
 
+#### What the server says about each argument
+
+The arguments list reads more of the tool's schema when it has it: a client tool's own
+`parameters.properties`, else the `arguments` projection on the `data-tools-url` catalog's
+entry, which django-spec-agents 0.31.0 and later emit, translated, for the request's locale.
+Per argument:
+
+- `title` replaces the prettified key;
+- `oneOf: [{const, title}]` draws a value equal to a `const` as its `title` (the View raw JSON
+  keeps the constant);
+- `format: "date"` and `"date-time"` draw a string through `Intl.DateTimeFormat` in the
+  browser's locale (a date as its calendar day), and fall back to the text if it does not parse;
+- `x-hidden: true` leaves the argument out of the list; View raw still shows it.
+
+A malformed `arguments` costs only itself: the entry keeps its label. The result region never
+reads them, since a result's keys are not arguments.
+
 ### Drawing a card's body yourself
 
 A thirty-field result is a wall of JSON where a host wanted a table, or a
@@ -200,6 +217,23 @@ is the authority.
 
 If a tool's schema carries an `x-summary` string (use `X_SUMMARY_KEY`), the card shows it on the
 label instead of the raw tool name.
+
+### A label filled from the call's arguments
+
+A tool can name what this call does rather than what the tool is. An `x-summary-template`
+string at the schema root (use `X_SUMMARY_TEMPLATE_KEY`), or a `summary_template` on the
+tool's entry in the `data-tools-url` catalog, holds `{name}` placeholders that the call's
+top-level arguments fill: `"Search orders for {query}"` called with `{ "query": "acme" }`
+labels the card head, and the step-group row, *Search orders for acme*. django-spec-agents
+0.31.0 and later emit both from `@tool(summary_template=...)`.
+
+The schema's template comes first, then the catalog's. Each placeholder fills from an
+argument that is a non-empty string, a finite number or a boolean. If any placeholder
+cannot be filled (the argument is missing, empty, nested or an array or object; the name is
+dotted; or the template has a stray brace), the label is the static one, through the chain
+above, never a half-filled sentence or literal braces. A filled value is set as text, so
+markup in an argument shows as the characters it is. A tool without a template labels
+exactly as before.
 
 Every card leads with a **status icon** drawn entirely in CSS — a spinning ring while the call
 runs, then a check / cross / slash / dotted ring on success / error / decline / not finished.

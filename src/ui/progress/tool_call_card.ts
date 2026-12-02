@@ -1,6 +1,6 @@
 import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
-import { renderReadablePayload } from "./readable_payload.js";
+import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
 
 /** Any state a tool-call card can be in. */
 export type ToolCallStatus = (typeof TOOL_CALL_STATUS)[keyof typeof TOOL_CALL_STATUS];
@@ -128,6 +128,8 @@ interface Section {
 export interface ToolCallCardOptions {
   /** Host presentation hook for both body regions. See {@link ToolPayloadFormatter}. */
   readonly formatPayload?: ToolPayloadFormatter;
+  /** How the arguments read: their titles, formats, enum labels and hidden keys. Never the result. */
+  readonly display?: PayloadDisplay;
 }
 
 /**
@@ -265,6 +267,7 @@ export class ToolCallCard {
       { kind: "arguments", toolName: name, args },
       args,
       JSON.stringify(args, null, 2),
+      options.display,
     );
     // Drop the region rather than frame an empty object. The marker is what
     // the shadow CSS reads to tell whether the toggle has anything to open:
@@ -443,7 +446,13 @@ export class ToolCallCard {
    * the host's to draw, and a region already showing raw text has nothing else
    * to show.
    */
-  #renderPayload(section: Section, payload: ToolPayload, value: unknown, raw: string): void {
+  #renderPayload(
+    section: Section,
+    payload: ToolPayload,
+    value: unknown,
+    raw: string,
+    display: PayloadDisplay = {},
+  ): void {
     const { body } = section;
     const rendered = this.#formatPayload === null ? null : this.#formatPayload(payload);
     if (rendered !== null) {
@@ -455,7 +464,7 @@ export class ToolCallCard {
       body.replaceChildren(rendered);
       return;
     }
-    const list = renderReadablePayload(value, this.#strings);
+    const list = renderReadablePayload(value, this.#strings, display);
     if (list === null) {
       body.textContent = raw;
       return;
