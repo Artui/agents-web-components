@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **An opened step group draws its calls compact by default.** `data-tool-group-display` (and
+  `toolGroupDisplay`) now reads `compact` for an absent or unknown value, where it read `full`,
+  and the shadow CSS draws compact rows to match. No opt-in is needed; a host that wants the
+  boxed cards back sets `data-tool-group-display="full"`. A lone step's row is expandable under
+  the same mode.
+
 ## [0.18.0] — 2026-11-25
 
 ### Added
