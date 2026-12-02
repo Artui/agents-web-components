@@ -1,8 +1,9 @@
 # One-click answers
 
 `<ag-ui-answer>` puts an "Explain" button beside one thing in your page: an event, an
-invoice, a failed job. A click asks a django-ag-ui **answers mount** (0.93.0+) for the
-answer about that subject, and draws it. The user never types a prompt: the server owns the
+invoice, a failed job. A click asks a django-ag-ui **answers mount** for the answer about
+that subject, and draws it. It needs **django-ag-ui 0.95.0 or later**, the release that serves
+`answers/<skill>/events/`, the route the element follows a running answer through. The user never types a prompt: the server owns the
 prompt, the tools and the context, and the element only names a skill and a subject id.
 
 ```html
@@ -16,13 +17,15 @@ prompt, the tools and the context, and the element only names a skill and a subj
 ```
 
 The server half is django-ag-ui's `AnswersServer`, mounted at the path `src` names; see
-[Answers](https://artui.github.io/django-ag-ui/answers/) in its documentation.
+[Answers](https://artui.github.io/django-ag-ui/answers/) in its documentation. On a 0.93.0 or
+0.94.0 mount a stored or new answer still draws, but a running one shows the failure, since
+those releases have no `answers/<skill>/events/`.
 
 ## Attributes
 
 | Attribute | What it is |
 | --- | --- |
-| `src` | The answers mount, such as `/answers/`. The element asks `<src>answers/<skill>/` and follows `<src>threads/<id>/events/`. |
+| `src` | The answers mount, such as `/answers/`. The element asks `<src>answers/<skill>/` and follows `<src>answers/<skill>/events/` (django-ag-ui 0.95.0+). |
 | `skill` | The answer skill's name, as the server's `AnswerSkill` names it. |
 | `subject` | The subject's id. The server resolves it, and answers 404 for one the caller may not see. |
 | `version` | Your subject's version. **Never sent**: a change discards the answer shown, and the next open asks again. |
@@ -40,9 +43,25 @@ hover**: a miss starts a run the server pays for, so a stray mouseover must not.
 2. **A `404` POSTs `{"subject": "<id>"}`** and draws the run's AG-UI stream as it arrives.
    Exactly one POST goes, however often the button is pressed while it runs.
 3. **A running answer** (`200`, `status: "running"`, or a POST's `409`) is followed through
-   the run log, `threads/<id>/events/?after=0`, and its final text drawn.
+   its run log, `answers/<skill>/events/?subject=<id>&after=0`, and its final text drawn.
+   The route serves both a per-principal answer and a shared one, under the same gate as
+   the `GET`; the element never asks `threads/<id>/events/`, which never serves a shared
+   answer.
 4. **Regenerate POSTs `{"subject": "<id>", "regenerate": true}`**, which the server answers
    by deleting the stored answer and running it again.
+
+## Shared answers and Regenerate
+
+A skill the server shares (`AnswerSkill(shared_subject=...)`) keeps one answer per subject
+and version for every reader `subject` admits, and the element reads it like any other. Every
+JSON body carries `can_regenerate`: when it is `false` the Regenerate button is hidden, and
+when it is `true` or absent (a `409` carries none) it shows. A shared skill without a
+`can_regenerate` predicate says `false` to everyone.
+
+A reader whose own click writes a fresh shared answer reads no body before the stream, so
+Regenerate shows; the server answers it with `403`, the element shows the failed state, and
+the next open reads `can_regenerate: false`. The bodies' `degraded` flag (a shared run whose
+tool call failed) is not drawn; a page that wants a note can ask the mount itself.
 
 The element sends no tools, messages, state or context, and no `RunAgentInput`: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends

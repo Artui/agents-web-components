@@ -1,14 +1,17 @@
 """Record django-ag-ui's answers mount into ``tests/fixtures/answers.json``.
 
 Every body is what the released ``AnswersServer`` answers: the GET's 404, a
-POST's stream, the stored answer, a running one, the 409 and the run log's
-replay. Nothing is typed by hand. It reuses django-ag-ui's own test helpers,
-so it runs from a checkout of the released tag::
+POST's stream, the stored answer, a running one, the 409 and the replay of
+``answers/<skill>/events/``, for a per-principal skill and a shared one (whose
+bodies say ``can_regenerate: false`` and whose regenerate answers 403). Nothing
+is typed by hand. It reuses django-ag-ui's own test helpers, so it runs from a
+checkout of the released tag, with the published wheel installed over it::
 
-    git -C ../django-ag-ui worktree add --detach ../dag-0930 v0.93.0
-    cp scripts/record_answer_fixtures.py ../dag-0930/
-    (cd ../dag-0930 && uv sync -q && ANSWER_FIXTURE=<this repository>/tests/fixtures/answers.json \
-        uv run pytest record_answer_fixtures.py -p no:cacheprovider --no-cov -q)
+    git -C ../django-ag-ui worktree add --detach ../dag-0950 v0.95.0
+    cp scripts/record_answer_fixtures.py ../dag-0950/
+    (cd ../dag-0950 && uv sync -q && uv pip install --reinstall --no-deps django-ag-ui==0.95.0 \
+        && ANSWER_FIXTURE=<this repository>/tests/fixtures/answers.json \
+        .venv/bin/python -m pytest record_answer_fixtures.py -p no:cacheprovider --no-cov -q)
 
 Ids and timestamps
 change on each run, so regenerate and diff rather than patch by hand.
@@ -17,8 +20,10 @@ change on each run, so regenerate and diff rather than patch by hand.
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import os
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -38,8 +43,10 @@ from tests.authed_request_factory import authenticated_user
 OUT = Path(os.environ["ANSWER_FIXTURE"])
 RECORDED: dict[str, Any] = {
     "generator": "scripts/record_answer_fixtures.py",
-    "djangoAgUi": "0.93.0",
+    "djangoAgUi": version("django-ag-ui"),
 }
+SKILL = "explain-event"
+SHARED = "explain-shared"
 
 
 class _Model:
@@ -68,11 +75,20 @@ class _Subjects:
         return AnswerSubject("Event 42", "v1", None)
 
 
+class _Public:
+    def __call__(self, subject_id: str) -> AnswerSubject | None:
+        if subject_id != "42":
+            return None
+        return AnswerSubject("Event 42", "v1", None, id="event:42")
+
+
 def _server(model: _Model, run_store: Any, conv_store: Any) -> AnswersServer:
-    skill = AnswerSkill("explain-event", "Explain event {label}.", _Subjects())
+    skill = AnswerSkill(SKILL, "Explain event {label}.", _Subjects())
+    shared = AnswerSkill(SHARED, "Explain event {label}.", _Subjects(), shared_subject=_Public())
     return AnswersServer(
         ToolRegistry(),
-        skills=[skill],
+        skills=[skill, shared],
+        id="board",
         model=model.model(),
         csrf_exempt=True,
         run_store=run_store,
@@ -83,11 +99,12 @@ def _server(model: _Model, run_store: Any, conv_store: Any) -> AnswersServer:
 
 def _route(server: AnswersServer, name: str) -> Any:
     patterns, _, _ = server.urls
-    return next(p for p in patterns if p.name == name).callback
+    pattern = next(p for p in patterns if p.name == name)
+    return functools.partial(pattern.callback, **pattern.default_args)
 
 
 def _request(
-    method: str, path: str, body: Any = None, headers: Any = None
+    method: str, path: str, body: Any = None, headers: Any = None, pk: int = 1
 ) -> HttpRequest:
     factory = AsyncRequestFactory()
     if method == "POST":
@@ -96,28 +113,38 @@ def _request(
         )
     else:
         request = factory.generic(method, path, headers=headers)
-    request.user = authenticated_user(pk=1)
+    request.user = authenticated_user(pk=pk)
     return request
 
 
-async def _get(server: AnswersServer) -> Any:
-    request = _request("GET", "/answers/explain-event/?subject=42")
-    return await _route(server, "answer")(request, skill="explain-event")
+async def _get(server: AnswersServer, skill: str = SKILL, pk: int = 1) -> Any:
+    request = _request("GET", f"/answers/{skill}/?subject=42", pk=pk)
+    return await _route(server, "answer")(request, skill=skill)
 
 
-async def _post(server: AnswersServer, **body: Any) -> Any:
+async def _post(server: AnswersServer, skill: str = SKILL, **body: Any) -> Any:
     body.setdefault("subject", "42")
-    request = _request("POST", "/answers/explain-event/", body)
-    return await _route(server, "answer")(request, skill="explain-event")
+    request = _request("POST", f"/answers/{skill}/", body)
+    return await _route(server, "answer")(request, skill=skill)
 
 
-async def _events(server: AnswersServer, thread_id: str) -> Any:
+async def _events(server: AnswersServer, skill: str = SKILL, pk: int = 1) -> Any:
     request = _request(
         "GET",
-        "/answers/threads/x/events/?after=0",
+        f"/answers/{skill}/events/?subject=42&after=0",
         headers={"Accept": "text/event-stream"},
+        pk=pk,
     )
-    return await _route(server, "thread_events")(request, thread_id=thread_id)
+    response = await _route(server, "answer_events")(request, skill=skill)
+    assert response["Content-Type"].startswith("text/event-stream"), response.content
+    return response
+
+
+async def _until_idle(server: AnswersServer, skill: str = SKILL) -> None:
+    for _ in range(300):
+        if json.loads((await _get(server, skill)).content)["status"] != "running":
+            return
+        await asyncio.sleep(0.01)
 
 
 async def _raw(response: Any) -> bytes:
@@ -154,8 +181,7 @@ async def test_record() -> None:
         if json.loads(done.content)["status"] != "running":
             break
         await asyncio.sleep(0.01)
-    body = _write_json("getDone", done)
-    thread_id = body["thread_id"]
+    _write_json("getDone", done)
 
     _write_json("postCurrent", await _post(server))
     assert first.calls == 1
@@ -169,7 +195,7 @@ async def test_record() -> None:
     _write_json("getRunning", await _get(server))
     _write_json("post409", await _post(server, regenerate=True))
 
-    live = await _events(server, thread_id)
+    live = await _events(server)
     live_meta = _meta(live)
     note: dict[str, Any] = {"live_meta": live_meta}
     try:
@@ -183,15 +209,30 @@ async def test_record() -> None:
     held.release.set()
     async for _chunk in stream:
         pass
-    for _ in range(300):
-        if json.loads((await _get(server)).content)["status"] != "running":
-            break
-        await asyncio.sleep(0.01)
-    events = await _events(server, thread_id)
+    await _until_idle(server)
+    events = await _events(server)
     _write_sse("eventsReplay", events, await _raw(events))
 
     third = _Model("**Event 42** was *regenerated again*.")
     server = _server(third, run_store, conv_store)
     response = await _post(server, regenerate=True)
     _write_sse("postRegenerate", response, await _raw(response))
+
+    # Reader 1 starts the shared answer; reader 2 finds it running, follows it and reads it.
+    shared = _Model("**Event 42** was *explained* for everyone.", hold=True)
+    server = _server(shared, run_store, conv_store)
+    stream = (await _post(server, SHARED)).streaming_content
+    async for chunk in stream:
+        if b"everyone" in (chunk if isinstance(chunk, bytes) else chunk.encode()):
+            break
+    _write_json("sharedGetRunning", await _get(server, SHARED, pk=2))
+    shared.release.set()
+    async for _chunk in stream:
+        pass
+    await _until_idle(server, SHARED)
+    events = await _events(server, SHARED, pk=2)
+    _write_sse("sharedEventsReplay", events, await _raw(events))
+    _write_json("sharedGetDone", await _get(server, SHARED, pk=2))
+    _write_json("sharedPost403", await _post(server, SHARED, regenerate=True))
+    assert shared.calls == 1
     OUT.write_text(json.dumps(RECORDED, indent=2, ensure_ascii=False) + "\n")

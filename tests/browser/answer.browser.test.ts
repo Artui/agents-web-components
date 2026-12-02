@@ -54,6 +54,31 @@ afterEach(() => {
 });
 
 describe("<ag-ui-answer> in a browser", () => {
+  it("takes a refused Regenerate off the page, and keeps an allowed one on it", async () => {
+    for (const [captured, display] of [
+      [recorded.sharedGetDone, "none"],
+      [recorded.getDone, "inline-block"],
+    ] as const) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(captured.body, {
+              status: captured.status,
+              headers: { "Content-Type": captured.content_type },
+            }),
+        ),
+      );
+      const element = mount();
+      part(element, "trigger").click();
+      await vi.waitFor(() => expect(element.state).toBe("done"));
+      const regenerate = part(element, "regenerate");
+      expect(getComputedStyle(regenerate).display).toBe(display);
+      expect(regenerate.getBoundingClientRect().height > 0).toBe(display !== "none");
+      element.remove();
+    }
+  });
+
   it("draws the recorded answer as sanitised markdown", async () => {
     vi.stubGlobal(
       "fetch",
