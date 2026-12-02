@@ -166,6 +166,24 @@ function mount(pathname, restart) {
     chat.setAttribute("data-strings", JSON.stringify(DE));
     $("cfg-i18n").checked = true;
   }
+  // The connectors entry and URL are read once while connecting, so both checkboxes remount.
+  for (const [id, key, apply] of [
+    ["cn-button", "demo:connectors-button", () => chat.setAttribute("data-connectors-button", "")],
+    ["cn-coop", "demo:connectors-coop", () => chat.setAttribute("data-connectors-url", "/connectors-coop/")],
+  ]) {
+    if (on("connectors") && sessionStorage.getItem(key) === "1") {
+      apply();
+      $(id).checked = true;
+    }
+    $(id).addEventListener(
+      "change",
+      (event) => {
+        sessionStorage.setItem(key, event.target.checked ? "1" : "0");
+        show(pathname);
+      },
+      { signal },
+    );
+  }
   $("cfg-i18n").addEventListener(
     "change",
     (event) => {
@@ -906,10 +924,13 @@ function mount(pathname, restart) {
 
   // ── MCP Apps ─────────────────────────────────────────────────────────────────
 
-  // Registered on its own scenario only, so every other page shows the
+  // Registered on its own scenario, and on Connectors, which shows a connector's
+  // view left out whoever registered the type; every other page shows the
   // element's built-in notice: in 0.5.0 the two draw the same thing.
-  if (on("mcp-apps")) {
+  if (on("mcp-apps", "connectors")) {
     registerMcpApps(chat, { url: "/mcp-apps/" });
+  }
+  if (on("mcp-apps")) {
     $("mcp-out").textContent = 'registerMcpApps(chat, { url: "/mcp-apps/" }) from /mcp-apps.bundle.js';
   }
 
@@ -1025,6 +1046,9 @@ function mount(pathname, restart) {
   if (on("skill-editor")) {
     chat.getHeaders = () => ($("skills-csrf").checked ? { "X-CSRFToken": "demo-token" } : {});
     $("skills-open").addEventListener("click", () => chat.openSkillEditor(), { signal });
+  }
+  if (on("connectors")) {
+    $("cn-open").addEventListener("click", () => chat.openConnectors(), { signal });
   }
   if (on("requests")) {
     chat.headers = { "X-Demo-Static": "from chat.headers" };

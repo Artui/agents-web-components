@@ -2,12 +2,14 @@
 // /answers/, replaying the bodies recorded from the released server in
 // tests/fixtures/answers.json, so the page shows what a real mount sends.
 //
-// - GET  /answers/answers/explain-event/?subject=<id>  the stored answer, or 404
-// - POST /answers/answers/explain-event/              the run's stream, word by word
-// - GET  /answers/threads/<id>/events/?after=0         a running answer's run log
+// - GET  /answers/answers/explain-event/?subject=<id>          the stored answer, or 404
+// - POST /answers/answers/explain-event/                      the run's stream, word by word
+// - GET  /answers/answers/explain-event/events/?subject=<id>  a running answer's run log
 //
-// Subject "42" has no answer until the first open writes one; "running" is an
-// answer another tab is writing, which the element follows through events/.
+// Subject "42" has no answer until the first open writes one; "running" is a
+// shared answer another reader is writing, which the element follows through
+// events/ and then shows without Regenerate, since its bodies say
+// can_regenerate: false.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +19,7 @@ const RECORDED = JSON.parse(
   readFileSync(join(HERE, "..", "tests", "fixtures", "answers.json"), "utf8"),
 );
 const ANSWER = "/answers/answers/explain-event/";
-const EVENTS = /^\/answers\/threads\/[^/]+\/events\/$/;
+const EVENTS = `${ANSWER}events/`;
 const STEP_MS = 120;
 const GENERATED = JSON.parse(RECORDED.getDone.body).text;
 const stored = new Map();
@@ -69,7 +71,7 @@ export function answerRoute(req, res, path) {
     send(
       res,
       subject === "running"
-        ? RECORDED.getRunning
+        ? RECORDED.sharedGetRunning
         : stored.has(subject)
           ? withText(RECORDED.getDone, stored.get(subject))
           : RECORDED.get404,
@@ -91,8 +93,9 @@ export function answerRoute(req, res, path) {
     });
     return true;
   }
-  if (EVENTS.test(path) && req.method === "GET") {
-    void trickle(res, RECORDED.eventsReplay);
+  if (path === EVENTS && req.method === "GET") {
+    const subject = new URL(req.url, "http://demo").searchParams.get("subject");
+    void trickle(res, subject === "running" ? RECORDED.sharedEventsReplay : RECORDED.eventsReplay);
     return true;
   }
   return false;

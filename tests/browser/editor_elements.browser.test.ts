@@ -74,6 +74,22 @@ describe("the editor elements in a real browser", () => {
     expect(names.filter((name) => style.getPropertyValue(`--_${name}`).trim() === "")).toEqual([]);
   });
 
+  it("draws a form's select with the chat's chevron, in the host's chevron ink", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => answer(url)),
+    );
+    const el = inBox<AgUiRoutines>("ag-ui-routines", ["data-routines-url", "/routines/"], 600);
+    el.style.setProperty("--ag-ui-select-chevron", "rgb(255, 0, 0)");
+    await settle();
+    shadow(el).querySelector<HTMLButtonElement>(".header-btn--new-routine")?.click();
+    await settle();
+    const select = shadow(el).querySelector<HTMLElement>(".routine-form select") as HTMLElement;
+    const style = getComputedStyle(select);
+    expect(style.appearance).toBe("none");
+    expect(style.backgroundImage).toContain("rgb(255, 0, 0)");
+  });
+
   it.each([600, 1200])(
     "fills its container and keeps every row inside it at %ipx",
     async (width) => {

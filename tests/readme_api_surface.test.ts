@@ -115,8 +115,13 @@ const SKILLS_ELEMENT = [
 const PAGE_WALKER = ["page_map_from.ts", "resolve_page_map_handle.ts"].map((name) =>
   join("src", "tools", name),
 );
+/** The connectors element is documented on its own page; its view is the chat's panel too. */
+const CONNECTORS_ELEMENT = ["ag_ui_connectors.ts", "define_connectors.ts"].map((name) =>
+  join("src", "connectors", name),
+);
 const OWN_SECTIONS = [
   ...PAGE_WALKER,
+  ...CONNECTORS_ELEMENT,
   THREADS_DIR,
   AGENTS_DIR,
   INBOX_DIR,

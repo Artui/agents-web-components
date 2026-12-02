@@ -1,4 +1,5 @@
 import type { Context, Interrupt } from "@ag-ui/core";
+import type { AlwaysAllowOutcome } from "../connectors/types.js";
 import { READ_PAGE_TOOL, TOOL_CALL_STATUS, TOOL_OUTCOME, X_CONFIRM_KEY } from "../constants.js";
 import type { AgUiToolCall, InterruptResponse, ToolExecution } from "../core/agui_client.js";
 import type { ClientConversationStore } from "../core/conversation_store.js";
@@ -49,6 +50,10 @@ export interface ToolDispatchHost {
   readonly approveWithEdits: () => boolean;
   /** The element's `approvalRenderer`. */
   readonly approvalRenderer: () => ApprovalRenderer | null;
+  /** Save a connector tool's Always allow, or `null` when the element has no connectors URL. */
+  readonly alwaysAllow: () =>
+    | ((connectorId: string, tool: string) => Promise<AlwaysAllowOutcome>)
+    | null;
   /** The element's `getContext`, which a host may have replaced. */
   readonly getContext: () => Context[];
   /** The element's `conversationStore`, read per use. */
@@ -295,21 +300,30 @@ export class ToolDispatch {
         if (editable) {
           request.args = card.args;
         }
+        // The projection the tool card reads its arguments by, so the form labels them alike.
+        const displays =
+          editable && request.toolName !== undefined
+            ? this.#host.tools.argumentDisplays(request.toolName)
+            : undefined;
         card?.mark(TOOL_CALL_STATUS.DEFERRED);
         // Before either renderer: a folded step group has no box to focus in.
         if (card !== undefined) {
           this.#host.transcript.revealStep(card);
         }
+        const alwaysAllow = this.#alwaysAllow(request.toolName);
         // Falls back to the answer group when the interrupt names no call we hold.
         const builtIn = (): Promise<boolean> =>
           requestApproval(card?.approvalSlot ?? this.#host.transcript.ensureGroup(), request, {
             signal,
             strings: this.#host.strings(),
+            metadata: interrupt.metadata,
+            ...(alwaysAllow === null ? {} : { alwaysAllow }),
             ...(editable
               ? {
                   onEdit: (args: Record<string, unknown>) => {
                     editedArgs = args;
                   },
+                  ...(displays === undefined ? {} : { display: { arguments: displays } }),
                 }
               : {}),
           });
@@ -350,6 +364,23 @@ export class ToolDispatch {
         : { status: "cancelled" };
     }
     return responses;
+  }
+
+  /**
+   * The approval card's Always allow for a call named `runName`, or `null` without a
+   * connectors URL or a name. A connector's tools run as `<prefix>__<tool>` (the prefix
+   * holds no `__`), and the connector stores the server's own name, after the first `__`.
+   */
+  #alwaysAllow(
+    runName: string | undefined,
+  ): { tool: string; save: (connectorId: string) => Promise<AlwaysAllowOutcome> } | null {
+    const save = this.#host.alwaysAllow();
+    if (save === null || runName === undefined) {
+      return null;
+    }
+    const at = runName.indexOf("__");
+    const tool = at < 0 ? runName : runName.slice(at + 2);
+    return { tool, save: (connectorId) => save(connectorId, tool) };
   }
 
   /**

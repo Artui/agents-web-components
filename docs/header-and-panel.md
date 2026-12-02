@@ -54,9 +54,11 @@ would hold more than five, the optional controls move into a More menu (the thre
 a time in this order: the theme toggle, Skills, checkpoints, then History. New chat, Maximize
 and Collapse always stay in the row. Once anything has moved, the row holds at most four
 controls beside More, so a header with every opt-in on still fits a 240px panel with its title
-readable. With `data-routines-url` set, More also holds Make this a routine (the last item, in
-the menu only) while the conversation on screen has a prompt, and it counts toward that cap, so
-the first prompt may move a control into the menu.
+readable. With `data-routines-url` set, More also holds Make this a routine (in the menu only)
+while the conversation on screen has a prompt, and it counts toward that cap, so the first prompt
+may move a control into the menu. With `data-connectors-url` set, More always holds a Connectors
+row, its last item, which opens the [connectors panel](connectors.md); with
+`data-connectors-button` it is a header button instead, which moves into More like the others.
 
 Nothing to opt into, and nothing a host drives changes: a control in the menu is the same
 `<button>`, with the same class (`header-btn--history`), `part` and `icon-*` slot, so

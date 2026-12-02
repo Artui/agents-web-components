@@ -11,8 +11,7 @@ interface Recorded {
 }
 
 const ANSWER = "/answers/answers/explain-event/";
-const THREAD = "ans-694f3a3e8d615963eeccb1217e7f29137dd24f70";
-const EVENTS = `/answers/threads/${THREAD}/events/?after=0`;
+const EVENTS = `${ANSWER}events/?subject=42&after=0`;
 
 function reply(captured: Recorded): Response {
   return new Response(captured.body, {
@@ -37,6 +36,17 @@ function calls(): { url: string; method: string; body: unknown; headers: Headers
     body: init.body === undefined ? undefined : JSON.parse(String(init.body)),
     headers: new Headers(init.headers),
   }));
+}
+
+function threadCalls(): string[] {
+  return calls()
+    .map((call) => call.url)
+    .filter((url) => url.includes("/threads/"));
+}
+
+/** A recorded JSON body with its keys changed, `undefined` dropping one. */
+function edited(captured: Recorded, keys: Record<string, unknown>): Recorded {
+  return { ...captured, body: JSON.stringify({ ...JSON.parse(captured.body), ...keys }) };
 }
 
 function posts(): unknown[] {
@@ -178,6 +188,119 @@ describe("<ag-ui-answer>", () => {
     ]);
     expect(calls()[1]?.headers.get("Accept")).toBe("text/event-stream");
     expect(part(element, "body").textContent).toBe("Event 42 was regenerated.");
+    expect(threadCalls()).toEqual([]);
+    expect(part(element, "regenerate").hidden).toBe(false);
+  });
+
+  it("fails on a running answer when the mount has no events route, as before 0.95.0", async () => {
+    serve((url) =>
+      url === EVENTS
+        ? new Response("<h1>Not Found</h1>", {
+            status: 404,
+            headers: { "Content-Type": "text/html" },
+          })
+        : reply(recorded.getRunning),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(element.state).toBe("failed");
+    expect(calls().at(-1)?.url).toBe(EVENTS);
+  });
+
+  it("follows a running shared answer, and hides the Regenerate its body refuses", async () => {
+    serve((url) =>
+      url === EVENTS ? reply(recorded.sharedEventsReplay) : reply(recorded.sharedGetRunning),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(element.state).toBe("done");
+    expect(calls().map((call) => [call.method, call.url])).toEqual([
+      ["GET", `${ANSWER}?subject=42`],
+      ["GET", EVENTS],
+    ]);
+    expect(threadCalls()).toEqual([]);
+    expect(part(element, "body").textContent).toBe("Event 42 was explained for everyone.");
+    expect(part(element, "regenerate").hidden).toBe(true);
+  });
+
+  it("hides Regenerate when a done body says can_regenerate false, not when true or absent", async () => {
+    const bodies: [Recorded, boolean][] = [
+      [recorded.sharedGetDone, true],
+      [recorded.getDone, false],
+      [edited(recorded.getDone, { can_regenerate: undefined }), false],
+      [edited(recorded.sharedGetDone, { can_regenerate: "no" }), false],
+    ];
+    for (const [captured, hidden] of bodies) {
+      serve(() => reply(captured));
+      const element = mount();
+      part(element, "trigger").click();
+      await settled(element);
+      expect(element.state).toBe("done");
+      expect(part(element, "regenerate").hidden).toBe(hidden);
+    }
+  });
+
+  it("shows the failed state when the server refuses Regenerate with a 403", async () => {
+    serve((_url, init) =>
+      init.method === "POST" ? reply(recorded.sharedPost403) : reply(recorded.getDone),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    part(element, "regenerate").click();
+    await vi.waitFor(() => expect(element.state).toBe("failed"));
+    expect(posts()).toEqual([{ subject: "42", regenerate: true }]);
+    expect(part(element, "status").textContent).toBe("Could not load the answer.");
+    expect(part(element, "regenerate").hidden).toBe(true);
+  });
+
+  it("asks afresh whether the next subject may regenerate", async () => {
+    serve((url, init) =>
+      init.method === "POST"
+        ? reply(recorded.postStream)
+        : url.endsWith("subject=42")
+          ? reply(recorded.sharedGetDone)
+          : reply(recorded.get404),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(part(element, "regenerate").hidden).toBe(true);
+    element.setAttribute("subject", "43");
+    part(element, "trigger").click();
+    await settled(element);
+    expect(posts()).toEqual([{ subject: "43" }]);
+    expect(part(element, "regenerate").hidden).toBe(false);
+  });
+
+  it("never takes can_regenerate from a body that arrives after a discard", async () => {
+    let stale: (response: Response) => void = () => undefined;
+    let stream: (response: Response) => void = () => undefined;
+    serve((_url, init) =>
+      init.method === "POST"
+        ? new Promise<Response>((resolve) => {
+            stream = resolve;
+          })
+        : fetchMock.mock.calls.length === 1
+          ? new Promise<Response>((resolve) => {
+              stale = resolve;
+            })
+          : reply(recorded.get404),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    element.setAttribute("subject", "43");
+    part(element, "trigger").click();
+    await vi.waitFor(() => expect(posts()).toEqual([{ subject: "43" }]));
+    stale(reply(recorded.sharedGetDone));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    stream(reply(recorded.postStream));
+    await settled(element);
+    expect(element.state).toBe("done");
+    expect(part(element, "regenerate").hidden).toBe(false);
   });
 
   it("follows the run a 409 names", async () => {
@@ -194,6 +317,8 @@ describe("<ag-ui-answer>", () => {
     expect(element.state).toBe("done");
     expect(posts()).toEqual([{ subject: "42" }]);
     expect(calls().at(-1)?.url).toBe(EVENTS);
+    expect(threadCalls()).toEqual([]);
+    expect(part(element, "regenerate").hidden).toBe(false);
   });
 
   it("draws a current answer a POST returns as JSON", async () => {

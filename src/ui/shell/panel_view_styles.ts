@@ -75,6 +75,7 @@ export const PANEL_VIEW_STYLES: string = `
 .panel-view-footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 10px 12px;
   border-top: 1px solid var(--_border);

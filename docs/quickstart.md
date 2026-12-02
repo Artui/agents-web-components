@@ -87,6 +87,9 @@ another origin, add `credentials="include"` too; see
 | `data-skills-url` | — | URL of a JSON skill catalog (fetched with the element's headers and cookie policy). |
 | `data-skill-editor-url` | — | URL of django-ag-ui's skill editor endpoint (`skills/editor/`). Opts into the [skill editor](skills.md#the-skill-editor): a "Manage skills" row at the foot of the `/` palette under `data-slash-commands`, a header button with `data-skill-editor-button`, or `openSkillEditor()`. |
 | `data-routines-url` | — | URL of django-ag-ui's routines editor (`routines/`, from 0.86.0). Opts into [routines](skills.md#routines): a Routines button in the header, a Make this a routine item in its More menu, `openRoutines()` and `makeRoutine()`. Read at connect time, like the other endpoint URLs. |
+| `data-connectors-url` | — | URL of django-ag-ui's connectors editor (`connectors/`, from 0.93.0). Opts into [connectors](connectors.md): a Connectors row in the header's [More menu](header-and-panel.md#the-header-row-and-its-more-menu), and `openConnectors()`, which open the panel where the caller adds MCP servers, signs in to them and chooses their tools. Read at connect time, like the other endpoint URLs. |
+| `data-connectors-button` | absent | With `data-connectors-url`, puts a Connectors button in the header instead of the More row. Off by default. On a narrow panel it moves into the More menu like the other optional controls. |
+| `data-connector-presets` | — | JSON array of `{"name", "url", "token"?}` offered in the connectors add form; a preset fills and locks the URL, and `"token": true` asks for a token instead of a sign-in popup. Read when the form opens. |
 | `data-routine-minute-step` | `5` | The minute step of the routine form's time field, a whole number from 1 to 30; anything else keeps 5. Read each time the form opens. A routine saved at a minute off the step still shows that minute. See [The time and timezone fields](skills.md#the-time-and-timezone-fields). |
 | `data-skill-editor-button` | absent | With `data-skill-editor-url`, also puts a Skills button in the header. Off by default. On a narrow panel it moves into the header's [More menu](header-and-panel.md#the-header-row-and-its-more-menu) like the other optional controls. |
 | `data-editors` | absent | `external` hands the skill editor and routines to the page: the Skills and Routines buttons, Make this a routine and the palette's Manage skills fire `ag-ui-open-editor` instead of opening the view in the panel, for an [editor element](editors.md#the-editors-on-a-page-of-their-own) to answer. Read at each click. The methods still open the panel. |
@@ -189,7 +192,8 @@ the element enters the DOM, or remove and re-insert it. See
 [Framework hosts](authentication.md#framework-hosts-configure-before-you-insert), where the boundary bites hardest.
 The list: `data-attachments-url`, `data-attachment-accept`, `data-attachment-max-bytes`,
 `data-transcribe-url`, `data-threads-url`, `data-threads-cache`, `data-tools-url`,
-`data-skills-url`, `data-skill-editor-url`, `data-skill-editor-button`, `data-routines-url`, `data-skills`, `data-prompt-chips`,
+`data-skills-url`, `data-skill-editor-url`, `data-skill-editor-button`, `data-routines-url`,
+`data-connectors-url`, `data-connectors-button`, `data-skills`, `data-prompt-chips`,
 `data-slash-commands`, `data-theme-toggle`, `data-strings`, `data-icon-url`.
 
 What re-inserting costs: the chrome is built again from the attributes as they stand, a run in
@@ -237,7 +241,7 @@ keyboard focus and styleable via the `code-copy` part. Override its labels with
 the `copyCode` / `copied` / `copyFailed` strings.
 
 **Methods**: `registerTool`, `registerPageState`, `registerActivityRenderer`, `registerContext`,
-`setSkills`, `refreshSkills`, `openSkillEditor`, `closeSkillEditor`, `openRoutines`, `makeRoutine`, `routineSeed`, `closeRoutines`, `sendMessage`, `run`, `attachFile`, `appendMessage`, `retryLastTurn`, `quote`, `offerQuoteInPage`,
+`setSkills`, `refreshSkills`, `openSkillEditor`, `closeSkillEditor`, `openRoutines`, `makeRoutine`, `routineSeed`, `closeRoutines`, `openConnectors`, `closeConnectors`, `sendMessage`, `run`, `attachFile`, `appendMessage`, `retryLastTurn`, `quote`, `offerQuoteInPage`,
 `enableCharts`, `newChat`, `setCollapsed`, `toggleCollapsed`, `setMaximized`, `toggleMaximized`,
 `describeSurface`, `moveTo`, `resetSize`, `toggleTheme`, `openThreads`, `closeThreads`, `switchThread`, `deleteThread`, `openTab`, `closeTab`,
 `openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `request`, `tokenValues` and `reload`.

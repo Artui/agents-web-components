@@ -54,6 +54,7 @@ export const TOKEN_STYLES: string = `
   --_assistant-bg: var(--ag-ui-assistant-bg, transparent);
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_input-bg: var(--ag-ui-input-bg, var(--_bg));
+  --_select-chevron: var(--ag-ui-select-chevron, currentColor);
   --_tool-bg: var(--ag-ui-tool-bg, transparent);
   --_tool-fg: var(--ag-ui-tool-fg, var(--_ink-2));
   --_header-bg: var(--ag-ui-header-bg, var(--_bg));

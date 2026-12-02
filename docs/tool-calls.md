@@ -235,6 +235,14 @@ above, never a half-filled sentence or literal braces. A filled value is set as 
 markup in an argument shows as the characters it is. A tool without a template labels
 exactly as before.
 
+A placeholder whose argument is an enumerated choice fills with the choice's label, the one the
+readable arguments list draws: with `status` declared as `oneOf: [{ "const": "late", "title":
+"Running late" }]` (a client tool's `parameters.properties` first, then the catalog's
+`arguments`), `"Search orders in {status}"` called with `{ "status": "late" }` reads *Search
+orders in Running late*. A value no choice matches, or a tool that declares no choices, fills
+with the raw value; a constant matches by strict equality, so `"1"` never matches `1`. Argument
+titles and date formats do not apply in the template.
+
 Every card leads with a **status icon** drawn entirely in CSS — a spinning ring while the call
 runs, then a check / cross / slash / dotted ring on success / error / decline / not finished.
 Re-theme it via custom properties (or the `tool-card-icon` part): `--ag-ui-tool-icon-done`,
@@ -476,7 +484,7 @@ negotiation** — capabilities are not on the wire this component reads, so it
 cannot check. Turned on against a server that ignores `editedArgs`, a user would
 edit arguments it silently discards, which is worse than not offering.
 
-The card then shows the call's arguments as editable JSON. `editedArgs` rides
+The card then offers the call's arguments for editing. `editedArgs` rides
 the resume payload **only when something actually changed**, so a server can tell
 "approved as proposed" from "approved, but like this" without diffing what it
 already sent. Unparseable JSON, or JSON that is not an object, keeps the card
@@ -485,3 +493,25 @@ back.
 
 Only offered for an interrupt naming a tool call this component holds a card
 for — the card is where the arguments still are.
+
+### Editing in fields rather than JSON
+
+When the tool has an argument projection (the catalog's `arguments`, see
+[What the server says about each argument](#what-the-server-says-about-each-argument), or a
+client tool's own `parameters.properties`) and no argument is nested, the card reads the call
+as the same labelled list the tool card draws, with two buttons:
+
+- **Edit** opens a field per argument, labelled by its `title`. The projection carries no
+  type, so the field follows the value: a boolean is a checkbox, a number a number field, a
+  value among the argument's `oneOf` choices a select over their titles that sends the
+  choice's `const`, a `YYYY-MM-DD` day under `format: date` a date field, and anything else a
+  text field (a text area if it has a line break). An `x-hidden` argument gets no field and is
+  sent as it came. An emptied text field sends `""`, and one that was `null` stays `null`;
+  an emptied number or date field refuses on the card, naming the field, as unparseable JSON
+  does. A field left as it was is not an edit, so an untouched form approves as proposed.
+- **Edit as JSON** opens the JSON field described above, unchanged.
+
+Approving from the list sends the call as proposed. A call with a nested argument, or a tool
+with no projection, gets the JSON field at once, as before. The list keeps the tool card's
+parts (`tool-card-fields`, `tool-card-field`), so a host's `::part` rule for them reaches it
+too; the form's own are listed under [Parts and slots](theming.md#parts-and-slots).

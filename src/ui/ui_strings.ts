@@ -1,3 +1,6 @@
+import { DEFAULT_CONNECTORS_STRINGS } from "../connectors/connectors_strings.js";
+import type { ConnectorsStrings } from "../connectors/types.js";
+
 /**
  * The flat table of every user-facing string the chat shell renders — labels,
  * placeholders, `aria-label`s, and `title` tooltips. A localizable seam, not a
@@ -9,7 +12,7 @@
  * in; the token names are noted on each key, and a translation must keep them
  * verbatim.
  */
-export interface UiStrings {
+export interface UiStrings extends ConnectorsStrings {
   // ── Header ────────────────────────────────────────────────────────────────
   /** Default header title (the `title-text` attribute overrides per element). */
   title: string;
@@ -327,6 +330,13 @@ export interface UiStrings {
   approvalArgsInvalid: string;
   /** Shown when the edited arguments parse but are not a JSON object. */
   approvalArgsNotAnObject: string;
+  // ── Approval form ───────────────────────────────────────────────────────────
+  /** Opens fields over a call's arguments on an approval card. */
+  approvalEditFields: string;
+  /** Opens the call's arguments as JSON on an approval card. */
+  approvalEditJson: string;
+  /** Shown when an approval card's field holds no valid value. Token: `{field}`, its label. */
+  approvalFieldInvalid: string;
   /** `aria-label` of the follow-up suggestion chips row. */
   suggestions: string;
   /** `aria-label` of a message's action row. */
@@ -634,6 +644,15 @@ export interface UiStrings {
   toolPayloadItems: string;
   /** A nested object in a tool card's readable list, drawn as its key count. Token: `{count}`. */
   toolPayloadFields: string;
+  // ── Connectors on the transcript ────────────────────────────────────────────
+  /** The line on a connector's tool-call card naming whose tool it is. Tokens: `{name}`, `{host}`. */
+  connectorProvenance: string;
+  /** The box on a connector call's approval card that stops its tool asking. Token: `{tool}`. */
+  approvalAlwaysAllow: string;
+  /** Shown in the box's place when its write failed; the call itself is still approved. Token: `{tool}`. */
+  approvalAlwaysAllowFailed: string;
+  /** Drawn in place of an MCP App view a connector's tool returned, which is never shown. */
+  connectorViewWithheld: string;
   // ── Skill scope ─────────────────────────────────────────────────────────────
   /** The skill editor row's badge for a skill whose `scope` is `"personal"`. */
   "skillScope:personal": string;
@@ -645,6 +664,12 @@ export interface UiStrings {
 
 /** The built-in English strings — the fallback every override merges over. */
 export const DEFAULT_UI_STRINGS: UiStrings = {
+  // The connectors panel's text, which <ag-ui-connectors> carries alone too.
+  ...DEFAULT_CONNECTORS_STRINGS,
+  connectorProvenance: "From {name} ({host}), your connector",
+  approvalAlwaysAllow: "Always allow {tool}",
+  approvalAlwaysAllowFailed: "Always allow {tool} was not saved, so it will ask again next time.",
+  connectorViewWithheld: "This connector's app view is not shown here.",
   title: "Assistant",
   chatHistory: "Chat history",
   closeHistory: "Close history",
@@ -792,6 +817,9 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   approvalEditArgs: "Edit the arguments before approving",
   approvalArgsInvalid: "That is not valid JSON, so nothing was sent.",
   approvalArgsNotAnObject: "Arguments have to be a JSON object.",
+  approvalEditFields: "Edit",
+  approvalEditJson: "Edit as JSON",
+  approvalFieldInvalid: "{field} needs a valid value, so nothing was sent.",
   suggestions: "Suggested follow-ups",
   messageActions: "Message actions",
   quoteSelection: "Quote",

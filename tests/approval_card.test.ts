@@ -1,5 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { AlwaysAllowOutcome } from "../src/connectors/types.js";
+import type { ArgumentDisplay, ArgumentDisplays } from "../src/tools/parse_argument_displays.js";
 import { requestApproval } from "../src/ui/interrupts/approval_card.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import recorded from "./fixtures/connectors.json";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -201,5 +205,592 @@ describe("editing the arguments before approving", () => {
 
     expect(await decision).toBe(false);
     expect(seen).toEqual([]);
+  });
+});
+
+describe("editing through the argument projection", () => {
+  const DISPLAYS: ArgumentDisplays = new Map<string, ArgumentDisplay>([
+    ["title", { title: "Event title" }],
+    ["day", { title: "Day", format: "date" }],
+    [
+      "calendar",
+      {
+        title: "Calendar",
+        choices: [
+          { const: "team", title: "Team" },
+          { const: "home", title: "Personal" },
+        ],
+      },
+    ],
+    ["trace_id", { hidden: true }],
+  ]);
+  const ARGS = {
+    title: "Retro",
+    day: "2026-08-15",
+    start_hour: 10,
+    remind: true,
+    calendar: "team",
+    trace_id: "t-1",
+  };
+
+  function open(
+    args: Record<string, unknown> = ARGS,
+    displays: ArgumentDisplays | null = DISPLAYS,
+  ): { node: HTMLElement; decision: Promise<boolean>; seen: Record<string, unknown>[] } {
+    const node = host();
+    const seen: Record<string, unknown>[] = [];
+    const decision = requestApproval(
+      node,
+      { toolName: "create_event", args },
+      {
+        onEdit: (edited) => seen.push(edited),
+        ...(displays === null ? {} : { display: { arguments: displays } }),
+      },
+    );
+    return { node, decision, seen };
+  }
+
+  function button(node: HTMLElement, selector: string): HTMLButtonElement {
+    return node.querySelector(selector) as HTMLButtonElement;
+  }
+
+  function control<T extends HTMLElement>(node: HTMLElement, key: string): T {
+    return node.querySelector(`.approval-field[data-key="${key}"] .approval-field-input`) as T;
+  }
+
+  function approve(node: HTMLElement): void {
+    button(node, ".approval-btn--approve").click();
+  }
+
+  function settled(decision: Promise<boolean>): () => boolean {
+    let done = false;
+    void decision.then(() => {
+      done = true;
+    });
+    return () => done;
+  }
+
+  it("reads the call as a labelled list with Edit and Edit as JSON, and no field open", () => {
+    const { node } = open();
+
+    const labels = [...node.querySelectorAll(".approval-edit .tool-call-field-label")].map(
+      (label) => label.textContent,
+    );
+    expect(labels).toEqual(["Event title", "Day", "Start hour", "Remind", "Calendar"]);
+    expect(button(node, ".approval-mode--fields").textContent).toBe("Edit");
+    expect(button(node, ".approval-mode--json").textContent).toBe("Edit as JSON");
+    expect((node.querySelector(".approval-fields") as HTMLElement).hidden).toBe(true);
+    expect((node.querySelector(".approval-args") as HTMLElement).hidden).toBe(true);
+  });
+
+  it("approves as proposed from the list, with no edit reported", async () => {
+    const { node, decision, seen } = open();
+
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([]);
+  });
+
+  it("opens one field per shown argument, labelled by its title, and leaves the hidden one out", () => {
+    const { node } = open();
+
+    button(node, ".approval-mode--fields").click();
+
+    const fields = node.querySelector(".approval-fields") as HTMLElement;
+    expect(fields.hidden).toBe(false);
+    expect((node.querySelector(".tool-call-fields") as HTMLElement).hidden).toBe(true);
+    expect((node.querySelector(".approval-modes") as HTMLElement).hidden).toBe(true);
+    const rows = [...fields.querySelectorAll<HTMLElement>(".approval-field")].map((row) => [
+      row.getAttribute("data-key"),
+      row.querySelector(".approval-field-label")?.textContent,
+      row.getAttribute("data-kind"),
+    ]);
+    expect(rows).toEqual([
+      ["title", "Event title", "text"],
+      ["day", "Day", "date"],
+      ["start_hour", "Start hour", "number"],
+      ["remind", "Remind", "checkbox"],
+      ["calendar", "Calendar", "select"],
+    ]);
+    expect(control<HTMLInputElement>(node, "title").type).toBe("text");
+    expect(control<HTMLInputElement>(node, "title").value).toBe("Retro");
+    expect(control<HTMLInputElement>(node, "day").type).toBe("date");
+    expect(control<HTMLInputElement>(node, "day").value).toBe("2026-08-15");
+    expect(control<HTMLInputElement>(node, "start_hour").type).toBe("number");
+    expect(control<HTMLInputElement>(node, "start_hour").value).toBe("10");
+    expect(control<HTMLInputElement>(node, "remind").type).toBe("checkbox");
+    expect(control<HTMLInputElement>(node, "remind").checked).toBe(true);
+    const select = control<HTMLSelectElement>(node, "calendar");
+    expect([...select.options].map((option) => option.textContent)).toEqual(["Team", "Personal"]);
+    expect(select.selectedIndex).toBe(0);
+  });
+
+  it("focuses the first field when the form opens", () => {
+    const { node } = open();
+
+    button(node, ".approval-mode--fields").click();
+
+    expect(document.activeElement).toBe(control(node, "title"));
+  });
+
+  it("approves an untouched form as proposed, with no edit reported", async () => {
+    const { node, decision, seen } = open();
+
+    button(node, ".approval-mode--fields").click();
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([]);
+  });
+
+  it("reports each field in its own type, the hidden argument unchanged, in the call's order", async () => {
+    const { node, decision, seen } = open();
+
+    button(node, ".approval-mode--fields").click();
+    control<HTMLInputElement>(node, "title").value = "Retro, moved";
+    control<HTMLInputElement>(node, "day").value = "2026-08-16";
+    control<HTMLInputElement>(node, "start_hour").value = "11.5";
+    control<HTMLInputElement>(node, "remind").checked = false;
+    control<HTMLSelectElement>(node, "calendar").selectedIndex = 1;
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([
+      {
+        title: "Retro, moved",
+        day: "2026-08-16",
+        start_hour: 11.5,
+        remind: false,
+        calendar: "home",
+        trace_id: "t-1",
+      },
+    ]);
+    expect(Object.keys(seen[0] ?? {})).toEqual(Object.keys(ARGS));
+  });
+
+  it("refuses an emptied number field on the card, naming it, and lets the corrected one through", async () => {
+    const { node, decision, seen } = open();
+    const done = settled(decision);
+
+    button(node, ".approval-mode--fields").click();
+    const hour = control<HTMLInputElement>(node, "start_hour");
+    hour.value = "";
+    approve(node);
+    await Promise.resolve();
+
+    expect(done()).toBe(false);
+    const error = node.querySelector(".approval-error") as HTMLElement;
+    expect(error.hidden).toBe(false);
+    expect(error.getAttribute("role")).toBe("alert");
+    expect(error.textContent).toContain("Start hour");
+    expect(hour.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(hour);
+
+    hour.value = "12";
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([{ ...ARGS, start_hour: 12 }]);
+    expect(error.hidden).toBe(true);
+    expect(hour.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("refuses a number field that reads as no finite number, which JSON cannot carry", async () => {
+    const { node, decision } = open();
+    const done = settled(decision);
+
+    button(node, ".approval-mode--fields").click();
+    control<HTMLInputElement>(node, "start_hour").value = "1e999";
+    approve(node);
+    await Promise.resolve();
+
+    expect(done()).toBe(false);
+    expect((node.querySelector(".approval-error") as HTMLElement).hidden).toBe(false);
+  });
+
+  it("refuses an emptied date field", async () => {
+    const { node, decision } = open();
+    const done = settled(decision);
+
+    button(node, ".approval-mode--fields").click();
+    control<HTMLInputElement>(node, "day").value = "";
+    approve(node);
+    await Promise.resolve();
+
+    expect(done()).toBe(false);
+    expect(node.querySelector(".approval-error")?.textContent).toContain("Day");
+  });
+
+  it("keeps an emptied text field as an empty string rather than dropping the key", async () => {
+    const { node, decision, seen } = open();
+
+    button(node, ".approval-mode--fields").click();
+    control<HTMLInputElement>(node, "title").value = "";
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([{ ...ARGS, title: "" }]);
+  });
+
+  it("opens today's JSON field from Edit as JSON, which reports what was written", async () => {
+    const { node, decision, seen } = open();
+
+    button(node, ".approval-mode--json").click();
+    const field = node.querySelector(".approval-args") as HTMLTextAreaElement;
+    expect(field.hidden).toBe(false);
+    expect(document.activeElement).toBe(field);
+    expect(JSON.parse(field.value)).toEqual(ARGS);
+    expect((node.querySelector(".approval-fields") as HTMLElement).hidden).toBe(true);
+    field.value = JSON.stringify({ title: "Other" });
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([{ title: "Other" }]);
+  });
+
+  it("refuses unparseable JSON from Edit as JSON, as the card always has", async () => {
+    const { node, decision } = open();
+    const done = settled(decision);
+
+    button(node, ".approval-mode--json").click();
+    (node.querySelector(".approval-args") as HTMLTextAreaElement).value = "{ not json";
+    approve(node);
+    await Promise.resolve();
+
+    expect(done()).toBe(false);
+    expect(node.querySelector(".approval-error")?.textContent).toBe(
+      "That is not valid JSON, so nothing was sent.",
+    );
+  });
+
+  it("denies an edited form without reporting the edit", async () => {
+    const { node, decision, seen } = open();
+
+    button(node, ".approval-mode--fields").click();
+    control<HTMLInputElement>(node, "title").value = "Changed";
+    button(node, ".approval-btn--deny").click();
+
+    expect(await decision).toBe(false);
+    expect(seen).toEqual([]);
+  });
+
+  it.each([
+    ["no projection", ARGS, null],
+    ["a nested value", { ...ARGS, attendees: ["a", "b"] }, DISPLAYS],
+    ["a nested object", { ...ARGS, place: { room: 4 } }, DISPLAYS],
+    ["every argument hidden", { trace_id: "t" }, DISPLAYS],
+    ["no arguments at all", {}, DISPLAYS],
+  ])("falls back to today's open JSON field for %s", (_case, args, displays) => {
+    const { node } = open(args, displays);
+
+    const field = node.querySelector(".approval-args") as HTMLTextAreaElement;
+    expect(field.hidden).toBe(false);
+    expect(JSON.parse(field.value)).toEqual(args);
+    expect(node.querySelector(".approval-modes")).toBeNull();
+    expect(node.querySelector(".approval-fields")).toBeNull();
+    expect(node.querySelector(".tool-call-fields")).toBeNull();
+  });
+
+  it("keeps a nested value under a hidden key, and still offers the form", async () => {
+    const args = { title: "Retro", trace_id: { span: 3 } };
+    const { node, decision, seen } = open(args);
+
+    button(node, ".approval-mode--fields").click();
+    control<HTMLInputElement>(node, "title").value = "Moved";
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([{ title: "Moved", trace_id: { span: 3 } }]);
+  });
+
+  it("keeps a null value null when its field is left empty, and sends what is typed", async () => {
+    const args = { title: "Retro", note: null };
+    const untouched = open(args);
+    button(untouched.node, ".approval-mode--fields").click();
+    expect(control<HTMLInputElement>(untouched.node, "note").value).toBe("");
+    approve(untouched.node);
+    expect(await untouched.decision).toBe(true);
+    expect(untouched.seen).toEqual([]);
+
+    const typed = open(args);
+    button(typed.node, ".approval-mode--fields").click();
+    control<HTMLInputElement>(typed.node, "note").value = "bring slides";
+    approve(typed.node);
+    expect(await typed.decision).toBe(true);
+    expect(typed.seen).toEqual([{ title: "Retro", note: "bring slides" }]);
+  });
+
+  it("offers an empty first choice for a null enumerated value, which keeps it null", async () => {
+    const args = { title: "Retro", calendar: null };
+    const untouched = open(args);
+    button(untouched.node, ".approval-mode--fields").click();
+    const select = control<HTMLSelectElement>(untouched.node, "calendar");
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      "None",
+      "Team",
+      "Personal",
+    ]);
+    expect(select.selectedIndex).toBe(0);
+    approve(untouched.node);
+    expect(await untouched.decision).toBe(true);
+    expect(untouched.seen).toEqual([]);
+
+    const chosen = open(args);
+    button(chosen.node, ".approval-mode--fields").click();
+    control<HTMLSelectElement>(chosen.node, "calendar").selectedIndex = 1;
+    approve(chosen.node);
+    expect(await chosen.decision).toBe(true);
+    expect(chosen.seen).toEqual([{ title: "Retro", calendar: "team" }]);
+  });
+
+  it("draws a choice the server gave no title as its value", () => {
+    const displays: ArgumentDisplays = new Map([
+      ["size", { choices: [{ const: 2 }, { const: 4 }] }],
+    ]);
+    const { node } = open({ size: 4 }, displays);
+
+    button(node, ".approval-mode--fields").click();
+
+    const select = control<HTMLSelectElement>(node, "size");
+    expect([...select.options].map((option) => option.textContent)).toEqual(["2", "4"]);
+    expect(select.selectedIndex).toBe(1);
+  });
+
+  it("edits a value that is not among the choices as its own type, rather than replacing it", () => {
+    const { node } = open({ ...ARGS, calendar: "archived" });
+
+    button(node, ".approval-mode--fields").click();
+
+    expect(control<HTMLInputElement>(node, "calendar").value).toBe("archived");
+    expect(
+      node.querySelector('.approval-field[data-key="calendar"]')?.getAttribute("data-kind"),
+    ).toBe("text");
+  });
+
+  it.each([
+    ["a date and time", "2026-08-15T10:00:00Z"],
+    ["a day no calendar has", "2026-02-30"],
+  ])("edits %s in a date format as text, so it survives untouched", async (_case, day) => {
+    const { node, decision, seen } = open({ ...ARGS, day });
+
+    button(node, ".approval-mode--fields").click();
+    expect(control<HTMLInputElement>(node, "day").type).toBe("text");
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([]);
+  });
+
+  it("edits a multi-line string in a text area, so its line breaks survive", async () => {
+    const { node, decision, seen } = open({ title: "Retro", note: "one\ntwo" });
+
+    button(node, ".approval-mode--fields").click();
+    const note = control(node, "note");
+    expect(note.tagName).toBe("TEXTAREA");
+    expect((note as HTMLTextAreaElement).value).toBe("one\ntwo");
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([]);
+  });
+
+  it("ignores the projection when nothing can receive an edit", () => {
+    const node = host();
+    void requestApproval(
+      node,
+      { toolName: "create_event", args: ARGS },
+      { display: { arguments: DISPLAYS } },
+    );
+
+    expect(node.querySelector(".approval-edit")).toBeNull();
+    expect(node.querySelector(".tool-call-fields")).toBeNull();
+  });
+});
+
+describe("a connector's call: its provenance line and Always allow", () => {
+  const CONNECTOR = recorded.approvalFinished.outcome.interrupts[0]?.metadata as {
+    kind: string;
+    connector: Record<string, unknown>;
+  };
+  const READ_ONLY = recorded.readOnly.approvalFinished.outcome.interrupts[0]?.metadata;
+
+  function always(outcome: Promise<AlwaysAllowOutcome> = Promise.resolve({ kind: "saved" })): {
+    tool: string;
+    save: Mock<(connectorId: string) => Promise<AlwaysAllowOutcome>>;
+  } {
+    return { tool: "delete_issue", save: vi.fn((_connectorId: string) => outcome) };
+  }
+
+  function tick(node: ParentNode): HTMLInputElement {
+    const box = node.querySelector<HTMLInputElement>(".approval-always input") as HTMLInputElement;
+    box.checked = true;
+    return box;
+  }
+
+  async function settled(): Promise<void> {
+    for (let i = 0; i < 5; i += 1) {
+      await Promise.resolve();
+    }
+  }
+
+  it("names the connector under the prompt, as text", () => {
+    const node = host();
+    void requestApproval(node, { message: "Approve?" }, { metadata: CONNECTOR });
+    const card = node.querySelector(".approval") as HTMLElement;
+    const line = card.querySelector(".connector-provenance");
+    expect(line?.textContent).toBe("From Linear (mcp.linear.app), your connector");
+    expect(line?.previousElementSibling?.className).toBe("approval-body");
+    expect(card.querySelector(".approval-always")).toBeNull();
+  });
+
+  it("offers Always allow beside the line, unticked, before the buttons", () => {
+    const node = host();
+    void requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow: always() });
+    const label = node.querySelector(".approval-always") as HTMLElement;
+    expect(label.getAttribute("part")).toBe("approval-always");
+    expect(label.textContent).toBe("Always allow delete_issue");
+    expect(label.querySelector("input")?.checked).toBe(false);
+    expect(label.previousElementSibling?.className).toBe("connector-provenance");
+    expect(label.nextElementSibling?.className).toBe("approval-actions");
+  });
+
+  it.each([
+    ["no metadata", undefined],
+    ["no connector", { kind: "approval" }],
+    ["a connector missing its host", { connector: { id: "1", name: "Linear" } }],
+  ])("draws neither the line nor the box for %s", (_case, metadata) => {
+    const node = host();
+    void requestApproval(node, {}, { metadata, alwaysAllow: always() });
+    expect(node.querySelector(".connector-provenance")).toBeNull();
+    expect(node.querySelector(".approval-always")).toBeNull();
+  });
+
+  it("still asks, and resolves on Approve, for connector-less metadata with an alwaysAllow", async () => {
+    const node = host();
+    const alwaysAllow = always();
+    const decision = requestApproval(node, {}, { metadata: { kind: "approval" }, alwaysAllow });
+    expect(node.querySelector(".approval-always")).toBeNull();
+    (node.querySelector(".approval-btn--approve") as HTMLButtonElement).click();
+    expect(await decision).toBe(true);
+    expect(alwaysAllow.save).not.toHaveBeenCalled();
+  });
+
+  it("offers no box for a connector the caller may not edit, and still names it", () => {
+    const node = host();
+    expect(READ_ONLY?.connector.editable).toBe(false);
+    void requestApproval(node, {}, { metadata: READ_ONLY, alwaysAllow: always() });
+    expect(node.querySelector(".connector-provenance")?.textContent).toBe(
+      "From Shared wiki (mcp.wiki.example), your connector",
+    );
+    expect(node.querySelector(".approval-always")).toBeNull();
+  });
+
+  it("offers the box when editable is true, ignoring keys it does not know", () => {
+    const node = host();
+    const metadata = {
+      connector: { ...CONNECTOR.connector, editable: true, sharedCredential: false, later: 1 },
+    };
+    void requestApproval(node, {}, { metadata, alwaysAllow: always() });
+    expect(node.querySelector(".approval-always")).not.toBeNull();
+  });
+
+  it("writes nothing when approved with the box unticked", async () => {
+    const node = host();
+    const alwaysAllow = always();
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow });
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    expect(alwaysAllow.save).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when denied with the box ticked", async () => {
+    const node = host();
+    const alwaysAllow = always();
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow });
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--deny")?.click();
+    expect(await decision).toBe(false);
+    expect(alwaysAllow.save).not.toHaveBeenCalled();
+  });
+
+  it("approves at once with the box ticked, never waiting on the write", async () => {
+    const node = host();
+    const alwaysAllow = always(new Promise<AlwaysAllowOutcome>(() => undefined));
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow });
+    const box = tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    expect(alwaysAllow.save).toHaveBeenCalledWith("1");
+    expect(box.disabled).toBe(true);
+  });
+
+  it("approves even when the write throws before it starts, and says it was not saved", async () => {
+    const node = host();
+    const alwaysAllow = {
+      tool: "delete_issue",
+      save: (): Promise<AlwaysAllowOutcome> => {
+        throw new Error("a connectors URL that does not parse");
+      },
+    };
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow });
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    await settled();
+    expect(node.querySelector(".approval-always-note")?.textContent).toBe(
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    );
+  });
+
+  it("keeps the ticked box once the write is saved", async () => {
+    const node = host();
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow: always() });
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await decision;
+    await settled();
+    expect(node.querySelector(".approval-always input")).not.toBeNull();
+    expect(node.querySelector(".approval-always-note")).toBeNull();
+  });
+
+  it.each<[string, () => Promise<AlwaysAllowOutcome>, string]>([
+    [
+      "the server's rule when the policy refuses",
+      () => Promise.resolve({ kind: "forbidden", rule: "You may not always allow delete_issue." }),
+      "You may not always allow delete_issue.",
+    ],
+    [
+      "the generic rule when the refusal names none",
+      () => Promise.resolve({ kind: "forbidden", rule: null }),
+      DEFAULT_UI_STRINGS.connectorAlwaysForbidden,
+    ],
+    [
+      "a failure line when the write failed",
+      () => Promise.resolve({ kind: "failed" }),
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    ],
+    [
+      "a failure line when the write threw",
+      () => Promise.reject(new Error("offline")),
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    ],
+  ])("shows %s in place of the box, the call still approved", async (_case, outcome, text) => {
+    const node = host();
+    const decision = requestApproval(
+      node,
+      {},
+      { metadata: CONNECTOR, alwaysAllow: always(outcome()) },
+    );
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    await settled();
+    expect(node.querySelector(".approval-always")).toBeNull();
+    const note = node.querySelector(".approval-always-note") as HTMLElement;
+    expect(note.textContent).toBe(text);
+    expect(note.getAttribute("part")).toBe("approval-always-note");
+    expect(note.getAttribute("role")).toBe("status");
+    expect(node.querySelector(".approval")?.getAttribute("data-resolved")).toBe("approved");
   });
 });

@@ -618,6 +618,9 @@ export const ICON_HISTORY = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden=
 /** The skill editor's header control (a page with lines). */
 export const ICON_SKILLS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>`;
 
+/** The connectors panel's header control and More row (a plug). */
+export const ICON_CONNECTORS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>`;
+
 /** The routines view's header control (a clock). */
 export const ICON_ROUTINES = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2.5M9 3h6"/></svg>`;
 
@@ -892,6 +895,26 @@ export const ROUTINES_OPEN_THREAD_EVENT = "ag-ui-routines-open-thread";
  * `defaultPrevented` as answered; one that is not answered is the host's to place.
  */
 export const OPEN_EDITOR_EVENT = "ag-ui-open-editor";
+
+/** The Custom Element tag name registered by {@link defineConnectors}. */
+export const CONNECTORS_TAG = "ag-ui-connectors";
+
+/**
+ * The AG-UI `CUSTOM` event `name` a run sends when it saved or deleted a
+ * connector. Matches django-ag-ui's `CONNECTORS_CHANGED_EVENT_NAME`; its value
+ * is `{ id, name }`. An open connectors list (in the chat's panel or an
+ * `<ag-ui-connectors>` bound to that chat) reloads on it, and the page still
+ * receives it as {@link CUSTOM_AGENT_EVENT}.
+ */
+export const CONNECTORS_CHANGED_CUSTOM_NAME = "ag_ui.connectors_changed";
+
+/**
+ * The `type` of the message django-ag-ui's connector callback page posts to
+ * the window that opened it (`CONNECTOR_AUTHORIZED_MESSAGE`), with `id` and
+ * `ok`. The connectors panel completes a Connect on it only from the popup it
+ * opened and only on the origin of its connectors URL.
+ */
+export const CONNECTOR_AUTHORIZED_MESSAGE = "ag_ui.connector_authorized";
 
 /** The Custom Element tag name registered by {@link defineAnswer}. */
 export const ANSWER_TAG = "ag-ui-answer";

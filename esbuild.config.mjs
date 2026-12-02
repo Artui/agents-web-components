@@ -10,6 +10,7 @@
 //   - dist/agents-web-components.routines.bundle.js — the routines editor alone, likewise
 //   - dist/agents-web-components.skills.bundle.js — the skill editor alone, likewise
 //   - dist/agents-web-components.answer.bundle.js — the answer alone, likewise
+//   - dist/agents-web-components.connectors.bundle.js — the connectors panel alone, likewise
 //   - dist/sandbox-proxy.html — the MCP Apps sandbox proxy page, its script inlined
 //
 // The vendored bundle is what django-admin-agent ships under its
@@ -119,6 +120,7 @@ export const LIBRARY = {
     "src/routines.ts",
     "src/skills.ts",
     "src/answer.ts",
+    "src/connectors.ts",
   ],
   outdir: "dist",
   splitting: true,
@@ -220,6 +222,18 @@ export const SKILLS_BUNDLE = {
   ...SHARED,
   entryPoints: ["src/skills.ts"],
   outfile: "dist/agents-web-components.skills.bundle.js",
+  minify: true,
+};
+
+/**
+ * The connectors panel as a ninth vendored file, the same way as the routines.
+ *
+ * @type {import("esbuild").BuildOptions}
+ */
+export const CONNECTORS_BUNDLE = {
+  ...SHARED,
+  entryPoints: ["src/connectors.ts"],
+  outfile: "dist/agents-web-components.connectors.bundle.js",
   minify: true,
 };
 
@@ -326,6 +340,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       build(INBOX_BUNDLE),
       build(ROUTINES_BUNDLE),
       build(SKILLS_BUNDLE),
+      build(CONNECTORS_BUNDLE),
       buildSandboxProxyPage(SANDBOX_PROXY_PAGE),
     ]),
     Promise.all(ZOD_GUARDED_BUNDLES.map((options) => build({ ...options, metafile: true }))),

@@ -514,6 +514,7 @@ export class Transcript {
       // this for the life of the call, and the result region is filled when the
       // tool settles -- which can be long after a host set the hook.
       formatPayload: (payload) => this.#host.formatToolPayload(payload),
+      metadata: call.metadata,
     });
     this.#toolCards.set(call.id, card);
     if (groupsToolSteps(this.#host.toolDisplay())) {
@@ -540,7 +541,10 @@ export class Transcript {
     const parameters = this.#host.resolveTool(call.name)?.parameters;
     const own = parameters?.[X_SUMMARY_TEMPLATE_KEY];
     const template = typeof own === "string" ? own : this.#host.serverSummaryTemplate(call.name);
-    const filled = template === undefined ? null : fillSummaryTemplate(template, call.args);
+    const filled =
+      template === undefined
+        ? null
+        : fillSummaryTemplate(template, call.args, this.#host.argumentDisplays(call.name));
     if (filled !== null) {
       return filled;
     }

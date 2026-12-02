@@ -718,6 +718,51 @@
         </div>
       </section>
 
+      <section data-scenario="connectors" hidden>
+        <div class="panel">
+          <h2>Connectors</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Open it</span>
+              <button type="button" id="cn-open">chat.openConnectors()</button>
+            </div>
+            <label class="ctl check" title="data-connectors-button, read at connect: the chat remounts"
+              ><span>A header button instead of the More row</span> <input type="checkbox" id="cn-button"
+            /></label>
+            <label class="ctl check" title="The consent page sends Cross-Origin-Opener-Policy: same-origin"
+              ><span>The provider page sends COOP</span> <input type="checkbox" id="cn-coop"
+            /></label>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The entry.</strong> More holds a Connectors row, last; narrow the panel to 240px
+              and it stays there. With the header button ticked, the button sits in the row and moves
+              into More like the other optional controls.
+            </li>
+            <li>
+              <strong>Adding and signing in.</strong> Add a connector from the Linear preset; the
+              popup shows a stand-in consent page. Allow lands on the tools screen with every tool
+              off; Deny keeps the panel waiting with a retry line. <em>Wiki (token)</em> asks for a
+              token instead of a popup. A URL on <code>http://</code> or a private address is refused
+              on the URL field.
+            </li>
+            <li>
+              <strong>The tools.</strong> Turn all on, then set Always allow on a tool; delete_issue
+              and merge_pull_request are locked at <em>Asks every time</em>. GitHub reads
+              <em>Tools changed</em>: one tool changed and one was removed since they were approved.
+            </li>
+            <li>
+              <strong>A provider page that sends COOP.</strong> Tick it and connect: the popup is cut
+              off, so its callback cannot post. Allow, close the popup if it stays open, and come back: the panel
+              reads the list again and lands on the tools screen.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="subagents" hidden>
         <div class="notes">
           <h2>What to look at</h2>

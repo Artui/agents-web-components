@@ -20,15 +20,23 @@ import { STYLES } from "../styles.js";
  * a host's rules win at equal specificity. They are constructed sheets too, so
  * they inherit the same CSP immunity.
  *
+ * `more` is appended to the built-in sheet: the chat's connectors panel rules,
+ * which `<ag-ui-connectors>` adopts on its own, ride in it so the root keeps
+ * one built-in sheet before the host's.
+ *
  * No fallback: constructible `CSSStyleSheet` is Chrome 73, Firefox 101 and
  * Safari 16.4, all below this package's browser floor (Chrome 123, Firefox
  * 120, Safari 17.5). A guard here would be code no supported browser can
  * reach, and the only way to keep it would be to exempt it from the coverage
  * gate.
  */
-export function adoptStyles(root: ShadowRoot, extra: readonly CSSStyleSheet[] = []): CSSStyleSheet {
+export function adoptStyles(
+  root: ShadowRoot,
+  extra: readonly CSSStyleSheet[] = [],
+  more = "",
+): CSSStyleSheet {
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(STYLES);
+  sheet.replaceSync(`${STYLES}${more}`);
   root.adoptedStyleSheets = [sheet, ...extra];
   return sheet;
 }

@@ -43,6 +43,7 @@ import { ROUTINES_STYLES } from "./routines/routines_styles.js";
 import { FRAME_STYLES } from "./shell/frame_styles.js";
 import { HEADER_MENU_STYLES } from "./shell/header_menu_styles.js";
 import { PANEL_VIEW_STYLES } from "./shell/panel_view_styles.js";
+import { SELECT_STYLES } from "./shell/select_styles.js";
 import { THEME_STYLES } from "./shell/theme_styles.js";
 import { TOKEN_STYLES } from "./shell/token_styles.js";
 import { SKILL_EDITOR_STYLES } from "./skill_editor/skill_editor_styles.js";
@@ -107,6 +108,7 @@ export const STYLES: string = [
   HISTORY_STYLES,
   // New modules with no rule restated elsewhere; ahead of the themes like the rest.
   PANEL_VIEW_STYLES,
+  SELECT_STYLES,
   SKILL_EDITOR_STYLES,
   ROUTINES_STYLES,
   ANSWERED_BY_MODEL_STYLES,

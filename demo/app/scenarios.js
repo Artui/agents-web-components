@@ -128,7 +128,7 @@ export const SCENARIOS = [
     title: "Editor elements",
     since: "0.13.0",
     summary:
-      "<ag-ui-routines> and <ag-ui-skills> away from the chat: a settings page with both bound to a chat whose editors are external, so its Routines and Skills buttons land on the page, and the same two elements alone with only their URL.",
+      "<ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors> (0.21.0) away from the chat: a settings page with all three bound to a chat whose editors are external, so its Routines and Skills buttons and More's Connectors row land on the page, and the same elements alone with only their URL.",
     prompts: [],
     link: ["Open the editors page", "/editors/"],
   },
@@ -216,13 +216,37 @@ export const SCENARIOS = [
     title: "Approvals and questions",
     since: "0.1.0",
     summary:
-      "Three server-side approvals in one run, each answered on its own and editable before approving, the built-in ask_user question card, and calls a reviewer model or a routine approved with no one asked (0.7.0).",
+      "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, and calls a reviewer model or a routine approved with no one asked (0.7.0).",
     prompts: [
-      ["Three approvals", "import three rows"],
+      ["Three approvals, edited in fields", "import three rows"],
       ["A question", "ask me something"],
       ["Approved without asking", "approved without asking"],
       ["One pre-approved call", "one pre-approved call"],
     ],
+    // The catalog's argument projection is what turns the approval's JSON field into a form.
+    attrs: { "data-tools-url": "/tools/" },
+  },
+  {
+    slug: "connectors",
+    group: "Tools and approvals",
+    title: "Connectors",
+    since: "0.21.0",
+    summary:
+      "The caller's own MCP servers: the Connectors row in the header's More menu (or a header button) opens the panel to add one from a preset or a URL, sign in through a popup, and turn each tool on with Ask or Always allow. GitHub's tools changed since they were approved; a provider page that sends COOP still completes the sign-in when its popup closes. <ag-ui-connectors> alone is on the editors page. A connector's tool call names the connector on its card, and its MCP App view is left out with one line while another server's is framed. A connector's call that asks names the connector on its approval card with an Always allow box: ticked, listing pull requests is saved and the next ask runs straight through; merging is refused by the editor's policy, whose rule replaces the box.",
+    prompts: [
+      ["A connector's tool call", "use a connector's tool"],
+      ["A connector's app view", "show a connector's app view"],
+      ["Always allow a connector's call", "approve a connector's call"],
+      ["A refused Always allow", "merge with a connector's call"],
+    ],
+    link: ["Open the editors page", "/editors/"],
+    attrs: {
+      "data-connectors-url": "/connectors/",
+      "data-connector-presets": JSON.stringify([
+        { name: "Linear", url: "https://mcp.linear.app/mcp" },
+        { name: "Wiki (token)", url: "https://wiki.example/mcp", token: true },
+      ]),
+    },
   },
   {
     slug: "subagents",

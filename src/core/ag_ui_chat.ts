@@ -1,9 +1,12 @@
 import type { Context, Message, Tool } from "@ag-ui/core";
+import { CONNECTORS_STYLES } from "../connectors/connectors_styles.js";
+import { ConnectorsView } from "../connectors/connectors_view.js";
 import {
   ATTACHMENT_EVENT,
   BAR_HEIGHT_EVENT,
   CHART_ACTIVITY_TYPE,
   COMPACTION_ACTIVITY_TYPE,
+  CONNECTORS_CHANGED_CUSTOM_NAME,
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
   ICON_MAXIMIZE,
@@ -120,6 +123,7 @@ import {
 import { type AgentFactory, createHttpAgent } from "./create_http_agent.js";
 import { DetachedRuns } from "./detached_runs.js";
 import type { BarHeightDetail } from "./events/bar_height_detail.js";
+import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { DockWidthDetail } from "./events/dock_width_detail.js";
 import type { MaximizeDetail } from "./events/maximize_detail.js";
 import type { OpenEditorDetail } from "./events/open_editor_detail.js";
@@ -172,6 +176,8 @@ const CONNECT_TIME_ATTRIBUTES = [
   "data-skill-editor-url",
   "data-skill-editor-button",
   "data-routines-url",
+  "data-connectors-url",
+  "data-connectors-button",
   "data-skills",
   "data-prompt-chips",
   "data-slash-commands",
@@ -664,6 +670,7 @@ export class AgUiChat extends HTMLElement {
     ensureGroup: () => this.#transcript.ensureGroup(),
     afterTranscriptGrew: () => this.#transcript.afterGrew(),
     appendNotice: (icon, text, kind) => this.#transcript.appendNotice(icon, text, kind),
+    strings: () => this.#strings,
   });
 
   /** The action row under each finished answer, and the one row holding Retry. */
@@ -1091,6 +1098,8 @@ export class AgUiChat extends HTMLElement {
   readonly #skillEditor: SkillEditor;
   /** The routines view, offered when `data-routines-url` is set. */
   readonly #routines: RoutinesView;
+  /** The connectors panel, offered when `data-connectors-url` is set; `<ag-ui-connectors>` draws the same. */
+  readonly #connectors: ConnectorsView;
 
   constructor() {
     super();
@@ -1140,6 +1149,12 @@ export class AgUiChat extends HTMLElement {
       navigate: () => this.navigate,
       approveWithEdits: () => this.approveWithEdits,
       approvalRenderer: () => this.approvalRenderer,
+      alwaysAllow: () => {
+        const url = this.#connectorsUrl();
+        return url === null
+          ? null
+          : (connectorId, tool) => this.#connectors.alwaysAllow(url, connectorId, tool);
+      },
       getContext: () => this.#roundContext(),
       conversationStore: () => this.conversationStore,
       threadId: () => this.#history.threadId,
@@ -1285,7 +1300,15 @@ export class AgUiChat extends HTMLElement {
     });
     this.#panelView = new PanelView(
       () => this.#strings.backToConversation,
-      () => (this.#routines.isOpen ? this.#routines.back() : this.#skillEditor.back()),
+      () => {
+        if (this.#routines.isOpen) {
+          this.#routines.back();
+        } else if (this.#connectors.isOpen) {
+          this.#connectors.back();
+        } else {
+          this.#skillEditor.back();
+        }
+      },
     );
     this.#skillEditor = new SkillEditor({
       view: this.#panelView,
@@ -1309,6 +1332,21 @@ export class AgUiChat extends HTMLElement {
         void this.switchThread(threadId).catch(() => {});
       },
       onClose: () => this.closeRoutines(),
+    });
+    this.#connectors = new ConnectorsView({
+      view: this.#panelView,
+      strings: () => this.#strings,
+      request: (url, init) => this.request(url, init),
+      presets: () => this.getAttribute("data-connector-presets"),
+      onClose: () => this.closeConnectors(),
+    });
+    // A run that saved or removed a connector: an open list loads again.
+    this.addEventListener(CUSTOM_AGENT_EVENT, (event) => {
+      if (
+        (event as CustomEvent<CustomAgentDetail>).detail.name === CONNECTORS_CHANGED_CUSTOM_NAME
+      ) {
+        this.#connectors.refresh();
+      }
     });
     this.#drawer = new ThreadDrawer({
       onSelect: (threadId) => {
@@ -2212,6 +2250,11 @@ export class AgUiChat extends HTMLElement {
     this.#voice.dispose();
     this.#transcript.disposeScroller();
     this.#announcer.dispose();
+    // A sign-in wait holds a window listener and re-reads on focus; a view it reset cannot be
+    // shown again, so the panel goes with it and a remount comes back on the conversation.
+    if (this.#connectors.isOpen) {
+      this.#dropPanelView();
+    }
   }
 
   /** Parse the inline `data-strings` JSON overrides (empty when absent/malformed). */
@@ -2407,7 +2450,11 @@ export class AgUiChat extends HTMLElement {
    * palette row) asking for an editor: opened in the panel, or, with
    * `data-editors="external"`, handed to the page as {@link OPEN_EDITOR_EVENT}.
    */
-  #openEditor(editor: "routines" | "skills", fromConversation: boolean, open: () => void): void {
+  #openEditor(
+    editor: "routines" | "skills" | "connectors",
+    fromConversation: boolean,
+    open: () => void,
+  ): void {
     if (this.getAttribute("data-editors") !== "external") {
       open();
       return;
@@ -2436,6 +2483,7 @@ export class AgUiChat extends HTMLElement {
   #dropPanelView(): void {
     this.#skillEditor.reset();
     this.#routines.reset();
+    this.#connectors.reset();
     this.#panelView.close();
     this.#chat.toggleAttribute("data-panel-view", false);
   }
@@ -2485,6 +2533,38 @@ export class AgUiChat extends HTMLElement {
     } else {
       this.#routines.open(client);
     }
+  }
+
+  /**
+   * Open the connectors panel in place of the conversation: the caller's
+   * connectors from `data-connectors-url` (django-ag-ui's connectors editor),
+   * with the add form, Connect and each one's tools; the same panel
+   * `<ag-ui-connectors>` draws. Without the attribute it does nothing.
+   */
+  openConnectors(): void {
+    const url = this.#connectorsUrl();
+    if (url === null) {
+      return;
+    }
+    this.#skillsMenu.close();
+    this.#dropPanelView();
+    this.#chat.toggleAttribute("data-panel-view", true);
+    this.#connectors.open(url);
+  }
+
+  /** Close the connectors panel and return to the conversation, with focus in the composer. */
+  closeConnectors(): void {
+    if (!this.#connectors.isOpen) {
+      return;
+    }
+    this.#dropPanelView();
+    this.#input.focus();
+  }
+
+  /** `data-connectors-url`, with an empty value meaning unset. */
+  #connectorsUrl(): string | null {
+    const url = this.getAttribute("data-connectors-url");
+    return url === null || url === "" ? null : url;
   }
 
   /** `data-routines-url`, with an empty value meaning unset. */
@@ -3680,6 +3760,11 @@ export class AgUiChat extends HTMLElement {
         this.#routinesUrl() === null
           ? null
           : () => this.#openEditor("routines", true, () => this.makeRoutine()),
+      onConnectors:
+        this.#connectorsUrl() === null
+          ? null
+          : () => this.#openEditor("connectors", false, () => this.openConnectors()),
+      connectorsButton: this.hasAttribute("data-connectors-button"),
       onHistory: () => this.openThreads(),
       onCheckpoints: () => this.toggleCheckpoints(),
       onNewChat: () => this.newChat(),
@@ -3880,7 +3965,7 @@ export class AgUiChat extends HTMLElement {
     this.#placement.enableLauncherDrag(signal);
 
     this.#placement.mountResizeGrips(this.#chat);
-    this.#builtInSheet = adoptStyles(this.#root, this.#extraStyles);
+    this.#builtInSheet = adoptStyles(this.#root, this.#extraStyles, CONNECTORS_STYLES);
     const probe = this.#placement.probe;
     probe.className = "viewport-probe";
     probe.setAttribute("aria-hidden", "true");

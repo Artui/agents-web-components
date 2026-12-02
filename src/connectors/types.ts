@@ -1,0 +1,166 @@
+import type { PanelView } from "../ui/shell/panel_view.js";
+import type { EditorStrings } from "../ui/standalone/editor_element.js";
+
+/** A tool in a connector's approved snapshot, as the editor lists it. */
+export interface ApprovedConnectorTool {
+  readonly name: string;
+  readonly schemaHash: string;
+}
+
+/** A connector as django-ag-ui's connectors editor (0.93.0) answers it. */
+export interface ConnectorEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly url: string;
+  /** The URL's host, as the server parsed it. */
+  readonly host: string;
+  /** Off keeps the sign-in and the tool choices and leaves the connector out of every run. */
+  readonly enabled: boolean;
+  /** Whether the server holds a credential for the caller. */
+  readonly authorized: boolean;
+  /** The tools on in the run. */
+  readonly allowedTools: readonly string[];
+  /** The tools the caller last reviewed, each as the test hashed it. */
+  readonly approvedTools: readonly ApprovedConnectorTool[];
+  /** The tools whose calls skip the question. */
+  readonly alwaysAllowedTools: readonly string[];
+}
+
+/** One tool a connector's server lists now, against the approved snapshot. */
+export interface ConnectorTool {
+  readonly name: string;
+  readonly description: string;
+  readonly schemaHash: string;
+  /** In the snapshot as listed, in it under another hash, or not in it. */
+  readonly status: "approved" | "changed" | "new";
+  readonly allowed: boolean;
+  readonly alwaysAllowed: boolean;
+  /** Whether the host's policy lets the caller always allow it. */
+  readonly canAlwaysAllow: boolean;
+}
+
+/** What a connector's test answered: its tools, the refusal of its URL, or no answer. */
+export type ConnectorTest =
+  | {
+      readonly kind: "tools";
+      readonly tools: readonly ConnectorTool[];
+      /** Approved tools the server no longer lists. */
+      readonly removed: readonly string[];
+    }
+  | { readonly kind: "refused"; readonly reason: string }
+  | { readonly kind: "unreachable" };
+
+/**
+ * A server the host suggests in the add form (`data-connector-presets`, a
+ * JSON array): its name and URL, which the form fills and locks, and whether
+ * it takes a pasted token instead of a sign-in page.
+ */
+export interface ConnectorPreset {
+  readonly name: string;
+  readonly url: string;
+  readonly token?: boolean;
+}
+
+/** Every piece of text the connectors panel draws; a slice of the chat's strings too. */
+export interface ConnectorsStrings {
+  /** The panel's title, and the chat's entry to it. */
+  connectors: string;
+  connectorAdd: string;
+  connectorNone: string;
+  connectorNoneBody: string;
+  connectorsUnavailable: string;
+  /** A connected row: `{on}` tools on of `{count}`. */
+  connectorConnected: string;
+  connectorNeedsAuth: string;
+  connectorChanged: string;
+  connectorRefused: string;
+  connectorUnreachable: string;
+  connectorOff: string;
+  connectorConnect: string;
+  connectorReview: string;
+  connectorTurnOn: string;
+  connectorTurnOff: string;
+  connectorRemove: string;
+  connectorTestAgain: string;
+  connectorTesting: string;
+  connectorStartFrom: string;
+  connectorCustom: string;
+  connectorPresetHint: string;
+  connectorName: string;
+  connectorNameHint: string;
+  connectorUrl: string;
+  connectorUrlHint: string;
+  connectorUrlPlaceholder: string;
+  connectorUrlLocked: string;
+  connectorToken: string;
+  connectorTokenHint: string;
+  connectorAddNotice: string;
+  connectorCancel: string;
+  connectorSaveConnect: string;
+  connectorSaveTest: string;
+  connectorRequired: string;
+  connectorSaveFailed: string;
+  /** The waiting screen's title: `{name}`. */
+  connectorConnectTitle: string;
+  connectorWaiting: string;
+  connectorWaitingBody: string;
+  connectorOpenAgain: string;
+  connectorBlocked: string;
+  connectorNotConnected: string;
+  connectorNeedsAuthBody: string;
+  connectorUnreachableBody: string;
+  /** The tools screen's sub-title: `{on}` of `{count}` on. */
+  connectorToolsOn: string;
+  connectorTurnAllOn: string;
+  connectorNoTools: string;
+  /** A tool's switch: `{name}` in the run. */
+  connectorToolInRun: string;
+  connectorOnEachCall: string;
+  connectorAsk: string;
+  connectorAlwaysAllow: string;
+  connectorAsksEveryTime: string;
+  connectorAskNotice: string;
+  /** The host's rule, shown where its policy forbids always allow. */
+  connectorAlwaysForbidden: string;
+  connectorChangedNotice: string;
+  connectorToolNew: string;
+  connectorToolChanged: string;
+  connectorToolRemoved: string;
+  connectorToolRemovedBody: string;
+  connectorSave: string;
+  connectorApproveChanges: string;
+  /** Announced on the list: `{name}`, likewise below. */
+  connectorSaved: string;
+  connectorSignedIn: string;
+  connectorIsOff: string;
+  connectorRemoved: string;
+}
+
+/** Every piece of text `<ag-ui-connectors>` draws; set `strings` to translate it. */
+export type AgUiConnectorsStrings = ConnectorsStrings & EditorStrings;
+
+/** What the `strings` setter takes: any of {@link AgUiConnectorsStrings}. */
+export type AgUiConnectorsStringsInput = Partial<AgUiConnectorsStrings>;
+
+/** What the connectors view needs of the element drawing it: the chat, or `<ag-ui-connectors>`. */
+export interface ConnectorsViewHost {
+  /** The panel the view draws into. */
+  readonly view: PanelView;
+  strings(): ConnectorsStrings;
+  /** `fetch` as the element authenticates, read at the moment of each request. */
+  request(url: string, init: RequestInit): Promise<Response>;
+  /** The element's `data-connector-presets`, unparsed, or `null`. */
+  presets(): string | null;
+  /** Back from the list: the chat returns to its conversation. */
+  onClose(): void;
+}
+
+/**
+ * How an approval card's Always allow write ended: saved; refused by the host's
+ * policy (a `403`, with the server's rule when it gave one); or failed, which is
+ * every other answer, no answer, and a tool the connector has not approved.
+ */
+export type AlwaysAllowOutcome =
+  | { readonly kind: "saved" }
+  | { readonly kind: "forbidden"; readonly rule: string | null }
+  | { readonly kind: "failed" };

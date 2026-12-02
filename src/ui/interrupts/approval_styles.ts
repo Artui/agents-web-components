@@ -22,8 +22,11 @@ export const APPROVAL_STYLES: string = `
   font-weight: 600;
 }
 
+/* Wraps so that in a narrow card, where the card sits inside a tool card,
+   Approve drops under Deny rather than pushing Deny out of the card. */
 .approval-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
 }
@@ -48,5 +51,113 @@ export const APPROVAL_STYLES: string = `
   border-color: var(--_accent);
   background: var(--_accent);
   color: var(--_on-accent);
+}
+
+/* The approval form, under approveWithEdits with an argument projection: the
+   call read as a labelled list, the two ways to edit it, and a field per
+   argument. A field stacks its label over its control, which the column
+   stretches to the card's width whatever its intrinsic width (a select's is its
+   longest choice), so a narrow card holds every control inside it. */
+.approval-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.approval-mode {
+  border: 1px solid var(--_border);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+  background: var(--_bg);
+  color: var(--_fg);
+}
+
+.approval-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.approval-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.approval-field-label {
+  color: var(--_muted);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.approval-field-input {
+  box-sizing: border-box;
+  border: 1px solid var(--_border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  background: var(--_input-bg);
+  color: var(--_fg);
+}
+
+textarea.approval-field-input {
+  resize: vertical;
+}
+
+.approval-field-input:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: 1px;
+}
+
+.approval-field-input[aria-invalid="true"] {
+  border-color: var(--_danger);
+}
+
+/* A checkbox sits before its label on one line rather than under it. */
+.approval-field[data-kind="checkbox"] {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.approval-field[data-kind="checkbox"] .approval-field-input {
+  margin: 0;
+}
+
+/* Always allow on a connector's call: the box before its label on one line, a
+   long tool name wrapping inside the card rather than past it; the line that
+   replaces it when the write is refused or fails reads like the provenance line. */
+.approval-always {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.approval-always input {
+  flex: none;
+  margin: 0;
+}
+
+.approval-always-note {
+  color: var(--_muted);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+/* Each class above that declares a display keeps the hidden attribute working. */
+.approval-always[hidden],
+.approval-modes[hidden],
+.approval-fields[hidden],
+.approval-field[hidden] {
+  display: none;
 }
 `;

@@ -7,6 +7,107 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-02
+
+### Added
+
+- **`<ag-ui-connectors>`, and a connectors panel in the chat.** A new entry,
+  `./connectors` (and `./connectors/bundle`), draws django-ag-ui 0.93.0's connectors editor:
+  the user's remote MCP servers with their status, an add form with host presets
+  (`data-connector-presets`), sign-in in a popup that completes only on a message from the
+  connectors URL's origin and from that popup (or, when the popup closes without one, as a
+  provider page sending COOP forces, on the list reading the connector signed in), and each
+  connector's tools with Turn all on and a per-tool Ask or Always allow that the server's policy
+  can lock. Changed tools wait for approval; Off keeps the sign-in, Remove signs out.
+  `<ag-ui-chat>` gains `openConnectors()` and `closeConnectors()` and a Connectors row in the
+  header's More menu (a header button instead with `data-connectors-button`), and an open list
+  reloads on `ag_ui.connectors_changed`. Under `data-editors="external"` the row asks the page
+  with `ag-ui-open-editor`, `editor: "connectors"`, which a bound `<ag-ui-connectors>` answers.
+  Opt-in: setting `data-connectors-url` on the chat makes the More row appear, and with it the
+  More button, so a row that fitted without More now keeps at most four controls beside it; on
+  `<ag-ui-connectors>` it is the element's URL. Without the attribute nothing changes.
+  A connector's tool call (its `TOOL_CALL_START` carries `metadata.connector`) shows the
+  connector's name, its host and "your connector" on its card, live, and read back when the
+  store kept the call's `metadata`. An MCP App view from a connector (`serverId`
+  `connector-<id>`) is drawn as one line saying it is not shown, live and read back, whoever
+  registered `mcp-apps`. Neither needs an opt-in, but a host with its own `data-strings` table
+  should translate the two new keys, `connectorProvenance` (`{name}`, `{host}`) and
+  `connectorViewWithheld`, or those lines read in English. A chat removed or moved while its
+  connectors panel is open drops a sign-in wait and comes back on the conversation.
+  A connector call's approval card (its interrupt carries the same `metadata.connector`) shows
+  that line under its prompt, and, when the chat has `data-connectors-url`, an "Always allow
+  <tool>" box, named by the server's tool name (the run's `<prefix>__<tool>` after the first
+  `__`) and absent for a connector whose `editable` is `false`. Approving with it ticked
+  approves the call at once and, alongside, reads the connectors list and puts that entry back
+  whole with the tool always allowed, so a later run skips the question; a policy's refusal
+  (a `403` with a JSON `error`; any other `403`, such as a CSRF page, is a failure) shows the server's rule in the box's place, and any other failure a line saying it
+  was not saved, neither holding the approval. Unticked, or denied, nothing is written. Writes
+  from one batch go one after another; an open connectors list in the chat reloads once one is
+  saved. `requestApproval` takes `metadata` and `alwaysAllow` options; a host's own
+  `approvalRenderer` gets neither the line nor the box. Opt-in: the box needs
+  `data-connectors-url`; the line needs nothing. A host with its own `data-strings` table
+  should translate `approvalAlwaysAllow` and `approvalAlwaysAllowFailed` (`{tool}`), and
+  `connectorAlwaysForbidden`, the notice on a connector's tools screen when the server's policy
+  locks Always allow.
+- **An approval form for a gated call's arguments.** Under `approveWithEdits`, a call whose
+  tool has an argument projection (the catalog's `arguments`, or a client tool's
+  `parameters.properties`) and no nested argument reads on the approval card as a labelled
+  list, with Edit and Edit as JSON. Edit opens a field per argument, labelled by its title: a
+  checkbox for a boolean, a number field for a number, a select over the choices' titles that
+  sends the choice's constant, a date field for a `format: date` day, text otherwise. A hidden
+  argument gets no field and is sent unchanged, an emptied text field sends an empty string
+  (a null one stays null), and an emptied number or date field refuses on the card, naming it,
+  as unparseable JSON does. Edit as JSON is the JSON field as before, and a nested call or a
+  tool with no projection gets it at once. `requestApproval` takes a `display` option for
+  the projection, and a field left alone sends its value as it came. Opt-in: only a host that
+  sets `approveWithEdits` sees the form, and one that already sets it sees it wherever its
+  server ships argument projections. For every host, the approval card's actions row now
+  wraps: where Deny and Approve do not fit side by side (a narrow panel, the card inside a
+  tool card), Approve drops under Deny instead of Deny overflowing the card; that is the only
+  change without `approveWithEdits`.
+  A host with its own `data-strings` table should translate the form's three new keys,
+  `approvalEditFields`, `approvalEditJson` and `approvalFieldInvalid`, or its buttons and
+  refusal read in English.
+
+- **Hosts restyle the connectors view and the form fields like the rest of the panel.** New
+  parts `connector-action`, `connector-notice`, `connector-tag` and `connector-seg` join the
+  connectors view's parts, and `new-connector-button` and `connectors-button` are now listed. The
+  key `connectorUrlPlaceholder` holds the server URL's placeholder. `--ag-ui-select-chevron`
+  colours every select's chevron. The approval form's fields read `--ag-ui-input-bg` and focus in
+  `--ag-ui-ring`, as the editors' fields do, and the connectors spinner turns at
+  `--ag-ui-tool-spin-duration`. Unset, each draws as before.
+
+### Changed
+
+- **A summary template fills an enumerated argument with its label.** A `{status}` placeholder
+  whose value strictly equals a choice's `const` in the call's argument display (a client tool's
+  `parameters.properties`, else the catalog's `arguments`) now reads that choice's `title`, as
+  the readable arguments list already did: "Search orders for acme in Running late", not "in
+  late". A value no choice matches, a blank title and a tool with no choices fill with the raw
+  value as before. No opt-in: a template over an argument that declares labelled choices
+  changes its wording, nothing else.
+
+- **`<ag-ui-answer>` follows a running answer through `answers/<skill>/events/`, and hides
+  Regenerate when the server says the reader may not.** A running answer (`status:
+  "running"`, or a POST's `409`) is now followed at
+  `answers/<skill>/events/?subject=<id>&after=0`, never `threads/<id>/events/`, so a shared
+  answer (django-ag-ui `AnswerSkill(shared_subject=...)`) can be followed as a per-principal
+  one is. Every JSON body's `can_regenerate` is read: `false` hides Regenerate, `true` or
+  absent shows it; a `403` on Regenerate shows the failed state. `degraded` is not drawn.
+  No opt-in: nothing changes in the element's attributes, properties or events. The server
+  floor rises to django-ag-ui 0.95.0, the release with the new route: on an older mount a
+  running answer shows the failed state, while a stored or new one still draws.
+
+### Fixed
+
+- **A select draws its chevron inside the field, its text aligned with an input's.** Every select
+  in the chat and the editor elements drops the browser's chevron, which sat on the border with
+  the text indented past an input's, for one inset from the border in the field's ink. No opt-in.
+
+- **A full-panel view's footer wraps rather than overflowing.** At the default 380px panel, the
+  connectors screen's Test again and Approve changes ran past the panel's edge; a footer's buttons
+  now wrap onto a second line, in the connectors, skills and routines views alike.
+
 ## [0.20.0] — 2026-12-02
 
 ### Added
@@ -1127,7 +1228,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/Artui/agents-web-components/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Artui/agents-web-components/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Artui/agents-web-components/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Artui/agents-web-components/compare/v0.17.0...v0.18.0
