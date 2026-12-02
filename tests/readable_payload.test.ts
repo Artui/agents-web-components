@@ -55,6 +55,23 @@ describe("renderReadablePayload with argument displays", () => {
     );
   });
 
+  it("runs in a zone behind UTC, so a date drawn in local time would show the day before", () => {
+    expect(new Date("2026-01-01").getDate()).toBe(31);
+  });
+
+  it("leaves a date-parseable string alone under a format that is not a date format", () => {
+    expect(
+      rows(draw({ e: "2024", f: "2026-01-01" }, { e: { format: "email" }, f: { format: "uuid" } })),
+    ).toEqual([
+      ["E", "2024"],
+      ["F", "2026-01-01"],
+    ]);
+  });
+
+  it("draws a numeric choice title as the value, the title being no string", () => {
+    expect(rows(draw({ n: 1 }, { n: { oneOf: [{ const: 1, title: 7 }] } }))).toEqual([["N", "1"]]);
+  });
+
   it("draws a client tool's own schema the same way", () => {
     expect(rows(draw(ARGS, fixture.schemas.file_ticket.properties))[1]).toEqual([
       "Status",

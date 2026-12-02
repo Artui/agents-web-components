@@ -119,6 +119,16 @@ describe("a server tool's catalog summary_template", () => {
     expect(rowLabel(el)).toBe("Tag a record");
   });
 
+  it("outranks a host's toolSummaries when filled, and yields to it when not", async () => {
+    const el = await mount((emit) => {
+      emit.toolCall("tc1", "search_orders", { query: "acme", status: "late" });
+      emit.toolCall("tc2", "tag_record", { record: "r1", tags: ["a"] });
+    });
+    el.toolSummaries = { search_orders: "Host search", tag_record: "Host tag" };
+    await send(el);
+    expect(cardNames(el)).toEqual(["Search orders for acme in late", "Host tag"]);
+  });
+
   it("labels a tool without a template exactly as before", async () => {
     const el = await mount((emit) => emit.toolCall("tc1", "ping", {}));
     await send(el);
@@ -195,6 +205,32 @@ describe("a client tool's x-summary-template", () => {
     });
     await send(el);
     expect(cardNames(el)).toEqual(["Search orders"]);
+  });
+
+  const NOT_A_STRING = {
+    name: "search_orders" as const,
+    description: "own",
+    parameters: { ...fixture.schemas.search_orders, "x-summary-template": 5 },
+    handler: () => "ok",
+  };
+
+  it("ignores a template that is not a string, labelling by the static x-summary", async () => {
+    const el = await mount(
+      (emit) => emit.toolCall("tc1", "search_orders", { query: "acme", status: "late" }),
+      { tool: "grouped", catalog: false },
+    );
+    el.registerTool(NOT_A_STRING);
+    await send(el);
+    expect(cardNames(el)).toEqual(["Search orders"]);
+  });
+
+  it("reads the catalog's template when the tool's own is not a string", async () => {
+    const el = await mount((emit) =>
+      emit.toolCall("tc1", "search_orders", { query: "acme", status: "late" }),
+    );
+    el.registerTool(NOT_A_STRING);
+    await send(el);
+    expect(cardNames(el)).toEqual(["Search orders for acme in late"]);
   });
 
   it("keeps the schema's x-summary as the fallback", async () => {

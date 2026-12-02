@@ -23,8 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client tool's own `parameters.properties`, labels an argument by its `title`, draws an enum
   constant as its `oneOf` label, draws a `date` or `date-time` string through `Intl` in the
   browser's locale, and leaves an `x-hidden` argument out of the list. View raw still shows the
-  exact JSON, constants and hidden arguments included. `ToolCatalogEntry` gains `arguments`; a
-  malformed projection costs that field, never the entry. No opt-in: a catalog or schema
+  exact JSON, constants and hidden arguments included. `ToolCatalogEntry` gains `arguments`, and
+  `ToolCallCardOptions` gains `display` (a `PayloadDisplay`, the arguments region only), with
+  `ArgumentDisplays`, `ArgumentDisplay`, `ArgumentChoice` and `PayloadDisplay` exported as types;
+  a malformed projection costs that field, never the entry. No opt-in: a catalog or schema
   without these keys draws exactly as before.
 
 ## [0.19.0] — 2026-12-02

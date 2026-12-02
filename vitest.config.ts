@@ -2,6 +2,14 @@ import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 /**
+ * The happy-dom workers run in a negative-offset zone, set here before Vitest
+ * spawns them, so a date drawn in the wrong zone shows as the wrong calendar day
+ * wherever the suite runs: in UTC or a positive offset the midnight a date-only
+ * value parses to is still the same day, and a missing `timeZone: "UTC"` hides.
+ */
+process.env["TZ"] = "America/Los_Angeles";
+
+/**
  * Two projects, one coverage report.
  *
  * **happy-dom** runs the bulk of the suite: fast, and perfectly adequate for

@@ -182,6 +182,11 @@ export {
 export { createPageMapContext, type PageMap } from "./tools/page_map.js";
 export { type PageMapFromOptions, type PageMapKind, pageMapFrom } from "./tools/page_map_from.js";
 export { createPageStateTools, type PageState } from "./tools/page_state.js";
+export type {
+  ArgumentChoice,
+  ArgumentDisplay,
+  ArgumentDisplays,
+} from "./tools/parse_argument_displays.js";
 export { parseToolCatalog, type ToolCatalogEntry } from "./tools/parse_tool_catalog.js";
 export { resolvePageMapHandle } from "./tools/resolve_page_map_handle.js";
 export {
@@ -235,6 +240,7 @@ export {
 } from "./ui/interrupts/question_card.js";
 export type { Place } from "./ui/place/place.js";
 export { prettifyToolName } from "./ui/progress/prettify_tool_name.js";
+export type { PayloadDisplay } from "./ui/progress/readable_payload.js";
 export {
   type SettledStatus,
   ToolCallCard,

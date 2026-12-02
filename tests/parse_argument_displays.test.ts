@@ -41,12 +41,15 @@ describe("parseArgumentDisplays", () => {
       list: ["title"],
       nulled: null,
       typed: { title: 5, format: ["date"], "x-hidden": "yes", oneOf: "open" },
+      objectChoices: { oneOf: {} },
+      numericTitle: { oneOf: [{ const: 1, title: 7 }] },
       partial: {
         title: "Kept",
         oneOf: [{ title: "no const" }, 7, null, { const: null, title: "None" }, { const: 2 }],
       },
     });
     expect(parsed === undefined ? undefined : Object.fromEntries(parsed)).toEqual({
+      numericTitle: { choices: [{ const: 1 }] },
       partial: { title: "Kept", choices: [{ const: null, title: "None" }, { const: 2 }] },
     });
   });

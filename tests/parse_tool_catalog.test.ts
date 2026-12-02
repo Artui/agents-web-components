@@ -61,13 +61,24 @@ describe("parseToolCatalog", () => {
   });
 
   it("costs malformed arguments the field, never the entry's label", () => {
-    for (const malformed of ["x", [], { k: 3 }, { k: { title: 5 } }, null]) {
+    for (const malformed of ["x", [], { k: 3 }, { k: { title: 5 } }, { k: { oneOf: {} } }, null]) {
       expect(
         parseToolCatalog([
           { name: "t", summary: "Tag", summary_template: "Tag {r}", arguments: malformed },
         ]),
       ).toEqual({ t: { name: "t", summary: "Tag", summaryTemplate: "Tag {r}" } });
     }
+  });
+
+  it("keeps every entry's label when one entry's oneOf is an object", () => {
+    const parsed = parseToolCatalog([
+      { name: "a", summary: "Alpha", arguments: { k: { oneOf: {} } } },
+      { name: "b", summary: "Beta", arguments: { k: { title: "Kay" } } },
+    ]);
+    expect(Object.keys(parsed)).toEqual(["a", "b"]);
+    expect(parsed["a"]).toEqual({ name: "a", summary: "Alpha" });
+    expect(parsed["b"]?.summary).toBe("Beta");
+    expect(parsed["b"]?.arguments?.get("k")).toEqual({ title: "Kay" });
   });
 
   it("returns an empty map for a non-array payload", () => {

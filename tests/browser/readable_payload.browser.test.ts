@@ -1,5 +1,5 @@
 import type { Interrupt } from "@ag-ui/core";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
@@ -120,6 +120,7 @@ beforeAll(() => {
 
 afterEach(() => {
   document.body.replaceChildren();
+  vi.unstubAllGlobals();
 });
 
 for (const layout of ["flat", "group"] as const) {
@@ -262,6 +263,43 @@ describe("the View raw control", () => {
     ).toBeNull();
     expect(first.querySelector(".tool-call-body script")).toBeNull();
     expect(part(first, ".tool-call-args dd").textContent).toBe("<img src=x onerror=alert(1)>");
+  });
+
+  it("never parses a catalog argument title or a choice title as markup", async () => {
+    const probe = (name: string): string => `<img src=x onerror="window.${name} = true"><b>x</b>`;
+    const win = window as unknown as Record<string, boolean | undefined>;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        json: () =>
+          Promise.resolve([
+            {
+              name: "q",
+              summary: "Q",
+              arguments: {
+                k: { title: probe("titleFired") },
+                s: { oneOf: [{ const: "open", title: probe("choiceFired") }] },
+              },
+            },
+          ]),
+      }),
+    );
+    const el = mount(
+      (emit) => {
+        emit.runStart();
+        emit.toolCall("c1", "q", { k: "v", s: "open" });
+        emit.runEnd();
+      },
+      { ...attributesFor("flat", "full"), "data-tools-url": "/tools/" },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await send(el, "go");
+    const body = part(card(el, "c1"), ".tool-call-args");
+    expect(body.querySelector("img, b")).toBeNull();
+    expect(part(body, '[data-key="k"] dt').textContent).toBe(probe("titleFired"));
+    expect(part(body, '[data-key="s"] dd').textContent).toBe(probe("choiceFired"));
+    expect(win["titleFired"]).toBeUndefined();
+    expect(win["choiceFired"]).toBeUndefined();
   });
 
   it("draws labels and values in two columns, a long key wrapping inside its own", async () => {
