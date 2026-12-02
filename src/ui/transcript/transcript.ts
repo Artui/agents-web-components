@@ -8,6 +8,7 @@ import type { AgUiToolCall } from "../../core/agui_client.js";
 import type { MessageRole } from "../../core/message_role.js";
 import { skillNameFrom } from "../../skills/skill_name_from.js";
 import type { ChartRenderer, ClientTool } from "../../tools/client_tool_registry.js";
+import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { attachCopyButtons } from "../excerpts/attach_copy_buttons.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { fillSummaryTemplate } from "../progress/fill_summary_template.js";
@@ -47,6 +48,8 @@ export interface TranscriptHost {
   readonly serverSummary: (name: string) => string | undefined;
   /** The server catalog's `{name}` label template for a tool, if it sent one. */
   readonly serverSummaryTemplate: (name: string) => string | undefined;
+  /** How a tool's arguments read: its own schema's, else the server catalog's. */
+  readonly argumentDisplays: (name: string) => ArgumentDisplays | undefined;
   /** The element's `formatToolPayload`, asked per region of a card. */
   readonly formatToolPayload: (payload: ToolPayload) => Node | string | null;
   /** The element's `toolDisplay`, read per card: it decides whether calls fold into a step group. */
@@ -504,7 +507,9 @@ export class Transcript {
       return existing;
     }
     const summary = this.#labelFor(call);
+    const displays = this.#host.argumentDisplays(call.name);
     const card = new ToolCallCard(call.name, call.args, summary, this.#host.strings(), {
+      ...(displays === undefined ? {} : { display: { arguments: displays } }),
       // A thunk over the live property, not the property itself: the card keeps
       // this for the life of the call, and the result region is filled when the
       // tool settles -- which can be long after a host set the hook.

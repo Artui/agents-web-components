@@ -210,6 +210,19 @@ const TOOL_CATALOG = [
     name: "search_orders",
     summary: "Search orders",
     summary_template: "Search orders for {query} in {status}",
+    // How each argument reads in the card's list: a title, enum labels, a date
+    // format and a hidden key, as django-spec-agents projects them.
+    arguments: {
+      query: { title: "Customer" },
+      status: {
+        oneOf: [
+          { const: "late", title: "Running late" },
+          { const: "open", title: "Awaiting reply" },
+        ],
+      },
+      since: { format: "date" },
+      trace_id: { "x-hidden": true },
+    },
   },
   { name: "tag_record", summary: "Tag a record", summary_template: "Tag {record} with {tags}" },
 ];
@@ -981,11 +994,12 @@ async function handleAgent(res, body) {
   } else if (/\bsearch orders\b/i.test(prompt)) {
     // Labels filled from the call's arguments: the /tools/ catalog gives these
     // tools a summary_template. The first fills; the second lacks an argument
-    // and the third's is a list, so both show the static summary instead.
+    // and the third's is a list, so both show the static summary instead. The
+    // catalog's arguments projection labels the first card's arguments list.
     const parent = id("msg");
     await streamText(res, parent, ["Looking those up…"]);
     const calls = [
-      ["search_orders", { query: "acme", status: "late" }],
+      ["search_orders", { query: "acme", status: "late", since: "2026-11-01", trace_id: "req-81f2" }],
       ["search_orders", { query: "globex" }],
       ["tag_record", { record: "order-17", tags: ["urgent", "vip"] }],
     ];

@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   static label, a host's `toolSummaries` entry included. Values are set as text.
   `ToolCatalogEntry` gains `summaryTemplate`. No opt-in: the server or tool supplies the
   template, and a tool without one labels exactly as before.
+- **A tool card's arguments read by what the server says about each one.** The
+  `data-tools-url` catalog's `arguments` projection (django-spec-agents 0.31.0 and later), or a
+  client tool's own `parameters.properties`, labels an argument by its `title`, draws an enum
+  constant as its `oneOf` label, draws a `date` or `date-time` string through `Intl` in the
+  browser's locale, and leaves an `x-hidden` argument out of the list. View raw still shows the
+  exact JSON, constants and hidden arguments included. `ToolCatalogEntry` gains `arguments`; a
+  malformed projection costs that field, never the entry. No opt-in: a catalog or schema
+  without these keys draws exactly as before.
 
 ## [0.19.0] — 2026-12-02
 

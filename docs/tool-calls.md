@@ -140,6 +140,23 @@ this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw
 `tool-card-field-value`; a value the card worded itself carries `data-kind` (`boolean`,
 `empty` or `count`, else `text`).
 
+#### What the server says about each argument
+
+The arguments list reads more of the tool's schema when it has it: a client tool's own
+`parameters.properties`, else the `arguments` projection on the `data-tools-url` catalog's
+entry, which django-spec-agents 0.31.0 and later emit, translated, for the request's locale.
+Per argument:
+
+- `title` replaces the prettified key;
+- `oneOf: [{const, title}]` draws a value equal to a `const` as its `title` (the View raw JSON
+  keeps the constant);
+- `format: "date"` and `"date-time"` draw a string through `Intl.DateTimeFormat` in the
+  browser's locale (a date as its calendar day), and fall back to the text if it does not parse;
+- `x-hidden: true` leaves the argument out of the list; View raw still shows it.
+
+A malformed `arguments` costs only itself: the entry keeps its label. The result region never
+reads them, since a result's keys are not arguments.
+
 ### Drawing a card's body yourself
 
 A thirty-field result is a wall of JSON where a host wanted a table, or a

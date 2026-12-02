@@ -459,3 +459,36 @@ describe("ToolCallCard — the readable list", () => {
     ]);
   });
 });
+
+describe("ToolCallCard — argument displays", () => {
+  const display = {
+    arguments: new Map([
+      ["status", { title: "State", choices: [{ const: "open", title: "Awaiting reply" }] }],
+      ["trace_id", { hidden: true }],
+    ]),
+  };
+
+  it("draws the arguments by their displays, and the raw view keeps the constant and hidden key", () => {
+    const card = new ToolCallCard(
+      "file_ticket",
+      { status: "open", trace_id: "t-1" },
+      undefined,
+      undefined,
+      { display },
+    );
+    expect(fields(args(card))).toEqual([["State", "Awaiting reply"]]);
+    rawToggles(card)[0]?.click();
+    expect(JSON.parse(args(card)?.textContent ?? "")).toEqual({ status: "open", trace_id: "t-1" });
+  });
+
+  it("never applies the arguments' displays to the result", () => {
+    const card = new ToolCallCard("file_ticket", { status: "open" }, undefined, undefined, {
+      display,
+    });
+    card.settle("done", '{"status":"open","trace_id":"t-1"}');
+    expect(fields(result(card))).toEqual([
+      ["Status", "open"],
+      ["Trace id", "t-1"],
+    ]);
+  });
+});
