@@ -202,6 +202,25 @@ describe("connectors (real browser)", () => {
     );
   });
 
+  it.each(["380px", "240px"])(
+    "keeps every footer button of a connector's screen inside the panel at %s",
+    async (width) => {
+      const el = mount(width);
+      await toolsScreen(el);
+      const footer = q(el, ".panel-view-footer");
+      const box = footer.getBoundingClientRect();
+      const buttons = [...footer.querySelectorAll<HTMLElement>("button")];
+      expect(buttons.length).toBeGreaterThanOrEqual(4);
+      for (const button of buttons) {
+        const rect = button.getBoundingClientRect();
+        const name = button.textContent ?? "";
+        expect(rect.width, name).toBeGreaterThan(20);
+        expect(rect.left, name).toBeGreaterThanOrEqual(box.left - 1);
+        expect(rect.right, name).toBeLessThanOrEqual(box.right + 1);
+      }
+    },
+  );
+
   it("lays out nothing that is hidden: the token field, an off tool's Ask, and every class with a display", async () => {
     const el = mount("320px");
     await toolsScreen(el);

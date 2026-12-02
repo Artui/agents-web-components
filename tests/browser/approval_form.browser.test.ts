@@ -186,6 +186,34 @@ describe("the approval form at a 240px panel", () => {
     );
   });
 
+  it("draws the select's chevron inset from its border, its text aligned with an input's", async () => {
+    const root = await mount();
+    one(root, ".approval-mode--fields").click();
+    await settle();
+    const select = getComputedStyle(one(root, '.approval-field[data-key="room"] select'));
+    const input = getComputedStyle(one(root, '.approval-field[data-key="attendees"] input'));
+
+    expect(select.appearance).toBe("none");
+    expect(select.backgroundImage).toContain("linear-gradient");
+    expect(Number.parseFloat(select.paddingRight)).toBeGreaterThanOrEqual(24);
+    expect(select.paddingLeft).toBe(input.paddingLeft);
+  });
+
+  it("reads the chevron's ink and every field's fill from the host's tokens", async () => {
+    const root = await mount();
+    const host = root.host as HTMLElement;
+    host.style.setProperty("--ag-ui-select-chevron", "rgb(255, 0, 0)");
+    host.style.setProperty("--ag-ui-input-bg", "rgb(0, 0, 255)");
+    one(root, ".approval-mode--fields").click();
+    await settle();
+
+    const select = getComputedStyle(one(root, '.approval-field[data-key="room"] select'));
+    expect(select.backgroundImage).toContain("rgb(255, 0, 0)");
+    for (const control of root.querySelectorAll<HTMLElement>(".approval-field-input")) {
+      expect(getComputedStyle(control).backgroundColor, control.tagName).toBe("rgb(0, 0, 255)");
+    }
+  });
+
   it("shows markup in a label and a choice as written, never parsed", async () => {
     const root = await mount();
     one(root, ".approval-mode--fields").click();

@@ -122,11 +122,16 @@ unchanged.
 | `connector-rows` | The list. |
 | `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `refused`, `unreachable` or `off`. |
 | `connector-status` | The row's status line. |
+| `connector-action` | The row's own button: Connect, Review or Turn on. |
 | `connector-empty` | The empty state, with its Add button. |
 | `connector-form` | The add form. |
-| `connector-wait` | The waiting screen while the popup signs in. |
+| `connector-notice` | A notice paragraph: on the add form, the waiting screen and a connector's screen. |
+| `connector-wait` | The waiting screen while the popup signs in; its spinner turns at `--ag-ui-tool-spin-duration`. |
 | `connector-tools` | A connector's tool list. |
 | `connector-tool` | One tool; `data-status` is the test's `approved`, `changed` or `new`. |
+| `connector-tag` | A tool's New, Changed or Removed tag. |
+| `connector-seg` | A tool's Ask and Always allow pair. |
+| `new-connector-button` | The Add button in the view's bar, beside `header-button`. |
 | `connector-provenance` | In the chat, the line on a connector's tool-call card and its approval card; `data-connector-id` is its id. |
 | `approval-always` | On a connector call's approval card, the Always allow box and its label. |
 | `approval-always-note` | The line in the box's place when its write was refused or failed. |

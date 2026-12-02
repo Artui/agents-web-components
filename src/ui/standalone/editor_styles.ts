@@ -1,5 +1,6 @@
 import { ROUTINES_STYLES } from "../routines/routines_styles.js";
 import { PANEL_VIEW_STYLES } from "../shell/panel_view_styles.js";
+import { SELECT_STYLES } from "../shell/select_styles.js";
 import { SKILL_EDITOR_STYLES } from "../skill_editor/skill_editor_styles.js";
 
 // An editor element's shadow stylesheet: its own token block, then the very
@@ -20,6 +21,8 @@ const HOST_STYLES = `
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_input-bg: var(--ag-ui-input-bg, var(--_bg));
+  --_select-chevron: var(--ag-ui-select-chevron, currentColor);
+  --_tool-spin-duration: var(--ag-ui-tool-spin-duration, 0.7s);
   --_border: var(--ag-ui-border, var(--_line));
   --_muted: var(--ag-ui-muted, var(--_ink-3));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
@@ -114,6 +117,7 @@ const HOST_STYLES = `
 export const EDITOR_STYLES: string = [
   HOST_STYLES,
   PANEL_VIEW_STYLES,
+  SELECT_STYLES,
   SKILL_EDITOR_STYLES,
   ROUTINES_STYLES,
 ].join("");

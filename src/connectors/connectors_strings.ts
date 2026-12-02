@@ -28,6 +28,7 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorNameHint: "What the agent and the approval cards call it.",
   connectorUrl: "Server URL",
   connectorUrlHint: "A remote MCP server, over https.",
+  connectorUrlPlaceholder: "https://example.com/mcp",
   connectorUrlLocked: "Set by the preset.",
   connectorToken: "API token",
   connectorTokenHint: "Kept by the app's server, never shown again.",

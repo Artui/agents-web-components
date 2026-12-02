@@ -289,6 +289,7 @@ export class ConnectorsView {
     const action = actions[status];
     if (action !== undefined) {
       const act = button("skill-editor-btn skill-editor-btn--ghost", action[0]);
+      act.setAttribute("part", "connector-action");
       act.addEventListener("click", action[1]);
       row.append(act);
     }
@@ -318,7 +319,7 @@ export class ConnectorsView {
     const name = input("text");
     const url = input("url");
     url.spellcheck = false;
-    url.placeholder = "https://example.com/mcp";
+    url.placeholder = strings.connectorUrlPlaceholder;
     const token = input("password");
     token.autocomplete = "off";
     const nameField = field("name", strings.connectorName, name, strings.connectorNameHint);
@@ -356,8 +357,8 @@ export class ConnectorsView {
         field("preset", strings.connectorStartFrom, select, strings.connectorPresetHint).wrap,
       );
     }
-    const notice = element("p", "connector-notice", strings.connectorAddNotice);
-    form.append(nameField.wrap, urlField.wrap, tokenField.wrap, notice, formError);
+    const addNotice = notice(strings.connectorAddNotice);
+    form.append(nameField.wrap, urlField.wrap, tokenField.wrap, addNotice, formError);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const missing = [nameField, urlField, ...(preset?.token === true ? [tokenField] : [])].filter(
@@ -437,7 +438,7 @@ export class ConnectorsView {
     const spinner = element("div", "connector-spinner");
     spinner.setAttribute("role", "progressbar");
     spinner.setAttribute("aria-label", fill(strings.connectorWaiting, entry));
-    const line = element("p", "connector-notice", strings.connectorBlocked);
+    const line = notice(strings.connectorBlocked);
     line.setAttribute("role", "alert");
     line.hidden = popup !== null;
     const again = button("skill-editor-btn", strings.connectorOpenAgain);
@@ -578,7 +579,7 @@ export class ConnectorsView {
         strings.connectorConnect,
       );
       connect.addEventListener("click", () => this.#connect(entry));
-      body.push(element("p", "connector-notice", fill(strings.connectorNeedsAuthBody, entry)));
+      body.push(notice(fill(strings.connectorNeedsAuthBody, entry)));
       footer.push(element("span", "skill-editor-grow"), connect);
     } else if (entry.enabled) {
       const again = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorTestAgain);
@@ -588,11 +589,11 @@ export class ConnectorsView {
       });
       footer.push(again, element("span", "skill-editor-grow"));
       if (test === undefined) {
-        body.push(element("p", "connector-notice", strings.connectorTesting));
+        body.push(notice(strings.connectorTesting));
       } else if (test.kind === "refused") {
-        body.push(element("p", "connector-notice connector-reason", test.reason));
+        body.push(notice(test.reason, "connector-notice connector-reason"));
       } else if (test.kind === "unreachable") {
-        body.push(element("p", "connector-notice", strings.connectorUnreachableBody));
+        body.push(notice(strings.connectorUnreachableBody));
       } else {
         footer.push(this.#tools(entry, test, body));
       }
@@ -616,16 +617,10 @@ export class ConnectorsView {
     };
     const isChanged = changed(entry, test);
     if (isChanged) {
-      body.push(element("p", "connector-notice", strings.connectorChangedNotice));
+      body.push(notice(strings.connectorChangedNotice));
     }
     const forbidden = test.tools.some((tool) => !tool.canAlwaysAllow);
-    body.push(
-      element(
-        "p",
-        "connector-notice",
-        forbidden ? strings.connectorAlwaysForbidden : strings.connectorAskNotice,
-      ),
-    );
+    body.push(notice(forbidden ? strings.connectorAlwaysForbidden : strings.connectorAskNotice));
     const list = element("div", "connector-tools");
     list.setAttribute("part", "connector-tools");
     const switches: (() => void)[] = [];
@@ -639,7 +634,7 @@ export class ConnectorsView {
       row.setAttribute("part", "connector-tool");
       row.append(
         element("code", "connector-tool-name", name),
-        element("span", "connector-tag", strings.connectorToolRemoved),
+        toolTag(strings.connectorToolRemoved),
         element("span", "connector-tool-desc", strings.connectorToolRemovedBody),
       );
       list.append(row);
@@ -705,12 +700,13 @@ export class ConnectorsView {
     row.append(label);
     if (tool.status !== "approved") {
       const tag = tool.status === "new" ? strings.connectorToolNew : strings.connectorToolChanged;
-      row.append(element("span", "connector-tag", tag));
+      row.append(toolTag(tag));
     }
     const ask = element("div", "connector-ask");
     ask.append(element("span", "", strings.connectorOnEachCall));
     if (tool.canAlwaysAllow) {
       const group = element("span", "connector-seg");
+      group.setAttribute("part", "connector-seg");
       group.setAttribute("role", "group");
       group.setAttribute("aria-label", strings.connectorOnEachCall);
       const askButton = button("connector-seg-btn", strings.connectorAsk);
@@ -776,6 +772,18 @@ function element(tag: string, className: string, text = ""): HTMLElement {
     node.className = className;
   }
   node.textContent = text;
+  return node;
+}
+
+function notice(text: string, className = "connector-notice"): HTMLElement {
+  const node = element("p", className, text);
+  node.setAttribute("part", "connector-notice");
+  return node;
+}
+
+function toolTag(text: string): HTMLElement {
+  const node = element("span", "connector-tag", text);
+  node.setAttribute("part", "connector-tag");
   return node;
 }
 

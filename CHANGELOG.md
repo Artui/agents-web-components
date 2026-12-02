@@ -67,6 +67,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `approvalEditFields`, `approvalEditJson` and `approvalFieldInvalid`, or its buttons and
   refusal read in English.
 
+- **Hosts restyle the connectors view and the form fields like the rest of the panel.** New
+  parts `connector-action`, `connector-notice`, `connector-tag` and `connector-seg` join the
+  connectors view's parts, and `new-connector-button` and `connectors-button` are now listed. The
+  key `connectorUrlPlaceholder` holds the server URL's placeholder. `--ag-ui-select-chevron`
+  colours every select's chevron. The approval form's fields read `--ag-ui-input-bg` and focus in
+  `--ag-ui-ring`, as the editors' fields do, and the connectors spinner turns at
+  `--ag-ui-tool-spin-duration`. Unset, each draws as before.
+
 ### Changed
 
 - **A summary template fills an enumerated argument with its label.** A `{status}` placeholder
@@ -87,6 +95,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   No opt-in: nothing changes in the element's attributes, properties or events. The server
   floor rises to django-ag-ui 0.95.0, the release with the new route: on an older mount a
   running answer shows the failed state, while a stored or new one still draws.
+
+### Fixed
+
+- **A select draws its chevron inside the field, its text aligned with an input's.** Every select
+  in the chat and the editor elements drops the browser's chevron, which sat on the border with
+  the text indented past an input's, for one inset from the border in the field's ink. No opt-in.
+
+- **A full-panel view's footer wraps rather than overflowing.** At the default 380px panel, the
+  connectors screen's Test again and Approve changes ran past the panel's edge; a footer's buttons
+  now wrap onto a second line, in the connectors, skills and routines views alike.
 
 ## [0.20.0] — 2026-12-02
 

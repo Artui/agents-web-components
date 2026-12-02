@@ -100,7 +100,7 @@ export const APPROVAL_STYLES: string = `
   border-radius: 6px;
   padding: 6px 8px;
   font: inherit;
-  background: var(--_bg);
+  background: var(--_input-bg);
   color: var(--_fg);
 }
 
@@ -109,7 +109,7 @@ textarea.approval-field-input {
 }
 
 .approval-field-input:focus-visible {
-  outline: 2px solid var(--_accent);
+  outline: 2px solid var(--_ring);
   outline-offset: 1px;
 }
 

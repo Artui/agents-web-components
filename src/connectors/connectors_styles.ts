@@ -106,10 +106,10 @@ export const CONNECTORS_STYLES = `
   border: 2px solid var(--_line);
   border-top-color: var(--_fg);
   border-radius: 50%;
-  animation: connector-spin 0.9s linear infinite;
+  animation: ag-ui-connector-spin var(--_tool-spin-duration) linear infinite;
 }
 
-@keyframes connector-spin {
+@keyframes ag-ui-connector-spin {
   to {
     transform: rotate(360deg);
   }

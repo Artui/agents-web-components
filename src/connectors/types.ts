@@ -90,6 +90,7 @@ export interface ConnectorsStrings {
   connectorNameHint: string;
   connectorUrl: string;
   connectorUrlHint: string;
+  connectorUrlPlaceholder: string;
   connectorUrlLocked: string;
   connectorToken: string;
   connectorTokenHint: string;

@@ -1053,6 +1053,18 @@ describe("<ag-ui-connectors>", () => {
       expect(title(el)).toBe("Connectors");
     });
 
+    it("takes the server URL's placeholder from the strings, and marks notices and tags as parts", async () => {
+      rows = [];
+      const el = await mounted();
+      el.strings = { connectorUrlPlaceholder: "https://mcp.internal/" };
+      await flush();
+      q<HTMLButtonElement>(el, ".header-btn--new-connector").click();
+      expect(q<HTMLInputElement>(el, 'input[type="url"]').placeholder).toBe(
+        "https://mcp.internal/",
+      );
+      expect(q(el, ".connector-notice").getAttribute("part")).toBe("connector-notice");
+    });
+
     it("leaves a template key it does not know as written", async () => {
       rows = [entry({ id: "2", name: "Unsigned" })];
       const el = await mounted();
