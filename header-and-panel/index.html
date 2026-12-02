@@ -1104,6 +1104,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1763,9 +1791,11 @@ would hold more than five, the optional controls move into a More menu (the thre
 a time in this order: the theme toggle, Skills, checkpoints, then History. New chat, Maximize
 and Collapse always stay in the row. Once anything has moved, the row holds at most four
 controls beside More, so a header with every opt-in on still fits a 240px panel with its title
-readable. With <code>data-routines-url</code> set, More also holds Make this a routine (the last item, in
-the menu only) while the conversation on screen has a prompt, and it counts toward that cap, so
-the first prompt may move a control into the menu.</p>
+readable. With <code>data-routines-url</code> set, More also holds Make this a routine (in the menu only)
+while the conversation on screen has a prompt, and it counts toward that cap, so the first prompt
+may move a control into the menu. With <code>data-connectors-url</code> set, More always holds a Connectors
+row, its last item, which opens the <a href="../connectors/">connectors panel</a>; with
+<code>data-connectors-button</code> it is a header button instead, which moves into More like the others.</p>
 <p>Nothing to opt into, and nothing a host drives changes: a control in the menu is the same
 <code>&lt;button&gt;</code>, with the same class (<code>header-btn--history</code>), <code>part</code> and <code>icon-*</code> slot, so
 <code>::part(history-button)</code> still styles it and <code>shadowRoot.querySelector(".header-btn--history").click()</code>

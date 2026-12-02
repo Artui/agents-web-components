@@ -877,6 +877,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2297,7 +2325,7 @@ paths.</p>
 <tr>
 <td><code>ApprovalOptions</code></td>
 <td>type</td>
-<td><code>{ signal?, strings?, onEdit? }</code> — abort resolves the card as denied; <code>strings</code> localizes it; passing <code>onEdit</code> offers the call's arguments for editing and is called only when they actually changed.</td>
+<td><code>{ signal?, strings?, onEdit?, display?, metadata?, alwaysAllow? }</code> — abort resolves the card as denied; <code>strings</code> localizes it; passing <code>onEdit</code> offers the call's arguments for editing and is called only when they actually changed; <code>display</code> is the call's argument projection, which with <code>onEdit</code> turns a flat call's editor into a labelled list with Edit (a field per argument) and Edit as JSON; <code>metadata</code> is the interrupt's, whose <code>connector</code> adds the line naming it; <code>alwaysAllow</code> (<code>{ tool, save }</code>) offers Always allow beside that line, <code>save(connectorId)</code> called on a ticked approval without the card waiting.</td>
 </tr>
 <tr>
 <td><code>ApprovalRenderer</code></td>

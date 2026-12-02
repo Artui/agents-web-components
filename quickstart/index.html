@@ -987,6 +987,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1615,6 +1643,21 @@ another origin, add <code>credentials="include"</code> too; see
 <td>URL of django-ag-ui's routines editor (<code>routines/</code>, from 0.86.0). Opts into <a href="../skills/#routines">routines</a>: a Routines button in the header, a Make this a routine item in its More menu, <code>openRoutines()</code> and <code>makeRoutine()</code>. Read at connect time, like the other endpoint URLs.</td>
 </tr>
 <tr>
+<td><code>data-connectors-url</code></td>
+<td>—</td>
+<td>URL of django-ag-ui's connectors editor (<code>connectors/</code>, from 0.93.0). Opts into <a href="../connectors/">connectors</a>: a Connectors row in the header's <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a>, and <code>openConnectors()</code>, which open the panel where the caller adds MCP servers, signs in to them and chooses their tools. Read at connect time, like the other endpoint URLs.</td>
+</tr>
+<tr>
+<td><code>data-connectors-button</code></td>
+<td>absent</td>
+<td>With <code>data-connectors-url</code>, puts a Connectors button in the header instead of the More row. Off by default. On a narrow panel it moves into the More menu like the other optional controls.</td>
+</tr>
+<tr>
+<td><code>data-connector-presets</code></td>
+<td>—</td>
+<td>JSON array of <code>{"name", "url", "token"?}</code> offered in the connectors add form; a preset fills and locks the URL, and <code>"token": true</code> asks for a token instead of a sign-in popup. Read when the form opens.</td>
+</tr>
+<tr>
 <td><code>data-routine-minute-step</code></td>
 <td><code>5</code></td>
 <td>The minute step of the routine form's time field, a whole number from 1 to 30; anything else keeps 5. Read each time the form opens. A routine saved at a minute off the step still shows that minute. See <a href="../skills/#the-time-and-timezone-fields">The time and timezone fields</a>.</td>
@@ -1904,7 +1947,8 @@ the element enters the DOM, or remove and re-insert it. See
 <a href="../authentication/#framework-hosts-configure-before-you-insert">Framework hosts</a>, where the boundary bites hardest.
 The list: <code>data-attachments-url</code>, <code>data-attachment-accept</code>, <code>data-attachment-max-bytes</code>,
 <code>data-transcribe-url</code>, <code>data-threads-url</code>, <code>data-threads-cache</code>, <code>data-tools-url</code>,
-<code>data-skills-url</code>, <code>data-skill-editor-url</code>, <code>data-skill-editor-button</code>, <code>data-routines-url</code>, <code>data-skills</code>, <code>data-prompt-chips</code>,
+<code>data-skills-url</code>, <code>data-skill-editor-url</code>, <code>data-skill-editor-button</code>, <code>data-routines-url</code>,
+<code>data-connectors-url</code>, <code>data-connectors-button</code>, <code>data-skills</code>, <code>data-prompt-chips</code>,
 <code>data-slash-commands</code>, <code>data-theme-toggle</code>, <code>data-strings</code>, <code>data-icon-url</code>.</p>
 <p>What re-inserting costs: the chrome is built again from the attributes as they stand, a run in
 progress is cancelled, and the conversation is redrawn from its stored history — the same rebuild
@@ -1944,7 +1988,7 @@ read-only counters, covered under <a href="../header-and-panel/#the-unread-badge
 keyboard focus and styleable via the <code>code-copy</code> part. Override its labels with
 the <code>copyCode</code> / <code>copied</code> / <code>copyFailed</code> strings.</p>
 <p><strong>Methods</strong>: <code>registerTool</code>, <code>registerPageState</code>, <code>registerActivityRenderer</code>, <code>registerContext</code>,
-<code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>offerQuoteInPage</code>,
+<code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>openConnectors</code>, <code>closeConnectors</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>offerQuoteInPage</code>,
 <code>enableCharts</code>, <code>newChat</code>, <code>setCollapsed</code>, <code>toggleCollapsed</code>, <code>setMaximized</code>, <code>toggleMaximized</code>,
 <code>describeSurface</code>, <code>moveTo</code>, <code>resetSize</code>, <code>toggleTheme</code>, <code>openThreads</code>, <code>closeThreads</code>, <code>switchThread</code>, <code>deleteThread</code>, <code>openTab</code>, <code>closeTab</code>,
 <code>openCheckpoints</code>, <code>closeCheckpoints</code>, <code>toggleCheckpoints</code>, <code>refreshPlace</code>, <code>request</code>, <code>tokenValues</code> and <code>reload</code>.</p>

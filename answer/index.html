@@ -16,7 +16,7 @@
         <link rel="prev" href="../editors/">
       
       
-        <link rel="next" href="../host-seams/">
+        <link rel="next" href="../connectors/">
       
       
         
@@ -940,6 +940,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#shared-answers-and-regenerate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared answers and Regenerate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#authenticating" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -976,6 +987,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1410,6 +1449,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#shared-answers-and-regenerate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared answers and Regenerate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#authenticating" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1469,8 +1519,9 @@
 
 <h1 id="one-click-answers">One-click answers<a class="headerlink" href="#one-click-answers" title="Permanent link">&para;</a></h1>
 <p><code>&lt;ag-ui-answer&gt;</code> puts an "Explain" button beside one thing in your page: an event, an
-invoice, a failed job. A click asks a django-ag-ui <strong>answers mount</strong> (0.93.0+) for the
-answer about that subject, and draws it. The user never types a prompt: the server owns the
+invoice, a failed job. A click asks a django-ag-ui <strong>answers mount</strong> for the answer about
+that subject, and draws it. It needs <strong>django-ag-ui 0.95.0 or later</strong>, the release that serves
+<code>answers/&lt;skill&gt;/events/</code>, the route the element follows a running answer through. The user never types a prompt: the server owns the
 prompt, the tools and the context, and the element only names a skill and a subject id.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span> <span class="na">version</span><span class="o">=</span><span class="s">"2026-11-30T10:00Z"</span><span class="p">&gt;</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  Explain
@@ -1481,7 +1532,9 @@ prompt, the tools and the context, and the element only names a skill and a subj
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The server half is django-ag-ui's <code>AnswersServer</code>, mounted at the path <code>src</code> names; see
-<a href="https://artui.github.io/django-ag-ui/answers/">Answers</a> in its documentation.</p>
+<a href="https://artui.github.io/django-ag-ui/answers/">Answers</a> in its documentation. On a 0.93.0 or
+0.94.0 mount a stored or new answer still draws, but a running one shows the failure, since
+those releases have no <code>answers/&lt;skill&gt;/events/</code>.</p>
 <h2 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1493,7 +1546,7 @@ prompt, the tools and the context, and the element only names a skill and a subj
 <tbody>
 <tr>
 <td><code>src</code></td>
-<td>The answers mount, such as <code>/answers/</code>. The element asks <code>&lt;src&gt;answers/&lt;skill&gt;/</code> and follows <code>&lt;src&gt;threads/&lt;id&gt;/events/</code>.</td>
+<td>The answers mount, such as <code>/answers/</code>. The element asks <code>&lt;src&gt;answers/&lt;skill&gt;/</code> and follows <code>&lt;src&gt;answers/&lt;skill&gt;/events/</code> (django-ag-ui 0.95.0+).</td>
 </tr>
 <tr>
 <td><code>skill</code></td>
@@ -1520,10 +1573,23 @@ hover</strong>: a miss starts a run the server pays for, so a stray mouseover mu
 <li><strong>A <code>404</code> POSTs <code>{"subject": "&lt;id&gt;"}</code></strong> and draws the run's AG-UI stream as it arrives.
    Exactly one POST goes, however often the button is pressed while it runs.</li>
 <li><strong>A running answer</strong> (<code>200</code>, <code>status: "running"</code>, or a POST's <code>409</code>) is followed through
-   the run log, <code>threads/&lt;id&gt;/events/?after=0</code>, and its final text drawn.</li>
+   its run log, <code>answers/&lt;skill&gt;/events/?subject=&lt;id&gt;&amp;after=0</code>, and its final text drawn.
+   The route serves both a per-principal answer and a shared one, under the same gate as
+   the <code>GET</code>; the element never asks <code>threads/&lt;id&gt;/events/</code>, which never serves a shared
+   answer.</li>
 <li><strong>Regenerate POSTs <code>{"subject": "&lt;id&gt;", "regenerate": true}</code></strong>, which the server answers
    by deleting the stored answer and running it again.</li>
 </ol>
+<h2 id="shared-answers-and-regenerate">Shared answers and Regenerate<a class="headerlink" href="#shared-answers-and-regenerate" title="Permanent link">&para;</a></h2>
+<p>A skill the server shares (<code>AnswerSkill(shared_subject=...)</code>) keeps one answer per subject
+and version for every reader <code>subject</code> admits, and the element reads it like any other. Every
+JSON body carries <code>can_regenerate</code>: when it is <code>false</code> the Regenerate button is hidden, and
+when it is <code>true</code> or absent (a <code>409</code> carries none) it shows. A shared skill without a
+<code>can_regenerate</code> predicate says <code>false</code> to everyone.</p>
+<p>A reader whose own click writes a fresh shared answer reads no body before the stream, so
+Regenerate shows; the server answers it with <code>403</code>, the element shows the failed state, and
+the next open reads <code>can_regenerate: false</code>. The bodies' <code>degraded</code> flag (a shared run whose
+tool call failed) is not drawn; a page that wants a note can ask the mount itself.</p>
 <p>The element sends no tools, messages, state or context, and no <code>RunAgentInput</code>: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
 before its run finished, or a run that errors, shows the failure rather than half an answer;

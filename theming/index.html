@@ -877,6 +877,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2036,6 +2064,9 @@ first, so each stays an override point. The tokens the themes add:</p>
 <li><strong>Charts:</strong> <code>--ag-ui-chart-1</code> to <code>--ag-ui-chart-6</code>. A host's value beats the theme's.</li>
 <li><strong>Status marks:</strong> <code>--ag-ui-ico-check</code>, <code>--ag-ui-ico-error</code>, <code>--ag-ui-ico-declined</code>, mask images
   drawn in the state's colour, and <code>--ag-ui-ico-chevron</code>, the step group's disclosure chevron.</li>
+<li><strong>Form fields:</strong> <code>--ag-ui-input-bg</code>, the fill of the approval form's, the editors' and the
+  connectors' fields (the panel's background unset), and <code>--ag-ui-select-chevron</code>, the colour of
+  the chevron every select draws (the field's text colour unset).</li>
 <li><strong>Focus:</strong> <code>--ag-ui-ring</code>, the step group head's focus outline. Unset, it is two parts accent
   to three parts ink (<code>--ag-ui-fg</code>), which holds 3:1 against the panel for any accent.</li>
 </ul>
@@ -2390,7 +2421,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Header buttons</td>
-<td><code>header-button</code> on each, plus <code>skills-button</code> (with <code>data-skill-editor-button</code>), <code>routines-button</code> (with <code>data-routines-url</code>), <code>history-button</code>, <code>checkpoints-button</code>, <code>new-button</code>, <code>maximize-button</code>, <code>collapse-button</code>, <code>theme-toggle</code>, <code>more-button</code> (only while the row has moved a control into its menu, or the menu holds Make this a routine), <code>make-routine-button</code> (in the menu, with <code>data-routines-url</code> and a prompt on screen); <code>header-menu</code> on the <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a></td>
+<td><code>header-button</code> on each, plus <code>skills-button</code> (with <code>data-skill-editor-button</code>), <code>routines-button</code> (with <code>data-routines-url</code>), <code>connectors-button</code> (with <code>data-connectors-url</code>; in the More menu unless <code>data-connectors-button</code>), <code>history-button</code>, <code>checkpoints-button</code>, <code>new-button</code>, <code>maximize-button</code>, <code>collapse-button</code>, <code>theme-toggle</code>, <code>more-button</code> (only while the row has moved a control into its menu, or the menu holds Make this a routine), <code>make-routine-button</code> (in the menu, with <code>data-routines-url</code> and a prompt on screen); <code>header-menu</code> on the <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a></td>
 </tr>
 <tr>
 <td>Collapsed widget</td>
@@ -2446,7 +2477,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Server-side approval</td>
-<td><code>approval</code>, <code>approval-body</code>, <code>approval-actions</code>, <code>approval-button</code> (plus <code>approval-approve</code>, <code>approval-deny</code>), <code>approval-edit</code>, <code>approval-args</code>, <code>approval-error</code></td>
+<td><code>approval</code>, <code>approval-body</code>, <code>approval-actions</code>, <code>approval-button</code> (plus <code>approval-approve</code>, <code>approval-deny</code>), <code>approval-edit</code>, <code>approval-args</code>, <code>approval-error</code>, and under an argument projection <code>approval-modes</code>, <code>approval-mode</code> (plus <code>approval-mode-fields</code>, <code>approval-mode-json</code>), <code>approval-fields</code>, <code>approval-field</code>, <code>approval-field-label</code>, <code>approval-field-input</code>, and on a connector's call <code>connector-provenance</code>, <code>approval-always</code>, <code>approval-always-note</code></td>
 </tr>
 <tr>
 <td>Typed question</td>
@@ -2479,6 +2510,10 @@ component sets, so a new one cannot ship undocumented.</p>
 <tr>
 <td>Routines</td>
 <td><code>routine-rows</code>, <code>routine-row</code>, <code>routine-empty</code>, <code>routine-last</code>, <code>routine-toggle</code>, <code>routine-run</code>, <code>make-routine</code>, <code>routine-form</code>, <code>routine-day</code>, <code>routine-time</code> (the hour and minute group), <code>routine-tools</code>, <code>routine-tool</code>, <code>routine-destructive</code>, and in the view's bar <code>new-routine-button</code></td>
+</tr>
+<tr>
+<td>Connectors</td>
+<td><code>connector-rows</code>, <code>connector-row</code>, <code>connector-status</code>, <code>connector-action</code> (the row's Connect, Review or Turn on), <code>connector-empty</code>, <code>connector-form</code>, <code>connector-notice</code>, <code>connector-wait</code>, <code>connector-tools</code>, <code>connector-tool</code>, <code>connector-tag</code> (a tool's New, Changed or Removed), <code>connector-seg</code> (the Ask and Always allow pair), and in the view's bar <code>new-connector-button</code>; see <a href="../connectors/#parts">Connectors</a></td>
 </tr>
 <tr>
 <td>Thread drawer</td>

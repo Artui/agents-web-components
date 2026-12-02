@@ -788,6 +788,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Editing a gated call before approving it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#editing-in-fields-rather-than-json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editing in fields rather than JSON
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1069,6 +1086,34 @@
     
   
     One-click answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connectors
   
 
     
@@ -1642,6 +1687,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Editing a gated call before approving it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#editing-in-fields-rather-than-json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editing in fields rather than JSON
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1894,6 +1956,13 @@ dotted; or the template has a stray brace), the label is the static one, through
 above, never a half-filled sentence or literal braces. A filled value is set as text, so
 markup in an argument shows as the characters it is. A tool without a template labels
 exactly as before.</p>
+<p>A placeholder whose argument is an enumerated choice fills with the choice's label, the one the
+readable arguments list draws: with <code>status</code> declared as <code>oneOf: [{ "const": "late", "title":
+"Running late" }]</code> (a client tool's <code>parameters.properties</code> first, then the catalog's
+<code>arguments</code>), <code>"Search orders in {status}"</code> called with <code>{ "status": "late" }</code> reads <em>Search
+orders in Running late</em>. A value no choice matches, or a tool that declares no choices, fills
+with the raw value; a constant matches by strict equality, so <code>"1"</code> never matches <code>1</code>. Argument
+titles and date formats do not apply in the template.</p>
 <p>Every card leads with a <strong>status icon</strong> drawn entirely in CSS — a spinning ring while the call
 runs, then a check / cross / slash / dotted ring on success / error / decline / not finished.
 Re-theme it via custom properties (or the <code>tool-card-icon</code> part): <code>--ag-ui-tool-icon-done</code>,
@@ -2205,7 +2274,7 @@ agent's own <code>approveWithEdits</code> capability. The approval card can offe
 negotiation</strong> — capabilities are not on the wire this component reads, so it
 cannot check. Turned on against a server that ignores <code>editedArgs</code>, a user would
 edit arguments it silently discards, which is worse than not offering.</p>
-<p>The card then shows the call's arguments as editable JSON. <code>editedArgs</code> rides
+<p>The card then offers the call's arguments for editing. <code>editedArgs</code> rides
 the resume payload <strong>only when something actually changed</strong>, so a server can tell
 "approved as proposed" from "approved, but like this" without diffing what it
 already sent. Unparseable JSON, or JSON that is not an object, keeps the card
@@ -2213,6 +2282,26 @@ open with the reason on it rather than approving the original behind the user's
 back.</p>
 <p>Only offered for an interrupt naming a tool call this component holds a card
 for — the card is where the arguments still are.</p>
+<h3 id="editing-in-fields-rather-than-json">Editing in fields rather than JSON<a class="headerlink" href="#editing-in-fields-rather-than-json" title="Permanent link">&para;</a></h3>
+<p>When the tool has an argument projection (the catalog's <code>arguments</code>, see
+<a href="#what-the-server-says-about-each-argument">What the server says about each argument</a>, or a
+client tool's own <code>parameters.properties</code>) and no argument is nested, the card reads the call
+as the same labelled list the tool card draws, with two buttons:</p>
+<ul>
+<li><strong>Edit</strong> opens a field per argument, labelled by its <code>title</code>. The projection carries no
+  type, so the field follows the value: a boolean is a checkbox, a number a number field, a
+  value among the argument's <code>oneOf</code> choices a select over their titles that sends the
+  choice's <code>const</code>, a <code>YYYY-MM-DD</code> day under <code>format: date</code> a date field, and anything else a
+  text field (a text area if it has a line break). An <code>x-hidden</code> argument gets no field and is
+  sent as it came. An emptied text field sends <code>""</code>, and one that was <code>null</code> stays <code>null</code>;
+  an emptied number or date field refuses on the card, naming the field, as unparseable JSON
+  does. A field left as it was is not an edit, so an untouched form approves as proposed.</li>
+<li><strong>Edit as JSON</strong> opens the JSON field described above, unchanged.</li>
+</ul>
+<p>Approving from the list sends the call as proposed. A call with a nested argument, or a tool
+with no projection, gets the JSON field at once, as before. The list keeps the tool card's
+parts (<code>tool-card-fields</code>, <code>tool-card-field</code>), so a host's <code>::part</code> rule for them reaches it
+too; the form's own are listed under <a href="../theming/#parts-and-slots">Parts and slots</a>.</p>
 
 
 
