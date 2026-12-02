@@ -647,6 +647,10 @@ export interface UiStrings extends ConnectorsStrings {
   // ── Connectors on the transcript ────────────────────────────────────────────
   /** The line on a connector's tool-call card naming whose tool it is. Tokens: `{name}`, `{host}`. */
   connectorProvenance: string;
+  /** The box on a connector call's approval card that stops its tool asking. Token: `{tool}`. */
+  approvalAlwaysAllow: string;
+  /** Shown in the box's place when its write failed; the call itself is still approved. Token: `{tool}`. */
+  approvalAlwaysAllowFailed: string;
   /** Drawn in place of an MCP App view a connector's tool returned, which is never shown. */
   connectorViewWithheld: string;
   // ── Skill scope ─────────────────────────────────────────────────────────────
@@ -663,6 +667,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   // The connectors panel's text, which <ag-ui-connectors> carries alone too.
   ...DEFAULT_CONNECTORS_STRINGS,
   connectorProvenance: "From {name} ({host}), your connector",
+  approvalAlwaysAllow: "Always allow {tool}",
+  approvalAlwaysAllowFailed: "Always allow {tool} was not saved, so it will ask again next time.",
   connectorViewWithheld: "This connector's app view is not shown here.",
   title: "Assistant",
   chatHistory: "Chat history",

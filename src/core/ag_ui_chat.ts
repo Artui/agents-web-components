@@ -1149,6 +1149,12 @@ export class AgUiChat extends HTMLElement {
       navigate: () => this.navigate,
       approveWithEdits: () => this.approveWithEdits,
       approvalRenderer: () => this.approvalRenderer,
+      alwaysAllow: () => {
+        const url = this.#connectorsUrl();
+        return url === null
+          ? null
+          : (connectorId, tool) => this.#connectors.alwaysAllow(url, connectorId, tool);
+      },
       getContext: () => this.#roundContext(),
       conversationStore: () => this.conversationStore,
       threadId: () => this.#history.threadId,

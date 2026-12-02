@@ -83,6 +83,27 @@ store kept the call's `metadata`. The name and host are set as text. A tool the 
 read-only still asks before every call: the line says where the call goes, never that it is safe.
 Nothing to opt into.
 
+**Asking about a connector's call.** The approval interrupt for a connector's call carries the
+same `metadata.connector`, and the approval card shows the same line under its prompt. When
+the chat has `data-connectors-url`, the card also offers "Always allow delete_issue", named by
+the tool's own name on the server: the run offers it as `<prefix>__<tool>` (django-spec-agents'
+connector toolset), and the box takes what follows the first `__`. It is left out for a
+connector whose `editable` is `false` (django-ag-ui 0.94.0 and later), whose always-allow
+answer the server would not apply.
+
+Approving with the box ticked approves the call at once; the write runs beside the resumed
+run and never holds it. The write reads the list, finds the connector by id and puts its entry
+back whole, every approved tool as it was and this one always allowed, as the tools screen's
+Save does. A policy that refuses (a `403`, such as "You may not always allow delete_issue.")
+shows the server's rule in the box's place; any other failure, or a tool the entry has not
+approved and allowed, shows "Always allow delete_issue was not saved, so it will ask again
+next time." The call stays approved either way. Unticked, or denied, nothing is written. Two
+ticked cards in one batch write one after the other, so the second keeps the first's tool. The
+chat's own connectors list reloads once a write is saved; an `<ag-ui-connectors>` elsewhere on
+the page shows it the next time it loads its list, since `ag_ui.connectors_changed` is the
+server's event and the chat does not forge one. A host's own `approvalRenderer` draws neither
+the line nor the box.
+
 **No MCP App views from a connector yet.** An `mcp-apps` activity whose `serverId` starts with
 `connector-` (django-spec-agents names each connector's toolset `connector-<id>`) is drawn as one
 line, the `connectorViewWithheld` string, in place of the view, whoever registered the
@@ -101,7 +122,9 @@ unchanged.
 | `connector-wait` | The waiting screen while the popup signs in. |
 | `connector-tools` | A connector's tool list. |
 | `connector-tool` | One tool; `data-status` is the test's `approved`, `changed` or `new`. |
-| `connector-provenance` | In the chat, the line on a connector's tool-call card; `data-connector-id` is its id. |
+| `connector-provenance` | In the chat, the line on a connector's tool-call card and its approval card; `data-connector-id` is its id. |
+| `approval-always` | On a connector call's approval card, the Always allow box and its label. |
+| `approval-always-note` | The line in the box's place when its write was refused or failed. |
 
 ## Strings
 
@@ -111,7 +134,9 @@ Every label is a key of the strings table, overridable like the chat's
 `connectorOff`, `connectorAsk`, `connectorAlwaysAllow`, `connectorAsksEveryTime`,
 `connectorTurnAllOn` and the rest of the `connector*` keys in `ConnectorsStrings`. Templates take
 `{name}`, `{on}` and `{count}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
-line on a connector's card and `connectorViewWithheld` the line in place of its view.
+line on a connector's card and `connectorViewWithheld` the line in place of its view;
+`approvalAlwaysAllow` (`{tool}`) labels the approval card's box and `approvalAlwaysAllowFailed`
+(`{tool}`) is the line when its write failed.
 
 ## Events
 

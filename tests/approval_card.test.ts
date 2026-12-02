@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { AlwaysAllowOutcome } from "../src/connectors/types.js";
 import type { ArgumentDisplay, ArgumentDisplays } from "../src/tools/parse_argument_displays.js";
 import { requestApproval } from "../src/ui/interrupts/approval_card.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -602,5 +604,161 @@ describe("editing through the argument projection", () => {
 
     expect(node.querySelector(".approval-edit")).toBeNull();
     expect(node.querySelector(".tool-call-fields")).toBeNull();
+  });
+});
+
+describe("a connector's call: its provenance line and Always allow", () => {
+  const CONNECTOR = {
+    kind: "approval",
+    connector: { id: "1", name: "Linear", host: "mcp.linear.app" },
+  };
+
+  function always(outcome: Promise<AlwaysAllowOutcome> = Promise.resolve({ kind: "saved" })): {
+    tool: string;
+    save: Mock<(connectorId: string) => Promise<AlwaysAllowOutcome>>;
+  } {
+    return { tool: "delete_issue", save: vi.fn((_connectorId: string) => outcome) };
+  }
+
+  function tick(node: ParentNode): HTMLInputElement {
+    const box = node.querySelector<HTMLInputElement>(".approval-always input") as HTMLInputElement;
+    box.checked = true;
+    return box;
+  }
+
+  async function settled(): Promise<void> {
+    for (let i = 0; i < 5; i += 1) {
+      await Promise.resolve();
+    }
+  }
+
+  it("names the connector under the prompt, as text", () => {
+    const node = host();
+    void requestApproval(node, { message: "Approve?" }, { metadata: CONNECTOR });
+    const card = node.querySelector(".approval") as HTMLElement;
+    const line = card.querySelector(".connector-provenance");
+    expect(line?.textContent).toBe("From Linear (mcp.linear.app), your connector");
+    expect(line?.previousElementSibling?.className).toBe("approval-body");
+    expect(card.querySelector(".approval-always")).toBeNull();
+  });
+
+  it("offers Always allow beside the line, unticked, before the buttons", () => {
+    const node = host();
+    void requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow: always() });
+    const label = node.querySelector(".approval-always") as HTMLElement;
+    expect(label.getAttribute("part")).toBe("approval-always");
+    expect(label.textContent).toBe("Always allow delete_issue");
+    expect(label.querySelector("input")?.checked).toBe(false);
+    expect(label.previousElementSibling?.className).toBe("connector-provenance");
+    expect(label.nextElementSibling?.className).toBe("approval-actions");
+  });
+
+  it.each([
+    ["no metadata", undefined],
+    ["no connector", { kind: "approval" }],
+    ["a connector missing its host", { connector: { id: "1", name: "Linear" } }],
+  ])("draws neither the line nor the box for %s", (_case, metadata) => {
+    const node = host();
+    void requestApproval(node, {}, { metadata, alwaysAllow: always() });
+    expect(node.querySelector(".connector-provenance")).toBeNull();
+    expect(node.querySelector(".approval-always")).toBeNull();
+  });
+
+  it("offers no box for a connector the caller may not edit, and still names it", () => {
+    const node = host();
+    const metadata = { connector: { ...CONNECTOR.connector, editable: false } };
+    void requestApproval(node, {}, { metadata, alwaysAllow: always() });
+    expect(node.querySelector(".connector-provenance")).not.toBeNull();
+    expect(node.querySelector(".approval-always")).toBeNull();
+  });
+
+  it("offers the box when editable is true, ignoring keys it does not know", () => {
+    const node = host();
+    const metadata = {
+      connector: { ...CONNECTOR.connector, editable: true, sharedCredential: false, later: 1 },
+    };
+    void requestApproval(node, {}, { metadata, alwaysAllow: always() });
+    expect(node.querySelector(".approval-always")).not.toBeNull();
+  });
+
+  it("writes nothing when approved with the box unticked", async () => {
+    const node = host();
+    const alwaysAllow = always();
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow });
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    expect(alwaysAllow.save).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when denied with the box ticked", async () => {
+    const node = host();
+    const alwaysAllow = always();
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow });
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--deny")?.click();
+    expect(await decision).toBe(false);
+    expect(alwaysAllow.save).not.toHaveBeenCalled();
+  });
+
+  it("approves at once with the box ticked, never waiting on the write", async () => {
+    const node = host();
+    const alwaysAllow = always(new Promise<AlwaysAllowOutcome>(() => undefined));
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow });
+    const box = tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    expect(alwaysAllow.save).toHaveBeenCalledWith("1");
+    expect(box.disabled).toBe(true);
+  });
+
+  it("keeps the ticked box once the write is saved", async () => {
+    const node = host();
+    const decision = requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow: always() });
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await decision;
+    await settled();
+    expect(node.querySelector(".approval-always input")).not.toBeNull();
+    expect(node.querySelector(".approval-always-note")).toBeNull();
+  });
+
+  it.each<[string, () => Promise<AlwaysAllowOutcome>, string]>([
+    [
+      "the server's rule when the policy refuses",
+      () => Promise.resolve({ kind: "forbidden", rule: "You may not always allow delete_issue." }),
+      "You may not always allow delete_issue.",
+    ],
+    [
+      "the generic rule when the refusal names none",
+      () => Promise.resolve({ kind: "forbidden", rule: null }),
+      DEFAULT_UI_STRINGS.connectorAlwaysForbidden,
+    ],
+    [
+      "a failure line when the write failed",
+      () => Promise.resolve({ kind: "failed" }),
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    ],
+    [
+      "a failure line when the write threw",
+      () => Promise.reject(new Error("offline")),
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    ],
+  ])("shows %s in place of the box, the call still approved", async (_case, outcome, text) => {
+    const node = host();
+    const decision = requestApproval(
+      node,
+      {},
+      { metadata: CONNECTOR, alwaysAllow: always(outcome()) },
+    );
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    await settled();
+    expect(node.querySelector(".approval-always")).toBeNull();
+    const note = node.querySelector(".approval-always-note") as HTMLElement;
+    expect(note.textContent).toBe(text);
+    expect(note.getAttribute("part")).toBe("approval-always-note");
+    expect(note.getAttribute("role")).toBe("status");
+    expect(node.querySelector(".approval")?.getAttribute("data-resolved")).toBe("approved");
   });
 });

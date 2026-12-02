@@ -32,6 +32,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   should translate the two new keys, `connectorProvenance` (`{name}`, `{host}`) and
   `connectorViewWithheld`, or those lines read in English. A chat removed or moved while its
   connectors panel is open drops a sign-in wait and comes back on the conversation.
+  A connector call's approval card (its interrupt carries the same `metadata.connector`) shows
+  that line under its prompt, and, when the chat has `data-connectors-url`, an "Always allow
+  <tool>" box, named by the server's tool name (the run's `<prefix>__<tool>` after the first
+  `__`) and absent for a connector whose `editable` is `false`. Approving with it ticked
+  approves the call at once and, alongside, reads the connectors list and puts that entry back
+  whole with the tool always allowed, so a later run skips the question; a policy's refusal
+  (`403`) shows the server's rule in the box's place, and any other failure a line saying it
+  was not saved, neither holding the approval. Unticked, or denied, nothing is written. Writes
+  from one batch go one after another; an open connectors list in the chat reloads once one is
+  saved. `requestApproval` takes `metadata` and `alwaysAllow` options; a host's own
+  `approvalRenderer` gets neither the line nor the box. Opt-in: the box needs
+  `data-connectors-url`; the line needs nothing. A host with its own `data-strings` table
+  should translate `approvalAlwaysAllow` and `approvalAlwaysAllowFailed` (`{tool}`).
 - **An approval form for a gated call's arguments.** Under `approveWithEdits`, a call whose
   tool has an argument projection (the catalog's `arguments`, or a client tool's
   `parameters.properties`) and no nested argument reads on the approval card as a labelled

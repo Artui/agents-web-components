@@ -153,3 +153,13 @@ export interface ConnectorsViewHost {
   /** Back from the list: the chat returns to its conversation. */
   onClose(): void;
 }
+
+/**
+ * How an approval card's Always allow write ended: saved; refused by the host's
+ * policy (a `403`, with the server's rule when it gave one); or failed, which is
+ * every other answer, no answer, and a tool the connector has not approved.
+ */
+export type AlwaysAllowOutcome =
+  | { readonly kind: "saved" }
+  | { readonly kind: "forbidden"; readonly rule: string | null }
+  | { readonly kind: "failed" };

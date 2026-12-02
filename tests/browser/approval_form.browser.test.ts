@@ -226,3 +226,129 @@ describe("the approval form at a 240px panel", () => {
     ]);
   });
 });
+
+describe("a connector's approval card at a 240px panel", () => {
+  const TOOL = "delete_every_closed_issue_older_than_a_year";
+  const RULE = `You may not always allow ${TOOL}.`;
+  const CONNECTOR = {
+    id: "1",
+    name: "Linear",
+    host: "a-rather-long-workspace-subdomain.mcp.linear.app",
+  };
+
+  async function mountConnector(): Promise<ShadowRoot> {
+    const entry = {
+      ...CONNECTOR,
+      url: `https://${CONNECTOR.host}/mcp`,
+      enabled: true,
+      authorized: true,
+      allowedTools: [TOOL],
+      approvedTools: [{ name: TOOL, schemaHash: "h-1" }],
+      alwaysAllowedTools: [],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit = {}) =>
+        init.method === "PUT"
+          ? new Response(JSON.stringify({ error: RULE, field: "tools" }), { status: 403 })
+          : new Response(JSON.stringify({ connectors: [entry] }), { status: 200 }),
+      ),
+    );
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("placement", "floating");
+    el.setAttribute("data-start-open", "");
+    el.setAttribute("data-connectors-url", "/agent/connectors/");
+    el.style.setProperty("--ag-ui-width", "240px");
+    el.agentFactory = () =>
+      makeFakeAgent({
+        script: (emit, params) => {
+          emit.runStart();
+          if (params.resume !== undefined) {
+            emit.runEnd();
+            return;
+          }
+          emit.toolCall("call-1", `linear__${TOOL}`, {});
+          emit.interrupt([
+            {
+              id: "int-1",
+              reason: "tool_approval",
+              toolCallId: "call-1",
+              metadata: { kind: "approval", connector: CONNECTOR },
+            } as never,
+          ]);
+        },
+      }).agent;
+    document.body.append(el);
+    await settle();
+    const root = el.shadowRoot as ShadowRoot;
+    const input = root.querySelector<HTMLTextAreaElement>(".input") as HTMLTextAreaElement;
+    input.value = "clean up";
+    root.querySelector<HTMLButtonElement>(".send")?.click();
+    await settle();
+    return root;
+  }
+
+  /** Where an element's text is drawn, which a block's own box does not show when a word overflows it. */
+  function textBox(element: HTMLElement): DOMRect {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect();
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    defineChat();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the provenance line and the Always allow box inside the card, each a line or a few", async () => {
+    const root = await mountConnector();
+    const card = one(root, ".approval").getBoundingClientRect();
+    const line = one(root, ".approval .connector-provenance");
+    const label = one(root, ".approval-always");
+    expect(line.textContent).toBe(`From Linear (${CONNECTOR.host}), your connector`);
+    expect(label.textContent).toBe(`Always allow ${TOOL}`);
+    for (const part of [line, label, one(root, ".approval-always input")]) {
+      const box = part.getBoundingClientRect();
+      expect(inside(box, card), part.className).toBe(true);
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.height).toBeGreaterThan(0);
+      expect(box.height, part.className).toBeLessThan(80);
+    }
+    for (const part of [line, label]) {
+      expect(inside(textBox(part), card), `${part.className} text`).toBe(true);
+    }
+    expect(line.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      one(root, ".approval-body").getBoundingClientRect().bottom,
+    );
+    expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      one(root, ".approval-actions").getBoundingClientRect().top,
+    );
+  });
+
+  it("puts the server's rule inside the card in the box's place once the write is refused", async () => {
+    const root = await mountConnector();
+    one(root, ".approval-always input").click();
+    one(root, ".approval-btn--approve").click();
+    await settle();
+    expect(root.querySelector(".approval-always")).toBeNull();
+    const note = one(root, ".approval-always-note");
+    expect(note.textContent).toBe(RULE);
+    const card = one(root, ".approval").getBoundingClientRect();
+    expect(inside(note.getBoundingClientRect(), card)).toBe(true);
+    expect(inside(textBox(note), card)).toBe(true);
+    expect(note.getBoundingClientRect().height).toBeGreaterThan(0);
+  });
+
+  it("lays out no box carrying the hidden attribute", async () => {
+    const root = await mountConnector();
+    const label = one(root, ".approval-always");
+    expect(getComputedStyle(label).display).toBe("flex");
+    label.hidden = true;
+    expect(getComputedStyle(label).display).toBe("none");
+  });
+});

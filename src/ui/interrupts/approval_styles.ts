@@ -129,7 +129,32 @@ textarea.approval-field-input {
   margin: 0;
 }
 
+/* Always allow on a connector's call: the box before its label on one line, a
+   long tool name wrapping inside the card rather than past it; the line that
+   replaces it when the write is refused or fails reads like the provenance line. */
+.approval-always {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.approval-always input {
+  flex: none;
+  margin: 0;
+}
+
+.approval-always-note {
+  color: var(--_muted);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
 /* Each class above that declares a display keeps the hidden attribute working. */
+.approval-always[hidden],
 .approval-modes[hidden],
 .approval-fields[hidden],
 .approval-field[hidden] {

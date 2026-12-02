@@ -218,9 +218,10 @@ const CONNECTORS = [
     host: "api.github.example",
     enabled: true,
     authorized: true,
-    allowedTools: ["list_pull_requests"],
+    allowedTools: ["list_pull_requests", "merge_pull_request"],
     approvedTools: [
       { name: "list_pull_requests", schemaHash: "h-list-v1" },
+      { name: "merge_pull_request", schemaHash: "h-merge_pull_request-v1" },
       { name: "close_issue", schemaHash: "h-close_issue-v1" },
     ],
     alwaysAllowedTools: [],
@@ -764,6 +765,34 @@ async function handleAgent(res, body) {
   // keeps those results in history forever, so `some()` made every later turn
   // look like a tool follow-up and answer "Done" to everything.
   const isFollowUp = messages.at(-1)?.role === "tool";
+
+  // A connector's call that asks first, as django-ag-ui gates every connector call:
+  // its run name is GitHub's prefix and the server's tool name, and the interrupt
+  // carries the connector, so the card names it and offers Always allow. Listing
+  // pull requests may be always allowed, and once it is a later ask runs straight
+  // through; merging may not, so ticking the box shows the editor's 403 rule.
+  if (resume.length === 0 && /\b(approve|merge with) a connector's\b/i.test(prompt)) {
+    const tool = /\bmerge\b/i.test(prompt) ? "merge_pull_request" : "list_pull_requests";
+    const github = CONNECTORS.find((one) => one.id === "1");
+    const connector = { id: "1", name: "GitHub", host: "api.github.example" };
+    const parent = id("msg");
+    const call = id("call");
+    const args = tool === "merge_pull_request" ? { number: 42 } : { state: "open" };
+    emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: `github__${tool}`, parentMessageId: parent, metadata: { connector } });
+    emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
+    emit(res, { type: "TOOL_CALL_END", toolCallId: call });
+    if (github?.alwaysAllowedTools.includes(tool)) {
+      emitToolResult(res, call, "2 open pull requests");
+      await streamText(res, id("msg"), ["Listed without asking: you always allow it."]);
+      emit(res, { type: "RUN_FINISHED", threadId, runId });
+    } else {
+      const message = `Approve github__${tool}(${JSON.stringify(args)})?`;
+      const interrupts = [{ id: `int-${call}`, reason: "tool_approval", toolCallId: call, message, metadata: { kind: "approval", connector } }];
+      emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+    }
+    res.end();
+    return;
+  }
 
   if (resume.length > 0) {
     const approved = resume.filter(isApproval);

@@ -26,6 +26,10 @@ let rows: Record<string, unknown>[];
 let popup: { location: { href: string }; close: () => void };
 /** What the agent streams between its RUN_STARTED and RUN_FINISHED. */
 let streamed: Record<string, unknown>[];
+/** The first run's RUN_FINISHED in place of the plain one, such as an interrupt; a resume run ends plainly. */
+let finish: Record<string, unknown> | null;
+/** Answers a PUT in place of the reviewed entry. */
+let onPut: ((body: { name: string; tools: Record<string, unknown>[] }) => Promise<Response>) | null;
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -43,10 +47,12 @@ function install(): void {
       const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
       seen.push({ url, method, headers: new Headers(init.headers), body });
       if (url === "/agent/") {
+        const finished = { type: "RUN_FINISHED", threadId: "t1", runId: "r1" };
+        const resumed = Array.isArray(body?.resume) && body.resume.length > 0;
         const frames = [
           { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
-          ...streamed,
-          { type: "RUN_FINISHED", threadId: "t1", runId: "r1" },
+          ...(resumed ? [] : streamed),
+          resumed ? finished : (finish ?? finished),
         ]
           .map((event) => `data: ${JSON.stringify(event)}\n\n`)
           .join("");
@@ -62,6 +68,9 @@ function install(): void {
       if (url.endsWith("/test/")) {
         return json(200, A.firstTest.body);
       }
+      if (method === "PUT" && onPut !== null) {
+        return onPut(body);
+      }
       if (method === "PUT") {
         rows = [A.reviewed.body];
         return json(200, A.reviewed.body);
@@ -69,6 +78,8 @@ function install(): void {
       return json(404, { error: "not found" });
     }),
   );
+  finish = null;
+  onPut = null;
   popup = { location: { href: "" }, close: () => undefined };
   vi.spyOn(window, "open").mockImplementation(() => popup as unknown as Window);
 }
@@ -458,5 +469,247 @@ describe("<ag-ui-chat>'s cards for a connector's tool calls", () => {
     expect(notices.map((notice) => notice.textContent)).toEqual([
       expect.stringContaining(DEFAULT_UI_STRINGS.connectorViewWithheld),
     ]);
+  });
+});
+
+describe("<ag-ui-chat>'s approval card for a connector's call", () => {
+  const LISTED = A.list.body.connectors[0] as Record<string, unknown> & {
+    approvedTools: { name: string; schemaHash: string }[];
+  };
+  const CONNECTOR = recorded.toolCallStart.metadata;
+
+  /** A gated call to each named tool over the wire, the run finishing on the recorded interrupt. */
+  function gate(...names: string[]): void {
+    const template = recorded.approvalFinished.outcome.interrupts[0] as Record<string, unknown>;
+    streamed = names.flatMap((name, index) => [
+      { ...recorded.toolCallStart, toolCallId: `call-${index + 1}`, toolCallName: name },
+      { type: "TOOL_CALL_ARGS", toolCallId: `call-${index + 1}`, delta: "{}" },
+      { type: "TOOL_CALL_END", toolCallId: `call-${index + 1}` },
+    ]);
+    finish = {
+      ...recorded.approvalFinished,
+      threadId: "t1",
+      runId: "r1",
+      outcome: {
+        type: "interrupt",
+        interrupts: names.map((_name, index) => ({
+          ...template,
+          id: `ask-${index + 1}`,
+          toolCallId: `call-${index + 1}`,
+        })),
+      },
+    };
+  }
+
+  async function asked(attrs: Record<string, string> = { "data-connectors-url": URL_BASE }) {
+    const el = chat(attrs);
+    void el.sendMessage("Clean up the board");
+    await flush();
+    return el;
+  }
+
+  function approve(el: Element, tick: boolean, index = 0): void {
+    const card = root(el).querySelectorAll(".approval")[index] as HTMLElement;
+    const box = card.querySelector<HTMLInputElement>(".approval-always input");
+    if (box !== null) {
+      box.checked = tick;
+    }
+    card.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+  }
+
+  function connectorCalls(): Seen[] {
+    return seen.filter((one) => one.url.startsWith(URL_BASE));
+  }
+
+  function resumes(): number {
+    return seen.filter(
+      (one) => one.url === "/agent/" && Array.isArray((one.body as never)?.["resume"]),
+    ).length;
+  }
+
+  beforeAll(() => {
+    defineChat();
+  });
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    sessionStorage.clear();
+    seen = [];
+    rows = [LISTED];
+    streamed = [];
+    install();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("names the connector under the prompt and offers Always allow by the server's tool name", async () => {
+    gate("linear__delete_issue");
+    const el = await asked();
+    const card = q(el, ".tool-call .approval");
+    expect(card.querySelector(".connector-provenance")?.textContent).toBe(
+      "From Linear (mcp.linear.app), your connector",
+    );
+    expect(card.querySelector(".approval-always")?.textContent).toBe("Always allow delete_issue");
+    expect(connectorCalls()).toEqual([]);
+  });
+
+  it("names the connector with no box when the chat has no connectors URL", async () => {
+    gate("linear__delete_issue");
+    const el = await asked({});
+    expect(q(el, ".approval .connector-provenance")).not.toBeNull();
+    expect(root(el).querySelector(".approval-always")).toBeNull();
+  });
+
+  it("names the connector with no box when the interrupt names no call it holds", async () => {
+    gate("linear__delete_issue");
+    const outcome = (finish as { outcome: { interrupts: Record<string, unknown>[] } }).outcome;
+    outcome.interrupts = [{ ...(outcome.interrupts[0] as object), toolCallId: "call-elsewhere" }];
+    const el = await asked();
+    expect(q(el, ".approval .connector-provenance")).not.toBeNull();
+    expect(root(el).querySelector(".approval-always")).toBeNull();
+  });
+
+  it("writes nothing when the call is approved with the box unticked", async () => {
+    gate("linear__delete_issue");
+    const el = await asked();
+    approve(el, false);
+    await flush();
+    expect(resumes()).toBe(1);
+    expect(connectorCalls()).toEqual([]);
+  });
+
+  it("resumes at once, then puts the listed entry back whole with the tool always allowed", async () => {
+    gate("linear__delete_issue");
+    let release: (response: Response) => void = () => undefined;
+    onPut = () => new Promise<Response>((resolve) => (release = resolve));
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    expect(resumes()).toBe(1);
+    expect(connectorCalls().map((one) => [one.method, one.url])).toEqual([
+      ["GET", URL_BASE],
+      ["PUT", `${URL_BASE}1/`],
+    ]);
+    const [search, deleteIssue] = LISTED.approvedTools;
+    expect(connectorCalls()[1]?.body).toEqual({
+      name: "Linear",
+      tools: [
+        { ...search, allowed: true, alwaysAllowed: true },
+        { ...deleteIssue, allowed: true, alwaysAllowed: true },
+      ],
+    });
+    release(json(200, { ...LISTED, alwaysAllowedTools: ["delete_issue", "search"] }));
+    await flush();
+    expect(root(el).querySelector(".approval-always input")).not.toBeNull();
+    expect(root(el).querySelector(".approval-always-note")).toBeNull();
+  });
+
+  it("shows the server's rule in the box's place when the policy refuses", async () => {
+    gate("linear__delete_issue");
+    onPut = async () => json(A.alwaysRefused.status, A.alwaysRefused.body);
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    expect(resumes()).toBe(1);
+    expect(q(el, ".approval-always-note").textContent).toBe(A.alwaysRefused.body.error);
+    expect(root(el).querySelector(".approval-always")).toBeNull();
+  });
+
+  it("shows the failure line when the write is answered with anything else", async () => {
+    gate("linear__delete_issue");
+    onPut = async () => json(A.notFound.status, A.notFound.body);
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    expect(q(el, ".approval-always-note").textContent).toBe(
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    );
+  });
+
+  it.each([
+    ["the connector is not listed", "linear__delete_issue", [] as unknown[]],
+    ["the list is refused", "linear__delete_issue", null],
+    [
+      "the tool is allowed but not one the connector approved",
+      "linear__delete_issue",
+      [{ ...LISTED, approvedTools: LISTED.approvedTools.slice(0, 1) }],
+    ],
+    [
+      "the name carries no prefix, so the whole name is no approved tool",
+      "linear_search",
+      [LISTED],
+    ],
+    [
+      "the tool is approved but not allowed",
+      "linear__delete_issue",
+      [{ ...LISTED, allowedTools: ["search"] }],
+    ],
+  ])("fails without a write when %s", async (_case, name, listed) => {
+    gate(name);
+    rows = (listed ?? []) as Record<string, unknown>[];
+    const el = await asked();
+    if (listed === null) {
+      vi.mocked(fetch).mockImplementationOnce(async (url, init) => {
+        seen.push({
+          url: String(url),
+          method: init?.method ?? "GET",
+          headers: new Headers(),
+          body: null,
+        });
+        return json(401, A.unauthenticated.body);
+      });
+    }
+    approve(el, true);
+    await flush();
+    expect(connectorCalls().map((one) => one.method)).toEqual(["GET"]);
+    expect(q(el, ".approval-always-note").textContent).toMatch(/was not saved/);
+  });
+
+  it("writes two ticked cards of one connector in turn, so the second keeps the first's tool", async () => {
+    rows = [{ ...LISTED, alwaysAllowedTools: [] }];
+    gate("linear__search", "linear__delete_issue");
+    onPut = async (body) => {
+      const always = body.tools.filter((tool) => tool["alwaysAllowed"]).map((tool) => tool["name"]);
+      rows = [{ ...(rows[0] as object), alwaysAllowedTools: always }];
+      return json(200, rows[0]);
+    };
+    const el = await asked();
+    approve(el, true, 0);
+    approve(el, true, 1);
+    await flush();
+    expect(connectorCalls().map((one) => one.method)).toEqual(["GET", "PUT", "GET", "PUT"]);
+    expect((rows[0] as { alwaysAllowedTools: string[] }).alwaysAllowedTools).toEqual([
+      "search",
+      "delete_issue",
+    ]);
+  });
+
+  it("reloads the chat's open connectors list once saved, and not after a refusal", async () => {
+    gate("linear__delete_issue", "linear__search");
+    rows = [{ ...LISTED, alwaysAllowedTools: [] }];
+    let refuse = false;
+    onPut = async () =>
+      refuse ? json(A.alwaysRefused.status, A.alwaysRefused.body) : json(200, rows[0]);
+    const el = await asked();
+    el.openConnectors();
+    await flush();
+    const lists = (): number => connectorCalls().filter((one) => one.method === "GET").length;
+    expect(lists()).toBe(1);
+    approve(el, true, 0);
+    await flush();
+    expect(lists()).toBe(3);
+    refuse = true;
+    approve(el, true, 1);
+    await flush();
+    expect(lists()).toBe(4);
+  });
+
+  it("carries the recorded connector on the interrupt it reads", () => {
+    expect(recorded.approvalFinished.outcome.interrupts[0]?.metadata.connector).toEqual(
+      CONNECTOR.connector,
+    );
   });
 });

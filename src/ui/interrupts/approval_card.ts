@@ -1,4 +1,6 @@
+import type { AlwaysAllowOutcome } from "../../connectors/types.js";
 import { fillUiString } from "../fill_ui_string.js";
+import { renderConnectorProvenance } from "../progress/connector_provenance.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { buildApprovalFields } from "./approval_fields.js";
@@ -59,6 +61,22 @@ export interface ApprovalOptions {
    * card is unchanged.
    */
   display?: PayloadDisplay;
+  /**
+   * The interrupt's `metadata`. A `connector` in it (django-ag-ui 0.93.0 and
+   * later) puts a line naming the connector and its host under the prompt.
+   */
+  metadata?: unknown;
+  /**
+   * Offer "Always allow `tool`" on a connector's call, beside that line; not
+   * drawn without one, nor for a connector whose `editable` is `false`.
+   * Approving with the box ticked calls `save` with the connector's id, and the
+   * card resolves at once rather than waiting on it: a write that is refused or
+   * fails shows a line in the box's place, never holds or loses the approval.
+   */
+  alwaysAllow?: {
+    readonly tool: string;
+    readonly save: (connectorId: string) => Promise<AlwaysAllowOutcome>;
+  };
 }
 
 /**
@@ -106,6 +124,8 @@ export function requestApproval(
     body.setAttribute("part", "approval-body");
     body.textContent = request.message ?? strings.approvalPrompt;
 
+    const provenance = renderConnectorProvenance(options.metadata, strings.connectorProvenance);
+    const always = buildAlwaysAllow(provenance, options, strings);
     const editor = buildEditor(request, options, strings);
 
     const actions = document.createElement("div");
@@ -123,6 +143,7 @@ export function requestApproval(
       settled = true;
       deny.disabled = true;
       approve.disabled = true;
+      always?.settle(approved);
       card.setAttribute("data-resolved", approved ? "approved" : "denied");
       resolve(approved);
     };
@@ -140,7 +161,11 @@ export function requestApproval(
     options.signal?.addEventListener("abort", () => close(false), { once: true });
 
     actions.append(deny, approve);
-    card.append(body, ...(editor === null ? [] : [editor.root]), actions);
+    card.append(
+      body,
+      ...[provenance, editor?.root, always?.root].filter((part) => part != null),
+      actions,
+    );
     host.appendChild(card);
     if (options.signal?.aborted === true) {
       // The run was cancelled before the card could ask; record the denial.
@@ -149,6 +174,54 @@ export function requestApproval(
     }
     approve.focus();
   });
+}
+
+/**
+ * The Always allow box, or `null` without a connector line, an `alwaysAllow`
+ * option, or with a connector the caller may not edit. `settle` runs the write
+ * when the call is approved with the box ticked, and disables the box.
+ */
+function buildAlwaysAllow(
+  provenance: HTMLElement | null,
+  options: ApprovalOptions,
+  strings: UiStrings,
+): { root: HTMLElement; settle: (approved: boolean) => void } | null {
+  const { alwaysAllow, metadata } = options;
+  const connector = (metadata as { connector?: { editable?: unknown } } | undefined)?.connector;
+  if (provenance === null || alwaysAllow === undefined || connector?.editable === false) {
+    return null;
+  }
+  const id = provenance.dataset["connectorId"] as string;
+  const root = document.createElement("label");
+  root.className = "approval-always";
+  root.setAttribute("part", "approval-always");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  const text = document.createElement("span");
+  text.textContent = fillUiString(strings.approvalAlwaysAllow, { tool: alwaysAllow.tool });
+  root.append(box, text);
+
+  const failed = fillUiString(strings.approvalAlwaysAllowFailed, { tool: alwaysAllow.tool });
+  const show = (outcome: AlwaysAllowOutcome): void => {
+    if (outcome.kind === "saved") {
+      return;
+    }
+    const note = document.createElement("div");
+    note.className = "approval-always-note";
+    note.setAttribute("part", "approval-always-note");
+    // Polite: it arrives after the approval, which a screen reader has already heard.
+    note.setAttribute("role", "status");
+    note.textContent =
+      outcome.kind === "forbidden" ? (outcome.rule ?? strings.connectorAlwaysForbidden) : failed;
+    root.replaceWith(note);
+  };
+  const settle = (approved: boolean): void => {
+    box.disabled = true;
+    if (approved && box.checked) {
+      void alwaysAllow.save(id).then(show, () => show({ kind: "failed" }));
+    }
+  };
+  return { root, settle };
 }
 
 /** A button on the approval card that opens one way of editing the call. */

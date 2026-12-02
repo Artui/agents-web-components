@@ -1,6 +1,7 @@
 import { CONNECTOR_AUTHORIZED_MESSAGE, ICON_PLUS } from "../constants.js";
 import { headerButton } from "../ui/shell/header_button.js";
 import type {
+  AlwaysAllowOutcome,
   ApprovedConnectorTool,
   ConnectorEntry,
   ConnectorPreset,
@@ -66,6 +67,8 @@ export class ConnectorsView {
   #waiting: Waiting | null = null;
   /** The waiting screen's alert line, which a blocked popup or a failed callback fills. */
   #line: HTMLElement | null = null;
+  /** The approval cards' Always allow writes, one after another: each reads the entry the last wrote. */
+  #writes: Promise<unknown> = Promise.resolve();
 
   constructor(host: ConnectorsViewHost) {
     this.#host = host;
@@ -86,6 +89,24 @@ export class ConnectorsView {
     this.reset();
     this.#client = new ConnectorsClient(url, (to, init) => this.#host.request(to, init));
     this.#showList();
+  }
+
+  /**
+   * Always allow `tool` (its name on the server) on the connector `id` at `url`,
+   * for an approval card, whether or not the view is open; an open list reloads
+   * once it is saved. Queued behind the last such write, so two cards ticked in
+   * one batch do not each put back an entry without the other's tool.
+   */
+  alwaysAllow(url: string, id: string, tool: string): Promise<AlwaysAllowOutcome> {
+    const client = new ConnectorsClient(url, (to, init) => this.#host.request(to, init));
+    const outcome = this.#writes.then(() => client.alwaysAllow(id, tool));
+    this.#writes = outcome;
+    return outcome.then((done) => {
+      if (done.kind === "saved") {
+        this.refresh();
+      }
+      return done;
+    });
   }
 
   /** Forget everything and drop every answer in flight. */
@@ -856,6 +877,34 @@ class ConnectorsClient {
 
   update(id: string, body: object): Promise<Answer<ConnectorEntry>> {
     return this.#write(this.#item(id), "PUT", body, entryOrNull);
+  }
+
+  /**
+   * The entry as listed, put back whole with `tool` always allowed: the PUT
+   * replaces every tool's choice, so each approved tool goes back as it was.
+   * A tool the entry has not approved and allowed has no hash to send, so it fails.
+   */
+  async alwaysAllow(id: string, tool: string): Promise<AlwaysAllowOutcome> {
+    const listed = await this.list();
+    const entry = listed.ok ? listed.value.find((one) => one.id === id) : undefined;
+    if (
+      entry === undefined ||
+      !entry.allowedTools.includes(tool) ||
+      !entry.approvedTools.some((one) => one.name === tool)
+    ) {
+      return { kind: "failed" };
+    }
+    const tools = entry.approvedTools.map(({ name, schemaHash }) => ({
+      name,
+      schemaHash,
+      allowed: entry.allowedTools.includes(name),
+      alwaysAllowed: name === tool || entry.alwaysAllowedTools.includes(name),
+    }));
+    const answer = await this.update(id, { name: entry.name, tools });
+    if (answer.ok) {
+      return { kind: "saved" };
+    }
+    return answer.status === 403 ? { kind: "forbidden", rule: answer.error } : { kind: "failed" };
   }
 
   setEnabled(id: string, enabled: boolean): Promise<Answer<ConnectorEntry>> {
