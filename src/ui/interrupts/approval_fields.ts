@@ -43,20 +43,19 @@ function input(type: string): HTMLInputElement {
   return control;
 }
 
-/**
- * A text field. A string with a line break gets a text area, since a one-line
- * input drops the breaks and an untouched value would read back changed. A null
- * value shows empty and reads back null while it stays empty.
- */
+/** A text field, a text area for a string with a line break; a null value shows empty. */
 function textField(value: string | null): Field {
   const multiline = value?.includes("\n") === true;
   const control = multiline ? document.createElement("textarea") : input("text");
   control.value = value ?? "";
-  return {
-    kind: "text",
-    control,
-    read: () => ({ value: value === null && control.value === "" ? null : control.value }),
-  };
+  return { kind: "text", control, read: () => ({ value: control.value }) };
+}
+
+/** What a control shows, compared before and after to tell an edited field from one left alone. */
+function stateOf(control: Field["control"]): string {
+  return control instanceof HTMLInputElement && control.type === "checkbox"
+    ? String(control.checked)
+    : control.value;
 }
 
 /** A number field; empty or unreadable text refuses rather than sending zero. */
@@ -150,8 +149,8 @@ function fieldFor(value: unknown, display: ArgumentDisplay, strings: UiStrings):
  * The control follows the value, since the projection carries no type: a
  * boolean is a checkbox, a number a number field, a constant among the
  * argument's choices a select over their titles, a calendar day under a `date`
- * format a date field, anything else text. A hidden argument gets no field and
- * reads back as it came. Every label and choice lands as a text node.
+ * format a date field, anything else text. A hidden argument gets no field, and
+ * a field left alone, reads back as it came. Every label and choice lands as a text node.
  */
 export function buildApprovalFields(
   args: Record<string, unknown>,
@@ -164,7 +163,7 @@ export function buildApprovalFields(
   const root = document.createElement("div");
   root.className = "approval-fields";
   root.setAttribute("part", "approval-fields");
-  const fields = new Map<string, { field: Field; label: string }>();
+  const fields = new Map<string, { field: Field; label: string; shown: string }>();
   for (const [key, value] of Object.entries(args)) {
     const display = displays.get(key) ?? {};
     if (display.hidden === true) {
@@ -188,7 +187,7 @@ export function buildApprovalFields(
     field.control.setAttribute("part", "approval-field-input");
     row.append(text, field.control);
     root.append(row);
-    fields.set(key, { field, label });
+    fields.set(key, { field, label, shown: stateOf(field.control) });
   }
   const [first] = fields.values();
   if (first === undefined) {
@@ -204,7 +203,9 @@ export function buildApprovalFields(
       const out: [string, unknown][] = [];
       for (const [key, value] of Object.entries(args)) {
         const entry = fields.get(key);
-        if (entry === undefined) {
+        // A field left alone sends its value as it came: an engine may have
+        // normalised the text it shows (line breaks), and that is not an edit.
+        if (entry === undefined || stateOf(entry.field.control) === entry.shown) {
           out.push([key, value]);
           continue;
         }

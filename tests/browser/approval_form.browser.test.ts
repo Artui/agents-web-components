@@ -46,6 +46,9 @@ const ARGS = {
   request_id: "req-81",
 };
 
+/** The resume payloads the fake agent received, in order. */
+const resumed: unknown[] = [];
+
 async function settle(): Promise<void> {
   for (let i = 0; i < 20; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -53,21 +56,31 @@ async function settle(): Promise<void> {
   await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
-async function mount(): Promise<ShadowRoot> {
+async function mount(
+  display: string | null = "full",
+  args: Record<string, unknown> = ARGS,
+): Promise<ShadowRoot> {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: () => Promise.resolve(CATALOG) }));
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("placement", "floating");
   el.setAttribute("data-start-open", "");
-  el.setAttribute("data-tool-display", "full");
+  if (display !== null) {
+    el.setAttribute("data-tool-display", display);
+  }
   el.setAttribute("data-tools-url", "/agent/tools/");
   el.style.setProperty("--ag-ui-width", "240px");
   el.approveWithEdits = true;
   el.agentFactory = () =>
     makeFakeAgent({
-      script: (emit) => {
+      script: (emit, params) => {
         emit.runStart();
-        emit.toolCall("call-1", "book_room", ARGS);
+        if (params.resume !== undefined) {
+          resumed.push(params.resume);
+          emit.runEnd();
+          return;
+        }
+        emit.toolCall("call-1", "book_room", args);
         emit.interrupt([{ id: "int-1", reason: "tool_call", toolCallId: "call-1" } as never]);
       },
     }).agent;
@@ -96,6 +109,7 @@ function inside(inner: DOMRect, outer: DOMRect): boolean {
 describe("the approval form at a 240px panel", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
+    resumed.length = 0;
     defineChat();
   });
 
@@ -103,42 +117,61 @@ describe("the approval form at a 240px panel", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reads as a list with both edit buttons inside the card, the fields and JSON not laid out", async () => {
-    const root = await mount();
-    const card = one(root, ".approval").getBoundingClientRect();
+  it.each([
+    ["the default display", null],
+    ["full", "full"],
+  ])(
+    "reads as a list with both edit buttons inside the card under %s, the fields and JSON not laid out",
+    async (_mode, display) => {
+      const root = await mount(display);
+      const card = one(root, ".approval").getBoundingClientRect();
 
-    for (const button of root.querySelectorAll<HTMLElement>(".approval-mode, .approval-btn")) {
-      expect(inside(button.getBoundingClientRect(), card), button.className).toBe(true);
-    }
-    expect(getComputedStyle(one(root, ".approval-fields")).display).toBe("none");
-    expect(getComputedStyle(one(root, ".approval .approval-args")).display).toBe("none");
-  });
+      const list = root.querySelectorAll<HTMLElement>(
+        ".approval .tool-call-field-label, .approval .tool-call-field-value",
+      );
+      expect(list.length).toBe(10);
+      for (const button of [
+        ...list,
+        ...root.querySelectorAll<HTMLElement>(".approval-mode, .approval-btn"),
+      ]) {
+        expect(inside(button.getBoundingClientRect(), card), button.className).toBe(true);
+      }
+      expect(getComputedStyle(one(root, ".approval-fields")).display).toBe("none");
+      expect(getComputedStyle(one(root, ".approval .approval-args")).display).toBe("none");
+    },
+  );
 
-  it("keeps every field inside the card once Edit opens it, and hides the list and buttons", async () => {
-    const root = await mount();
-    one(root, ".approval-mode--fields").click();
-    await settle();
-    const card = one(root, ".approval").getBoundingClientRect();
+  it.each([
+    ["the default display", null],
+    ["full", "full"],
+  ])(
+    "keeps every field inside the card once Edit opens it under %s, and hides the list and buttons",
+    async (_mode, display) => {
+      const root = await mount(display);
+      one(root, ".approval-mode--fields").click();
+      await settle();
+      const card = one(root, ".approval").getBoundingClientRect();
 
-    const controls = [...root.querySelectorAll<HTMLElement>(".approval-field-input")];
-    expect(controls.map((control) => control.tagName)).toEqual([
-      "SELECT",
-      "INPUT",
-      "INPUT",
-      "INPUT",
-      "INPUT",
-    ]);
-    for (const control of controls) {
-      const box = control.getBoundingClientRect();
-      expect(inside(box, card), control.outerHTML).toBe(true);
-      expect(box.width).toBeGreaterThan(0);
-    }
-    for (const label of root.querySelectorAll<HTMLElement>(".approval-field-label")) {
-      expect(inside(label.getBoundingClientRect(), card), label.textContent ?? "").toBe(true);
-    }
-    expect(getComputedStyle(one(root, ".approval .tool-call-fields")).display).toBe("none");
-    expect(getComputedStyle(one(root, ".approval-modes")).display).toBe("none");
-  });
+      const controls = [...root.querySelectorAll<HTMLElement>(".approval-field-input")];
+      expect(controls.map((control) => control.tagName)).toEqual([
+        "SELECT",
+        "INPUT",
+        "INPUT",
+        "INPUT",
+        "INPUT",
+      ]);
+      for (const control of controls) {
+        const box = control.getBoundingClientRect();
+        expect(inside(box, card), control.outerHTML).toBe(true);
+        expect(box.width).toBeGreaterThan(0);
+      }
+      for (const label of root.querySelectorAll<HTMLElement>(".approval-field-label")) {
+        expect(inside(label.getBoundingClientRect(), card), label.textContent ?? "").toBe(true);
+      }
+      expect(getComputedStyle(one(root, ".approval .tool-call-fields")).display).toBe("none");
+      expect(getComputedStyle(one(root, ".approval-modes")).display).toBe("none");
+    },
+  );
 
   it("marks a refused field with the danger border", async () => {
     const root = await mount();
@@ -165,5 +198,31 @@ describe("the approval form at a 240px panel", () => {
     const select = one(root, '.approval-field[data-key="room"] select') as HTMLSelectElement;
     expect(select.options[0]?.textContent).toBe(MARKUP_CHOICE);
     expect(root.querySelector(".approval [data-pwned]")).toBeNull();
+  });
+
+  it("approves an untouched form as proposed, whatever the engine does to a field's text", async () => {
+    // A one-line input drops line breaks and a text area turns CRLF into LF, so
+    // a field read back as the engine holds it would report an edit nobody made.
+    const args = {
+      room: "oak",
+      day: "2026-08-14",
+      attendees: 0.1 + 0.2,
+      note: "first\r\nsecond",
+      memo: "first\rsecond",
+      request_id: "req-81",
+    };
+    const root = await mount(null, args);
+    one(root, ".approval-mode--fields").click();
+    const keys = [...root.querySelectorAll(".approval-field")].map((row) =>
+      row.getAttribute("data-key"),
+    );
+    one(root, ".approval-btn--approve").click();
+    await settle();
+
+    expect(keys).toEqual(["room", "day", "attendees", "note", "memo"]);
+    expect(one(root, ".approval").getAttribute("data-resolved")).toBe("approved");
+    expect(resumed.at(-1)).toEqual([
+      { interruptId: "int-1", status: "resolved", payload: { approved: true } },
+    ]);
   });
 });

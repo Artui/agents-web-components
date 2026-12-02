@@ -34,10 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (a null one stays null), and an emptied number or date field refuses on the card, naming it,
   as unparseable JSON does. Edit as JSON is the JSON field as before, and a nested call or a
   tool with no projection gets it at once. `requestApproval` takes a `display` option for
-  the projection. The actions row now wraps, so Deny stays inside a narrow card. Opt-in:
-  only a host that sets `approveWithEdits` sees the form, and one that already sets it sees it
-  wherever its server ships argument projections; without `approveWithEdits` the card is
-  unchanged.
+  the projection, and a field left alone sends its value as it came. Opt-in: only a host that
+  sets `approveWithEdits` sees the form, and one that already sets it sees it wherever its
+  server ships argument projections. For every host, the approval card's actions row now
+  wraps: where Deny and Approve do not fit side by side (a narrow panel, the card inside a
+  tool card), Approve drops under Deny instead of Deny overflowing the card; that is the only
+  change without `approveWithEdits`.
 
 ## [0.20.0] — 2026-12-02
 
