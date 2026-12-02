@@ -1,0 +1,140 @@
+{
+  "generator": "scripts/record_tool_arguments_fixture.py",
+  "djangoSpecAgents": "0.31.0",
+  "catalog": [
+    {
+      "name": "file_ticket",
+      "summary": "File a ticket",
+      "description": "File a support ticket.",
+      "arguments": {
+        "due_date": {
+          "format": "date"
+        },
+        "status": {
+          "oneOf": [
+            {
+              "const": "open",
+              "title": "Awaiting reply"
+            },
+            {
+              "const": "done",
+              "title": "Closed"
+            }
+          ]
+        },
+        "customer_ref": {
+          "title": "Customer"
+        },
+        "trace_id": {
+          "x-hidden": true
+        },
+        "reminder_at": {
+          "format": "date-time"
+        },
+        "follow_up": {
+          "oneOf": [
+            {
+              "const": "open",
+              "title": "Awaiting reply"
+            },
+            {
+              "const": "done",
+              "title": "Closed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ping",
+      "summary": "Ping",
+      "description": "Check the server is up."
+    }
+  ],
+  "schemas": {
+    "file_ticket": {
+      "type": "object",
+      "properties": {
+        "due_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "status": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "open",
+              "title": "Awaiting reply"
+            },
+            {
+              "const": "done",
+              "title": "Closed"
+            }
+          ]
+        },
+        "customer_ref": {
+          "type": "string",
+          "title": "Customer"
+        },
+        "mode": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "fast",
+              "title": "fast"
+            },
+            {
+              "const": "slow",
+              "title": "slow"
+            }
+          ]
+        },
+        "trace_id": {
+          "type": "string",
+          "x-hidden": true
+        },
+        "reminder_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+        },
+        "follow_up": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "open",
+              "title": "Awaiting reply"
+            },
+            {
+              "const": "done",
+              "title": "Closed"
+            }
+          ],
+          "nullable": true
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "x-category": "other",
+      "x-summary": "File a ticket",
+      "required": [
+        "due_date",
+        "status",
+        "customer_ref"
+      ]
+    },
+    "ping": {
+      "type": "object",
+      "properties": {
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "x-category": "other",
+      "x-summary": "Ping"
+    }
+  }
+}

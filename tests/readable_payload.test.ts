@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { parseArgumentDisplays } from "../src/tools/parse_argument_displays.js";
+import { renderReadablePayload } from "../src/ui/progress/readable_payload.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import fixture from "./fixtures/tool_arguments.json";
+
+const ARGS = {
+  due_date: "2026-12-02",
+  status: "open",
+  customer_ref: "C-9",
+  mode: "fast",
+  trace_id: "t-123",
+  reminder_at: "2026-12-02T09:30:00Z",
+  follow_up: null,
+  query: "late",
+};
+
+/** Label to value text for each row the list draws, in order. */
+function rows(list: HTMLElement | null): [string, string][] {
+  return [...(list?.querySelectorAll(".tool-call-field") ?? [])].map((row) => [
+    row.querySelector("dt")?.textContent ?? "",
+    row.querySelector("dd")?.textContent ?? "",
+  ]);
+}
+
+function draw(value: unknown, properties: unknown, locale = "en-GB"): HTMLElement | null {
+  const display = parseArgumentDisplays(properties);
+  return renderReadablePayload(value, DEFAULT_UI_STRINGS, {
+    ...(display === undefined ? {} : { arguments: display }),
+    locale,
+  });
+}
+
+describe("renderReadablePayload with argument displays", () => {
+  it("draws the recorded catalog projection: titles, labels, dates, hidden left out", () => {
+    const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+    const moment = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    expect(rows(draw(ARGS, fixture.catalog[0]?.arguments))).toEqual([
+      ["Due date", day.format(new Date("2026-12-02"))],
+      ["Status", "Awaiting reply"],
+      ["Customer", "C-9"],
+      ["Mode", "fast"],
+      ["Reminder at", moment.format(new Date("2026-12-02T09:30:00Z"))],
+      ["Follow up", DEFAULT_UI_STRINGS.toolPayloadEmpty],
+      ["Query", "late"],
+    ]);
+  });
+
+  it("draws a date-only value as its UTC calendar day in the given locale", () => {
+    const text = rows(draw({ d: "2026-01-01" }, { d: { format: "date" } }, "en-US"))[0]?.[1];
+    expect(text).toBe(
+      new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(
+        new Date(Date.UTC(2026, 0, 1)),
+      ),
+    );
+  });
+
+  it("draws a client tool's own schema the same way", () => {
+    expect(rows(draw(ARGS, fixture.schemas.file_ticket.properties))[1]).toEqual([
+      "Status",
+      "Awaiting reply",
+    ]);
+  });
+
+  it("leaves a hidden key out of the list", () => {
+    const list = draw(ARGS, fixture.catalog[0]?.arguments);
+    expect(list?.querySelector('[data-key="trace_id"]')).toBeNull();
+    expect(list?.textContent).not.toContain("t-123");
+  });
+
+  it("draws an all-hidden payload as an empty list, never as raw text", () => {
+    const list = draw({ secret: "s" }, { secret: { "x-hidden": true } });
+    expect(list).not.toBeNull();
+    expect(list?.children).toHaveLength(0);
+  });
+
+  it("matches choices strictly and falls back where nothing matches", () => {
+    const properties = {
+      n: { oneOf: [{ const: 1, title: "One" }] },
+      s: { oneOf: [{ const: "1", title: "String one" }] },
+      u: { oneOf: [{ const: "x" }] },
+      z: { oneOf: [{ const: null, title: "Nobody" }] },
+      b: { oneOf: [{ const: false, title: "Off" }] },
+    };
+    expect(rows(draw({ n: "1", s: "1", u: "x", z: null, b: false }, properties))).toEqual([
+      ["N", "1"],
+      ["S", "String one"],
+      ["U", "x"],
+      ["Z", "Nobody"],
+      ["B", "Off"],
+    ]);
+  });
+
+  it("falls back to the value for a date that is not a date string", () => {
+    const properties = {
+      bad: { format: "date" },
+      num: { format: "date-time" },
+      other: { format: "email" },
+      nested: { format: "date" },
+    };
+    expect(
+      rows(draw({ bad: "soon", num: 5, other: "a@b.c", nested: ["2026-01-01"] }, properties)),
+    ).toEqual([
+      ["Bad", "soon"],
+      ["Num", "5"],
+      ["Other", "a@b.c"],
+      ["Nested", DEFAULT_UI_STRINGS.toolPayloadItems.replace("{count}", "1")],
+    ]);
+  });
+
+  it("falls back to the value when the locale is not one Intl accepts", () => {
+    expect(rows(draw({ d: "2026-01-01" }, { d: { format: "date" } }, "not a locale!"))).toEqual([
+      ["D", "2026-01-01"],
+    ]);
+  });
+
+  it("draws exactly as without displays when none are given", () => {
+    const bare = renderReadablePayload(ARGS, DEFAULT_UI_STRINGS);
+    expect(draw(ARGS, undefined)?.outerHTML).toBe(bare?.outerHTML);
+    expect(rows(bare)[0]).toEqual(["Due date", "2026-12-02"]);
+  });
+});
