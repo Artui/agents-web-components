@@ -706,6 +706,21 @@ describe("a connector's call: its provenance line and Always allow", () => {
     expect(node.querySelector(".approval-always-asks")).toBeNull();
   });
 
+  it("keeps the box for an older server's connector with no editable, which reads as shared", () => {
+    const node = host();
+    const connector = { id: "1", name: "Linear", host: "mcp.linear.app" };
+    void requestApproval(
+      node,
+      {},
+      { metadata: { kind: "approval", connector }, alwaysAllow: always() },
+    );
+    expect(node.querySelector(".approval-always")).not.toBeNull();
+    expect(node.querySelector(".approval-always-asks")).toBeNull();
+    expect(node.querySelector(".connector-provenance")?.textContent).toBe(
+      "From Linear (mcp.linear.app), a shared connector",
+    );
+  });
+
   it("offers the box when editable is true, ignoring keys it does not know", () => {
     const node = host();
     const metadata = {
