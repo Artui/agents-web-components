@@ -25,9 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   More button, so a row that fitted without More now keeps at most four controls beside it; on
   `<ag-ui-connectors>` it is the element's URL. Without the attribute nothing changes.
   A connector's tool call (its `TOOL_CALL_START` carries `metadata.connector`) shows the
-  connector's name, its host and "your connector" on its card, live and read back, and an MCP
-  App view from a connector (`serverId` `connector-<id>`) is drawn as one line saying it is not
-  shown; both need no opt-in. A chat removed during a sign-in wait drops the wait.
+  connector's name, its host and "your connector" on its card, live, and read back when the
+  store kept the call's `metadata`. An MCP App view from a connector (`serverId`
+  `connector-<id>`) is drawn as one line saying it is not shown, live and read back, whoever
+  registered `mcp-apps`. Neither needs an opt-in, but a host with its own `data-strings` table
+  should translate the two new keys, `connectorProvenance` (`{name}`, `{host}`) and
+  `connectorViewWithheld`, or those lines read in English. A chat removed or moved while its
+  connectors panel is open drops a sign-in wait and comes back on the conversation.
 
 ## [0.20.0] — 2026-12-02
 
