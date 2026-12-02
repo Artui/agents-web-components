@@ -1,0 +1,75 @@
+{
+  "generator": "scripts/record_summary_template_fixture.py",
+  "djangoSpecAgents": "0.31.0",
+  "catalog": [
+    {
+      "name": "search_orders",
+      "summary": "Search orders",
+      "summary_template": "Search orders for {query} in {status}",
+      "description": "Find orders matching a query."
+    },
+    {
+      "name": "tag_record",
+      "summary": "Tag a record",
+      "summary_template": "Tag {record} with {tags}",
+      "description": "Tag a record."
+    },
+    {
+      "name": "ping",
+      "summary": "Ping",
+      "description": "Check the server is up."
+    }
+  ],
+  "schemas": {
+    "search_orders": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "x-category": "other",
+      "x-summary": "Search orders",
+      "x-summary-template": "Search orders for {query} in {status}",
+      "required": [
+        "query"
+      ]
+    },
+    "tag_record": {
+      "type": "object",
+      "properties": {
+        "record": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-category": "other",
+      "x-summary": "Tag a record",
+      "x-summary-template": "Tag {record} with {tags}",
+      "required": [
+        "record",
+        "tags"
+      ]
+    },
+    "ping": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false,
+      "x-category": "other",
+      "x-summary": "Ping"
+    }
+  }
+}
