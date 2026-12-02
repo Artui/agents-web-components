@@ -9,6 +9,8 @@ import type {
   ConnectorsViewHost,
   ConnectorTest,
   ConnectorTool,
+  ListedConnector,
+  ReadOnlyConnector,
 } from "./types.js";
 
 /** The window name every Connect opens, so Open again reuses the window rather than stacking them. */
@@ -33,7 +35,7 @@ type ToolsTest = Extract<ConnectorTest, { readonly kind: "tools" }>;
 
 /** The Connect in progress: the connector, the popup a message must come from, and its watch. */
 interface Waiting {
-  readonly entry: ConnectorEntry;
+  readonly entry: ListedConnector;
   popup: Window | null;
   timer: ReturnType<typeof setInterval> | undefined;
 }
@@ -45,8 +47,10 @@ interface Choice {
 }
 
 /**
- * The connectors panel: the caller's connectors from django-ag-ui's editor
- * (0.93.0), each with its status; the add form, with the host's presets;
+ * The connectors panel: every connector the caller sees, from django-ag-ui's
+ * `available/` (0.94.0), each with its status. One the caller may not edit is
+ * read only: its on or off, its sign-in with Connect or Sign out, and its tool
+ * names. The add form, with the host's presets;
  * Connect, which opens the authorization page in a popup and waits for its
  * callback's message; and the tools screen from a test, with each tool's
  * switch and its Ask or Always allow. Drawn by `<ag-ui-chat>` in its panel and
@@ -176,7 +180,7 @@ export class ConnectorsView {
 
   #showList(announce = ""): void {
     this.#enter("list");
-    this.#then(this.#api.list(), (answer) => {
+    this.#then(this.#api.available(), (answer) => {
       const strings = this.#strings;
       if (!answer.ok) {
         const line = element("p", "skill-editor-unavailable", strings.connectorsUnavailable);
@@ -190,7 +194,7 @@ export class ConnectorsView {
       const rows = element("div", "skill-rows");
       rows.setAttribute("part", "connector-rows");
       for (const entry of answer.value) {
-        const row = this.#row(entry);
+        const row = readOnly(entry) ? this.#readOnlyRow(entry) : this.#row(entry);
         this.#rows.set(entry.id, row);
         rows.append(row);
       }
@@ -207,6 +211,9 @@ export class ConnectorsView {
       );
       this.#host.view.announce(announce);
       for (const entry of answer.value) {
+        if (readOnly(entry)) {
+          continue;
+        }
         if (entry.enabled && entry.authorized && !this.#tests.has(entry.id)) {
           this.#then(this.#test(entry), () => {
             const fresh = this.#row(entry);
@@ -296,6 +303,110 @@ export class ConnectorsView {
     return row;
   }
 
+  /** A row the caller only connects to: its on or off, its sign-in, and Connect or Sign out. */
+  #readOnlyRow(entry: ReadOnlyConnector): HTMLElement {
+    const strings = this.#strings;
+    const [status, text, action] = this.#memberStatus(entry);
+    const row = element("div", entry.enabled ? "skill-row" : "skill-row skill-row--off");
+    row.setAttribute("part", "connector-row");
+    row.dataset["status"] = status;
+    row.dataset["readOnly"] = "";
+    row.dataset["enabled"] = String(entry.enabled);
+    const open = button("skill-row-open", "");
+    const line = element("span", "skill-row-line");
+    line.append(element("span", "skill-row-name", entry.name));
+    const meta = element("span", "skill-row-meta");
+    const state = element(
+      "span",
+      "connector-state",
+      entry.enabled ? strings.connectorOn : strings.connectorOff,
+    );
+    state.setAttribute("part", "connector-state");
+    const badge = element("span", "connector-status", text);
+    badge.setAttribute("part", "connector-status");
+    meta.append(state, badge);
+    open.append(line, element("span", "skill-row-desc", entry.host), meta);
+    open.addEventListener("click", () => this.#showReadOnly(entry));
+    row.append(open);
+    if (action !== undefined) {
+      const act = button("skill-editor-btn skill-editor-btn--ghost", action[0]);
+      act.setAttribute("part", "connector-action");
+      act.addEventListener("click", action[1]);
+      row.append(act);
+    }
+    return row;
+  }
+
+  /**
+   * A read-only connector's sign-in, its text, and the caller's one action: a
+   * shared credential is the team's, which only an editor connects, so it has none.
+   */
+  #memberStatus(
+    entry: ReadOnlyConnector,
+  ): readonly [string, string, (readonly [string, () => void])?] {
+    const strings = this.#strings;
+    if (entry.sharedCredential) {
+      return entry.authorized
+        ? ["team", strings.connectorTeamConnected]
+        : ["team-missing", strings.connectorTeamNotConnected];
+    }
+    return entry.authorized
+      ? [
+          "connected",
+          strings.connectorMemberConnected,
+          [strings.connectorSignOut, () => this.#signOut(entry)],
+        ]
+      : [
+          "auth",
+          strings.connectorNeedsAuth,
+          [strings.connectorConnect, () => this.#connect(entry)],
+        ];
+  }
+
+  /** `DELETE authorize/`: the caller's own credential goes, and nothing else. */
+  #signOut(entry: ReadOnlyConnector): void {
+    this.#then(this.#api.signOut(entry.id), (answer) => {
+      if (answer.ok) {
+        this.#showList(fill(this.#strings.connectorSignedOut, entry));
+      } else {
+        this.#host.view.announce(this.#refused(answer));
+      }
+    });
+  }
+
+  /** A read-only connector's screen: its sign-in and the names of the tools an editor turned on. */
+  #showReadOnly(entry: ReadOnlyConnector, announce = ""): void {
+    this.#enter("detail");
+    const strings = this.#strings;
+    const [status, text, action] = this.#memberStatus(entry);
+    const state = notice(text);
+    state.dataset["status"] = status;
+    const body: Node[] = [element("p", "connector-url", entry.host), state];
+    if (entry.tools.length === 0) {
+      body.push(notice(strings.connectorReadOnlyNoTools));
+    } else {
+      body.push(notice(strings.connectorReadOnlyNotice));
+      const list = element("div", "connector-tools");
+      list.setAttribute("part", "connector-tools");
+      for (const name of entry.tools) {
+        const row = element("div", "connector-tool");
+        row.setAttribute("part", "connector-tool");
+        row.append(element("code", "connector-tool-name", name));
+        list.append(row);
+      }
+      body.push(list);
+    }
+    const footer: Node[] = [];
+    if (action !== undefined) {
+      const act = button("skill-editor-btn skill-editor-btn--primary", action[0]);
+      act.setAttribute("part", "connector-action");
+      act.addEventListener("click", action[1]);
+      footer.push(element("span", "skill-editor-grow"), act);
+    }
+    this.#host.view.show({ title: entry.name, body, footer });
+    this.#host.view.announce(announce);
+  }
+
   #setEnabled(entry: ConnectorEntry, enabled: boolean): void {
     const strings = this.#strings;
     this.#then(this.#api.setEnabled(entry.id, enabled), (answer) => {
@@ -326,6 +437,17 @@ export class ConnectorsView {
     const urlField = field("url", strings.connectorUrl, url, strings.connectorUrlHint);
     const tokenField = field("token", strings.connectorToken, token, strings.connectorTokenHint);
     tokenField.wrap.hidden = true;
+    const shared = input("checkbox");
+    shared.id = "connector-field-shared";
+    const sharedSwitch = element("label", "skill-switch connector-shared") as HTMLLabelElement;
+    sharedSwitch.setAttribute("part", "connector-shared");
+    sharedSwitch.htmlFor = shared.id;
+    const sharedText = element("span", "");
+    sharedText.append(
+      element("b", "", strings.connectorShared),
+      element("small", "", strings.connectorSharedHint),
+    );
+    sharedSwitch.append(sharedText, shared);
     const formError = element("div", "skill-form-error");
     formError.setAttribute("role", "alert");
     formError.hidden = true;
@@ -358,7 +480,7 @@ export class ConnectorsView {
       );
     }
     const addNotice = notice(strings.connectorAddNotice);
-    form.append(nameField.wrap, urlField.wrap, tokenField.wrap, addNotice, formError);
+    form.append(nameField.wrap, urlField.wrap, tokenField.wrap, sharedSwitch, addNotice, formError);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const missing = [nameField, urlField, ...(preset?.token === true ? [tokenField] : [])].filter(
@@ -374,28 +496,31 @@ export class ConnectorsView {
       const tokenValue = preset?.token === true ? token.value.trim() : null;
       // Opened before the request, while the click still allows a popup.
       const popup = tokenValue === null ? window.open("", POPUP_NAME, POPUP_FEATURES) : null;
-      this.#then(this.#api.create(name.value.trim(), url.value.trim()), (answer) => {
-        if (!answer.ok) {
-          popup?.close();
-          const at = new Map([
-            ["name", nameField],
-            ["url", urlField],
-          ]).get(answer.field ?? "");
-          const message = this.#refused(answer);
-          if (at === undefined) {
-            formError.textContent = message;
-            formError.hidden = false;
-          } else {
-            at.say(message);
+      this.#then(
+        this.#api.create(name.value.trim(), url.value.trim(), shared.checked),
+        (answer) => {
+          if (!answer.ok) {
+            popup?.close();
+            const at = new Map([
+              ["name", nameField],
+              ["url", urlField],
+            ]).get(answer.field ?? "");
+            const message = this.#refused(answer);
+            if (at === undefined) {
+              formError.textContent = message;
+              formError.hidden = false;
+            } else {
+              at.say(message);
+            }
+            return;
           }
-          return;
-        }
-        if (tokenValue === null) {
-          this.#wait(answer.value, popup, true);
-        } else {
-          this.#authorizeWith(answer.value, tokenValue);
-        }
-      });
+          if (tokenValue === null) {
+            this.#wait(answer.value, popup, true);
+          } else {
+            this.#authorizeWith(answer.value, tokenValue);
+          }
+        },
+      );
     });
     const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
     cancel.addEventListener("click", () => this.#showList());
@@ -420,11 +545,11 @@ export class ConnectorsView {
   // Connect: the popup and its message.
 
   /** Open the authorization page now, inside the click, and wait for it. */
-  #connect(entry: ConnectorEntry): void {
+  #connect(entry: ListedConnector): void {
     this.#wait(entry, window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES));
   }
 
-  #wait(entry: ConnectorEntry, popup: Window | null, navigate = false): void {
+  #wait(entry: ListedConnector, popup: Window | null, navigate = false): void {
     this.#enter("waiting");
     const strings = this.#strings;
     if (navigate && popup !== null) {
@@ -495,7 +620,11 @@ export class ConnectorsView {
     line.hidden = false;
   };
 
-  #signedIn(entry: ConnectorEntry): void {
+  #signedIn(entry: ListedConnector): void {
+    if (readOnly(entry)) {
+      this.#showReadOnly(entry, fill(this.#strings.connectorMemberSignedIn, entry));
+      return;
+    }
     this.#tests.delete(entry.id);
     this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
   }
@@ -529,7 +658,7 @@ export class ConnectorsView {
   /** Complete the wait if the list now says the connector is signed in. */
   readonly #recheck = (): void => {
     const { id } = (this.#waiting as Waiting).entry;
-    this.#then(this.#api.list(), (answer) => {
+    this.#then(this.#api.available(), (answer) => {
       const entry = answer.ok ? answer.value.find((one) => one.id === id) : undefined;
       if (entry?.authorized === true) {
         this.#signedIn(entry);
@@ -750,6 +879,10 @@ export class ConnectorsView {
   }
 }
 
+function readOnly(entry: ListedConnector): entry is ReadOnlyConnector {
+  return (entry as ReadOnlyConnector).editable === false;
+}
+
 /** Whether the server's tools differ from the approved snapshot; a first test, with none approved, does not. */
 function changed(entry: ConnectorEntry, test: ToolsTest): boolean {
   return (
@@ -852,8 +985,8 @@ function parsePresets(raw: string | null): readonly ConnectorPreset[] {
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
 /**
- * The calls django-ag-ui's connectors editor and authorization views answer
- * (0.93.0), over the element's own authenticated `request`. Every write sends
+ * The calls django-ag-ui's connectors editor, list and authorization views
+ * answer (0.94.0), over the element's own authenticated `request`. Every write sends
  * a JSON body: the views check CSRF by default and refuse any other type.
  */
 class ConnectorsClient {
@@ -873,15 +1006,26 @@ class ConnectorsClient {
     return `${this.#item(id)}authorize/`;
   }
 
+  /** The editor's own list, which the Always allow write rebuilds its entry from. */
   list(): Promise<Answer<readonly ConnectorEntry[]>> {
-    return this.#call(this.#base, { method: "GET" }, (body) => {
-      const rows = (body as { connectors?: unknown } | null)?.connectors;
-      return Array.isArray(rows) ? rows.flatMap(parseEntry) : null;
-    });
+    return this.#call(this.#base, { method: "GET" }, (body) => rows(body, parseEntry));
   }
 
-  create(name: string, url: string): Promise<Answer<ConnectorEntry>> {
-    return this.#write(this.#base, "POST", { name, url }, entryOrNull);
+  /** `available/`: every connector the caller sees, read-only ones too. */
+  available(): Promise<Answer<readonly ListedConnector[]>> {
+    return this.#call(`${this.#base}available/`, { method: "GET" }, (body) =>
+      rows(body, parseListed),
+    );
+  }
+
+  /** The key goes only when set, so a create reads as it always did otherwise. */
+  create(name: string, url: string, sharedCredential: boolean): Promise<Answer<ConnectorEntry>> {
+    const body = sharedCredential ? { name, url, sharedCredential } : { name, url };
+    return this.#write(this.#base, "POST", body, entryOrNull);
+  }
+
+  signOut(id: string): Promise<Answer<null>> {
+    return this.#call(this.authorizeUrl(id), { method: "DELETE" }, () => null, true);
   }
 
   update(id: string, body: object): Promise<Answer<ConnectorEntry>> {
@@ -992,6 +1136,35 @@ function strings(raw: unknown): readonly string[] {
   return Array.isArray(raw) ? raw.filter((item) => typeof item === "string") : [];
 }
 
+function rows<T>(body: unknown, parse: (raw: unknown) => T[]): T[] | null {
+  const listed = (body as { connectors?: unknown } | null)?.connectors;
+  return Array.isArray(listed) ? listed.flatMap(parse) : null;
+}
+
+/** An `available/` row: a read-only one by its `editable: false`, any other as the editor's. */
+function parseListed(raw: unknown): ListedConnector[] {
+  const row = (raw ?? {}) as Record<string, unknown>;
+  if (row["editable"] !== false) {
+    return parseEntry(raw);
+  }
+  const { id, name } = row;
+  if (typeof id !== "string" || typeof name !== "string") {
+    return [];
+  }
+  return [
+    {
+      id,
+      name,
+      host: typeof row["host"] === "string" ? row["host"] : "",
+      enabled: row["enabled"] !== false,
+      editable: false,
+      sharedCredential: row["sharedCredential"] === true,
+      authorized: row["authorized"] === true,
+      tools: strings(row["tools"]),
+    },
+  ];
+}
+
 function parseEntry(raw: unknown): ConnectorEntry[] {
   const row = (raw ?? {}) as Record<string, unknown>;
   const { id, name, url } = row;
@@ -1007,6 +1180,7 @@ function parseEntry(raw: unknown): ConnectorEntry[] {
       host: typeof row["host"] === "string" ? row["host"] : "",
       enabled: row["enabled"] !== false,
       authorized: row["authorized"] === true,
+      sharedCredential: row["sharedCredential"] === true,
       allowedTools: strings(row["allowedTools"]),
       approvedTools: approved.flatMap((tool: unknown): ApprovedConnectorTool[] => {
         const { name: toolName, schemaHash } = (tool ?? {}) as Record<string, unknown>;

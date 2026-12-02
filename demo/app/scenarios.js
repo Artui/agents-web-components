@@ -232,12 +232,13 @@ export const SCENARIOS = [
     title: "Connectors",
     since: "0.21.0",
     summary:
-      "The caller's own MCP servers: the Connectors row in the header's More menu (or a header button) opens the panel to add one from a preset or a URL, sign in through a popup, and turn each tool on with Ask or Always allow. GitHub's tools changed since they were approved; a provider page that sends COOP still completes the sign-in when its popup closes. <ag-ui-connectors> alone is on the editors page. A connector's tool call names the connector on its card, and its MCP App view is left out with one line while another server's is framed. A connector's call that asks names the connector on its approval card with an Always allow box: ticked, listing pull requests is saved and the next ask runs straight through; merging is refused by the editor's policy, whose rule replaces the box.",
+      "The caller's own MCP servers: the Connectors row in the header's More menu (or a header button) opens the panel to add one from a preset or a URL, sign in through a popup, and turn each tool on with Ask or Always allow. GitHub's tools changed since they were approved; a provider page that sends COOP still completes the sign-in when its popup closes. <ag-ui-connectors> alone is on the editors page. A connector's tool call names the connector on its card, and its MCP App view is left out with one line while another server's is framed. A connector's call that asks names the connector on its approval card with an Always allow box: ticked, listing pull requests is saved and the next ask runs straight through; merging is refused by the editor's policy, whose rule replaces the box. Since 0.22.0 the list also holds two connectors an editor added, read only: Linear (team), which you connect and sign out of as yourself, and Team wiki, connected for the team with one shared credential; a shared connector's call says so on its card, with no Always allow box.",
     prompts: [
       ["A connector's tool call", "use a connector's tool"],
       ["A connector's app view", "show a connector's app view"],
       ["Always allow a connector's call", "approve a connector's call"],
       ["A refused Always allow", "merge with a connector's call"],
+      ["A shared connector's call", "ask about a shared connector's call"],
     ],
     link: ["Open the editors page", "/editors/"],
     attrs: {

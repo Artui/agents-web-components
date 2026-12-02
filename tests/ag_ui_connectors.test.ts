@@ -69,8 +69,13 @@ function install(): void {
       if (url === "/agents/") {
         return respond({ status: 200, body: { agents: [agentEntry()] } });
       }
-      if (key === `GET ${URL_BASE}`) {
+      if (key === `GET ${URL_BASE}available/`) {
         return respond({ status: 200, body: { connectors: rows } });
+      }
+      if (key === `GET ${URL_BASE}`) {
+        // The editor's own list never carries a row the caller cannot edit.
+        const editable = rows.filter((one) => one?.["editable"] !== false);
+        return respond({ status: 200, body: { connectors: editable } });
       }
       if (key === `POST ${URL_BASE}`) {
         const created = { ...LINEAR, id: String(rows.length + 1), name: body.name, url: body.url };
@@ -325,7 +330,7 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("says the list could not be loaded", async () => {
-      replies.set(`GET ${URL_BASE}`, A.unauthenticated);
+      replies.set(`GET ${URL_BASE}available/`, A.unauthenticated);
       const el = await mounted();
       expect(q(el, ".skill-editor-unavailable").textContent).toBe(
         "Connectors could not be loaded.",
@@ -508,7 +513,10 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("takes the origin from the URL as the document resolves it, not the page's", async () => {
-      replies.set("GET https://api.example/c/", { status: 200, body: { connectors: [] } });
+      replies.set("GET https://api.example/c/available/", {
+        status: 200,
+        body: { connectors: [] },
+      });
       replies.set("POST https://api.example/c/", A.created);
       const el = await mounted({ "data-connectors-url": "https://api.example/c" });
       await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
@@ -565,7 +573,7 @@ describe("<ag-ui-connectors>", () => {
 
     describe("a popup that closes without a message", () => {
       const lists = (): number =>
-        seen.filter((one) => one.method === "GET" && one.url === URL_BASE).length;
+        seen.filter((one) => one.method === "GET" && one.url === `${URL_BASE}available/`).length;
       const tick = async (): Promise<void> => {
         vi.advanceTimersByTime(500);
         await flush();
@@ -639,11 +647,11 @@ describe("<ag-ui-connectors>", () => {
       it("finds nothing when the list cannot be read, or the connector is gone from it", async () => {
         const el = await mounted();
         await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
-        replies.set(`GET ${URL_BASE}`, { status: 500, body: null });
+        replies.set(`GET ${URL_BASE}available/`, { status: 500, body: null });
         (popups[0] as { closed: boolean }).closed = true;
         await tick();
         expect(title(el)).toBe("Connect Linear");
-        replies.set(`GET ${URL_BASE}`, { status: 200, body: { connectors: [] } });
+        replies.set(`GET ${URL_BASE}available/`, { status: 200, body: { connectors: [] } });
         window.dispatchEvent(new Event("focus"));
         await flush();
         expect(title(el)).toBe("Connect Linear");
@@ -1075,6 +1083,208 @@ describe("<ag-ui-connectors>", () => {
     });
   });
 
+  describe("a connector the caller may not edit", () => {
+    const AVAILABLE = A.available.body.connectors;
+
+    beforeEach(() => {
+      rows = AVAILABLE.map((one) => ({ ...one }));
+    });
+
+    function buttons(of: HTMLElement): string[] {
+      return [...of.querySelectorAll("button")]
+        .filter((one) => !one.classList.contains("skill-row-open"))
+        .map((one) => one.textContent ?? "");
+    }
+
+    function act(el: Element, name: string): void {
+      row(el, name).querySelector<HTMLButtonElement>("[part=connector-action]")?.click();
+    }
+
+    function badges(of: HTMLElement): string[] {
+      return [...of.querySelectorAll(".skill-row-meta > span")].map((one) => one.textContent ?? "");
+    }
+
+    function writes(): Seen[] {
+      return seen.filter((one) => one.method !== "GET");
+    }
+
+    it("lists every row from available/, a read-only one with its state, sign-in and one action", async () => {
+      const el = await mounted();
+      expect(seen.map((one) => `${one.method} ${one.url}`)).toEqual([`GET ${URL_BASE}available/`]);
+      expect(
+        all(el, ".skill-row").map((one) => one.querySelector(".skill-row-name")?.textContent),
+      ).toEqual(["Down", "Wiki", "Shared wiki", "Team drive", "Team chat", "Calendar"]);
+      const wiki = row(el, "Shared wiki");
+      expect(wiki.hasAttribute("data-read-only")).toBe(true);
+      expect(wiki.dataset["status"]).toBe("connected");
+      expect(wiki.querySelector(".skill-row-desc")?.textContent).toBe("mcp.wiki.example");
+      expect(badges(wiki)).toEqual(["On", "Connected"]);
+      expect(wiki.querySelector(".connector-state")?.getAttribute("part")).toBe("connector-state");
+      expect(buttons(wiki)).toEqual(["Sign out"]);
+      const calendar = row(el, "Calendar");
+      expect(calendar.dataset["status"]).toBe("auth");
+      expect(badges(calendar)).toEqual(["On", "Needs authorization"]);
+      expect(buttons(calendar)).toEqual(["Connect"]);
+      expect(row(el, "Down").hasAttribute("data-read-only")).toBe(false);
+    });
+
+    it("offers a member no button on a shared credential, connected or not", async () => {
+      const el = await mounted();
+      const drive = row(el, "Team drive");
+      expect(drive.dataset["status"]).toBe("team");
+      expect(badges(drive)).toEqual(["On", "Connected for the team"]);
+      expect(buttons(drive)).toEqual([]);
+      const chat = row(el, "Team chat");
+      expect(chat.dataset["status"]).toBe("team-missing");
+      expect(badges(chat)).toEqual(["On", "Not connected: ask an editor"]);
+      expect(buttons(chat)).toEqual([]);
+      chat.querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      expect(title(el)).toBe("Team chat");
+      expect(all(el, ".panel-view-footer button")).toEqual([]);
+      expect(all(el, ".connector-notice").map((one) => one.textContent)).toEqual([
+        "Not connected: ask an editor",
+        "No tools are turned on yet.",
+      ]);
+    });
+
+    it("shows an off read-only row as off, with no toggle", async () => {
+      rows = [{ ...(AVAILABLE[5] as object), enabled: false }];
+      const el = await mounted();
+      const calendar = row(el, "Calendar");
+      expect(calendar.className).toContain("skill-row--off");
+      expect(calendar.dataset["enabled"]).toBe("false");
+      expect(badges(calendar)).toEqual(["Off", "Needs authorization"]);
+      expect(buttons(calendar)).toEqual(["Connect"]);
+    });
+
+    it("connects, then signs out, and writes nothing to the connector itself", async () => {
+      const el = await mounted();
+      act(el, "Calendar");
+      expect(opened).toEqual([`${URL_BASE}7/authorize/`]);
+      expect(title(el)).toBe("Connect Calendar");
+      post({ ...OK, id: "7" });
+      await flush();
+      expect(title(el)).toBe("Calendar");
+      expect(status(el)).toBe("Signed in to Calendar");
+      expect(all(el, ".panel-view-footer button").map((one) => one.textContent)).toEqual([
+        "Sign out",
+      ]);
+      byText(el, "Sign out").click();
+      await flush();
+      expect(writes().map((one) => `${one.method} ${one.url}`)).toEqual([
+        `DELETE ${URL_BASE}7/authorize/`,
+      ]);
+      expect(title(el)).toBe("Connectors");
+      expect(status(el)).toBe("Signed out of Calendar");
+      expect(seen.some((one) => /\/test\/$/.test(one.url))).toBe(false);
+    });
+
+    it("completes a read-only Connect when the list reads it signed in after the popup closed", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const el = await mounted();
+      act(el, "Calendar");
+      (rows[5] as Record<string, unknown>)["authorized"] = true;
+      (popups[0] as { closed: boolean }).closed = true;
+      vi.advanceTimersByTime(500);
+      await flush();
+      vi.useRealTimers();
+      expect(title(el)).toBe("Calendar");
+      expect(status(el)).toBe("Signed in to Calendar");
+    });
+
+    it("lists a read-only row's tools by name, with nothing to edit, remove, test or review", async () => {
+      const el = await mounted();
+      row(el, "Shared wiki").querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      expect(title(el)).toBe("Shared wiki");
+      expect(q(el, ".connector-url").textContent).toBe("mcp.wiki.example");
+      expect(all(el, ".connector-tool-name").map((one) => one.textContent)).toEqual([
+        "create_issue",
+        "search",
+      ]);
+      expect(all(el, ".connector-tool")[0]?.getAttribute("part")).toBe("connector-tool");
+      expect(all(el, "input")).toEqual([]);
+      expect(all(el, ".panel-view-footer button").map((one) => one.textContent)).toEqual([
+        "Sign out",
+      ]);
+      expect(all(el, ".connector-notice").map((one) => one.textContent)).toEqual([
+        "Connected",
+        "An editor chooses which of its tools the agent may use, and each call asks you first.",
+      ]);
+      byText(el, "Sign out").click();
+      await flush();
+      expect(status(el)).toBe("Signed out of Shared wiki");
+    });
+
+    it("announces a refused sign out in the server's words, and stays put", async () => {
+      replies.set(`DELETE ${URL_BASE}4/authorize/`, A.sharedAuthorizeRefused);
+      const el = await mounted();
+      act(el, "Shared wiki");
+      await flush();
+      expect(status(el)).toBe(A.sharedAuthorizeRefused.body.error);
+      expect(row(el, "Shared wiki").dataset["status"]).toBe("connected");
+    });
+
+    it("reads a read-only row leniently, dropping one it cannot name", async () => {
+      rows = [
+        { editable: false, id: 4, name: "x" },
+        { editable: false, id: "4", name: null },
+        { editable: false, id: "9", name: "Bare", tools: "all", sharedCredential: "yes" },
+      ];
+      const el = await mounted();
+      const bare = row(el, "Bare");
+      expect(all(el, ".skill-row")).toHaveLength(1);
+      expect(bare.querySelector(".skill-row-desc")?.textContent).toBe("");
+      expect(badges(bare)).toEqual(["On", "Needs authorization"]);
+      bare.querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      expect(all(el, ".connector-tool")).toEqual([]);
+    });
+  });
+
+  describe("one credential for everyone", () => {
+    it("sends sharedCredential only when the box is ticked", async () => {
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      expect(seen.find((one) => one.method === "POST")?.body).toEqual({
+        name: "Linear",
+        url: "https://mcp.linear.app/mcp",
+      });
+      q<HTMLButtonElement>(el, ".connector-wait .skill-editor-btn--ghost").click();
+      await flush();
+      byText(el, "Add a connector").click();
+      const box = q<HTMLInputElement>(el, "#connector-field-shared");
+      const label = q(el, ".connector-shared");
+      expect(label.getAttribute("part")).toBe("connector-shared");
+      expect(label.querySelector("b")?.textContent).toBe("One credential for everyone");
+      expect(box.checked).toBe(false);
+      box.checked = true;
+      setField(el, "name", "Team drive");
+      setField(el, "url", "https://mcp.drive.example/mcp");
+      replies.set(`POST ${URL_BASE}`, A.sharedCreated);
+      byText(el, "Save and connect").click();
+      await flush();
+      expect(seen.filter((one) => one.method === "POST").at(-1)?.body).toEqual({
+        name: "Team drive",
+        url: "https://mcp.drive.example/mcp",
+        sharedCredential: true,
+      });
+      expect(title(el)).toBe("Connect Team drive");
+    });
+
+    it("shows a host's refusal of a shared credential as any refused create", async () => {
+      const el = await mounted();
+      byText(el, "Add a connector").click();
+      q<HTMLInputElement>(el, "#connector-field-shared").checked = true;
+      setField(el, "name", "Vault");
+      setField(el, "url", "https://mcp.vault.example/mcp");
+      replies.set(`POST ${URL_BASE}`, A.sharedRefused);
+      byText(el, "Save and connect").click();
+      await flush();
+      expect(q(el, ".skill-form-error").textContent).toBe("You may not add this connector.");
+      expect(q(el, ".skill-form-error").hidden).toBe(false);
+      expect(popups[0]?.close).toHaveBeenCalled();
+    });
+  });
+
   describe("binding", () => {
     function chat(attrs: Record<string, string>): AgUiChat {
       const el = document.createElement(ELEMENT_TAG) as AgUiChat;
@@ -1096,8 +1306,10 @@ describe("<ag-ui-connectors>", () => {
       document.body.append(host, el);
       await flush();
       expect(el.url).toBe(URL_BASE);
-      expect(seen.find((one) => one.url === URL_BASE)?.headers.get("X-Tenant")).toBe("t1");
-      const lists = (): number => seen.filter((one) => one.url === URL_BASE).length;
+      expect(seen.find((one) => one.url === `${URL_BASE}available/`)?.headers.get("X-Tenant")).toBe(
+        "t1",
+      );
+      const lists = (): number => seen.filter((one) => one.url === `${URL_BASE}available/`).length;
       const before = lists();
       host.dispatchEvent(
         new CustomEvent(CUSTOM_AGENT_EVENT, { detail: { name: "other", value: null } }),
@@ -1146,8 +1358,10 @@ describe("<ag-ui-connectors>", () => {
       expect(own.provider).toBe(provider);
       expect(bare.url).toBeNull();
       expect(empty.url).toBeNull();
-      expect(seen.find((one) => one.url === URL_BASE)?.headers.get("X-Tenant")).toBe("t2");
-      expect(seen.filter((one) => one.url === URL_BASE)).toHaveLength(1);
+      expect(seen.find((one) => one.url === `${URL_BASE}available/`)?.headers.get("X-Tenant")).toBe(
+        "t2",
+      );
+      expect(seen.filter((one) => one.url === `${URL_BASE}available/`)).toHaveLength(1);
       expect(q(own, ".panel-view-title").textContent).toBe("Connectors");
     });
 

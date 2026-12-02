@@ -308,7 +308,7 @@ export class ToolCallCard {
     this.subagentSlot.setAttribute("part", "tool-card-subagent");
 
     // Beside the head rather than in the body, so every display mode shows whose tool this is.
-    const provenance = renderConnectorProvenance(options.metadata, strings.connectorProvenance);
+    const provenance = renderConnectorProvenance(options.metadata, strings);
     this.element.append(
       head,
       ...(provenance === null ? [] : [provenance]),

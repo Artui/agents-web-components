@@ -7,7 +7,7 @@ export interface ApprovedConnectorTool {
   readonly schemaHash: string;
 }
 
-/** A connector as django-ag-ui's connectors editor (0.93.0) answers it. */
+/** A connector as django-ag-ui's connectors editor answers it, and as `available/` lists one the caller may edit. */
 export interface ConnectorEntry {
   readonly id: string;
   readonly name: string;
@@ -16,8 +16,10 @@ export interface ConnectorEntry {
   readonly host: string;
   /** Off keeps the sign-in and the tool choices and leaves the connector out of every run. */
   readonly enabled: boolean;
-  /** Whether the server holds a credential for the caller. */
+  /** Whether the server holds a credential for the caller, or the shared one. */
   readonly authorized: boolean;
+  /** One credential for everyone, kept by the connector, rather than one per person (0.94.0). */
+  readonly sharedCredential: boolean;
   /** The tools on in the run. */
   readonly allowedTools: readonly string[];
   /** The tools the caller last reviewed, each as the test hashed it. */
@@ -25,6 +27,26 @@ export interface ConnectorEntry {
   /** The tools whose calls skip the question. */
   readonly alwaysAllowedTools: readonly string[];
 }
+
+/**
+ * A connector the caller sees but may not edit, as django-ag-ui's
+ * `connectors/available/` (0.94.0) lists it: no URL, which can carry a key, and
+ * only the names of the tools an editor turned on.
+ */
+export interface ReadOnlyConnector {
+  readonly id: string;
+  readonly name: string;
+  readonly host: string;
+  readonly enabled: boolean;
+  readonly editable: false;
+  readonly sharedCredential: boolean;
+  /** Whether the server holds the caller's credential, or the shared one. */
+  readonly authorized: boolean;
+  readonly tools: readonly string[];
+}
+
+/** A row of the panel's list: one the caller edits, or one it only connects to. */
+export type ListedConnector = ConnectorEntry | ReadOnlyConnector;
 
 /** One tool a connector's server lists now, against the approved snapshot. */
 export interface ConnectorTool {
@@ -134,6 +156,25 @@ export interface ConnectorsStrings {
   connectorSignedIn: string;
   connectorIsOff: string;
   connectorRemoved: string;
+  /** A read-only row's state, beside its sign-in. */
+  connectorOn: string;
+  /** A read-only row the caller signed in to. */
+  connectorMemberConnected: string;
+  connectorSignOut: string;
+  /** A shared credential an editor connected. */
+  connectorTeamConnected: string;
+  /** A shared credential nobody connected yet, which only an editor can. */
+  connectorTeamNotConnected: string;
+  /** The read-only screen's note above the tool names. */
+  connectorReadOnlyNotice: string;
+  connectorReadOnlyNoTools: string;
+  /** The add form's switch for a shared credential. */
+  connectorShared: string;
+  connectorSharedHint: string;
+  /** Announced on the list: `{name}`. */
+  connectorSignedOut: string;
+  /** Announced on a read-only screen after Connect: `{name}`. */
+  connectorMemberSignedIn: string;
 }
 
 /** Every piece of text `<ag-ui-connectors>` draws; set `strings` to translate it. */

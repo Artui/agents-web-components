@@ -193,10 +193,12 @@ function editorRoute(req, res, path) {
   });
 }
 
-// The connectors editor (django-ag-ui 0.93.0's connectors/ mount) in memory.
+// The connectors editor (django-ag-ui 0.94.0's connectors/ mount) in memory.
 // /connectors/ and /connectors-coop/ share it; the second's consent page sends
 // Cross-Origin-Opener-Policy, which cuts the popup off from the chat the way a
-// real provider's sign-in page does, so its callback cannot post.
+// real provider's sign-in page does, so its callback cannot post. GitHub is the
+// caller's to edit; Linear (team) and Team wiki an editor added, so the caller
+// sees them read only through available/, Team wiki with one shared credential.
 const CONNECTOR_TOOLS = {
   "mcp.linear.app": [
     ["search", "Search issues.", true],
@@ -225,9 +227,56 @@ const CONNECTORS = [
       { name: "close_issue", schemaHash: "h-close_issue-v1" },
     ],
     alwaysAllowedTools: [],
+    editable: true,
+    sharedCredential: false,
+  },
+  {
+    id: "2",
+    name: "Linear (team)",
+    url: "https://mcp.linear.app/mcp",
+    host: "mcp.linear.app",
+    enabled: true,
+    authorized: false,
+    allowedTools: ["search", "create_issue"],
+    approvedTools: [
+      { name: "search", schemaHash: "h-search-v1" },
+      { name: "create_issue", schemaHash: "h-create_issue-v1" },
+    ],
+    alwaysAllowedTools: [],
+    editable: false,
+    sharedCredential: false,
+  },
+  {
+    id: "3",
+    name: "Team wiki",
+    url: "https://wiki.example/mcp",
+    host: "wiki.example",
+    enabled: true,
+    authorized: true,
+    allowedTools: ["read_page"],
+    approvedTools: [{ name: "read_page", schemaHash: "h-read_page-v1" }],
+    alwaysAllowedTools: [],
+    editable: false,
+    sharedCredential: true,
   },
 ];
-let connectorIds = 1;
+let connectorIds = 3;
+
+/** The editor's entry: every field but editable, which only available/ carries. */
+function editorEntry({ editable, ...entry }) {
+  return entry;
+}
+
+/** A row of available/: the editor's entry for an editable one, no URL for the rest. */
+function availableEntry(connector) {
+  if (connector.editable) {
+    return { ...editorEntry(connector), editable: true };
+  }
+  const { id, name, host, enabled, sharedCredential, authorized, allowedTools } = connector;
+  const approved = new Set(connector.approvedTools.map((tool) => tool.name));
+  const tools = allowedTools.filter((tool) => approved.has(tool)).sort();
+  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools };
+}
 
 function connectorTools(connector) {
   const approved = new Map(connector.approvedTools.map((tool) => [tool.name, tool.schemaHash]));
@@ -275,8 +324,28 @@ function connectorsRoute(req, res, match) {
     res.writeHead(status, body === null ? {} : { "Content-Type": "application/json" });
     res.end(body === null ? undefined : JSON.stringify(body));
   };
+  if (id === "available" && action === undefined) {
+    // Matched before any id: "available" is a route, never a connector.
+    json(200, { connectors: CONNECTORS.map(availableEntry) });
+    return;
+  }
   const connector = CONNECTORS.find((one) => one.id === id);
   if (id !== undefined && connector === undefined) {
+    json(404, { error: "not found" });
+    return;
+  }
+  if (action === "authorize" && connector.sharedCredential && !connector.editable) {
+    json(403, { error: "Only an editor connects a shared credential." });
+    return;
+  }
+  if (req.method === "DELETE" && action === "authorize") {
+    // Sign out: the caller's credential goes, and nothing else.
+    connector.authorized = false;
+    json(204, null);
+    return;
+  }
+  if (connector !== undefined && !connector.editable && action !== "authorize" && action !== "consent" && action !== "callback") {
+    // The editor's routes touch only what the caller may write.
     json(404, { error: "not found" });
     return;
   }
@@ -315,7 +384,7 @@ function connectorsRoute(req, res, match) {
     return;
   }
   if (req.method === "GET" && id === undefined) {
-    json(200, { connectors: CONNECTORS });
+    json(200, { connectors: CONNECTORS.filter((one) => one.editable).map(editorEntry) });
     return;
   }
   if (req.method === "GET") {
@@ -360,9 +429,11 @@ function connectorsRoute(req, res, match) {
         allowedTools: [],
         approvedTools: [],
         alwaysAllowedTools: [],
+        editable: true,
+        sharedCredential: body.sharedCredential === true,
       };
       CONNECTORS.push(created);
-      json(201, created);
+      json(201, editorEntry(created));
       return;
     }
     if (action === "authorize") {
@@ -382,7 +453,7 @@ function connectorsRoute(req, res, match) {
     }
     if (req.method === "PATCH") {
       connector.enabled = body.enabled === true;
-      json(200, connector);
+      json(200, editorEntry(connector));
       return;
     }
     const tools = Array.isArray(body.tools) ? body.tools : [];
@@ -400,7 +471,7 @@ function connectorsRoute(req, res, match) {
       allowedTools: tools.filter((tool) => tool.allowed).map((tool) => tool.name),
       alwaysAllowedTools: tools.filter((tool) => tool.alwaysAllowed).map((tool) => tool.name),
     });
-    json(200, connector);
+    json(200, editorEntry(connector));
   });
 }
 
@@ -642,13 +713,13 @@ async function handleAgent(res, body) {
     return;
   }
 
-  // A connector's tool call, its start stamped as django-ag-ui 0.93.0 stamps it,
+  // A connector's tool call, its start stamped as django-ag-ui 0.94.0 stamps it,
   // so its card names GitHub. Asked for its app view, the view it returned
   // (serverId connector-1) is left out, and the sales view after it is framed.
   if (/\bconnector's (tool|app view)\b/i.test(prompt)) {
     const parent = id("msg");
     const call = id("call");
-    const connector = { id: "1", name: "GitHub", host: "api.github.example" };
+    const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
     emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: parent, metadata: { connector } });
     emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
     emit(res, { type: "TOOL_CALL_END", toolCallId: call });
@@ -771,10 +842,26 @@ async function handleAgent(res, body) {
   // carries the connector, so the card names it and offers Always allow. Listing
   // pull requests may be always allowed, and once it is a later ask runs straight
   // through; merging may not, so ticking the box shows the editor's 403 rule.
+  // A shared connector's call (Linear, which an editor added) is stamped
+  // editable: false, so its card offers no box, only the line that it asks.
+  if (resume.length === 0 && /\bask about a shared connector's\b/i.test(prompt)) {
+    const connector = { id: "2", name: "Linear (team)", host: "mcp.linear.app", editable: false, sharedCredential: false };
+    const parent = id("msg");
+    const call = id("call");
+    const args = { title: "Flaky login test" };
+    emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "linear_team__create_issue", parentMessageId: parent, metadata: { connector } });
+    emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
+    emit(res, { type: "TOOL_CALL_END", toolCallId: call });
+    const message = `Approve linear_team__create_issue(${JSON.stringify(args)})?`;
+    const interrupts = [{ id: `int-${call}`, reason: "tool_approval", toolCallId: call, message, metadata: { kind: "approval", connector } }];
+    emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+    res.end();
+    return;
+  }
   if (resume.length === 0 && /\b(approve|merge with) a connector's\b/i.test(prompt)) {
     const tool = /\bmerge\b/i.test(prompt) ? "merge_pull_request" : "list_pull_requests";
     const github = CONNECTORS.find((one) => one.id === "1");
-    const connector = { id: "1", name: "GitHub", host: "api.github.example" };
+    const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
     const parent = id("msg");
     const call = id("call");
     const args = tool === "merge_pull_request" ? { number: 42 } : { state: "open" };

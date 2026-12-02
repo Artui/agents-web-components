@@ -68,7 +68,8 @@ export interface ApprovalOptions {
   metadata?: unknown;
   /**
    * Offer "Always allow `tool`" on a connector's call, beside that line; not
-   * drawn without one, nor for a connector whose `editable` is `false`.
+   * drawn without one, nor for a connector whose `editable` is `false`, whose
+   * card says instead that each of its calls asks.
    * Approving with the box ticked calls `save` with the connector's id, and the
    * card resolves at once rather than waiting on it: a write that is refused or
    * fails shows a line in the box's place, never holds or loses the approval.
@@ -124,8 +125,9 @@ export function requestApproval(
     body.setAttribute("part", "approval-body");
     body.textContent = request.message ?? strings.approvalPrompt;
 
-    const provenance = renderConnectorProvenance(options.metadata, strings.connectorProvenance);
+    const provenance = renderConnectorProvenance(options.metadata, strings);
     const always = buildAlwaysAllow(provenance, options, strings);
+    const asks = readOnlyConnector(provenance, options) ? asksLine(strings) : null;
     const editor = buildEditor(request, options, strings);
 
     const actions = document.createElement("div");
@@ -163,7 +165,7 @@ export function requestApproval(
     actions.append(deny, approve);
     card.append(
       body,
-      ...[provenance, editor?.root, always?.root].filter((part) => part != null),
+      ...[provenance, editor?.root, always?.root, asks].filter((part) => part != null),
       actions,
     );
     host.appendChild(card);
@@ -186,9 +188,8 @@ function buildAlwaysAllow(
   options: ApprovalOptions,
   strings: UiStrings,
 ): { root: HTMLElement; settle: (approved: boolean) => void } | null {
-  const { alwaysAllow, metadata } = options;
-  const connector = (metadata as { connector?: { editable?: unknown } } | undefined)?.connector;
-  if (provenance === null || alwaysAllow === undefined || connector?.editable === false) {
+  const { alwaysAllow } = options;
+  if (provenance === null || alwaysAllow === undefined || readOnlyConnector(provenance, options)) {
     return null;
   }
   const id = provenance.dataset["connectorId"] as string;
@@ -225,6 +226,27 @@ function buildAlwaysAllow(
     }
   };
   return { root, settle };
+}
+
+/**
+ * Whether the card names a connector the caller may not edit (`editable: false`,
+ * django-ag-ui 0.94.0): its stored always-allow is never honoured for the
+ * caller, so the card offers none. An older server's connector, with no
+ * `editable`, keeps the box.
+ */
+function readOnlyConnector(provenance: HTMLElement | null, options: ApprovalOptions): boolean {
+  const connector = (options.metadata as { connector?: { editable?: unknown } } | undefined)
+    ?.connector;
+  return provenance !== null && connector?.editable === false;
+}
+
+/** The line in a read-only connector's card where the Always allow box would be. */
+function asksLine(strings: UiStrings): HTMLElement {
+  const line = document.createElement("div");
+  line.className = "approval-always-asks";
+  line.setAttribute("part", "approval-always-asks");
+  line.textContent = strings.approvalSharedAsks;
+  return line;
 }
 
 /** A button on the approval card that opens one way of editing the call. */

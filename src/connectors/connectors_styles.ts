@@ -4,7 +4,8 @@
 // is new: statuses, the tool rows with their Ask or Always allow, and the
 // waiting screen. Every class here that sets a display has a hidden rule too.
 export const CONNECTORS_STYLES = `
-.connector-status {
+.connector-status,
+.connector-state {
   font-weight: 500;
 }
 

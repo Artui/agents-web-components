@@ -131,7 +131,8 @@ textarea.approval-field-input {
 
 /* Always allow on a connector's call: the box before its label on one line, a
    long tool name wrapping inside the card rather than past it; the line that
-   replaces it when the write is refused or fails reads like the provenance line. */
+   replaces it when the write is refused or fails reads like the provenance line,
+   and so does the line a shared connector's card shows in the box's place. */
 .approval-always {
   display: flex;
   align-items: flex-start;
@@ -147,7 +148,8 @@ textarea.approval-field-input {
   margin: 0;
 }
 
-.approval-always-note {
+.approval-always-note,
+.approval-always-asks {
   color: var(--_muted);
   font-size: 0.85em;
   overflow-wrap: anywhere;

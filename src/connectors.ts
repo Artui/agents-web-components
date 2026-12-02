@@ -8,6 +8,8 @@ export type {
   ConnectorEntry,
   ConnectorPreset,
   ConnectorsStrings,
+  ListedConnector,
+  ReadOnlyConnector,
 } from "./connectors/types.js";
 export {
   CONNECTOR_AUTHORIZED_MESSAGE,

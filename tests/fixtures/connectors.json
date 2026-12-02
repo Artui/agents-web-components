@@ -253,6 +253,189 @@
       "body": {
         "error": "authentication required"
       }
+    },
+    "sharedCreated": {
+      "status": 201,
+      "body": {
+        "id": "5",
+        "name": "Team drive",
+        "url": "https://mcp.drive.example/mcp",
+        "host": "mcp.drive.example",
+        "enabled": true,
+        "sharedCredential": true,
+        "authorized": false,
+        "allowedTools": [],
+        "approvedTools": [],
+        "alwaysAllowedTools": []
+      }
+    },
+    "sharedRefused": {
+      "status": 403,
+      "body": {
+        "error": "You may not add this connector."
+      }
+    },
+    "available": {
+      "status": 200,
+      "body": {
+        "connectors": [
+          {
+            "id": "2",
+            "name": "Down",
+            "url": "https://down.example/mcp",
+            "host": "down.example",
+            "enabled": true,
+            "sharedCredential": false,
+            "authorized": false,
+            "allowedTools": [],
+            "approvedTools": [],
+            "alwaysAllowedTools": [],
+            "editable": true
+          },
+          {
+            "id": "3",
+            "name": "Wiki",
+            "url": "https://refused.example/mcp",
+            "host": "refused.example",
+            "enabled": true,
+            "sharedCredential": false,
+            "authorized": false,
+            "allowedTools": [],
+            "approvedTools": [],
+            "alwaysAllowedTools": [],
+            "editable": true
+          },
+          {
+            "id": "4",
+            "name": "Shared wiki",
+            "host": "mcp.wiki.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": false,
+            "authorized": true,
+            "tools": [
+              "create_issue",
+              "search"
+            ]
+          },
+          {
+            "id": "5",
+            "name": "Team drive",
+            "host": "mcp.drive.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": true,
+            "authorized": true,
+            "tools": []
+          },
+          {
+            "id": "6",
+            "name": "Team chat",
+            "host": "mcp.chat.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": true,
+            "authorized": false,
+            "tools": []
+          },
+          {
+            "id": "7",
+            "name": "Calendar",
+            "host": "mcp.calendar.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": false,
+            "authorized": false,
+            "tools": []
+          }
+        ]
+      }
+    },
+    "sharedAuthorizeRefused": {
+      "status": 403,
+      "body": {
+        "error": "Only an editor connects a shared credential."
+      }
+    },
+    "signedOut": {
+      "status": 204,
+      "body": null
+    },
+    "availableSignedOut": {
+      "status": 200,
+      "body": {
+        "connectors": [
+          {
+            "id": "2",
+            "name": "Down",
+            "url": "https://down.example/mcp",
+            "host": "down.example",
+            "enabled": true,
+            "sharedCredential": false,
+            "authorized": false,
+            "allowedTools": [],
+            "approvedTools": [],
+            "alwaysAllowedTools": [],
+            "editable": true
+          },
+          {
+            "id": "3",
+            "name": "Wiki",
+            "url": "https://refused.example/mcp",
+            "host": "refused.example",
+            "enabled": true,
+            "sharedCredential": false,
+            "authorized": false,
+            "allowedTools": [],
+            "approvedTools": [],
+            "alwaysAllowedTools": [],
+            "editable": true
+          },
+          {
+            "id": "4",
+            "name": "Shared wiki",
+            "host": "mcp.wiki.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": false,
+            "authorized": false,
+            "tools": [
+              "create_issue",
+              "search"
+            ]
+          },
+          {
+            "id": "5",
+            "name": "Team drive",
+            "host": "mcp.drive.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": true,
+            "authorized": true,
+            "tools": []
+          },
+          {
+            "id": "6",
+            "name": "Team chat",
+            "host": "mcp.chat.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": true,
+            "authorized": false,
+            "tools": []
+          },
+          {
+            "id": "7",
+            "name": "Calendar",
+            "host": "mcp.calendar.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": false,
+            "authorized": false,
+            "tools": []
+          }
+        ]
+      }
     }
   },
   "pages": {

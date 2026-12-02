@@ -676,14 +676,34 @@ describe("a connector's call: its provenance line and Always allow", () => {
     expect(alwaysAllow.save).not.toHaveBeenCalled();
   });
 
-  it("offers no box for a connector the caller may not edit, and still names it", () => {
+  it("offers no box for a connector the caller may not edit, only the line that each call asks", () => {
     const node = host();
     expect(READ_ONLY?.connector.editable).toBe(false);
     void requestApproval(node, {}, { metadata: READ_ONLY, alwaysAllow: always() });
     expect(node.querySelector(".connector-provenance")?.textContent).toBe(
-      "From Shared wiki (mcp.wiki.example), your connector",
+      "From Shared wiki (mcp.wiki.example), a shared connector",
     );
     expect(node.querySelector(".approval-always")).toBeNull();
+    const asks = node.querySelector(".approval-always-asks") as HTMLElement;
+    expect(asks.getAttribute("part")).toBe("approval-always-asks");
+    expect(asks.textContent).toBe("Every call to a shared connector asks you first.");
+    expect(asks.previousElementSibling?.className).toBe("connector-provenance");
+    expect(asks.nextElementSibling?.className).toBe("approval-actions");
+  });
+
+  it("says a shared connector asks even where the chat offers no Always allow", () => {
+    const node = host();
+    void requestApproval(node, {}, { metadata: READ_ONLY });
+    expect(node.querySelector(".approval-always-asks")).not.toBeNull();
+  });
+
+  it.each([
+    ["an editable connector", { metadata: CONNECTOR }],
+    ["no connector", { metadata: { kind: "approval", connector: { editable: false } } }],
+  ])("draws no such line for %s", (_case, options) => {
+    const node = host();
+    void requestApproval(node, {}, { ...options, alwaysAllow: always() });
+    expect(node.querySelector(".approval-always-asks")).toBeNull();
   });
 
   it("offers the box when editable is true, ignoring keys it does not know", () => {
