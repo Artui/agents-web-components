@@ -59,9 +59,10 @@ which the server leaves out), On or Off with no toggle, and the caller's own sig
 authorization with Connect (the same popup as below), or Connected with Sign out, which sends
 `DELETE connectors/<id>/authorize/` and removes only the caller's credential. A connector with
 one credential for everyone says Connected for the team, or Not connected: ask an editor, with no
-button: only an editor connects or signs out the shared credential. Opening the row lists the
-names of the tools an editor turned on, read only, with no Edit, Remove, Test or Review. Nothing
-on a read-only row writes the connector.
+button: only an editor connects or signs out the shared credential. Opening the row repeats its
+On or Off and sign-in as a line under the host, then lists, under Tools, the names of the tools
+an editor turned on, read only, with no Edit, Remove, Test or Review. Nothing on a read-only row
+writes the connector.
 
 **Adding.** Name and URL, or a preset, and optionally "One credential for everyone"
 (`sharedCredential: true` on the create): the credential you then connect is the connector's,
@@ -149,6 +150,7 @@ unchanged.
 | `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `refused`, `unreachable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team` or `team-missing`. |
 | `connector-status` | The row's status line. |
 | `connector-state` | A read-only row's On or Off. |
+| `connector-detail-status` | A read-only connector's screen: its On or Off and sign-in, as a line under the host; carries the row's `data-status`. |
 | `connector-action` | The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out. |
 | `connector-shared` | The add form's "One credential for everyone" switch. |
 | `connector-empty` | The empty state, with its Add button. |

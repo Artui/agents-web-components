@@ -80,6 +80,7 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorReadOnlyNotice:
     "An editor chooses which of its tools the agent may use, and each call asks you first.",
   connectorReadOnlyNoTools: "No tools are turned on yet.",
+  connectorReadOnlyTools: "Tools",
   connectorShared: "One credential for everyone",
   connectorSharedHint:
     "Everyone uses the sign-in you connect, rather than their own. Only an editor can connect it.",

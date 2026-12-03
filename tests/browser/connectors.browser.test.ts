@@ -185,6 +185,44 @@ describe("connectors (real browser)", () => {
     expect(getComputedStyle(missing).color).toBe(muted);
   });
 
+  it("draws a read-only connector's sign-in as a line, not a box, set apart from its notice", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(recorded.answers.available.body)),
+    );
+    const el = mount("240px");
+    await settle();
+    el.openConnectors();
+    await settle();
+    const wiki = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")].find(
+      (one) => one.textContent?.startsWith("Shared wiki"),
+    ) as HTMLElement;
+    (wiki.querySelector(".skill-row-open") as HTMLElement).click();
+    await settle();
+    const line = q(el, ".connector-detail-status");
+    expect(getComputedStyle(line).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(line).display).toBe("flex");
+    const state = q(el, ".connector-detail-status .connector-state").getBoundingClientRect();
+    const sign = q(el, ".connector-detail-status .connector-status").getBoundingClientRect();
+    expect(sign.left).toBeGreaterThanOrEqual(state.right + 4);
+    const notice = q(el, ".connector-notice").getBoundingClientRect();
+    expect(notice.top).toBeGreaterThanOrEqual(line.getBoundingClientRect().bottom + 6);
+    const head = q(el, ".connector-tools-head").getBoundingClientRect();
+    expect(head.top).toBeGreaterThanOrEqual(notice.bottom + 10);
+  });
+
+  it("sets an editable connector's notices apart from its URL and from each other", async () => {
+    const el = mount("240px");
+    await toolsScreen(el);
+    const stack = [...root(el).querySelectorAll<HTMLElement>(".connector-url, .connector-notice")];
+    expect(stack.length).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < stack.length; i += 1) {
+      const above = (stack[i - 1] as HTMLElement).getBoundingClientRect();
+      const below = (stack[i] as HTMLElement).getBoundingClientRect();
+      expect(below.top, stack[i]?.textContent ?? "").toBeGreaterThanOrEqual(above.bottom + 6);
+    }
+  });
+
   it("fits the fullest header with the connectors button at 240px, every control reachable", async () => {
     const el = fullest("240px");
     await settle();

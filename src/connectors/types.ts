@@ -168,6 +168,7 @@ export interface ConnectorsStrings {
   /** The read-only screen's note above the tool names. */
   connectorReadOnlyNotice: string;
   connectorReadOnlyNoTools: string;
+  connectorReadOnlyTools: string;
   /** The add form's switch for a shared credential. */
   connectorShared: string;
   connectorSharedHint: string;

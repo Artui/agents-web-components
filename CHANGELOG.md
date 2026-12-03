@@ -18,18 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with Connect (the same popup) or Connected with Sign out (`DELETE connectors/<id>/authorize/`,
   only the caller's credential). A shared-credential row says Connected for the team or Not
   connected: ask an editor, with no button. Opening a read-only row lists the names of the tools
-  an editor turned on, with nothing to edit, remove, test or review. The add form gains "One
+  an editor turned on, under Tools, with nothing to edit, remove, test or review. The add form gains "One
   credential for everyone", sent as `sharedCredential: true`; a host that refuses it shows its
   message as for any refused create. New exported types `ReadOnlyConnector` and
   `ListedConnector` (`./connectors`); `ConnectorEntry` gains `sharedCredential`. New parts
-  `connector-state`, `connector-shared` and `approval-always-asks`; a read-only row carries
+  `connector-state`, `connector-detail-status`, `connector-shared` and `approval-always-asks`; a read-only row carries
   `data-read-only`, `data-enabled`, and `data-status` `connected`, `auth`, `team` or
   `team-missing`. Opt-in: none for a host already on django-ag-ui 0.94.0 or later; a host on
   0.93.0 must upgrade the server, since the panel's list is the new route and against 0.93.0 it
   reads "Connectors could not be loaded." A host with its own `data-strings` table should
   translate the new keys (`connectorOn`, `connectorMemberConnected`, `connectorSignOut`,
   `connectorTeamConnected`, `connectorTeamNotConnected`, `connectorReadOnlyNotice`,
-  `connectorReadOnlyNoTools`, `connectorShared`, `connectorSharedHint`, `connectorSignedOut`,
+  `connectorReadOnlyNoTools`, `connectorReadOnlyTools`, `connectorShared`, `connectorSharedHint`, `connectorSignedOut`,
   `connectorMemberSignedIn`, and in the chat `connectorProvenanceShared` and
   `approvalSharedAsks`), or those lines read in English.
 
@@ -42,6 +42,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `editable`, now reads as shared. A read-only connector's approval card, which already had no
   Always allow box, now says in its place that every call to a shared connector asks
   (`approvalSharedAsks`). No opt-in.
+
+### Fixed
+
+- **A connector's screen sets its notices apart.** The URL and stacked notices on a connector's
+  tools screen sat flush against each other, two wash boxes reading as one; each notice after
+  the first thing on the screen now has 8px above it. No opt-in.
 
 ## [0.21.0] — 2026-12-02
 

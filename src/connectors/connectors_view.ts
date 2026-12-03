@@ -305,7 +305,6 @@ export class ConnectorsView {
 
   /** A row the caller only connects to: its on or off, its sign-in, and Connect or Sign out. */
   #readOnlyRow(entry: ReadOnlyConnector): HTMLElement {
-    const strings = this.#strings;
     const [status, text, action] = this.#memberStatus(entry);
     const row = element("div", entry.enabled ? "skill-row" : "skill-row skill-row--off");
     row.setAttribute("part", "connector-row");
@@ -315,16 +314,7 @@ export class ConnectorsView {
     const open = button("skill-row-open", "");
     const line = element("span", "skill-row-line");
     line.append(element("span", "skill-row-name", entry.name));
-    const meta = element("span", "skill-row-meta");
-    const state = element(
-      "span",
-      "connector-state",
-      entry.enabled ? strings.connectorOn : strings.connectorOff,
-    );
-    state.setAttribute("part", "connector-state");
-    const badge = element("span", "connector-status", text);
-    badge.setAttribute("part", "connector-status");
-    meta.append(state, badge);
+    const meta = this.#stateLine("span", "skill-row-meta", entry, text);
     open.append(line, element("span", "skill-row-desc", entry.host), meta);
     open.addEventListener("click", () => this.#showReadOnly(entry));
     row.append(open);
@@ -335,6 +325,22 @@ export class ConnectorsView {
       row.append(act);
     }
     return row;
+  }
+
+  /** A read-only connector's on or off and its sign-in, as the row and its screen show them. */
+  #stateLine(tag: string, className: string, entry: ReadOnlyConnector, text: string): HTMLElement {
+    const strings = this.#strings;
+    const line = element(tag, className);
+    const state = element(
+      "span",
+      "connector-state",
+      entry.enabled ? strings.connectorOn : strings.connectorOff,
+    );
+    state.setAttribute("part", "connector-state");
+    const badge = element("span", "connector-status", text);
+    badge.setAttribute("part", "connector-status");
+    line.append(state, badge);
+    return line;
   }
 
   /**
@@ -379,13 +385,17 @@ export class ConnectorsView {
     this.#enter("detail");
     const strings = this.#strings;
     const [status, text, action] = this.#memberStatus(entry);
-    const state = notice(text);
+    const state = this.#stateLine("p", "connector-detail-status", entry, text);
+    state.setAttribute("part", "connector-detail-status");
     state.dataset["status"] = status;
     const body: Node[] = [element("p", "connector-url", entry.host), state];
     if (entry.tools.length === 0) {
       body.push(notice(strings.connectorReadOnlyNoTools));
     } else {
       body.push(notice(strings.connectorReadOnlyNotice));
+      const head = element("div", "connector-tools-head");
+      head.append(element("span", "connector-count", strings.connectorReadOnlyTools));
+      body.push(head);
       const list = element("div", "connector-tools");
       list.setAttribute("part", "connector-tools");
       for (const name of entry.tools) {

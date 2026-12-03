@@ -1101,7 +1101,9 @@ describe("<ag-ui-connectors>", () => {
     }
 
     function badges(of: HTMLElement): string[] {
-      return [...of.querySelectorAll(".skill-row-meta > span")].map((one) => one.textContent ?? "");
+      return [...of.querySelectorAll(":is(.skill-row-meta, .connector-detail-status) > span")].map(
+        (one) => one.textContent ?? "",
+      );
     }
 
     function writes(): Seen[] {
@@ -1141,10 +1143,13 @@ describe("<ag-ui-connectors>", () => {
       chat.querySelector<HTMLButtonElement>(".skill-row-open")?.click();
       expect(title(el)).toBe("Team chat");
       expect(all(el, ".panel-view-footer button")).toEqual([]);
+      const line = q(el, ".connector-detail-status");
+      expect(line.dataset["status"]).toBe("team-missing");
+      expect(badges(line)).toEqual(["On", "Not connected: ask an editor"]);
       expect(all(el, ".connector-notice").map((one) => one.textContent)).toEqual([
-        "Not connected: ask an editor",
         "No tools are turned on yet.",
       ]);
+      expect(all(el, ".connector-tools-head")).toEqual([]);
     });
 
     it("shows an off read-only row as off, with no toggle", async () => {
@@ -1155,6 +1160,8 @@ describe("<ag-ui-connectors>", () => {
       expect(calendar.dataset["enabled"]).toBe("false");
       expect(badges(calendar)).toEqual(["Off", "Needs authorization"]);
       expect(buttons(calendar)).toEqual(["Connect"]);
+      calendar.querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      expect(badges(q(el, ".connector-detail-status"))).toEqual(["Off", "Needs authorization"]);
     });
 
     it("connects, then signs out, and writes nothing to the connector itself", async () => {
@@ -1206,10 +1213,16 @@ describe("<ag-ui-connectors>", () => {
       expect(all(el, ".panel-view-footer button").map((one) => one.textContent)).toEqual([
         "Sign out",
       ]);
+      const line = q(el, ".connector-detail-status");
+      expect(line.getAttribute("part")).toBe("connector-detail-status");
+      expect(line.dataset["status"]).toBe("connected");
+      expect(badges(line)).toEqual(["On", "Connected"]);
+      expect(line.previousElementSibling).toBe(q(el, ".connector-url"));
       expect(all(el, ".connector-notice").map((one) => one.textContent)).toEqual([
-        "Connected",
         "An editor chooses which of its tools the agent may use, and each call asks you first.",
       ]);
+      expect(q(el, ".connector-tools-head").textContent).toBe("Tools");
+      expect(q(el, ".connector-tools-head").nextElementSibling).toBe(q(el, ".connector-tools"));
       byText(el, "Sign out").click();
       await flush();
       expect(status(el)).toBe("Signed out of Shared wiki");
