@@ -1519,9 +1519,15 @@
 
 <h1 id="connectors">Connectors<a class="headerlink" href="#connectors" title="Permanent link">&para;</a></h1>
 <p>A connector is a remote MCP server the signed-in user adds to their agent: its tools join their
-runs once they sign in to it and choose which tools to allow. django-ag-ui serves the routes
-(<code>connectors/</code>, from 0.93.0); this package draws them in two places, as <code>&lt;ag-ui-connectors&gt;</code> and
-as a panel inside <code>&lt;ag-ui-chat&gt;</code>. Both are the same view.</p>
+runs once they sign in to it and choose which tools to allow. A connector an editor added can
+also reach other people, who see it read only and sign in to it as themselves, or use the one
+credential the editor connected for everyone. django-ag-ui serves the routes (<code>connectors/</code>;
+the list this panel reads, <code>connectors/available/</code>, from 0.94.0); this package draws them in two
+places, as <code>&lt;ag-ui-connectors&gt;</code> and as a panel inside <code>&lt;ag-ui-chat&gt;</code>. Both are the same view.</p>
+<p><strong>The server floor is django-ag-ui 0.94.0.</strong> The panel reads its list from
+<code>connectors/available/</code>, which an older server does not serve, so against 0.93.0 the panel says
+"Connectors could not be loaded." The chat itself, and the provenance line on a connector's
+card, still work against 0.93.0.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-connectors</span> <span class="na">data-connectors-url</span><span class="o">=</span><span class="s">"/agent/connectors/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-connectors</span><span class="p">&gt;</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
@@ -1575,11 +1581,26 @@ conversation, and Escape or the back arrow steps back one screen at a time.</p>
 </tbody>
 </table>
 <h2 id="what-it-shows">What it shows<a class="headerlink" href="#what-it-shows" title="Permanent link">&para;</a></h2>
-<p><strong>The list.</strong> Each row is a connector with one of five statuses, plus off: connected (with how
-many of its tools are on), Needs authorization (Connect), Tools changed (Review), Refused by the
-URL policy (with the server's reason), Not reachable, and Off (Turn on). Opening the list tests
-each enabled, signed-in connector once, which makes one connection to each server.</p>
-<p><strong>Adding.</strong> Name and URL, or a preset. Save and connect opens a popup in the same click (so the
+<p><strong>The list.</strong> The panel reads <code>GET connectors/available/</code>: every connector the caller sees,
+each marked <code>editable</code> by the host's policy. Writes still go to the editor's routes. Each row the
+caller may edit is a connector with one of five statuses, plus off: connected (with how many of
+its tools are on), Needs authorization (Connect), Tools changed (Review), Refused by the URL
+policy (with the server's reason), Not reachable, and Off (Turn on). Opening the list tests each
+enabled, signed-in connector the caller may edit once, which makes one connection to each server.</p>
+<p><strong>A row the caller may not edit</strong> is read only. It shows the name, the host (never the URL,
+which the server leaves out), On or Off with no toggle, and the caller's own sign-in: Needs
+authorization with Connect (the same popup as below), or Connected with Sign out, which sends
+<code>DELETE connectors/&lt;id&gt;/authorize/</code> and removes only the caller's credential. A connector with
+one credential for everyone says Connected for the team, or Not connected: ask an editor, with no
+button: only an editor connects or signs out the shared credential. Opening the row repeats its
+On or Off and sign-in as a line under the host, then lists, under Tools, the names of the tools
+an editor turned on, read only, with no Edit, Remove, Test or Review. Nothing on a read-only row
+writes the connector.</p>
+<p><strong>Adding.</strong> Name and URL, or a preset, and optionally "One credential for everyone"
+(<code>sharedCredential: true</code> on the create): the credential you then connect is the connector's,
+used by everyone who sees it, rather than each person's own. The flag cannot change later (remove
+the connector and add it again). A host whose policy forbids it refuses the create, and the form
+shows the server's message as it shows any refused create. Save and connect opens a popup in the same click (so the
 browser allows it), creates the connector, and points the popup at its <code>authorize/</code> route. The
 panel waits, with Open again (for a blocked or closed popup) and Cancel. The sign-in completes
 only on the callback page's message, and only when both hold:</p>
@@ -1605,9 +1626,12 @@ Approve changes saves.</p>
 signs out of it.</p>
 <h2 id="in-the-conversation">In the conversation<a class="headerlink" href="#in-the-conversation" title="Permanent link">&para;</a></h2>
 <p><strong>Whose tool it is.</strong> django-ag-ui (0.93.0 and later) names the connector on each of its tools'
-<code>TOOL_CALL_START</code>, as <code>metadata.connector</code> (<code>{id, name, host}</code>). The chat's card for that call
-then carries a line under its head, "From Linear (mcp.linear.app), your connector", in every
-<code>data-tool-display</code> mode; a card read back from a stored conversation carries it too, when the
+<code>TOOL_CALL_START</code>, as <code>metadata.connector</code> (<code>{id, name, host}</code>, with <code>editable</code> and
+<code>sharedCredential</code> from 0.94.0). The chat's card for that call then carries a line under its
+head in every <code>data-tool-display</code> mode: "From Linear (mcp.linear.app), your connector" when
+<code>editable</code> is <code>true</code>, and "From Linear (mcp.linear.app), a shared connector" otherwise, an older
+server's connector with no <code>editable</code> included. It is read from the run, never from the panel's
+list, so a chat without the panel says it too; a card read back from a stored conversation carries it too, when the
 store kept the call's <code>metadata</code>. The name and host are set as text. A tool the server marks
 read-only still asks before every call: the line says where the call goes, never that it is safe.
 Nothing to opt into.</p>
@@ -1617,7 +1641,8 @@ the chat has <code>data-connectors-url</code>, the card also offers "Always allo
 the tool's own name on the server: the run offers it as <code>&lt;prefix&gt;__&lt;tool&gt;</code> (django-spec-agents'
 connector toolset), and the box takes what follows the first <code>__</code>. It is left out for a
 connector whose <code>editable</code> is <code>false</code> (django-ag-ui 0.94.0 and later), whose always-allow
-answer the server would not apply.</p>
+answer the server would not apply: that card says instead "Every call to a shared connector asks
+you first." An older server's connector, with no <code>editable</code>, keeps the box.</p>
 <p>Approving with the box ticked approves the call at once; the write runs beside the resumed
 run and never holds it. The write reads the list, finds the connector by id and puts its entry
 back whole, every approved tool as it was and this one always allowed, as the tools screen's
@@ -1655,15 +1680,27 @@ unchanged.</p>
 </tr>
 <tr>
 <td><code>connector-row</code></td>
-<td>One connector; <code>data-status</code> is <code>connected</code>, <code>auth</code>, <code>changed</code>, <code>refused</code>, <code>unreachable</code> or <code>off</code>.</td>
+<td>One connector; <code>data-status</code> is <code>connected</code>, <code>auth</code>, <code>changed</code>, <code>refused</code>, <code>unreachable</code> or <code>off</code>, and on a read-only row (<code>data-read-only</code>, with <code>data-enabled</code>) <code>connected</code>, <code>auth</code>, <code>team</code> or <code>team-missing</code>.</td>
 </tr>
 <tr>
 <td><code>connector-status</code></td>
 <td>The row's status line.</td>
 </tr>
 <tr>
+<td><code>connector-state</code></td>
+<td>A read-only row's On or Off.</td>
+</tr>
+<tr>
+<td><code>connector-detail-status</code></td>
+<td>A read-only connector's screen: its On or Off and sign-in, as a line under the host; carries the row's <code>data-status</code>.</td>
+</tr>
+<tr>
 <td><code>connector-action</code></td>
-<td>The row's own button: Connect, Review or Turn on.</td>
+<td>The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out.</td>
+</tr>
+<tr>
+<td><code>connector-shared</code></td>
+<td>The add form's "One credential for everyone" switch.</td>
 </tr>
 <tr>
 <td><code>connector-empty</code></td>
@@ -1713,6 +1750,10 @@ unchanged.</p>
 <td><code>approval-always-note</code></td>
 <td>The line in the box's place when its write was refused or failed.</td>
 </tr>
+<tr>
+<td><code>approval-always-asks</code></td>
+<td>The line in the box's place on a read-only connector's card: every call asks.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="strings">Strings<a class="headerlink" href="#strings" title="Permanent link">&para;</a></h2>
@@ -1722,7 +1763,9 @@ unchanged.</p>
 <code>connectorOff</code>, <code>connectorAsk</code>, <code>connectorAlwaysAllow</code>, <code>connectorAsksEveryTime</code>,
 <code>connectorTurnAllOn</code> and the rest of the <code>connector*</code> keys in <code>ConnectorsStrings</code>. Templates take
 <code>{name}</code>, <code>{on}</code> and <code>{count}</code>. In the chat, <code>connectorProvenance</code> (<code>{name}</code>, <code>{host}</code>) is the
-line on a connector's card and <code>connectorViewWithheld</code> the line in place of its view;
+line on a connector's card, <code>connectorProvenanceShared</code> the same for a connector the caller
+may not edit, and <code>connectorViewWithheld</code> the line in place of its view; <code>approvalSharedAsks</code>
+is the line in a read-only connector's approval card;
 <code>approvalAlwaysAllow</code> (<code>{tool}</code>) labels the approval card's box and <code>approvalAlwaysAllowFailed</code>
 (<code>{tool}</code>) is the line when its write failed.</p>
 <h2 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>

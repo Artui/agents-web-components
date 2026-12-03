@@ -2477,7 +2477,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Server-side approval</td>
-<td><code>approval</code>, <code>approval-body</code>, <code>approval-actions</code>, <code>approval-button</code> (plus <code>approval-approve</code>, <code>approval-deny</code>), <code>approval-edit</code>, <code>approval-args</code>, <code>approval-error</code>, and under an argument projection <code>approval-modes</code>, <code>approval-mode</code> (plus <code>approval-mode-fields</code>, <code>approval-mode-json</code>), <code>approval-fields</code>, <code>approval-field</code>, <code>approval-field-label</code>, <code>approval-field-input</code>, and on a connector's call <code>connector-provenance</code>, <code>approval-always</code>, <code>approval-always-note</code></td>
+<td><code>approval</code>, <code>approval-body</code>, <code>approval-actions</code>, <code>approval-button</code> (plus <code>approval-approve</code>, <code>approval-deny</code>), <code>approval-edit</code>, <code>approval-args</code>, <code>approval-error</code>, and under an argument projection <code>approval-modes</code>, <code>approval-mode</code> (plus <code>approval-mode-fields</code>, <code>approval-mode-json</code>), <code>approval-fields</code>, <code>approval-field</code>, <code>approval-field-label</code>, <code>approval-field-input</code>, and on a connector's call <code>connector-provenance</code>, <code>approval-always</code>, <code>approval-always-note</code>, <code>approval-always-asks</code></td>
 </tr>
 <tr>
 <td>Typed question</td>
@@ -2513,7 +2513,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Connectors</td>
-<td><code>connector-rows</code>, <code>connector-row</code>, <code>connector-status</code>, <code>connector-action</code> (the row's Connect, Review or Turn on), <code>connector-empty</code>, <code>connector-form</code>, <code>connector-notice</code>, <code>connector-wait</code>, <code>connector-tools</code>, <code>connector-tool</code>, <code>connector-tag</code> (a tool's New, Changed or Removed), <code>connector-seg</code> (the Ask and Always allow pair), and in the view's bar <code>new-connector-button</code>; see <a href="../connectors/#parts">Connectors</a></td>
+<td><code>connector-rows</code>, <code>connector-row</code>, <code>connector-status</code>, <code>connector-state</code> (a read-only row's On or Off), <code>connector-detail-status</code> (the same with its sign-in, on a read-only connector's screen), <code>connector-action</code> (the row's Connect, Sign out, Review or Turn on), <code>connector-shared</code> (the add form's shared-credential switch), <code>connector-empty</code>, <code>connector-form</code>, <code>connector-notice</code>, <code>connector-wait</code>, <code>connector-tools</code>, <code>connector-tool</code>, <code>connector-tag</code> (a tool's New, Changed or Removed), <code>connector-seg</code> (the Ask and Always allow pair), and in the view's bar <code>new-connector-button</code>; see <a href="../connectors/#parts">Connectors</a></td>
 </tr>
 <tr>
 <td>Thread drawer</td>
