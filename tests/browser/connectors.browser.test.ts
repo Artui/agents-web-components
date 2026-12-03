@@ -209,6 +209,18 @@ describe("connectors (real browser)", () => {
     expect(notice.top).toBeGreaterThanOrEqual(line.getBoundingClientRect().bottom + 6);
     const head = q(el, ".connector-tools-head").getBoundingClientRect();
     expect(head.top).toBeGreaterThanOrEqual(notice.bottom + 10);
+    const weight = (): string =>
+      getComputedStyle(q(el, ".connector-detail-status .connector-status")).fontWeight;
+    expect(weight()).toBe("500");
+    el.openConnectors();
+    await settle();
+    const calendar = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")].find(
+      (one) => one.textContent?.startsWith("Calendar"),
+    ) as HTMLElement;
+    (calendar.querySelector(".skill-row-open") as HTMLElement).click();
+    await settle();
+    expect(q(el, ".connector-detail-status").dataset["status"]).toBe("auth");
+    expect(weight()).toBe("600");
   });
 
   it("sets an editable connector's notices apart from its URL and from each other", async () => {

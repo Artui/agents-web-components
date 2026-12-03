@@ -47,7 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A connector's screen sets its notices apart.** The URL and stacked notices on a connector's
   tools screen sat flush against each other, two wash boxes reading as one; each notice after
-  the first thing on the screen now has 8px above it. No opt-in.
+  the first thing on the screen now has 8px above it, and the tools head after a notice 12px.
+  No opt-in.
 
 ## [0.21.0] — 2026-12-02
 
