@@ -77,7 +77,8 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
   [The editors](https://artui.github.io/agents-web-components/editors/#the-skills-element). `data-editors="external"` on the chat
   hands its editor buttons to these two elements.
 - **`<ag-ui-connectors>`** (`./connectors`): the user's MCP connectors, with sign-in and each
-  tool's Ask or Always allow; the chat opens the same panel. [Connectors](https://artui.github.io/agents-web-components/connectors/).
+  tool's Ask or Always allow, and the team's connectors read only with Connect or Sign out; the
+  chat opens the same panel. [Connectors](https://artui.github.io/agents-web-components/connectors/).
 - **`<ag-ui-answer>`** (`./answer`): a one-click answer about one subject, from a django-ag-ui
   answers mount. [One-click answers](https://artui.github.io/agents-web-components/answer/).
 

@@ -647,6 +647,10 @@ export interface UiStrings extends ConnectorsStrings {
   // ── Connectors on the transcript ────────────────────────────────────────────
   /** The line on a connector's tool-call card naming whose tool it is. Tokens: `{name}`, `{host}`. */
   connectorProvenance: string;
+  /** The same line for a connector the caller may not edit. Tokens: `{name}`, `{host}`. */
+  connectorProvenanceShared: string;
+  /** In a read-only connector's approval card, where the Always allow box would be. */
+  approvalSharedAsks: string;
   /** The box on a connector call's approval card that stops its tool asking. Token: `{tool}`. */
   approvalAlwaysAllow: string;
   /** Shown in the box's place when its write failed; the call itself is still approved. Token: `{tool}`. */
@@ -667,6 +671,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   // The connectors panel's text, which <ag-ui-connectors> carries alone too.
   ...DEFAULT_CONNECTORS_STRINGS,
   connectorProvenance: "From {name} ({host}), your connector",
+  connectorProvenanceShared: "From {name} ({host}), a shared connector",
+  approvalSharedAsks: "Every call to a shared connector asks you first.",
   approvalAlwaysAllow: "Always allow {tool}",
   approvalAlwaysAllowFailed: "Always allow {tool} was not saved, so it will ask again next time.",
   connectorViewWithheld: "This connector's app view is not shown here.",

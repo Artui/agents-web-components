@@ -38,7 +38,7 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-/** The connectors editor and the agent on `fetch`, answering as django-ag-ui 0.93.0 does. */
+/** The connectors editor and the agent on `fetch`, answering as django-ag-ui 0.94.0 does. */
 function install(): void {
   vi.stubGlobal(
     "fetch",
@@ -58,8 +58,11 @@ function install(): void {
           .join("");
         return new Response(frames, { headers: { "Content-Type": "text/event-stream" } });
       }
-      if (url === URL_BASE && method === "GET") {
+      if (url === `${URL_BASE}available/` && method === "GET") {
         return json(200, { connectors: rows });
+      }
+      if (url === URL_BASE && method === "GET") {
+        return json(200, { connectors: rows.filter((one) => one["editable"] !== false) });
       }
       if (url === URL_BASE && method === "POST") {
         rows = [{ ...A.created.body, name: body.name, url: body.url }];
@@ -170,7 +173,9 @@ describe("<ag-ui-chat>'s connectors panel", () => {
     expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
     expect(q(el, ".header-btn--back").hidden).toBe(false);
     expect(q(el, ".skill-row-name").textContent).toBe("Linear");
-    expect(seen.find((one) => one.url === URL_BASE)?.headers.get("X-Tenant")).toBe("t1");
+    expect(seen.find((one) => one.url === `${URL_BASE}available/`)?.headers.get("X-Tenant")).toBe(
+      "t1",
+    );
 
     q<HTMLButtonElement>(el, ".header-btn--back").click();
     expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
@@ -296,7 +301,7 @@ describe("<ag-ui-chat>'s connectors panel", () => {
 
   it("reloads an open list when a run saved or removed a connector, and nothing when closed", async () => {
     const el = chat({ "data-connectors-url": URL_BASE });
-    const lists = (): number => seen.filter((one) => one.url === URL_BASE).length;
+    const lists = (): number => seen.filter((one) => one.url === `${URL_BASE}available/`).length;
     const changed = (name: string): void => {
       el.dispatchEvent(new CustomEvent(CUSTOM_AGENT_EVENT, { detail: { name, value: null } }));
     };
@@ -557,6 +562,30 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
       "From Linear (mcp.linear.app), your connector",
     );
     expect(card.querySelector(".approval-always")?.textContent).toBe("Always allow delete_issue");
+    expect(connectorCalls()).toEqual([]);
+  });
+
+  it("says shared connector and offers no box for a read-only connector, from the run alone", async () => {
+    const { toolCallStart, approvalFinished } = recorded.readOnly;
+    streamed = [
+      toolCallStart,
+      { type: "TOOL_CALL_ARGS", toolCallId: toolCallStart.toolCallId, delta: "{}" },
+      { type: "TOOL_CALL_END", toolCallId: toolCallStart.toolCallId },
+    ];
+    finish = { ...approvalFinished, threadId: "t1", runId: "r1" };
+    const el = await asked();
+    const card = q(el, ".tool-call");
+    expect(card.querySelector(":scope > .connector-provenance")?.textContent).toBe(
+      "From Shared wiki (mcp.wiki.example), a shared connector",
+    );
+    const approval = q(el, ".tool-call .approval");
+    expect(approval.querySelector(".connector-provenance")?.textContent).toBe(
+      "From Shared wiki (mcp.wiki.example), a shared connector",
+    );
+    expect(approval.querySelector(".approval-always")).toBeNull();
+    expect(approval.querySelector(".approval-always-asks")?.textContent).toBe(
+      "Every call to a shared connector asks you first.",
+    );
     expect(connectorCalls()).toEqual([]);
   });
 

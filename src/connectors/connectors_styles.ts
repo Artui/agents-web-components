@@ -4,12 +4,14 @@
 // is new: statuses, the tool rows with their Ask or Always allow, and the
 // waiting screen. Every class here that sets a display has a hidden rule too.
 export const CONNECTORS_STYLES = `
-.connector-status {
+.connector-status,
+.connector-state {
   font-weight: 500;
 }
 
 .skill-row[data-status="auth"] .connector-status,
-.skill-row[data-status="changed"] .connector-status {
+.skill-row[data-status="changed"] .connector-status,
+.connector-detail-status[data-status="auth"] .connector-status {
   color: var(--_fg);
   font-weight: 600;
 }
@@ -42,6 +44,23 @@ export const CONNECTORS_STYLES = `
   border-radius: 6px;
   background: var(--_wash);
   font-size: var(--_text-sm);
+}
+
+.panel-view-body > .connector-notice:not(:first-child) {
+  margin-top: 8px;
+}
+
+.panel-view-body > .connector-notice + .connector-tools-head {
+  margin-top: 12px;
+}
+
+.connector-detail-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--_muted);
+  font-size: var(--_text-xs);
 }
 
 .connector-form select {
@@ -226,6 +245,7 @@ export const CONNECTORS_STYLES = `
 
 .connector-wait[hidden],
 .connector-wait-actions[hidden],
+.connector-detail-status[hidden],
 .connector-tools-head[hidden],
 .connector-tools[hidden],
 .connector-tool[hidden],

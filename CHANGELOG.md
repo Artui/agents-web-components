@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-02
+
+### Added
+
+- **Team connectors in the connectors panel** (django-ag-ui 0.94.0). The panel's list now reads
+  `GET connectors/available/`, every connector the caller sees, and keeps the editor's routes
+  for every write. A connector the caller may not edit (`editable: false`) is a read-only row:
+  its name, host, On or Off with no toggle, and the caller's own sign-in, Needs authorization
+  with Connect (the same popup) or Connected with Sign out (`DELETE connectors/<id>/authorize/`,
+  only the caller's credential). A shared-credential row says Connected for the team or Not
+  connected: ask an editor, with no button. Opening a read-only row lists the names of the tools
+  an editor turned on, under Tools, with nothing to edit, remove, test or review. The add form gains "One
+  credential for everyone", sent as `sharedCredential: true`; a host that refuses it shows its
+  message as for any refused create. New exported types `ReadOnlyConnector` and
+  `ListedConnector` (`./connectors`); `ConnectorEntry` gains `sharedCredential`. New parts
+  `connector-state`, `connector-detail-status`, `connector-shared` and `approval-always-asks`; a read-only row carries
+  `data-read-only`, `data-enabled`, and `data-status` `connected`, `auth`, `team` or
+  `team-missing`. Opt-in: none for a host already on django-ag-ui 0.94.0 or later; a host on
+  0.93.0 must upgrade the server, since the panel's list is the new route and against 0.93.0 it
+  reads "Connectors could not be loaded." A host with its own `data-strings` table should
+  translate the new keys (`connectorOn`, `connectorMemberConnected`, `connectorSignOut`,
+  `connectorTeamConnected`, `connectorTeamNotConnected`, `connectorReadOnlyNotice`,
+  `connectorReadOnlyNoTools`, `connectorReadOnlyTools`, `connectorShared`, `connectorSharedHint`, `connectorSignedOut`,
+  `connectorMemberSignedIn`, and in the chat `connectorProvenanceShared` and
+  `approvalSharedAsks`), or those lines read in English.
+
+### Changed
+
+- **A connector's provenance line says "your connector" only for an `editable: true`
+  connector, and "a shared connector" otherwise** (`connectorProvenanceShared`), read from the
+  run's `metadata.connector` on the tool call and the approval interrupt, never from the panel,
+  so a chat without the panel says it too. An older server's connector, which sends no
+  `editable`, now reads as shared. A read-only connector's approval card, which already had no
+  Always allow box, now says in its place that every call to a shared connector asks
+  (`approvalSharedAsks`). No opt-in.
+
+### Fixed
+
+- **A connector's screen sets its notices apart.** The URL and stacked notices on a connector's
+  tools screen sat flush against each other, two wash boxes reading as one; each notice after
+  the first thing on the screen now has 8px above it, and the tools head after a notice 12px.
+  No opt-in.
+
 ## [0.21.0] — 2026-12-02
 
 ### Added
@@ -1228,7 +1271,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/Artui/agents-web-components/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Artui/agents-web-components/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Artui/agents-web-components/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Artui/agents-web-components/compare/v0.18.0...v0.19.0

@@ -45,6 +45,7 @@ from django_ag_ui.connectors import connector_editor_view
 from django_ag_ui.connectors.connector_authorization_view import (
     ConnectorAuthorizationView,
 )
+from django_ag_ui.connectors.connector_list_view import ConnectorListView
 from django_ag_ui.connectors.connectors_changed import connectors_changed
 from django_ag_ui.connectors.run_connectors import RunConnectors
 from django_ag_ui.connectors.types.connector_mount import ConnectorMount
@@ -85,12 +86,15 @@ class Policy:
     forbid = frozenset({"delete_issue"})
     only = None
     read_only = frozenset()
+    forbid_shared = False
 
     def visible(self, request):
         rows = Connector.objects.order_by("pk")
         return rows if self.only is None else rows.filter(pk__in=self.only)
 
     def can_write(self, request, connector):
+        if self.forbid_shared and connector.shared_credential:
+            return False
         return connector.pk not in self.read_only
 
     def new_connector(self, request):
@@ -105,16 +109,17 @@ class Store:
         self.held = {}
 
     async def get(self, connector, user):
-        return self.held.get(connector.pk)
+        return self.held.get((connector.pk, None if user is None else user.pk))
 
     async def save(self, connector, user, credential):
-        self.held[connector.pk] = credential
+        self.held[(connector.pk, None if user is None else user.pk)] = credential
 
     async def revoke(self, connector, user):
-        self.held.pop(connector.pk, None)
+        self.held.pop((connector.pk, None if user is None else user.pk), None)
 
     async def revoke_all(self, connector):
-        self.held.pop(connector.pk, None)
+        for key in [key for key in self.held if key[0] == connector.pk]:
+            del self.held[key]
 
 
 class Flow:
@@ -343,6 +348,65 @@ def main() -> None:
         "shared_wiki__create_issue",
         read_only=[int(wiki)],
     )
+    team = answer(
+        "post",
+        {
+            "name": "Team drive",
+            "url": "https://mcp.drive.example/mcp",
+            "sharedCredential": True,
+        },
+    )
+    answers["sharedCreated"] = team
+    drive = team["body"]["id"]
+    request = factory.post(
+        f"/connectors/{drive}/authorize/",
+        data='{"token": "t"}',
+        content_type="application/json",
+    )
+    request.user = user
+    async_to_sync(authorize)(request, drive)
+    chat = answer(
+        "post",
+        {
+            "name": "Team chat",
+            "url": "https://mcp.chat.example/mcp",
+            "sharedCredential": True,
+        },
+    )["body"]["id"]
+    policy.forbid_shared = True
+    answers["sharedRefused"] = answer(
+        "post",
+        {
+            "name": "Vault",
+            "url": "https://mcp.vault.example/mcp",
+            "sharedCredential": True,
+        },
+    )
+    policy.forbid_shared = False
+    pending = answer(
+        "post", {"name": "Calendar", "url": "https://mcp.calendar.example/mcp"}
+    )["body"]["id"]
+    policy.read_only = frozenset({int(wiki), int(drive), int(chat), int(pending)})
+    available_view = ConnectorListView(mount, csrf_exempt=True)
+
+    def available():
+        request = factory.get("/connectors/available/")
+        request.user = user
+        response = async_to_sync(available_view)(request)
+        return {"status": response.status_code, "body": json.loads(response.content)}
+
+    def authorizing(method, cid):
+        request = getattr(factory, method)(f"/connectors/{cid}/authorize/")
+        request.user = user
+        response = async_to_sync(authorize)(request, cid)
+        body = json.loads(response.content) if response.content else None
+        return {"status": response.status_code, "body": body}
+
+    answers["available"] = available()
+    answers["sharedAuthorizeRefused"] = authorizing("get", chat)
+    answers["signedOut"] = authorizing("delete", wiki)
+    answers["availableSignedOut"] = available()
+    policy.read_only = frozenset()
     record = {
         "recordedBy": "record_connectors_fixture.py",
         "djangoAgUi": version("django-ag-ui"),

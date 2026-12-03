@@ -1,9 +1,16 @@
 # Connectors
 
 A connector is a remote MCP server the signed-in user adds to their agent: its tools join their
-runs once they sign in to it and choose which tools to allow. django-ag-ui serves the routes
-(`connectors/`, from 0.93.0); this package draws them in two places, as `<ag-ui-connectors>` and
-as a panel inside `<ag-ui-chat>`. Both are the same view.
+runs once they sign in to it and choose which tools to allow. A connector an editor added can
+also reach other people, who see it read only and sign in to it as themselves, or use the one
+credential the editor connected for everyone. django-ag-ui serves the routes (`connectors/`;
+the list this panel reads, `connectors/available/`, from 0.94.0); this package draws them in two
+places, as `<ag-ui-connectors>` and as a panel inside `<ag-ui-chat>`. Both are the same view.
+
+**The server floor is django-ag-ui 0.94.0.** The panel reads its list from
+`connectors/available/`, which an older server does not serve, so against 0.93.0 the panel says
+"Connectors could not be loaded." The chat itself, and the provenance line on a connector's
+card, still work against 0.93.0.
 
 ```html
 <ag-ui-connectors data-connectors-url="/agent/connectors/"></ag-ui-connectors>
@@ -40,12 +47,28 @@ conversation, and Escape or the back arrow steps back one screen at a time.
 
 ## What it shows
 
-**The list.** Each row is a connector with one of five statuses, plus off: connected (with how
-many of its tools are on), Needs authorization (Connect), Tools changed (Review), Refused by the
-URL policy (with the server's reason), Not reachable, and Off (Turn on). Opening the list tests
-each enabled, signed-in connector once, which makes one connection to each server.
+**The list.** The panel reads `GET connectors/available/`: every connector the caller sees,
+each marked `editable` by the host's policy. Writes still go to the editor's routes. Each row the
+caller may edit is a connector with one of five statuses, plus off: connected (with how many of
+its tools are on), Needs authorization (Connect), Tools changed (Review), Refused by the URL
+policy (with the server's reason), Not reachable, and Off (Turn on). Opening the list tests each
+enabled, signed-in connector the caller may edit once, which makes one connection to each server.
 
-**Adding.** Name and URL, or a preset. Save and connect opens a popup in the same click (so the
+**A row the caller may not edit** is read only. It shows the name, the host (never the URL,
+which the server leaves out), On or Off with no toggle, and the caller's own sign-in: Needs
+authorization with Connect (the same popup as below), or Connected with Sign out, which sends
+`DELETE connectors/<id>/authorize/` and removes only the caller's credential. A connector with
+one credential for everyone says Connected for the team, or Not connected: ask an editor, with no
+button: only an editor connects or signs out the shared credential. Opening the row repeats its
+On or Off and sign-in as a line under the host, then lists, under Tools, the names of the tools
+an editor turned on, read only, with no Edit, Remove, Test or Review. Nothing on a read-only row
+writes the connector.
+
+**Adding.** Name and URL, or a preset, and optionally "One credential for everyone"
+(`sharedCredential: true` on the create): the credential you then connect is the connector's,
+used by everyone who sees it, rather than each person's own. The flag cannot change later (remove
+the connector and add it again). A host whose policy forbids it refuses the create, and the form
+shows the server's message as it shows any refused create. Save and connect opens a popup in the same click (so the
 browser allows it), creates the connector, and points the popup at its `authorize/` route. The
 panel waits, with Open again (for a blocked or closed popup) and Cancel. The sign-in completes
 only on the callback page's message, and only when both hold:
@@ -76,9 +99,12 @@ signs out of it.
 ## In the conversation
 
 **Whose tool it is.** django-ag-ui (0.93.0 and later) names the connector on each of its tools'
-`TOOL_CALL_START`, as `metadata.connector` (`{id, name, host}`). The chat's card for that call
-then carries a line under its head, "From Linear (mcp.linear.app), your connector", in every
-`data-tool-display` mode; a card read back from a stored conversation carries it too, when the
+`TOOL_CALL_START`, as `metadata.connector` (`{id, name, host}`, with `editable` and
+`sharedCredential` from 0.94.0). The chat's card for that call then carries a line under its
+head in every `data-tool-display` mode: "From Linear (mcp.linear.app), your connector" when
+`editable` is `true`, and "From Linear (mcp.linear.app), a shared connector" otherwise, an older
+server's connector with no `editable` included. It is read from the run, never from the panel's
+list, so a chat without the panel says it too; a card read back from a stored conversation carries it too, when the
 store kept the call's `metadata`. The name and host are set as text. A tool the server marks
 read-only still asks before every call: the line says where the call goes, never that it is safe.
 Nothing to opt into.
@@ -89,7 +115,8 @@ the chat has `data-connectors-url`, the card also offers "Always allow delete_is
 the tool's own name on the server: the run offers it as `<prefix>__<tool>` (django-spec-agents'
 connector toolset), and the box takes what follows the first `__`. It is left out for a
 connector whose `editable` is `false` (django-ag-ui 0.94.0 and later), whose always-allow
-answer the server would not apply.
+answer the server would not apply: that card says instead "Every call to a shared connector asks
+you first." An older server's connector, with no `editable`, keeps the box.
 
 Approving with the box ticked approves the call at once; the write runs beside the resumed
 run and never holds it. The write reads the list, finds the connector by id and puts its entry
@@ -120,9 +147,12 @@ unchanged.
 | Part | What it is |
 | --- | --- |
 | `connector-rows` | The list. |
-| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `refused`, `unreachable` or `off`. |
+| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `refused`, `unreachable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team` or `team-missing`. |
 | `connector-status` | The row's status line. |
-| `connector-action` | The row's own button: Connect, Review or Turn on. |
+| `connector-state` | A read-only row's On or Off. |
+| `connector-detail-status` | A read-only connector's screen: its On or Off and sign-in, as a line under the host; carries the row's `data-status`. |
+| `connector-action` | The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out. |
+| `connector-shared` | The add form's "One credential for everyone" switch. |
 | `connector-empty` | The empty state, with its Add button. |
 | `connector-form` | The add form. |
 | `connector-notice` | A notice paragraph: on the add form, the waiting screen and a connector's screen. |
@@ -135,6 +165,7 @@ unchanged.
 | `connector-provenance` | In the chat, the line on a connector's tool-call card and its approval card; `data-connector-id` is its id. |
 | `approval-always` | On a connector call's approval card, the Always allow box and its label. |
 | `approval-always-note` | The line in the box's place when its write was refused or failed. |
+| `approval-always-asks` | The line in the box's place on a read-only connector's card: every call asks. |
 
 ## Strings
 
@@ -144,7 +175,9 @@ Every label is a key of the strings table, overridable like the chat's
 `connectorOff`, `connectorAsk`, `connectorAlwaysAllow`, `connectorAsksEveryTime`,
 `connectorTurnAllOn` and the rest of the `connector*` keys in `ConnectorsStrings`. Templates take
 `{name}`, `{on}` and `{count}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
-line on a connector's card and `connectorViewWithheld` the line in place of its view;
+line on a connector's card, `connectorProvenanceShared` the same for a connector the caller
+may not edit, and `connectorViewWithheld` the line in place of its view; `approvalSharedAsks`
+is the line in a read-only connector's approval card;
 `approvalAlwaysAllow` (`{tool}`) labels the approval card's box and `approvalAlwaysAllowFailed`
 (`{tool}`) is the line when its write failed.
 

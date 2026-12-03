@@ -262,6 +262,8 @@ describe("a connector's approval card at a 240px panel", () => {
     id: "1",
     name: "Linear",
     host: "a-rather-long-workspace-subdomain.mcp.linear.app",
+    editable: true,
+    sharedCredential: false,
   };
 
   async function mountConnector(): Promise<ShadowRoot> {

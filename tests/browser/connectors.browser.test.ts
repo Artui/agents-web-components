@@ -141,6 +141,100 @@ describe("connectors (real browser)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("keeps a read-only row's state, sign-in and its one button inside the row at 240px", async () => {
+    const rows = recorded.answers.available.body.connectors.map((one) =>
+      one.id === "7" ? { ...one, enabled: false } : one,
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ connectors: rows })),
+    );
+    const el = mount("240px");
+    await settle();
+    el.openConnectors();
+    await settle();
+    const panel = q(el, ".chat").getBoundingClientRect();
+    const readOnly = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")];
+    expect(readOnly).toHaveLength(4);
+    for (const row of readOnly) {
+      const name = row.querySelector(".skill-row-name")?.textContent ?? "";
+      const box = row.getBoundingClientRect();
+      expect(box.left, name).toBeGreaterThanOrEqual(panel.left);
+      expect(box.right, name).toBeLessThanOrEqual(panel.right + 1);
+      const parts = [
+        ...row.querySelectorAll<HTMLElement>(".connector-state, .connector-status, button"),
+      ];
+      for (const part of parts) {
+        const rect = part.getBoundingClientRect();
+        expect(rect.width, `${name} ${part.className}`).toBeGreaterThan(0);
+        expect(rect.left, `${name} ${part.className}`).toBeGreaterThanOrEqual(box.left - 1);
+        expect(rect.right, `${name} ${part.className}`).toBeLessThanOrEqual(box.right + 1);
+        expect(rect.bottom, `${name} ${part.className}`).toBeLessThanOrEqual(box.bottom + 1);
+      }
+    }
+    const status = (name: string): HTMLElement =>
+      readOnly.find((one) => one.textContent?.startsWith(name)) as HTMLElement;
+    const muted = getComputedStyle(q(el, ".skill-row-meta")).color;
+    const off = status("Calendar");
+    expect(getComputedStyle(off.querySelector(".skill-row-name") as HTMLElement).opacity).toBe(
+      "0.6",
+    );
+    const asks = off.querySelector(".connector-status") as HTMLElement;
+    expect(getComputedStyle(asks).color).not.toBe(muted);
+    const missing = status("Team chat").querySelector(".connector-status") as HTMLElement;
+    expect(getComputedStyle(missing).color).toBe(muted);
+  });
+
+  it("draws a read-only connector's sign-in as a line, not a box, set apart from its notice", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(recorded.answers.available.body)),
+    );
+    const el = mount("240px");
+    await settle();
+    el.openConnectors();
+    await settle();
+    const wiki = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")].find(
+      (one) => one.textContent?.startsWith("Shared wiki"),
+    ) as HTMLElement;
+    (wiki.querySelector(".skill-row-open") as HTMLElement).click();
+    await settle();
+    const line = q(el, ".connector-detail-status");
+    expect(getComputedStyle(line).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(line).display).toBe("flex");
+    const state = q(el, ".connector-detail-status .connector-state").getBoundingClientRect();
+    const sign = q(el, ".connector-detail-status .connector-status").getBoundingClientRect();
+    expect(sign.left).toBeGreaterThanOrEqual(state.right + 4);
+    const notice = q(el, ".connector-notice").getBoundingClientRect();
+    expect(notice.top).toBeGreaterThanOrEqual(line.getBoundingClientRect().bottom + 6);
+    const head = q(el, ".connector-tools-head").getBoundingClientRect();
+    expect(head.top).toBeGreaterThanOrEqual(notice.bottom + 10);
+    const weight = (): string =>
+      getComputedStyle(q(el, ".connector-detail-status .connector-status")).fontWeight;
+    expect(weight()).toBe("500");
+    el.openConnectors();
+    await settle();
+    const calendar = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")].find(
+      (one) => one.textContent?.startsWith("Calendar"),
+    ) as HTMLElement;
+    (calendar.querySelector(".skill-row-open") as HTMLElement).click();
+    await settle();
+    expect(q(el, ".connector-detail-status").dataset["status"]).toBe("auth");
+    expect(weight()).toBe("600");
+  });
+
+  it("sets an editable connector's notices apart from its URL and from each other", async () => {
+    const el = mount("240px");
+    await toolsScreen(el);
+    const stack = [...root(el).querySelectorAll<HTMLElement>(".connector-url, .connector-notice")];
+    expect(stack.length).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < stack.length; i += 1) {
+      const above = (stack[i - 1] as HTMLElement).getBoundingClientRect();
+      const below = (stack[i] as HTMLElement).getBoundingClientRect();
+      expect(below.top, stack[i]?.textContent ?? "").toBeGreaterThanOrEqual(above.bottom + 6);
+    }
+  });
+
   it("fits the fullest header with the connectors button at 240px, every control reachable", async () => {
     const el = fullest("240px");
     await settle();
@@ -291,7 +385,7 @@ describe("connectors (real browser)", () => {
     }
 
     it("draws a connector name and host that carry markup as text", async () => {
-      run({ id: "1", name: HOSTILE, host: `x.example${HOSTILE}` });
+      run({ id: "1", name: HOSTILE, host: `x.example${HOSTILE}`, editable: true });
       const el = mount("320px", { "data-tool-display": "full" });
       await el.sendMessage("Find my bugs");
       await settle();

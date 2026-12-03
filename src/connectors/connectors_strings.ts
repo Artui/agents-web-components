@@ -72,4 +72,18 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorSignedIn: "Signed in to {name}; choose its tools",
   connectorIsOff: "{name} is off; its sign-in and tools are kept",
   connectorRemoved: "Removed {name} and signed out of it",
+  connectorOn: "On",
+  connectorMemberConnected: "Connected",
+  connectorSignOut: "Sign out",
+  connectorTeamConnected: "Connected for the team",
+  connectorTeamNotConnected: "Not connected: ask an editor",
+  connectorReadOnlyNotice:
+    "An editor chooses which of its tools the agent may use, and each call asks you first.",
+  connectorReadOnlyNoTools: "No tools are turned on yet.",
+  connectorReadOnlyTools: "Tools",
+  connectorShared: "One credential for everyone",
+  connectorSharedHint:
+    "Everyone uses the sign-in you connect, rather than their own. Only an editor can connect it.",
+  connectorSignedOut: "Signed out of {name}",
+  connectorMemberSignedIn: "Signed in to {name}",
 };
