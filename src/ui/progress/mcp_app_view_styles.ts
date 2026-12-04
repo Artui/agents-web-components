@@ -60,7 +60,6 @@ export const MCP_APP_VIEW_STYLES: string = `
 /* Whose view a connector's view is, and the domains it was refused: above the
    frame, in the host's styling and outside the frame, inline and fullscreen. */
 .mcp-app-view-provenance {
-  display: block;
   flex: none;
   margin: 0 0 6px;
   color: var(--_muted);

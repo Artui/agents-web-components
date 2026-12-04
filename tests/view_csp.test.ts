@@ -103,6 +103,9 @@ describe("viewCsp for a connector's view", () => {
     const own = [
       "https://app.example.com",
       "app.example.com",
+      "HTTPS://APP.EXAMPLE.COM",
+      "APP.EXAMPLE.COM",
+      "https://",
       "http://app.example.com:8443",
       "app.example.com:443",
       "*.example.com",
@@ -130,6 +133,15 @@ describe("viewCsp for a connector's view", () => {
       baseUriDomains: kept,
     });
     expect(csp.refusedConnectDomains).toEqual(own);
+  });
+
+  it("names no refused domain when only another list reached the host", () => {
+    const csp = viewCsp(
+      { connectDomains: ["https://api.linear.app"], resourceDomains: ["https://app.example.com"] },
+      { connectDomains: ["https://api.linear.app"], hostOrigin: HOST },
+    );
+    expect(csp.domains.resourceDomains).toEqual([]);
+    expect(csp.refusedConnectDomains).toEqual([]);
   });
 
   it("ignores the view's domain field", () => {

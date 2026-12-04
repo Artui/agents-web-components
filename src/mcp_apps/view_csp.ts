@@ -57,7 +57,7 @@ function reachesHost(source: string, origin: URL): boolean {
     return SCHEME.test(source);
   }
   const host = (match[1] as string).toLowerCase();
-  const hostname = origin.hostname.toLowerCase();
+  const hostname = origin.hostname;
   if (host === "" || host === "*") {
     return true;
   }

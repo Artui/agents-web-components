@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mcpAppsRenderer } from "../src/mcp_apps/mcp_apps_renderer.js";
+import { serverRoute } from "../src/mcp_apps/server_route.js";
 import type { McpAppsServices, McpAppView } from "../src/mcp_apps/types.js";
 import {
   type McpAppViewChannel,
@@ -7,6 +8,8 @@ import {
   viewFrame,
 } from "../src/mcp_apps/view_frame.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import views from "./fixtures/connector_views.json" with { type: "json" };
+import routeErrors from "./fixtures/mcp_apps_route_errors.json" with { type: "json" };
 import { FakeIntersectionObserver } from "./helpers/fake_intersection.js";
 
 const URI = "ui://weather/view.html";
@@ -121,6 +124,72 @@ describe("viewFrame, for a connector's view", () => {
     expect(node.querySelector("[part='mcp-app-refused']")?.textContent).toContain(
       "https://api.example",
     );
+  });
+});
+
+function connectorView(): McpAppView {
+  return {
+    ...view("connector-7"),
+    activity: {
+      ...view("connector-7").activity,
+      connector: { id: "7", name: "Linear", host: "mcp.linear.app", editable: true },
+      connectDomains: [],
+    },
+  };
+}
+
+/** The route django-ag-ui's recorded answer reaches a view through, refusing its read. */
+function answered(answer: { status: number; body: unknown }): McpAppsServices["route"] {
+  const request = vi.fn(async () => new Response(JSON.stringify(answer.body), answer));
+  return serverRoute({ request }, "/agent/mcp-apps/");
+}
+
+describe("viewFrame, when a view's read is refused", () => {
+  const PROXY = "https://sandbox.example/proxy.html";
+
+  it.each([
+    [
+      "a connector's view refused -32001 at 401, the page's own session",
+      connectorView(),
+      answered(routeErrors["401"]),
+    ],
+    [
+      "a connector's view refused -32001 at 200 by something other than the route",
+      connectorView(),
+      vi.fn(async () =>
+        Promise.reject(Object.assign(new Error("x"), { code: -32001, status: 200 })),
+      ),
+    ],
+    [
+      "a connector's view refused another code at 200",
+      connectorView(),
+      answered(views.viewToolsCallRefused),
+    ],
+    ["a first-party view refused -32001 at 200", view(), answered(views.viewNotConnected)],
+  ])("draws the generic notice for %s", async (_name, drawn, route) => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    const node = await shown(
+      services(route, PROXY),
+      vi.fn(() => vi.fn()),
+      drawn,
+    );
+
+    expect(node.querySelector("iframe")).toBeNull();
+    expect(node.textContent).toContain(DEFAULT_UI_STRINGS.mcpAppUnsupported.replace("{uri}", URI));
+    expect(node.textContent).not.toContain("Linear");
+  });
+
+  it("names the connector to connect when its read is refused -32001 at 200", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    const node = await shown(
+      services(answered(views.viewSignInAgain), PROXY),
+      vi.fn(() => vi.fn()),
+      connectorView(),
+    );
+
+    expect(node.textContent).toContain("Connect Linear to see this view.");
   });
 });
 

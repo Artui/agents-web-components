@@ -7,6 +7,7 @@ import { viewFrame } from "./mcp_apps/view_frame.js";
 
 export type {
   McpAppActivity,
+  McpAppConnector,
   McpAppsHost,
   McpAppsOptions,
   McpAppsRouteMethod,

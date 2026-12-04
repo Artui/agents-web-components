@@ -9,24 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **MCP Apps views from the user's connectors** (django-ag-ui 0.96.0). An `mcp-apps` activity
-  whose `serverId` is `connector-<id>`, stamped by the server with its connector
-  (`connector: {id, name, host, editable}`) and the `connectDomains` the host allows it, is
-  drawn by `./mcp-apps` through the sandbox proxy, never `srcdoc`. Above its frame, inline and
-  in fullscreen, a line names whose view it is (`connectorViewProvenance`, or
-  `connectorViewProvenanceShared` for a connector the caller may not edit; part
-  `mcp-app-provenance`). Its CSP keeps only the declared `connectDomains` the host allowed and
-  drops any source reaching the page's own host; the refused domains are named under the line
-  (`connectorViewRefusedDomains`, part `mcp-app-refused`). It is read-only: its `tools/call`
-  and `ui/message` are refused with `-32000` before any card, and its `ui/open-link` waits on a
-  card naming the connector and the link's host (`connectorViewConfirmLink`). A read refused
-  with `-32001` at `200` (not connected, or the sign-in is gone) reads `connectorViewSignIn`.
-  `ActivityRegistration` gains `connectorViews`, which `registerMcpApps` sets with a
-  `sandboxProxyUrl`. Opt-in: both ends. The server mounts its connectors with
-  `ConnectorMount(views=True)` on django-ag-ui 0.96.0 or later, and the page registers
-  `registerMcpApps` with a `sandboxProxyUrl`; without the proxy, from an older server or
-  without the stamp, a connector's view stays the `connectorViewWithheld` line as before. A
-  host with its own `data-strings` table should translate the five new `connectorView*` keys.
+- **MCP Apps views from the user's connectors** (django-ag-ui 0.96.0). An `mcp-apps` activity whose
+  `serverId` is `connector-<id>`, stamped by the server with its connector (`connector: {id, name,
+  host, editable}`) and the `connectDomains` the host allows it, is drawn by `./mcp-apps` through
+  the sandbox proxy, never `srcdoc`. Above its frame, inline and in fullscreen, a line names whose
+  view it is (`connectorViewProvenance`, or `connectorViewProvenanceShared` for a connector the
+  caller may not edit; part `mcp-app-provenance`). Its CSP keeps only the declared `connectDomains`
+  the host allowed and drops any source reaching the page's own host; the declared `connectDomains`
+  left out are named under the line (`connectorViewRefusedDomains`, part `mcp-app-refused`). It is
+  read-only: its `tools/call` and `ui/message` are refused with `-32000` before any card, and its
+  `ui/open-link` waits on a card naming the connector and the link's host
+  (`connectorViewConfirmLink`). A read refused with `-32001` at `200` (not connected, or the sign-in
+  is gone) reads `connectorViewSignIn`. `McpAppActivity` gains `connector` and `connectDomains`, and
+  `./mcp-apps` exports their `McpAppConnector`; `ActivityRegistration` gains `connectorViews`, which
+  `registerMcpApps` sets with a `sandboxProxyUrl`. Opt-in: both ends. The server mounts its
+  connectors with `ConnectorMount(views=True)` on django-ag-ui 0.96.0 or later, and the page
+  registers `registerMcpApps` with a `sandboxProxyUrl`; without the proxy, from an older server or
+  without the stamp, a connector's view stays the `connectorViewWithheld` line as before. A host
+  with its own `data-strings` table should translate the five new `connectorView*` keys.
 - **The connectors panel reviews a tool's view** (django-ag-ui 0.96.0). A test that lists an
   approved tool naming another view than the approved one (`viewChanged`) shows the row as
   View changed with Review, tags the tool View changed, and explains that the tool keeps working

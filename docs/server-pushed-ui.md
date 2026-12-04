@@ -448,8 +448,10 @@ Drawn, it differs from a first-party view in four ways:
   may not edit (`editable: false`). The part is `mcp-app-provenance`.
 - **What it may reach.** Its CSP keeps only the declared `connectDomains` the host allowed
   (matched exactly), and every list drops a source that would reach the host page's own host
-  (`*`, a bare scheme, the host or a wildcard over it). The declared domains left out are
-  named under the provenance line (`connectorViewRefusedDomains`, part `mcp-app-refused`).
+  (`*`, a bare scheme, the host or a wildcard over it). The declared `connectDomains` left
+  out, outside the allow-list or reaching the host, are named under the provenance line
+  (`connectorViewRefusedDomains`, part `mcp-app-refused`); a source dropped from the other
+  lists is dropped without a word.
   `_meta.ui.domain` is never read.
 - **It is read-only.** Its `tools/call` and `ui/message` are refused with `-32000` before any
   card is shown, nothing is called or sent, and `ui/initialize` advertises `openLinks` alone.
