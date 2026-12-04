@@ -680,6 +680,10 @@ export class ConnectorsView {
   /** Complete the wait if the list now says the connector is signed in. */
   readonly #recheck = (): void => {
     const { id } = (this.#waiting as Waiting).entry;
+    if (this.#tests.get(id)?.kind === "signIn") {
+      this.#retest(id);
+      return;
+    }
     this.#then(this.#api.available(), (answer) => {
       const entry = answer.ok ? answer.value.find((one) => one.id === id) : undefined;
       if (entry?.authorized === true) {
@@ -687,6 +691,20 @@ export class ConnectorsView {
       }
     });
   };
+
+  /**
+   * Complete a Sign in again by its test: the list already reads the connector
+   * signed in, with the credential the server cannot use.
+   */
+  #retest(id: string): void {
+    const entry = (this.#waiting as Waiting).entry as ConnectorEntry;
+    this.#then(this.#api.test(id), (test) => {
+      if (test.kind !== "signIn") {
+        this.#tests.set(id, test);
+        this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
+      }
+    });
+  }
 
   // The connector's screen: its tools from a test.
 

@@ -17,7 +17,7 @@ import {
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
-import viewsRecorded from "./fixtures/connector_views.json" with { type: "json" };
+import VIEWS from "./fixtures/connector_views.json";
 import recorded from "./fixtures/connectors.json";
 
 const URL_BASE = "/c/";
@@ -27,43 +27,18 @@ const REVIEWED = A.reviewed.body;
 const OK = recorded.pages.callbackOk.message;
 const FAILED = recorded.pages.callbackFailed.message;
 
-const [SEARCH_TOOL, DELETE_TOOL] = A.firstTest.body.tools;
-const PAGE = "ui://linear/search.html";
+const [VIEW_TOOL, PLAIN_TOOL] = VIEWS.viewTest.body.tools;
+/** The connector the view answers were recorded against, its tools approved. */
+const VIEWED = VIEWS.viewSaved.body;
 
-/** A test's tool as django-ag-ui 0.96.0 lists it, approved under its hash, with the view it declares. */
+/** A test's tool with `view` laid over it, under `status`. */
 function listed(
   tool: object | undefined,
   view: Record<string, unknown>,
   status = "approved",
 ): Record<string, unknown> {
-  return { ...tool, status, allowed: true, alwaysAllowed: false, ...view };
+  return { ...tool, status, ...view };
 }
-
-/** django-ag-ui 0.96.0's answers about a tool's view and a lost credential. */
-const VIEWS = {
-  viewTest: {
-    status: 200,
-    body: {
-      tools: [
-        listed(SEARCH_TOOL, { viewUri: PAGE, viewChanged: true }),
-        listed(DELETE_TOOL, { viewUri: null, viewChanged: false }),
-      ],
-      removed: [],
-    },
-  },
-  viewApproved: {
-    status: 200,
-    body: {
-      tools: [
-        listed(SEARCH_TOOL, { viewUri: PAGE, viewChanged: false }),
-        listed(DELETE_TOOL, { viewUri: null, viewChanged: false }),
-      ],
-      removed: [],
-    },
-  },
-  needsSignInTest: viewsRecorded.needsSignInTest,
-  staleReview: viewsRecorded.staleReview,
-} as const;
 
 interface Seen {
   readonly url: string;
@@ -667,6 +642,27 @@ describe("<ag-ui-connectors>", () => {
         expect(lists()).toBe(before + 3);
       });
 
+      it("asks a connector to sign in again by its test, not the list, which already reads it signed in", async () => {
+        rows = [VIEWED];
+        tests.set("1", VIEWS.needsSignInTest);
+        const el = await mounted();
+        byText(el, "Connect").click();
+        const before = lists();
+        (popups[0] as { closed: boolean }).closed = true;
+        await tick();
+        await tick();
+        expect(title(el)).toBe("Connect Linear");
+        expect(status(el)).toBe("");
+        expect(lists()).toBe(before);
+        tests.set("1", VIEWS.viewApproved);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+        expect(all(el, ".connector-tool")).toHaveLength(2);
+        expect(seen.filter((one) => one.url === "/c/1/test/")).toHaveLength(3);
+      });
+
       it("watches the popup Open again opens in place of a closed one", async () => {
         const el = await mounted();
         await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
@@ -1128,7 +1124,7 @@ describe("<ag-ui-connectors>", () => {
     }
 
     function rowState(el: Element): (string | null | undefined)[] {
-      const one = row(el, "Linear");
+      const one = row(el, VIEWED.name);
       return [
         one.dataset["status"],
         one.querySelector(".connector-status")?.textContent,
@@ -1145,7 +1141,7 @@ describe("<ag-ui-connectors>", () => {
     }
 
     it("lists a connector whose server names another view as View changed, with Review", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", VIEWS.viewTest);
       const el = await mounted();
       expect(rowState(el)).toEqual(["view-changed", "View changed", "Review"]);
@@ -1155,13 +1151,13 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("lists Tools changed when a tool changed beside a view, and explains both on the screen", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", {
         status: 200,
         body: {
           tools: [
-            listed(SEARCH_TOOL, { viewUri: PAGE, viewChanged: true }),
-            listed({ ...DELETE_TOOL, schemaHash: "moved" }, { viewUri: null }, "changed"),
+            VIEW_TOOL,
+            listed(PLAIN_TOOL, { schemaHash: "moved", viewChanged: false }, "changed"),
           ],
           removed: [],
         },
@@ -1180,7 +1176,7 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("tags a tool whose view changed, explains it, and approves each reviewed view on Save", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", VIEWS.viewTest);
       const el = await mounted();
       byText(el, "Review").click();
@@ -1195,48 +1191,18 @@ describe("<ag-ui-connectors>", () => {
       );
       byText(el, "Approve changes").click();
       await flush();
-      expect(put()).toEqual({
-        name: "Linear",
-        tools: [
-          {
-            name: "search",
-            schemaHash: SEARCH_TOOL?.schemaHash,
-            allowed: true,
-            alwaysAllowed: true,
-            viewUri: PAGE,
-          },
-          {
-            name: "delete_issue",
-            schemaHash: DELETE_TOOL?.schemaHash,
-            allowed: true,
-            alwaysAllowed: false,
-            viewUri: null,
-          },
-        ],
-      });
+      expect(put()).toEqual(VIEWS.viewSavedRequest);
       expect(status(el)).toBe("Saved Linear");
     });
 
-    it("lists and saves a view in the keys django-ag-ui recorded", async () => {
-      const keys = (tool: object | undefined): string[] => Object.keys(tool ?? {}).sort();
-      const [recordedTool] = viewsRecorded.viewTest.body.tools;
-      expect(keys(VIEWS.viewTest.body.tools[0])).toEqual(keys(recordedTool));
-      rows = [REVIEWED];
-      tests.set("1", VIEWS.viewTest);
-      const el = await mounted();
-      q<HTMLButtonElement>(el, ".skill-row-open").click();
-      byText(el, "Approve changes").click();
-      await flush();
-      const sent = put() as { name: string; tools: object[] };
-      expect(Object.keys(sent).sort()).toEqual(Object.keys(viewsRecorded.viewSavedRequest).sort());
-      expect(sent.tools.map(keys)).toEqual(viewsRecorded.viewSavedRequest.tools.map(keys));
-    });
-
     it("sends no viewUri when the test listed none, as a server before views answers", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", {
         status: 200,
-        body: { tools: A.firstTest.body.tools.map((tool) => listed(tool, {})), removed: [] },
+        body: {
+          tools: VIEWS.viewApproved.body.tools.map(({ viewUri, viewChanged, ...tool }) => tool),
+          removed: [],
+        },
       });
       const el = await mounted();
       q<HTMLButtonElement>(el, ".skill-row-open").click();
@@ -1248,11 +1214,11 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("reads a view leniently: a URI that is not a string is none, and a change not true is none", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", {
         status: 200,
         body: {
-          tools: [listed(SEARCH_TOOL, { viewUri: 5, viewChanged: "yes" })],
+          tools: [listed(VIEW_TOOL, { viewUri: 5, viewChanged: "yes" })],
           removed: [],
         },
       });
@@ -1267,7 +1233,7 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("tests again when Save finds the review stale, announcing the server's words", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", VIEWS.viewTest);
       const el = await mounted();
       byText(el, "Review").click();
@@ -1286,7 +1252,7 @@ describe("<ag-ui-connectors>", () => {
       ["a policy's 403 on the tools", A.alwaysRefused],
       ["a 409 naming no field", { status: 409, body: { error: "Conflict." } }],
     ])("only announces a refused Save that is no stale review: %s", async (_, refusal) => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", VIEWS.viewTest);
       const el = await mounted();
       byText(el, "Review").click();
@@ -1299,7 +1265,7 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("lists a connector whose sign-in the server cannot use as Sign in again, whose Connect tests again", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", VIEWS.needsSignInTest);
       const el = await mounted();
       expect(rowState(el)).toEqual(["sign-in", "Sign in again", "Connect"]);
@@ -1316,7 +1282,7 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("shows Sign in again on the connector's screen, naming it, with Connect", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", VIEWS.needsSignInTest);
       const el = await mounted();
       q<HTMLButtonElement>(el, ".skill-row-open").click();
@@ -1333,7 +1299,7 @@ describe("<ag-ui-connectors>", () => {
     });
 
     it("turns the screen and its row to Sign in again when Save finds the sign-in gone", async () => {
-      rows = [REVIEWED];
+      rows = [VIEWED];
       tests.set("1", VIEWS.viewApproved);
       const el = await mounted();
       q<HTMLButtonElement>(el, ".skill-row-open").click();
