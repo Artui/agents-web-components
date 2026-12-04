@@ -10,7 +10,22 @@ export interface McpAppViewCspDomains {
 export interface McpAppViewCsp {
   readonly domains: McpAppViewCspDomains;
   readonly policy: string;
+  /** Declared `connectDomains` left out of a connector's view: the host did not allow them. */
+  readonly refusedConnectDomains: readonly string[];
 }
+
+/** What narrows a connector's view: the host's allow-list for it, and the page's own origin. */
+export interface McpAppViewCspLimit {
+  /** The `connectDomains` the host allows this connector's view, as django-ag-ui stamped them. */
+  readonly connectDomains: readonly string[];
+  /** The host page's origin, struck from every list. */
+  readonly hostOrigin: string;
+}
+
+/** A CSP host source: an optional scheme, the host (with a leading wildcard), port and path. */
+const SOURCE = /^(?:[a-z][a-z0-9+.-]*:\/\/)?([^/:]*)(?::(?:\d+|\*))?(?:\/.*)?$/i;
+/** A CSP scheme source, which reaches every host on that scheme. */
+const SCHEME = /^[a-z][a-z0-9+.-]*:$/i;
 
 /**
  * An entry that could add a source or a directive rather than name one origin:
@@ -32,6 +47,37 @@ function domains(declared: unknown, key: keyof McpAppViewCspDomains): readonly s
   );
 }
 
+/**
+ * Whether a source would let the view reach `origin`'s host: `*`, a bare scheme,
+ * the host itself or a wildcard over it, on any scheme or port.
+ */
+function reachesHost(source: string, origin: URL): boolean {
+  const match = SCHEME.test(source) ? null : SOURCE.exec(source);
+  if (match === null) {
+    return SCHEME.test(source);
+  }
+  const host = (match[1] as string).toLowerCase();
+  const hostname = origin.hostname.toLowerCase();
+  if (host === "" || host === "*") {
+    return true;
+  }
+  return host.startsWith("*.") ? hostname.endsWith(host.slice(1)) : host === hostname;
+}
+
+function narrowed(cleaned: McpAppViewCspDomains, limit: McpAppViewCspLimit): McpAppViewCspDomains {
+  const origin = new URL(limit.hostOrigin);
+  const keep = (list: readonly string[]): readonly string[] =>
+    list.filter((source) => !reachesHost(source, origin));
+  return {
+    connectDomains: keep(cleaned.connectDomains).filter((source) =>
+      limit.connectDomains.includes(source),
+    ),
+    resourceDomains: keep(cleaned.resourceDomains),
+    frameDomains: keep(cleaned.frameDomains),
+    baseUriDomains: keep(cleaned.baseUriDomains),
+  };
+}
+
 function directive(name: string, sources: readonly string[]): string {
   return [name, ...sources].join(" ");
 }
@@ -44,15 +90,25 @@ function directive(name: string, sources: readonly string[]): string {
  * `object-src 'none'`, `frame-src` only to declared `frameDomains`, and
  * `base-uri` only to declared `baseUriDomains`. A declared domain holding
  * whitespace, `;`, a quote or a comma is dropped, so a server cannot widen the
- * policy by writing one into a domain. No `permissions` are granted.
+ * policy by writing one into a domain. No `permissions` are granted, and the
+ * view's `domain` is never read.
+ *
+ * With `limit`, the view is a connector's: its `connectDomains` keep only the
+ * entries the host allows it (matched exactly), every list drops a source that
+ * reaches the host page's own host, and the dropped `connectDomains` are
+ * returned as `refusedConnectDomains` for the view to name.
  */
-export function viewCsp(declared: unknown): McpAppViewCsp {
-  const cleaned: McpAppViewCspDomains = {
+export function viewCsp(declared: unknown, limit?: McpAppViewCspLimit): McpAppViewCsp {
+  const declaredDomains: McpAppViewCspDomains = {
     connectDomains: domains(declared, "connectDomains"),
     resourceDomains: domains(declared, "resourceDomains"),
     frameDomains: domains(declared, "frameDomains"),
     baseUriDomains: domains(declared, "baseUriDomains"),
   };
+  const cleaned = limit === undefined ? declaredDomains : narrowed(declaredDomains, limit);
+  const refusedConnectDomains = declaredDomains.connectDomains.filter(
+    (source) => !cleaned.connectDomains.includes(source),
+  );
   const { connectDomains, resourceDomains, frameDomains, baseUriDomains } = cleaned;
   const policy = [
     "default-src 'none'",
@@ -66,7 +122,7 @@ export function viewCsp(declared: unknown): McpAppViewCsp {
     directive("base-uri", baseUriDomains.length > 0 ? baseUriDomains : ["'self'"]),
     "object-src 'none'",
   ].join("; ");
-  return { domains: cleaned, policy };
+  return { domains: cleaned, policy, refusedConnectDomains };
 }
 
 /**

@@ -7,13 +7,17 @@ function isRecord(value: unknown): value is Body {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The route's own refusal, carrying its JSON-RPC `code` for the bridge to forward. */
-function refusal(error: Body): Error | null {
+/**
+ * The route's own refusal, carrying its JSON-RPC `code` for the bridge to
+ * forward and the HTTP `status` it came with: django-ag-ui answers a refused
+ * read `200`, and an unauthenticated page `401`, both with `-32001`.
+ */
+function refusal(error: Body, status: number): Error | null {
   const { code, message } = error;
   if (!Number.isInteger(code) || typeof message !== "string") {
     return null;
   }
-  return Object.assign(new Error(message), { name: MCP_APPS_ROUTE_ERROR, code });
+  return Object.assign(new Error(message), { name: MCP_APPS_ROUTE_ERROR, code, status });
 }
 
 /**
@@ -34,7 +38,8 @@ export function serverRoute(host: Pick<McpAppsHost, "request">, url: string): Mc
     });
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
-      const refused = isRecord(body) && isRecord(body["error"]) ? refusal(body["error"]) : null;
+      const refused =
+        isRecord(body) && isRecord(body["error"]) ? refusal(body["error"], response.status) : null;
       if (refused !== null) {
         throw refused;
       }
@@ -44,7 +49,8 @@ export function serverRoute(host: Pick<McpAppsHost, "request">, url: string): Mc
     if (isRecord(body) && isRecord(body["result"])) {
       return body["result"];
     }
-    const refused = isRecord(body) && isRecord(body["error"]) ? refusal(body["error"]) : null;
+    const refused =
+      isRecord(body) && isRecord(body["error"]) ? refusal(body["error"], response.status) : null;
     if (refused !== null) {
       throw refused;
     }

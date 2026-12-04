@@ -25,6 +25,11 @@ export type {
  * `srcdoc` frame otherwise, which a host page with a strict `script-src`
  * blocks. Throws when the proxy is on the page's own origin, where its
  * `allow-same-origin` would leave the view unsandboxed.
+ *
+ * A view from one of the user's connectors (django-ag-ui 0.96.0 with
+ * `ConnectorMount(views=True)`) is drawn only with a proxy: without one it
+ * stays the withheld notice. It is read-only, with its connector named above
+ * its frame and its `connectDomains` cut to the host's allow-list.
  */
 export function registerMcpApps(chat: McpAppsHost, options: McpAppsOptions): void {
   const { sandboxProxyUrl } = options;
@@ -47,5 +52,6 @@ export function registerMcpApps(chat: McpAppsHost, options: McpAppsOptions): voi
   chat.registerActivityRenderer({
     type: PYDANTIC_AI_ACTIVITY_TYPE.MCP_APPS,
     render: mcpAppsRenderer(viewFrame(hostBridge()), services),
+    connectorViews: sandboxProxyUrl !== undefined,
   });
 }

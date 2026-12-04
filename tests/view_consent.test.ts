@@ -98,3 +98,28 @@ describe("viewConsent", () => {
     expect(stage.children).toHaveLength(0);
   });
 });
+
+describe("viewConsent for a connector view's link", () => {
+  const request = {
+    method: "ui/open-link" as const,
+    url: "https://linear.app/team/issue/ENG-1?q=<b>x</b>",
+    connector: { name: "Lin<i>ear</i>", host: "mcp.linear.app" },
+  };
+
+  it("names the connector, its host and the link's host, and shows the whole URL, as text", async () => {
+    const { stage, consent } = staged();
+    const allowed = consent.ask(request);
+
+    const card = stage.querySelector<HTMLElement>(".mcp-app-consent");
+    expect(card?.dataset["mcpAppRequest"]).toBe("ui/open-link");
+    expect(card?.querySelector(".confirm-body")?.textContent).toBe(
+      "Lin<i>ear</i> (mcp.linear.app) wants to open a page on linear.app:",
+    );
+    expect(card?.querySelector("i")).toBeNull();
+    const detail = card?.querySelector<HTMLElement>(".confirm-args");
+    expect(detail?.textContent).toBe(request.url);
+    expect(detail?.hidden).toBe(false);
+    click(stage, "confirm");
+    expect(await allowed).toBe(true);
+  });
+});

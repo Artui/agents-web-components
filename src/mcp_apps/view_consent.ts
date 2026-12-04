@@ -1,9 +1,17 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 
-/** What a live view asks the user to allow: a message sent as theirs, or a tool run. */
+/**
+ * What a live view asks the user to allow: a message sent as theirs, a tool
+ * run, or, from a connector's view, a link opened (an `http(s)` URL).
+ */
 export type McpAppConsentRequest =
   | { readonly method: "ui/message"; readonly text: string }
+  | {
+      readonly method: "ui/open-link";
+      readonly url: string;
+      readonly connector: { readonly name: string; readonly host: string };
+    }
   | {
       readonly method: "tools/call";
       readonly name: string;
@@ -54,6 +62,11 @@ function card(
   if (request.method === "ui/message") {
     body.textContent = strings.mcpAppConfirmMessage;
     detail.textContent = request.text;
+  } else if (request.method === "ui/open-link") {
+    const { name, host } = request.connector;
+    const linkHost = new URL(request.url).host;
+    body.textContent = fillUiString(strings.connectorViewConfirmLink, { name, host, linkHost });
+    detail.textContent = request.url;
   } else {
     body.textContent = fillUiString(strings.mcpAppConfirmTool, { tool: request.name });
     detail.textContent = JSON.stringify(request.arguments, null, 2);

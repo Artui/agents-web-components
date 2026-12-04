@@ -16,6 +16,23 @@ export interface McpAppActivity {
   readonly serverId?: string;
   /** The same value as `serverId` from pydantic-ai; a digest of the connection from the middleware. */
   readonly serverHash?: string;
+  /**
+   * The user's connector that served the view, stamped by django-ag-ui (0.96.0)
+   * on a `connector-<id>` view: present only on a third party's view.
+   */
+  readonly connector?: McpAppConnector;
+  /** With {@link connector}: the origins the host lets this connector's view connect to. */
+  readonly connectDomains?: readonly string[];
+}
+
+/** The connector a view came from, as a connector tool call names it. */
+export interface McpAppConnector {
+  readonly id: string;
+  readonly name: string;
+  /** The connector URL's host. */
+  readonly host: string;
+  /** Whether the caller may edit it: `false` is a shared connector. */
+  readonly editable: boolean;
 }
 
 /** An activity that names its server: the only kind a view is drawn for. */

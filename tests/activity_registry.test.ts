@@ -211,3 +211,72 @@ describe("an MCP App view from one of the user's connectors", () => {
     expect(h.group.querySelector(".run-notice")).toBeNull();
   });
 });
+
+describe("a stamped connector view", () => {
+  const stamp = { id: "7", name: "Linear", host: "mcp.linear.app", editable: true };
+  const view = (extra: Record<string, unknown>) => ({
+    resourceUri: "ui://linear/board.html",
+    toolInput: {},
+    result: { content: [] },
+    serverId: "connector-7",
+    connector: stamp,
+    connectDomains: [],
+    ...extra,
+  });
+
+  function registry(connectorViews?: boolean): {
+    readonly h: ReturnType<typeof host>;
+    readonly r: ActivityRegistry;
+  } {
+    const h = host();
+    const r = new ActivityRegistry(h);
+    r.register({
+      type: "mcp-apps",
+      render: drawn,
+      ...(connectorViews === undefined ? {} : { connectorViews }),
+    });
+    return { h, r };
+  }
+
+  const withheld = (h: ReturnType<typeof host>): (string | null)[] =>
+    [...h.group.querySelectorAll(".run-notice-text")].map((n) => n.textContent);
+
+  it("is drawn by a registration that takes connector views", () => {
+    const { h, r } = registry(true);
+    r.draw("v1", "mcp-apps", view({}), true);
+
+    expect(h.group.querySelectorAll(".drawn")).toHaveLength(1);
+    expect(withheld(h)).toEqual([]);
+  });
+
+  it("is withheld from a registration that does not, or says nothing", () => {
+    for (const flag of [false, undefined]) {
+      const { h, r } = registry(flag);
+      r.draw("v1", "mcp-apps", view({}), true);
+
+      expect(h.group.querySelector(".drawn")).toBeNull();
+      expect(withheld(h)).toEqual([DEFAULT_UI_STRINGS.connectorViewWithheld]);
+    }
+  });
+
+  it("is withheld when the stamp is missing, malformed or names another connector", () => {
+    const broken = [
+      { connector: undefined },
+      { connector: null },
+      { connector: "Linear" },
+      { connector: { ...stamp, id: 7 } },
+      { connector: { ...stamp, name: undefined } },
+      { connector: { ...stamp, host: null } },
+      { connector: { ...stamp, id: "8" } },
+      { connectDomains: undefined },
+      { connectDomains: "https://api.linear.app" },
+    ];
+    for (const [index, extra] of broken.entries()) {
+      const { h, r } = registry(true);
+      r.draw(`v${index}`, "mcp-apps", view(extra), true);
+
+      expect(h.group.querySelector(".drawn"), JSON.stringify(extra)).toBeNull();
+      expect(withheld(h)).toEqual([DEFAULT_UI_STRINGS.connectorViewWithheld]);
+    }
+  });
+});

@@ -46,9 +46,10 @@ export class ActivityRegistry {
   /** Chart blocks by activity message id, so an update redraws in place. */
   readonly #activityBlocks = new Map<string, HTMLElement>();
   /**
-   * What a connector's MCP App view is drawn as instead, whoever registered the
-   * type: serving a third party's view is not in the first cut, so the call's
-   * card stands as a plain result and this one line says the view was left out.
+   * What a connector's MCP App view is drawn as instead, unless the type's
+   * renderer takes connector views and the view carries the server's stamp: the
+   * call's card stands as a plain result and this one line says the view was
+   * left out.
    */
   readonly #withheldView: ActivityRegistration = {
     type: PYDANTIC_AI_ACTIVITY_TYPE.MCP_APPS,
@@ -98,9 +99,12 @@ export class ActivityRegistry {
    * {@link unhandledTypes} is the way to find out what arrived.
    */
   draw(messageId: string, activityType: string, content: unknown, live: boolean): void {
-    const registration = isConnectorView(activityType, content)
-      ? this.#withheldView
-      : this.#activityRenderers.get(activityType);
+    const registered = this.#activityRenderers.get(activityType);
+    const registration =
+      isConnectorView(activityType, content) &&
+      !(registered?.connectorViews === true && isStamped(content))
+        ? this.#withheldView
+        : registered;
     if (registration === undefined) {
       this.#unhandledActivityTypes.add(activityType);
       return;
@@ -193,6 +197,25 @@ function isConnectorView(activityType: string, content: unknown): boolean {
     activityType === PYDANTIC_AI_ACTIVITY_TYPE.MCP_APPS &&
     typeof serverId === "string" &&
     serverId.startsWith(CONNECTOR_SERVER_PREFIX)
+  );
+}
+
+/**
+ * Whether a connector view carries django-ag-ui's stamp (0.96.0): the
+ * connector its `serverId` names, as `{id, name, host}` strings, and the host's
+ * `connectDomains` allow-list. An older server sends neither.
+ */
+function isStamped(content: unknown): boolean {
+  const { serverId, connector, connectDomains } = content as Readonly<Record<string, unknown>>;
+  if (typeof connector !== "object" || connector === null || !Array.isArray(connectDomains)) {
+    return false;
+  }
+  const { id, name, host } = connector as Readonly<Record<string, unknown>>;
+  return (
+    typeof id === "string" &&
+    typeof name === "string" &&
+    typeof host === "string" &&
+    serverId === `${CONNECTOR_SERVER_PREFIX}${id}`
   );
 }
 

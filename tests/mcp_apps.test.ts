@@ -148,6 +148,18 @@ describe("registerMcpApps", () => {
     expect(frame.hasAttribute("srcdoc")).toBe(false);
   });
 
+  it("takes connector views only with a sandbox proxy", () => {
+    const flag = (options: Parameters<typeof registerMcpApps>[1]): unknown => {
+      const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+      vi.spyOn(chat, "registerActivityRenderer");
+      registerMcpApps(chat, options);
+      return registered(chat).connectorViews;
+    };
+
+    expect(flag({ url: "/r/" })).toBe(false);
+    expect(flag({ url: "/r/", sandboxProxyUrl: "https://sandbox.example/proxy.html" })).toBe(true);
+  });
+
   it("refuses a sandbox proxy on the page's own origin, which would be no sandbox", () => {
     const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
     const register = vi.spyOn(chat, "registerActivityRenderer");

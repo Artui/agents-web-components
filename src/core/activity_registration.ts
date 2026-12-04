@@ -16,4 +16,12 @@ export interface ActivityRegistration {
    * explanation.
    */
   readonly removedNotice?: string;
+  /**
+   * Whether this renderer may draw an MCP Apps view from one of the user's
+   * connectors (a `serverId` of `connector-<id>`) that django-ag-ui stamped with
+   * its connector. `registerMcpApps` sets it only with a `sandboxProxyUrl`.
+   * Unset, every such view is withheld: a third party's view never reaches a
+   * renderer that did not ask for one.
+   */
+  readonly connectorViews?: boolean;
 }
