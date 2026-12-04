@@ -21,12 +21,16 @@ const POPUP_POLL_MS = 500;
 
 type Screen = "list" | "add" | "waiting" | "detail";
 
-/** A refusal: the HTTP status (`0` when nothing answered), the server's message and the field it named. */
+/**
+ * A refusal: the HTTP status (`0` when nothing answered), the server's message,
+ * the field it named, and the body's own `status` word, such as `needs_sign_in`.
+ */
 interface Refusal {
   readonly ok: false;
   readonly status: number;
   readonly error: string | null;
   readonly field: string | null;
+  readonly condition: string | null;
 }
 
 type Answer<T> = { readonly ok: true; readonly value: T } | Refusal;
@@ -259,8 +263,14 @@ export class ConnectorsView {
     if (test?.kind === "unreachable") {
       return ["unreachable", strings.connectorUnreachable];
     }
+    if (test?.kind === "signIn") {
+      return ["sign-in", strings.connectorSignInAgain];
+    }
     if (test !== undefined && changed(entry, test)) {
       return ["changed", strings.connectorChanged];
+    }
+    if (test !== undefined && viewChanged(test)) {
+      return ["view-changed", strings.connectorViewChanged];
     }
     const count = test === undefined ? entry.approvedTools.length : test.tools.length;
     return [
@@ -291,6 +301,8 @@ export class ConnectorsView {
     const actions: Readonly<Record<string, readonly [string, () => void]>> = {
       auth: [strings.connectorConnect, () => this.#connect(entry)],
       changed: [strings.connectorReview, () => this.#showDetail(entry)],
+      "sign-in": [strings.connectorConnect, () => this.#connect(entry)],
+      "view-changed": [strings.connectorReview, () => this.#showDetail(entry)],
       off: [strings.connectorTurnOn, () => this.#setEnabled(entry, true)],
     };
     const action = actions[status];
@@ -733,6 +745,14 @@ export class ConnectorsView {
         body.push(notice(test.reason, "connector-notice connector-reason"));
       } else if (test.kind === "unreachable") {
         body.push(notice(strings.connectorUnreachableBody));
+      } else if (test.kind === "signIn") {
+        const connect = button(
+          "skill-editor-btn skill-editor-btn--primary",
+          strings.connectorConnect,
+        );
+        connect.addEventListener("click", () => this.#connect(entry));
+        body.push(notice(fill(strings.connectorSignInAgainBody, entry)));
+        footer.push(connect);
       } else {
         footer.push(this.#tools(entry, test, body));
       }
@@ -757,6 +777,10 @@ export class ConnectorsView {
     const isChanged = changed(entry, test);
     if (isChanged) {
       body.push(notice(strings.connectorChangedNotice));
+    }
+    const isViewChanged = viewChanged(test);
+    if (isViewChanged) {
+      body.push(notice(strings.connectorViewChangedNotice));
     }
     const forbidden = test.tools.some((tool) => !tool.canAlwaysAllow);
     body.push(notice(forbidden ? strings.connectorAlwaysForbidden : strings.connectorAskNotice));
@@ -794,7 +818,7 @@ export class ConnectorsView {
     body.push(head, list);
     const save = button(
       "skill-editor-btn skill-editor-btn--primary",
-      isChanged ? strings.connectorApproveChanges : strings.connectorSave,
+      isChanged || isViewChanged ? strings.connectorApproveChanges : strings.connectorSave,
     );
     save.addEventListener("click", () => {
       const tools = test.tools.map((tool) => {
@@ -804,12 +828,20 @@ export class ConnectorsView {
           schemaHash: tool.schemaHash,
           allowed: choice.on,
           alwaysAllowed: choice.on && choice.always,
+          // The view as reviewed approves it; a server before views gets the body it always did.
+          ...(tool.viewListed ? { viewUri: tool.viewUri } : {}),
         };
       });
       this.#then(this.#api.update(entry.id, { name: entry.name, tools }), (answer) => {
         if (answer.ok) {
           this.#tests.delete(entry.id);
           this.#showList(fill(strings.connectorSaved, entry));
+        } else if (signInGone(answer)) {
+          this.#tests.set(entry.id, { kind: "signIn" });
+          this.#showDetail(entry, this.#refused(answer));
+        } else if (staleReview(answer)) {
+          this.#tests.delete(entry.id);
+          this.#showDetail(entry, this.#refused(answer));
         } else {
           this.#host.view.announce(this.#refused(answer));
         }
@@ -840,6 +872,9 @@ export class ConnectorsView {
     if (tool.status !== "approved") {
       const tag = tool.status === "new" ? strings.connectorToolNew : strings.connectorToolChanged;
       row.append(toolTag(tag));
+    } else if (tool.viewChanged) {
+      row.dataset["viewChanged"] = "";
+      row.append(toolTag(strings.connectorToolViewChanged));
     }
     const ask = element("div", "connector-ask");
     ask.append(element("span", "", strings.connectorOnEachCall));
@@ -887,6 +922,21 @@ export class ConnectorsView {
       },
     ];
   }
+}
+
+/** A credential the server holds but cannot read or refresh, on a test or a save (0.96.0). */
+function signInGone(answer: Refusal): boolean {
+  return answer.condition === "needs_sign_in";
+}
+
+/** A save the server refused because a tool changed since its test (0.96.0). */
+function staleReview(answer: Refusal): boolean {
+  return answer.status === 409 && answer.field === "tools";
+}
+
+/** Whether a test's only news may be a view: an approved tool naming another view than the approved one. */
+function viewChanged(test: ToolsTest): boolean {
+  return test.tools.some((tool) => tool.viewChanged);
 }
 
 function readOnly(entry: ListedConnector): entry is ReadOnlyConnector {
@@ -1086,11 +1136,17 @@ class ConnectorsClient {
     return this.#write(this.authorizeUrl(id), "POST", { token }, () => null, true);
   }
 
-  /** The server's tools against the approved snapshot; `422` is a refused URL, anything else no answer. */
+  /**
+   * The server's tools against the approved snapshot; `422` is a refused URL, a
+   * credential the server cannot use (0.96.0) a sign-in, anything else no answer.
+   */
   async test(id: string): Promise<ConnectorTest> {
     const answer = await this.#write(`${this.#item(id)}test/`, "POST", {}, parseTest);
     if (answer.ok) {
       return answer.value;
+    }
+    if (signInGone(answer)) {
+      return { kind: "signIn" };
     }
     return answer.status === 422
       ? { kind: "refused", reason: answer.error ?? "" }
@@ -1122,21 +1178,22 @@ class ConnectorsClient {
     try {
       response = await this.#request(url, init);
     } catch {
-      return { ok: false, status: 0, error: null, field: null };
+      return { ok: false, status: 0, error: null, field: null, condition: null };
     }
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) {
-      const { error, field } = (body ?? {}) as { error?: unknown; field?: unknown };
+      const { error, field, status } = (body ?? {}) as Record<string, unknown>;
       return {
         ok: false,
         status: response.status,
         error: typeof error === "string" ? error : null,
         field: typeof field === "string" ? field : null,
+        condition: typeof status === "string" ? status : null,
       };
     }
     const value = parse(body);
     if (value === null && !empty) {
-      return { ok: false, status: response.status, error: null, field: null };
+      return { ok: false, status: response.status, error: null, field: null, condition: null };
     }
     return { ok: true, value: value as T };
   }
@@ -1229,6 +1286,9 @@ function parseTest(raw: unknown): ConnectorTest | null {
           allowed: tool["allowed"] === true,
           alwaysAllowed: tool["alwaysAllowed"] === true,
           canAlwaysAllow: tool["canAlwaysAllow"] === true,
+          viewUri: typeof tool["viewUri"] === "string" ? tool["viewUri"] : null,
+          viewChanged: tool["viewChanged"] === true,
+          viewListed: "viewUri" in tool,
         },
       ];
     }),

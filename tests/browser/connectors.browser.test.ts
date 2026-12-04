@@ -296,6 +296,82 @@ describe("connectors (real browser)", () => {
     );
   });
 
+  it("keeps a View changed and a Sign in again row's status and action, a View changed tag and a sign-in screen's footer inside their boxes at 240px", async () => {
+    const reviewed = recorded.answers.reviewed.body;
+    const view = (tool: object | undefined, viewChanged: boolean) => ({
+      ...tool,
+      status: "approved",
+      allowed: true,
+      viewUri: viewChanged ? "ui://linear/search.html" : null,
+      viewChanged,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/1/test/")) {
+          return json({ tools: [view(SEARCH, true), view(DELETE, false)], removed: [] });
+        }
+        if (url.endsWith("/2/test/")) {
+          return new Response(
+            JSON.stringify({ error: "Sign in to this connector again.", status: "needs_sign_in" }),
+            { status: 409, headers: { "content-type": "application/json" } },
+          );
+        }
+        return json({
+          connectors: [
+            { ...reviewed, name: "A connector whose name runs past a narrow panel" },
+            { ...reviewed, id: "2", name: "Notion", host: "mcp.notion.example" },
+          ],
+        });
+      }),
+    );
+    const el = mount("240px");
+    el.openConnectors();
+    await settle();
+    const inside = (node: Element | null, box: DOMRect, name: string): void => {
+      const rect = (node as Element).getBoundingClientRect();
+      expect(rect.width, name).toBeGreaterThan(0);
+      expect(rect.left, name).toBeGreaterThanOrEqual(box.left - 1);
+      expect(rect.right, name).toBeLessThanOrEqual(box.right + 1);
+    };
+    const rows = [...root(el).querySelectorAll<HTMLElement>(".skill-row")];
+    expect(rows.map((row) => row.dataset["status"])).toEqual(["view-changed", "sign-in"]);
+    for (const row of rows) {
+      const box = row.getBoundingClientRect();
+      inside(row.querySelector(".connector-status"), box, `${row.dataset["status"]} status`);
+      inside(
+        row.querySelector(":scope > .skill-editor-btn"),
+        box,
+        `${row.dataset["status"]} action`,
+      );
+      expect(getComputedStyle(row.querySelector(".connector-status") as Element).fontWeight).toBe(
+        "600",
+      );
+    }
+
+    ((rows[0] as HTMLElement).querySelector(".skill-row-open") as HTMLElement).click();
+    await settle();
+    const tool = q(el, ".connector-tool[data-view-changed]");
+    inside(tool.querySelector(".connector-tag"), tool.getBoundingClientRect(), "tag");
+    expect(tool.querySelector(".connector-tag")?.textContent).toBe("View changed");
+
+    q(el, ".header-btn--back").click();
+    await settle();
+    (root(el).querySelectorAll<HTMLElement>(".skill-row-open")[1] as HTMLElement).click();
+    await settle();
+    const footer = q(el, ".panel-view-footer");
+    const buttons = [...footer.querySelectorAll<HTMLElement>("button")];
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      "Remove",
+      "Turn off",
+      "Test again",
+      "Connect",
+    ]);
+    for (const button of buttons) {
+      inside(button, footer.getBoundingClientRect(), button.textContent ?? "");
+    }
+  });
+
   it.each(["380px", "240px"])(
     "keeps every footer button of a connector's screen inside the panel at %s",
     async (width) => {

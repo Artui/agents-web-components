@@ -11,6 +11,8 @@ export const CONNECTORS_STYLES = `
 
 .skill-row[data-status="auth"] .connector-status,
 .skill-row[data-status="changed"] .connector-status,
+.skill-row[data-status="sign-in"] .connector-status,
+.skill-row[data-status="view-changed"] .connector-status,
 .connector-detail-status[data-status="auth"] .connector-status {
   color: var(--_fg);
   font-weight: 600;

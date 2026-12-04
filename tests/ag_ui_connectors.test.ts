@@ -17,6 +17,7 @@ import {
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import viewsRecorded from "./fixtures/connector_views.json" with { type: "json" };
 import recorded from "./fixtures/connectors.json";
 
 const URL_BASE = "/c/";
@@ -25,6 +26,44 @@ const LINEAR = A.created.body;
 const REVIEWED = A.reviewed.body;
 const OK = recorded.pages.callbackOk.message;
 const FAILED = recorded.pages.callbackFailed.message;
+
+const [SEARCH_TOOL, DELETE_TOOL] = A.firstTest.body.tools;
+const PAGE = "ui://linear/search.html";
+
+/** A test's tool as django-ag-ui 0.96.0 lists it, approved under its hash, with the view it declares. */
+function listed(
+  tool: object | undefined,
+  view: Record<string, unknown>,
+  status = "approved",
+): Record<string, unknown> {
+  return { ...tool, status, allowed: true, alwaysAllowed: false, ...view };
+}
+
+/** django-ag-ui 0.96.0's answers about a tool's view and a lost credential. */
+const VIEWS = {
+  viewTest: {
+    status: 200,
+    body: {
+      tools: [
+        listed(SEARCH_TOOL, { viewUri: PAGE, viewChanged: true }),
+        listed(DELETE_TOOL, { viewUri: null, viewChanged: false }),
+      ],
+      removed: [],
+    },
+  },
+  viewApproved: {
+    status: 200,
+    body: {
+      tools: [
+        listed(SEARCH_TOOL, { viewUri: PAGE, viewChanged: false }),
+        listed(DELETE_TOOL, { viewUri: null, viewChanged: false }),
+      ],
+      removed: [],
+    },
+  },
+  needsSignInTest: viewsRecorded.needsSignInTest,
+  staleReview: viewsRecorded.staleReview,
+} as const;
 
 interface Seen {
   readonly url: string;
@@ -1080,6 +1119,234 @@ describe("<ag-ui-connectors>", () => {
       await flush();
       q<HTMLButtonElement>(el, ".skill-row-open").click();
       expect(q(el, ".connector-notice").textContent).toBe("Sign in to Unsigned at {where}.");
+    });
+  });
+
+  describe("a tool's view and a lost sign-in", () => {
+    function tested(): number {
+      return seen.filter((one) => one.url === "/c/1/test/").length;
+    }
+
+    function rowState(el: Element): (string | null | undefined)[] {
+      const one = row(el, "Linear");
+      return [
+        one.dataset["status"],
+        one.querySelector(".connector-status")?.textContent,
+        one.querySelector(":scope > .skill-editor-btn")?.textContent ?? null,
+      ];
+    }
+
+    function notices(el: Element): (string | null)[] {
+      return all(el, ".connector-notice").map((one) => one.textContent);
+    }
+
+    function put(): unknown {
+      return seen.find((one) => one.method === "PUT")?.body;
+    }
+
+    it("lists a connector whose server names another view as View changed, with Review", async () => {
+      rows = [REVIEWED];
+      tests.set("1", VIEWS.viewTest);
+      const el = await mounted();
+      expect(rowState(el)).toEqual(["view-changed", "View changed", "Review"]);
+      byText(el, "Review").click();
+      expect(title(el)).toBe("Linear");
+      expect(tested()).toBe(1);
+    });
+
+    it("lists Tools changed when a tool changed beside a view, and explains both on the screen", async () => {
+      rows = [REVIEWED];
+      tests.set("1", {
+        status: 200,
+        body: {
+          tools: [
+            listed(SEARCH_TOOL, { viewUri: PAGE, viewChanged: true }),
+            listed({ ...DELETE_TOOL, schemaHash: "moved" }, { viewUri: null }, "changed"),
+          ],
+          removed: [],
+        },
+      });
+      const el = await mounted();
+      expect(rowState(el)).toEqual(["changed", "Tools changed", "Review"]);
+      byText(el, "Review").click();
+      expect(notices(el).slice(0, 2)).toEqual([
+        DEFAULT_CONNECTORS_STRINGS.connectorChangedNotice,
+        "This server shows a new app view for some tools. They keep working; their views stay hidden until you approve them.",
+      ]);
+      expect(all(el, ".connector-tag").map((one) => one.textContent)).toEqual([
+        "View changed",
+        "Changed",
+      ]);
+    });
+
+    it("tags a tool whose view changed, explains it, and approves each reviewed view on Save", async () => {
+      rows = [REVIEWED];
+      tests.set("1", VIEWS.viewTest);
+      const el = await mounted();
+      byText(el, "Review").click();
+      const tools = all(el, ".connector-tool");
+      expect(tools.map((one) => one.querySelector(".connector-tag")?.textContent ?? null)).toEqual([
+        "View changed",
+        null,
+      ]);
+      expect(tools[0]?.dataset["status"]).toBe("approved");
+      expect(notices(el)[0]).toBe(
+        "This server shows a new app view for some tools. They keep working; their views stay hidden until you approve them.",
+      );
+      byText(el, "Approve changes").click();
+      await flush();
+      expect(put()).toEqual({
+        name: "Linear",
+        tools: [
+          {
+            name: "search",
+            schemaHash: SEARCH_TOOL?.schemaHash,
+            allowed: true,
+            alwaysAllowed: true,
+            viewUri: PAGE,
+          },
+          {
+            name: "delete_issue",
+            schemaHash: DELETE_TOOL?.schemaHash,
+            allowed: true,
+            alwaysAllowed: false,
+            viewUri: null,
+          },
+        ],
+      });
+      expect(status(el)).toBe("Saved Linear");
+    });
+
+    it("lists and saves a view in the keys django-ag-ui recorded", async () => {
+      const keys = (tool: object | undefined): string[] => Object.keys(tool ?? {}).sort();
+      const [recordedTool] = viewsRecorded.viewTest.body.tools;
+      expect(keys(VIEWS.viewTest.body.tools[0])).toEqual(keys(recordedTool));
+      rows = [REVIEWED];
+      tests.set("1", VIEWS.viewTest);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Approve changes").click();
+      await flush();
+      const sent = put() as { name: string; tools: object[] };
+      expect(Object.keys(sent).sort()).toEqual(Object.keys(viewsRecorded.viewSavedRequest).sort());
+      expect(sent.tools.map(keys)).toEqual(viewsRecorded.viewSavedRequest.tools.map(keys));
+    });
+
+    it("sends no viewUri when the test listed none, as a server before views answers", async () => {
+      rows = [REVIEWED];
+      tests.set("1", {
+        status: 200,
+        body: { tools: A.firstTest.body.tools.map((tool) => listed(tool, {})), removed: [] },
+      });
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Save").click();
+      await flush();
+      const sent = (put() as { tools: Record<string, unknown>[] }).tools;
+      expect(sent).toHaveLength(2);
+      expect(sent.some((tool) => "viewUri" in tool)).toBe(false);
+    });
+
+    it("reads a view leniently: a URI that is not a string is none, and a change not true is none", async () => {
+      rows = [REVIEWED];
+      tests.set("1", {
+        status: 200,
+        body: {
+          tools: [listed(SEARCH_TOOL, { viewUri: 5, viewChanged: "yes" })],
+          removed: [],
+        },
+      });
+      const el = await mounted();
+      expect(rowState(el)[0]).toBe("connected");
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(root(el).querySelector(".connector-tag")).toBeNull();
+      byText(el, "Save").click();
+      await flush();
+      const sent = (put() as { tools: Record<string, unknown>[] }).tools;
+      expect(sent[0]?.["viewUri"]).toBeNull();
+    });
+
+    it("tests again when Save finds the review stale, announcing the server's words", async () => {
+      rows = [REVIEWED];
+      tests.set("1", VIEWS.viewTest);
+      const el = await mounted();
+      byText(el, "Review").click();
+      replies.set("PUT /c/1/", VIEWS.staleReview);
+      tests.set("1", VIEWS.viewApproved);
+      byText(el, "Approve changes").click();
+      await flush();
+      expect(tested()).toBe(2);
+      expect(title(el)).toBe("Linear");
+      expect(status(el)).toBe(VIEWS.staleReview.body.error);
+      expect(root(el).querySelector(".connector-tag")).toBeNull();
+      expect(byText(el, "Save").textContent).toBe("Save");
+    });
+
+    it.each([
+      ["a policy's 403 on the tools", A.alwaysRefused],
+      ["a 409 naming no field", { status: 409, body: { error: "Conflict." } }],
+    ])("only announces a refused Save that is no stale review: %s", async (_, refusal) => {
+      rows = [REVIEWED];
+      tests.set("1", VIEWS.viewTest);
+      const el = await mounted();
+      byText(el, "Review").click();
+      replies.set("PUT /c/1/", refusal);
+      byText(el, "Approve changes").click();
+      await flush();
+      expect(status(el)).toBe(refusal.body.error);
+      expect(seen.filter((one) => one.method === "PUT")).toHaveLength(1);
+      expect(tested()).toBe(1);
+    });
+
+    it("lists a connector whose sign-in the server cannot use as Sign in again, whose Connect tests again", async () => {
+      rows = [REVIEWED];
+      tests.set("1", VIEWS.needsSignInTest);
+      const el = await mounted();
+      expect(rowState(el)).toEqual(["sign-in", "Sign in again", "Connect"]);
+      tests.set("1", VIEWS.viewApproved);
+      byText(el, "Connect").click();
+      expect(opened.at(-1)).toBe("/c/1/authorize/");
+      expect(title(el)).toBe("Connect Linear");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+      expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      expect(tested()).toBe(2);
+      expect(byText(el, "Save").textContent).toBe("Save");
+    });
+
+    it("shows Sign in again on the connector's screen, naming it, with Connect", async () => {
+      rows = [REVIEWED];
+      tests.set("1", VIEWS.needsSignInTest);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(notices(el)).toEqual(["Sign in to Linear again to choose its tools."]);
+      expect(all(el, ".panel-view-footer button").map((one) => one.textContent)).toEqual([
+        "Remove",
+        "Turn off",
+        "Test again",
+        "Connect",
+      ]);
+      byText(el, "Connect").click();
+      expect(opened.at(-1)).toBe("/c/1/authorize/");
+      expect(title(el)).toBe("Connect Linear");
+    });
+
+    it("turns the screen and its row to Sign in again when Save finds the sign-in gone", async () => {
+      rows = [REVIEWED];
+      tests.set("1", VIEWS.viewApproved);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      replies.set("PUT /c/1/", VIEWS.needsSignInTest);
+      byText(el, "Save").click();
+      await flush();
+      expect(notices(el)).toEqual(["Sign in to Linear again to choose its tools."]);
+      expect(status(el)).toBe(VIEWS.needsSignInTest.body.error);
+      expect(tested()).toBe(1);
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      expect(rowState(el)).toEqual(["sign-in", "Sign in again", "Connect"]);
+      expect(tested()).toBe(1);
     });
   });
 
