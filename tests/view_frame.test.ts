@@ -74,6 +74,56 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+describe("viewFrame, for a connector's view", () => {
+  it("draws the withheld notice and reads nothing when no sandbox proxy is set", async () => {
+    const deps = services();
+    const connect = vi.fn(() => vi.fn());
+    const drawn: McpAppView = {
+      ...view("connector-7"),
+      activity: {
+        ...view("connector-7").activity,
+        connector: { id: "7", name: "Linear", host: "mcp.linear.app", editable: true },
+        connectDomains: [],
+      },
+    };
+
+    const node = await shown(deps, connect, drawn);
+
+    expect(deps.route).not.toHaveBeenCalled();
+    expect(connect).not.toHaveBeenCalled();
+    expect(node.querySelector("iframe")).toBeNull();
+    expect(node.textContent).toContain(DEFAULT_UI_STRINGS.connectorViewWithheld);
+  });
+
+  it("allows it no connectDomains when its activity names none", async () => {
+    const route = vi.fn(async () => ({
+      contents: [
+        { text: "<p>v</p>", _meta: { ui: { csp: { connectDomains: ["https://api.example"] } } } },
+      ],
+    }));
+    const deps = services(route, "https://sandbox.example/proxy.html");
+    const drawn: McpAppView = {
+      ...view("connector-7"),
+      activity: {
+        ...view("connector-7").activity,
+        connector: { id: "7", name: "Linear", host: "mcp.linear.app", editable: true },
+      },
+    };
+
+    const node = await shown(
+      deps,
+      vi.fn(() => vi.fn()),
+      drawn,
+    );
+
+    const src = new URL((node.querySelector("iframe") as HTMLIFrameElement).src);
+    expect(JSON.parse(src.searchParams.get("csp") ?? "null").connectDomains).toEqual([]);
+    expect(node.querySelector("[part='mcp-app-refused']")?.textContent).toContain(
+      "https://api.example",
+    );
+  });
+});
+
 describe("viewFrame", () => {
   it("registers the node it draws, with the view's live state", () => {
     const deps = services();

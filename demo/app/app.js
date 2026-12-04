@@ -924,11 +924,17 @@ function mount(pathname, restart) {
 
   // ── MCP Apps ─────────────────────────────────────────────────────────────────
 
-  // Registered on its own scenario, and on Connectors, which shows a connector's
-  // view left out whoever registered the type; every other page shows the
-  // element's built-in notice: in 0.5.0 the two draw the same thing.
-  if (on("mcp-apps", "connectors")) {
+  // Registered on its own scenario, and on Connectors, which draws a stamped
+  // connector's view through the shipped proxy on the other loopback name (a
+  // second origin) and leaves an unstamped one out; every other page shows the
+  // element's built-in notice. Reached by another name, Connectors has no proxy.
+  if (on("mcp-apps")) {
     registerMcpApps(chat, { url: "/mcp-apps/" });
+  }
+  if (on("connectors")) {
+    const other = { localhost: "127.0.0.1", "127.0.0.1": "localhost" }[location.hostname];
+    const proxy = other && `${location.protocol}//${other}:${location.port}/sandbox-proxy.html`;
+    registerMcpApps(chat, { url: "/mcp-apps/", ...(proxy ? { sandboxProxyUrl: proxy } : {}) });
   }
   if (on("mcp-apps")) {
     $("mcp-out").textContent = 'registerMcpApps(chat, { url: "/mcp-apps/" }) from /mcp-apps.bundle.js';

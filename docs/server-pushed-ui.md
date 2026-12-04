@@ -428,3 +428,37 @@ now, under the MCP Apps names: `--color-background-primary` (`--ag-ui-bg`),
 (`--ag-ui-border`), `--font-sans` (`--ag-ui-font`), `--border-radius-md`
 (`--ag-ui-radius`) and the shades between them, so a view themed from them
 follows the chat's theme.
+
+### A view from one of the user's connectors
+
+A view whose `serverId` is `connector-<id>` comes from a remote MCP server a user connected
+in the [connectors panel](connectors.md): a third party's HTML. It is drawn only when both
+ends opt in: the server with django-ag-ui 0.96.0 or later and `ConnectorMount(views=True)`,
+which stamps the activity with the connector (`connector: {id, name, host, editable}`) and
+the `connectDomains` the host allows it, and the page with `sandboxProxyUrl`. Without the
+proxy, from an older server, or with a stamp that does not name the connector its `serverId`
+does, the call's card stands as a plain result and one line, `connectorViewWithheld`, takes
+the view's place. A connector's view is never framed `srcdoc`.
+
+Drawn, it differs from a first-party view in four ways:
+
+- **Whose it is**, above the frame and outside it, in the host's own styling, inline and
+  pinned above the frame in fullscreen: `connectorViewProvenance` ("View from {name}
+  ({host}), your connector"), or `connectorViewProvenanceShared` for a connector the caller
+  may not edit (`editable: false`). The part is `mcp-app-provenance`.
+- **What it may reach.** Its CSP keeps only the declared `connectDomains` the host allowed
+  (matched exactly), and every list drops a source that would reach the host page's own host
+  (`*`, a bare scheme, the host or a wildcard over it). The declared domains left out are
+  named under the provenance line (`connectorViewRefusedDomains`, part `mcp-app-refused`).
+  `_meta.ui.domain` is never read.
+- **It is read-only.** Its `tools/call` and `ui/message` are refused with `-32000` before any
+  card is shown, nothing is called or sent, and `ui/initialize` advertises `openLinks` alone.
+  Its `ui/open-link` waits on a card naming the connector and the link's host
+  (`connectorViewConfirmLink`, tokens `{name}`, `{host}`, `{linkHost}`); declined, it is
+  answered `-32000` "Link opening denied".
+- **Not connected.** When the route refuses the read with `-32001` at `200` (the member has
+  not connected the connector, or must sign in to it again), the view's place reads
+  `connectorViewSignIn` ("Connect {name} to see this view."); the same code at `401` is the
+  page's own session and reads as any failed read.
+
+Every string is set as text: the name and host are the user's input and the remote server's.

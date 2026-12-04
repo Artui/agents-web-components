@@ -538,6 +538,7 @@ component sets, so a new one cannot ship undocumented.
 | Child sessions | `child-session-link`, `parent-breadcrumb`, `parent-breadcrumb-link`, `child-report` (a child's report or question in its parent's transcript, with `data-origin` and `data-outcome`), `child-report-link` |
 | Client-side confirmation | `confirm`, `confirm-body`, `confirm-args`, `confirm-actions`, `confirm-button` (plus `confirm-confirm`, `confirm-cancel`, `confirm-always`) |
 | An MCP Apps view's consent card | the same parts as the confirmation card, with `mcp-app-consent` beside `confirm` on the card |
+| A connector's MCP Apps view | `mcp-app-provenance` (the line above its frame naming its connector) and, inside it, `mcp-app-refused` (the domains it was not allowed) |
 | Server-side approval | `approval`, `approval-body`, `approval-actions`, `approval-button` (plus `approval-approve`, `approval-deny`), `approval-edit`, `approval-args`, `approval-error`, and under an argument projection `approval-modes`, `approval-mode` (plus `approval-mode-fields`, `approval-mode-json`), `approval-fields`, `approval-field`, `approval-field-label`, `approval-field-input`, and on a connector's call `connector-provenance`, `approval-always`, `approval-always-note`, `approval-always-asks` |
 | Typed question | `question`, `question-body`, `question-options`, `question-choice`, `question-choice-text`, `question-radio`, `question-input`, `question-actions`, `question-button` |
 | Composer | `composer`, `composer-surface`, `composer-tools`, `input`, `send`, `attach-button`, `voice-button` |
