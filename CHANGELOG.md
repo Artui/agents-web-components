@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-04
+
 ### Added
 
 - **MCP Apps views from the user's connectors** (django-ag-ui 0.96.0). An `mcp-apps` activity whose
@@ -1304,7 +1306,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/Artui/agents-web-components/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Artui/agents-web-components/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Artui/agents-web-components/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Artui/agents-web-components/compare/v0.19.0...v0.20.0
