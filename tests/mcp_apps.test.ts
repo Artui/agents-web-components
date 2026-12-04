@@ -3,7 +3,7 @@ import { ELEMENT_TAG } from "../src/constants.js";
 import type { ActivityRegistration } from "../src/core/activity_registration.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
-import { registerMcpApps } from "../src/mcp_apps.js";
+import { type McpAppActivity, type McpAppConnector, registerMcpApps } from "../src/mcp_apps.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { FakeIntersectionObserver } from "./helpers/fake_intersection.js";
 
@@ -146,6 +146,37 @@ describe("registerMcpApps", () => {
     expect(frame.getAttribute("src")).toMatch(/^https:\/\/sandbox\.example\/proxy\.html\?csp=/);
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin");
     expect(frame.hasAttribute("srcdoc")).toBe(false);
+  });
+
+  it("takes connector views only with a sandbox proxy", () => {
+    const flag = (options: Parameters<typeof registerMcpApps>[1]): unknown => {
+      const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+      vi.spyOn(chat, "registerActivityRenderer");
+      registerMcpApps(chat, options);
+      return registered(chat).connectorViews;
+    };
+
+    expect(flag({ url: "/r/" })).toBe(false);
+    expect(flag({ url: "/r/", sandboxProxyUrl: "https://sandbox.example/proxy.html" })).toBe(true);
+  });
+
+  it("exports the connector a stamped activity names, for a host reading one", () => {
+    const connector: McpAppConnector = {
+      id: "7",
+      name: "Linear",
+      host: "mcp.linear.app",
+      editable: false,
+    };
+    const activity: McpAppActivity = {
+      resourceUri: "ui://linear/issues.html",
+      toolInput: {},
+      result: { content: [] },
+      serverId: "connector-7",
+      connector,
+      connectDomains: ["https://api.linear.app"],
+    };
+
+    expect(activity.connector).toBe(connector);
   });
 
   it("refuses a sandbox proxy on the page's own origin, which would be no sandbox", () => {

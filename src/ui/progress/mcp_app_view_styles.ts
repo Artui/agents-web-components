@@ -57,6 +57,25 @@ export const MCP_APP_VIEW_STYLES: string = `
   outline-offset: 2px;
 }
 
+/* Whose view a connector's view is, and the domains it was refused: above the
+   frame, in the host's styling and outside the frame, inline and fullscreen. */
+.mcp-app-view-provenance {
+  flex: none;
+  margin: 0 0 6px;
+  color: var(--_muted);
+  font-size: 0.85em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.mcp-app-view-stage[data-display-mode="fullscreen"] > .mcp-app-view-provenance {
+  margin: 0 8px 6px;
+}
+
+.mcp-app-view-refused {
+  margin-top: 2px;
+}
+
 /* The card that asks whether a view may send a message or run a tool: under
    the frame inline, and pinned under it in the fullscreen sheet. Its look is
    the confirmation card's own. */

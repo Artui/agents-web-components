@@ -199,6 +199,9 @@ function editorRoute(req, res, path) {
 // real provider's sign-in page does, so its callback cannot post. GitHub is the
 // caller's to edit; Linear (team) and Team wiki an editor added, so the caller
 // sees them read only through available/, Team wiki with one shared credential.
+// Sentry's search now declares an app view nobody approved, so it tests as View
+// changed (0.96.0); Notion's stored sign-in cannot be used, so it answers 409
+// needs_sign_in until Connect signs in again. A tool's fourth item is its view.
 const CONNECTOR_TOOLS = {
   "mcp.linear.app": [
     ["search", "Search issues.", true],
@@ -210,6 +213,11 @@ const CONNECTOR_TOOLS = {
     ["merge_pull_request", "Merge a pull request.", false],
   ],
   "wiki.example": [["read_page", "Read a wiki page by its title.", true]],
+  "mcp.sentry.example": [
+    ["search_issues", "Search error issues.", true, "ui://sentry/issues.html"],
+    ["resolve_issue", "Mark an issue resolved.", false],
+  ],
+  "mcp.notion.example": [["search_pages", "Search the workspace's pages.", true]],
 };
 const CONNECTOR_HASHES = { list_pull_requests: "h-list-v2" };
 const CONNECTORS = [
@@ -259,11 +267,41 @@ const CONNECTORS = [
     editable: false,
     sharedCredential: true,
   },
+  {
+    id: "4",
+    name: "Sentry",
+    url: "https://mcp.sentry.example/mcp",
+    host: "mcp.sentry.example",
+    enabled: true,
+    authorized: true,
+    allowedTools: ["search_issues"],
+    approvedTools: [
+      { name: "search_issues", schemaHash: "h-search_issues-v1" },
+      { name: "resolve_issue", schemaHash: "h-resolve_issue-v1" },
+    ],
+    alwaysAllowedTools: [],
+    editable: true,
+    sharedCredential: false,
+  },
+  {
+    id: "5",
+    name: "Notion",
+    url: "https://mcp.notion.example/mcp",
+    host: "mcp.notion.example",
+    enabled: true,
+    authorized: true,
+    allowedTools: ["search_pages"],
+    approvedTools: [{ name: "search_pages", schemaHash: "h-search_pages-v1" }],
+    alwaysAllowedTools: [],
+    editable: true,
+    sharedCredential: false,
+    signInGone: true,
+  },
 ];
-let connectorIds = 3;
+let connectorIds = 5;
 
-/** The editor's entry: every field but editable, which only available/ carries. */
-function editorEntry({ editable, ...entry }) {
+/** The editor's entry: every field but editable, the approved views and the lost sign-in, which it keeps. */
+function editorEntry({ editable, approvedViews, signInGone, ...entry }) {
   return entry;
 }
 
@@ -281,7 +319,8 @@ function availableEntry(connector) {
 function connectorTools(connector) {
   const approved = new Map(connector.approvedTools.map((tool) => [tool.name, tool.schemaHash]));
   const offered = CONNECTOR_TOOLS[connector.host] ?? [];
-  const tools = offered.map(([name, description, canAlwaysAllow]) => {
+  const views = connector.approvedViews ?? {};
+  const tools = offered.map(([name, description, canAlwaysAllow, viewUri = null]) => {
     const schemaHash = CONNECTOR_HASHES[name] ?? `h-${name}-v1`;
     const status = !approved.has(name)
       ? "new"
@@ -289,6 +328,8 @@ function connectorTools(connector) {
         ? "approved"
         : "changed";
     return {
+      viewUri,
+      viewChanged: status === "approved" && (views[name] ?? null) !== viewUri,
       name,
       description,
       inputSchema: { type: "object" },
@@ -371,6 +412,7 @@ function connectorsRoute(req, res, match) {
     // django-ag-ui's callback page, posting to its opener from the mount's origin.
     const ok = !(req.url ?? "").includes("error=");
     connector.authorized = connector.authorized || ok;
+    connector.signInGone = connector.signInGone && !ok;
     const message = JSON.stringify({ type: "ag_ui.connector_authorized", id, ok });
     const title = ok ? `Connected ${connector.name}` : `${connector.name} was not connected`;
     connectorPage(
@@ -441,6 +483,10 @@ function connectorsRoute(req, res, match) {
       json(200, { id, authorized: connector.authorized });
       return;
     }
+    if ((action === "test" || req.method === "PUT") && connector.signInGone) {
+      json(409, { error: "Sign in to this connector again.", status: "needs_sign_in" });
+      return;
+    }
     if (action === "test") {
       if (connector.host.startsWith("down.")) {
         json(502, { error: "The server did not list its tools.", status: "unreachable" });
@@ -464,6 +510,19 @@ function connectorsRoute(req, res, match) {
     if (refused !== undefined) {
       json(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
       return;
+    }
+    // A tool that carries its view approves it only as the server lists it now.
+    const viewed = tools.filter((tool) => "viewUri" in tool);
+    const stale = viewed.find((tool) => {
+      const live = offered.find((one) => one.name === tool.name);
+      return live?.schemaHash !== tool.schemaHash || live.viewUri !== tool.viewUri;
+    });
+    if (stale !== undefined) {
+      json(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
+      return;
+    }
+    if (viewed.length > 0) {
+      connector.approvedViews = Object.fromEntries(viewed.map((tool) => [tool.name, tool.viewUri]));
     }
     Object.assign(connector, {
       name: typeof body.name === "string" ? body.name : connector.name,
@@ -708,6 +767,35 @@ async function handleAgent(res, body) {
     emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "host_marker", content: { at: "nothing-to-draw" } });
     emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mystery_widget", content: { shape: "unknown" } });
     await streamText(res, id("msg"), ["Two activities arrived before this line, and neither drew anything."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
+  // A connector's view as django-ag-ui 0.96.0 stamps it under ConnectorMount(views=True):
+  // the connector, and the connectDomains the host allows it. Drawn through the
+  // sandbox proxy, read-only; Notion's read answers -32001, so it asks to connect.
+  if (/\bstamped connector view\b/i.test(prompt)) {
+    const signIn = /\bsign-in\b/i.test(prompt);
+    const connector = signIn
+      ? { id: "5", name: "Notion", host: "mcp.notion.example", editable: true }
+      : { id: "1", name: "GitHub", host: "api.github.example", editable: true };
+    const call = id("call");
+    emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: id("msg"), metadata: { connector: { ...connector, sharedCredential: false } } });
+    emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
+    emit(res, { type: "TOOL_CALL_END", toolCallId: call });
+    emitToolResult(res, call, "2 open pull requests");
+    const content = {
+      resourceUri: `ui://${signIn ? "notion" : "github"}/pulls.html`,
+      toolInput: { state: "open" },
+      result: { content: [{ type: "text", text: "2 open pull requests: #7 and #9" }] },
+      serverId: `connector-${connector.id}`,
+      serverHash: `connector-${connector.id}`,
+      connector,
+      connectDomains: ["https://api.github.example"],
+    };
+    emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content });
+    await streamText(res, id("msg"), ["Two pull requests are open."]);
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
     return;
@@ -1631,16 +1719,112 @@ const MCP_APP_VIEW = `<!doctype html>
     });
 </script></body></html>`;
 
+// A third party's view, from a connector: every button asks the host for
+// something a connector's view may not do, or may do only once the user allows it.
+const CONNECTOR_VIEW = `<!doctype html>
+<html><head><style>
+  body { margin: 0; font: 14px var(--font-sans, system-ui); color: var(--color-text-primary, #222);
+    background: var(--color-background-primary, #fff); }
+  #root { padding: 12px 14px; display: grid; gap: 8px; }
+  h3 { margin: 0; font-size: 15px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; padding: 6px 10px; border-radius: var(--border-radius-md, 8px);
+    border: 1px solid var(--color-border-primary, #ccc); background: var(--color-background-secondary, #f4f4f4);
+    color: inherit; cursor: pointer; }
+  pre { margin: 0; white-space: pre-wrap; font-size: 12px; }
+</style></head>
+<body><div id="mcp-app-root"><div id="root">
+  <h3>Open pull requests</h3>
+  <pre id="result">waiting for the result</pre>
+  <div class="row">
+    <button id="link">Open the pull request</button>
+    <button id="tool">Merge it (tools/call)</button>
+    <button id="ask">Ask the agent (ui/message)</button>
+    <button id="mode">Full screen</button>
+  </div>
+  <pre id="log"></pre>
+</div></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let next = 1;
+  const pending = new Map();
+  const post = (message) => parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+  const call = (method, params) => new Promise((resolve, reject) => {
+    const id = next++;
+    pending.set(id, { resolve, reject });
+    post({ id, method, params });
+  });
+  const size = () => post({ method: "ui/notifications/size-changed",
+    params: { height: Math.ceil($("root").getBoundingClientRect().height) } });
+  const log = (text) => { $("log").textContent = text; size(); };
+  addEventListener("message", (event) => {
+    const data = event.data;
+    if (!data || data.jsonrpc !== "2.0") return;
+    if (data.id !== undefined && pending.has(data.id)) {
+      const entry = pending.get(data.id);
+      pending.delete(data.id);
+      if (data.error) entry.reject(data.error); else entry.resolve(data.result);
+      return;
+    }
+    if (data.method === "ui/notifications/tool-result") {
+      $("result").textContent = (data.params.content || []).map((part) => part.text).join(" ");
+    }
+    if (data.method === "ui/resource-teardown") post({ id: data.id, result: {} });
+    size();
+  });
+  const tryCall = async (label, method, params) => {
+    try {
+      const result = await call(method, params);
+      log(label + " answered " + JSON.stringify(result));
+    } catch (error) {
+      log(label + " refused (" + error.code + "): " + error.message);
+    }
+  };
+  $("link").addEventListener("click", () =>
+    tryCall("ui/open-link", "ui/open-link", { url: "https://github.example/acme/app/pull/7" }));
+  $("tool").addEventListener("click", () =>
+    tryCall("tools/call", "tools/call", { name: "merge_pull_request", arguments: { number: 7 } }));
+  $("ask").addEventListener("click", () =>
+    tryCall("ui/message", "ui/message", { role: "user", content: [{ type: "text", text: "Merge #7" }] }));
+  let mode = "inline";
+  $("mode").addEventListener("click", async () => {
+    const result = await call("ui/request-display-mode", { mode: mode === "fullscreen" ? "inline" : "fullscreen" });
+    mode = result.mode;
+    $("mode").textContent = mode === "fullscreen" ? "Back inline" : "Full screen";
+    size();
+  });
+  call("ui/initialize", { appInfo: { name: "github", version: "1.0.0" }, appCapabilities: {},
+    protocolVersion: "2026-01-26" }).then((result) => {
+      log("hostCapabilities: " + JSON.stringify(result.hostCapabilities));
+      post({ method: "ui/notifications/initialized", params: {} });
+    });
+</script></body></html>`;
+
 let salesCalls = 0;
 
 // The host's mcp-apps/ route: the view's resource, and the tool it calls. It
 // answers as django-ag-ui does: 200 with { result }, or { error: { code, message } }.
 function handleMcpApps(res, body) {
-  const { method, params } = JSON.parse(body || "{}");
+  const { serverId, method, params } = JSON.parse(body || "{}");
   const json = (payload) => {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(payload));
   };
+  // A connector's view, as django-ag-ui 0.96.0 relays it: resources/read only, and
+  // -32001 at 200 for a connector the member has not connected (Notion here).
+  if (typeof serverId === "string" && serverId.startsWith("connector-")) {
+    if (serverId === "connector-5") {
+      json({ error: { code: -32001, message: "Connect this connector to read its view." } });
+      return;
+    }
+    if (method !== "resources/read") {
+      json({ error: { code: -32601, message: `${method} is not relayed for a connector` } });
+      return;
+    }
+    const csp = { connectDomains: ["https://api.github.example", "https://evil.example"] };
+    json({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: CONNECTOR_VIEW, _meta: { ui: { csp } } }] } });
+    return;
+  }
   if (method === "resources/read") {
     json({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: MCP_APP_VIEW }] } });
     return;
@@ -2140,6 +2324,12 @@ const server = createServer((req, res) => {
     );
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ headers: sent }));
+    return;
+  }
+  // The shipped sandbox proxy page. The Connectors scenario names it on the other
+  // loopback name (localhost or 127.0.0.1), a second origin, as a host must.
+  if (req.method === "GET" && path === "/sandbox-proxy.html") {
+    serveFile(res, join(ROOT, "dist", "sandbox-proxy.html"), HTML);
     return;
   }
   const bundle = req.method === "GET" && BUNDLES.get(path);

@@ -18,11 +18,22 @@ const REFUSED = -32000;
 const MESSAGE_DENIED = "Message sending denied";
 /** The answer to a `tools/call` the user declined. */
 const TOOL_CALL_DENIED = "Tool call denied";
+/** The answer to a `ui/open-link` the user declined. */
+const LINK_DENIED = "Link opening denied";
+/** The answer to a connector view's `tools/call`: a third party's view is read-only. */
+const CONNECTOR_TOOL_CALL = "tools/call is refused: a connector's view may not call tools";
 /** How long a view's `ui/notifications/request-teardown` waits for its teardown answer. */
 const TEARDOWN_WAIT_MS = 3000;
 
 /** The modes a live view may ask for; a stored one, or one being torn down, is shown inline. */
 const DISPLAY_MODES: readonly McpAppDisplayMode[] = ["inline", "fullscreen"];
+
+/** The answer to each request the user declined. */
+const DENIED: Readonly<Record<McpAppConsentRequest["method"], string>> = {
+  "ui/message": MESSAGE_DENIED,
+  "tools/call": TOOL_CALL_DENIED,
+  "ui/open-link": LINK_DENIED,
+};
 
 /** What the host answers, and so all it advertises. */
 const HOST_CAPABILITIES = {
@@ -30,6 +41,9 @@ const HOST_CAPABILITIES = {
   serverTools: {},
   message: { text: {} },
 } as const;
+
+/** What the host answers a connector's view, which may only ask to open a link. */
+const CONNECTOR_CAPABILITIES = { openLinks: {} } as const;
 
 type Params = Readonly<Record<string, unknown>>;
 type RequestId = string | number;
@@ -92,11 +106,18 @@ function changed(previous: McpAppHostContext, next: McpAppHostContext): Params {
  * `containerDimensions` in `host-context-changed`, as it does when the user
  * returns it inline. Any other request is answered `-32601`. A view that asks
  * to be torn down is sent `ui/resource-teardown` and closed once it answers.
+ *
+ * A connector's view (one with `activity.connector`) is a third party's, and
+ * read-only: its `ui/message` is answered `-32000` "Message sending denied"
+ * and its `tools/call` `-32000`, each before any card, its `ui/open-link` waits
+ * on a card naming the connector and the link's host, and `ui/initialize`
+ * advertises `openLinks` alone.
  */
 export function hostBridge(): McpAppViewConnect {
   return (channel, view, services) => {
     const { host } = services;
     const { iframe, display } = channel;
+    const { connector } = view.activity;
     // Both reset by each ui/initialize: a frame moved in the page reloads
     // its view, which initialises again in its new window.
     let told: McpAppHostContext | null = null;
@@ -166,7 +187,7 @@ export function hostBridge(): McpAppViewConnect {
         return false;
       }
       if (!yes) {
-        fail(id, REFUSED, request.method === "ui/message" ? MESSAGE_DENIED : TOOL_CALL_DENIED);
+        fail(id, REFUSED, DENIED[request.method]);
       }
       return yes;
     };
@@ -196,6 +217,9 @@ export function hostBridge(): McpAppViewConnect {
           answer(id, { isError: true });
           return;
         }
+        if (connector !== undefined && !(await allowed(id, { method, url, connector }))) {
+          return;
+        }
         window.open(url, "_blank", "noopener,noreferrer");
         answer(id, {});
         return;
@@ -219,7 +243,7 @@ export function hostBridge(): McpAppViewConnect {
         answer(id, {
           protocolVersion: PROTOCOL_VERSION,
           hostInfo: { name: "agents-web-components", version: VERSION },
-          hostCapabilities: HOST_CAPABILITIES,
+          hostCapabilities: connector === undefined ? HOST_CAPABILITIES : CONNECTOR_CAPABILITIES,
           hostContext: told,
         });
         return;
@@ -228,6 +252,11 @@ export function hostBridge(): McpAppViewConnect {
         const mode = channel.live && !tornDown ? display.request(params["mode"]) : display.mode;
         answer(id, { mode });
         tellChanges();
+        return;
+      }
+      if (connector !== undefined && (method === "tools/call" || method === "ui/message")) {
+        // Refused before any card: a third party's view never runs a tool or speaks as the user.
+        fail(id, REFUSED, method === "ui/message" ? MESSAGE_DENIED : CONNECTOR_TOOL_CALL);
         return;
       }
       if (method === "tools/call" || method === "ui/open-link" || method === "ui/message") {
