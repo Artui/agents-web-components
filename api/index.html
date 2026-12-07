@@ -2072,7 +2072,7 @@ paths.</p>
 <tr>
 <td><code>ActivityRegistration</code></td>
 <td>type</td>
-<td>What <code>registerActivityRenderer</code> takes: <code>type</code>, <code>render</code>, and an optional <code>removedNotice</code>.</td>
+<td>What <code>registerActivityRenderer</code> takes: <code>type</code>, <code>render</code>, an optional <code>removedNotice</code>, and <code>connectorViews</code>, which lets the renderer draw a connector's MCP Apps view (a <code>connector-&lt;id&gt;</code> view django-ag-ui stamped). <code>registerMcpApps</code> sets it only with a <code>sandboxProxyUrl</code>; a custom renderer that sets it is held to no proxy, so it must never frame such a view <code>srcdoc</code>.</td>
 </tr>
 </tbody>
 </table>

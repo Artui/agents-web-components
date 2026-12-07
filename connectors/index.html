@@ -1583,9 +1583,10 @@ conversation, and Escape or the back arrow steps back one screen at a time.</p>
 <h2 id="what-it-shows">What it shows<a class="headerlink" href="#what-it-shows" title="Permanent link">&para;</a></h2>
 <p><strong>The list.</strong> The panel reads <code>GET connectors/available/</code>: every connector the caller sees,
 each marked <code>editable</code> by the host's policy. Writes still go to the editor's routes. Each row the
-caller may edit is a connector with one of five statuses, plus off: connected (with how many of
-its tools are on), Needs authorization (Connect), Tools changed (Review), Refused by the URL
-policy (with the server's reason), Not reachable, and Off (Turn on). Opening the list tests each
+caller may edit is a connector with one of seven statuses, plus off: connected (with how many of
+its tools are on), Needs authorization (Connect), Tools changed (Review), View changed (Review),
+Sign in again (Connect), Refused by the URL policy (with the server's reason), Not reachable, and
+Off (Turn on). Opening the list tests each
 enabled, signed-in connector the caller may edit once, which makes one connection to each server.</p>
 <p><strong>A row the caller may not edit</strong> is read only. It shows the name, the host (never the URL,
 which the server leaves out), On or Off with no toggle, and the caller's own sign-in: Needs
@@ -1622,6 +1623,16 @@ server resolves the caller's connectors when each run starts.</p>
 <p><strong>Tools changed.</strong> When a test finds new, changed or removed tools, only those leave the run until
 approved: a new tool comes in off, a changed one keeps its choice, and a removed one is listed.
 Approve changes saves.</p>
+<p><strong>View changed.</strong> django-ag-ui 0.96.0 lists each tool's <code>viewUri</code>, its MCP App view. When an
+approved tool names another view than the approved one (<code>viewChanged</code>), the tool keeps working
+and only its view stays hidden: the row reads View changed, the tool is tagged View changed, and
+Approve changes approves the view. Save sends each tool's <code>viewUri</code> as its test listed it, so
+only a view the editor saw is approved; a test from an older server lists none, and Save sends
+none. When a tool changed on the server after its test, the server refuses the Save (<code>409</code>,
+<code>field: "tools"</code>), and the screen tests again and shows its message.</p>
+<p><strong>Sign in again.</strong> When the server holds a sign-in it can no longer read or refresh, a test or a
+Save answers <code>409</code> with <code>status: "needs_sign_in"</code>: the row reads Sign in again, its screen says
+so, and Connect signs in through the same popup.</p>
 <p><strong>Off and Remove.</strong> Turn off keeps the sign-in and the choices; Remove deletes the connector and
 signs out of it.</p>
 <h2 id="in-the-conversation">In the conversation<a class="headerlink" href="#in-the-conversation" title="Permanent link">&para;</a></h2>
@@ -1660,11 +1671,14 @@ server's event and the chat does not forge one. A tools screen starts each tool'
 the entry that list returned, never from an earlier test, so Save does not undo an Always
 allow saved here. A host's own <code>approvalRenderer</code> draws neither
 the line nor the box.</p>
-<p><strong>No MCP App views from a connector yet.</strong> An <code>mcp-apps</code> activity whose <code>serverId</code> starts with
-<code>connector-</code> (django-spec-agents names each connector's toolset <code>connector-&lt;id&gt;</code>) is drawn as one
-line, the <code>connectorViewWithheld</code> string, in place of the view, whoever registered the
-<code>mcp-apps</code> renderer; the call's card stands as a plain result. A view from any other server is
-unchanged.</p>
+<p><strong>A connector's MCP App view is drawn only when both ends opt in.</strong> An <code>mcp-apps</code> activity
+whose <code>serverId</code> starts with <code>connector-</code> (django-spec-agents names each connector's toolset
+<code>connector-&lt;id&gt;</code>) is drawn by <code>./mcp-apps</code> when the server stamped it with its connector
+(django-ag-ui 0.96.0 and <code>ConnectorMount(views=True)</code>) and the page registered a
+<code>sandboxProxyUrl</code>: read-only, under a line naming its connector, its <code>connectDomains</code> cut to
+the host's allow-list. Otherwise it is one line, the <code>connectorViewWithheld</code> string, in place
+of the view, and the call's card stands as a plain result. A view from any other server is
+unchanged. See <a href="../server-pushed-ui/#a-view-from-one-of-the-users-connectors">MCP Apps views</a>.</p>
 <h2 id="parts">Parts<a class="headerlink" href="#parts" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1680,7 +1694,7 @@ unchanged.</p>
 </tr>
 <tr>
 <td><code>connector-row</code></td>
-<td>One connector; <code>data-status</code> is <code>connected</code>, <code>auth</code>, <code>changed</code>, <code>refused</code>, <code>unreachable</code> or <code>off</code>, and on a read-only row (<code>data-read-only</code>, with <code>data-enabled</code>) <code>connected</code>, <code>auth</code>, <code>team</code> or <code>team-missing</code>.</td>
+<td>One connector; <code>data-status</code> is <code>connected</code>, <code>auth</code>, <code>changed</code>, <code>view-changed</code>, <code>sign-in</code>, <code>refused</code>, <code>unreachable</code> or <code>off</code>, and on a read-only row (<code>data-read-only</code>, with <code>data-enabled</code>) <code>connected</code>, <code>auth</code>, <code>team</code> or <code>team-missing</code>.</td>
 </tr>
 <tr>
 <td><code>connector-status</code></td>
@@ -1724,11 +1738,11 @@ unchanged.</p>
 </tr>
 <tr>
 <td><code>connector-tool</code></td>
-<td>One tool; <code>data-status</code> is the test's <code>approved</code>, <code>changed</code> or <code>new</code>.</td>
+<td>One tool; <code>data-status</code> is the test's <code>approved</code>, <code>changed</code> or <code>new</code>, and an approved tool whose view changed carries <code>data-view-changed</code>.</td>
 </tr>
 <tr>
 <td><code>connector-tag</code></td>
-<td>A tool's New, Changed or Removed tag.</td>
+<td>A tool's New, Changed, View changed or Removed tag.</td>
 </tr>
 <tr>
 <td><code>connector-seg</code></td>
@@ -1764,7 +1778,10 @@ unchanged.</p>
 <code>connectorTurnAllOn</code> and the rest of the <code>connector*</code> keys in <code>ConnectorsStrings</code>. Templates take
 <code>{name}</code>, <code>{on}</code> and <code>{count}</code>. In the chat, <code>connectorProvenance</code> (<code>{name}</code>, <code>{host}</code>) is the
 line on a connector's card, <code>connectorProvenanceShared</code> the same for a connector the caller
-may not edit, and <code>connectorViewWithheld</code> the line in place of its view; <code>approvalSharedAsks</code>
+may not edit, and <code>connectorViewWithheld</code> the line in place of its view; a drawn view's
+<code>connectorViewProvenance</code>, <code>connectorViewProvenanceShared</code>, <code>connectorViewRefusedDomains</code>,
+<code>connectorViewSignIn</code> and <code>connectorViewConfirmLink</code> are in
+<a href="../server-pushed-ui/#a-view-from-one-of-the-users-connectors">MCP Apps views</a>; <code>approvalSharedAsks</code>
 is the line in a read-only connector's approval card;
 <code>approvalAlwaysAllow</code> (<code>{tool}</code>) labels the approval card's box and <code>approvalAlwaysAllowFailed</code>
 (<code>{tool}</code>) is the line when its write failed.</p>
