@@ -1,6 +1,6 @@
 {
   "recordedBy": "record_connector_views.py",
-  "djangoAgUi": "0.96.0",
+  "djangoAgUi": "0.98.0",
   "stampedActivity": {
     "type": "ACTIVITY_SNAPSHOT",
     "messageId": "view-1",
@@ -133,6 +133,31 @@
           "canAlwaysAllow": true
         }
       ],
+      "appTools": [
+        {
+          "viewUri": "ui://linear/issues.html",
+          "viewChanged": false,
+          "name": "close_issue",
+          "description": "Close an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ]
+          },
+          "schemaHash": "00ce80f5aa7ef1710acedd1f49e897b85dc29028c2973109811f33f8a4ee3a3b",
+          "status": "new",
+          "allowed": false,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": false
+        }
+      ],
       "removed": []
     }
   },
@@ -172,11 +197,13 @@
       "approvedTools": [
         {
           "name": "search_issues",
-          "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36"
+          "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36",
+          "appOnly": false
         },
         {
           "name": "create_issue",
-          "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34"
+          "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34",
+          "appOnly": false
         }
       ],
       "alwaysAllowedTools": []
@@ -233,6 +260,31 @@
           "canAlwaysAllow": true
         }
       ],
+      "appTools": [
+        {
+          "viewUri": "ui://linear/issues.html",
+          "viewChanged": false,
+          "name": "close_issue",
+          "description": "Close an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ]
+          },
+          "schemaHash": "00ce80f5aa7ef1710acedd1f49e897b85dc29028c2973109811f33f8a4ee3a3b",
+          "status": "new",
+          "allowed": false,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": false
+        }
+      ],
       "removed": []
     }
   },
@@ -248,6 +300,226 @@
     "body": {
       "error": "search_issues changed on the server since it was reviewed: test again.",
       "field": "tools"
+    }
+  },
+  "appToolsTest": {
+    "status": 200,
+    "body": {
+      "tools": [
+        {
+          "viewUri": "ui://linear/issues.html",
+          "viewChanged": false,
+          "name": "search_issues",
+          "description": "Search issues.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "query"
+            ]
+          },
+          "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": true
+        },
+        {
+          "viewUri": null,
+          "viewChanged": false,
+          "name": "create_issue",
+          "description": "Create an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ]
+          },
+          "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": true
+        }
+      ],
+      "appTools": [
+        {
+          "viewUri": "ui://linear/issues.html",
+          "viewChanged": false,
+          "name": "close_issue",
+          "description": "Close an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ]
+          },
+          "schemaHash": "00ce80f5aa7ef1710acedd1f49e897b85dc29028c2973109811f33f8a4ee3a3b",
+          "status": "new",
+          "allowed": false,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": false
+        }
+      ],
+      "removed": []
+    }
+  },
+  "appToolsSavedRequest": {
+    "name": "Linear",
+    "tools": [
+      {
+        "name": "search_issues",
+        "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36",
+        "allowed": true,
+        "alwaysAllowed": false,
+        "viewUri": "ui://linear/issues.html"
+      },
+      {
+        "name": "create_issue",
+        "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34",
+        "allowed": true,
+        "alwaysAllowed": false,
+        "viewUri": null
+      },
+      {
+        "name": "close_issue",
+        "schemaHash": "00ce80f5aa7ef1710acedd1f49e897b85dc29028c2973109811f33f8a4ee3a3b",
+        "allowed": true,
+        "alwaysAllowed": false,
+        "appOnly": true,
+        "viewUri": "ui://linear/issues.html"
+      }
+    ]
+  },
+  "appToolsSaved": {
+    "status": 200,
+    "body": {
+      "id": "1",
+      "name": "Linear",
+      "url": "https://mcp.linear.app/mcp/",
+      "host": "mcp.linear.app",
+      "enabled": true,
+      "sharedCredential": false,
+      "authorized": true,
+      "allowedTools": [
+        "close_issue",
+        "create_issue",
+        "search_issues"
+      ],
+      "approvedTools": [
+        {
+          "name": "search_issues",
+          "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36",
+          "appOnly": false
+        },
+        {
+          "name": "create_issue",
+          "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34",
+          "appOnly": false
+        },
+        {
+          "name": "close_issue",
+          "schemaHash": "00ce80f5aa7ef1710acedd1f49e897b85dc29028c2973109811f33f8a4ee3a3b",
+          "appOnly": true
+        }
+      ],
+      "alwaysAllowedTools": []
+    }
+  },
+  "appToolsApproved": {
+    "status": 200,
+    "body": {
+      "tools": [
+        {
+          "viewUri": "ui://linear/issues.html",
+          "viewChanged": false,
+          "name": "search_issues",
+          "description": "Search issues.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "query"
+            ]
+          },
+          "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": true
+        },
+        {
+          "viewUri": null,
+          "viewChanged": false,
+          "name": "create_issue",
+          "description": "Create an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ]
+          },
+          "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": true
+        }
+      ],
+      "appTools": [
+        {
+          "viewUri": "ui://linear/issues.html",
+          "viewChanged": false,
+          "name": "close_issue",
+          "description": "Close an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ]
+          },
+          "schemaHash": "00ce80f5aa7ef1710acedd1f49e897b85dc29028c2973109811f33f8a4ee3a3b",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": false
+        }
+      ],
+      "removed": []
     }
   },
   "viewNotConnected": {
@@ -272,8 +544,34 @@
     "status": 200,
     "body": {
       "error": {
-        "code": -32601,
-        "message": "A connector's view may not tools/call"
+        "code": -32602,
+        "message": "'search_issues': it changed on its server since the user approved it; the user re-approves it."
+      }
+    }
+  },
+  "appToolCallRefused": {
+    "status": 200,
+    "body": {
+      "error": {
+        "code": -32602,
+        "message": "'close_issue' is not one this connector allows."
+      }
+    }
+  },
+  "appToolCall": {
+    "status": 200,
+    "body": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"closed\": \"ENG-1\"\n}"
+          }
+        ],
+        "structuredContent": {
+          "closed": "ENG-1"
+        },
+        "isError": false
       }
     }
   }

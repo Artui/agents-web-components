@@ -6,8 +6,8 @@ and ``MCPAppsView`` over a real model and a real django-spec-mcp server reached 
 The models and people come from django-ag-ui's own test apps, so it runs against a checkout
 of django-ag-ui at the recorded tag, named as the one argument. From the repository root::
 
-    git -C ../django-ag-ui worktree add --detach /path/to/dagui v0.96.0
-    uv run --no-project --with 'django-ag-ui[connectors,mcp]==0.96.0' \\
+    git -C ../django-ag-ui worktree add --detach /path/to/dagui v0.98.0
+    uv run --no-project --with 'django-ag-ui[connectors,mcp]==0.98.0' \\
         python scripts/record_connector_views.py /path/to/dagui
 """
 
@@ -63,6 +63,7 @@ from django_spec_agents.connectors import ApprovedTool, snapshot_tool
 from django_spec_mcp import MCPServer
 from django_spec_mcp.auth.backends.allow_any_backend import AllowAnyBackend
 from django_spec_mcp.registry.types.ui_tool_meta import UIToolMeta
+from django_spec_mcp.types.ui_visibility import UIVisibility
 from tests.connectorapp.models import TenantConnectorPolicy
 from tests.connectorapp.people import BrokenStore, FakeFlow, MemoryStore, connector
 from tests.skillapp.models import Tenant
@@ -80,6 +81,10 @@ def _issues(*, query: str) -> dict[str, Any]:
 
 def _create_issue(*, title: str) -> dict[str, Any]:
     return {"title": title}
+
+
+def _close_issue(*, id: str) -> dict[str, Any]:
+    return {"closed": id}
 
 
 server = MCPServer(name="linear", auth_backend=AllowAnyBackend())
@@ -105,6 +110,17 @@ server.register_tool(
     name="create_issue",
     description="Create an issue.",
 )
+server.register_tool(
+    ServiceSpec(
+        service=_close_issue,
+        reads=Parameters.of(Parameter("id", "string", required=True)),
+        permissions=[Unrestricted()],
+        atomic=False,
+    ),
+    name="close_issue",
+    description="Close an issue.",
+    ui=UIToolMeta(resource_uri=VIEW, visibility=[UIVisibility.APP]),
+)
 urlpatterns = [path("mcp/", server.async_urls)]
 
 _real_client = connectors_module.connector_http_client
@@ -115,10 +131,13 @@ def _wired_client(url_policy: Any) -> httpx2.AsyncClient:
     return _real_client(url_policy, lambda: inner)
 
 
-connectors_module.connector_http_client = _wired_client
-importlib.import_module(
-    "django_spec_agents.connectors.connector_server_toolset"
-).connector_http_client = _wired_client
+for _name in (
+    "django_spec_agents.connectors",
+    "django_spec_agents.connectors.connector_server_toolset",
+    "django_spec_agents.connectors.utils",
+    "django_ag_ui.connectors.utils",
+):
+    importlib.import_module(_name).connector_http_client = _wired_client
 
 
 async def _stream(*events: Any) -> Any:
@@ -204,17 +223,43 @@ def _editor_keys() -> dict[str, Any]:
     out["needsSignInTest"] = _editor(ann, "post", {}, cid, "test", BrokenStore(row))
     stale = [{**echoed[0], "viewUri": "ui://linear/other.html"}, *echoed[1:]]
     out["staleReview"] = _editor(ann, "put", {"name": "Linear", "tools": stale}, cid, None, store)
+    out.update(_app_keys(ann, cid, store, echoed))
     return out
+
+
+def _app_keys(ann: Any, cid: str, store: Any, echoed: list[dict[str, Any]]) -> dict[str, Any]:
+    tested = _editor(ann, "post", {}, cid, "test", store)
+    app = [
+        {
+            "name": t["name"],
+            "schemaHash": t["schemaHash"],
+            "allowed": True,
+            "alwaysAllowed": False,
+            "appOnly": True,
+            "viewUri": t["viewUri"],
+        }
+        for t in tested["body"]["appTools"]
+    ]
+    saved = {"name": "Linear", "tools": [*echoed, *app]}
+    return {
+        "appToolsTest": tested,
+        "appToolsSavedRequest": saved,
+        "appToolsSaved": _editor(ann, "put", saved, cid, None, store),
+        "appToolsApproved": _editor(ann, "post", {}, cid, "test", store),
+    }
 
 
 class _Audit:
     def record(self, event: Any) -> None: ...
 
 
-def _apps(user: Any, row: Any, store: Any, method: str) -> dict[str, Any]:
+def _apps(
+    user: Any, row: Any, store: Any, method: str, params: dict[str, Any] | None = None
+) -> dict[str, Any]:
     mount = ConnectorMount(TenantConnectorPolicy(), store, FakeFlow(), views=True)
     view = MCPAppsView(list, connectors=mount, audit_logger=_Audit(), csrf_exempt=True)
-    params = {"uri": VIEW} if method == "resources/read" else {"name": "search_issues"}
+    if params is None:
+        params = {"uri": VIEW} if method == "resources/read" else {"name": "search_issues"}
     body = {"serverId": f"connector-{row.pk}", "method": method, "params": params}
     return _answer(async_to_sync(view)(request_as(user, "post", body)))
 
@@ -227,11 +272,27 @@ def _apps_keys() -> dict[str, Any]:
     row.save()
     held = MemoryStore()
     held.held[(row.pk, bob.pk)] = "token"
-    return {
+    keys = {
         "viewNotConnected": _apps(bob, row, MemoryStore(), "resources/read"),
         "viewSignInAgain": _apps(bob, row, BrokenStore(row), "resources/read"),
         "viewToolsCallRefused": _apps(bob, row, held, "tools/call"),
     }
+    closing = {"name": "close_issue", "arguments": {"id": "ENG-1"}}
+    keys["appToolCallRefused"] = _apps(bob, row, held, "tools/call", closing)
+    row.allowed_tools = ["search_issues", "close_issue"]
+    row.set_approved_tools([ApprovedTool("search_issues", "h", view_uri=VIEW)])
+    row.save()
+    tested = _editor(bob, "post", {}, str(row.pk), "test", held)
+    (app,) = tested["body"]["appTools"]
+    row.set_approved_tools(
+        [
+            ApprovedTool("search_issues", "h", view_uri=VIEW),
+            ApprovedTool("close_issue", app["schemaHash"], app["viewUri"], True),
+        ]
+    )
+    row.save()
+    keys["appToolCall"] = _apps(bob, row, held, "tools/call", closing)
+    return keys
 
 
 def main() -> None:
@@ -247,7 +308,7 @@ def main() -> None:
         **_editor_keys(),
         **_apps_keys(),
     }
-    assert fixture["djangoAgUi"] == "0.96.0", fixture["djangoAgUi"]
+    assert fixture["djangoAgUi"] == "0.98.0", fixture["djangoAgUi"]
     text = json.dumps(fixture, indent=2) + "\n"
     assert str(Path.home()) not in text and str(HERE.parent) not in text
     OUT.write_text(text)

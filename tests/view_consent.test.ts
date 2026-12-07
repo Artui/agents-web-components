@@ -123,3 +123,38 @@ describe("viewConsent for a connector view's link", () => {
     expect(await allowed).toBe(true);
   });
 });
+
+describe("viewConsent for a connector view's tool call", () => {
+  const connector = { name: "Lin<i>ear</i>", host: "mcp.linear.app" };
+
+  it("names the connector, its host and the tool, and shows the arguments, as text", async () => {
+    const { stage, consent } = staged();
+    const allowed = consent.ask({
+      method: "tools/call",
+      name: "close<b>_issue</b>",
+      arguments: { id: "<script>x</script>" },
+      connector,
+    });
+
+    const card = stage.querySelector<HTMLElement>(".mcp-app-consent");
+    expect(card?.dataset["mcpAppRequest"]).toBe("tools/call");
+    expect(card?.querySelector(".confirm-body")?.textContent).toBe(
+      "Lin<i>ear</i> (mcp.linear.app) wants to run close<b>_issue</b> with:",
+    );
+    expect(card?.querySelector("i, b, script")).toBeNull();
+    const detail = card?.querySelector<HTMLElement>(".confirm-args");
+    expect(JSON.parse(detail?.textContent ?? "")).toEqual({ id: "<script>x</script>" });
+    expect(detail?.hidden).toBe(false);
+    click(stage, "cancel");
+    expect(await allowed).toBe(false);
+  });
+
+  it("shows empty arguments too, so the card always names what the call carries", () => {
+    const { stage, consent } = staged();
+    void consent.ask({ method: "tools/call", name: "refresh", arguments: {}, connector });
+
+    const detail = stage.querySelector<HTMLElement>(".confirm-args");
+    expect(detail?.textContent).toBe("{}");
+    expect(detail?.hidden).toBe(false);
+  });
+});

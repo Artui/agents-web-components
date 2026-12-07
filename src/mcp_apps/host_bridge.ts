@@ -20,8 +20,6 @@ const MESSAGE_DENIED = "Message sending denied";
 const TOOL_CALL_DENIED = "Tool call denied";
 /** The answer to a `ui/open-link` the user declined. */
 const LINK_DENIED = "Link opening denied";
-/** The answer to a connector view's `tools/call`: a third party's view is read-only. */
-const CONNECTOR_TOOL_CALL = "tools/call is refused: a connector's view may not call tools";
 /** How long a view's `ui/notifications/request-teardown` waits for its teardown answer. */
 const TEARDOWN_WAIT_MS = 3000;
 
@@ -42,8 +40,8 @@ const HOST_CAPABILITIES = {
   message: { text: {} },
 } as const;
 
-/** What the host answers a connector's view, which may only ask to open a link. */
-const CONNECTOR_CAPABILITIES = { openLinks: {} } as const;
+/** What the host answers a connector's view, which may open a link and call its own connector's tools. */
+const CONNECTOR_CAPABILITIES = { openLinks: {}, serverTools: {} } as const;
 
 type Params = Readonly<Record<string, unknown>>;
 type RequestId = string | number;
@@ -107,11 +105,13 @@ function changed(previous: McpAppHostContext, next: McpAppHostContext): Params {
  * returns it inline. Any other request is answered `-32601`. A view that asks
  * to be torn down is sent `ui/resource-teardown` and closed once it answers.
  *
- * A connector's view (one with `activity.connector`) is a third party's, and
- * read-only: its `ui/message` is answered `-32000` "Message sending denied"
- * and its `tools/call` `-32000`, each before any card, its `ui/open-link` waits
- * on a card naming the connector and the link's host, and `ui/initialize`
- * advertises `openLinks` alone.
+ * A connector's view (one with `activity.connector`) is a third party's: its
+ * `ui/message` is answered `-32000` "Message sending denied" before any card;
+ * its `tools/call` goes to the route, which answers it for that connector's
+ * approved and allowed tools only (django-ag-ui 0.98.0), each call once the
+ * user allows it in a card naming the connector, its host, the tool and the
+ * arguments; its `ui/open-link` waits on a card naming the connector and the
+ * link's host; and `ui/initialize` advertises `openLinks` and `serverTools`.
  */
 export function hostBridge(): McpAppViewConnect {
   return (channel, view, services) => {
@@ -200,7 +200,8 @@ export function hostBridge(): McpAppViewConnect {
           return;
         }
         const args = isRecord(params["arguments"]) ? params["arguments"] : {};
-        if (!(await allowed(id, { method, name, arguments: args }))) {
+        const asked = connector === undefined ? {} : { connector };
+        if (!(await allowed(id, { method, name, arguments: args, ...asked }))) {
           return;
         }
         const result = await services.route({
@@ -254,9 +255,9 @@ export function hostBridge(): McpAppViewConnect {
         tellChanges();
         return;
       }
-      if (connector !== undefined && (method === "tools/call" || method === "ui/message")) {
-        // Refused before any card: a third party's view never runs a tool or speaks as the user.
-        fail(id, REFUSED, method === "ui/message" ? MESSAGE_DENIED : CONNECTOR_TOOL_CALL);
+      if (connector !== undefined && method === "ui/message") {
+        // Refused before any card: a third party's view never speaks as the user.
+        fail(id, REFUSED, MESSAGE_DENIED);
         return;
       }
       if (method === "tools/call" || method === "ui/open-link" || method === "ui/message") {
