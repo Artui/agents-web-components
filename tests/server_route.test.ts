@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { MCP_APPS_ROUTE_ERROR } from "../src/constants.js";
 import { serverRoute } from "../src/mcp_apps/server_route.js";
+import views from "./fixtures/connector_views.json" with { type: "json" };
 import recorded from "./fixtures/mcp_apps_route_errors.json" with { type: "json" };
 
 function host(response: Response) {
@@ -110,5 +111,18 @@ describe("serverRoute", () => {
     const chat = host(new Response(body));
 
     await expect(serverRoute(chat, "/r/")(READ)).rejects.toThrow("no result object");
+  });
+
+  it("tells a connector view's refused read at 200 from an unauthenticated page at 401, both -32001", async () => {
+    const read = async (status: number, body: unknown): Promise<unknown> =>
+      serverRoute(host(answer(body, status)), "/r/")(READ).catch((caught: unknown) => caught);
+
+    const notConnected = await read(views.viewNotConnected.status, views.viewNotConnected.body);
+    const signIn = await read(views.viewSignInAgain.status, views.viewSignInAgain.body);
+    const unauthenticated = await read(recorded["401"].status, recorded["401"].body);
+
+    expect(notConnected).toMatchObject({ code: -32001, status: 200 });
+    expect(signIn).toMatchObject({ code: -32001, status: 200 });
+    expect(unauthenticated).toMatchObject({ code: -32001, status: 401 });
   });
 });

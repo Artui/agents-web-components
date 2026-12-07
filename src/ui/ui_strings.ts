@@ -655,8 +655,21 @@ export interface UiStrings extends ConnectorsStrings {
   approvalAlwaysAllow: string;
   /** Shown in the box's place when its write failed; the call itself is still approved. Token: `{tool}`. */
   approvalAlwaysAllowFailed: string;
-  /** Drawn in place of an MCP App view a connector's tool returned, which is never shown. */
+  /**
+   * Drawn in place of an MCP App view a connector's tool returned, when this
+   * chat does not show connector views (no sandbox proxy, or an older server).
+   */
   connectorViewWithheld: string;
+  /** The line above a connector's MCP App view naming whose it is. Tokens: `{name}`, `{host}`. */
+  connectorViewProvenance: string;
+  /** The same line for a connector the caller may not edit. Tokens: `{name}`, `{host}`. */
+  connectorViewProvenanceShared: string;
+  /** Under that line, the domains the view asked to connect to that the host did not allow. Token: `{domains}`. */
+  connectorViewRefusedDomains: string;
+  /** Drawn in place of a connector's view the caller has not connected, or must sign in to again. Token: `{name}`. */
+  connectorViewSignIn: string;
+  /** Prompt of the card that asks whether a connector's view may open a link. Tokens: `{name}`, `{host}`, `{linkHost}`. */
+  connectorViewConfirmLink: string;
   // ── Skill scope ─────────────────────────────────────────────────────────────
   /** The skill editor row's badge for a skill whose `scope` is `"personal"`. */
   "skillScope:personal": string;
@@ -676,6 +689,11 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   approvalAlwaysAllow: "Always allow {tool}",
   approvalAlwaysAllowFailed: "Always allow {tool} was not saved, so it will ask again next time.",
   connectorViewWithheld: "This connector's app view is not shown here.",
+  connectorViewProvenance: "View from {name} ({host}), your connector",
+  connectorViewProvenanceShared: "View from {name} ({host}), a shared connector",
+  connectorViewRefusedDomains: "This view asked to connect to {domains}; not allowed here.",
+  connectorViewSignIn: "Connect {name} to see this view.",
+  connectorViewConfirmLink: "{name} ({host}) wants to open a page on {linkHost}:",
   title: "Assistant",
   chatHistory: "Chat history",
   closeHistory: "Close history",

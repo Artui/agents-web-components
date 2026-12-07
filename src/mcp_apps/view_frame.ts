@@ -1,3 +1,5 @@
+import { MCP_APPS_ROUTE_ERROR } from "../constants.js";
+import { fillUiString } from "../ui/fill_ui_string.js";
 import { renderMcpAppNotice } from "../ui/progress/mcp_app_notice.js";
 import { displayMode, type McpAppViewDisplay } from "./display_mode.js";
 import { sandboxProxy } from "./sandbox_proxy.js";
@@ -11,6 +13,7 @@ import type {
 } from "./types.js";
 import { type McpAppViewConsent, viewConsent } from "./view_consent.js";
 import { viewCsp, withCspMeta } from "./view_csp.js";
+import { renderViewProvenance } from "./view_provenance.js";
 
 /** What the host bridge drives one view's document through. */
 export interface McpAppViewChannel {
@@ -55,6 +58,19 @@ function showNotice(node: HTMLElement, view: McpAppView, services: McpAppsServic
   node.replaceChildren(
     renderMcpAppNotice(view.activity, services.host.uiStrings.mcpAppUnsupported),
   );
+}
+
+/** JSON-RPC's code for a refusal on who is asking, which django-ag-ui gives an unconnected connector. */
+const UNAUTHORIZED = -32001;
+
+/**
+ * Whether a read failed because the caller has not connected the view's
+ * connector, or must sign in to it again: django-ag-ui (0.96.0) answers both
+ * `-32001` at `200`; the same code at `401` is the page's own session.
+ */
+function needsSignIn(error: unknown): boolean {
+  const { name, code, status } = Object(error) as Readonly<Record<string, unknown>>;
+  return name === MCP_APPS_ROUTE_ERROR && code === UNAUTHORIZED && status === 200;
 }
 
 function decodeBase64(blob: string): string {
@@ -123,20 +139,44 @@ async function openView(
   visit: Visit,
 ): Promise<(notice: boolean) => void> {
   const { current } = visit;
+  const { connector } = view.activity;
   const uri = view.activity.resourceUri;
+  const strings = services.host.uiStrings;
+  const proxyUrl = services.sandboxProxyUrl;
+  if (connector !== undefined && proxyUrl === undefined) {
+    // A third party's view is never drawn srcdoc, whoever let it this far.
+    node.replaceChildren(renderMcpAppNotice(view.activity, strings.connectorViewWithheld));
+    visit.unwatch();
+    return noop;
+  }
   let resource: McpAppResource;
   try {
     resource = await readResource(services, view.activity);
   } catch (error) {
     console.warn(`ag-ui-chat: the MCP App view ${uri} could not be read`, error);
-    showNotice(node, view, services);
+    if (connector !== undefined && needsSignIn(error)) {
+      node.replaceChildren(
+        renderMcpAppNotice(
+          view.activity,
+          fillUiString(strings.connectorViewSignIn, { name: connector.name }),
+        ),
+      );
+    } else {
+      showNotice(node, view, services);
+    }
     visit.unwatch();
     return noop;
   }
   if (!current()) {
     return noop;
   }
-  const csp = viewCsp(resource.csp);
+  const csp =
+    connector === undefined
+      ? viewCsp(resource.csp)
+      : viewCsp(resource.csp, {
+          connectDomains: view.activity.connectDomains ?? [],
+          hostOrigin: window.location.origin,
+        });
   const iframe = document.createElement("iframe");
   iframe.className = "mcp-app-view-frame";
   iframe.title = uri;
@@ -154,10 +194,13 @@ async function openView(
   exit.className = "mcp-app-view-exit";
   exit.textContent = services.host.uiStrings.mcpAppExitFullscreen;
   exit.hidden = true;
-  stage.append(exit, iframe);
+  stage.append(exit);
+  if (connector !== undefined) {
+    stage.append(renderViewProvenance(connector, csp.refusedConnectDomains, strings));
+  }
+  stage.append(iframe);
   const display = displayMode(node, stage, exit, services.overlay);
   const consent = viewConsent(stage, () => services.host.uiStrings);
-  const proxyUrl = services.sandboxProxyUrl;
   let post: (message: unknown) => void;
   let origin = "null";
   let dispose: () => void = noop;

@@ -59,9 +59,15 @@ export interface ConnectorTool {
   readonly alwaysAllowed: boolean;
   /** Whether the host's policy lets the caller always allow it. */
   readonly canAlwaysAllow: boolean;
+  /** The `ui://` view the server declares for it, or `null` (django-ag-ui 0.96.0). */
+  readonly viewUri: string | null;
+  /** Approved under its hash, but the server names another view than the approved one. */
+  readonly viewChanged: boolean;
+  /** Whether the test carried `viewUri`: one before views does not, and Save sends none back. */
+  readonly viewListed: boolean;
 }
 
-/** What a connector's test answered: its tools, the refusal of its URL, or no answer. */
+/** What a connector's test answered: its tools, a refused URL, no answer, or a stale sign-in. */
 export type ConnectorTest =
   | {
       readonly kind: "tools";
@@ -70,7 +76,9 @@ export type ConnectorTest =
       readonly removed: readonly string[];
     }
   | { readonly kind: "refused"; readonly reason: string }
-  | { readonly kind: "unreachable" };
+  | { readonly kind: "unreachable" }
+  /** The server holds a credential it cannot read or could not refresh: sign in again. */
+  | { readonly kind: "signIn" };
 
 /**
  * A server the host suggests in the add form (`data-connector-presets`, a
@@ -95,6 +103,10 @@ export interface ConnectorsStrings {
   connectorConnected: string;
   connectorNeedsAuth: string;
   connectorChanged: string;
+  /** A row whose only change is a tool's view. */
+  connectorViewChanged: string;
+  /** A row whose credential the server cannot use. */
+  connectorSignInAgain: string;
   connectorRefused: string;
   connectorUnreachable: string;
   connectorOff: string;
@@ -131,6 +143,8 @@ export interface ConnectorsStrings {
   connectorNotConnected: string;
   connectorNeedsAuthBody: string;
   connectorUnreachableBody: string;
+  /** The screen's notice where the credential is gone: `{name}`. */
+  connectorSignInAgainBody: string;
   /** The tools screen's sub-title: `{on}` of `{count}` on. */
   connectorToolsOn: string;
   connectorTurnAllOn: string;
@@ -147,6 +161,10 @@ export interface ConnectorsStrings {
   connectorChangedNotice: string;
   connectorToolNew: string;
   connectorToolChanged: string;
+  /** The tag on an approved tool whose view changed. */
+  connectorToolViewChanged: string;
+  /** The tools screen's note where a view changed: the tool keeps working, its view stays hidden. */
+  connectorViewChangedNotice: string;
   connectorToolRemoved: string;
   connectorToolRemovedBody: string;
   connectorSave: string;

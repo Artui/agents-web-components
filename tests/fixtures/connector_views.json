@@ -1,0 +1,280 @@
+{
+  "recordedBy": "record_connector_views.py",
+  "djangoAgUi": "0.96.0",
+  "stampedActivity": {
+    "type": "ACTIVITY_SNAPSHOT",
+    "messageId": "view-1",
+    "activityType": "mcp-apps",
+    "content": {
+      "resourceUri": "ui://linear/issues.html",
+      "toolInput": {
+        "query": "open bugs"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "2 open bugs"
+          }
+        ]
+      },
+      "serverId": "connector-7",
+      "serverHash": "connector-7",
+      "connector": {
+        "id": "7",
+        "name": "Linear",
+        "host": "mcp.linear.app",
+        "editable": true,
+        "sharedCredential": false
+      },
+      "connectDomains": [
+        "https://api.linear.app"
+      ]
+    }
+  },
+  "stampedActivityShared": {
+    "type": "ACTIVITY_SNAPSHOT",
+    "messageId": "view-1",
+    "activityType": "mcp-apps",
+    "content": {
+      "resourceUri": "ui://linear/issues.html",
+      "toolInput": {
+        "query": "open bugs"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "2 open bugs"
+          }
+        ]
+      },
+      "serverId": "connector-7",
+      "serverHash": "connector-7",
+      "connector": {
+        "id": "7",
+        "name": "Linear",
+        "host": "mcp.linear.app",
+        "editable": false,
+        "sharedCredential": true
+      },
+      "connectDomains": []
+    }
+  },
+  "unstampedActivity": {
+    "type": "ACTIVITY_SNAPSHOT",
+    "messageId": "view-1",
+    "activityType": "mcp-apps",
+    "content": {
+      "resourceUri": "ui://linear/issues.html",
+      "toolInput": {
+        "query": "open bugs"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "2 open bugs"
+          }
+        ]
+      },
+      "serverId": "connector-7",
+      "serverHash": "connector-7"
+    }
+  },
+  "viewTest": {
+    "status": 200,
+    "body": {
+      "tools": [
+        {
+          "viewUri": "ui://linear/issues.html",
+          "viewChanged": true,
+          "name": "search_issues",
+          "description": "Search issues.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "query"
+            ]
+          },
+          "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": true
+        },
+        {
+          "viewUri": null,
+          "viewChanged": false,
+          "name": "create_issue",
+          "description": "Create an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ]
+          },
+          "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": true
+        }
+      ],
+      "removed": []
+    }
+  },
+  "viewSavedRequest": {
+    "name": "Linear",
+    "tools": [
+      {
+        "name": "search_issues",
+        "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36",
+        "allowed": true,
+        "alwaysAllowed": false,
+        "viewUri": "ui://linear/issues.html"
+      },
+      {
+        "name": "create_issue",
+        "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34",
+        "allowed": true,
+        "alwaysAllowed": false,
+        "viewUri": null
+      }
+    ]
+  },
+  "viewSaved": {
+    "status": 200,
+    "body": {
+      "id": "1",
+      "name": "Linear",
+      "url": "https://mcp.linear.app/mcp/",
+      "host": "mcp.linear.app",
+      "enabled": true,
+      "sharedCredential": false,
+      "authorized": true,
+      "allowedTools": [
+        "create_issue",
+        "search_issues"
+      ],
+      "approvedTools": [
+        {
+          "name": "search_issues",
+          "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36"
+        },
+        {
+          "name": "create_issue",
+          "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34"
+        }
+      ],
+      "alwaysAllowedTools": []
+    }
+  },
+  "viewApproved": {
+    "status": 200,
+    "body": {
+      "tools": [
+        {
+          "viewUri": "ui://linear/issues.html",
+          "viewChanged": false,
+          "name": "search_issues",
+          "description": "Search issues.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "query"
+            ]
+          },
+          "schemaHash": "210e65e053fc5e334d51b46a1cb9be659f14da587efacbe37440c4e53cd4cf36",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": true
+        },
+        {
+          "viewUri": null,
+          "viewChanged": false,
+          "name": "create_issue",
+          "description": "Create an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ]
+          },
+          "schemaHash": "52b347b81d955ab71e2d80fdff1bdf19f7f218356146daa3f687f29ed992ad34",
+          "status": "approved",
+          "allowed": true,
+          "alwaysAllowed": false,
+          "canAlwaysAllow": true
+        }
+      ],
+      "removed": []
+    }
+  },
+  "needsSignInTest": {
+    "status": 409,
+    "body": {
+      "error": "Sign in to this connector again.",
+      "status": "needs_sign_in"
+    }
+  },
+  "staleReview": {
+    "status": 409,
+    "body": {
+      "error": "search_issues changed on the server since it was reviewed: test again.",
+      "field": "tools"
+    }
+  },
+  "viewNotConnected": {
+    "status": 200,
+    "body": {
+      "error": {
+        "code": -32001,
+        "message": "Connect Linear to see this view"
+      }
+    }
+  },
+  "viewSignInAgain": {
+    "status": 200,
+    "body": {
+      "error": {
+        "code": -32001,
+        "message": "Sign in to Linear again to see this view"
+      }
+    }
+  },
+  "viewToolsCallRefused": {
+    "status": 200,
+    "body": {
+      "error": {
+        "code": -32601,
+        "message": "A connector's view may not tools/call"
+      }
+    }
+  }
+}

@@ -49,9 +49,10 @@ conversation, and Escape or the back arrow steps back one screen at a time.
 
 **The list.** The panel reads `GET connectors/available/`: every connector the caller sees,
 each marked `editable` by the host's policy. Writes still go to the editor's routes. Each row the
-caller may edit is a connector with one of five statuses, plus off: connected (with how many of
-its tools are on), Needs authorization (Connect), Tools changed (Review), Refused by the URL
-policy (with the server's reason), Not reachable, and Off (Turn on). Opening the list tests each
+caller may edit is a connector with one of seven statuses, plus off: connected (with how many of
+its tools are on), Needs authorization (Connect), Tools changed (Review), View changed (Review),
+Sign in again (Connect), Refused by the URL policy (with the server's reason), Not reachable, and
+Off (Turn on). Opening the list tests each
 enabled, signed-in connector the caller may edit once, which makes one connection to each server.
 
 **A row the caller may not edit** is read only. It shows the name, the host (never the URL,
@@ -92,6 +93,18 @@ server resolves the caller's connectors when each run starts.
 **Tools changed.** When a test finds new, changed or removed tools, only those leave the run until
 approved: a new tool comes in off, a changed one keeps its choice, and a removed one is listed.
 Approve changes saves.
+
+**View changed.** django-ag-ui 0.96.0 lists each tool's `viewUri`, its MCP App view. When an
+approved tool names another view than the approved one (`viewChanged`), the tool keeps working
+and only its view stays hidden: the row reads View changed, the tool is tagged View changed, and
+Approve changes approves the view. Save sends each tool's `viewUri` as its test listed it, so
+only a view the editor saw is approved; a test from an older server lists none, and Save sends
+none. When a tool changed on the server after its test, the server refuses the Save (`409`,
+`field: "tools"`), and the screen tests again and shows its message.
+
+**Sign in again.** When the server holds a sign-in it can no longer read or refresh, a test or a
+Save answers `409` with `status: "needs_sign_in"`: the row reads Sign in again, its screen says
+so, and Connect signs in through the same popup.
 
 **Off and Remove.** Turn off keeps the sign-in and the choices; Remove deletes the connector and
 signs out of it.
@@ -136,18 +149,21 @@ the entry that list returned, never from an earlier test, so Save does not undo 
 allow saved here. A host's own `approvalRenderer` draws neither
 the line nor the box.
 
-**No MCP App views from a connector yet.** An `mcp-apps` activity whose `serverId` starts with
-`connector-` (django-spec-agents names each connector's toolset `connector-<id>`) is drawn as one
-line, the `connectorViewWithheld` string, in place of the view, whoever registered the
-`mcp-apps` renderer; the call's card stands as a plain result. A view from any other server is
-unchanged.
+**A connector's MCP App view is drawn only when both ends opt in.** An `mcp-apps` activity
+whose `serverId` starts with `connector-` (django-spec-agents names each connector's toolset
+`connector-<id>`) is drawn by `./mcp-apps` when the server stamped it with its connector
+(django-ag-ui 0.96.0 and `ConnectorMount(views=True)`) and the page registered a
+`sandboxProxyUrl`: read-only, under a line naming its connector, its `connectDomains` cut to
+the host's allow-list. Otherwise it is one line, the `connectorViewWithheld` string, in place
+of the view, and the call's card stands as a plain result. A view from any other server is
+unchanged. See [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors).
 
 ## Parts
 
 | Part | What it is |
 | --- | --- |
 | `connector-rows` | The list. |
-| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `refused`, `unreachable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team` or `team-missing`. |
+| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `view-changed`, `sign-in`, `refused`, `unreachable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team` or `team-missing`. |
 | `connector-status` | The row's status line. |
 | `connector-state` | A read-only row's On or Off. |
 | `connector-detail-status` | A read-only connector's screen: its On or Off and sign-in, as a line under the host; carries the row's `data-status`. |
@@ -158,8 +174,8 @@ unchanged.
 | `connector-notice` | A notice paragraph: on the add form, the waiting screen and a connector's screen. |
 | `connector-wait` | The waiting screen while the popup signs in; its spinner turns at `--ag-ui-tool-spin-duration`. |
 | `connector-tools` | A connector's tool list. |
-| `connector-tool` | One tool; `data-status` is the test's `approved`, `changed` or `new`. |
-| `connector-tag` | A tool's New, Changed or Removed tag. |
+| `connector-tool` | One tool; `data-status` is the test's `approved`, `changed` or `new`, and an approved tool whose view changed carries `data-view-changed`. |
+| `connector-tag` | A tool's New, Changed, View changed or Removed tag. |
 | `connector-seg` | A tool's Ask and Always allow pair. |
 | `new-connector-button` | The Add button in the view's bar, beside `header-button`. |
 | `connector-provenance` | In the chat, the line on a connector's tool-call card and its approval card; `data-connector-id` is its id. |
@@ -176,7 +192,10 @@ Every label is a key of the strings table, overridable like the chat's
 `connectorTurnAllOn` and the rest of the `connector*` keys in `ConnectorsStrings`. Templates take
 `{name}`, `{on}` and `{count}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
 line on a connector's card, `connectorProvenanceShared` the same for a connector the caller
-may not edit, and `connectorViewWithheld` the line in place of its view; `approvalSharedAsks`
+may not edit, and `connectorViewWithheld` the line in place of its view; a drawn view's
+`connectorViewProvenance`, `connectorViewProvenanceShared`, `connectorViewRefusedDomains`,
+`connectorViewSignIn` and `connectorViewConfirmLink` are in
+[MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors); `approvalSharedAsks`
 is the line in a read-only connector's approval card;
 `approvalAlwaysAllow` (`{tool}`) labels the approval card's box and `approvalAlwaysAllowFailed`
 (`{tool}`) is the line when its write failed.
