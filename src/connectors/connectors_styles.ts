@@ -162,6 +162,22 @@ export const CONNECTORS_STYLES = `
   gap: 2px;
 }
 
+.connector-app-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.connector-app-tools-title {
+  font-weight: 600;
+}
+
+.connector-app-tools-note {
+  color: var(--_muted);
+  font-size: var(--_text-sm);
+}
+
 .connector-tool {
   display: flex;
   flex-direction: column;
@@ -250,6 +266,7 @@ export const CONNECTORS_STYLES = `
 .connector-detail-status[hidden],
 .connector-tools-head[hidden],
 .connector-tools[hidden],
+.connector-app-tools[hidden],
 .connector-tool[hidden],
 .connector-ask[hidden],
 .connector-seg[hidden],

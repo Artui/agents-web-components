@@ -5,6 +5,8 @@ import type { EditorStrings } from "../ui/standalone/editor_element.js";
 export interface ApprovedConnectorTool {
   readonly name: string;
   readonly schemaHash: string;
+  /** Only the connector's view calls it, never a model (django-ag-ui 0.98.0). */
+  readonly appOnly: boolean;
 }
 
 /** A connector as django-ag-ui's connectors editor answers it, and as `available/` lists one the caller may edit. */
@@ -72,6 +74,8 @@ export type ConnectorTest =
   | {
       readonly kind: "tools";
       readonly tools: readonly ConnectorTool[];
+      /** The tools only the connector's view calls, never a model; empty before django-ag-ui 0.98.0. */
+      readonly appTools: readonly ConnectorTool[];
       /** Approved tools the server no longer lists. */
       readonly removed: readonly string[];
     }
@@ -151,6 +155,11 @@ export interface ConnectorsStrings {
   connectorNoTools: string;
   /** A tool's switch: `{name}` in the run. */
   connectorToolInRun: string;
+  /** The title over the tools only the connector's view calls. */
+  connectorAppTools: string;
+  connectorAppToolsNotice: string;
+  /** Such a tool's switch: `{name}`. */
+  connectorToolForView: string;
   connectorOnEachCall: string;
   connectorAsk: string;
   connectorAlwaysAllow: string;

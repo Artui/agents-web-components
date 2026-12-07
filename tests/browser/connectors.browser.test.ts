@@ -296,6 +296,49 @@ describe("connectors (real browser)", () => {
     );
   });
 
+  it("keeps the view's own tools apart below the model's, each switch and its Asks every time inside its row at 240px", async () => {
+    const forView = {
+      ...SEARCH,
+      name: "close_issue_for_a_view_whose_name_runs_long",
+      status: "new",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.endsWith("/test/")
+          ? json({ ...TOOLS, appTools: [forView] })
+          : json({ connectors: [recorded.answers.list.body.connectors[0]] }),
+      ),
+    );
+    const el = mount("240px");
+    await toolsScreen(el);
+    const section = q(el, ".connector-app-tools");
+    const tools = q(el, ".connector-tools").getBoundingClientRect();
+    const box = section.getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(tools.bottom - 1);
+    expect(box.width).toBeGreaterThan(0);
+    expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth + 1);
+    const row = section.querySelector(".connector-tool") as HTMLElement;
+    const toggle = row.querySelector("input[type=checkbox]") as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect((row.querySelector(".connector-ask") as HTMLElement).hidden).toBe(true);
+    toggle.click();
+    await settle();
+    const rowBox = row.getBoundingClientRect();
+    for (const node of [
+      row.querySelector("input[type=checkbox]"),
+      row.querySelector(".connector-tool-name"),
+      row.querySelector(".connector-locked"),
+    ]) {
+      const rect = (node as Element).getBoundingClientRect();
+      expect(rect.width).toBeGreaterThan(0);
+      expect(rect.left).toBeGreaterThanOrEqual(rowBox.left - 1);
+      expect(rect.right).toBeLessThanOrEqual(rowBox.right + 1);
+    }
+    expect(row.querySelector(".connector-seg")).toBeNull();
+    expect(q(el, ".connector-app-tools-title").textContent).toBe("Used by this connector's view");
+  });
+
   it("keeps a View changed and a Sign in again row's status and action, a View changed tag and a sign-in screen's footer inside their boxes at 240px", async () => {
     const reviewed = recorded.answers.reviewed.body;
     const view = (tool: object | undefined, viewChanged: boolean) => ({
@@ -405,6 +448,7 @@ describe("connectors (real browser)", () => {
       "connector-wait-actions",
       "connector-tools-head",
       "connector-tools",
+      "connector-app-tools",
       "connector-tool",
       "connector-ask",
       "connector-seg",

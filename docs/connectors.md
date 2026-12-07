@@ -109,6 +109,20 @@ so, and Connect signs in through the same popup.
 **Off and Remove.** Turn off keeps the sign-in and the choices; Remove deletes the connector and
 signs out of it.
 
+### The tools a connector's view calls
+
+django-ag-ui 0.98.0 lists apart, as `appTools`, the tools a server offers only to its MCP App
+view and never to a model (`_meta.ui.visibility` of `["app"]`). The tools screen draws them
+under their own title, "Used by this connector's view", one switch each. A new one starts off,
+and Turn all on leaves them alone; one the user approved and turned on starts on. Each locks at
+Asks every time: the view asks the user in a card before every call (see
+[MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors)), and the server
+refuses an always allow for one. Save sends every one, on or off, with `appOnly: true` and its
+`viewUri` as listed, so the server checks it against its listing. A changed one the user had
+approved reads Tools changed; a new one does not, since it stays off. They are left out of the
+row's and the screen's count of tools on. A test from an older server lists none, and Save
+sends none.
+
 ## In the conversation
 
 **Whose tool it is.** django-ag-ui (0.93.0 and later) names the connector on each of its tools'
@@ -174,6 +188,7 @@ unchanged. See [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users
 | `connector-notice` | A notice paragraph: on the add form, the waiting screen and a connector's screen. |
 | `connector-wait` | The waiting screen while the popup signs in; its spinner turns at `--ag-ui-tool-spin-duration`. |
 | `connector-tools` | A connector's tool list. |
+| `connector-app-tools` | The tools only the connector's view calls, under their title. |
 | `connector-tool` | One tool; `data-status` is the test's `approved`, `changed` or `new`, and an approved tool whose view changed carries `data-view-changed`. |
 | `connector-tag` | A tool's New, Changed, View changed or Removed tag. |
 | `connector-seg` | A tool's Ask and Always allow pair. |
@@ -194,7 +209,7 @@ Every label is a key of the strings table, overridable like the chat's
 line on a connector's card, `connectorProvenanceShared` the same for a connector the caller
 may not edit, and `connectorViewWithheld` the line in place of its view; a drawn view's
 `connectorViewProvenance`, `connectorViewProvenanceShared`, `connectorViewRefusedDomains`,
-`connectorViewSignIn` and `connectorViewConfirmLink` are in
+`connectorViewSignIn`, `connectorViewConfirmLink` and `connectorViewConfirmTool` are in
 [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors); `approvalSharedAsks`
 is the line in a read-only connector's approval card;
 `approvalAlwaysAllow` (`{tool}`) labels the approval card's box and `approvalAlwaysAllowFailed`
