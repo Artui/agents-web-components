@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in the panel. Against an older server the panel draws no new section, and a call the user
   confirms is answered by the route's `-32601`.
 
+- **`registerMcpApps` `url` may be a function.** A string `url` is fixed at registration, so a host
+  that switches agents on one element (a new `endpoint`) kept posting view reads and tool calls to
+  the first agent's `mcp-apps/` route. ``url: () => `${chat.endpoint}mcp-apps/` `` is read on every
+  request and follows the element. Opt-in: pass a function; a string `url` behaves as before.
+
 ## [0.23.0] — 2026-12-04
 
 ### Added

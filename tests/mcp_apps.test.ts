@@ -124,6 +124,27 @@ describe("registerMcpApps", () => {
     expect(frame.srcdoc).toContain("<p>forecast</p>");
   });
 
+  it("posts a view's read to the route of the agent the element is on now", async () => {
+    FakeIntersectionObserver.install();
+    const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+    chat.setAttribute("endpoint", "/first/");
+    vi.spyOn(chat, "registerActivityRenderer");
+    const request = vi.spyOn(chat, "request").mockResolvedValue(resourceResponse());
+    registerMcpApps(chat, { url: () => `${chat.endpoint}mcp-apps/` });
+    chat.setAttribute("endpoint", "/second/");
+    const node = registered(chat).render(VIEW, {
+      messageId: "m1",
+      previous: null,
+      live: true,
+    }) as HTMLElement;
+    document.body.append(node);
+
+    FakeIntersectionObserver.show(node);
+    await settledFrame(node);
+
+    expect(request.mock.calls[0]?.[0]).toBe("/second/mcp-apps/");
+  });
+
   it("frames the view through options.sandboxProxyUrl when the host configures one", async () => {
     FakeIntersectionObserver.install();
     const chat = document.createElement(ELEMENT_TAG) as AgUiChat;

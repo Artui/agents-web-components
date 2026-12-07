@@ -346,6 +346,10 @@ with `-32000`. `method` is `resources/read` (the view's HTML, read once per
 server and URI for the page) or `tools/call` (a tool the view calls). A toolset
 with no `id` sends no `serverId`, and its views draw the notice.
 
+`url` may be a function, read on every request: a host that moves one element between agents
+(a new `endpoint`) passes ``url: () => `${chat.endpoint}mcp-apps/` `` so views already drawn
+post to the route of the agent the element is on now. A string is fixed at registration.
+
 The view is framed once it first scrolls into sight: in a `srcdoc` frame with
 `sandbox="allow-scripts"` and the view's CSP as the first `<meta>` of its head,
 or, with `sandboxProxyUrl`, in the proxy on its own origin. When the view leaves
