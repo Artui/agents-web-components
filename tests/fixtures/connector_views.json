@@ -574,5 +574,20 @@
         "isError": false
       }
     }
+  },
+  "availableReadOnly": {
+    "id": "2",
+    "name": "Linear",
+    "host": "mcp.linear.app",
+    "enabled": true,
+    "editable": false,
+    "sharedCredential": false,
+    "authorized": true,
+    "tools": [
+      "search_issues"
+    ],
+    "appTools": [
+      "close_issue"
+    ]
   }
 }

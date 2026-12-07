@@ -397,6 +397,19 @@ export class ConnectorsView {
     });
   }
 
+  /** The section of the tools only a connector's view calls, below the model's. */
+  #appTools(rows: readonly Node[]): HTMLElement {
+    const strings = this.#strings;
+    const box = element("div", "connector-app-tools");
+    box.setAttribute("part", "connector-app-tools");
+    box.append(
+      element("div", "connector-app-tools-title", strings.connectorAppTools),
+      element("small", "connector-app-tools-note", strings.connectorAppToolsNotice),
+      ...rows,
+    );
+    return box;
+  }
+
   /** A read-only connector's screen: its sign-in and the names of the tools an editor turned on. */
   #showReadOnly(entry: ReadOnlyConnector, announce = ""): void {
     this.#enter("detail");
@@ -422,6 +435,18 @@ export class ConnectorsView {
         list.append(row);
       }
       body.push(list);
+    }
+    if (entry.appTools.length > 0) {
+      body.push(
+        this.#appTools(
+          entry.appTools.map((name) => {
+            const row = element("div", "connector-tool");
+            row.setAttribute("part", "connector-tool");
+            row.append(element("code", "connector-tool-name", name));
+            return row;
+          }),
+        ),
+      );
     }
     const footer: Node[] = [];
     if (action !== undefined) {
@@ -845,16 +870,11 @@ export class ConnectorsView {
     recount();
     body.push(head, list);
     if (forView.length > 0) {
-      const box = element("div", "connector-app-tools");
-      box.setAttribute("part", "connector-app-tools");
-      box.append(
-        element("div", "connector-app-tools-title", strings.connectorAppTools),
-        element("small", "connector-app-tools-note", strings.connectorAppToolsNotice),
+      body.push(
+        this.#appTools(
+          forView.map(({ tool, choice }) => this.#toolRow(tool, choice, () => {}, true)[0]),
+        ),
       );
-      for (const { tool, choice } of forView) {
-        box.append(this.#toolRow(tool, choice, () => {}, true)[0]);
-      }
-      body.push(box);
     }
     const save = button(
       "skill-editor-btn skill-editor-btn--primary",
@@ -1283,6 +1303,7 @@ function parseListed(raw: unknown): ListedConnector[] {
       sharedCredential: row["sharedCredential"] === true,
       authorized: row["authorized"] === true,
       tools: strings(row["tools"]),
+      appTools: strings(row["appTools"]),
     },
   ];
 }

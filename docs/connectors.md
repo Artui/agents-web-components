@@ -121,7 +121,8 @@ refuses an always allow for one. Save sends every one, on or off, with `appOnly:
 `viewUri` as listed, so the server checks it against its listing. A changed one the user had
 approved reads Tools changed; a new one does not, since it stays off. They are left out of the
 row's and the screen's count of tools on. A test from an older server lists none, and Save
-sends none.
+sends none. A read-only connector's screen lists by name, under the same title, the ones its
+editor turned on (`appTools` in its `available/` row).
 
 ## In the conversation
 

@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   view (`appTools` in a test) under "Used by this connector's view" (`connectorAppTools`,
   `connectorAppToolsNotice`, `connectorToolForView`; part `connector-app-tools`): one switch each,
   a new one off, left out of Turn all on and of the count, locked at Asks every time, and Save
-  sends every one with `appOnly: true` and its `viewUri`. A first-party view is unchanged.
+  sends every one with `appOnly: true` and its `viewUri`; a read-only connector's screen lists by
+  name the ones its editor turned on. A first-party view is unchanged.
   Opt-in: nothing on the page beyond the connector views a host already draws (`registerMcpApps`
   with a `sandboxProxyUrl`); the server needs django-ag-ui 0.98.0, and the user turns each tool on
   in the panel. Against an older server the panel draws no new section, and a call the user

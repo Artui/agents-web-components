@@ -1383,6 +1383,41 @@ describe("<ag-ui-connectors>", () => {
       expect(put().tools.at(-1)).toEqual({ ...APP_SAVED, allowed: false });
     });
 
+    it("opens one saved off still off, and sends it off again", async () => {
+      const saved = VIEWS.appToolsSaved.body;
+      const allowedTools = saved.allowedTools.filter((name: string) => name !== "close_issue");
+      rows = [{ ...saved, allowedTools }];
+      tests.set("1", VIEWS.appToolsApproved);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(appSwitch(el).checked).toBe(false);
+      byText(el, "Save").click();
+      await flush();
+      expect(put().tools.at(-1)?.["allowed"]).toBe(false);
+    });
+
+    it("draws a new one off even when its name is allowed, and leaves it out of the row's count", async () => {
+      rows = [{ ...VIEWED, allowedTools: [...VIEWED.allowedTools, "close_issue"] }];
+      tests.set("1", VIEWS.appToolsTest);
+      const el = await mounted();
+      expect(q(el, ".connector-status").textContent).toBe("Connected · 2 of 2 tools on");
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(appSwitch(el).checked).toBe(false);
+    });
+
+    it("leaves an approved one out of the row's count until a test answers", async () => {
+      rows = [VIEWS.appToolsSaved.body];
+      const plain = globalThis.fetch;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string, init?: RequestInit) =>
+          url.endsWith("/test/") ? new Promise<Response>(() => undefined) : plain(url, init),
+        ),
+      );
+      const el = await mounted();
+      expect(q(el, ".connector-status").textContent).toBe("Connected · 2 of 2 tools on");
+    });
+
     it("sends one turned on as the server approves it", async () => {
       rows = [VIEWED];
       tests.set("1", VIEWS.appToolsTest);
@@ -1607,10 +1642,32 @@ describe("<ag-ui-connectors>", () => {
         "An editor chooses which of its tools the agent may use, and each call asks you first.",
       ]);
       expect(q(el, ".connector-tools-head").textContent).toBe("Tools");
+      expect(root(el).querySelector(".connector-app-tools")).toBeNull();
       expect(q(el, ".connector-tools-head").nextElementSibling).toBe(q(el, ".connector-tools"));
       byText(el, "Sign out").click();
       await flush();
       expect(status(el)).toBe("Signed out of Shared wiki");
+    });
+
+    it("lists by name the tools an editor let the connector's view call, apart", async () => {
+      rows = [VIEWS.availableReadOnly];
+      const el = await mounted();
+      row(el, "Linear").querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      expect(
+        all(el, ".connector-tools .connector-tool-name").map((one) => one.textContent),
+      ).toEqual(["search_issues"]);
+      const box = root(el).querySelector<HTMLElement>(".connector-app-tools") as HTMLElement;
+      expect(box.getAttribute("part")).toBe("connector-app-tools");
+      expect(box.querySelector(".connector-app-tools-title")?.textContent).toBe(
+        "Used by this connector's view",
+      );
+      expect(box.querySelector(".connector-app-tools-note")?.textContent).toBe(
+        "Only its view calls these, never the model. The view asks you before every call.",
+      );
+      expect(
+        [...box.querySelectorAll(".connector-tool-name")].map((one) => one.textContent),
+      ).toEqual(["close_issue"]);
+      expect(all(el, "input")).toEqual([]);
     });
 
     it("announces a refused sign out in the server's words, and stays put", async () => {
@@ -1635,6 +1692,7 @@ describe("<ag-ui-connectors>", () => {
       expect(badges(bare)).toEqual(["On", "Needs authorization"]);
       bare.querySelector<HTMLButtonElement>(".skill-row-open")?.click();
       expect(all(el, ".connector-tool")).toEqual([]);
+      expect(root(el).querySelector(".connector-app-tools")).toBeNull();
     });
   });
 

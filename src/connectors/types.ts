@@ -45,6 +45,8 @@ export interface ReadOnlyConnector {
   /** Whether the server holds the caller's credential, or the shared one. */
   readonly authorized: boolean;
   readonly tools: readonly string[];
+  /** The tools an editor let only its view call (django-ag-ui 0.98.0). */
+  readonly appTools: readonly string[];
 }
 
 /** A row of the panel's list: one the caller edits, or one it only connects to. */

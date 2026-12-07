@@ -221,7 +221,10 @@ const CONNECTOR_TOOLS = {
 };
 // The tools only a connector's view may call, never the model (visibility ["app"]).
 const CONNECTOR_APP_TOOLS = {
-  "api.github.example": [["approve_pull_request", "Approve a pull request.", "ui://github/pulls.html"]],
+  "api.github.example": [
+    ["approve_pull_request", "Approve a pull request.", "ui://github/pulls.html"],
+    ["comment_on_pull_request", "Comment on a pull request.", "ui://github/pulls.html"],
+  ],
 };
 const CONNECTOR_HASHES = { list_pull_requests: "h-list-v2" };
 const CONNECTORS = [
@@ -250,10 +253,11 @@ const CONNECTORS = [
     host: "mcp.linear.app",
     enabled: true,
     authorized: false,
-    allowedTools: ["search", "create_issue"],
+    allowedTools: ["search", "create_issue", "update_issue"],
     approvedTools: [
       { name: "search", schemaHash: "h-search-v1" },
       { name: "create_issue", schemaHash: "h-create_issue-v1" },
+      { name: "update_issue", schemaHash: "h-update_issue-v1", appOnly: true },
     ],
     alwaysAllowedTools: [],
     editable: false,
@@ -316,9 +320,11 @@ function availableEntry(connector) {
     return { ...editorEntry(connector), editable: true };
   }
   const { id, name, host, enabled, sharedCredential, authorized, allowedTools } = connector;
-  const approved = new Set(connector.approvedTools.map((tool) => tool.name));
-  const tools = allowedTools.filter((tool) => approved.has(tool)).sort();
-  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools };
+  const held = connector.approvedTools.filter((tool) => allowedTools.includes(tool.name));
+  const named = (appOnly) =>
+    held.filter((tool) => (tool.appOnly === true) === appOnly).map((tool) => tool.name).sort();
+  const tools = named(false);
+  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true) };
 }
 
 function connectorTools(connector) {

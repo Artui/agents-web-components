@@ -57,7 +57,7 @@ from django.urls import path
 from django_ag_ui.agent.mcp_apps_view import MCPAppsView
 from django_ag_ui.agent.stamp_connector_calls import stamp_connector_calls
 from django_ag_ui.connectors import ConnectorEditorView, ConnectorMount
-from django_ag_ui.connectors.utils import list_server_tools
+from django_ag_ui.connectors.utils import available_entry, list_server_tools
 from django_service_specs import Parameter, Parameters, ServiceSpec, Unrestricted
 from django_spec_agents.connectors import ApprovedTool, snapshot_tool
 from django_spec_mcp import MCPServer
@@ -292,6 +292,7 @@ def _apps_keys() -> dict[str, Any]:
     )
     row.save()
     keys["appToolCall"] = _apps(bob, row, held, "tools/call", closing)
+    keys["availableReadOnly"] = available_entry(row, editable=False, authorized=True)
     return keys
 
 
