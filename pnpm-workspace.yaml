@@ -15,3 +15,7 @@ overrides:
   # shape, and minimatch@9 calls it as a CJS default export. An unbounded
   # ">=2.1.2" resolves to 5.x and breaks glob at runtime.
   brace-expansion@2: ">=2.1.2 <3"
+  # zod arrives only through @ag-ui/core and @ag-ui/client, whose range admits 3 and 4. The
+  # bundles that inline it are built from zod 3: from 4.2 on, zod's JSON Schema code comes
+  # along and esbuild.config.mjs refuses the build. Held here so a fresh resolve keeps it.
+  zod: "^3.25.18"
