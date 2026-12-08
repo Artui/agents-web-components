@@ -3,12 +3,14 @@ import {
   CONNECTORS_CHANGED_CUSTOM_NAME,
   CUSTOM_AGENT_EVENT,
   ELEMENT_TAG,
+  OPEN_EDITOR_EVENT,
 } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { registerMcpApps } from "../src/mcp_apps.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import recorded from "./fixtures/connectors.json";
+import unconnected from "./fixtures/connectors_need_connect.json";
 import { FakeIntersectionObserver } from "./helpers/fake_intersection.js";
 
 const URL_BASE = "/agent/connectors/";
@@ -802,5 +804,209 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
     expect(recorded.approvalFinished.outcome.interrupts[0]?.metadata.connector).toEqual(
       CONNECTOR.connector,
     );
+  });
+});
+
+describe("<ag-ui-chat>'s connect row", () => {
+  const NEED = unconnected.needConnect;
+
+  beforeAll(() => {
+    defineChat();
+  });
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    sessionStorage.clear();
+    seen = [];
+    rows = A.available.body.connectors as Record<string, unknown>[];
+    streamed = [NEED];
+    install();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function connectRows(el: Element): HTMLElement[] {
+    return [...root(el).querySelectorAll<HTMLElement>('[part~="connector-connect"]')];
+  }
+
+  function ids(el: Element): (string | undefined)[] {
+    return connectRows(el).map((row) => row.dataset["connectorId"]);
+  }
+
+  function connectOn(el: Element, id: string): HTMLButtonElement {
+    const row = connectRows(el).find((one) => one.dataset["connectorId"] === id);
+    return row?.querySelector("button") as HTMLButtonElement;
+  }
+
+  function signedIn(id: string): void {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { ...recorded.pages.callbackOk.message, id },
+        origin: location.origin,
+        source: popup as unknown as MessageEventSource,
+      }),
+    );
+  }
+
+  it("draws a row per connector inside the answer, and forwards the event to the page", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    const heard: unknown[] = [];
+    el.addEventListener(CUSTOM_AGENT_EVENT, (event) => {
+      heard.push((event as CustomEvent<{ name: string }>).detail.name);
+    });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    expect(ids(el)).toEqual(["7", "6", "2"]);
+    expect(connectRows(el).every((row) => row.closest(".answer") !== null)).toBe(true);
+    expect(connectRows(el)[0]?.getAttribute("role")).toBe("status");
+    expect(heard).toEqual([NEED.name]);
+  });
+
+  it("opens the panel on a read-only connector's screen from its Connect", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    connectOn(el, "7").click();
+    await flush();
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
+    expect(q(el, ".panel-view-title").textContent).toBe("Calendar");
+    expect(q(el, '[part~="connector-action"]').textContent).toBe("Connect");
+  });
+
+  it("opens the panel on an editable connector's screen from its Connect", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    connectOn(el, "2").click();
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Down");
+  });
+
+  it("stays on the list for an id the list does not hold, and jumps only on the first load", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    el.openConnectors("99");
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+    el.openConnectors("7");
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Calendar");
+    q<HTMLButtonElement>(el, ".header-btn--back").click();
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+    streamed = [recorded.connectorsChanged];
+    await el.sendMessage("Rename it");
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+  });
+
+  it("does nothing on openConnectors(id) without a connectors URL", async () => {
+    const el = chat();
+    el.openConnectors("7");
+    await flush();
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
+  });
+
+  it("clears a read-only connector's row when the viewer signs in to it", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    connectOn(el, "7").click();
+    await flush();
+    q<HTMLButtonElement>(el, '[part~="connector-action"]').click();
+    await flush();
+    signedIn("7");
+    await flush();
+    expect(ids(el)).toEqual(["6", "2"]);
+  });
+
+  it("clears an editable connector's row when the viewer signs in to it", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    connectOn(el, "2").click();
+    await flush();
+    byText(el, "Connect").click();
+    await flush();
+    signedIn("2");
+    await flush();
+    expect(ids(el)).toEqual(["7", "6"]);
+  });
+
+  it("clears the row a connectors_changed names, and no other", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    streamed = [recorded.connectorsChanged];
+    await el.sendMessage("Fix the calendar");
+    await flush();
+    expect(recorded.connectorsChanged.value.id).toBe("7");
+    expect(ids(el)).toEqual(["6", "2"]);
+  });
+
+  it("shows no row in a reopened thread", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    const thread = el.threadId as string;
+    expect(ids(el)).toHaveLength(3);
+    el.newChat();
+    await el.switchThread(thread);
+    await flush();
+    expect(root(el).textContent).toContain("What is on my calendar?");
+    expect(ids(el)).toEqual([]);
+  });
+
+  it("hands Connect to the page with the connector's id when editors are external", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE, "data-editors": "external" });
+    const asked: unknown[] = [];
+    el.addEventListener(OPEN_EDITOR_EVENT, (event) => {
+      asked.push((event as CustomEvent).detail);
+    });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    connectOn(el, "7").click();
+    await flush();
+    expect(asked).toEqual([{ editor: "connectors", fromConversation: false, connectorId: "7" }]);
+    expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
+  });
+
+  it.each([
+    ["no value", null],
+    ["no list", { connectors: "Calendar" }],
+    [
+      "entries missing a field",
+      {
+        connectors: [
+          null,
+          { name: "A", host: "a.example" },
+          { id: "1", host: "a.example" },
+          { id: "1", name: "A" },
+          { id: 1, name: "A", host: "a.example" },
+        ],
+      },
+    ],
+  ])("draws nothing for a payload with %s", async (_label, value) => {
+    streamed = [{ type: "CUSTOM", name: NEED.name, value }];
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("Hello");
+    await flush();
+    expect(ids(el)).toEqual([]);
+  });
+
+  it("offers Connect for a connector whose flags are missing", async () => {
+    streamed = [
+      {
+        type: "CUSTOM",
+        name: NEED.name,
+        value: { connectors: [{ id: "1", name: "A", host: "a" }] },
+      },
+    ];
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("Hello");
+    await flush();
+    expect(connectOn(el, "1").textContent).toBe("Connect");
   });
 });

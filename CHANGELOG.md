@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A Connect row for a connector the run left out** (django-ag-ui 0.99.0). On the CUSTOM event
+  `ag_ui.connectors_need_connect` (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`) the chat draws one row
+  per connector where the event arrives (part `connector-connect`, `data-connector-id`): "Linear
+  (mcp.linear.app) is not connected, so its tools were left out of this answer."
+  (`connectorNeedsConnect`) with a Connect button (part `connector-connect-button`). A shared
+  connector the viewer cannot edit says "Ask an editor to connect Team drive."
+  (`connectorNeedsEditor`) with no button, and without `data-connectors-url` a row draws its text
+  alone. Drawn once per thread view, never stored, so a reopened thread shows none; it goes when
+  the viewer signs in to that connector in the chat's panel or a `connectors_changed` names its
+  id. The event still reaches the page as `ag-ui-custom`.
+- **`openConnectors(id?)`**: with an id, the panel opens on that connector's screen once the list
+  loads (the list when it holds no such connector); the row's Connect calls it. With
+  `data-editors="external"`, Connect fires `ag-ui-open-editor` with `connectorId`, and a bound
+  `<ag-ui-connectors>` opens on that connector.
+  Opt-in: nothing owed; a page with `data-connectors-url` gets the Connect button, one without
+  gets the text, as soon as its server sends `ag_ui.connectors_need_connect`.
+
 ## [0.25.0] — 2026-12-08
 
 ### Added

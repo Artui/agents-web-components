@@ -909,6 +909,16 @@ export const CONNECTORS_TAG = "ag-ui-connectors";
 export const CONNECTORS_CHANGED_CUSTOM_NAME = "ag_ui.connectors_changed";
 
 /**
+ * The AG-UI `CUSTOM` event `name` a run sends, once, naming the connectors it
+ * left out for want of the viewer's credential. Matches django-ag-ui's
+ * `CONNECTORS_NEED_CONNECT_EVENT_NAME` (0.99.0); its value is
+ * `{ connectors: [{ id, name, host, editable, sharedCredential }] }`. The chat
+ * draws a row for each in the transcript, never stored with the thread, and
+ * the page still receives it as {@link CUSTOM_AGENT_EVENT}.
+ */
+export const CONNECTORS_NEED_CONNECT_CUSTOM_NAME = "ag_ui.connectors_need_connect";
+
+/**
  * The `type` of the message django-ag-ui's connector callback page posts to
  * the window that opened it (`CONNECTOR_AUTHORIZED_MESSAGE`), with `id` and
  * `ok`. The connectors panel completes a Connect on it only from the popup it

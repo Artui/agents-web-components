@@ -962,6 +962,26 @@ async function handleAgent(res, body) {
   // through; merging may not, so ticking the box shows the editor's 403 rule.
   // A shared connector's call (Linear, which an editor added) is stamped
   // editable: false, so its card offers no box, only the line that it asks.
+  // A run that left connectors out for want of the caller's credential, as
+  // django-ag-ui 0.99.0 says once after RUN_STARTED: Linear (team) is the
+  // caller's to connect, so its row offers Connect, which opens the panel on it;
+  // Team drive connects with the team's credential, which only an editor sets.
+  if (resume.length === 0 && /\bwork with an unconnected connector\b/i.test(prompt)) {
+    emit(res, {
+      type: "CUSTOM",
+      name: "ag_ui.connectors_need_connect",
+      value: {
+        connectors: [
+          { id: "2", name: "Linear (team)", host: "mcp.linear.app", editable: false, sharedCredential: false },
+          { id: "6", name: "Team drive", host: "mcp.drive.example", editable: false, sharedCredential: true },
+        ],
+      },
+    });
+    await streamText(res, id("msg"), ["I answered ", "without ", "Linear ", "or ", "the ", "team ", "drive."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
   if (resume.length === 0 && /\bask about a shared connector's\b/i.test(prompt)) {
     const connector = { id: "2", name: "Linear (team)", host: "mcp.linear.app", editable: false, sharedCredential: false };
     const parent = id("msg");

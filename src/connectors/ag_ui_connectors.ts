@@ -1,5 +1,6 @@
 import { CONNECTORS_CHANGED_CUSTOM_NAME, CUSTOM_AGENT_EVENT } from "../constants.js";
 import type { CustomAgentDetail } from "../core/events/custom_agent_detail.js";
+import type { OpenEditorDetail } from "../core/events/open_editor_detail.js";
 import { EditorElement } from "../ui/standalone/editor_element.js";
 import { DEFAULT_CONNECTORS_STRINGS } from "./connectors_strings.js";
 import { CONNECTORS_STYLES } from "./connectors_styles.js";
@@ -72,7 +73,13 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
     this.#view.reset();
   }
 
-  protected asked(): void {}
+  /** A transcript row's Connect, handed over by a chat whose editors are external: that connector's screen. */
+  protected asked(detail: OpenEditorDetail): void {
+    const url = this.url;
+    if (detail.connectorId !== undefined && url !== null) {
+      this.#view.open(url, detail.connectorId);
+    }
+  }
 
   protected chatEvents(): readonly (readonly [string, (event: Event) => void])[] {
     return [[CUSTOM_AGENT_EVENT, this.#onCustom]];

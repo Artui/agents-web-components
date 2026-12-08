@@ -224,6 +224,8 @@ export interface ConnectorsViewHost {
   presets(): string | null;
   /** Back from the list: the chat returns to its conversation. */
   onClose(): void;
+  /** A Connect completed: the viewer is signed in to connector `id`. */
+  readonly onSignedIn?: (id: string) => void;
 }
 
 /**

@@ -9,6 +9,7 @@ import {
 import { createHttpAgent } from "../src/core/create_http_agent.js";
 import answeredBy from "./fixtures/answered_by.json";
 import citations from "./fixtures/citations.json";
+import unconnected from "./fixtures/connectors_need_connect.json";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
 
 function recordingHandlers(): AgUiClientHandlers & { calls: string[] } {
@@ -1257,6 +1258,17 @@ describe("over the real HttpAgent", () => {
     // And the save carries the same id, which is why a conversation restored
     // from the browser's own store names a message as it was named live.
     expect(saved.filter((m) => m.role === "assistant").map((m) => m.id)).toEqual(["srv-m1"]);
+  });
+
+  it("hands the connectors a run could not connect to onCustomEvent with every key", async () => {
+    stubFetch(run(unconnected.needConnect));
+    const custom: unknown[] = [];
+    const handlers = recordingHandlers();
+    handlers.onCustomEvent = (name, value) => {
+      custom.push([name, value]);
+    };
+    await new AgUiClient({ agent: createHttpAgent({ endpoint: "/agent/" }), handlers }).send("hi");
+    expect(custom).toEqual([[unconnected.needConnect.name, unconnected.needConnect.value]]);
   });
 
   it("hands each answer the citations its end event carried, as the server recorded them", async () => {

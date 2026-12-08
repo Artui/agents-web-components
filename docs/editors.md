@@ -47,8 +47,10 @@ Both elements share these rules:
   **`request(url, init?)`** is that `fetch`.
 - **Opening from the chat.** With `data-editors="external"` on the chat, its Skills and Routines
   buttons, Make this a routine and the palette's Manage skills fire **`ag-ui-open-editor`**
-  (`OPEN_EDITOR_EVENT`, detail `{ editor, fromConversation }`, where `editor` is `routines` or
-  `skills`; bubbling, composed and cancelable) instead of opening the panel. A bound element
+  (`OPEN_EDITOR_EVENT`, detail `{ editor, fromConversation }`, where `editor` is `routines`,
+  `skills` or `connectors`; bubbling, composed and cancelable) instead of opening the panel. A
+  connect row's Connect adds `connectorId`, and a bound `<ag-ui-connectors>` opens on that
+  connector. A bound element
   answers it: it calls `preventDefault()`, takes focus on its heading and, for Make this a
   routine, opens the new routine's form. Scroll it into view or open the dialog it sits in from
   your own listener. Without an element to answer, nothing opens.

@@ -1801,6 +1801,28 @@ describe("<ag-ui-connectors>", () => {
       expect(ask.defaultPrevented).toBe(true);
     });
 
+    it("opens the connector a transcript row's Connect named, or stays on the list", async () => {
+      rows = A.available.body.connectors as typeof rows;
+      const host = chat({ "data-connectors-url": URL_BASE });
+      const el = connectors({ for: "chat" });
+      document.body.append(host, el);
+      await flush();
+      const ask = (connectorId: string): void => {
+        host.dispatchEvent(
+          new CustomEvent(OPEN_EDITOR_EVENT, {
+            detail: { editor: "connectors", fromConversation: false, connectorId },
+            cancelable: true,
+          }),
+        );
+      };
+      ask("7");
+      await flush();
+      expect(q(el, ".panel-view-title").textContent).toBe("Calendar");
+      ask("99");
+      await flush();
+      expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+    });
+
     it("under <ag-ui-agents>, reads its own URL through the provider, and nothing without one", async () => {
       const provider = document.createElement(AGENTS_TAG) as AgUiAgents;
       provider.setAttribute("data-agents-url", "/agents/");
