@@ -21,6 +21,26 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { stripCssLiterals } from "./scripts/strip_css_literal.mjs";
+
+/**
+ * Ship each stylesheet module without its comments or runs of whitespace
+ * (scripts/strip_css_literal.mjs). The source keeps its comments, which are
+ * the stylesheet's documentation; Vitest runs the source, so
+ * tests/browser/css_strip_equivalence.browser.test.ts is what holds the
+ * shipped sheet equal to it.
+ *
+ * @type {import("esbuild").Plugin}
+ */
+export const stripStylesheetLiterals = {
+  name: "strip-stylesheet-literals",
+  setup(pluginBuild) {
+    pluginBuild.onLoad({ filter: /_styles\.ts$/ }, async (args) => ({
+      contents: stripCssLiterals(await readFile(args.path, "utf8")),
+      loader: "ts",
+    }));
+  },
+};
 
 /** @type {import("esbuild").BuildOptions} */
 const SHARED = {
@@ -30,6 +50,7 @@ const SHARED = {
   platform: "browser",
   sourcemap: true,
   loader: { ".css": "css" },
+  plugins: [stripStylesheetLiterals],
 };
 
 /**
@@ -138,7 +159,7 @@ export const VENDORED_BUNDLE = {
   entryPoints: ["src/bundle.ts"],
   outfile: "dist/agents-web-components.bundle.js",
   minify: true,
-  plugins: [zodNamespaceImport],
+  plugins: [stripStylesheetLiterals, zodNamespaceImport],
 };
 
 /**
@@ -250,7 +271,7 @@ export const ANSWER_BUNDLE = {
   entryPoints: ["src/answer.ts"],
   outfile: "dist/agents-web-components.answer.bundle.js",
   minify: true,
-  plugins: [zodNamespaceImport],
+  plugins: [stripStylesheetLiterals, zodNamespaceImport],
 };
 
 /** Where the build writes the sandbox proxy page, as `package.json` exports it. */
