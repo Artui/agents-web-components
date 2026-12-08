@@ -1,0 +1,235 @@
+{
+  "recordedBy": "AGUIServer(guides=, guide_visible=) over the default stores: POST the run, GET the thread",
+  "recorder": "scripts/record_guides_offered_fixture.py",
+  "djangoAgUi": "0.100.0",
+  "djangoSpecAgents": "0.38.0",
+  "firstRunEventTypes": [
+    "RUN_STARTED",
+    "CUSTOM",
+    "TEXT_MESSAGE_START",
+    "TEXT_MESSAGE_END",
+    "TOOL_CALL_START",
+    "REASONING_ENCRYPTED_VALUE",
+    "TOOL_CALL_ARGS",
+    "TOOL_CALL_END",
+    "TOOL_CALL_START",
+    "REASONING_ENCRYPTED_VALUE",
+    "TOOL_CALL_ARGS",
+    "TOOL_CALL_END",
+    "TOOL_CALL_RESULT",
+    "TOOL_CALL_RESULT",
+    "TEXT_MESSAGE_START",
+    "TEXT_MESSAGE_CONTENT",
+    "TEXT_MESSAGE_END",
+    "RUN_FINISHED"
+  ],
+  "firstRunOffered": {
+    "type": "CUSTOM",
+    "timestamp": 0,
+    "name": "ag_ui.guides_offered",
+    "value": {
+      "names": [
+        "refund-policy"
+      ]
+    }
+  },
+  "secondRunOffered": {
+    "type": "CUSTOM",
+    "timestamp": 0,
+    "name": "ag_ui.guides_offered",
+    "value": {
+      "names": [
+        "shipping"
+      ]
+    }
+  },
+  "noGuideRunOffered": [],
+  "threadAfterFirstRun": {
+    "status": 200,
+    "body": {
+      "thread_id": "t1",
+      "messages": [
+        {
+          "id": "u-r1",
+          "role": "user",
+          "content": "How long do refunds take?"
+        },
+        {
+          "id": "id-1",
+          "role": "assistant",
+          "toolCalls": [
+            {
+              "id": "load-refund-policy",
+              "type": "function",
+              "function": {
+                "name": "load_capability",
+                "arguments": "{\"id\":\"refund-policy\"}"
+              },
+              "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+            },
+            {
+              "id": "load-summarise",
+              "type": "function",
+              "function": {
+                "name": "load_capability",
+                "arguments": "{\"id\":\"summarise\"}"
+              },
+              "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+            }
+          ]
+        },
+        {
+          "id": "id-2",
+          "role": "tool",
+          "content": "{\"message\":\"Capability 'refund-policy' loaded. Its instructions, if any, follow.\"}",
+          "toolCallId": "load-refund-policy",
+          "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+        },
+        {
+          "id": "id-3",
+          "role": "tool",
+          "content": "{\"message\":\"Capability 'summarise' loaded. Its instructions, if any, follow.\"}",
+          "toolCallId": "load-summarise",
+          "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+        },
+        {
+          "id": "id-4",
+          "role": "assistant",
+          "metadata": {
+            "model_id": "function:function::stream_fn"
+          },
+          "content": "Refunds take five days."
+        }
+      ],
+      "guides_offered": [
+        "refund-policy"
+      ]
+    }
+  },
+  "threadAfterSecondRun": {
+    "status": 200,
+    "body": {
+      "thread_id": "t1",
+      "messages": [
+        {
+          "id": "u-r1",
+          "role": "user",
+          "content": "How long do refunds take?"
+        },
+        {
+          "id": "id-1",
+          "role": "assistant",
+          "toolCalls": [
+            {
+              "id": "load-refund-policy",
+              "type": "function",
+              "function": {
+                "name": "load_capability",
+                "arguments": "{\"id\":\"refund-policy\"}"
+              },
+              "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+            },
+            {
+              "id": "load-summarise",
+              "type": "function",
+              "function": {
+                "name": "load_capability",
+                "arguments": "{\"id\":\"summarise\"}"
+              },
+              "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+            }
+          ]
+        },
+        {
+          "id": "id-2",
+          "role": "tool",
+          "content": "{\"message\":\"Capability 'refund-policy' loaded. Its instructions, if any, follow.\"}",
+          "toolCallId": "load-refund-policy",
+          "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+        },
+        {
+          "id": "id-3",
+          "role": "tool",
+          "content": "{\"message\":\"Capability 'summarise' loaded. Its instructions, if any, follow.\"}",
+          "toolCallId": "load-summarise",
+          "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+        },
+        {
+          "id": "id-4",
+          "role": "assistant",
+          "metadata": {
+            "model_id": "function:function::stream_fn"
+          },
+          "content": "Refunds take five days."
+        },
+        {
+          "id": "u-r2",
+          "role": "user",
+          "content": "And how long to ship?"
+        },
+        {
+          "id": "id-5",
+          "role": "assistant",
+          "toolCalls": [
+            {
+              "id": "load-shipping",
+              "type": "function",
+              "function": {
+                "name": "load_capability",
+                "arguments": "{\"id\":\"shipping\"}"
+              },
+              "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+            }
+          ]
+        },
+        {
+          "id": "id-6",
+          "role": "tool",
+          "content": "{\"message\":\"Capability 'shipping' loaded. Its instructions, if any, follow.\"}",
+          "toolCallId": "load-shipping",
+          "encryptedValue": "{\"pydantic_ai\": {\"tool_kind\": \"capability-load\"}}"
+        },
+        {
+          "id": "id-7",
+          "role": "assistant",
+          "metadata": {
+            "model_id": "function:function::stream_fn"
+          },
+          "content": "Orders ship in two days."
+        }
+      ],
+      "guides_offered": [
+        "refund-policy",
+        "shipping"
+      ]
+    }
+  },
+  "threadOfferingNoGuide": {
+    "status": 200,
+    "body": {
+      "thread_id": "t2",
+      "messages": [
+        {
+          "id": "u-r3",
+          "role": "user",
+          "content": "Hello there"
+        },
+        {
+          "id": "id-8",
+          "role": "assistant",
+          "metadata": {
+            "model_id": "function:function::stream_fn"
+          },
+          "content": "Hello."
+        }
+      ],
+      "guides_offered": []
+    }
+  },
+  "threadNeverRun": {
+    "status": 404,
+    "body": {
+      "error": "not found"
+    }
+  }
+}

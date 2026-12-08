@@ -1,16 +1,20 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_TAG, GUIDES_OFFERED_CUSTOM_NAME } from "../../src/constants.js";
+import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import detached from "../fixtures/detached_runs.json";
+import recorded from "../fixtures/guides_offered.json";
 
 const THREADS = "/agent/threads/";
 
-const OFFERED = {
-  type: "CUSTOM",
-  name: GUIDES_OFFERED_CUSTOM_NAME,
-  value: { names: ["refund-policy"] },
-};
+/** The event the released server sent right after RUN_STARTED, and the thread reads it recorded. */
+const OFFERED = recorded.firstRunOffered;
+const REFUND = OFFERED.value.names[0] as string;
+const SKILL = "summarise";
+const SHIPPING = recorded.secondRunOffered.value.names[0] as string;
+const THREAD = recorded.threadAfterFirstRun.body;
+const QUESTION = THREAD.messages[0] as { id: string; role: string; content: string };
+const ANSWER = THREAD.messages.at(-1)?.content as string;
 
 /** A `load_capability` call as pydantic-ai streams it, naming the capability `id`. */
 function loadCall(callId: string, id: string): unknown[] {
@@ -32,10 +36,10 @@ function loadCall(callId: string, id: string): unknown[] {
 function runBody(offered: unknown): unknown[] {
   return [
     ...(offered === undefined ? [] : [offered]),
-    ...loadCall("c1", "refund-policy"),
-    ...loadCall("c2", "summarise"),
+    ...loadCall("c1", REFUND),
+    ...loadCall("c2", SKILL),
     { type: "TEXT_MESSAGE_START", messageId: "a1", role: "assistant" },
-    { type: "TEXT_MESSAGE_CONTENT", messageId: "a1", delta: "Refunds take five days." },
+    { type: "TEXT_MESSAGE_CONTENT", messageId: "a1", delta: ANSWER },
     { type: "TEXT_MESSAGE_END", messageId: "a1" },
     { type: "RUN_FINISHED", threadId: "t1", runId: "r1" },
   ];
@@ -53,34 +57,14 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-const QUESTION = { id: "u1", role: "user", content: "How long do refunds take?" };
-
-/** The thread's stored messages, where the guides event never appears. */
-const STORED = [
-  QUESTION,
-  {
-    id: "a0",
-    role: "assistant",
-    content: "",
-    toolCalls: ["refund-policy", "summarise"].map((id, index) => ({
-      id: `c${index + 1}`,
-      type: "function",
-      function: { name: "load_capability", arguments: JSON.stringify({ id }) },
-    })),
-  },
-  { id: "r-c1", role: "tool", toolCallId: "c1", content: "loaded" },
-  { id: "r-c2", role: "tool", toolCallId: "c2", content: "loaded" },
-  { id: "a1", role: "assistant", content: "Refunds take five days." },
-];
-
 /**
  * A server with a threads route: `running` decides whether a reload reconnects to the run's log,
- * and `stored` is the thread history's `guides_offered` (absent when `undefined`).
+ * and `thread` is the stored thread's body once a run has happened (it is unknown before).
  */
 function serve(
   offered: unknown,
   running: { value: boolean },
-  stored: readonly unknown[] | undefined = undefined,
+  thread: Record<string, unknown> = withoutKey(THREAD, "guides_offered"),
 ): void {
   let ran = false;
   vi.stubGlobal(
@@ -109,15 +93,19 @@ function serve(
         ]);
       }
       if (url.startsWith(`${THREADS}t1/`)) {
-        return json(200, {
-          thread_id: "t1",
-          messages: ran ? STORED : [],
-          ...(stored === undefined ? {} : { guides_offered: ran ? stored : [] }),
-        });
+        return ran
+          ? json(200, thread)
+          : json(recorded.threadNeverRun.status, recorded.threadNeverRun.body);
       }
       return json(404, {});
     }),
   );
+}
+
+/** The recorded body with `key` dropped, as an older server sends it. */
+function withoutKey(body: Record<string, unknown>, key: string): Record<string, unknown> {
+  const { [key]: _dropped, ...rest } = body;
+  return rest;
 }
 
 function mount(): AgUiChat {
@@ -158,13 +146,13 @@ async function settle(): Promise<void> {
 }
 
 const GUIDE_AND_SKILL = [
-  ["run-notice run-notice-guide", "Reading the guide refund-policy"],
-  ["run-notice run-notice-skill", "Using skill summarise"],
+  ["run-notice run-notice-guide", `Reading the guide ${REFUND}`],
+  ["run-notice run-notice-skill", `Using skill ${SKILL}`],
 ];
 
 const BOTH_SKILLS = [
-  ["run-notice run-notice-skill", "Using skill refund-policy"],
-  ["run-notice run-notice-skill", "Using skill summarise"],
+  ["run-notice run-notice-skill", `Using skill ${REFUND}`],
+  ["run-notice run-notice-skill", `Using skill ${SKILL}`],
 ];
 
 describe("the guide load notice (real browser)", () => {
@@ -189,7 +177,7 @@ describe("the guide load notice (real browser)", () => {
     const el = mount();
     await el.switchThread("t1");
     await settle();
-    await el.sendMessage("How long do refunds take?");
+    await el.sendMessage(QUESTION.content);
     await settle();
     expect(notices(el)).toEqual(GUIDE_AND_SKILL);
     expect((el.shadowRoot as ShadowRoot).querySelector(".tool-call")).toBeNull();
@@ -201,11 +189,11 @@ describe("the guide load notice (real browser)", () => {
   });
 
   it("draws a guide and a stored skill alike after a reload rebuilt from the stored thread", async () => {
-    serve(OFFERED, { value: false }, ["refund-policy"]);
+    serve(OFFERED, { value: false }, THREAD);
     const el = mount();
     await el.switchThread("t1");
     await settle();
-    await el.sendMessage("How long do refunds take?");
+    await el.sendMessage(QUESTION.content);
     await settle();
     expect(notices(el)).toEqual(GUIDE_AND_SKILL);
 
@@ -214,16 +202,33 @@ describe("the guide load notice (real browser)", () => {
     expect((again.shadowRoot as ShadowRoot).querySelector(".tool-call")).toBeNull();
   });
 
+  it("draws the guides of every run the thread's history names", async () => {
+    serve(OFFERED, { value: false }, recorded.threadAfterSecondRun.body);
+    const el = mount();
+    await el.switchThread("t1");
+    await settle();
+    await el.sendMessage(QUESTION.content);
+    await settle();
+
+    expect(notices(await reload(el))).toEqual([
+      ...GUIDE_AND_SKILL,
+      ["run-notice run-notice-guide", `Reading the guide ${SHIPPING}`],
+    ]);
+  });
+
   it.each([
-    ["an older server, with no guides_offered key", undefined],
-    ["a thread that offered no guides", []],
-    ["a list with no names in it", [7, null]],
+    ["an older server, with no guides_offered key", withoutKey(THREAD, "guides_offered")],
+    [
+      "a thread that offered no guides",
+      { ...THREAD, guides_offered: recorded.threadOfferingNoGuide.body.guides_offered },
+    ],
+    ["a list with no names in it", { ...THREAD, guides_offered: [7, null] }],
   ])("draws every stored load as a skill from %s", async (_, stored) => {
     serve(OFFERED, { value: false }, stored);
     const el = mount();
     await el.switchThread("t1");
     await settle();
-    await el.sendMessage("How long do refunds take?");
+    await el.sendMessage(QUESTION.content);
     await settle();
     expect(notices(await reload(el))).toEqual(BOTH_SKILLS);
   });
@@ -234,7 +239,7 @@ describe("the guide load notice (real browser)", () => {
     const el = mount();
     await el.switchThread("t1");
     await settle();
-    await el.sendMessage("How long do refunds take?");
+    await el.sendMessage(QUESTION.content);
     await settle();
     expect(notices(el)).toEqual(BOTH_SKILLS);
 
