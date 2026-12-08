@@ -62,6 +62,22 @@ describe("stripCssLiteral", () => {
     expect(stripCssLiteral(".a\\  { }")).toBe(".a\\  { }");
   });
 
+  it("keeps an escaped quote inside a string, and the spacing after it", () => {
+    expect(stripCssLiteral('content:  "a\\"  b";  .c  {}')).toBe('content: "a\\"  b"; .c {}');
+  });
+
+  it.each(["\t", "\r", "\f"])("collapses a lone %j between tokens to one space", (space) => {
+    expect(stripCssLiteral(`.a${space}.b${space}${space}{}`)).toBe(".a .b {}");
+  });
+
+  it.each([
+    ["a runtime backslash and a space", ".a\\\\  .b {} .c {}"],
+    ["a hex escape and its trailing whitespace run", ".c\\\\31 \n  .d {}"],
+    ["both, with the combinator they would eat", ".a\\\\  .b {} .c\\\\31 \n  .d {}"],
+  ])("leaves a literal alone when a backslash outside a string meets %s", (_, body) => {
+    expect(stripCssLiteral(body)).toBe(body);
+  });
+
   it.each([
     ["opens a comment it never closes", ".a  {}  /* the rest is in the next literal"],
     ["closes a comment opened elsewhere", "  the rest of a comment */  .a  {}"],

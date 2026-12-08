@@ -20,7 +20,10 @@ const MASK = /\uE000(\d+)\uE001/g;
  * space, leaving quoted strings and escapes as they are. Undefined when a
  * comment opens without closing or closes without opening: the sheet is
  * joined from several literals, so such a comment spans a join, and only the
- * joined text says where it ends.
+ * joined text says where it ends. Undefined too when a backslash outside a
+ * string is followed, past any hex digits, by whitespace: the text is
+ * TypeScript source, where a doubled backslash is one, and a CSS escape eats a
+ * single whitespace character, so collapsing the run could eat a combinator.
  *
  * @param {string} css
  * @returns {string | undefined}
@@ -35,6 +38,13 @@ function shrinkCss(css) {
       out += css.slice(i, end);
       i = end;
     } else if (ch === "\\") {
+      let end = i + 2;
+      while (/[0-9a-f]/i.test(css[end] ?? "")) {
+        end += 1;
+      }
+      if (isSpace(css[end])) {
+        return undefined;
+      }
       out += css.slice(i, i + 2);
       i += 2;
     } else if (css.startsWith("*/", i)) {
