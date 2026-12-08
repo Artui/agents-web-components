@@ -35,8 +35,13 @@ offered on an earlier run still counts, and starts from none on a new or switche
 `load_capability` call whose id is one of them renders `Reading the guide <id>` (part
 `run-notice-guide`) in place of `Using skill <id>`; any other load, and every load from a server
 that never sends the event, still reads as a skill. The event also reaches the page as
-`ag-ui-custom`. The names are not stored with the thread, so a reload draws a guide load as a
-skill until the server's guides survive one.
+`ag-ui-custom`. After a reload the names come from the thread history `data-threads-url` returns
+(`GET <threads>/<id>/`): its `guides_offered` list is the union over the thread's runs, and the
+component reads it before drawing any stored message, so the transcript reads as it did live. A
+reload that reconnects to a run still going (`data-detach-runs`) also gets the event again from
+the run's replayed log. A history with no `guides_offered` key, as an older server returns it,
+draws every stored load as a skill. A host's own `conversationStore` passes the names by
+implementing the optional `guidesOffered(threadId)`, answered after its `loadMessages`.
 
 The strings are overridable like every other — `historyCompacted` (token `{count}`),
 `usingSkill` and `readingGuide` (token `{name}` each).

@@ -869,6 +869,12 @@
               <strong>An older server.</strong> <em>An older server</em> sends no guides event:
               both loads read Using skill, as before.
             </li>
+            <li>
+              <strong>After a reload.</strong> This demo keeps threads in the browser, which keeps no
+              guide names, so a reload reads both loads as Using skill. Against django-ag-ui
+              0.100.0 with <code>data-threads-url</code>, the thread history carries them and the
+              reload reads as it did live.
+            </li>
           </ul>
         </div>
       </section>

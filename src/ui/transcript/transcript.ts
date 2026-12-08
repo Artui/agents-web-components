@@ -414,12 +414,8 @@ export class Transcript {
     return this.#thoughts;
   }
 
-  /**
-   * Add the guides a run on `threadId` offered, from an `ag_ui.guides_offered`
-   * value. A value that is not `{ names: string[] }` adds what strings it has.
-   */
-  offerGuides(threadId: string, value: unknown): void {
-    const names = guideNamesFrom(value);
+  /** Add `names` to the guides offered on `threadId`, by a run or by the stored thread. */
+  offerGuides(threadId: string, names: readonly string[]): void {
     if (names.length === 0) {
       return;
     }
@@ -631,16 +627,4 @@ export class Transcript {
     }
     return group;
   }
-}
-
-/** The string names of an `ag_ui.guides_offered` value, or none when it has no list. */
-function guideNamesFrom(value: unknown): readonly string[] {
-  if (typeof value !== "object" || value === null) {
-    return [];
-  }
-  const names: unknown = (value as Record<string, unknown>)["names"];
-  if (!Array.isArray(names)) {
-    return [];
-  }
-  return names.filter((name): name is string => typeof name === "string");
 }

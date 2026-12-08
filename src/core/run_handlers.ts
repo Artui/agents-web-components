@@ -381,7 +381,7 @@ export class RunHandlers {
           this.#host.needsConnect(value);
         }
         if (name === GUIDES_OFFERED_CUSTOM_NAME) {
-          this.#host.transcript.offerGuides(threadId, value);
+          this.#host.transcript.offerGuides(threadId, guideNamesFrom(value));
         }
         // Straight out to the host page, uninterpreted. This is the imperative
         // carrier: whatever it means, it means it to the page, not to the
@@ -657,4 +657,13 @@ function sumUsage(totals: UsageTotals, usage: readonly TokenUsage[]): UsageTotal
     output = addTokens(output, entry.outputTokens);
   }
   return { input, output };
+}
+
+/** The string names of an `ag_ui.guides_offered` value, or none when it has no list. */
+function guideNamesFrom(value: unknown): readonly string[] {
+  if (typeof value !== "object" || value === null) {
+    return [];
+  }
+  const names: unknown = (value as Record<string, unknown>)["names"];
+  return Array.isArray(names) ? names.filter((name) => typeof name === "string") : [];
 }

@@ -16,8 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Using skill <name>`. The names are kept per thread, the union over its runs, and a new or
   switched-to thread starts with none. Any other load, and every load from a server that never
   sends the event, still draws `usingSkill`. The event still reaches the page as
-  `ag-ui-custom`. Host opt-in: a host that overrides `usingSkill` (a translation) adds
-  `readingGuide` beside it, or guide loads show the English default; a host that styles
+  `ag-ui-custom`. After a reload the names come from the thread history `data-threads-url`
+  returns (`GET <threads>/<id>/`), whose `guides_offered` list is the union over the thread's
+  runs, read before any stored message is drawn; a reload that reconnects to a run still going
+  (`data-detach-runs`) also gets the event again from the run's replayed log. A history with no
+  `guides_offered` key (an older server), or one with none, draws every stored load as
+  `usingSkill`. `ConversationStore` gains an optional `guidesOffered(threadId)`, which
+  `RemoteConversationStore` answers from that list; a host's own store may leave it out, and its
+  reloads then draw `usingSkill`. Host opt-in: a host that overrides `usingSkill` (a translation)
+  adds `readingGuide` beside it, or guide loads show the English default; a host that styles
   `run-notice-skill` styles `run-notice-guide` too. Nothing else owed; an older server is
   unchanged.
 
