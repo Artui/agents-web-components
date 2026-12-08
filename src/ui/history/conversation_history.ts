@@ -803,6 +803,8 @@ export class ConversationHistory {
         this.#forgetStopped(store, threadId, checkpoint);
         return;
       }
+      // Before any message is drawn, so a stored load of an offered guide reads as one.
+      this.#offerStoredGuides(threadId, store.guidesOffered?.(threadId) ?? null);
       if (messages !== null) {
         const unfinished = this.#host.strings().callNotFinished;
         const restored = answerUnansweredCalls(
@@ -916,6 +918,13 @@ export class ConversationHistory {
    * newer switch started" in `ag_ui_chat.test.ts`; removing the connection
    * fails "draws nothing into an element that left the page while it loads".
    */
+  /** Hand the transcript the guides the stored thread says its runs offered; `null` is unknown. */
+  #offerStoredGuides(threadId: string, names: readonly string[] | null): void {
+    if (names !== null) {
+      this.#host.transcript.offerGuides(threadId, names);
+    }
+  }
+
   #restoring(generation: number): boolean {
     return generation === this.#generation && this.#host.element.isConnected;
   }
@@ -1122,7 +1131,7 @@ export class ConversationHistory {
         // Restored history goes through the same interception as the live
         // stream — otherwise a reload resurrects the raw `load_capability`
         // card the live path deliberately replaced.
-        if (this.#host.transcript.noticeIfSkillLoad(restored)) {
+        if (this.#host.transcript.noticeIfSkillLoad(restored, this.#threadId)) {
           continue;
         }
         this.#host.transcript.setCardElement(

@@ -131,6 +131,8 @@ export interface UiStrings extends ConnectorsStrings {
   historyCompacted: string;
   /** Notice shown when the agent loads an agent skill. Token: `{name}`. */
   usingSkill: string;
+  /** Notice shown when the agent reads a guide the run offered it. Token: `{name}`. */
+  readingGuide: string;
   /** Caption under user messages delivered into a run while it was working. */
   enqueuedMessages: string;
   /** Summary of the sources list under an answer that cites them. Token: `{count}`. */
@@ -765,6 +767,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   chartUndrawable: "A chart could not be drawn from the data sent, so it was removed.",
   historyCompacted: "Earlier turns condensed to fit the context window ({count} removed)",
   usingSkill: "Using skill {name}",
+  readingGuide: "Reading the guide {name}",
   enqueuedMessages: "Added during the run",
   citations: "Sources ({count})",
   citationDocument: "Document",

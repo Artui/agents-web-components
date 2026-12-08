@@ -179,6 +179,14 @@ export interface ClientConversationStore {
    * before this page loaded can be offered for the person to answer.
    */
   waitingInterrupts?(threadId: string): Promise<readonly Interrupt[]>;
+  /**
+   * The guides the thread's runs offered, as its last {@link loadMessages}
+   * returned them with the thread; `null` when the store cannot tell.
+   *
+   * Optional: asked once a restore has loaded the messages and before it draws
+   * any, so a stored `load_capability` call for one reads as reading that guide.
+   */
+  guidesOffered?(threadId: string): readonly string[] | null;
 }
 
 const THREAD_SUFFIX = "thread";

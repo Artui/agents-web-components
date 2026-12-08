@@ -7,19 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- **The Connect row is drawn on each run that names the connector.** A run that left a connector
-  out for want of the caller's credential draws its row in that run's answer, even when an
-  earlier run of the thread drew one: before, the row came only on the first run, and a later
-  answer said the connector was not connected with no button beside it, its row possibly scrolled
-  away. Two events in one run still draw one row, and signing in to the connector, or an
-  `ag_ui.connectors_changed` naming it, removes every one of its rows. Host-visible: a host that
-  counts `[part~="connector-connect"]` rows sees one per such run instead of one per thread;
-  nothing to opt into, nothing owed by django-admin-agent (no connectors panel) or the gallery.
-
 ### Added
 
+- **A guide load reads as a guide.** A run that names the guides it offered in a `CUSTOM` event
+  `ag_ui.guides_offered` (`{ names: string[] }`, django-ag-ui 0.100.0;
+  `GUIDES_OFFERED_CUSTOM_NAME`) has a `load_capability` call for one of them drawn as
+  `Reading the guide <name>` (ui string `readingGuide`, part `run-notice-guide`) in place of
+  `Using skill <name>`. The names are kept per thread, the union over its runs, and a new or
+  switched-to thread starts with none. Any other load, and every load from a server that never
+  sends the event, still draws `usingSkill`. The event still reaches the page as
+  `ag-ui-custom`. After a reload the names come from the thread history `data-threads-url`
+  returns (`GET <threads>/<id>/`), whose `guides_offered` list is the union over the thread's
+  runs, read before any stored message is drawn; a reload that reconnects to a run still going
+  (`data-detach-runs`) also gets the event again from the run's replayed log. A history with no
+  `guides_offered` key (an older server), or one with none, draws every stored load as
+  `usingSkill`. `ConversationStore` gains an optional `guidesOffered(threadId)`, which
+  `RemoteConversationStore` answers from that list; a host's own store may leave it out, and its
+  reloads then draw `usingSkill`. Host opt-in: a host that overrides `usingSkill` (a translation)
+  adds `readingGuide` beside it, or guide loads show the English default; a host that styles
+  `run-notice-skill` styles `run-notice-guide` too. Nothing else owed; an older server is
+  unchanged.
 - **The page map lists the alerts a page shows.** `pageMapFrom()` lists each shown
   `role="alert"` region with text under a new `alerts` kind (`{ handle, text }`, text up to 200
   characters, at most 5, capped through `limits.alerts`), so after a page action the agent's
@@ -32,6 +39,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (the gallery's four frontends, whose refusal banner is a `role="alert"` line, and whose slot
   guide can then drop its re-read-positions step). django-admin-agent builds its own map and
   reads Django's `.errorlist` in its landed-page result; it uses neither: nothing owed.
+
+### Changed
+
+- **The Connect row is drawn on each run that names the connector.** A run that left a connector
+  out for want of the caller's credential draws its row in that run's answer, even when an
+  earlier run of the thread drew one: before, the row came only on the first run, and a later
+  answer said the connector was not connected with no button beside it, its row possibly scrolled
+  away. Two events in one run still draw one row, and signing in to the connector, or an
+  `ag_ui.connectors_changed` naming it, removes every one of its rows. Host-visible: a host that
+  counts `[part~="connector-connect"]` rows sees one per such run instead of one per thread;
+  nothing to opt into, nothing owed by django-admin-agent (no connectors panel) or the gallery.
 
 ## [0.27.0] — 2026-12-08
 

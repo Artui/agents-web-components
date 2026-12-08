@@ -78,6 +78,8 @@ export class RemoteConversationStore implements ClientConversationStore {
   readonly #retryUnauthorized: () => boolean;
   readonly #dropped = new Set<string>();
   readonly #renamed = new Map<string, string>();
+  /** The `guides_offered` each thread's history last came with; absent where the server sent none. */
+  readonly #guides = new Map<string, readonly string[]>();
   /**
    * The row each thread saved here would have, held in memory until the server
    * lists it. Derived from what was sent rather than read from the local store,
@@ -340,6 +342,7 @@ export class RemoteConversationStore implements ClientConversationStore {
   }
 
   async loadMessages(threadId: string): Promise<readonly Message[] | null> {
+    this.#guides.delete(threadId);
     // Don't ask the server for a thread it cannot have, which would answer
     // `404` on every first visit; see `ClientConversationStore.isUnsent`.
     if (this.#local.isUnsent?.(threadId) === true) {
@@ -352,11 +355,25 @@ export class RemoteConversationStore implements ClientConversationStore {
     // A 200 whose body isn't JSON (a proxy's HTML error page, a truncated
     // stream) must not throw an unhandled rejection that the caller's
     // `void rehydrate()` swallows; fall back to the local cache.
-    const body = await this.#readJson<{ messages?: readonly Message[] }>(response);
+    const body = await this.#readJson<{
+      messages?: readonly Message[];
+      guides_offered?: unknown;
+    }>(response);
     if (body === null) {
       return this.#local.loadMessages(threadId);
     }
+    // django-ag-ui 0.100.0 sends the union of the guides its runs offered; an older one, no key.
+    if (Array.isArray(body.guides_offered)) {
+      this.#guides.set(
+        threadId,
+        body.guides_offered.filter((name): name is string => typeof name === "string"),
+      );
+    }
     return body.messages ?? null;
+  }
+
+  guidesOffered(threadId: string): readonly string[] | null {
+    return this.#guides.get(threadId) ?? null;
   }
 
   async #fetchThreads(): Promise<Listing> {

@@ -980,6 +980,35 @@ async function handleAgent(res, body) {
   // django-ag-ui 0.99.0 says once after RUN_STARTED: Linear (team) is the
   // caller's to connect, so its row offers Connect, which opens the panel on it;
   // Team drive connects with the team's credential, which only an editor sets.
+  // Capability loads, as pydantic-ai streams load_capability: a run that offered
+  // guides names them once first (django-ag-ui 0.100.0's ag_ui.guides_offered),
+  // and the chat draws a load of one as reading it. An older server sends no event.
+  const guideTurn = resume.length === 0
+    ? /\bread a guide and use a skill\b/i.test(prompt)
+      ? { offered: ["refund-policy"], loads: ["refund-policy", "summarise"] }
+      : /\bload the refund guide again\b/i.test(prompt)
+        ? { offered: null, loads: ["refund-policy"] }
+        : /\buse a skill from an older server\b/i.test(prompt)
+          ? { offered: null, loads: ["refund-policy", "summarise"] }
+          : null
+    : null;
+  if (guideTurn !== null) {
+    if (guideTurn.offered !== null) {
+      emit(res, { type: "CUSTOM", name: "ag_ui.guides_offered", value: { names: guideTurn.offered } });
+    }
+    const parent = id("msg");
+    for (const name of guideTurn.loads) {
+      const call = id("call");
+      emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "load_capability", parentMessageId: parent });
+      emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ id: name }) });
+      emit(res, { type: "TOOL_CALL_END", toolCallId: call });
+      emit(res, { type: "TOOL_CALL_RESULT", messageId: id("msg"), toolCallId: call, content: `Loaded ${name}.`, role: "tool" });
+    }
+    await streamText(res, id("msg"), ["Refunds ", "take ", "five ", "working ", "days."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
   if (resume.length === 0 && /\bwork with an unconnected connector\b/i.test(prompt)) {
     emit(res, {
       type: "CUSTOM",
