@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **A lighter tarball.** The vendored bundles' source maps (`dist/*.bundle.js.map`) are no longer published, which cuts about 7.8 MB from the unpacked package; the library's `.js.map` and `.d.ts.map` files and `src/` stay.
+- **A size budget for every vendored bundle.** `BUNDLE_BUDGET` in `esbuild.config.mjs` holds a
+  minified and a `gzip -9` ceiling per vendored file (its landed size plus 3%), and
+  `tests/bundle_budget.test.ts` builds each file from the options the build uses and fails when
+  one grows past its ceiling or carries a forbidden input: a zod locale other than `en`, or zod's
+  JSON Schema code. The build refuses a forbidden input in any vendored file, where it checked
+  only zod's JSON Schema code in the main and answer bundles. Packaging only: nothing owed.
 
 ## [0.26.0] — 2026-12-08
 

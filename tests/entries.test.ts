@@ -165,17 +165,6 @@ describe("the package entries", () => {
     expect(inputs.filter((path) => path.startsWith("src/answer"))).toEqual([]);
   });
 
-  it("runs the zod JSON Schema guard on the answer bundle's metafile too", async () => {
-    expect(buildConfig.ZOD_GUARDED_BUNDLES).toContain(ANSWER_BUNDLE);
-    const result = await build({ ...ANSWER_BUNDLE, write: false, metafile: true });
-    const output = Object.entries(result.metafile.outputs).find(([path]) =>
-      path.endsWith(".answer.bundle.js"),
-    );
-    const inputs = Object.keys(output?.[1].inputs ?? {});
-    expect(inputs.some((path) => /[\\/]zod[\\/]/.test(path))).toBe(true);
-    expect(buildConfig.zodJsonSchemaInputs(result.metafile)).toEqual([]);
-  });
-
   // The answer reads a run's stream itself, so unlike the other standalone
   // entries its bundle inlines the protocol packages; the chat stays out.
   it("keeps the element and its string table out of the answer bundle", async () => {
