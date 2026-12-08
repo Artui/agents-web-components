@@ -19,7 +19,7 @@
 // exactly as this file does, rather than from a copy that could drift.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 /** @type {import("esbuild").BuildOptions} */
@@ -100,6 +100,24 @@ export const zodNamespaceImport = {
 };
 
 /**
+ * Resolve `@ag-ui/proto` to a stub that throws a named error, so the vendored
+ * bundles leave out protobuf and its runtime. `@ag-ui/client` reaches it only
+ * for a response typed `application/vnd.ag-ui.event+proto`, which the chat
+ * never asks for: it reads AG-UI over SSE. Not applied to the library build,
+ * where a host's own bundler resolves the package.
+ *
+ * @type {import("esbuild").Plugin}
+ */
+export const protoStub = {
+  name: "proto-stub",
+  setup(pluginBuild) {
+    pluginBuild.onResolve({ filter: /^@ag-ui\/proto$/ }, () => ({
+      path: resolve(dirname(fileURLToPath(import.meta.url)), "src/core/proto_stub.ts"),
+    }));
+  },
+};
+
+/**
  * The library build: one file per package entry, with the modules they share
  * split into chunks. Splitting is what keeps one module instance per page when
  * a host imports two entries: without it each entry carries its own copy of
@@ -138,7 +156,7 @@ export const VENDORED_BUNDLE = {
   entryPoints: ["src/bundle.ts"],
   outfile: "dist/agents-web-components.bundle.js",
   minify: true,
-  plugins: [zodNamespaceImport],
+  plugins: [zodNamespaceImport, protoStub],
 };
 
 /**
@@ -250,7 +268,7 @@ export const ANSWER_BUNDLE = {
   entryPoints: ["src/answer.ts"],
   outfile: "dist/agents-web-components.answer.bundle.js",
   minify: true,
-  plugins: [zodNamespaceImport],
+  plugins: [zodNamespaceImport, protoStub],
 };
 
 /** Where the build writes the sandbox proxy page, as `package.json` exports it. */
@@ -368,6 +386,14 @@ export const FORBIDDEN_INPUTS = [
   {
     pattern: /[\\/]zod[\\/].*json-schema/,
     reason: "zod's JSON Schema code, from a build against zod 4.2 or later",
+  },
+  {
+    pattern: /[\\/]@ag-ui[\\/]proto[\\/]/,
+    reason: "the protobuf codec, which proto_stub.ts replaces",
+  },
+  {
+    pattern: /[\\/]@bufbuild[\\/]protobuf[\\/]/,
+    reason: "the protobuf runtime, behind @ag-ui/proto",
   },
 ];
 
