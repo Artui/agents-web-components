@@ -12,8 +12,10 @@ This produces, into `dist/`:
 
 - `index.js` — the ESM library build; `@ag-ui/*` are left **external** so npm consumers dedupe
   them.
-- `agents-web-components.bundle.js` — the **vendored** ESM bundle, every dependency inlined and
-  minified, suitable for direct `<script type="module">` embedding.
+- `agents-web-components.bundle.js` — the **vendored** ESM bundle, minified and suitable for
+  direct `<script type="module">` embedding, with the runtime dependencies it needs inlined. It
+  reads AG-UI over SSE only: a response typed `application/vnd.ag-ui.event+proto` fails the run
+  with "this bundle reads AG-UI over SSE only". The npm library build is unaffected.
 - `index.d.ts` (+ source maps) — type declarations; emitted `.js` import specifiers are preserved
   so consumers resolve types without extra flags.
 
