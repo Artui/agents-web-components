@@ -965,6 +965,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What it shows">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-tools-a-connectors-view-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The tools a connector's view calls
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1446,6 +1463,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What it shows">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-tools-a-connectors-view-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The tools a connector's view calls
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1635,6 +1669,19 @@ Save answers <code>409</code> with <code>status: "needs_sign_in"</code>: the row
 so, and Connect signs in through the same popup.</p>
 <p><strong>Off and Remove.</strong> Turn off keeps the sign-in and the choices; Remove deletes the connector and
 signs out of it.</p>
+<h3 id="the-tools-a-connectors-view-calls">The tools a connector's view calls<a class="headerlink" href="#the-tools-a-connectors-view-calls" title="Permanent link">&para;</a></h3>
+<p>django-ag-ui 0.98.0 lists apart, as <code>appTools</code>, the tools a server offers only to its MCP App
+view and never to a model (<code>_meta.ui.visibility</code> of <code>["app"]</code>). The tools screen draws them
+under their own title, "Used by this connector's view", one switch each. A new one starts off,
+and Turn all on leaves them alone; one the user approved and turned on starts on. Each locks at
+Asks every time: the view asks the user in a card before every call (see
+<a href="../server-pushed-ui/#a-view-from-one-of-the-users-connectors">MCP Apps views</a>), and the server
+refuses an always allow for one. Save sends every one, on or off, with <code>appOnly: true</code> and its
+<code>viewUri</code> as listed, so the server checks it against its listing. A changed one the user had
+approved reads Tools changed; a new one does not, since it stays off. They are left out of the
+row's and the screen's count of tools on. A test from an older server lists none, and Save
+sends none. A read-only connector's screen lists by name, under the same title, the ones its
+editor turned on (<code>appTools</code> in its <code>available/</code> row).</p>
 <h2 id="in-the-conversation">In the conversation<a class="headerlink" href="#in-the-conversation" title="Permanent link">&para;</a></h2>
 <p><strong>Whose tool it is.</strong> django-ag-ui (0.93.0 and later) names the connector on each of its tools'
 <code>TOOL_CALL_START</code>, as <code>metadata.connector</code> (<code>{id, name, host}</code>, with <code>editable</code> and
@@ -1737,6 +1784,10 @@ unchanged. See <a href="../server-pushed-ui/#a-view-from-one-of-the-users-connec
 <td>A connector's tool list.</td>
 </tr>
 <tr>
+<td><code>connector-app-tools</code></td>
+<td>The tools only the connector's view calls, under their title.</td>
+</tr>
+<tr>
 <td><code>connector-tool</code></td>
 <td>One tool; <code>data-status</code> is the test's <code>approved</code>, <code>changed</code> or <code>new</code>, and an approved tool whose view changed carries <code>data-view-changed</code>.</td>
 </tr>
@@ -1780,7 +1831,7 @@ unchanged. See <a href="../server-pushed-ui/#a-view-from-one-of-the-users-connec
 line on a connector's card, <code>connectorProvenanceShared</code> the same for a connector the caller
 may not edit, and <code>connectorViewWithheld</code> the line in place of its view; a drawn view's
 <code>connectorViewProvenance</code>, <code>connectorViewProvenanceShared</code>, <code>connectorViewRefusedDomains</code>,
-<code>connectorViewSignIn</code> and <code>connectorViewConfirmLink</code> are in
+<code>connectorViewSignIn</code>, <code>connectorViewConfirmLink</code> and <code>connectorViewConfirmTool</code> are in
 <a href="../server-pushed-ui/#a-view-from-one-of-the-users-connectors">MCP Apps views</a>; <code>approvalSharedAsks</code>
 is the line in a read-only connector's approval card;
 <code>approvalAlwaysAllow</code> (<code>{tool}</code>) labels the approval card's box and <code>approvalAlwaysAllowFailed</code>
