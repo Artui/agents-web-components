@@ -196,6 +196,32 @@ describe("readAnswerStream", () => {
     );
   });
 
+  it("reports a non-JSON error body verbatim, even when it looks like JSON", async () => {
+    await expect(
+      read(
+        async () =>
+          new Response('{"a": 1}', { status: 400, headers: { "Content-Type": "text/plain" } }),
+      ),
+    ).rejects.toThrow(/^HTTP 400: \{"a": 1\}$/);
+  });
+
+  it("cancels the body's source once the run has finished", async () => {
+    const encoder = new TextEncoder();
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(frame(STARTED) + frame(FINISHED)));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    await read(
+      async () => new Response(body, { headers: { "Content-Type": "text/event-stream" } }),
+    );
+    expect(cancelled).toBe(true);
+  });
+
   it("rejects an aborted request, before or during the response", async () => {
     const aborted = () => new DOMException("The operation was aborted.", "AbortError");
     await expect(read(() => Promise.reject(aborted()))).rejects.toThrow(
@@ -315,7 +341,9 @@ describe("readAnswerStream", () => {
   });
 
   it("rejects a successful response with no body", async () => {
-    await expect(read(async () => new Response(null, { status: 200 }))).rejects.toThrow(Error);
+    await expect(read(async () => new Response(null, { status: 200 }))).rejects.toThrow(
+      "the answer's response has no body",
+    );
   });
 
   it("rejects a stream that ends inside an event", async () => {
