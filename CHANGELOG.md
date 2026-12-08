@@ -10,25 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **A guide load reads as a guide.** A run that names the guides it offered in a `CUSTOM` event
-  `ag_ui.guides_offered` (`{ names: string[] }`, django-ag-ui 0.100.0;
-  `GUIDES_OFFERED_CUSTOM_NAME`) has a `load_capability` call for one of them drawn as
-  `Reading the guide <name>` (ui string `readingGuide`, part `run-notice-guide`) in place of
-  `Using skill <name>`. The names are kept per thread for the element's life, the union over its
-  runs: a new thread starts with none, and switching back to a thread finds its names again. Any other load, and every load from a server that never
-  sends the event, still draws `usingSkill`. The event still reaches the page as
-  `ag-ui-custom`. After a reload the names come from the thread history `data-threads-url`
-  returns (`GET <threads>/<id>/`), whose `guides_offered` list is the union over the thread's
-  runs, read before any stored message is drawn; a reload that reconnects to a run still going
+  `ag_ui.guides_offered` (`{ names: string[] }`, django-ag-ui 0.100.0; `GUIDES_OFFERED_CUSTOM_NAME`)
+  has a `load_capability` call for one of them drawn as `Reading the guide <name>` (ui string
+  `readingGuide`, part `run-notice-guide`) in place of `Using skill <name>`. The names are kept per
+  thread for the element's life, the union over its runs: a new thread starts with none, and
+  switching back to a thread finds its names again. Any other load, and every load from a server
+  that never sends the event, still draws `usingSkill`. The event still reaches the page as
+  `ag-ui-custom`. After a reload the names come from the thread history `data-threads-url` returns
+  (`GET <threads>/<id>/`), whose `guides_offered` list is the union over the thread's runs, read
+  before any stored message is drawn; a reload that reconnects to a run still going
   (`data-detach-runs`) also gets the event again from the run's replayed log. A history with no
-  `guides_offered` key (an older server), or one with none, draws every stored load as
-  `usingSkill`. `ConversationStore` gains an optional `guidesOffered(threadId)`, which
-  `RemoteConversationStore` answers from that list; a host's own store may leave it out, and its
-  reloads then draw `usingSkill`. Host opt-in: a host that overrides `usingSkill` (a translation)
-  adds `readingGuide` beside it, or guide loads show the English default; a host that styles
-  `run-notice-skill` styles `run-notice-guide` too. The gallery's svelte frontend, whose German
-  `CHAT` table overrides `usingSkill`, adds `readingGuide`; django-admin-agent passes the host's
-  `STRINGS` setting through and overrides nothing: nothing owed there. An older server is
-  unchanged.
+  `guides_offered` key (an older server), or one with none, draws every stored load as `usingSkill`.
+  `ConversationStore` gains an optional `guidesOffered(threadId)`, which `RemoteConversationStore`
+  answers from that list; a host's own store may leave it out, and its reloads then draw
+  `usingSkill`. Host opt-in: a host that overrides `usingSkill` (a translation) adds `readingGuide`
+  beside it, or guide loads show the English default; a host that styles `run-notice-skill` styles
+  `run-notice-guide` too. The gallery's svelte frontend, whose German `CHAT` table overrides
+  `usingSkill`, adds `readingGuide`; django-admin-agent passes the host's `STRINGS` setting through
+  and overrides nothing: nothing owed there. An older server is unchanged.
 
 - **The connect-row and guide event names are exported.** `CONNECTORS_NEED_CONNECT_CUSTOM_NAME`
   and `GUIDES_OFFERED_CUSTOM_NAME` are now exported from the package entry, as
