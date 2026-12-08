@@ -28,8 +28,24 @@ beside it — on the live stream and on restored history alike, so a reload show
 transcript. A `load_capability` call with no usable id falls back to a normal tool card rather
 than being dropped, since it is still real activity.
 
-Both strings are overridable like every other — `historyCompacted` (token `{count}`) and
-`usingSkill` (token `{name}`).
+**Guides.** A run on django-ag-ui 0.100.0 or later names the guides it offered the agent once,
+before its first text, in a `CUSTOM` event named `ag_ui.guides_offered` with value
+`{ names: [...] }`. The component keeps the union of those names for the thread, so a guide
+offered on an earlier run still counts; a new thread starts with none, and switching back to a
+thread this element has shown finds its names again. A
+`load_capability` call whose id is one of them renders `Reading the guide <id>` (part
+`run-notice-guide`) in place of `Using skill <id>`; any other load, and every load from a server
+that never sends the event, still reads as a skill. The event also reaches the page as
+`ag-ui-custom`. After a reload the names come from the thread history `data-threads-url` returns
+(`GET <threads>/<id>/`): its `guides_offered` list is the union over the thread's runs, and the
+component reads it before drawing any stored message, so the transcript reads as it did live. A
+reload that reconnects to a run still going (`data-detach-runs`) also gets the event again from
+the run's replayed log. A history with no `guides_offered` key, as an older server returns it,
+draws every stored load as a skill. A host's own `conversationStore` passes the names by
+implementing the optional `guidesOffered(threadId)`, answered after its `loadMessages`.
+
+The strings are overridable like every other — `historyCompacted` (token `{count}`),
+`usingSkill` and `readingGuide` (token `{name}` each).
 
 ## Skills: prompt chips and slash palette
 

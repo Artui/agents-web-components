@@ -39,6 +39,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "run-notice-attachment-pending",
     "run-notice-compaction",
     "run-notice-skill",
+    "run-notice-guide",
     "run-notice-history-replaced",
     "run-notice-chart-undrawable",
     "run-notice-surface",

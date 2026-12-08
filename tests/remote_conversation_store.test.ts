@@ -119,6 +119,17 @@ describe("RemoteConversationStore", () => {
     expect(fetchMock).toHaveBeenCalledWith("https://x/threads/t1/", { headers: { k: "v" } });
   });
 
+  it.each([
+    ["no key", {}],
+    ["null", { guides_offered: null }],
+    ["a string", { guides_offered: "refund-policy" }],
+  ])("knows no guides for a thread whose history has %s for guides_offered", async (_, extra) => {
+    fetchMock.mockResolvedValue(ok({ thread_id: "t1", messages: [], ...extra }));
+    const store = new RemoteConversationStore("https://x/threads/");
+    expect(await store.loadMessages("t1")).toEqual([]);
+    expect(store.guidesOffered("t1")).toBeNull();
+  });
+
   it("does not ask the server for a thread the local store just minted", async () => {
     // Every first visit spent a request to be told 404, and logged one in the
     // console of a page where nothing had gone wrong.

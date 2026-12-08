@@ -20,10 +20,12 @@ export {
   BAR_HEIGHT_EVENT,
   CHART_ACTIVITY_TYPE,
   COMPACTION_ACTIVITY_TYPE,
+  CONNECTORS_NEED_CONNECT_CUSTOM_NAME,
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
   ELEMENT_TAG,
   FEEDBACK_EVENT,
+  GUIDES_OFFERED_CUSTOM_NAME,
   INBOX_CHANGE_EVENT,
   INVALIDATE_CUSTOM_NAME,
   INVALIDATE_EVENT,
@@ -180,7 +182,13 @@ export {
   type ResolvePageTarget,
 } from "./tools/page_action_tools.js";
 export { createPageMapContext, type PageMap } from "./tools/page_map.js";
-export { type PageMapFromOptions, type PageMapKind, pageMapFrom } from "./tools/page_map_from.js";
+export {
+  type PageAlert,
+  type PageMapFromOptions,
+  type PageMapKind,
+  pageAlertsFrom,
+  pageMapFrom,
+} from "./tools/page_map_from.js";
 export { createPageStateTools, type PageState } from "./tools/page_state.js";
 export type {
   ArgumentChoice,

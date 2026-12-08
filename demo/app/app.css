@@ -738,3 +738,19 @@ ag-ui-chat[collapsed] {
   overflow: auto;
   font-size: 12px;
 }
+
+.pm-board {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.pm-board > div {
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+#pm-alert [role="alert"] {
+  color: #b42318;
+}

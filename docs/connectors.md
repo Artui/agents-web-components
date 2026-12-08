@@ -186,9 +186,12 @@ connector with `sharedCredential: true` and `editable: false` is connected by an
 team, so its row says "Ask an editor to connect Team drive." and has no button. Without
 `data-connectors-url` a row draws its text alone. The name and host are set as text.
 
-A row is drawn once per thread view: a second event naming the same connector (a later run, or a
-reattach replaying this one) draws none. It goes when the caller signs in to that connector in
-the chat's panel, or when an `ag_ui.connectors_changed` names its id. It is never stored with the
+A row is drawn once per run's answer: each run whose event names the connector draws it beside
+its own text, so a second question in the thread that still runs without the connector gets its
+own Connect, and a second event within one run draws none. A reattach redraws the transcript
+before it replays the run, so the replayed run shows one row too. Every row of a connector goes
+when the caller signs in to it in the chat's panel, or when an `ag_ui.connectors_changed` names
+its id. It is never stored with the
 thread, so a reopened thread shows no row. With `data-editors="external"`, Connect fires
 `ag-ui-open-editor` with `connectorId` in its detail, and a bound `<ag-ui-connectors>` opens on
 that connector; a sign-in there does not clear the chat's row, which goes with the thread view.

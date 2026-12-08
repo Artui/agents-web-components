@@ -3,14 +3,15 @@ import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import recorded from "../fixtures/connectors_need_connect.json";
+import detached from "../fixtures/detached_runs.json";
 
 const HOSTILE = '<img src="x" onerror="window.__connectRowPwned = 1">';
 
-/** The agent answering each turn with `event` after RUN_STARTED, then a line of text. */
-function agent(event: unknown = recorded.needConnect): void {
+/** The agent answering each turn with `events` after RUN_STARTED, then a line of text. */
+function agent(...events: unknown[]): void {
   const frames = [
     { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
-    event,
+    ...(events.length === 0 ? [recorded.needConnect] : events),
     { type: "TEXT_MESSAGE_START", messageId: "a1", role: "assistant" },
     { type: "TEXT_MESSAGE_CONTENT", messageId: "a1", delta: "Here is what I found." },
     { type: "TEXT_MESSAGE_END", messageId: "a1" },
@@ -20,6 +21,53 @@ function agent(event: unknown = recorded.needConnect): void {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response(body, { headers: { "content-type": "text/event-stream" } })),
+  );
+}
+
+/** A server whose run of t1 names the connectors, and whose threads route lets a reload rejoin it. */
+function rejoinable(running: { value: boolean }): void {
+  const question = { id: "u1", role: "user", content: "What is on my calendar?" };
+  const run = [
+    recorded.needConnect,
+    { type: "TEXT_MESSAGE_START", messageId: "a1", role: "assistant" },
+    { type: "TEXT_MESSAGE_CONTENT", messageId: "a1", delta: "Here is what I found." },
+    { type: "TEXT_MESSAGE_END", messageId: "a1" },
+    { type: "RUN_FINISHED", threadId: "t1", runId: "r1" },
+  ];
+  const sse = (frames: readonly unknown[]): Response =>
+    new Response(frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(""), {
+      headers: { "content-type": "text/event-stream" },
+    });
+  const json = (status: number, body: unknown): Response =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/agent/") {
+        return sse([{ type: "RUN_STARTED", threadId: "t1", runId: "r1" }, ...run]);
+      }
+      if (url.startsWith("/agent/threads/t1/events/") && url.includes("limit=1")) {
+        return running.value
+          ? json(200, detached.probeRunning.body)
+          : json(404, detached.probeNeverRan.body);
+      }
+      if (url.startsWith("/agent/threads/t1/events/")) {
+        running.value = false;
+        return sse([
+          { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+          { type: "MESSAGES_SNAPSHOT", messages: [question] },
+          ...run,
+        ]);
+      }
+      if (url.startsWith("/agent/threads/t1/")) {
+        return json(200, { thread_id: "t1", messages: [question] });
+      }
+      if (url === "/agent/threads/") {
+        return json(200, { threads: [] });
+      }
+      return json(200, { connectors: [] });
+    }),
   );
 }
 
@@ -65,14 +113,27 @@ describe("the connect row (real browser)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("draws one row per connector, and a second identical event draws none", async () => {
+  it("draws one row per connector, and a second identical event in the same run draws none", async () => {
+    agent(recorded.needConnect, recorded.needConnect);
     const el = mount("320px", { "data-connectors-url": "/agent/connectors/" });
     await el.sendMessage("What is on my calendar?");
     await settle();
     expect(rows(el).map((row) => row.dataset["connectorId"])).toEqual(["7", "6", "2"]);
+  });
+
+  it("draws the row again on each run of the thread whose event names the connector", async () => {
+    const el = mount("320px", { "data-connectors-url": "/agent/connectors/" });
+    await el.sendMessage("What is on my calendar?");
+    await settle();
     await el.sendMessage("And tomorrow?");
     await settle();
-    expect(rows(el)).toHaveLength(3);
+    const answers = [...(el.shadowRoot as ShadowRoot).querySelectorAll(".answer")];
+    expect(answers).toHaveLength(2);
+    for (const answer of answers) {
+      const ids = [...answer.querySelectorAll<HTMLElement>('[part~="connector-connect"]')];
+      expect(ids.map((row) => row.dataset["connectorId"])).toEqual(["7", "6", "2"]);
+      expect(answer.querySelector('[part~="connector-connect-button"]')).not.toBeNull();
+    }
   });
 
   it("offers Connect, or asks for an editor when the credential is shared and not the viewer's", async () => {
@@ -167,5 +228,29 @@ describe("the connect row (real browser)", () => {
     ).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect((window as unknown as Record<string, unknown>)["__connectRowPwned"]).toBeUndefined();
+  });
+  it("draws the rows once when a reload rejoins the run whose log names the connectors", async () => {
+    const running = { value: false };
+    rejoinable(running);
+    const attrs = {
+      "data-connectors-url": "/agent/connectors/",
+      "data-threads-url": "/agent/threads/",
+      "data-detach-runs": "",
+    };
+    const el = mount("320px", attrs);
+    await el.switchThread("t1");
+    await settle();
+    await el.sendMessage("What is on my calendar?");
+    await settle();
+    expect(rows(el).map((row) => row.dataset["connectorId"])).toEqual(["7", "6", "2"]);
+
+    running.value = true;
+    el.remove();
+    const again = mount("320px", attrs);
+    await settle();
+    await again.switchThread("t1");
+    await settle();
+    expect(running.value, "the reload rejoined the run").toBe(false);
+    expect(rows(again).map((row) => row.dataset["connectorId"])).toEqual(["7", "6", "2"]);
   });
 });

@@ -89,6 +89,14 @@ export class Transcript {
    * the real output with the generic "executed on the server" fallback.
    */
   readonly #serverSettled = new Set<string>();
+  /**
+   * The guides each thread's runs offered, the union over its runs, keyed by
+   * thread and kept for the element's life, so a new thread starts with none,
+   * switching back finds a thread's names again, and a late report from a
+   * stopped run lands on its own thread. A wipe keeps them: a retry
+   * redraws the same thread.
+   */
+  readonly #guides = new Map<string, Set<string>>();
   /** Follows the foot of the transcript, and stops when the reader scrolls away. */
   #scroller!: StickToBottom;
   #pending: HTMLDivElement | null = null;
@@ -407,16 +415,37 @@ export class Transcript {
     return this.#thoughts;
   }
 
+  /** Add `names` to the guides offered on `threadId`, by a run or by the stored thread. */
+  offerGuides(threadId: string, names: readonly string[]): void {
+    if (names.length === 0) {
+      return;
+    }
+    const held = this.#guides.get(threadId) ?? new Set<string>();
+    for (const name of names) {
+      held.add(name);
+    }
+    this.#guides.set(threadId, held);
+  }
+
   /**
-   * Render a skill notice for a `load_capability` call; ``true`` when handled.
+   * Render a notice for a `load_capability` call on `threadId`; ``true`` when handled.
    *
-   * Shared by the live stream and history replay so the transcript looks the
-   * same before and after a reload.
+   * A guide one of the thread's runs offered reads as reading that guide, any
+   * other capability as using a skill. Shared by the live stream and history
+   * replay so the transcript looks the same before and after a reload.
    */
-  noticeIfSkillLoad(call: AgUiToolCall): boolean {
+  noticeIfSkillLoad(call: AgUiToolCall, threadId: string): boolean {
     const skill = skillNameFrom(call);
     if (skill === null) {
       return false;
+    }
+    if (this.#guides.get(threadId)?.has(skill) === true) {
+      this.appendNotice(
+        "📖",
+        fillUiString(this.#host.strings().readingGuide, { name: skill }),
+        "guide",
+      );
+      return true;
     }
     this.appendNotice(
       "✨",

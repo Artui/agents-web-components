@@ -349,10 +349,14 @@ export const PAGE_MAP_LIMITS = {
   links: 50,
   tables: 10,
   dialogs: 5,
+  alerts: 5,
 } as const;
 
 /** The longest name or text, in characters, the page-map walker keeps. */
 export const PAGE_MAP_TEXT_LIMIT = 80;
+
+/** The longest alert text the walker keeps: a refusal clipped at a name's length loses its reason. */
+export const PAGE_MAP_ALERT_TEXT_LIMIT = 200;
 
 /** The most column headers the page-map walker lists for one table. */
 export const PAGE_MAP_TABLE_HEADER_LIMIT = 20;
@@ -917,6 +921,16 @@ export const CONNECTORS_CHANGED_CUSTOM_NAME = "ag_ui.connectors_changed";
  * the page still receives it as {@link CUSTOM_AGENT_EVENT}.
  */
 export const CONNECTORS_NEED_CONNECT_CUSTOM_NAME = "ag_ui.connectors_need_connect";
+
+/**
+ * The AG-UI `CUSTOM` event `name` a run sends, once and before its first text,
+ * naming the guides it offered the agent. Matches django-ag-ui's guides-offered
+ * event (0.100.0); its value is `{ names: string[] }`. The chat keeps the union
+ * of the names per thread and draws a `load_capability` call for one of them as
+ * reading that guide rather than using a skill; the page still receives it as
+ * {@link CUSTOM_AGENT_EVENT}.
+ */
+export const GUIDES_OFFERED_CUSTOM_NAME = "ag_ui.guides_offered";
 
 /**
  * The `type` of the message django-ag-ui's connector callback page posts to

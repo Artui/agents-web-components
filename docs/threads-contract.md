@@ -18,7 +18,7 @@ URL-encoded. Every request carries the host's [headers and credentials](authenti
 | Route | Answers | Required by the component |
 | --- | --- | --- |
 | `GET <url>` | `200 {"threads": [row, ...]}` | yes: the conversation list |
-| `GET <url><id>/` | `200 {"thread_id", "messages": [...]}`; `404 {"error": "not found"}` | yes: opening a thread |
+| `GET <url><id>/` | `200 {"thread_id", "messages": [...], "guides_offered"?: [...]}`; `404 {"error": "not found"}` | yes: opening a thread |
 | `PATCH <url><id>/` with `{"title"}` | `200 {"thread_id", "title"}`; `400` on an empty title; `404` | rename |
 | `DELETE <url><id>/` | `204`; django-ag-ui answers `409` when cancelling a child session fails | delete |
 | `POST <url><id>/read/` | `204`, or `404` | only beside a run store (see [thread status](#thread-status-keys)) |
@@ -186,7 +186,11 @@ with content type `application/json`.
 ## The detail
 
 `GET <url><id>/` answers `200` with `{"thread_id", "messages": [...]}`, the AG-UI messages in
-camelCase, in order. A missing thread, and another user's thread, are the same answer:
+camelCase, in order. From django-ag-ui 0.100.0 it also carries `"guides_offered": [...]`, the
+names of the guides the thread's runs offered, first seen first; the component reads them before
+drawing the messages, so a `load_capability` call for one reads as reading that guide. The key
+is optional: without it every load reads as a skill. A missing thread, and another user's
+thread, are the same answer:
 
 ```json
 {

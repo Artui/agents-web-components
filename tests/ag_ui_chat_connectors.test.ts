@@ -926,6 +926,22 @@ describe("<ag-ui-chat>'s connect row", () => {
     expect(ids(el)).toEqual(["6", "2"]);
   });
 
+  it("clears every run's row of a connector when the viewer signs in to it", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    await el.sendMessage("And tomorrow?");
+    await flush();
+    expect(ids(el)).toEqual(["7", "6", "2", "7", "6", "2"]);
+    connectOn(el, "2").click();
+    await flush();
+    byText(el, "Connect").click();
+    await flush();
+    signedIn("2");
+    await flush();
+    expect(ids(el)).toEqual(["7", "6", "7", "6"]);
+  });
+
   it("clears an editable connector's row when the viewer signs in to it", async () => {
     const el = chat({ "data-connectors-url": URL_BASE });
     await el.sendMessage("What is on my calendar?");

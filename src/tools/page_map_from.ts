@@ -1,5 +1,6 @@
 import {
   ELEMENT_TAG_PREFIX,
+  PAGE_MAP_ALERT_TEXT_LIMIT,
   PAGE_MAP_HANDLE_ATTRIBUTE,
   PAGE_MAP_IGNORE_ATTRIBUTE,
   PAGE_MAP_LIMITS,
@@ -18,6 +19,11 @@ export interface PageMapFromOptions {
 }
 
 type Fields = Record<string, string | number | boolean | readonly string[]>;
+
+/** An alert the page shows, as {@link pageAlertsFrom} lists it. */
+export interface PageAlert {
+  readonly text: string;
+}
 
 interface Found {
   readonly kind: PageMapKind;
@@ -82,8 +88,8 @@ const NEXT_HANDLE = Symbol.for("agents-web-components.page-map.next-handle");
 
 /**
  * A page map read from the live DOM: headings, landmarks, tabs, form fields,
- * buttons, links, table headers and open dialogs, each with a `handle` the
- * default `resolvePageTarget` resolves back to the element.
+ * buttons, links, table headers, open dialogs and shown alerts, each with a
+ * `handle` the default `resolvePageTarget` resolves back to the element.
  *
  * Opt in with `chat.getPageMap = () => pageMapFrom()`. It reads what the page
  * says about its controls (labels, names, types, states such as required or
@@ -100,12 +106,45 @@ const NEXT_HANDLE = Symbol.for("agents-web-components.page-map.next-handle");
  * again while the document lives. Each kind is capped (see
  * `PAGE_MAP_LIMITS`, overridable per call), and `truncated` counts what a cap
  * left out.
+ *
+ * An `alerts` entry is the text of a shown `role="alert"` region, such as the
+ * banner a page raises when it refuses an action, so the agent reads the
+ * refusal rather than guessing it from positions. Its text is the page's own
+ * and is kept up to `PAGE_MAP_ALERT_TEXT_LIMIT` characters.
  */
 export function pageMapFrom(
   root: ParentNode = document,
   options: PageMapFromOptions = {},
 ): PageMap {
-  const limits = { ...PAGE_MAP_LIMITS, ...options.limits };
+  const { found, left } = collect(root, { ...PAGE_MAP_LIMITS, ...options.limits });
+  const map: Record<string, Record<string, unknown>[]> = {};
+  for (const { item, handle } of stamp(found)) {
+    const list = map[item.kind] ?? [];
+    list.push({ handle, ...item.fields });
+    map[item.kind] = list;
+  }
+  return Object.keys(left).length === 0 ? map : { ...map, truncated: left };
+}
+
+/**
+ * The alerts {@link pageMapFrom} would list under `root`, without handles and
+ * without stamping the page: the entry a host that builds its own page map
+ * adds, as `getPageMap = () => ({ ...mine, alerts: pageAlertsFrom() })`.
+ */
+export function pageAlertsFrom(root: ParentNode = document): PageAlert[] {
+  const limits = Object.fromEntries(
+    Object.keys(PAGE_MAP_LIMITS).map((kind) => [
+      kind,
+      kind === "alerts" ? PAGE_MAP_LIMITS.alerts : 0,
+    ]),
+  ) as Record<PageMapKind, number>;
+  return collect(root, limits).found.map(({ fields }) => ({ text: fields["text"] as string }));
+}
+
+function collect(
+  root: ParentNode,
+  limits: Record<PageMapKind, number>,
+): { found: Found[]; left: Partial<Record<PageMapKind, number>> } {
   const found: Found[] = [];
   const left: Partial<Record<PageMapKind, number>> = {};
   const counts: Partial<Record<PageMapKind, number>> = {};
@@ -122,14 +161,7 @@ export function pageMapFrom(
   for (const element of top) {
     walk(element, add);
   }
-
-  const map: Record<string, Record<string, unknown>[]> = {};
-  for (const { item, handle } of stamp(found)) {
-    const list = map[item.kind] ?? [];
-    list.push({ handle, ...item.fields });
-    map[item.kind] = list;
-  }
-  return Object.keys(left).length === 0 ? map : { ...map, truncated: left };
+  return { found, left };
 }
 
 function walk(element: Element, add: (item: Found) => void): void {
@@ -177,6 +209,10 @@ function classify(el: HTMLElement): Found | null {
       ...named("label", fieldLabel(el)),
       ...flags(el),
     });
+  }
+  if (role === "alert") {
+    const text = textOf(el, PAGE_MAP_ALERT_TEXT_LIMIT);
+    return text === "" ? null : found("alerts", { text });
   }
   if (role === "heading" || (role === null && /^h[1-6]$/.test(tag))) {
     const level = Number(el.getAttribute("aria-level") ?? (role === null ? tag.slice(1) : "2"));
@@ -355,7 +391,7 @@ function headersOf(table: HTMLElement): string[] {
  * An element's rendered text: empty when the element itself is silent, and
  * without the silent parts under it.
  */
-function textOf(node: Node): string {
+function textOf(node: Node, limit = PAGE_MAP_TEXT_LIMIT): string {
   const parts: string[] = [];
   const visit = (current: Node): void => {
     if (current.nodeType === Node.TEXT_NODE) {
@@ -378,7 +414,7 @@ function textOf(node: Node): string {
     }
   };
   visit(node);
-  return clip(parts.join(""));
+  return clip(parts.join(""), limit);
 }
 
 /**
@@ -411,9 +447,9 @@ function childrenOf(node: Node): NodeListOf<ChildNode> {
   return (node instanceof Element && node.shadowRoot !== null ? node.shadowRoot : node).childNodes;
 }
 
-function clip(text: string): string {
+function clip(text: string, limit = PAGE_MAP_TEXT_LIMIT): string {
   const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > PAGE_MAP_TEXT_LIMIT ? `${flat.slice(0, PAGE_MAP_TEXT_LIMIT - 1)}…` : flat;
+  return flat.length > limit ? `${flat.slice(0, limit - 1)}…` : flat;
 }
 
 /**

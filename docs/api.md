@@ -90,6 +90,8 @@ paths.
 | `PageMap` | type | The compact page-surface shape. |
 | `pageMapFrom(root?, options?)` | function | Read a page map from the live DOM, with no field values; opt in with `chat.getPageMap = () => pageMapFrom()`. |
 | `PageMapFromOptions` / `PageMapKind` | type | Its options (per-kind `limits`) and the kinds it lists. |
+| `pageAlertsFrom(root?)` | function | The shown `role="alert"` texts `pageMapFrom` lists under `alerts`, as `[{ text }]` and with no stamping, for a hand-built page map. |
+| `PageAlert` | type | One of its entries: `{ text }`. |
 | `resolvePageMapHandle(target)` | function | The default `resolvePageTarget`: `document.querySelector`, then, for a `[data-agent-handle="n"]` handle only, the open shadow roots. |
 | `PAGE_MAP_HANDLE_ATTRIBUTE` / `PAGE_MAP_IGNORE_ATTRIBUTE` / `PAGE_MAP_LIMITS` | constant | `data-agent-handle`, `data-agent-ignore`, the default caps. |
 | `Place` | type | Where the user is: what `getPlace` returns and the chip draws. |
@@ -224,6 +226,8 @@ paths.
 | `MAX_SUGGESTIONS` | Most prompts one push draws (4). Mirrors the server's cap. |
 | `MAX_SUGGESTION_CHARS` | Longest one prompt may be (120). Mirrors the server's cap. |
 | `INVALIDATE_CUSTOM_NAME` | The AG-UI `CUSTOM` `name` that carries one (`ag_ui.invalidate`). |
+| `CONNECTORS_NEED_CONNECT_CUSTOM_NAME` | The `CUSTOM` `name` of the connectors a run left out (`ag_ui.connectors_need_connect`). |
+| `GUIDES_OFFERED_CUSTOM_NAME` | The `CUSTOM` `name` naming the guides a run offered (`ag_ui.guides_offered`). |
 | `ATTACHMENT_EVENT` | The attachments-changed CustomEvent name (`ag-ui-attachments`). |
 | `STATE_EVENT` | The shared-state CustomEvent name (`ag-ui-state`). |
 | `CHART_ACTIVITY_TYPE` | The `ACTIVITY_SNAPSHOT` type a server sets to push a chart. |

@@ -851,6 +851,33 @@
         </div>
       </section>
 
+      <section data-scenario="guide-notices" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>One thread, two notices.</strong> <em>A guide and a skill</em> offers the
+              guide refund-policy, then loads it and the stored skill summarise: the first notice
+              reads Reading the guide refund-policy, the second Using skill summarise.
+            </li>
+            <li>
+              <strong>Kept for the thread.</strong> <em>The guide again, a later run</em> offers
+              nothing and loads refund-policy: it still reads as a guide, since an earlier run of
+              this thread offered it. After New chat it reads Using skill refund-policy.
+            </li>
+            <li>
+              <strong>An older server.</strong> <em>An older server</em> sends no guides event:
+              both loads read Using skill, as before.
+            </li>
+            <li>
+              <strong>After a reload.</strong> This demo keeps threads in the browser, which keeps no
+              guide names, so a reload reads both loads as Using skill. Against django-ag-ui
+              0.100.0 with <code>data-threads-url</code>, the thread history carries them and the
+              reload reads as it did live.
+            </li>
+          </ul>
+        </div>
+      </section>
       <section data-scenario="activities" hidden>
         <div class="panel">
           <h2>Readout</h2>
@@ -1046,6 +1073,12 @@
               <tbody><tr><td>INV-1</td><td>12.00</td></tr></tbody>
             </table>
             <div data-agent-ignore><button type="button">Never listed (data-agent-ignore)</button></div>
+            <div class="pm-board" aria-label="Tuesday">
+              <div id="pm-retro" draggable="true">Retro</div>
+              <div id="pm-slot-free" aria-label="Tue 09:00">09:00 free</div>
+              <div id="pm-slot-taken" aria-label="Tue 10:00">10:00 Standup</div>
+            </div>
+            <div id="pm-alert"></div>
             <svg width="160" height="24"><a href="#pm-chart"><text y="17" fill="currentColor" text-decoration="underline">Revenue chart</text></a></svg>
           </div>
         </div>
@@ -1073,6 +1106,12 @@
               <strong>Shadow roots.</strong> The second button lives in an open shadow root: it is
               listed, and <em>Point at the shadow button</em> scrolls to it through the same default
               resolver, with no host override.
+            </li>
+            <li>
+              <strong>Alerts.</strong> <em>Move the retro</em> drags Retro onto the 10:00 slot; the
+              page refuses it with a <code>role="alert"</code> line, and the agent's
+              <code>read_page</code> returns it under <code>alerts</code>, so it quotes the refusal.
+              A drop on 09:00 clears the alert.
             </li>
             <li>
               <strong>SVG links.</strong> <em>Revenue chart</em> is an <code>a</code> inside an

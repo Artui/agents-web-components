@@ -1013,6 +1013,16 @@ function mount(pathname, restart) {
     $("pm-read").addEventListener("click", () => {
       $("pm-out").textContent = JSON.stringify(walk(), null, 2);
     }, { signal });
+    // The host's own drop handler: 10:00 is taken, so it refuses with an alert.
+    for (const slot of document.querySelectorAll("[id^=pm-slot-]")) {
+      slot.addEventListener("dragover", (event) => event.preventDefault(), { signal });
+      slot.addEventListener("drop", () => {
+        $("pm-alert").innerHTML =
+          slot.id === "pm-slot-taken"
+            ? '<p role="alert">Tue 10:00 is taken by Standup; pick another hour.</p>'
+            : "";
+      }, { signal });
+    }
   }
 
   // ── Requests and run context ─────────────────────────────────────────────────
