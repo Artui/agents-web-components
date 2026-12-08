@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one grows past its ceiling or carries a forbidden input: a zod locale other than `en`, or zod's
   JSON Schema code. The build refuses a forbidden input in any vendored file, where it checked
   only zod's JSON Schema code in the main and answer bundles. Packaging only: nothing owed.
+- **Stylesheets ship without their comments.** The build drops the CSS comments from every
+  `*_styles.ts` module and collapses each run of whitespace to one space
+  (`scripts/strip_css_literal.mjs`), leaving quoted strings and every `${...}` hole as written,
+  which takes about 104 KB minified (35 KB gzipped) off the main vendored bundle, about 2 KB
+  each off connectors, routines and skills, and as much off the library build. Chromium parses
+  every stripped sheet to the same rules as its source. The source keeps its comments. No host
+  opt-in: nothing owed.
 
 ## [0.26.0] — 2026-12-08
 
