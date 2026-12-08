@@ -431,7 +431,8 @@ export class AgUiChat extends HTMLElement {
    * Navigable routes the agent can jump to via the built-in `route.*` tools.
    * While {@link getPlace} is unset, the route matching the current path also
    * stands in as the place: the chip names it and the place entry carries it.
-   * No summary of the map itself is sent.
+   * With a host {@link getPlace} that sets no `routeId`, the matching route's
+   * id fills the entry's `route_id`. No summary of the map itself is sent.
    */
   routeMap: RouteMap = [];
 

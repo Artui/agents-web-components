@@ -969,6 +969,10 @@ function mount(pathname, restart) {
     chat.getPlace = () =>
       PLACES[new URLSearchParams(location.search).get("place") ?? $("cfg-place").value] ?? null;
     chat.getPageMap = () => ({ form: "article", fields: ["title", "slug", "status", "featured"] });
+    if (on("place")) {
+      // A route map whose one route is this page: a place that sets no routeId takes its id.
+      chat.routeMap = [{ id: "demo_page", path: location.pathname, title: "Demo" }];
+    }
     // Set after the element connected, so the first read is asked for here.
     chat.refreshPlace();
   }

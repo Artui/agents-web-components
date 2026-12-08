@@ -997,9 +997,10 @@
               the host's router and calls <code>refreshPlace()</code>.
             </li>
             <li>
-              <strong>The route id.</strong> Pick <em>Billing settings</em> and ask: its place sets
-              <code>routeId</code>, so the answer quotes the <code>route_id</code> the entry carried. A
-              host with a <code>routeMap</code> gets it from the matching route without setting it.
+              <strong>The route id.</strong> Ask on <em>Create Article</em>: its place sets no
+              <code>routeId</code>, so the <code>routeMap</code> route matching this page fills it and
+              the answer quotes <code>demo_page</code>. Pick <em>Billing settings</em> and ask: its own
+              <code>routeId</code> wins, and the answer quotes <code>billing_settings</code>.
             </li>
             <li>
               <strong>A <code>pushState</code> move.</strong> <em>pushState to Billing</em> moves the URL
