@@ -372,15 +372,15 @@ export const VENDORED_BUNDLES = [
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 981_000, gzip: 265_000 },
-  "dist/agents-web-components.a2ui.bundle.js": { minified: 157_000, gzip: 52_000 },
+  "dist/agents-web-components.bundle.js": { minified: 771_000, gzip: 213_000 },
+  "dist/agents-web-components.a2ui.bundle.js": { minified: 156_000, gzip: 52_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 20_000, gzip: 8_000 },
   "dist/agents-web-components.threads.bundle.js": { minified: 11_000, gzip: 4_000 },
-  "dist/agents-web-components.inbox.bundle.js": { minified: 17_000, gzip: 6_000 },
-  "dist/agents-web-components.routines.bundle.js": { minified: 41_000, gzip: 13_000 },
-  "dist/agents-web-components.skills.bundle.js": { minified: 32_000, gzip: 10_000 },
-  "dist/agents-web-components.answer.bundle.js": { minified: 327_000, gzip: 84_000 },
-  "dist/agents-web-components.connectors.bundle.js": { minified: 54_000, gzip: 16_000 },
+  "dist/agents-web-components.inbox.bundle.js": { minified: 16_000, gzip: 6_000 },
+  "dist/agents-web-components.routines.bundle.js": { minified: 39_000, gzip: 12_000 },
+  "dist/agents-web-components.skills.bundle.js": { minified: 30_000, gzip: 10_000 },
+  "dist/agents-web-components.answer.bundle.js": { minified: 100_000, gzip: 34_000 },
+  "dist/agents-web-components.connectors.bundle.js": { minified: 52_000, gzip: 15_000 },
 };
 
 /**
