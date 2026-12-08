@@ -9,28 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **A smaller main bundle.** The main vendored bundle no longer carries the protobuf codec and its runtime (about 100 KB minified, 16 KB gzipped): it reads AG-UI over SSE only, and a response typed `application/vnd.ag-ui.event+proto` now fails the run with "this bundle reads AG-UI over SSE only". The npm library build is unchanged.
+- **A smaller main bundle.** The main vendored bundle no longer carries the protobuf codec and its
+  runtime (about 100 KB minified, 16 KB gzipped): it reads AG-UI over SSE only, and a response
+  typed `application/vnd.ag-ui.event+proto` now fails the run with "this bundle reads AG-UI over
+  SSE only". The npm library build is unchanged. With the stylesheet change below, the main
+  vendored bundle goes from about 952 KB to 748 KB minified, and from 257 KB to 206 KB gzipped
+  (measured with `gzip -9`). No family server sends that media type: nothing owed.
 - **A lighter answer.** `<ag-ui-answer>` reads its run's stream with a small SSE reader of its
   own in place of the AG-UI client, so `./answer` and its vendored file carry none of the
   protocol packages or zod: the vendored file drops from about 317 KB to 97 KB minified (81 to
-  33 KB gzipped). An HTTP error, an abort, a `RUN_ERROR` and a stream that ends before
+  33 KB gzip). An HTTP error, an abort, a `RUN_ERROR` and a stream that ends before
   `RUN_FINISHED` fail as before. The reader is lenient where the client was strict: text sent
   before its `TEXT_MESSAGE_START` draws, events after `RUN_FINISHED` are ignored, and CRLF and
   CR line endings now read. Nothing owed.
-- **A lighter tarball.** The vendored bundles' source maps (`dist/*.bundle.js.map`) are no longer published, which cuts about 7.8 MB from the unpacked package; the library's `.js.map` and `.d.ts.map` files and `src/` stay.
+- **A lighter tarball.** The vendored bundles' source maps (`dist/*.bundle.js.map`) are no longer
+  published, which cuts about 7.8 MB from the unpacked package; the library's `.js.map` and
+  `.d.ts.map` files and `src/` stay. `django-admin-agent` strips `sourceMappingURL` when it
+  vendors the bundle, and no family consumer reads the bundle maps: nothing owed.
 - **A size budget for every vendored bundle.** `BUNDLE_BUDGET` in `esbuild.config.mjs` holds a
   minified and a `gzip -9` ceiling per vendored file (its landed size plus 3%), and
   `tests/bundle_budget.test.ts` builds each file from the options the build uses and fails when
-  one grows past its ceiling or carries a forbidden input: a zod locale other than `en`, or zod's
-  JSON Schema code. The build refuses a forbidden input in any vendored file, where it checked
-  only zod's JSON Schema code in the main and answer bundles. Packaging only: nothing owed.
+  one grows past its ceiling or carries a forbidden input: a zod locale other than `en`, zod's
+  JSON Schema code, `@ag-ui/proto` or `@bufbuild/protobuf`. The build refuses a forbidden input
+  in any vendored file, where it checked only zod's JSON Schema code in the main and answer
+  bundles. Packaging only: nothing owed.
 - **Stylesheets ship without their comments.** The build drops the CSS comments from every
   `*_styles.ts` module and collapses each run of whitespace to one space
   (`scripts/strip_css_literal.mjs`), leaving quoted strings and every `${...}` hole as written,
   which takes about 104 KB minified (35 KB gzipped) off the main vendored bundle, about 2 KB
-  each off connectors, routines and skills, and as much off the library build. Chromium parses
-  every stripped sheet to the same rules as its source. The source keeps its comments. No host
-  opt-in: nothing owed.
+  each off connectors, routines and skills, and as much off the library build. A literal with a
+  backslash outside a string followed by whitespace is left as written, so a CSS escape never
+  eats a combinator. Chromium parses every stripped sheet to the same rules as its source. The
+  source keeps its comments. No host opt-in: nothing owed.
 
 ## [0.26.0] — 2026-12-08
 
