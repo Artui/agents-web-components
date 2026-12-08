@@ -36,14 +36,18 @@ const LEFT_BEHIND = new Set([
 
 /** Run a command in the scratch tree, failing with everything it printed. */
 function run(command: string, args: string[]): string {
-  const result = spawnSync(command, args, { cwd: scratch, encoding: "utf8" });
+  const result = spawnSync(command, args, {
+    cwd: scratch,
+    encoding: "utf8",
+    env: { ...process.env, pnpm_config_verify_deps_before_run: "false" },
+  });
   if (result.status !== 0) {
     throw new Error(`${command} ${args.join(" ")} failed:\n${result.stdout}\n${result.stderr}`);
   }
   return result.stdout;
 }
 
-let scratch: string;
+let scratch: string | undefined;
 let packed: Packed;
 let manifest: { exports: Record<string, unknown> };
 
@@ -61,7 +65,9 @@ describe("the published tarball", () => {
     manifest = JSON.parse(readFileSync(resolve(scratch, "package.json"), "utf8"));
   }, 300_000);
 
-  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+  afterAll(() => {
+    if (scratch !== undefined) rmSync(scratch, { recursive: true, force: true });
+  });
 
   it("carries no vendored-bundle source map", () => {
     const maps = packed.files.map((f) => f.path).filter((p) => p.endsWith(".bundle.js.map"));
