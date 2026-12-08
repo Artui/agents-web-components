@@ -1474,8 +1474,10 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
   <strong><code>request(url, init?)</code></strong> is that <code>fetch</code>.</li>
 <li><strong>Opening from the chat.</strong> With <code>data-editors="external"</code> on the chat, its Skills and Routines
   buttons, Make this a routine and the palette's Manage skills fire <strong><code>ag-ui-open-editor</code></strong>
-  (<code>OPEN_EDITOR_EVENT</code>, detail <code>{ editor, fromConversation }</code>, where <code>editor</code> is <code>routines</code> or
-  <code>skills</code>; bubbling, composed and cancelable) instead of opening the panel. A bound element
+  (<code>OPEN_EDITOR_EVENT</code>, detail <code>{ editor, fromConversation, connectorId? }</code>, where <code>editor</code> is <code>routines</code>,
+  <code>skills</code> or <code>connectors</code>; bubbling, composed and cancelable) instead of opening the panel. A
+  connect row's Connect adds <code>connectorId</code>, and a bound <code>&lt;ag-ui-connectors&gt;</code> opens on that
+  connector. A bound element
   answers it: it calls <code>preventDefault()</code>, takes focus on its heading and, for Make this a
   routine, opens the new routine's form. Scroll it into view or open the dialog it sits in from
   your own listener. Without an element to answer, nothing opens.</li>
