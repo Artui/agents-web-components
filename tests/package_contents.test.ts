@@ -1,13 +1,14 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Measured 9,446,041 bytes unpacked, plus 3% rounded up; the acceptance cap is 10 MB. */
-const UNPACKED_CEILING = 9_750_000;
+/** Measured 8,767,402 bytes unpacked, plus 3% rounded up to the next 1,000; the cap is 10 MB. */
+const UNPACKED_CEILING = 9_031_000;
 
 interface Packed {
   unpackedSize: number;
@@ -20,20 +21,47 @@ function targets(node: unknown): string[] {
   return Object.values(node as Record<string, unknown>).flatMap(targets);
 }
 
+/** What a build and a pack read; the rest of the tree (and any `dist/`) stays behind. */
+const LEFT_BEHIND = new Set([
+  ".git",
+  ".vitest",
+  "coverage",
+  "demo",
+  "dist",
+  "docs",
+  "node_modules",
+  "site",
+  "tests",
+]);
+
+/** Run a command in the scratch tree, failing with everything it printed. */
+function run(command: string, args: string[]): string {
+  const result = spawnSync(command, args, { cwd: scratch, encoding: "utf8" });
+  if (result.status !== 0) {
+    throw new Error(`${command} ${args.join(" ")} failed:\n${result.stdout}\n${result.stderr}`);
+  }
+  return result.stdout;
+}
+
+let scratch: string;
 let packed: Packed;
 let manifest: { exports: Record<string, unknown> };
 
 describe("the published tarball", () => {
   beforeAll(() => {
-    execFileSync("pnpm", ["run", "build"], { cwd: ROOT, stdio: "ignore" });
-    const out = execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
-      cwd: ROOT,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
+    scratch = mkdtempSync(join(tmpdir(), "awc-pack-"));
+    cpSync(ROOT, scratch, {
+      recursive: true,
+      filter: (source) => !LEFT_BEHIND.has(source.slice(ROOT.length + 1).split("/")[0] as string),
     });
+    symlinkSync(resolve(ROOT, "node_modules"), join(scratch, "node_modules"));
+    run("pnpm", ["run", "build"]);
+    const out = run("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"]);
     packed = (JSON.parse(out) as Packed[])[0] as Packed;
-    manifest = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
+    manifest = JSON.parse(readFileSync(resolve(scratch, "package.json"), "utf8"));
   }, 300_000);
+
+  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
   it("carries no vendored-bundle source map", () => {
     const maps = packed.files.map((f) => f.path).filter((p) => p.endsWith(".bundle.js.map"));
