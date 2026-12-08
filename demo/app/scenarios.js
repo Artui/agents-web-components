@@ -347,13 +347,14 @@ export const SCENARIOS = [
     title: "The page-map walker",
     since: "0.15.0",
     summary:
-      "pageMapFrom() reads the page's headings, landmarks, tabs, fields, buttons, links, table headers and open dialogs, with no field value, and stamps each with a handle the default resolvePageTarget resolves.",
+      "pageMapFrom() reads the page's headings, landmarks, tabs, fields, buttons, links, table headers and open dialogs, with no field value, and stamps each with a handle the default resolvePageTarget resolves. Since 0.28.0 it lists the alerts the page shows: Move the retro drags it onto a taken slot, the page refuses the drop with an alert, and read_page hands the refusal back to the agent.",
     prompts: [
       ["What is on this page?", "what is on this page"],
+      ["Move the retro", "move the retro to Tue 10:00"],
       ["Point at Save", "point at save"],
       ["Point at the shadow button", "point at deep save"],
     ],
-    attrs: { "data-page-actions": "scroll" },
+    attrs: { "data-page-actions": "scroll,drag" },
   },
   {
     slug: "requests",

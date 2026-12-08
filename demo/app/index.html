@@ -1046,6 +1046,12 @@
               <tbody><tr><td>INV-1</td><td>12.00</td></tr></tbody>
             </table>
             <div data-agent-ignore><button type="button">Never listed (data-agent-ignore)</button></div>
+            <div class="pm-board" aria-label="Tuesday">
+              <div id="pm-retro" draggable="true">Retro</div>
+              <div id="pm-slot-free" aria-label="Tue 09:00">09:00 free</div>
+              <div id="pm-slot-taken" aria-label="Tue 10:00">10:00 Standup</div>
+            </div>
+            <div id="pm-alert"></div>
             <svg width="160" height="24"><a href="#pm-chart"><text y="17" fill="currentColor" text-decoration="underline">Revenue chart</text></a></svg>
           </div>
         </div>
@@ -1073,6 +1079,12 @@
               <strong>Shadow roots.</strong> The second button lives in an open shadow root: it is
               listed, and <em>Point at the shadow button</em> scrolls to it through the same default
               resolver, with no host override.
+            </li>
+            <li>
+              <strong>Alerts.</strong> <em>Move the retro</em> drags Retro onto the 10:00 slot; the
+              page refuses it with a <code>role="alert"</code> line, and the agent's
+              <code>read_page</code> returns it under <code>alerts</code>, so it quotes the refusal.
+              A drop on 09:00 clears the alert.
             </li>
             <li>
               <strong>SVG links.</strong> <em>Revenue chart</em> is an <code>a</code> inside an

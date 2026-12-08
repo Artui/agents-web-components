@@ -201,8 +201,9 @@ export class ToolCatalog {
       {
         name: READ_PAGE_TOOL,
         description:
-          "Read the current page's structure (fields, buttons, route). Call after " +
-          "acting to observe the result within the same turn.",
+          "Read the current page's structure (fields, buttons, route) and any alert it " +
+          "shows, such as an action it refused. Call after acting to observe the result " +
+          "within the same turn.",
         parameters: {
           type: "object",
           properties: {},

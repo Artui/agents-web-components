@@ -90,6 +90,8 @@ paths.
 | `PageMap` | type | The compact page-surface shape. |
 | `pageMapFrom(root?, options?)` | function | Read a page map from the live DOM, with no field values; opt in with `chat.getPageMap = () => pageMapFrom()`. |
 | `PageMapFromOptions` / `PageMapKind` | type | Its options (per-kind `limits`) and the kinds it lists. |
+| `pageAlertsFrom(root?)` | function | The shown `role="alert"` texts `pageMapFrom` lists under `alerts`, as `[{ text }]` and with no stamping, for a hand-built page map. |
+| `PageAlert` | type | One of its entries: `{ text }`. |
 | `resolvePageMapHandle(target)` | function | The default `resolvePageTarget`: `document.querySelector`, then, for a `[data-agent-handle="n"]` handle only, the open shadow roots. |
 | `PAGE_MAP_HANDLE_ATTRIBUTE` / `PAGE_MAP_IGNORE_ATTRIBUTE` / `PAGE_MAP_LIMITS` | constant | `data-agent-handle`, `data-agent-ignore`, the default caps. |
 | `Place` | type | Where the user is: what `getPlace` returns and the chip draws. |

@@ -349,10 +349,14 @@ export const PAGE_MAP_LIMITS = {
   links: 50,
   tables: 10,
   dialogs: 5,
+  alerts: 5,
 } as const;
 
 /** The longest name or text, in characters, the page-map walker keeps. */
 export const PAGE_MAP_TEXT_LIMIT = 80;
+
+/** The longest alert text the walker keeps: a refusal clipped at a name's length loses its reason. */
+export const PAGE_MAP_ALERT_TEXT_LIMIT = 200;
 
 /** The most column headers the page-map walker lists for one table. */
 export const PAGE_MAP_TABLE_HEADER_LIMIT = 20;

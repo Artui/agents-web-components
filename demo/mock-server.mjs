@@ -1073,6 +1073,25 @@ async function handleAgent(res, body) {
       `${where}. `,
       page ? "I was given the page map too." : "I was not given the page map.",
     ]);
+  } else if (/\bmove the retro\b/i.test(prompt)) {
+    // A drop the page refuses: drag_and_drop returns at dispatch, so the script
+    // reads the page after it and quotes the alert the host raised (0.28.0).
+    const last = messages.at(-1);
+    const parent = id("msg");
+    if (!isFollowUp) {
+      await streamText(res, parent, ["Moving the retro to Tue 10:00."]);
+      emitToolCall(res, id("call"), "drag_and_drop", { from: "#pm-retro", to: "#pm-slot-taken" }, parent);
+    } else if (String(last.content).includes('"dragged"')) {
+      await streamText(res, parent, ["Checking what the page made of it."]);
+      emitToolCall(res, id("call"), "read_page", {}, parent);
+    } else {
+      const alerts = JSON.parse(String(last.content)).alerts ?? [];
+      await streamText(res, parent, [
+        alerts.length === 0
+          ? "The page shows no alert, so the move stood."
+          : `The page refused it: "${alerts[0].text}"`,
+      ]);
+    }
   } else if (/\bwhat is on this page\b/i.test(prompt) && !isFollowUp) {
     // The walker's map as the run carried it: how many of each kind, and the
     // field labels, so a value that leaked would be visible here.

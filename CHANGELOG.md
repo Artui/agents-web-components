@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The page map lists the alerts a page shows.** `pageMapFrom()` lists each shown
+  `role="alert"` region with text under a new `alerts` kind (`{ handle, text }`, text up to 200
+  characters, at most 5, capped through `limits.alerts`), so after a page action the agent's
+  `read_page` returns what the page refused (a drop onto a taken slot, say) instead of the
+  action's `{ dragged: true }` alone. A new export, `pageAlertsFrom(root?)`, returns the same
+  entries as `[{ text }]` without stamping, for a host that builds its own page map. The
+  `read_page` tool's description now names alerts. Host opt-ins: a host on `pageMapFrom()` gets
+  the entry in every run's context and `read_page` without a change, a few more bytes per run
+  while an alert is shown; a host with a hand-built map adds `alerts: pageAlertsFrom()` to it
+  (the gallery's four frontends, whose refusal banner is a `role="alert"` line, and whose slot
+  guide can then drop its re-read-positions step). django-admin-agent builds its own map and
+  reads Django's `.errorlist` in its landed-page result; it uses neither: nothing owed.
+
 ## [0.27.0] — 2026-12-08
 
 ### Changed

@@ -286,10 +286,30 @@ Each kind is a key holding a list, left out when empty:
 | `links` | `a[href]`, `role="link"` | `name`, `href` | 50 |
 | `tables` | `table`, `role="table"` / `"grid"` | `name`, `headers` (column headers, at most 20) | 10 |
 | `dialogs` | an open `dialog`, `role="dialog"` / `"alertdialog"` | `name`, `modal` | 5 |
+| `alerts` | a shown `role="alert"` region with text | `text` (up to 200 characters) | 5 |
 
 Past a cap, `truncated` counts what was left out per kind (`{ "links": 12 }`); `options.limits`
 replaces any cap, and `PAGE_MAP_LIMITS` holds the defaults. Names and texts are cut at 80
-characters. `required`, `disabled` appear only when true.
+characters, an alert's at 200. `required`, `disabled` appear only when true.
+
+### A refused action: `alerts`
+
+A page action returns when it has dispatched its events: `drag_and_drop` answers
+`{ dragged: true }` whether or not the page took the drop. What the page decided is what it
+shows, and a page that refuses an action says so in a `role="alert"` line (the banner a screen
+reader announces). The walker lists each shown alert's text under `alerts`, so the agent's next
+`read_page` returns the refusal itself; `read_page`'s description tells the agent to look for it.
+
+A host that builds its own page map adds the same entry with **`pageAlertsFrom(root?)`**, which
+returns `[{ text }]` for the shown alerts under `root`, with the same cap and clip, and stamps
+nothing:
+
+```js
+chat.getPageMap = () => ({ ...buildPageMap(), alerts: pageAlertsFrom() });
+```
+
+An alert's text is the page's own, read as the user sees it; keep a value the user typed out of
+it, or mark the region `data-agent-ignore`. An empty or hidden alert region is not listed.
 
 **What it never reads.** A value rides into the model's context, so the walker reads what the page
 *says about* a control, never what is *in* it:
