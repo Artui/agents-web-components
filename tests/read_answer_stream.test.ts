@@ -8,6 +8,42 @@ function sse(events: readonly object[]): () => Promise<Response> {
 }
 
 const STARTED = { type: "RUN_STARTED", threadId: "t", runId: "r" };
+const FINISHED = { type: "RUN_FINISHED", threadId: "t", runId: "r" };
+const START_A = { type: "TEXT_MESSAGE_START", messageId: "a", role: "assistant" };
+const END_A = { type: "TEXT_MESSAGE_END", messageId: "a" };
+
+function said(delta: string): object {
+  return { type: "TEXT_MESSAGE_CONTENT", messageId: "a", delta };
+}
+
+function frame(event: object, eol = "\n"): string {
+  return `data: ${JSON.stringify(event)}${eol}${eol}`;
+}
+
+function chunked(
+  parts: readonly (string | Uint8Array)[],
+  contentType = "text/event-stream",
+): () => Promise<Response> {
+  const encoder = new TextEncoder();
+  return async () =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const part of parts) {
+            controller.enqueue(typeof part === "string" ? encoder.encode(part) : part);
+          }
+          controller.close();
+        },
+      }),
+      { headers: { "Content-Type": contentType } },
+    );
+}
+
+async function read(response: () => Promise<Response>): Promise<{ text: string; seen: string[] }> {
+  const seen: string[] = [];
+  const text = await readAnswerStream(response, (partial) => seen.push(partial));
+  return { text, seen };
+}
 
 describe("readAnswerStream", () => {
   it("resolves the last assistant message of a recorded run, reporting it as it grows", async () => {
@@ -87,5 +123,185 @@ describe("readAnswerStream", () => {
         () => undefined,
       ),
     ).rejects.toThrow("the model is down");
+  });
+
+  it("rejects content that arrives before its message started", async () => {
+    await expect(
+      read(sse([STARTED, said("early"), START_A, said(" late"), END_A, FINISHED])),
+    ).rejects.toThrow("Start a text message with 'TEXT_MESSAGE_START' first");
+  });
+
+  it("stops at a run's error, drawing nothing sent after it", async () => {
+    const seen: string[] = [];
+    await expect(
+      readAnswerStream(
+        sse([
+          STARTED,
+          START_A,
+          said("half"),
+          { type: "RUN_ERROR", message: "down" },
+          said(" more"),
+        ]),
+        (partial) => seen.push(partial),
+      ),
+    ).rejects.toThrow("down");
+    expect(seen).toEqual(["half"]);
+  });
+
+  it("rejects events sent after the run finished", async () => {
+    await expect(
+      read(sse([STARTED, START_A, said("done"), END_A, FINISHED, START_A, said(" again")])),
+    ).rejects.toThrow("The run has already finished");
+  });
+
+  it("rejects an HTTP error with its status and its JSON body, re-serialised", async () => {
+    await expect(
+      read(
+        async () =>
+          new Response('{ "detail": "the model is down" }', {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          }),
+      ),
+    ).rejects.toThrow(/^HTTP 500: \{"detail":"the model is down"\}$/);
+  });
+
+  it("rejects an HTTP error with its text body as sent", async () => {
+    await expect(
+      read(
+        async () =>
+          new Response("{ not json", {
+            status: 502,
+            headers: { "Content-Type": "application/json" },
+          }),
+      ),
+    ).rejects.toThrow(/^HTTP 502: \{ not json$/);
+    await expect(read(async () => new Response("not here", { status: 404 }))).rejects.toThrow(
+      /^HTTP 404: not here$/,
+    );
+    await expect(read(async () => new Response(null, { status: 403 }))).rejects.toThrow(
+      /^HTTP 403: $/,
+    );
+  });
+
+  it("rejects an aborted request, before or during the response", async () => {
+    const aborted = () => new DOMException("The operation was aborted.", "AbortError");
+    await expect(read(() => Promise.reject(aborted()))).rejects.toThrow(
+      "The operation was aborted.",
+    );
+    const encoder = new TextEncoder();
+    await expect(
+      read(
+        async () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(encoder.encode(frame(STARTED)));
+                queueMicrotask(() => controller.error(aborted()));
+              },
+            }),
+            { headers: { "Content-Type": "text/event-stream" } },
+          ),
+      ),
+    ).rejects.toThrow("The operation was aborted.");
+  });
+
+  it("ignores event names, ids, retries and comment lines", async () => {
+    const { text, seen } = await read(
+      chunked([
+        `: connected\nevent: message\n${frame(STARTED)}`,
+        `id: 3\nretry: 1000\n${frame(START_A)}`,
+        `: keep-alive\n\n`,
+        `event: message\n${frame(said("kept"))}${frame(END_A)}${frame(FINISHED)}`,
+      ]),
+    );
+    expect(text).toBe("kept");
+    expect(seen).toEqual(["kept"]);
+  });
+
+  it("joins an event's data lines", async () => {
+    const { text } = await read(
+      chunked([
+        frame(STARTED),
+        frame(START_A),
+        'data: {"type":"TEXT_MESSAGE_CONTENT",\ndata: "messageId":"a","delta":"joined"}\n\n',
+        frame(END_A),
+        frame(FINISHED),
+      ]),
+    );
+    expect(text).toBe("joined");
+  });
+
+  it("reads an event split across network chunks, inside a character too", async () => {
+    const tail = new TextEncoder().encode(
+      `${frame(said("caf\u00e9"))}${frame(END_A)}${frame(FINISHED)}`,
+    );
+    const cut = tail.indexOf(0xc3) + 1;
+    const { text } = await read(
+      chunked([
+        frame(STARTED).slice(0, 20),
+        `${frame(STARTED).slice(20)}${frame(START_A)}`,
+        tail.slice(0, cut),
+        tail.slice(cut),
+      ]),
+    );
+    expect(text).toBe("caf\u00e9");
+  });
+
+  it("rejects CRLF and CR line endings", async () => {
+    const events = [STARTED, START_A, said("lines"), END_A, FINISHED];
+    await expect(read(chunked(events.map((event) => frame(event, "\r\n"))))).rejects.toThrow(
+      SyntaxError,
+    );
+    await expect(read(chunked(events.map((event) => frame(event, "\r"))))).rejects.toThrow(
+      SyntaxError,
+    );
+    const crlf = events.map((event) => frame(event, "\r\n")).join("");
+    const cut = crlf.indexOf("\r\n") + 1;
+    await expect(read(chunked([crlf.slice(0, cut), crlf.slice(cut)]))).rejects.toThrow(SyntaxError);
+  });
+
+  it("reads a last event that has no blank line after it", async () => {
+    const { text } = await read(
+      chunked([
+        frame(STARTED),
+        frame(START_A),
+        frame(said("last")),
+        frame(END_A),
+        `data: ${JSON.stringify(FINISHED)}\n`,
+      ]),
+    );
+    expect(text).toBe("last");
+  });
+
+  it("reads a data field with no space after its colon", async () => {
+    const events = [STARTED, START_A, said("tight"), END_A, FINISHED];
+    const { text } = await read(
+      chunked(events.map((event) => `data:${JSON.stringify(event)}\n\n`)),
+    );
+    expect(text).toBe("tight");
+  });
+
+  it("reads a last event cut off before its line ends", async () => {
+    const { text } = await read(
+      chunked([
+        frame(STARTED),
+        frame(START_A),
+        frame(said("cut")),
+        frame(END_A),
+        `data: ${JSON.stringify(FINISHED)}`,
+      ]),
+    );
+    expect(text).toBe("cut");
+  });
+
+  it("rejects a successful response with no body", async () => {
+    await expect(read(async () => new Response(null, { status: 200 }))).rejects.toThrow(Error);
+  });
+
+  it("rejects a stream that ends inside an event", async () => {
+    await expect(
+      read(chunked([frame(STARTED), frame(START_A), 'data: {"type":"TEXT_MESS'])),
+    ).rejects.toThrow(SyntaxError);
   });
 });
