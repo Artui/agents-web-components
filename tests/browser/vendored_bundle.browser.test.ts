@@ -92,6 +92,14 @@ describe("what the bundle carries", () => {
     expect(locales.map((path) => path.replace(/^.*[\\/]/, ""))).toEqual(["en.js"]);
   });
 
+  it("carries no protobuf", () => {
+    const inputs = inject("vendoredBundleInputs");
+    expect(inputs.filter((path) => /[\\/]@(?:ag-ui[\\/]proto|bufbuild)[\\/]/.test(path))).toEqual(
+      [],
+    );
+    expect(inputs.some((path) => /proto_stub\.ts$/.test(path))).toBe(true);
+  });
+
   it("draws on one zod", () => {
     // Two copies would mean the protocol packages each resolved their own,
     // which doubles what is asserted below rather than failing it.
@@ -189,5 +197,28 @@ describe("the enforcement stage, in the bundle", () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.filter((event) => "undeclared" in event)).toEqual([]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Removed unrecognised material"));
+  });
+});
+
+describe("a response in the protobuf format", () => {
+  it("fails the run with the named error, because the bundle reads SSE only", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (new URL(String(input), location.href).pathname !== ENDPOINT) {
+        return original(input, init);
+      }
+      return Promise.resolve(
+        new Response(new Uint8Array([0, 0, 0, 1, 0]), {
+          status: 200,
+          headers: { "Content-Type": "application/vnd.ag-ui.event+proto" },
+        }),
+      );
+    }) as typeof fetch;
+    const agent = bundle.createHttpAgent({ endpoint: ENDPOINT });
+    try {
+      await expect(agent.runAgent({})).rejects.toThrow("this bundle reads AG-UI over SSE only");
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });
