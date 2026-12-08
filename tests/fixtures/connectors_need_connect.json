@@ -1,0 +1,33 @@
+{
+  "recordedBy": "django_ag_ui.agent.connectors_need_connect.connectors_need_connect, model_dump(by_alias=True)",
+  "djangoAgUi": "0.99.0",
+  "needConnect": {
+    "type": "CUSTOM",
+    "name": "ag_ui.connectors_need_connect",
+    "value": {
+      "connectors": [
+        {
+          "id": "7",
+          "name": "Calendar",
+          "host": "mcp.calendar.example",
+          "editable": false,
+          "sharedCredential": false
+        },
+        {
+          "id": "6",
+          "name": "Team chat",
+          "host": "mcp.chat.example",
+          "editable": false,
+          "sharedCredential": true
+        },
+        {
+          "id": "2",
+          "name": "Down",
+          "host": "down.example",
+          "editable": true,
+          "sharedCredential": false
+        }
+      ]
+    }
+  }
+}

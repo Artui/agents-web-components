@@ -672,6 +672,10 @@ export interface UiStrings extends ConnectorsStrings {
   connectorViewConfirmLink: string;
   /** Prompt of the card that asks whether a connector's view may run one of its tools; the arguments follow. Tokens: `{name}`, `{host}`, `{tool}`. */
   connectorViewConfirmTool: string;
+  /** The row for a connector a run left out because the viewer has not connected it. Tokens: `{name}`, `{host}`. */
+  connectorNeedsConnect: string;
+  /** That row for a shared connector the viewer cannot edit, with no Connect. Token: `{name}`. */
+  connectorNeedsEditor: string;
   // ── Skill scope ─────────────────────────────────────────────────────────────
   /** The skill editor row's badge for a skill whose `scope` is `"personal"`. */
   "skillScope:personal": string;
@@ -697,6 +701,9 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   connectorViewSignIn: "Connect {name} to see this view.",
   connectorViewConfirmLink: "{name} ({host}) wants to open a page on {linkHost}:",
   connectorViewConfirmTool: "{name} ({host}) wants to run {tool} with:",
+  connectorNeedsConnect:
+    "{name} ({host}) is not connected, so its tools were left out of this answer.",
+  connectorNeedsEditor: "Ask an editor to connect {name}.",
   title: "Assistant",
   chatHistory: "Chat history",
   closeHistory: "Close history",

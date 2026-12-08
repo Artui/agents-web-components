@@ -1,5 +1,6 @@
 import type { Message, TokenUsage } from "@ag-ui/core";
 import {
+  CONNECTORS_NEED_CONNECT_CUSTOM_NAME,
   CUSTOM_AGENT_EVENT,
   INVALIDATE_CUSTOM_NAME,
   INVALIDATE_EVENT,
@@ -66,6 +67,8 @@ export interface RunHandlersHost {
   readonly showUsage: () => boolean;
   /** A run saved a stored skill: the skill catalog (and an open editor) refetch. */
   readonly skillsChanged: () => void;
+  /** A run named connectors it left out for want of a credential: a row for each. */
+  readonly needsConnect: (value: unknown) => void;
   /** Draw `messages` in place of the transcript, keeping the run in flight: a reattach's opening. */
   readonly redraw: (messages: readonly Message[]) => void;
   /** Hold a refused turn in the composer's queue, to go out when the run settles. */
@@ -372,6 +375,9 @@ export class RunHandlers {
         // the element knew it, and some may refetch their own lists on it.
         if (name === SKILLS_CHANGED_CUSTOM_NAME) {
           this.#host.skillsChanged();
+        }
+        if (name === CONNECTORS_NEED_CONNECT_CUSTOM_NAME) {
+          this.#host.needsConnect(value);
         }
         // Straight out to the host page, uninterpreted. This is the imperative
         // carrier: whatever it means, it means it to the page, not to the

@@ -30,7 +30,8 @@ page loads `@artooi/agents-web-components/connectors/bundle`.
 
 In the chat, set `data-connectors-url`: a Connectors row appears in the header's
 [More menu](header-and-panel.md#the-header-row-and-its-more-menu), which is then always in the
-row, and `openConnectors()` opens the same panel. Add `data-connectors-button` for a header
+row, and `openConnectors()` opens the same panel (`openConnectors(id)` on that connector's
+screen). Add `data-connectors-button` for a header
 button instead of the row; on a narrow panel it moves into More like the other optional
 controls. Under `data-editors="external"` the row or button fires `ag-ui-open-editor` with
 `editor: "connectors"` instead of opening the panel. `closeConnectors()` returns to the
@@ -173,6 +174,26 @@ the host's allow-list. Otherwise it is one line, the `connectorViewWithheld` str
 of the view, and the call's card stands as a plain result. A view from any other server is
 unchanged. See [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors).
 
+**When a connector was left out.** A connector the caller has not connected offers the run no
+tools, so no call names it. django-ag-ui (0.99.0 and later) says so once per run, after
+`RUN_STARTED`, with the CUSTOM event `ag_ui.connectors_need_connect`
+(`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`), whose value is `{connectors: [{id, name, host, editable,
+sharedCredential}]}`. The chat draws one row per connector where the event arrives (part
+`connector-connect`, `data-connector-id` its id): "Linear (mcp.linear.app) is not connected, so
+its tools were left out of this answer." with a Connect button, which calls
+`openConnectors(id)`: the panel opens on that connector's screen, where Connect signs in. A
+connector with `sharedCredential: true` and `editable: false` is connected by an editor for the
+team, so its row says "Ask an editor to connect Team drive." and has no button. Without
+`data-connectors-url` a row draws its text alone. The name and host are set as text.
+
+A row is drawn once per thread view: a second event naming the same connector (a later run, or a
+reattach replaying this one) draws none. It goes when the caller signs in to that connector in
+the chat's panel, or when an `ag_ui.connectors_changed` names its id. It is never stored with the
+thread, so a reopened thread shows no row. With `data-editors="external"`, Connect fires
+`ag-ui-open-editor` with `connectorId` in its detail, and a bound `<ag-ui-connectors>` opens on
+that connector; a sign-in there does not clear the chat's row, which goes with the thread view.
+The page still receives the event as `ag-ui-custom`. Nothing to opt into.
+
 ## Parts
 
 | Part | What it is |
@@ -198,6 +219,8 @@ unchanged. See [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users
 | `approval-always` | On a connector call's approval card, the Always allow box and its label. |
 | `approval-always-note` | The line in the box's place when its write was refused or failed. |
 | `approval-always-asks` | The line in the box's place on a read-only connector's card: every call asks. |
+| `connector-connect` | In the chat's transcript, the row for a connector a run left out for want of the caller's credential; `data-connector-id` is its id. |
+| `connector-connect-button` | That row's Connect. |
 
 ## Strings
 
@@ -214,13 +237,18 @@ may not edit, and `connectorViewWithheld` the line in place of its view; a drawn
 [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors); `approvalSharedAsks`
 is the line in a read-only connector's approval card;
 `approvalAlwaysAllow` (`{tool}`) labels the approval card's box and `approvalAlwaysAllowFailed`
-(`{tool}`) is the line when its write failed.
+(`{tool}`) is the line when its write failed. `connectorNeedsConnect` (`{name}`, `{host}`) is the
+transcript row for a connector a run left out, with `connectorConnect` on its button, and
+`connectorNeedsEditor` (`{name}`) the row for a shared one the caller cannot edit.
 
 ## Events
 
 - A run that saves or removes a connector sends the CUSTOM event `ag_ui.connectors_changed`
   (`CONNECTORS_CHANGED_CUSTOM_NAME`, value `{id, name}`). An open list in the chat, or in an
   element bound to it, loads again.
+- A run that left connectors out for want of the caller's credential sends the CUSTOM event
+  `ag_ui.connectors_need_connect` (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`, django-ag-ui 0.99.0);
+  the chat draws a row for each, as [above](#in-the-conversation).
 - The popup's callback page posts `{type: "ag_ui.connector_authorized", id, ok}`
   (`CONNECTOR_AUTHORIZED_MESSAGE`) to its opener.
 - The element answers `ag-ui-open-editor` with `editor: "connectors"`, as the editor elements do.

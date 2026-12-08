@@ -1,4 +1,6 @@
 import type { Context, Message, Tool } from "@ag-ui/core";
+import { ConnectRow } from "../connectors/connect_row.js";
+import { CONNECT_ROW_STYLES } from "../connectors/connect_row_styles.js";
 import { CONNECTORS_STYLES } from "../connectors/connectors_styles.js";
 import { ConnectorsView } from "../connectors/connectors_view.js";
 import {
@@ -1105,6 +1107,8 @@ export class AgUiChat extends HTMLElement {
   readonly #routines: RoutinesView;
   /** The connectors panel, offered when `data-connectors-url` is set; `<ag-ui-connectors>` draws the same. */
   readonly #connectors: ConnectorsView;
+  /** The transcript rows for connectors a run left out for want of the viewer's credential. */
+  readonly #connectRow: ConnectRow;
 
   constructor() {
     super();
@@ -1190,6 +1194,7 @@ export class AgUiChat extends HTMLElement {
       },
       newChat: () => this.newChat(),
       showUsage: () => readFlag(this, "show-usage"),
+      needsConnect: (value) => this.#connectRow.draw(value),
       skillsChanged: () => {
         void this.#skills.fetch();
         this.#skillEditor.refresh();
@@ -1344,13 +1349,24 @@ export class AgUiChat extends HTMLElement {
       request: (url, init) => this.request(url, init),
       presets: () => this.getAttribute("data-connector-presets"),
       onClose: () => this.closeConnectors(),
+      onSignedIn: (id) => this.#connectRow.clear(id),
     });
-    // A run that saved or removed a connector: an open list loads again.
+    this.#connectRow = new ConnectRow({
+      transcript: this.#transcript,
+      messages: this.#messages,
+      strings: () => this.#strings,
+      canConnect: () => this.#connectorsUrl() !== null,
+      connect: (id) => this.#openEditor("connectors", false, () => this.openConnectors(id), id),
+    });
+    // A run that saved or removed a connector: an open list loads again, and its row goes.
     this.addEventListener(CUSTOM_AGENT_EVENT, (event) => {
-      if (
-        (event as CustomEvent<CustomAgentDetail>).detail.name === CONNECTORS_CHANGED_CUSTOM_NAME
-      ) {
+      const { name, value } = (event as CustomEvent<CustomAgentDetail>).detail;
+      if (name === CONNECTORS_CHANGED_CUSTOM_NAME) {
         this.#connectors.refresh();
+        const id = (value as { id?: unknown } | null)?.id;
+        if (typeof id === "string") {
+          this.#connectRow.clear(id);
+        }
       }
     });
     this.#drawer = new ThreadDrawer({
@@ -2459,6 +2475,7 @@ export class AgUiChat extends HTMLElement {
     editor: "routines" | "skills" | "connectors",
     fromConversation: boolean,
     open: () => void,
+    connectorId?: string,
   ): void {
     if (this.getAttribute("data-editors") !== "external") {
       open();
@@ -2467,7 +2484,10 @@ export class AgUiChat extends HTMLElement {
     this.#skillsMenu.close();
     this.dispatchEvent(
       new CustomEvent<OpenEditorDetail>(OPEN_EDITOR_EVENT, {
-        detail: { editor, fromConversation },
+        detail:
+          connectorId === undefined
+            ? { editor, fromConversation }
+            : { editor, fromConversation, connectorId },
         bubbles: true,
         composed: true,
         cancelable: true,
@@ -2544,9 +2564,11 @@ export class AgUiChat extends HTMLElement {
    * Open the connectors panel in place of the conversation: the caller's
    * connectors from `data-connectors-url` (django-ag-ui's connectors editor),
    * with the add form, Connect and each one's tools; the same panel
-   * `<ag-ui-connectors>` draws. Without the attribute it does nothing.
+   * `<ag-ui-connectors>` draws. With `id`, the panel opens on that connector's
+   * screen once the list loads (the list, if it holds no such connector).
+   * Without the attribute it does nothing.
    */
-  openConnectors(): void {
+  openConnectors(id?: string): void {
     const url = this.#connectorsUrl();
     if (url === null) {
       return;
@@ -2554,7 +2576,7 @@ export class AgUiChat extends HTMLElement {
     this.#skillsMenu.close();
     this.#dropPanelView();
     this.#chat.toggleAttribute("data-panel-view", true);
-    this.#connectors.open(url);
+    this.#connectors.open(url, id);
   }
 
   /** Close the connectors panel and return to the conversation, with focus in the composer. */
@@ -3977,7 +3999,11 @@ export class AgUiChat extends HTMLElement {
     this.#placement.enableLauncherDrag(signal);
 
     this.#placement.mountResizeGrips(this.#chat);
-    this.#builtInSheet = adoptStyles(this.#root, this.#extraStyles, CONNECTORS_STYLES);
+    this.#builtInSheet = adoptStyles(
+      this.#root,
+      this.#extraStyles,
+      `${CONNECTORS_STYLES}${CONNECT_ROW_STYLES}`,
+    );
     const probe = this.#placement.probe;
     probe.className = "viewport-probe";
     probe.setAttribute("aria-hidden", "true");

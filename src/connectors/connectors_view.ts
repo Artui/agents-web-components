@@ -92,11 +92,14 @@ export class ConnectorsView {
     return this.#screen === "list";
   }
 
-  /** Show the connectors at `url`, the editor's base. */
-  open(url: string): void {
+  /**
+   * Show the connectors at `url`, the editor's base; with `id`, that
+   * connector's screen once the list has loaded, or the list when it holds none.
+   */
+  open(url: string, id?: string): void {
     this.reset();
     this.#client = new ConnectorsClient(url, (to, init) => this.#host.request(to, init));
-    this.#showList();
+    this.#showList("", id);
   }
 
   /**
@@ -182,9 +185,14 @@ export class ConnectorsView {
 
   // The list.
 
-  #showList(announce = ""): void {
+  #showList(announce = "", id?: string): void {
     this.#enter("list");
     this.#then(this.#api.available(), (answer) => {
+      const asked = answer.ok ? answer.value.find((entry) => entry.id === id) : undefined;
+      if (asked !== undefined) {
+        this.#showEntry(asked);
+        return;
+      }
       const strings = this.#strings;
       if (!answer.ok) {
         const line = element("p", "skill-editor-unavailable", strings.connectorsUnavailable);
@@ -227,6 +235,15 @@ export class ConnectorsView {
         }
       }
     });
+  }
+
+  /** A connector's own screen: read-only for one the caller only connects to. */
+  #showEntry(entry: ListedConnector): void {
+    if (readOnly(entry)) {
+      this.#showReadOnly(entry);
+    } else {
+      this.#showDetail(entry);
+    }
   }
 
   #addButton(className: string): HTMLButtonElement {
@@ -673,6 +690,7 @@ export class ConnectorsView {
   };
 
   #signedIn(entry: ListedConnector): void {
+    this.#host.onSignedIn?.(entry.id);
     if (readOnly(entry)) {
       this.#showReadOnly(entry, fill(this.#strings.connectorMemberSignedIn, entry));
       return;
@@ -730,6 +748,7 @@ export class ConnectorsView {
     const entry = (this.#waiting as Waiting).entry as ConnectorEntry;
     this.#then(this.#api.test(id), (test) => {
       if (test.kind !== "signIn") {
+        this.#host.onSignedIn?.(id);
         this.#tests.set(id, test);
         this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
       }

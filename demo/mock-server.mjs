@@ -198,7 +198,8 @@ function editorRoute(req, res, path) {
 // Cross-Origin-Opener-Policy, which cuts the popup off from the chat the way a
 // real provider's sign-in page does, so its callback cannot post. GitHub is the
 // caller's to edit; Linear (team) and Team wiki an editor added, so the caller
-// sees them read only through available/, Team wiki with one shared credential.
+// sees them read only through available/, Team wiki with one shared credential
+// and Team drive with one no editor has connected yet.
 // Sentry's search now declares an app view nobody approved, so it tests as View
 // changed (0.96.0); Notion's stored sign-in cannot be used, so it answers 409
 // needs_sign_in until Connect signs in again. A tool's fourth item is its view.
@@ -306,8 +307,21 @@ const CONNECTORS = [
     sharedCredential: false,
     signInGone: true,
   },
+  {
+    id: "6",
+    name: "Team drive",
+    url: "https://mcp.drive.example/mcp",
+    host: "mcp.drive.example",
+    enabled: true,
+    authorized: false,
+    allowedTools: [],
+    approvedTools: [],
+    alwaysAllowedTools: [],
+    editable: false,
+    sharedCredential: true,
+  },
 ];
-let connectorIds = 5;
+let connectorIds = 6;
 
 /** The editor's entry: every field but editable, the approved views and the lost sign-in, which it keeps. */
 function editorEntry({ editable, approvedViews, signInGone, ...entry }) {
@@ -962,6 +976,26 @@ async function handleAgent(res, body) {
   // through; merging may not, so ticking the box shows the editor's 403 rule.
   // A shared connector's call (Linear, which an editor added) is stamped
   // editable: false, so its card offers no box, only the line that it asks.
+  // A run that left connectors out for want of the caller's credential, as
+  // django-ag-ui 0.99.0 says once after RUN_STARTED: Linear (team) is the
+  // caller's to connect, so its row offers Connect, which opens the panel on it;
+  // Team drive connects with the team's credential, which only an editor sets.
+  if (resume.length === 0 && /\bwork with an unconnected connector\b/i.test(prompt)) {
+    emit(res, {
+      type: "CUSTOM",
+      name: "ag_ui.connectors_need_connect",
+      value: {
+        connectors: [
+          { id: "2", name: "Linear (team)", host: "mcp.linear.app", editable: false, sharedCredential: false },
+          { id: "6", name: "Team drive", host: "mcp.drive.example", editable: false, sharedCredential: true },
+        ],
+      },
+    });
+    await streamText(res, id("msg"), ["I answered ", "without ", "Linear ", "or ", "the ", "team ", "drive."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
   if (resume.length === 0 && /\bask about a shared connector's\b/i.test(prompt)) {
     const connector = { id: "2", name: "Linear (team)", host: "mcp.linear.app", editable: false, sharedCredential: false };
     const parent = id("msg");

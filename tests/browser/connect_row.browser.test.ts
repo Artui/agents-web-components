@@ -1,0 +1,171 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ELEMENT_TAG } from "../../src/constants.js";
+import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
+import { defineChat } from "../../src/core/define_chat.js";
+import recorded from "../fixtures/connectors_need_connect.json";
+
+const HOSTILE = '<img src="x" onerror="window.__connectRowPwned = 1">';
+
+/** The agent answering each turn with `event` after RUN_STARTED, then a line of text. */
+function agent(event: unknown = recorded.needConnect): void {
+  const frames = [
+    { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+    event,
+    { type: "TEXT_MESSAGE_START", messageId: "a1", role: "assistant" },
+    { type: "TEXT_MESSAGE_CONTENT", messageId: "a1", delta: "Here is what I found." },
+    { type: "TEXT_MESSAGE_END", messageId: "a1" },
+    { type: "RUN_FINISHED", threadId: "t1", runId: "r1" },
+  ];
+  const body = frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join("");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(body, { headers: { "content-type": "text/event-stream" } })),
+  );
+}
+
+function mount(width: string, extra: Record<string, string> = {}): AgUiChat {
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("endpoint", "/agent/");
+  el.setAttribute("placement", "floating");
+  el.setAttribute("data-start-open", "");
+  for (const [name, value] of Object.entries(extra)) {
+    el.setAttribute(name, value);
+  }
+  el.style.setProperty("--ag-ui-width", width);
+  document.body.appendChild(el);
+  return el;
+}
+
+function rows(el: AgUiChat): HTMLElement[] {
+  return [
+    ...(el.shadowRoot as ShadowRoot).querySelectorAll<HTMLElement>('[part~="connector-connect"]'),
+  ];
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 8; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+describe("the connect row (real browser)", () => {
+  beforeAll(() => {
+    defineChat();
+  });
+
+  beforeEach(() => {
+    agent();
+  });
+
+  afterEach(() => {
+    for (const el of document.querySelectorAll(ELEMENT_TAG)) {
+      el.remove();
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it("draws one row per connector, and a second identical event draws none", async () => {
+    const el = mount("320px", { "data-connectors-url": "/agent/connectors/" });
+    await el.sendMessage("What is on my calendar?");
+    await settle();
+    expect(rows(el).map((row) => row.dataset["connectorId"])).toEqual(["7", "6", "2"]);
+    await el.sendMessage("And tomorrow?");
+    await settle();
+    expect(rows(el)).toHaveLength(3);
+  });
+
+  it("offers Connect, or asks for an editor when the credential is shared and not the viewer's", async () => {
+    const el = mount("320px", { "data-connectors-url": "/agent/connectors/" });
+    await el.sendMessage("What is on my calendar?");
+    await settle();
+    const [calendar, team, down] = rows(el) as [HTMLElement, HTMLElement, HTMLElement];
+    expect(calendar.textContent).toContain(
+      "Calendar (mcp.calendar.example) is not connected, so its tools were left out of this answer.",
+    );
+    expect(calendar.querySelector("button")?.textContent).toBe("Connect");
+    expect(down.querySelector("button")?.textContent).toBe("Connect");
+    expect(team.textContent).toBe("Ask an editor to connect Team chat.");
+    expect(team.querySelector("button")).toBeNull();
+  });
+
+  it("draws its text alone without data-connectors-url", async () => {
+    const el = mount("320px");
+    await el.sendMessage("What is on my calendar?");
+    await settle();
+    expect(rows(el)).toHaveLength(3);
+    for (const row of rows(el)) {
+      expect(row.querySelector("button")).toBeNull();
+    }
+    expect(rows(el)[0]?.textContent).toContain("Calendar (mcp.calendar.example) is not connected");
+  });
+
+  it("puts Connect beside the text at 320px and under it at 240px, at the same width", async () => {
+    const widths: number[] = [];
+    for (const [width, below] of [
+      ["320px", false],
+      ["240px", true],
+    ] as const) {
+      const el = mount(width, { "data-connectors-url": "/agent/connectors/" });
+      await el.sendMessage("What is on my calendar?");
+      await settle();
+      const row = rows(el)[0] as HTMLElement;
+      const text = (row.querySelector(".connect-row-text") as HTMLElement).getBoundingClientRect();
+      const button = row.querySelector("button") as HTMLButtonElement;
+      expect(button.getBoundingClientRect().top >= text.bottom - 1, width).toBe(below);
+      widths.push(button.offsetWidth);
+      el.remove();
+    }
+    expect(widths[0]).toBeGreaterThan(0);
+    expect(widths[1]).toBe(widths[0]);
+  });
+
+  it("keeps the text and its Connect inside the row, and the row inside the answer, at 240px", async () => {
+    const el = mount("240px", { "data-connectors-url": "/agent/connectors/" });
+    await el.sendMessage("What is on my calendar?");
+    await settle();
+    expect(rows(el)).toHaveLength(3);
+    for (const row of rows(el)) {
+      const answer = (row.closest(".answer") as HTMLElement).getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      expect(getComputedStyle(row).display).not.toBe("none");
+      expect(box.left).toBeGreaterThanOrEqual(answer.left - 1);
+      expect(box.right).toBeLessThanOrEqual(answer.right + 1);
+      expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth + 1);
+      for (const part of row.querySelectorAll<HTMLElement>("span, button")) {
+        const rect = part.getBoundingClientRect();
+        expect(rect.width, part.className).toBeGreaterThan(0);
+        expect(rect.left, part.className).toBeGreaterThanOrEqual(box.left - 1);
+        expect(rect.right, part.className).toBeLessThanOrEqual(box.right + 1);
+        expect(rect.bottom, part.className).toBeLessThanOrEqual(box.bottom + 1);
+      }
+    }
+  });
+
+  it("draws a connector name and host that carry markup as text", async () => {
+    agent({
+      type: "CUSTOM",
+      name: recorded.needConnect.name,
+      value: {
+        connectors: [
+          {
+            id: "1",
+            name: HOSTILE,
+            host: `x.example${HOSTILE}`,
+            editable: true,
+            sharedCredential: false,
+          },
+        ],
+      },
+    });
+    const el = mount("320px", { "data-connectors-url": "/agent/connectors/" });
+    await el.sendMessage("Hello");
+    await settle();
+    expect(rows(el)[0]?.textContent).toContain(`${HOSTILE} (x.example${HOSTILE}) is not connected`);
+    expect(
+      (el.shadowRoot as ShadowRoot).querySelector('[part~="connector-connect"] img'),
+    ).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect((window as unknown as Record<string, unknown>)["__connectRowPwned"]).toBeUndefined();
+  });
+});
