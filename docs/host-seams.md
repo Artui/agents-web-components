@@ -357,10 +357,11 @@ The composer can say where in your app the user is writing from: a chip in its t
 attach and voice controls and Send, naming the page, tab or record on screen. The same read is sent
 to the agent as one context entry, so the place the user sees is the place the agent is told.
 
-**`getPlace: () => Place | null`** returns a `Place`: `{ label, detail?, icon?, href? }`. The chip
-draws the label, the detail after a dot, and the icon (an image URL; a pin when absent). The agent
-gets a `place` context entry whose value is the JSON of the label, detail and href; the icon is
-never sent. The href identifies the place; without one, the label and detail do.
+**`getPlace: () => Place | null`** returns a `Place`: `{ label, detail?, icon?, href?, routeId? }`.
+The chip draws the label, the detail after a dot, and the icon (an image URL; a pin when absent).
+The agent gets a `place` context entry whose value is the JSON of the label, detail, href and
+`route_id`; the icon is never sent. The href identifies the place; without one, the label and
+detail do.
 
 ```js
 chat.getPlace = () => ({
@@ -372,9 +373,19 @@ chat.getPlace = () => ({
 
 - **With no `getPlace`, a route map stands in.** The `routeMap` route whose path matches
   `location.pathname` names the place: its `title` (else its `id`) as the label, its `group` as the
-  detail, and the path as the href. A host with a route map gets the chip without writing anything.
+  detail, the path as the href, and its `id` as the route id. A host with a route map gets the chip
+  without writing anything.
   With neither, no chip is drawn and nothing is sent; set `getPlace = () => null` to opt a
   route-mapped host out.
+- **The route id.** `route_id` names the `routeMap` route the user is on, the id
+  `navigate_to_route` takes, so a server can scope what it tells the agent to the page (such as an
+  operator's guide for it). A `routeId` from `getPlace` wins; when the host sets none, the route
+  matching `location.pathname` fills it. With no route map and no `routeId`, no `route_id` is sent.
+
+  ```json
+  {"label": "Order #4821", "detail": "Orders", "href": "/orders/4821/", "route_id": "order"}
+  ```
+
 - **When it is read.** Before every tool round, so an agent that navigates mid-run is told the new
   page on its next round; and on connect, on expand, when the composer gains focus, on `popstate`
   and `hashchange`, on the Navigation API's `currententrychange` where the browser has it (which a

@@ -997,6 +997,11 @@
               the host's router and calls <code>refreshPlace()</code>.
             </li>
             <li>
+              <strong>The route id.</strong> Pick <em>Billing settings</em> and ask: its place sets
+              <code>routeId</code>, so the answer quotes the <code>route_id</code> the entry carried. A
+              host with a <code>routeMap</code> gets it from the matching route without setting it.
+            </li>
+            <li>
               <strong>A <code>pushState</code> move.</strong> <em>pushState to Billing</em> moves the URL
               (<code>?place=billing</code>) and calls nothing else; where the browser has the Navigation
               API the chip follows by itself.

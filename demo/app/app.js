@@ -947,7 +947,12 @@ function mount(pathname, restart) {
   // A page map rides too, so withholding the place can be seen to withhold it.
   const PLACES = {
     article: { label: "Create Article", detail: "Articles", href: "/articles/add/" },
-    billing: { label: "Billing settings", detail: "Account", href: "/settings/billing/" },
+    billing: {
+      label: "Billing settings",
+      detail: "Account",
+      href: "/settings/billing/",
+      routeId: "billing_settings",
+    },
     long: {
       label: "Purchase order #48213 for Northwind Traders International Holdings, shipping to Rotterdam",
       detail: "Procurement, awaiting approval",

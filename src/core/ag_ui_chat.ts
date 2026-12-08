@@ -462,6 +462,10 @@ export class AgUiChat extends HTMLElement {
    * path as the href. With neither, no chip is drawn and nothing is sent; a
    * host with a route map that wants no chip sets `() => null`.
    *
+   * The entry names the route the user is on as `route_id`: the host place's
+   * `routeId` when it sets one, else the id of the {@link routeMap} route
+   * matching `location.pathname`, else none.
+   *
    * The chip's eye toggle withholds the place, and with it the page: a round
    * whose place is withheld sends no `page_map` entry, whatever
    * {@link getContext} returns, and offers no `read_page`. It holds for the
@@ -2626,10 +2630,17 @@ export class AgUiChat extends HTMLElement {
     if (!this.isConnected) {
       return;
     }
+    const matched = placeFromRoute(this.routeMap, window.location.pathname);
+    if (this.getPlace === null) {
+      this.#place.update(matched);
+      return;
+    }
+    const place = this.getPlace();
+    const routeId = matched?.routeId;
     this.#place.update(
-      this.getPlace === null
-        ? placeFromRoute(this.routeMap, window.location.pathname)
-        : this.getPlace(),
+      place === null || place.routeId !== undefined || routeId === undefined
+        ? place
+        : { ...place, routeId },
     );
   }
 

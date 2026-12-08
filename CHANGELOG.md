@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The place entry names the route the user is on.** The `place` context entry now carries
+  `route_id`, the id `navigate_to_route` takes, so a server can scope what it tells the agent to
+  the page (django-spec-agents' guides). `Place` gains `routeId`: a host's `getPlace` may set it,
+  and when it does not, the `routeMap` route matching `location.pathname` fills it; with no
+  `getPlace` the matching route stands in as before and brings its id. No route map and no host
+  `routeId` sends no `route_id`, and a withheld place sends no entry at all. The exclusion is still
+  keyed on the href. Opt-in: a `routeMap` (or a `routeId` from `getPlace`); a host with neither
+  sends the entry as before.
+
 ## [0.24.0] — 2026-12-07
 
 ### Added

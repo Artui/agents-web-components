@@ -19,6 +19,7 @@ interface PlaceShape {
   readonly detail?: string;
   readonly icon?: string;
   readonly href?: string;
+  readonly routeId?: string;
 }
 
 interface Mounted {
@@ -173,7 +174,7 @@ describe("the route map standing in", () => {
     expect(text(el, ".place-detail")).toBe("Sales");
     await send(el);
     expect(placeEntries(rounds[0])).toEqual([
-      { label: "Order", detail: "Sales", href: "/orders/7/" },
+      { label: "Order", detail: "Sales", href: "/orders/7/", route_id: "order" },
     ]);
   });
 
@@ -184,7 +185,9 @@ describe("the route map standing in", () => {
     });
 
     await send(el);
-    expect(placeEntries(rounds[0])).toEqual([{ label: "customers", href: "/customers/" }]);
+    expect(placeEntries(rounds[0])).toEqual([
+      { label: "customers", href: "/customers/", route_id: "customers" },
+    ]);
   });
 
   it("shows nothing and sends nothing when no route matches", async () => {
@@ -216,6 +219,73 @@ describe("the route map standing in", () => {
     expect(chip(el)?.hidden).toBe(true);
     await send(el);
     expect(placeEntries(rounds[0])).toEqual([]);
+  });
+});
+
+describe("the route id", () => {
+  const ROUTES = [
+    { id: "home", path: "/" },
+    { id: "order", path: "/orders/:id/", title: "Order", group: "Sales" },
+  ];
+
+  it("fills a host place from the route matching the path", async () => {
+    window.history.replaceState({}, "", "/orders/4821/");
+    const { el, rounds } = mount((chat) => {
+      chat.routeMap = ROUTES;
+      chat.getPlace = () => ORDER;
+    });
+
+    await send(el);
+    expect(placeEntries(rounds[0])).toEqual([{ ...ORDER, route_id: "order" }]);
+  });
+
+  it("keeps the host's own route id over the matching route", async () => {
+    window.history.replaceState({}, "", "/orders/4821/");
+    const { el, rounds } = mount((chat) => {
+      chat.routeMap = ROUTES;
+      chat.getPlace = () => ({ ...ORDER, routeId: "order_detail" });
+    });
+
+    await send(el);
+    expect(placeEntries(rounds[0])).toEqual([{ ...ORDER, route_id: "order_detail" }]);
+  });
+
+  it("sends the host's route id with no route map", async () => {
+    const { el, rounds } = mount((chat) => {
+      chat.getPlace = () => ({ ...ORDER, routeId: "order_detail" });
+    });
+
+    await send(el);
+    expect(placeEntries(rounds[0])).toEqual([{ ...ORDER, route_id: "order_detail" }]);
+  });
+
+  it("sends none for a host place with no route map, or no matching route", async () => {
+    const bare = mount((chat) => {
+      chat.getPlace = () => ORDER;
+    });
+    await send(bare.el);
+    expect(placeEntries(bare.rounds[0])).toEqual([ORDER]);
+
+    document.body.replaceChildren();
+    window.history.replaceState({}, "", "/nowhere/");
+    const unmatched = mount((chat) => {
+      chat.routeMap = ROUTES;
+      chat.getPlace = () => ORDER;
+    });
+    await send(unmatched.el);
+    expect(placeEntries(unmatched.rounds[0])).toEqual([ORDER]);
+  });
+
+  it("sends none while the place is withheld", async () => {
+    window.history.replaceState({}, "", "/orders/4821/");
+    const { el, rounds } = mount((chat) => {
+      chat.routeMap = ROUTES;
+    });
+
+    toggle(el).click();
+    await send(el);
+    expect(placeEntries(rounds[0])).toEqual([]);
+    expect(JSON.stringify(contextOf(rounds[0]))).not.toContain("route_id");
   });
 });
 

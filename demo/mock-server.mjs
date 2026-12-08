@@ -1033,7 +1033,8 @@ async function handleAgent(res, body) {
       place === null
         ? "I was not told where you are"
         : `You are on **${place.label}**${place.detail ? ` (${place.detail})` : ""}` +
-          (place.href ? `, at \`${place.href}\`` : "");
+          (place.href ? `, at \`${place.href}\`` : "") +
+          (place.route_id ? `, route \`${place.route_id}\`` : "");
     await streamText(res, id("msg"), [
       `${where}. `,
       page ? "I was given the page map too." : "I was not given the page map.",

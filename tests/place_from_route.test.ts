@@ -15,11 +15,13 @@ describe("placeFromRoute", () => {
       label: "Order",
       detail: "Sales",
       href: "/orders/7/",
+      routeId: "order",
     });
     expect(placeFromRoute(ROUTES, "/orders/")).toEqual({
       label: "Orders",
       detail: "Sales",
       href: "/orders/",
+      routeId: "orders",
     });
   });
 
@@ -27,6 +29,7 @@ describe("placeFromRoute", () => {
     expect(placeFromRoute(ROUTES, "/reports/q1.csv")).toEqual({
       label: "report",
       href: "/reports/q1.csv",
+      routeId: "report",
     });
   });
 

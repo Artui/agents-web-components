@@ -13,4 +13,9 @@ export interface Place {
   readonly icon?: string;
   /** Where the place lives. Sent to the agent, and what identifies the place. */
   readonly href?: string;
+  /**
+   * The id of the route map route the user is on, the name `navigate_to_route`
+   * takes. Sent as `route_id`; a server scopes what it knows about a page by it.
+   */
+  readonly routeId?: string;
 }
