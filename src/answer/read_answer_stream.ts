@@ -1,60 +1,95 @@
-import { runHttpRequest, transformHttpEventStream, verifyEvents } from "@ag-ui/client";
-import {
-  type BaseEvent,
-  EventType,
-  type RunErrorEvent,
-  type TextMessageContentEvent,
-  type TextMessageStartEvent,
-} from "@ag-ui/core";
+/** The fields of an AG-UI event the answer reads; every other field passes unread. */
+interface WireEvent {
+  readonly type?: string;
+  readonly messageId?: string;
+  readonly role?: string;
+  readonly delta?: string;
+  readonly message?: string;
+}
 
 /**
  * Read an AG-UI event stream for the answer it writes: the text of the last
- * assistant message, reported as it grows and resolved when the run ends.
+ * assistant message, reported as it grows and resolved when the run finishes.
  *
- * The stream is parsed and verified by the client's own pipeline, the one a
- * detached run's replay goes through, so a run's POST and its `events/` log
- * read alike. A `RUN_ERROR`, a broken stream, or one that ends before
+ * A small SSE line reader, so the answer carries none of the protocol
+ * packages. It is lenient where the client's verifier is strict: content
+ * before its start draws, and nothing after the run finished is read. An HTTP
+ * error, a `RUN_ERROR`, a broken stream, or one that ends before
  * `RUN_FINISHED` rejects, so a cut connection never passes for an answer.
  */
-export function readAnswerStream(
+export async function readAnswerStream(
   response: () => Promise<Response>,
   onText: (text: string) => void,
 ): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const texts = new Map<string, string>();
-    let last = "";
-    let finished = false;
-    transformHttpEventStream(runHttpRequest(response))
-      .pipe(verifyEvents())
-      .subscribe({
-        next: (event: BaseEvent) => {
-          if (event.type === EventType.TEXT_MESSAGE_START) {
-            const start = event as TextMessageStartEvent;
-            if (start.role === "assistant") {
-              texts.set(start.messageId, "");
-            }
-          } else if (event.type === EventType.TEXT_MESSAGE_CONTENT) {
-            const content = event as TextMessageContentEvent;
-            const text = texts.get(content.messageId);
-            if (text !== undefined) {
-              last = text + content.delta;
-              texts.set(content.messageId, last);
-              onText(last);
-            }
-          } else if (event.type === EventType.RUN_FINISHED) {
-            finished = true;
-          } else if (event.type === EventType.RUN_ERROR) {
-            reject(new Error((event as RunErrorEvent).message));
-          }
-        },
-        error: (error: unknown) => reject(error),
-        complete: () => {
-          if (finished) {
-            resolve(last);
-          } else {
-            reject(new Error("the answer's stream ended before its run finished"));
-          }
-        },
-      });
-  });
+  const reply = await response();
+  if (!reply.ok) {
+    throw await httpError(reply);
+  }
+  if (!reply.body) {
+    throw new Error("the answer's response has no body");
+  }
+  const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader();
+  const others = new Set<string>();
+  const texts = new Map<string, string>();
+  let last = "";
+  let buffer = "";
+  let data: string[] = [];
+  const dispatch = (): boolean => {
+    if (data.length === 0) {
+      return false;
+    }
+    const event = JSON.parse(data.join("\n")) as WireEvent;
+    data = [];
+    const id = String(event.messageId);
+    if (event.type === "TEXT_MESSAGE_START" && event.role !== "assistant") {
+      others.add(id);
+    } else if (event.type === "TEXT_MESSAGE_CONTENT" && !others.has(id)) {
+      last = (texts.get(id) ?? "") + event.delta;
+      texts.set(id, last);
+      onText(last);
+    } else if (event.type === "RUN_ERROR") {
+      throw new Error(event.message);
+    }
+    return event.type === "RUN_FINISHED";
+  };
+  try {
+    for (let done = false; !done; ) {
+      const chunk = await reader.read();
+      done = chunk.done;
+      buffer += chunk.value ?? "";
+      // A trailing CR waits for the next chunk, which may open with its LF.
+      const cut = done || !buffer.endsWith("\r") ? buffer.length : buffer.length - 1;
+      const lines = buffer.slice(0, cut).split(/\r\n|\r|\n/);
+      buffer = done ? "" : `${lines.pop()}${buffer.slice(cut)}`;
+      for (const line of lines) {
+        if (line.startsWith("data:")) {
+          // The space after the colon is left in: JSON skips it.
+          data.push(line.slice(5));
+        } else if (line === "" && dispatch()) {
+          return last;
+        }
+      }
+    }
+    if (dispatch()) {
+      return last;
+    }
+    throw new Error("the answer's stream ended before its run finished");
+  } finally {
+    await reader.cancel();
+  }
+}
+
+/** The error an HTTP failure rejects with, worded as the AG-UI client words it. */
+async function httpError(reply: Response): Promise<Error> {
+  const body = await reply.text();
+  let payload: unknown = body;
+  if ((reply.headers.get("Content-Type") ?? "").includes("application/json")) {
+    try {
+      payload = JSON.parse(body);
+    } catch {
+      // Not JSON after all: the body is reported as it was sent.
+    }
+  }
+  const shown = typeof payload === "string" ? payload : JSON.stringify(payload);
+  return new Error(`HTTP ${reply.status}: ${shown}`);
 }

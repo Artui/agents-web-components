@@ -125,10 +125,12 @@ describe("readAnswerStream", () => {
     ).rejects.toThrow("the model is down");
   });
 
-  it("rejects content that arrives before its message started", async () => {
-    await expect(
-      read(sse([STARTED, said("early"), START_A, said(" late"), END_A, FINISHED])),
-    ).rejects.toThrow("Start a text message with 'TEXT_MESSAGE_START' first");
+  it("draws content that arrives before its message started", async () => {
+    const { text, seen } = await read(
+      sse([STARTED, said("early"), START_A, said(" late"), END_A, FINISHED]),
+    );
+    expect(text).toBe("early late");
+    expect(seen).toEqual(["early", "early late"]);
   });
 
   it("stops at a run's error, drawing nothing sent after it", async () => {
@@ -148,10 +150,20 @@ describe("readAnswerStream", () => {
     expect(seen).toEqual(["half"]);
   });
 
-  it("rejects events sent after the run finished", async () => {
-    await expect(
-      read(sse([STARTED, START_A, said("done"), END_A, FINISHED, START_A, said(" again")])),
-    ).rejects.toThrow("The run has already finished");
+  it("reads nothing sent after the run finished", async () => {
+    const { text, seen } = await read(
+      chunked([
+        frame(STARTED),
+        frame(START_A),
+        frame(said("done")),
+        frame(END_A),
+        frame(FINISHED),
+        frame(said(" again")),
+        "data: not json\n\n",
+      ]),
+    );
+    expect(text).toBe("done");
+    expect(seen).toEqual(["done"]);
   });
 
   it("rejects an HTTP error with its status and its JSON body, re-serialised", async () => {
@@ -248,17 +260,24 @@ describe("readAnswerStream", () => {
     expect(text).toBe("caf\u00e9");
   });
 
-  it("rejects CRLF and CR line endings", async () => {
+  it("reads CRLF and CR line endings, a CRLF split across chunks too", async () => {
     const events = [STARTED, START_A, said("lines"), END_A, FINISHED];
-    await expect(read(chunked(events.map((event) => frame(event, "\r\n"))))).rejects.toThrow(
-      SyntaxError,
+    for (const eol of ["\r\n", "\r"]) {
+      const { text } = await read(chunked(events.map((event) => frame(event, eol))));
+      expect(text).toBe("lines");
+    }
+    const split =
+      'data: {"type":"TEXT_MESSAGE_CONTENT",\r\ndata: "messageId":"a","delta":"!"}\r\n\r\n';
+    const cut = split.indexOf("\r\n") + 1;
+    const { text } = await read(
+      chunked([
+        ...events.slice(0, 3).map((event) => frame(event, "\r\n")),
+        split.slice(0, cut),
+        split.slice(cut),
+        ...events.slice(3).map((event) => frame(event, "\r\n")),
+      ]),
     );
-    await expect(read(chunked(events.map((event) => frame(event, "\r"))))).rejects.toThrow(
-      SyntaxError,
-    );
-    const crlf = events.map((event) => frame(event, "\r\n")).join("");
-    const cut = crlf.indexOf("\r\n") + 1;
-    await expect(read(chunked([crlf.slice(0, cut), crlf.slice(cut)]))).rejects.toThrow(SyntaxError);
+    expect(text).toBe("lines!");
   });
 
   it("reads a last event that has no blank line after it", async () => {

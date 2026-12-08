@@ -239,9 +239,9 @@ export const CONNECTORS_BUNDLE = {
 
 /**
  * The answer as an eighth vendored file, loaded beside the main bundle by a
- * host that offers one-click answers. It talks to an answers mount itself, so
- * it inlines the protocol packages to read the run's stream, and none of the
- * chat (tests/entries.test.ts).
+ * host that offers one-click answers. It reads its run's stream with its own
+ * small SSE reader, so it carries none of the protocol packages and none of
+ * the chat (tests/entries.test.ts).
  *
  * @type {import("esbuild").BuildOptions}
  */
@@ -250,7 +250,6 @@ export const ANSWER_BUNDLE = {
   entryPoints: ["src/answer.ts"],
   outfile: "dist/agents-web-components.answer.bundle.js",
   minify: true,
-  plugins: [zodNamespaceImport],
 };
 
 /** Where the build writes the sandbox proxy page, as `package.json` exports it. */
