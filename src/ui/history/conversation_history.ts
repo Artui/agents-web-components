@@ -900,6 +900,13 @@ export class ConversationHistory {
     }
   }
 
+  /** Hand the transcript the guides the stored thread says its runs offered; `null` is unknown. */
+  #offerStoredGuides(threadId: string, names: readonly string[] | null): void {
+    if (names !== null) {
+      this.#host.transcript.offerGuides(threadId, names);
+    }
+  }
+
   /**
    * Whether the restore that claimed `generation` may go on: nothing has
    * replaced or cleared the conversation it is restoring, and the element is
@@ -918,13 +925,6 @@ export class ConversationHistory {
    * newer switch started" in `ag_ui_chat.test.ts`; removing the connection
    * fails "draws nothing into an element that left the page while it loads".
    */
-  /** Hand the transcript the guides the stored thread says its runs offered; `null` is unknown. */
-  #offerStoredGuides(threadId: string, names: readonly string[] | null): void {
-    if (names !== null) {
-      this.#host.transcript.offerGuides(threadId, names);
-    }
-  }
-
   #restoring(generation: number): boolean {
     return generation === this.#generation && this.#host.element.isConnected;
   }

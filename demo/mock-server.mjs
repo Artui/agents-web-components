@@ -976,10 +976,6 @@ async function handleAgent(res, body) {
   // through; merging may not, so ticking the box shows the editor's 403 rule.
   // A shared connector's call (Linear, which an editor added) is stamped
   // editable: false, so its card offers no box, only the line that it asks.
-  // A run that left connectors out for want of the caller's credential, as
-  // django-ag-ui 0.99.0 says once after RUN_STARTED: Linear (team) is the
-  // caller's to connect, so its row offers Connect, which opens the panel on it;
-  // Team drive connects with the team's credential, which only an editor sets.
   // Capability loads, as pydantic-ai streams load_capability: a run that offered
   // guides names them once first (django-ag-ui 0.100.0's ag_ui.guides_offered),
   // and the chat draws a load of one as reading it. An older server sends no event.
@@ -1009,6 +1005,10 @@ async function handleAgent(res, body) {
     res.end();
     return;
   }
+  // A run that left connectors out for want of the caller's credential, as
+  // django-ag-ui 0.99.0 says once after RUN_STARTED: Linear (team) is the
+  // caller's to connect, so its row offers Connect, which opens the panel on it;
+  // Team drive connects with the team's credential, which only an editor sets.
   if (resume.length === 0 && /\bwork with an unconnected connector\b/i.test(prompt)) {
     emit(res, {
       type: "CUSTOM",

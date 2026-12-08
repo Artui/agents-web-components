@@ -91,8 +91,9 @@ export class Transcript {
   readonly #serverSettled = new Set<string>();
   /**
    * The guides each thread's runs offered, the union over its runs, keyed by
-   * thread so a new or switched-to thread starts with none and a late report
-   * from a stopped run lands on its own thread. A wipe keeps them: a retry
+   * thread and kept for the element's life, so a new thread starts with none,
+   * switching back finds a thread's names again, and a late report from a
+   * stopped run lands on its own thread. A wipe keeps them: a retry
    * redraws the same thread.
    */
   readonly #guides = new Map<string, Set<string>>();

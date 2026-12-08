@@ -31,7 +31,8 @@ than being dropped, since it is still real activity.
 **Guides.** A run on django-ag-ui 0.100.0 or later names the guides it offered the agent once,
 before its first text, in a `CUSTOM` event named `ag_ui.guides_offered` with value
 `{ names: [...] }`. The component keeps the union of those names for the thread, so a guide
-offered on an earlier run still counts, and starts from none on a new or switched-to thread. A
+offered on an earlier run still counts; a new thread starts with none, and switching back to a
+thread this element has shown finds its names again. A
 `load_capability` call whose id is one of them renders `Reading the guide <id>` (part
 `run-notice-guide`) in place of `Using skill <id>`; any other load, and every load from a server
 that never sends the event, still reads as a skill. The event also reaches the page as

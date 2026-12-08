@@ -13,8 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ag_ui.guides_offered` (`{ names: string[] }`, django-ag-ui 0.100.0;
   `GUIDES_OFFERED_CUSTOM_NAME`) has a `load_capability` call for one of them drawn as
   `Reading the guide <name>` (ui string `readingGuide`, part `run-notice-guide`) in place of
-  `Using skill <name>`. The names are kept per thread, the union over its runs, and a new or
-  switched-to thread starts with none. Any other load, and every load from a server that never
+  `Using skill <name>`. The names are kept per thread for the element's life, the union over its
+  runs: a new thread starts with none, and switching back to a thread finds its names again. Any other load, and every load from a server that never
   sends the event, still draws `usingSkill`. The event still reaches the page as
   `ag-ui-custom`. After a reload the names come from the thread history `data-threads-url`
   returns (`GET <threads>/<id>/`), whose `guides_offered` list is the union over the thread's
@@ -25,8 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RemoteConversationStore` answers from that list; a host's own store may leave it out, and its
   reloads then draw `usingSkill`. Host opt-in: a host that overrides `usingSkill` (a translation)
   adds `readingGuide` beside it, or guide loads show the English default; a host that styles
-  `run-notice-skill` styles `run-notice-guide` too. Nothing else owed; an older server is
+  `run-notice-skill` styles `run-notice-guide` too. The gallery's svelte frontend, whose German
+  `CHAT` table overrides `usingSkill`, adds `readingGuide`; django-admin-agent passes the host's
+  `STRINGS` setting through and overrides nothing: nothing owed there. An older server is
   unchanged.
+
+- **The connect-row and guide event names are exported.** `CONNECTORS_NEED_CONNECT_CUSTOM_NAME`
+  and `GUIDES_OFFERED_CUSTOM_NAME` are now exported from the package entry, as
+  `INVALIDATE_CUSTOM_NAME` is; the docs named the first without it being importable. Nothing owed.
+
 - **The page map lists the alerts a page shows.** `pageMapFrom()` lists each shown
   `role="alert"` region with text under a new `alerts` kind (`{ handle, text }`, text up to 200
   characters, at most 5, capped through `limits.alerts`), so after a page action the agent's

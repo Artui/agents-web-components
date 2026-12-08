@@ -226,6 +226,8 @@ paths.
 | `MAX_SUGGESTIONS` | Most prompts one push draws (4). Mirrors the server's cap. |
 | `MAX_SUGGESTION_CHARS` | Longest one prompt may be (120). Mirrors the server's cap. |
 | `INVALIDATE_CUSTOM_NAME` | The AG-UI `CUSTOM` `name` that carries one (`ag_ui.invalidate`). |
+| `CONNECTORS_NEED_CONNECT_CUSTOM_NAME` | The `CUSTOM` `name` of the connectors a run left out (`ag_ui.connectors_need_connect`). |
+| `GUIDES_OFFERED_CUSTOM_NAME` | The `CUSTOM` `name` naming the guides a run offered (`ag_ui.guides_offered`). |
 | `ATTACHMENT_EVENT` | The attachments-changed CustomEvent name (`ag-ui-attachments`). |
 | `STATE_EVENT` | The shared-state CustomEvent name (`ag-ui-state`). |
 | `CHART_ACTIVITY_TYPE` | The `ACTIVITY_SNAPSHOT` type a server sets to push a chart. |
