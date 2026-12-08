@@ -9,7 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **A smaller main and answer bundle.** The vendored bundles no longer carry the protobuf codec and its runtime (about 100 KB minified, 16 KB gzipped each): they read AG-UI over SSE only, and a response typed `application/vnd.ag-ui.event+proto` now fails the run with "this bundle reads AG-UI over SSE only". The npm library build is unchanged.
+- **A smaller main bundle.** The main vendored bundle no longer carries the protobuf codec and its runtime (about 100 KB minified, 16 KB gzipped): it reads AG-UI over SSE only, and a response typed `application/vnd.ag-ui.event+proto` now fails the run with "this bundle reads AG-UI over SSE only". The npm library build is unchanged.
+- **A lighter answer.** `<ag-ui-answer>` reads its run's stream with a small SSE reader of its
+  own in place of the AG-UI client, so `./answer` and its vendored file carry none of the
+  protocol packages or zod: the vendored file drops from about 317 KB to 97 KB minified (81 to
+  33 KB gzipped). An HTTP error, an abort, a `RUN_ERROR` and a stream that ends before
+  `RUN_FINISHED` fail as before. The reader is lenient where the client was strict: text sent
+  before its `TEXT_MESSAGE_START` draws, events after `RUN_FINISHED` are ignored, and CRLF and
+  CR line endings now read. Nothing owed.
 - **A lighter tarball.** The vendored bundles' source maps (`dist/*.bundle.js.map`) are no longer published, which cuts about 7.8 MB from the unpacked package; the library's `.js.map` and `.d.ts.map` files and `src/` stay.
 - **A size budget for every vendored bundle.** `BUNDLE_BUDGET` in `esbuild.config.mjs` holds a
   minified and a `gzip -9` ceiling per vendored file (its landed size plus 3%), and

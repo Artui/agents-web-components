@@ -165,12 +165,15 @@ describe("the package entries", () => {
     expect(inputs.filter((path) => path.startsWith("src/answer"))).toEqual([]);
   });
 
-  // The answer reads a run's stream itself, so unlike the other standalone
-  // entries its bundle inlines the protocol packages; the chat stays out.
-  it("keeps the element and its string table out of the answer bundle", async () => {
+  it("keeps the chat out of the answer bundle, and every byte of @ag-ui/*", async () => {
     const result = await build({ ...ANSWER_BUNDLE, write: false, metafile: true });
     const inputs = Object.keys(result.metafile.inputs);
     expect(inputs).toContain("src/answer.ts");
+    const [output] = Object.values(result.metafile.outputs).filter((file) => file.entryPoint);
+    const protocol = Object.entries(output?.inputs ?? {}).filter(
+      ([path, input]) => path.includes("/@ag-ui/") && input.bytesInOutput > 0,
+    );
+    expect(protocol).toEqual([]);
     expect(
       inputs.filter(
         (path) =>
