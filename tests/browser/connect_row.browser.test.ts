@@ -6,11 +6,11 @@ import recorded from "../fixtures/connectors_need_connect.json";
 
 const HOSTILE = '<img src="x" onerror="window.__connectRowPwned = 1">';
 
-/** The agent answering each turn with `event` after RUN_STARTED, then a line of text. */
-function agent(event: unknown = recorded.needConnect): void {
+/** The agent answering each turn with `events` after RUN_STARTED, then a line of text. */
+function agent(...events: unknown[]): void {
   const frames = [
     { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
-    event,
+    ...(events.length === 0 ? [recorded.needConnect] : events),
     { type: "TEXT_MESSAGE_START", messageId: "a1", role: "assistant" },
     { type: "TEXT_MESSAGE_CONTENT", messageId: "a1", delta: "Here is what I found." },
     { type: "TEXT_MESSAGE_END", messageId: "a1" },
@@ -65,14 +65,27 @@ describe("the connect row (real browser)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("draws one row per connector, and a second identical event draws none", async () => {
+  it("draws one row per connector, and a second identical event in the same run draws none", async () => {
+    agent(recorded.needConnect, recorded.needConnect);
     const el = mount("320px", { "data-connectors-url": "/agent/connectors/" });
     await el.sendMessage("What is on my calendar?");
     await settle();
     expect(rows(el).map((row) => row.dataset["connectorId"])).toEqual(["7", "6", "2"]);
+  });
+
+  it("draws the row again on each run of the thread whose event names the connector", async () => {
+    const el = mount("320px", { "data-connectors-url": "/agent/connectors/" });
+    await el.sendMessage("What is on my calendar?");
+    await settle();
     await el.sendMessage("And tomorrow?");
     await settle();
-    expect(rows(el)).toHaveLength(3);
+    const answers = [...(el.shadowRoot as ShadowRoot).querySelectorAll(".answer")];
+    expect(answers).toHaveLength(2);
+    for (const answer of answers) {
+      const ids = [...answer.querySelectorAll<HTMLElement>('[part~="connector-connect"]')];
+      expect(ids.map((row) => row.dataset["connectorId"])).toEqual(["7", "6", "2"]);
+      expect(answer.querySelector('[part~="connector-connect-button"]')).not.toBeNull();
+    }
   });
 
   it("offers Connect, or asks for an editor when the credential is shared and not the viewer's", async () => {

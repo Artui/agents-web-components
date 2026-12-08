@@ -15,7 +15,7 @@ interface Unconnected {
 export interface ConnectRowHost {
   /** The transcript, whose open answer group a row lands in. */
   readonly transcript: Transcript;
-  /** The message list, searched for a row already drawn. */
+  /** The message list, searched for the rows a sign-in clears. */
   readonly messages: HTMLElement;
   /** The resolved string table. */
   readonly strings: () => UiStrings;
@@ -31,8 +31,10 @@ export interface ConnectRowHost {
  * left out of this answer, with Connect when the viewer can connect it.
  *
  * Found by the transcript's own DOM rather than a set of ids, so a row is
- * drawn once per thread view and a new or reopened thread starts with none:
- * the event is never stored with the thread, and history replays no CUSTOM.
+ * drawn once per run's answer: a later run whose event names the connector
+ * again draws it again beside its own text, and a new or reopened thread
+ * starts with none, since the event is never stored with the thread and
+ * history replays no CUSTOM.
  */
 export class ConnectRow {
   readonly #host: ConnectRowHost;
@@ -47,13 +49,14 @@ export class ConnectRow {
     if (!Array.isArray(listed)) {
       return;
     }
+    const answer = this.#host.transcript.ensureGroup();
     let drew = false;
     for (const entry of listed) {
       const connector = unconnected(entry);
-      if (connector === null || this.#find(connector.id) !== undefined) {
+      if (connector === null || this.#rows(answer, connector.id).length > 0) {
         continue;
       }
-      this.#host.transcript.ensureGroup().appendChild(this.#row(connector));
+      answer.appendChild(this.#row(connector));
       drew = true;
     }
     if (drew) {
@@ -62,15 +65,17 @@ export class ConnectRow {
     }
   }
 
-  /** Remove the row of connector `id`, which signed in or was changed. */
+  /** Remove every run's row of connector `id`, which signed in or was changed. */
   clear(id: string): void {
-    this.#find(id)?.remove();
+    for (const row of this.#rows(this.#host.messages, id)) {
+      row.remove();
+    }
   }
 
-  #find(id: string): HTMLElement | undefined {
-    return [
-      ...this.#host.messages.querySelectorAll<HTMLElement>('[part~="connector-connect"]'),
-    ].find((row) => row.dataset["connectorId"] === id);
+  #rows(scope: HTMLElement, id: string): HTMLElement[] {
+    return [...scope.querySelectorAll<HTMLElement>('[part~="connector-connect"]')].filter(
+      (row) => row.dataset["connectorId"] === id,
+    );
   }
 
   #row(connector: Unconnected): HTMLElement {

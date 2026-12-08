@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The Connect row is drawn on each run that names the connector.** A run that left a connector
+  out for want of the caller's credential draws its row in that run's answer, even when an
+  earlier run of the thread drew one: before, the row came only on the first run, and a later
+  answer said the connector was not connected with no button beside it, its row possibly scrolled
+  away. Two events in one run still draw one row, and signing in to the connector, or an
+  `ag_ui.connectors_changed` naming it, removes every one of its rows. Host-visible: a host that
+  counts `[part~="connector-connect"]` rows sees one per such run instead of one per thread;
+  nothing to opt into, nothing owed by django-admin-agent (no connectors panel) or the gallery.
+
 ### Added
 
 - **The page map lists the alerts a page shows.** `pageMapFrom()` lists each shown
