@@ -291,7 +291,7 @@ fails if that happens.
 | Node (tooling/tests) | 22 | 22, 24 |
 | Browsers (runtime target) | Chrome 123, Firefox 120, Safari 17.5 (ES2022, `light-dark()`) | Chromium |
 | `@ag-ui/client`, `@ag-ui/core` | 1.0 | 1.0 |
-| django-ag-ui (server) | 0.63.0; the connectors panel 0.94.0; connector MCP Apps views 0.96.0 | — |
+| django-ag-ui (server) | 0.63.0; the connectors panel 0.94.0; connector MCP Apps views 0.96.0; their tool calls 0.98.0 | — |
 
 The shipped artefact targets evergreen browsers (Shadow DOM, Custom Elements v1, ES2022). The
 browser floor is `light-dark()`'s, which every theme declares its colours with and which is used

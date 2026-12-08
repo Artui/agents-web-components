@@ -55,6 +55,10 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorTurnAllOn: "Turn all on",
   connectorNoTools: "The server lists no tools.",
   connectorToolInRun: "{name} in the run",
+  connectorAppTools: "Used by this connector's view",
+  connectorAppToolsNotice:
+    "Only its view calls these, never the model. The view asks you before every call.",
+  connectorToolForView: "{name} for the view",
   connectorOnEachCall: "On each call",
   connectorAsk: "Ask",
   connectorAlwaysAllow: "Always allow",

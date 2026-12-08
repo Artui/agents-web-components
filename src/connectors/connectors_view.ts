@@ -272,11 +272,16 @@ export class ConnectorsView {
     if (test !== undefined && viewChanged(test)) {
       return ["view-changed", strings.connectorViewChanged];
     }
-    const count = test === undefined ? entry.approvedTools.length : test.tools.length;
-    return [
-      "connected",
-      fill(strings.connectorConnected, { on: entry.allowedTools.length, count }),
-    ];
+    const forView = new Set([
+      ...entry.approvedTools.filter((tool) => tool.appOnly).map((tool) => tool.name),
+      ...(test === undefined ? [] : test.appTools.map((tool) => tool.name)),
+    ]);
+    const count =
+      test === undefined
+        ? entry.approvedTools.filter((tool) => !tool.appOnly).length
+        : test.tools.length;
+    const on = entry.allowedTools.filter((name) => !forView.has(name)).length;
+    return ["connected", fill(strings.connectorConnected, { on, count })];
   }
 
   #row(entry: ConnectorEntry): HTMLElement {
@@ -392,6 +397,19 @@ export class ConnectorsView {
     });
   }
 
+  /** The section of the tools only a connector's view calls, below the model's. */
+  #appTools(rows: readonly Node[]): HTMLElement {
+    const strings = this.#strings;
+    const box = element("div", "connector-app-tools");
+    box.setAttribute("part", "connector-app-tools");
+    box.append(
+      element("div", "connector-app-tools-title", strings.connectorAppTools),
+      element("small", "connector-app-tools-note", strings.connectorAppToolsNotice),
+      ...rows,
+    );
+    return box;
+  }
+
   /** A read-only connector's screen: its sign-in and the names of the tools an editor turned on. */
   #showReadOnly(entry: ReadOnlyConnector, announce = ""): void {
     this.#enter("detail");
@@ -417,6 +435,18 @@ export class ConnectorsView {
         list.append(row);
       }
       body.push(list);
+    }
+    if (entry.appTools.length > 0) {
+      body.push(
+        this.#appTools(
+          entry.appTools.map((name) => {
+            const row = element("div", "connector-tool");
+            row.setAttribute("part", "connector-tool");
+            row.append(element("code", "connector-tool-name", name));
+            return row;
+          }),
+        ),
+      );
     }
     const footer: Node[] = [];
     if (action !== undefined) {
@@ -810,6 +840,11 @@ export class ConnectorsView {
       list.append(row);
       switches.push(turnOn);
     }
+    // Off until the user turns one on, and never by Turn all on: each call still asks.
+    const forView = test.appTools.map((tool) => {
+      const on = tool.status !== "new" && entry.allowedTools.includes(tool.name);
+      return { tool, choice: { on, always: false } };
+    });
     for (const name of test.removed) {
       const row = element("div", "connector-tool connector-tool--removed");
       row.setAttribute("part", "connector-tool");
@@ -834,12 +869,19 @@ export class ConnectorsView {
     }
     recount();
     body.push(head, list);
+    if (forView.length > 0) {
+      body.push(
+        this.#appTools(
+          forView.map(({ tool, choice }) => this.#toolRow(tool, choice, () => {}, true)[0]),
+        ),
+      );
+    }
     const save = button(
       "skill-editor-btn skill-editor-btn--primary",
       isChanged || isViewChanged ? strings.connectorApproveChanges : strings.connectorSave,
     );
     save.addEventListener("click", () => {
-      const tools = test.tools.map((tool) => {
+      const tools: object[] = test.tools.map((tool) => {
         const choice = choices.get(tool.name) as Choice;
         return {
           name: tool.name,
@@ -850,6 +892,17 @@ export class ConnectorsView {
           ...(tool.viewListed ? { viewUri: tool.viewUri } : {}),
         };
       });
+      // Each is echoed as listed, view and audience, so the server checks it against its listing.
+      for (const { tool, choice } of forView) {
+        tools.push({
+          name: tool.name,
+          schemaHash: tool.schemaHash,
+          allowed: choice.on,
+          alwaysAllowed: false,
+          appOnly: true,
+          viewUri: tool.viewUri,
+        });
+      }
       this.#then(this.#api.update(entry.id, { name: entry.name, tools }), (answer) => {
         if (answer.ok) {
           this.#tests.delete(entry.id);
@@ -873,6 +926,7 @@ export class ConnectorsView {
     tool: ConnectorTool,
     choice: Choice,
     recount: () => void,
+    forView = false,
   ): readonly [HTMLElement, () => void] {
     const strings = this.#strings;
     const row = element("div", "connector-tool");
@@ -884,7 +938,8 @@ export class ConnectorsView {
     text.append(element("small", "", tool.description));
     const box = input("checkbox");
     box.checked = choice.on;
-    box.setAttribute("aria-label", fill(strings.connectorToolInRun, tool));
+    const switchName = forView ? strings.connectorToolForView : strings.connectorToolInRun;
+    box.setAttribute("aria-label", fill(switchName, tool));
     label.append(text, box);
     row.append(label);
     if (tool.status !== "approved") {
@@ -896,7 +951,7 @@ export class ConnectorsView {
     }
     const ask = element("div", "connector-ask");
     ask.append(element("span", "", strings.connectorOnEachCall));
-    if (tool.canAlwaysAllow) {
+    if (tool.canAlwaysAllow && !forView) {
       const group = element("span", "connector-seg");
       group.setAttribute("part", "connector-seg");
       group.setAttribute("role", "group");
@@ -965,7 +1020,9 @@ function readOnly(entry: ListedConnector): entry is ReadOnlyConnector {
 function changed(entry: ConnectorEntry, test: ToolsTest): boolean {
   return (
     entry.approvedTools.length > 0 &&
-    (test.removed.length > 0 || test.tools.some((tool) => tool.status !== "approved"))
+    (test.removed.length > 0 ||
+      test.tools.some((tool) => tool.status !== "approved") ||
+      test.appTools.some((tool) => tool.status === "changed"))
   );
 }
 
@@ -1246,6 +1303,7 @@ function parseListed(raw: unknown): ListedConnector[] {
       sharedCredential: row["sharedCredential"] === true,
       authorized: row["authorized"] === true,
       tools: strings(row["tools"]),
+      appTools: strings(row["appTools"]),
     },
   ];
 }
@@ -1268,9 +1326,9 @@ function parseEntry(raw: unknown): ConnectorEntry[] {
       sharedCredential: row["sharedCredential"] === true,
       allowedTools: strings(row["allowedTools"]),
       approvedTools: approved.flatMap((tool: unknown): ApprovedConnectorTool[] => {
-        const { name: toolName, schemaHash } = (tool ?? {}) as Record<string, unknown>;
+        const { name: toolName, schemaHash, appOnly } = (tool ?? {}) as Record<string, unknown>;
         return typeof toolName === "string" && typeof schemaHash === "string"
-          ? [{ name: toolName, schemaHash }]
+          ? [{ name: toolName, schemaHash, appOnly: appOnly === true }]
           : [];
       }),
       alwaysAllowedTools: strings(row["alwaysAllowedTools"]),
@@ -1283,33 +1341,39 @@ function entryOrNull(raw: unknown): ConnectorEntry | null {
 }
 
 function parseTest(raw: unknown): ConnectorTest | null {
-  const { tools, removed } = (raw ?? {}) as { tools?: unknown; removed?: unknown };
+  const { tools, appTools, removed } = (raw ?? {}) as Record<string, unknown>;
   if (!Array.isArray(tools)) {
     return null;
   }
   return {
     kind: "tools",
-    tools: tools.flatMap((item: unknown): ConnectorTool[] => {
-      const tool = (item ?? {}) as Record<string, unknown>;
-      const { name, schemaHash, status } = tool;
-      if (typeof name !== "string" || typeof schemaHash !== "string") {
-        return [];
-      }
-      return [
-        {
-          name,
-          schemaHash,
-          description: typeof tool["description"] === "string" ? tool["description"] : "",
-          status: status === "approved" || status === "changed" ? status : "new",
-          allowed: tool["allowed"] === true,
-          alwaysAllowed: tool["alwaysAllowed"] === true,
-          canAlwaysAllow: tool["canAlwaysAllow"] === true,
-          viewUri: typeof tool["viewUri"] === "string" ? tool["viewUri"] : null,
-          viewChanged: tool["viewChanged"] === true,
-          viewListed: "viewUri" in tool,
-        },
-      ];
-    }),
+    tools: parseTools(tools),
+    appTools: Array.isArray(appTools) ? parseTools(appTools) : [],
     removed: strings(removed),
   };
+}
+
+/** A test's tools, as `tools` and (django-ag-ui 0.98.0) `appTools` list them alike. */
+function parseTools(tools: readonly unknown[]): ConnectorTool[] {
+  return tools.flatMap((item: unknown): ConnectorTool[] => {
+    const tool = (item ?? {}) as Record<string, unknown>;
+    const { name, schemaHash, status } = tool;
+    if (typeof name !== "string" || typeof schemaHash !== "string") {
+      return [];
+    }
+    return [
+      {
+        name,
+        schemaHash,
+        description: typeof tool["description"] === "string" ? tool["description"] : "",
+        status: status === "approved" || status === "changed" ? status : "new",
+        allowed: tool["allowed"] === true,
+        alwaysAllowed: tool["alwaysAllowed"] === true,
+        canAlwaysAllow: tool["canAlwaysAllow"] === true,
+        viewUri: typeof tool["viewUri"] === "string" ? tool["viewUri"] : null,
+        viewChanged: tool["viewChanged"] === true,
+        viewListed: "viewUri" in tool,
+      },
+    ];
+  });
 }

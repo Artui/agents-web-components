@@ -17,6 +17,9 @@ import { type Emit, makeFakeAgent } from "../helpers/fake_agent.js";
 const ROUTE = "/agent/mcp-apps/";
 const STAMPED = recorded.stampedActivity.content;
 const SHARED = recorded.stampedActivityShared.content;
+/** django-ag-ui 0.98.0's route answering an allowed app-only tool, and refusing one not allowed. */
+const CALLED = recorded.appToolCall.body;
+const CALL_REFUSED = recorded.appToolCallRefused.body;
 const ALLOWED = "https://api.linear.app";
 const REFUSED = "https://evil.example";
 
@@ -118,7 +121,7 @@ interface Drawn {
 /** An <ag-ui-chat> whose run draws one stamped connector view. */
 async function drawn(
   content: Readonly<Record<string, unknown>> = STAMPED,
-  options: { readonly proxy?: boolean; readonly read?: unknown } = {},
+  options: { readonly proxy?: boolean; readonly read?: unknown; readonly call?: unknown } = {},
 ): Promise<Drawn> {
   const box = document.createElement("div");
   box.style.width = "600px";
@@ -141,7 +144,7 @@ async function drawn(
   };
   const request = vi.spyOn(el, "request").mockImplementation(async (_url, init) => {
     const body = JSON.parse(String(init?.body));
-    const answer = body.method === "resources/read" ? read : { result: { content: [] } };
+    const answer = body.method === "resources/read" ? read : (options.call ?? CALLED);
     return new Response(JSON.stringify(answer));
   });
   const proxy = options.proxy ?? true;
@@ -208,10 +211,10 @@ describe("a connector's view, through the shipped sandbox proxy", () => {
     expect(line?.querySelector(".mcp-app-view-refused")).toBeNull();
   });
 
-  it("advertises only openLinks to the view", async () => {
+  it("advertises openLinks and serverTools to the view, and no message", async () => {
     await drawn();
 
-    expect((await report("init"))["hostCapabilities"]).toEqual({ openLinks: {} });
+    expect((await report("init"))["hostCapabilities"]).toEqual({ openLinks: {}, serverTools: {} });
   });
 
   it("refuses its ui/message with the specification's denial, asking nothing and sending nothing", async () => {
@@ -227,16 +230,95 @@ describe("a connector's view, through the shipped sandbox proxy", () => {
     expect(root.querySelector(".mcp-app-consent")).toBeNull();
   });
 
-  it("refuses its tools/call, asking nothing and calling nothing", async () => {
+  it("calls its connector's tool only once the user confirms a card naming the connector, its host, the tool and the arguments", async () => {
     const { root, act, request } = await drawn();
     await report("result");
 
-    act("callTool", "delete_issue", { id: 1 });
+    act("callTool", "close_issue", { id: "ENG-1" });
+    const card = await until(
+      () => root.querySelector<HTMLElement>(".mcp-app-view-stage > .mcp-app-consent") ?? undefined,
+      "the tool card",
+    );
+    expect(card.dataset["mcpAppRequest"]).toBe("tools/call");
+    expect(card.querySelector(".confirm-body")?.textContent).toBe(
+      "Linear (mcp.linear.app) wants to run close_issue with:",
+    );
+    expect(JSON.parse(card.querySelector(".confirm-args")?.textContent ?? "")).toEqual({
+      id: "ENG-1",
+    });
+    expect(calls(request, "tools/call")).toBe(0);
+    (card.querySelector(".confirm-btn--confirm") as HTMLButtonElement).click();
     const done = await report("done");
 
-    expect(done["error"]).toMatchObject({ code: -32000 });
-    expect(calls(request, "tools/call")).toBe(0);
+    expect(done["result"]).toEqual(CALLED.result);
+    const sent = request.mock.calls
+      .map(([url, init]) => [url, JSON.parse(String(init?.body))])
+      .filter(([, body]) => body.method === "tools/call");
+    expect(sent).toEqual([
+      [
+        ROUTE,
+        {
+          serverId: "connector-7",
+          method: "tools/call",
+          params: { name: "close_issue", arguments: { id: "ENG-1" } },
+        },
+      ],
+    ]);
     expect(root.querySelector(".mcp-app-consent")).toBeNull();
+  });
+
+  it("answers a declined tool call with the denial and sends nothing", async () => {
+    const { root, act, request } = await drawn();
+    await report("result");
+
+    act("callTool", "close_issue", { id: "ENG-1" });
+    const cancel = await until(
+      () =>
+        root.querySelector<HTMLButtonElement>(".mcp-app-consent .confirm-btn--cancel") ?? undefined,
+      "the tool card",
+    );
+    cancel.click();
+    const done = await report("done");
+
+    expect(done["error"]).toMatchObject({ code: -32000, message: "Tool call denied" });
+    expect(calls(request, "tools/call")).toBe(0);
+  });
+
+  it("asks again for every call, the second after the first is answered", async () => {
+    const { root, act, request } = await drawn();
+    await report("result");
+    const confirm = (): Promise<HTMLButtonElement> =>
+      until(
+        () =>
+          root.querySelector<HTMLButtonElement>(".mcp-app-consent .confirm-btn--confirm") ??
+          undefined,
+        "a tool card",
+      );
+
+    act("callTool", "close_issue", { id: "ENG-1" });
+    (await confirm()).click();
+    await report("done");
+    act("callTool", "close_issue", { id: "ENG-1" });
+    await confirm();
+
+    expect(calls(request, "tools/call")).toBe(1);
+  });
+
+  it("answers the view with the route's refusal when the connector does not allow the tool", async () => {
+    const { root, act } = await drawn(STAMPED, { call: CALL_REFUSED });
+    await report("result");
+
+    act("callTool", "close_issue", { id: "ENG-1" });
+    const confirm = await until(
+      () =>
+        root.querySelector<HTMLButtonElement>(".mcp-app-consent .confirm-btn--confirm") ??
+        undefined,
+      "the tool card",
+    );
+    confirm.click();
+    const done = await report("done");
+
+    expect(done["error"]).toMatchObject(CALL_REFUSED.error);
   });
 
   it("opens a link only once the user allows it in a card naming the connector and the link's host", async () => {

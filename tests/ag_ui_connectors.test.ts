@@ -30,6 +30,8 @@ const FAILED = recorded.pages.callbackFailed.message;
 const [VIEW_TOOL, PLAIN_TOOL] = VIEWS.viewTest.body.tools;
 /** The connector the view answers were recorded against, its tools approved. */
 const VIEWED = VIEWS.viewSaved.body;
+/** The app-only tool as Save sends it turned on, recorded against django-ag-ui 0.98.0. */
+const APP_SAVED = VIEWS.appToolsSavedRequest.tools[2] as Record<string, unknown>;
 
 /** A test's tool with `view` laid over it, under `status`. */
 function listed(
@@ -659,7 +661,7 @@ describe("<ag-ui-connectors>", () => {
         await flush();
         expect(title(el)).toBe("Linear");
         expect(status(el)).toBe("Signed in to Linear; choose its tools");
-        expect(all(el, ".connector-tool")).toHaveLength(2);
+        expect(all(el, ".connector-tools > .connector-tool")).toHaveLength(2);
         expect(seen.filter((one) => one.url === "/c/1/test/")).toHaveLength(3);
       });
 
@@ -1180,7 +1182,7 @@ describe("<ag-ui-connectors>", () => {
       tests.set("1", VIEWS.viewTest);
       const el = await mounted();
       byText(el, "Review").click();
-      const tools = all(el, ".connector-tool");
+      const tools = all(el, ".connector-tools > .connector-tool");
       expect(tools.map((one) => one.querySelector(".connector-tag")?.textContent ?? null)).toEqual([
         "View changed",
         null,
@@ -1191,7 +1193,10 @@ describe("<ag-ui-connectors>", () => {
       );
       byText(el, "Approve changes").click();
       await flush();
-      expect(put()).toEqual(VIEWS.viewSavedRequest);
+      expect(put()).toEqual({
+        ...VIEWS.viewSavedRequest,
+        tools: [...VIEWS.viewSavedRequest.tools, { ...APP_SAVED, allowed: false }],
+      });
       expect(status(el)).toBe("Saved Linear");
     });
 
@@ -1244,7 +1249,7 @@ describe("<ag-ui-connectors>", () => {
       expect(tested()).toBe(2);
       expect(title(el)).toBe("Linear");
       expect(status(el)).toBe(VIEWS.staleReview.body.error);
-      expect(root(el).querySelector(".connector-tag")).toBeNull();
+      expect(root(el).querySelector(".connector-tools .connector-tag")).toBeNull();
       expect(byText(el, "Save").textContent).toBe("Save");
     });
 
@@ -1314,6 +1319,188 @@ describe("<ag-ui-connectors>", () => {
       expect(rowState(el)).toEqual(["sign-in", "Sign in again", "Connect"]);
       expect(tested()).toBe(1);
     });
+  });
+
+  describe("the tools a connector's view calls", () => {
+    function tested(): number {
+      return seen.filter((one) => one.url === "/c/1/test/").length;
+    }
+
+    function put(): { tools: Record<string, unknown>[] } {
+      return seen.find((one) => one.method === "PUT")?.body as { tools: Record<string, unknown>[] };
+    }
+
+    function section(el: Element): HTMLElement | null {
+      return root(el).querySelector<HTMLElement>(".connector-app-tools");
+    }
+
+    function appSwitch(el: Element): HTMLInputElement {
+      return section(el)?.querySelector<HTMLInputElement>(
+        "input[type=checkbox]",
+      ) as HTMLInputElement;
+    }
+
+    it("draws them apart under their own title, each off, asking every time, with no Always allow", async () => {
+      rows = [VIEWED];
+      tests.set("1", VIEWS.viewTest);
+      const el = await mounted();
+      byText(el, "Review").click();
+      const box = section(el) as HTMLElement;
+      expect(box.querySelector(".connector-app-tools-title")?.textContent).toBe(
+        "Used by this connector's view",
+      );
+      const rowsIn = [...box.querySelectorAll<HTMLElement>(".connector-tool")];
+      expect(rowsIn.map((one) => one.querySelector(".connector-tool-name")?.textContent)).toEqual([
+        "close_issue",
+      ]);
+      expect(appSwitch(el).checked).toBe(false);
+      expect(appSwitch(el).getAttribute("aria-label")).toBe("close_issue for the view");
+      expect(rowsIn[0]?.querySelector(".connector-tag")?.textContent).toBe("New");
+      expect(rowsIn[0]?.querySelector(".connector-locked")?.textContent).toBe("Asks every time");
+      expect(box.querySelector(".connector-seg")).toBeNull();
+      expect(all(el, ".connector-tools > .connector-tool")).toHaveLength(2);
+    });
+
+    it("leaves them out of the count and of Turn all on, and out of the row's count", async () => {
+      rows = [VIEWS.appToolsSaved.body];
+      tests.set("1", VIEWS.appToolsTest);
+      const el = await mounted();
+      expect(q(el, ".connector-status").textContent).toBe("Connected · 2 of 2 tools on");
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      const sectionBefore = appSwitch(el).checked;
+      expect(q(el, ".connector-count").textContent).toBe("2 of 2 on");
+      byText(el, "Turn all on").click();
+      expect(appSwitch(el).checked).toBe(sectionBefore);
+    });
+
+    it("sends every one on Save, off unless turned on, marked app-only with its view", async () => {
+      rows = [VIEWED];
+      tests.set("1", VIEWS.appToolsTest);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Save").click();
+      await flush();
+      expect(put().tools.at(-1)).toEqual({ ...APP_SAVED, allowed: false });
+    });
+
+    it("opens one saved off still off, and sends it off again", async () => {
+      const saved = VIEWS.appToolsSaved.body;
+      const allowedTools = saved.allowedTools.filter((name: string) => name !== "close_issue");
+      rows = [{ ...saved, allowedTools }];
+      tests.set("1", VIEWS.appToolsApproved);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(appSwitch(el).checked).toBe(false);
+      byText(el, "Save").click();
+      await flush();
+      expect(put().tools.at(-1)?.["allowed"]).toBe(false);
+    });
+
+    it("draws a new one off even when its name is allowed, and leaves it out of the row's count", async () => {
+      rows = [{ ...VIEWED, allowedTools: [...VIEWED.allowedTools, "close_issue"] }];
+      tests.set("1", VIEWS.appToolsTest);
+      const el = await mounted();
+      expect(q(el, ".connector-status").textContent).toBe("Connected · 2 of 2 tools on");
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(appSwitch(el).checked).toBe(false);
+    });
+
+    it("leaves an approved one out of the row's count until a test answers", async () => {
+      rows = [VIEWS.appToolsSaved.body];
+      const plain = globalThis.fetch;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string, init?: RequestInit) =>
+          url.endsWith("/test/") ? new Promise<Response>(() => undefined) : plain(url, init),
+        ),
+      );
+      const el = await mounted();
+      expect(q(el, ".connector-status").textContent).toBe("Connected · 2 of 2 tools on");
+    });
+
+    it("sends one turned on as the server approves it", async () => {
+      rows = [VIEWED];
+      tests.set("1", VIEWS.appToolsTest);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      appSwitch(el).checked = true;
+      appSwitch(el).dispatchEvent(new Event("change"));
+      expect(section(el)?.querySelector(".connector-tool--off")).toBeNull();
+      byText(el, "Save").click();
+      await flush();
+      expect(put()).toEqual(VIEWS.appToolsSavedRequest);
+      expect(status(el)).toBe("Saved Linear");
+    });
+
+    it("starts one the user approved and turned on, on", async () => {
+      rows = [VIEWS.appToolsSaved.body];
+      tests.set("1", VIEWS.appToolsApproved);
+      const el = await mounted();
+      expect(rowState(el)[0]).toBe("connected");
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(appSwitch(el).checked).toBe(true);
+      expect(section(el)?.querySelector(".connector-tag")).toBeNull();
+      byText(el, "Save").click();
+      await flush();
+      expect(put()).toEqual(VIEWS.appToolsSavedRequest);
+    });
+
+    it("lists Tools changed when an approved one changed, and not for a new one", async () => {
+      const [app] = VIEWS.appToolsApproved.body.appTools;
+      rows = [VIEWS.appToolsSaved.body];
+      tests.set("1", {
+        status: 200,
+        body: { ...VIEWS.appToolsApproved.body, appTools: [{ ...app, status: "changed" }] },
+      });
+      const el = await mounted();
+      expect(rowState(el)).toEqual(["changed", "Tools changed", "Review"]);
+      byText(el, "Review").click();
+      expect(section(el)?.querySelector(".connector-tag")?.textContent).toBe("Changed");
+      expect(appSwitch(el).checked).toBe(true);
+      expect(tested()).toBe(1);
+    });
+
+    it("draws no section and sends none when the test lists none, as a server before 0.98.0", async () => {
+      rows = [VIEWED];
+      tests.set("1", {
+        status: 200,
+        body: { tools: VIEWS.viewApproved.body.tools, removed: [] },
+      });
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(section(el)).toBeNull();
+      byText(el, "Save").click();
+      await flush();
+      expect(put().tools.map((tool) => tool["name"])).toEqual(["search_issues", "create_issue"]);
+      expect(put().tools.some((tool) => "appOnly" in tool)).toBe(false);
+    });
+
+    it("skips an app-only tool with no name or hash, and reads its view leniently", async () => {
+      const [app] = VIEWS.appToolsTest.body.appTools;
+      rows = [VIEWED];
+      tests.set("1", {
+        status: 200,
+        body: {
+          ...VIEWS.appToolsTest.body,
+          appTools: [null, { name: "x" }, { ...app, viewUri: 5 }],
+        },
+      });
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(all(el, ".connector-app-tools .connector-tool")).toHaveLength(1);
+      byText(el, "Save").click();
+      await flush();
+      expect(put().tools.at(-1)).toEqual({ ...APP_SAVED, allowed: false, viewUri: null });
+    });
+
+    function rowState(el: Element): (string | null | undefined)[] {
+      const one = q(el, ".skill-row");
+      return [
+        one.dataset["status"],
+        one.querySelector(".connector-status")?.textContent,
+        one.querySelector(":scope > .skill-editor-btn")?.textContent ?? null,
+      ];
+    }
   });
 
   describe("a connector the caller may not edit", () => {
@@ -1455,10 +1642,32 @@ describe("<ag-ui-connectors>", () => {
         "An editor chooses which of its tools the agent may use, and each call asks you first.",
       ]);
       expect(q(el, ".connector-tools-head").textContent).toBe("Tools");
+      expect(root(el).querySelector(".connector-app-tools")).toBeNull();
       expect(q(el, ".connector-tools-head").nextElementSibling).toBe(q(el, ".connector-tools"));
       byText(el, "Sign out").click();
       await flush();
       expect(status(el)).toBe("Signed out of Shared wiki");
+    });
+
+    it("lists by name the tools an editor let the connector's view call, apart", async () => {
+      rows = [VIEWS.availableReadOnly];
+      const el = await mounted();
+      row(el, "Linear").querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      expect(
+        all(el, ".connector-tools .connector-tool-name").map((one) => one.textContent),
+      ).toEqual(["search_issues"]);
+      const box = root(el).querySelector<HTMLElement>(".connector-app-tools") as HTMLElement;
+      expect(box.getAttribute("part")).toBe("connector-app-tools");
+      expect(box.querySelector(".connector-app-tools-title")?.textContent).toBe(
+        "Used by this connector's view",
+      );
+      expect(box.querySelector(".connector-app-tools-note")?.textContent).toBe(
+        "Only its view calls these, never the model. The view asks you before every call.",
+      );
+      expect(
+        [...box.querySelectorAll(".connector-tool-name")].map((one) => one.textContent),
+      ).toEqual(["close_issue"]);
+      expect(all(el, "input")).toEqual([]);
     });
 
     it("announces a refused sign out in the server's words, and stays put", async () => {
@@ -1483,6 +1692,7 @@ describe("<ag-ui-connectors>", () => {
       expect(badges(bare)).toEqual(["On", "Needs authorization"]);
       bare.querySelector<HTMLButtonElement>(".skill-row-open")?.click();
       expect(all(el, ".connector-tool")).toEqual([]);
+      expect(root(el).querySelector(".connector-app-tools")).toBeNull();
     });
   });
 

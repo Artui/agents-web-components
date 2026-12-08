@@ -346,6 +346,10 @@ with `-32000`. `method` is `resources/read` (the view's HTML, read once per
 server and URI for the page) or `tools/call` (a tool the view calls). A toolset
 with no `id` sends no `serverId`, and its views draw the notice.
 
+`url` may be a function, read on every request: a host that moves one element between agents
+(a new `endpoint`) passes ``url: () => `${chat.endpoint}mcp-apps/` `` so views already drawn
+post to the route of the agent the element is on now. A string is fixed at registration.
+
 The view is framed once it first scrolls into sight: in a `srcdoc` frame with
 `sandbox="allow-scripts"` and the view's CSP as the first `<meta>` of its head,
 or, with `sandboxProxyUrl`, in the proxy on its own origin. When the view leaves
@@ -453,11 +457,19 @@ Drawn, it differs from a first-party view in four ways:
   (`connectorViewRefusedDomains`, part `mcp-app-refused`); a source dropped from the other
   lists is dropped without a word.
   `_meta.ui.domain` is never read.
-- **It is read-only.** Its `tools/call` and `ui/message` are refused with `-32000` before any
-  card is shown, nothing is called or sent, and `ui/initialize` advertises `openLinks` alone.
-  Its `ui/open-link` waits on a card naming the connector and the link's host
+- **What it may ask.** Its `ui/message` is refused with `-32000` "Message sending denied"
+  before any card is shown, and nothing is sent. Its `tools/call` waits, every call, on a card
+  naming the connector, its host, the tool and the arguments (`connectorViewConfirmTool`,
+  tokens `{name}`, `{host}`, `{tool}`, the arguments below it); there is no always allow.
+  Allowed, it goes to the route with the view's `serverId`, and django-ag-ui 0.98.0 or later
+  runs it only if it is one of that connector's tools the user approved and turned on in the
+  [connectors panel](connectors.md#the-tools-a-connectors-view-calls), answering any other with
+  `-32602` and the reason, which the view receives. Declined, it is answered `-32000` "Tool
+  call denied" and nothing is sent. An older server answers every one `-32601` once the user
+  allows it. Its `ui/open-link` waits on a card naming the connector and the link's host
   (`connectorViewConfirmLink`, tokens `{name}`, `{host}`, `{linkHost}`); declined, it is
-  answered `-32000` "Link opening denied".
+  answered `-32000` "Link opening denied". `ui/initialize` advertises `openLinks` and
+  `serverTools`.
 - **Not connected.** When the route refuses the read with `-32001` at `200` (the member has
   not connected the connector, or must sign in to it again), the view's place reads
   `connectorViewSignIn` ("Connect {name} to see this view."); the same code at `401` is the

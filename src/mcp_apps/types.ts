@@ -40,8 +40,12 @@ export type McpAppViewActivity = McpAppActivity & { readonly serverId: string };
 
 /** How `registerMcpApps` is set up. */
 export interface McpAppsOptions {
-  /** The host's `mcp-apps/` route, which answers {@link McpAppsRouteRequest}. */
-  readonly url: string;
+  /**
+   * The host's `mcp-apps/` route, which answers {@link McpAppsRouteRequest}. A
+   * function is read on every request, so a host that switches agents on one
+   * element returns the current agent's route.
+   */
+  readonly url: string | (() => string);
   /**
    * A sandbox proxy page on another origin, which hosts the view's frame as
    * the MCP Apps specification asks of a web host. Unset, the view is drawn in

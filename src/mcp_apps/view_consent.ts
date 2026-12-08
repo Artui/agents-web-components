@@ -1,21 +1,26 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 
+/** The connector a view came from, as its consent card names it. */
+type ConsentConnector = { readonly name: string; readonly host: string };
+
 /**
  * What a live view asks the user to allow: a message sent as theirs, a tool
- * run, or, from a connector's view, a link opened (an `http(s)` URL).
+ * run (from a connector's view, one of that connector's tools, naming it), or,
+ * from a connector's view, a link opened (an `http(s)` URL).
  */
 export type McpAppConsentRequest =
   | { readonly method: "ui/message"; readonly text: string }
   | {
       readonly method: "ui/open-link";
       readonly url: string;
-      readonly connector: { readonly name: string; readonly host: string };
+      readonly connector: ConsentConnector;
     }
   | {
       readonly method: "tools/call";
       readonly name: string;
       readonly arguments: Readonly<Record<string, unknown>>;
+      readonly connector?: ConsentConnector;
     };
 
 /** What asks the user, beside one view, whether it may act: see {@link viewConsent}. */
@@ -67,6 +72,14 @@ function card(
     const linkHost = new URL(request.url).host;
     body.textContent = fillUiString(strings.connectorViewConfirmLink, { name, host, linkHost });
     detail.textContent = request.url;
+  } else if (request.connector !== undefined) {
+    const { name, host } = request.connector;
+    body.textContent = fillUiString(strings.connectorViewConfirmTool, {
+      name,
+      host,
+      tool: request.name,
+    });
+    detail.textContent = JSON.stringify(request.arguments, null, 2);
   } else {
     body.textContent = fillUiString(strings.mcpAppConfirmTool, { tool: request.name });
     detail.textContent = JSON.stringify(request.arguments, null, 2);

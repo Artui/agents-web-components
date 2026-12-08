@@ -219,6 +219,13 @@ const CONNECTOR_TOOLS = {
   ],
   "mcp.notion.example": [["search_pages", "Search the workspace's pages.", true]],
 };
+// The tools only a connector's view may call, never the model (visibility ["app"]).
+const CONNECTOR_APP_TOOLS = {
+  "api.github.example": [
+    ["approve_pull_request", "Approve a pull request.", "ui://github/pulls.html"],
+    ["comment_on_pull_request", "Comment on a pull request.", "ui://github/pulls.html"],
+  ],
+};
 const CONNECTOR_HASHES = { list_pull_requests: "h-list-v2" };
 const CONNECTORS = [
   {
@@ -228,11 +235,12 @@ const CONNECTORS = [
     host: "api.github.example",
     enabled: true,
     authorized: true,
-    allowedTools: ["list_pull_requests", "merge_pull_request"],
+    allowedTools: ["list_pull_requests", "merge_pull_request", "approve_pull_request"],
     approvedTools: [
       { name: "list_pull_requests", schemaHash: "h-list-v1" },
       { name: "merge_pull_request", schemaHash: "h-merge_pull_request-v1" },
       { name: "close_issue", schemaHash: "h-close_issue-v1" },
+      { name: "approve_pull_request", schemaHash: "h-approve_pull_request-v1", appOnly: true },
     ],
     alwaysAllowedTools: [],
     editable: true,
@@ -245,10 +253,11 @@ const CONNECTORS = [
     host: "mcp.linear.app",
     enabled: true,
     authorized: false,
-    allowedTools: ["search", "create_issue"],
+    allowedTools: ["search", "create_issue", "update_issue"],
     approvedTools: [
       { name: "search", schemaHash: "h-search-v1" },
       { name: "create_issue", schemaHash: "h-create_issue-v1" },
+      { name: "update_issue", schemaHash: "h-update_issue-v1", appOnly: true },
     ],
     alwaysAllowedTools: [],
     editable: false,
@@ -311,9 +320,11 @@ function availableEntry(connector) {
     return { ...editorEntry(connector), editable: true };
   }
   const { id, name, host, enabled, sharedCredential, authorized, allowedTools } = connector;
-  const approved = new Set(connector.approvedTools.map((tool) => tool.name));
-  const tools = allowedTools.filter((tool) => approved.has(tool)).sort();
-  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools };
+  const held = connector.approvedTools.filter((tool) => allowedTools.includes(tool.name));
+  const named = (appOnly) =>
+    held.filter((tool) => (tool.appOnly === true) === appOnly).map((tool) => tool.name).sort();
+  const tools = named(false);
+  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true) };
 }
 
 function connectorTools(connector) {
@@ -340,8 +351,25 @@ function connectorTools(connector) {
       canAlwaysAllow,
     };
   });
-  const names = new Set(offered.map(([name]) => name));
-  return { tools, removed: [...approved.keys()].filter((name) => !names.has(name)) };
+  const appTools = (CONNECTOR_APP_TOOLS[connector.host] ?? []).map(([name, description, viewUri]) => {
+    const schemaHash = `h-${name}-v1`;
+    const status = !approved.has(name) ? "new" : approved.get(name) === schemaHash ? "approved" : "changed";
+    const allowed = connector.allowedTools.includes(name);
+    return {
+      viewUri,
+      viewChanged: false,
+      name,
+      description,
+      inputSchema: { type: "object" },
+      schemaHash,
+      status,
+      allowed,
+      alwaysAllowed: false,
+      canAlwaysAllow: false,
+    };
+  });
+  const names = new Set([...offered, ...(CONNECTOR_APP_TOOLS[connector.host] ?? [])].map(([name]) => name));
+  return { tools, appTools, removed: [...approved.keys()].filter((name) => !names.has(name)) };
 }
 
 function connectorPage(res, title, script, coop) {
@@ -503,7 +531,8 @@ function connectorsRoute(req, res, match) {
       return;
     }
     const tools = Array.isArray(body.tools) ? body.tools : [];
-    const offered = connectorTools(connector).tools;
+    const listed = connectorTools(connector);
+    const offered = [...listed.tools, ...listed.appTools];
     const refused = tools.find(
       (tool) => tool.alwaysAllowed && !offered.find((one) => one.name === tool.name)?.canAlwaysAllow,
     );
@@ -512,7 +541,7 @@ function connectorsRoute(req, res, match) {
       return;
     }
     // A tool that carries its view approves it only as the server lists it now.
-    const viewed = tools.filter((tool) => "viewUri" in tool);
+    const viewed = tools.filter((tool) => "viewUri" in tool || tool.appOnly === true);
     const stale = viewed.find((tool) => {
       const live = offered.find((one) => one.name === tool.name);
       return live?.schemaHash !== tool.schemaHash || live.viewUri !== tool.viewUri;
@@ -521,12 +550,13 @@ function connectorsRoute(req, res, match) {
       json(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
       return;
     }
-    if (viewed.length > 0) {
-      connector.approvedViews = Object.fromEntries(viewed.map((tool) => [tool.name, tool.viewUri]));
+    const modelViews = viewed.filter((tool) => tool.appOnly !== true);
+    if (modelViews.length > 0) {
+      connector.approvedViews = Object.fromEntries(modelViews.map((tool) => [tool.name, tool.viewUri]));
     }
     Object.assign(connector, {
       name: typeof body.name === "string" ? body.name : connector.name,
-      approvedTools: tools.map(({ name, schemaHash }) => ({ name, schemaHash })),
+      approvedTools: tools.map(({ name, schemaHash, appOnly }) => ({ name, schemaHash, appOnly: appOnly === true })),
       allowedTools: tools.filter((tool) => tool.allowed).map((tool) => tool.name),
       alwaysAllowedTools: tools.filter((tool) => tool.alwaysAllowed).map((tool) => tool.name),
     });
@@ -1738,7 +1768,7 @@ const CONNECTOR_VIEW = `<!doctype html>
   <pre id="result">waiting for the result</pre>
   <div class="row">
     <button id="link">Open the pull request</button>
-    <button id="tool">Merge it (tools/call)</button>
+    <button id="tool">Approve it (tools/call)</button>
     <button id="ask">Ask the agent (ui/message)</button>
     <button id="mode">Full screen</button>
   </div>
@@ -1783,7 +1813,7 @@ const CONNECTOR_VIEW = `<!doctype html>
   $("link").addEventListener("click", () =>
     tryCall("ui/open-link", "ui/open-link", { url: "https://github.example/acme/app/pull/7" }));
   $("tool").addEventListener("click", () =>
-    tryCall("tools/call", "tools/call", { name: "merge_pull_request", arguments: { number: 7 } }));
+    tryCall("tools/call", "tools/call", { name: "approve_pull_request", arguments: { number: 7 } }));
   $("ask").addEventListener("click", () =>
     tryCall("ui/message", "ui/message", { role: "user", content: [{ type: "text", text: "Merge #7" }] }));
   let mode = "inline";
@@ -1810,11 +1840,24 @@ function handleMcpApps(res, body) {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(payload));
   };
-  // A connector's view, as django-ag-ui 0.96.0 relays it: resources/read only, and
+  // A connector's view, as django-ag-ui relays it: resources/read and its own tools, and
   // -32001 at 200 for a connector the member has not connected (Notion here).
   if (typeof serverId === "string" && serverId.startsWith("connector-")) {
     if (serverId === "connector-5") {
       json({ error: { code: -32001, message: "Connect this connector to read its view." } });
+      return;
+    }
+    // A view's own tool, as django-ag-ui 0.98.0 relays it: only one the member turned on.
+    if (method === "tools/call") {
+      const connector = CONNECTORS.find((one) => `connector-${one.id}` === serverId);
+      const name = params?.name;
+      const own = (CONNECTOR_APP_TOOLS[connector?.host] ?? []).some(([tool]) => tool === name);
+      if (!own || !connector.allowedTools.includes(name)) {
+        json({ error: { code: -32602, message: `'${name}' is not one this connector allows.` } });
+        return;
+      }
+      const number = params?.arguments?.number;
+      json({ result: { content: [{ type: "text", text: `Approved #${number}` }], structuredContent: { approved: number }, isError: false } });
       return;
     }
     if (method !== "resources/read") {

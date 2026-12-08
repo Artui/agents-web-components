@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-07
+
+### Added
+
+- **A connector's MCP App view calls its own connector's tools, each call asked** (django-ag-ui
+  0.98.0). A connector view's `tools/call` is no longer refused before any card: every call waits
+  on a card beside the view naming the connector, its host, the tool and the arguments
+  (`connectorViewConfirmTool`), with no always allow, and goes to the `mcp-apps` route only once
+  the user confirms. Declined, the view is answered `-32000` "Tool call denied" and nothing is
+  sent; the route's refusal (a tool the user has not approved and turned on) reaches the view with
+  its own code. `ui/initialize` now advertises `serverTools` to a connector's view, and its
+  `ui/message` stays refused. The connectors panel draws the tools a server offers only to its
+  view (`appTools` in a test) under "Used by this connector's view" (`connectorAppTools`,
+  `connectorAppToolsNotice`, `connectorToolForView`; part `connector-app-tools`): one switch each,
+  a new one off, left out of Turn all on and of the count, locked at Asks every time, and Save
+  sends every one with `appOnly: true` and its `viewUri`; a read-only connector's screen lists by
+  name the ones its editor turned on. A first-party view is unchanged.
+  Opt-in: nothing on the page beyond the connector views a host already draws (`registerMcpApps`
+  with a `sandboxProxyUrl`); the server needs django-ag-ui 0.98.0, and the user turns each tool on
+  in the panel. Against an older server the panel draws no new section, and a call the user
+  confirms is answered by the route's `-32601`.
+
+- **`registerMcpApps` `url` may be a function.** A string `url` is fixed at registration, so a host
+  that switches agents on one element (a new `endpoint`) kept posting view reads and tool calls to
+  the first agent's `mcp-apps/` route. ``url: () => `${chat.endpoint}mcp-apps/` `` is read on every
+  request and follows the element. Opt-in: pass a function; a string `url` behaves as before.
+
 ## [0.23.0] — 2026-12-04
 
 ### Added
@@ -1306,7 +1333,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/Artui/agents-web-components/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Artui/agents-web-components/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Artui/agents-web-components/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Artui/agents-web-components/compare/v0.20.0...v0.21.0

@@ -18,7 +18,8 @@ export type {
  * Draw MCP Apps views in `chat`, replacing the element's built-in notice.
  *
  * Registers the `mcp-apps` activity renderer. A view's resource and its tool
- * calls go to `options.url`, the host's `mcp-apps/` route, through
+ * calls go to `options.url`, the host's `mcp-apps/` route (a function is read per
+ * request, for a host that switches agents), through
  * `chat.request`, so they carry the element's headers and cookie policy. An
  * activity naming no server still draws the notice: give the toolset an `id`.
  *

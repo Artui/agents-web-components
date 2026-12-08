@@ -670,6 +670,8 @@ export interface UiStrings extends ConnectorsStrings {
   connectorViewSignIn: string;
   /** Prompt of the card that asks whether a connector's view may open a link. Tokens: `{name}`, `{host}`, `{linkHost}`. */
   connectorViewConfirmLink: string;
+  /** Prompt of the card that asks whether a connector's view may run one of its tools; the arguments follow. Tokens: `{name}`, `{host}`, `{tool}`. */
+  connectorViewConfirmTool: string;
   // ── Skill scope ─────────────────────────────────────────────────────────────
   /** The skill editor row's badge for a skill whose `scope` is `"personal"`. */
   "skillScope:personal": string;
@@ -694,6 +696,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   connectorViewRefusedDomains: "This view asked to connect to {domains}; not allowed here.",
   connectorViewSignIn: "Connect {name} to see this view.",
   connectorViewConfirmLink: "{name} ({host}) wants to open a page on {linkHost}:",
+  connectorViewConfirmTool: "{name} ({host}) wants to run {tool} with:",
   title: "Assistant",
   chatHistory: "Chat history",
   closeHistory: "Close history",
