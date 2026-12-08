@@ -1965,6 +1965,16 @@ paths.</p>
 <td>Its options (per-kind <code>limits</code>) and the kinds it lists.</td>
 </tr>
 <tr>
+<td><code>pageAlertsFrom(root?)</code></td>
+<td>function</td>
+<td>The shown <code>role="alert"</code> texts <code>pageMapFrom</code> lists under <code>alerts</code>, as <code>[{ text }]</code> and with no stamping, for a hand-built page map.</td>
+</tr>
+<tr>
+<td><code>PageAlert</code></td>
+<td>type</td>
+<td>One of its entries: <code>{ text }</code>.</td>
+</tr>
+<tr>
 <td><code>resolvePageMapHandle(target)</code></td>
 <td>function</td>
 <td>The default <code>resolvePageTarget</code>: <code>document.querySelector</code>, then, for a <code>[data-agent-handle="n"]</code> handle only, the open shadow roots.</td>
@@ -2541,6 +2551,14 @@ paths.</p>
 <tr>
 <td><code>INVALIDATE_CUSTOM_NAME</code></td>
 <td>The AG-UI <code>CUSTOM</code> <code>name</code> that carries one (<code>ag_ui.invalidate</code>).</td>
+</tr>
+<tr>
+<td><code>CONNECTORS_NEED_CONNECT_CUSTOM_NAME</code></td>
+<td>The <code>CUSTOM</code> <code>name</code> of the connectors a run left out (<code>ag_ui.connectors_need_connect</code>).</td>
+</tr>
+<tr>
+<td><code>GUIDES_OFFERED_CUSTOM_NAME</code></td>
+<td>The <code>CUSTOM</code> <code>name</code> naming the guides a run offered (<code>ag_ui.guides_offered</code>).</td>
 </tr>
 <tr>
 <td><code>ATTACHMENT_EVENT</code></td>

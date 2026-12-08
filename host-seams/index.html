@@ -1041,6 +1041,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Reading the page: pageMapFrom">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-refused-action-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A refused action: alerts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1391,6 +1408,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Reading the page: pageMapFrom">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-refused-action-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A refused action: alerts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1731,11 +1765,30 @@ nothing changes for a host that leaves <code>getPageMap</code> unset, or sets it
 <td><code>name</code>, <code>modal</code></td>
 <td>5</td>
 </tr>
+<tr>
+<td><code>alerts</code></td>
+<td>a shown <code>role="alert"</code> region with text</td>
+<td><code>text</code> (up to 200 characters)</td>
+<td>5</td>
+</tr>
 </tbody>
 </table>
 <p>Past a cap, <code>truncated</code> counts what was left out per kind (<code>{ "links": 12 }</code>); <code>options.limits</code>
 replaces any cap, and <code>PAGE_MAP_LIMITS</code> holds the defaults. Names and texts are cut at 80
-characters. <code>required</code>, <code>disabled</code> appear only when true.</p>
+characters, an alert's at 200. <code>required</code>, <code>disabled</code> appear only when true.</p>
+<h3 id="a-refused-action-alerts">A refused action: <code>alerts</code><a class="headerlink" href="#a-refused-action-alerts" title="Permanent link">&para;</a></h3>
+<p>A page action returns when it has dispatched its events: <code>drag_and_drop</code> answers
+<code>{ dragged: true }</code> whether or not the page took the drop. What the page decided is what it
+shows, and a page that refuses an action says so in a <code>role="alert"</code> line (the banner a screen
+reader announces). The walker lists each shown alert's text under <code>alerts</code>, so the agent's next
+<code>read_page</code> returns the refusal itself; <code>read_page</code>'s description tells the agent to look for it.</p>
+<p>A host that builds its own page map adds the same entry with <strong><code>pageAlertsFrom(root?)</code></strong>, which
+returns <code>[{ text }]</code> for the shown alerts under <code>root</code>, with the same cap and clip, and stamps
+nothing:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">getPageMap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">buildPageMap</span><span class="p">(),</span><span class="w"> </span><span class="nx">alerts</span><span class="o">:</span><span class="w"> </span><span class="nx">pageAlertsFrom</span><span class="p">()</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>An alert's text is the page's own, read as the user sees it; keep a value the user typed out of
+it, or mark the region <code>data-agent-ignore</code>. An empty or hidden alert region is not listed.</p>
 <p><strong>What it never reads.</strong> A value rides into the model's context, so the walker reads what the page
 <em>says about</em> a control, never what is <em>in</em> it:</p>
 <ul>
@@ -1785,9 +1838,9 @@ misses and the target is exactly a handle of this form, a search of the open sha
 document (skipping this package's own elements), so a handle the walker stamped inside a component
 resolves too. Any other selector resolves in the light DOM alone, as before. A host that overrides
 <code>resolvePageTarget</code> and still wants handles to resolve falls back to it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">resolvePageMapHandle</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">resolvePageTarget</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">target</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">myPageMap</span><span class="p">.</span><span class="nx">elementFor</span><span class="p">(</span><span class="nx">target</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">resolvePageMapHandle</span><span class="p">(</span><span class="nx">target</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">resolvePageMapHandle</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">resolvePageTarget</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">target</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">myPageMap</span><span class="p">.</span><span class="nx">elementFor</span><span class="p">(</span><span class="nx">target</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">resolvePageMapHandle</span><span class="p">(</span><span class="nx">target</span><span class="p">);</span>
 </code></pre></div>
 <h2 id="where-the-user-is-the-place-chip">Where the user is: the place chip<a class="headerlink" href="#where-the-user-is-the-place-chip" title="Permanent link">&para;</a></h2>
 <p>The composer can say where in your app the user is writing from: a chip in its tool row, between the
@@ -1798,11 +1851,11 @@ The chip draws the label, the detail after a dot, and the icon (an image URL; a 
 The agent gets a <code>place</code> context entry whose value is the JSON of the label, detail, href and
 <code>route_id</code>; the icon is never sent. The href identifies the place; without one, the label and
 detail do.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">getPlace</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="sb">`Order #</span><span class="si">${</span><span class="nx">order</span><span class="p">.</span><span class="nx">number</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nx">detail</span><span class="o">:</span><span class="w"> </span><span class="s2">"Orders"</span><span class="p">,</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="nx">href</span><span class="o">:</span><span class="w"> </span><span class="nx">location</span><span class="p">.</span><span class="nx">pathname</span><span class="p">,</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">getPlace</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="sb">`Order #</span><span class="si">${</span><span class="nx">order</span><span class="p">.</span><span class="nx">number</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="nx">detail</span><span class="o">:</span><span class="w"> </span><span class="s2">"Orders"</span><span class="p">,</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">  </span><span class="nx">href</span><span class="o">:</span><span class="w"> </span><span class="nx">location</span><span class="p">.</span><span class="nx">pathname</span><span class="p">,</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="p">});</span>
 </code></pre></div>
 <ul>
 <li><strong>With no <code>getPlace</code>, a route map stands in.</strong> The <code>routeMap</code> route whose path matches
@@ -1816,7 +1869,7 @@ detail do.</p>
   operator's guide for it). A <code>routeId</code> from <code>getPlace</code> wins; when the host sets none, the route
   matching <code>location.pathname</code> fills it. With no route map and no <code>routeId</code>, no <code>route_id</code> is sent.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Order #4821"</span><span class="p">,</span><span class="w"> </span><span class="nt">"detail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"href"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/orders/4821/"</span><span class="p">,</span><span class="w"> </span><span class="nt">"route_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"order"</span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Order #4821"</span><span class="p">,</span><span class="w"> </span><span class="nt">"detail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"href"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/orders/4821/"</span><span class="p">,</span><span class="w"> </span><span class="nt">"route_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"order"</span><span class="p">}</span>
 </code></pre></div>
 <ul>
 <li><strong>When it is read.</strong> Before every tool round, so an agent that navigates mid-run is told the new

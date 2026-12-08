@@ -1578,8 +1578,23 @@ it, renders <code>Using skill &lt;id&gt;</code>, and suppresses the raw tool car
 beside it — on the live stream and on restored history alike, so a reload shows the same
 transcript. A <code>load_capability</code> call with no usable id falls back to a normal tool card rather
 than being dropped, since it is still real activity.</p>
-<p>Both strings are overridable like every other — <code>historyCompacted</code> (token <code>{count}</code>) and
-<code>usingSkill</code> (token <code>{name}</code>).</p>
+<p><strong>Guides.</strong> A run on django-ag-ui 0.100.0 or later names the guides it offered the agent once,
+before its first text, in a <code>CUSTOM</code> event named <code>ag_ui.guides_offered</code> with value
+<code>{ names: [...] }</code>. The component keeps the union of those names for the thread, so a guide
+offered on an earlier run still counts; a new thread starts with none, and switching back to a
+thread this element has shown finds its names again. A
+<code>load_capability</code> call whose id is one of them renders <code>Reading the guide &lt;id&gt;</code> (part
+<code>run-notice-guide</code>) in place of <code>Using skill &lt;id&gt;</code>; any other load, and every load from a server
+that never sends the event, still reads as a skill. The event also reaches the page as
+<code>ag-ui-custom</code>. After a reload the names come from the thread history <code>data-threads-url</code> returns
+(<code>GET &lt;threads&gt;/&lt;id&gt;/</code>): its <code>guides_offered</code> list is the union over the thread's runs, and the
+component reads it before drawing any stored message, so the transcript reads as it did live. A
+reload that reconnects to a run still going (<code>data-detach-runs</code>) also gets the event again from
+the run's replayed log. A history with no <code>guides_offered</code> key, as an older server returns it,
+draws every stored load as a skill. A host's own <code>conversationStore</code> passes the names by
+implementing the optional <code>guidesOffered(threadId)</code>, answered after its <code>loadMessages</code>.</p>
+<p>The strings are overridable like every other — <code>historyCompacted</code> (token <code>{count}</code>),
+<code>usingSkill</code> and <code>readingGuide</code> (token <code>{name}</code> each).</p>
 <h2 id="skills-prompt-chips-and-slash-palette">Skills: prompt chips and slash palette<a class="headerlink" href="#skills-prompt-chips-and-slash-palette" title="Permanent link">&para;</a></h2>
 <p>Skills are pre-defined prompts the user can launch from a chip or the <code>/</code>-command palette. They are
 opt-in via two attributes:</p>

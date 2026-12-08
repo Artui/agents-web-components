@@ -1701,7 +1701,7 @@ URL-encoded. Every request carries the host's <a href="../authentication/">heade
 </tr>
 <tr>
 <td><code>GET &lt;url&gt;&lt;id&gt;/</code></td>
-<td><code>200 {"thread_id", "messages": [...]}</code>; <code>404 {"error": "not found"}</code></td>
+<td><code>200 {"thread_id", "messages": [...], "guides_offered"?: [...]}</code>; <code>404 {"error": "not found"}</code></td>
 <td>yes: opening a thread</td>
 </tr>
 <tr>
@@ -1913,7 +1913,11 @@ recorder's wait (<code>streamSkipped</code> is <code>null</code>). Under WSGI th
 with content type <code>application/json</code>.</p>
 <h2 id="the-detail">The detail<a class="headerlink" href="#the-detail" title="Permanent link">&para;</a></h2>
 <p><code>GET &lt;url&gt;&lt;id&gt;/</code> answers <code>200</code> with <code>{"thread_id", "messages": [...]}</code>, the AG-UI messages in
-camelCase, in order. A missing thread, and another user's thread, are the same answer:</p>
+camelCase, in order. From django-ag-ui 0.100.0 it also carries <code>"guides_offered": [...]</code>, the
+names of the guides the thread's runs offered, first seen first; the component reads them before
+drawing the messages, so a <code>load_capability</code> call for one reads as reading that guide. The key
+is optional: without it every load reads as a skill. A missing thread, and another user's
+thread, are the same answer:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">404</span><span class="p">,</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">"etag"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
