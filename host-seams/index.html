@@ -1793,10 +1793,11 @@ resolves too. Any other selector resolves in the light DOM alone, as before. A h
 <p>The composer can say where in your app the user is writing from: a chip in its tool row, between the
 attach and voice controls and Send, naming the page, tab or record on screen. The same read is sent
 to the agent as one context entry, so the place the user sees is the place the agent is told.</p>
-<p><strong><code>getPlace: () =&gt; Place | null</code></strong> returns a <code>Place</code>: <code>{ label, detail?, icon?, href? }</code>. The chip
-draws the label, the detail after a dot, and the icon (an image URL; a pin when absent). The agent
-gets a <code>place</code> context entry whose value is the JSON of the label, detail and href; the icon is
-never sent. The href identifies the place; without one, the label and detail do.</p>
+<p><strong><code>getPlace: () =&gt; Place | null</code></strong> returns a <code>Place</code>: <code>{ label, detail?, icon?, href?, routeId? }</code>.
+The chip draws the label, the detail after a dot, and the icon (an image URL; a pin when absent).
+The agent gets a <code>place</code> context entry whose value is the JSON of the label, detail, href and
+<code>route_id</code>; the icon is never sent. The href identifies the place; without one, the label and
+detail do.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">getPlace</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="sb">`Order #</span><span class="si">${</span><span class="nx">order</span><span class="p">.</span><span class="nx">number</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nx">detail</span><span class="o">:</span><span class="w"> </span><span class="s2">"Orders"</span><span class="p">,</span>
@@ -1806,9 +1807,18 @@ never sent. The href identifies the place; without one, the label and detail do.
 <ul>
 <li><strong>With no <code>getPlace</code>, a route map stands in.</strong> The <code>routeMap</code> route whose path matches
   <code>location.pathname</code> names the place: its <code>title</code> (else its <code>id</code>) as the label, its <code>group</code> as the
-  detail, and the path as the href. A host with a route map gets the chip without writing anything.
+  detail, the path as the href, and its <code>id</code> as the route id. A host with a route map gets the chip
+  without writing anything.
   With neither, no chip is drawn and nothing is sent; set <code>getPlace = () =&gt; null</code> to opt a
   route-mapped host out.</li>
+<li><strong>The route id.</strong> <code>route_id</code> names the <code>routeMap</code> route the user is on, the id
+  <code>navigate_to_route</code> takes, so a server can scope what it tells the agent to the page (such as an
+  operator's guide for it). A <code>routeId</code> from <code>getPlace</code> wins; when the host sets none, the route
+  matching <code>location.pathname</code> fills it. With no route map and no <code>routeId</code>, no <code>route_id</code> is sent.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Order #4821"</span><span class="p">,</span><span class="w"> </span><span class="nt">"detail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"href"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/orders/4821/"</span><span class="p">,</span><span class="w"> </span><span class="nt">"route_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"order"</span><span class="p">}</span>
+</code></pre></div>
+<ul>
 <li><strong>When it is read.</strong> Before every tool round, so an agent that navigates mid-run is told the new
   page on its next round; and on connect, on expand, when the composer gains focus, on <code>popstate</code>
   and <code>hashchange</code>, on the Navigation API's <code>currententrychange</code> where the browser has it (which a
