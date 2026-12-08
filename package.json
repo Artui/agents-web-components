@@ -88,6 +88,7 @@
   "sideEffects": false,
   "files": [
     "dist/",
+    "!dist/*.bundle.js.map",
     "a2ui/",
     "src/",
     "README.md",

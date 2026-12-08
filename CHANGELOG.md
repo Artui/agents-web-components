@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A lighter tarball.** The vendored bundles' source maps (`dist/*.bundle.js.map`) are no longer published, which cuts about 7.8 MB from the unpacked package; the library's `.js.map` and `.d.ts.map` files and `src/` stay.
+
 ## [0.26.0] — 2026-12-08
 
 ### Added
