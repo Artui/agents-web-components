@@ -89,6 +89,13 @@ export class Transcript {
    * the real output with the generic "executed on the server" fallback.
    */
   readonly #serverSettled = new Set<string>();
+  /**
+   * The guides each thread's runs offered, the union over its runs, keyed by
+   * thread so a new or switched-to thread starts with none and a late report
+   * from a stopped run lands on its own thread. A wipe keeps them: a retry
+   * redraws the same thread.
+   */
+  readonly #guides = new Map<string, Set<string>>();
   /** Follows the foot of the transcript, and stops when the reader scrolls away. */
   #scroller!: StickToBottom;
   #pending: HTMLDivElement | null = null;
@@ -408,15 +415,40 @@ export class Transcript {
   }
 
   /**
-   * Render a skill notice for a `load_capability` call; ``true`` when handled.
-   *
-   * Shared by the live stream and history replay so the transcript looks the
-   * same before and after a reload.
+   * Add the guides a run on `threadId` offered, from an `ag_ui.guides_offered`
+   * value. A value that is not `{ names: string[] }` adds what strings it has.
    */
-  noticeIfSkillLoad(call: AgUiToolCall): boolean {
+  offerGuides(threadId: string, value: unknown): void {
+    const names = guideNamesFrom(value);
+    if (names.length === 0) {
+      return;
+    }
+    const held = this.#guides.get(threadId) ?? new Set<string>();
+    for (const name of names) {
+      held.add(name);
+    }
+    this.#guides.set(threadId, held);
+  }
+
+  /**
+   * Render a notice for a `load_capability` call on `threadId`; ``true`` when handled.
+   *
+   * A guide one of the thread's runs offered reads as reading that guide, any
+   * other capability as using a skill. Shared by the live stream and history
+   * replay so the transcript looks the same before and after a reload.
+   */
+  noticeIfSkillLoad(call: AgUiToolCall, threadId: string): boolean {
     const skill = skillNameFrom(call);
     if (skill === null) {
       return false;
+    }
+    if (this.#guides.get(threadId)?.has(skill) === true) {
+      this.appendNotice(
+        "📖",
+        fillUiString(this.#host.strings().readingGuide, { name: skill }),
+        "guide",
+      );
+      return true;
     }
     this.appendNotice(
       "✨",
@@ -599,4 +631,16 @@ export class Transcript {
     }
     return group;
   }
+}
+
+/** The string names of an `ag_ui.guides_offered` value, or none when it has no list. */
+function guideNamesFrom(value: unknown): readonly string[] {
+  if (typeof value !== "object" || value === null) {
+    return [];
+  }
+  const names: unknown = (value as Record<string, unknown>)["names"];
+  if (!Array.isArray(names)) {
+    return [];
+  }
+  return names.filter((name): name is string => typeof name === "string");
 }

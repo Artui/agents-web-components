@@ -919,6 +919,16 @@ export const CONNECTORS_CHANGED_CUSTOM_NAME = "ag_ui.connectors_changed";
 export const CONNECTORS_NEED_CONNECT_CUSTOM_NAME = "ag_ui.connectors_need_connect";
 
 /**
+ * The AG-UI `CUSTOM` event `name` a run sends, once and before its first text,
+ * naming the guides it offered the agent. Matches django-ag-ui's guides-offered
+ * event (0.100.0); its value is `{ names: string[] }`. The chat keeps the union
+ * of the names per thread and draws a `load_capability` call for one of them as
+ * reading that guide rather than using a skill; the page still receives it as
+ * {@link CUSTOM_AGENT_EVENT}.
+ */
+export const GUIDES_OFFERED_CUSTOM_NAME = "ag_ui.guides_offered";
+
+/**
  * The `type` of the message django-ag-ui's connector callback page posts to
  * the window that opened it (`CONNECTOR_AUTHORIZED_MESSAGE`), with `id` and
  * `ok`. The connectors panel completes a Connect on it only from the popup it

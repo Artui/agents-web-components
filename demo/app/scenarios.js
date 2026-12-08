@@ -211,6 +211,19 @@ export const SCENARIOS = [
     attrs: { "data-tools-url": "/tools/" },
   },
   {
+    slug: "guide-notices",
+    group: "Tools and approvals",
+    title: "Guide and skill loads",
+    since: "0.28.0",
+    summary:
+      "A run that offered guides says so first (ag_ui.guides_offered, django-ag-ui 0.100.0), and a load of one of them reads Reading the guide; a load of a stored skill in the same thread still reads Using skill. A guide offered on an earlier run of the thread still counts; a server that never offers guides draws every load as a skill.",
+    prompts: [
+      ["A guide and a skill", "read a guide and use a skill"],
+      ["The guide again, a later run", "load the refund guide again"],
+      ["An older server", "use a skill from an older server"],
+    ],
+  },
+  {
     slug: "approvals",
     group: "Tools and approvals",
     title: "Approvals and questions",

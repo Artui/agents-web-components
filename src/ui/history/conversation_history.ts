@@ -1122,7 +1122,7 @@ export class ConversationHistory {
         // Restored history goes through the same interception as the live
         // stream — otherwise a reload resurrects the raw `load_capability`
         // card the live path deliberately replaced.
-        if (this.#host.transcript.noticeIfSkillLoad(restored)) {
+        if (this.#host.transcript.noticeIfSkillLoad(restored, this.#threadId)) {
           continue;
         }
         this.#host.transcript.setCardElement(

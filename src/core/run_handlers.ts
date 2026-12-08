@@ -2,6 +2,7 @@ import type { Message, TokenUsage } from "@ag-ui/core";
 import {
   CONNECTORS_NEED_CONNECT_CUSTOM_NAME,
   CUSTOM_AGENT_EVENT,
+  GUIDES_OFFERED_CUSTOM_NAME,
   INVALIDATE_CUSTOM_NAME,
   INVALIDATE_EVENT,
   MESSAGE_ROLE,
@@ -351,7 +352,7 @@ export class RunHandlers {
         // here rather than on a channel of its own. Render it as a notice and
         // *return*: falling through would show a raw tool card beside the chip,
         // which is worse than the card alone.
-        if (this.#host.transcript.noticeIfSkillLoad(call)) {
+        if (this.#host.transcript.noticeIfSkillLoad(call, threadId)) {
           return;
         }
         // Recorded after the skill-load return: a capability load is the agent
@@ -378,6 +379,9 @@ export class RunHandlers {
         }
         if (name === CONNECTORS_NEED_CONNECT_CUSTOM_NAME) {
           this.#host.needsConnect(value);
+        }
+        if (name === GUIDES_OFFERED_CUSTOM_NAME) {
+          this.#host.transcript.offerGuides(threadId, value);
         }
         // Straight out to the host page, uninterpreted. This is the imperative
         // carrier: whatever it means, it means it to the page, not to the

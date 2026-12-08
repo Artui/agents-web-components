@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A guide load reads as a guide.** A run that names the guides it offered in a `CUSTOM` event
+  `ag_ui.guides_offered` (`{ names: string[] }`, django-ag-ui 0.100.0;
+  `GUIDES_OFFERED_CUSTOM_NAME`) has a `load_capability` call for one of them drawn as
+  `Reading the guide <name>` (ui string `readingGuide`, part `run-notice-guide`) in place of
+  `Using skill <name>`. The names are kept per thread, the union over its runs, and a new or
+  switched-to thread starts with none. Any other load, and every load from a server that never
+  sends the event, still draws `usingSkill`. The event still reaches the page as
+  `ag-ui-custom`. Host opt-in: a host that overrides `usingSkill` (a translation) adds
+  `readingGuide` beside it, or guide loads show the English default; a host that styles
+  `run-notice-skill` styles `run-notice-guide` too. Nothing else owed; an older server is
+  unchanged.
+
 ## [0.27.0] — 2026-12-08
 
 ### Changed
