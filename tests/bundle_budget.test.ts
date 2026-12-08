@@ -9,6 +9,9 @@ import {
 } from "../esbuild.config.mjs";
 
 const PNPM_ZOD = "node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4";
+const PNPM_PROTO = "node_modules/.pnpm/@ag-ui+proto@1.0.0/node_modules/@ag-ui/proto/dist";
+const PNPM_BUFBUILD =
+  "node_modules/.pnpm/@bufbuild+protobuf@2.0.0/node_modules/@bufbuild/protobuf/dist";
 
 /** A metafile with one output and the given inputs, each with its bytes in that output. */
 function metafile(outfile: string, inputs: Record<string, number>): Metafile {
@@ -100,6 +103,18 @@ describe("forbiddenInputs", () => {
       `${PNPM_ZOD}/core/json-schema-processors.js (zod's JSON Schema code, from a build against zod 4.2 or later)`,
       `${PNPM_ZOD}/locales/de.js (a zod locale other than en)`,
       `${PNPM_ZOD}/locales/index.js (a zod locale other than en)`,
+    ]);
+  });
+
+  it("names the protobuf codec and its runtime", () => {
+    const vendored = metafile("dist/agents-web-components.bundle.js", {
+      [`${PNPM_PROTO}/index.mjs`]: 20_000,
+      [`${PNPM_BUFBUILD}/esm/index.js`]: 60_000,
+      "src/core/proto_stub.ts": 400,
+    });
+    expect(forbiddenInputs(vendored)).toEqual([
+      `${PNPM_PROTO}/index.mjs (the protobuf codec, which proto_stub.ts replaces)`,
+      `${PNPM_BUFBUILD}/esm/index.js (the protobuf runtime, behind @ag-ui/proto)`,
     ]);
   });
 
