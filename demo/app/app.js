@@ -947,7 +947,12 @@ function mount(pathname, restart) {
   // A page map rides too, so withholding the place can be seen to withhold it.
   const PLACES = {
     article: { label: "Create Article", detail: "Articles", href: "/articles/add/" },
-    billing: { label: "Billing settings", detail: "Account", href: "/settings/billing/" },
+    billing: {
+      label: "Billing settings",
+      detail: "Account",
+      href: "/settings/billing/",
+      routeId: "billing_settings",
+    },
     long: {
       label: "Purchase order #48213 for Northwind Traders International Holdings, shipping to Rotterdam",
       detail: "Procurement, awaiting approval",
@@ -964,6 +969,10 @@ function mount(pathname, restart) {
     chat.getPlace = () =>
       PLACES[new URLSearchParams(location.search).get("place") ?? $("cfg-place").value] ?? null;
     chat.getPageMap = () => ({ form: "article", fields: ["title", "slug", "status", "featured"] });
+    if (on("place")) {
+      // A route map whose one route is this page: a place that sets no routeId takes its id.
+      chat.routeMap = [{ id: "demo_page", path: location.pathname, title: "Demo" }];
+    }
     // Set after the element connected, so the first read is asked for here.
     chat.refreshPlace();
   }

@@ -431,7 +431,8 @@ export class AgUiChat extends HTMLElement {
    * Navigable routes the agent can jump to via the built-in `route.*` tools.
    * While {@link getPlace} is unset, the route matching the current path also
    * stands in as the place: the chip names it and the place entry carries it.
-   * No summary of the map itself is sent.
+   * With a host {@link getPlace} that sets no `routeId`, the matching route's
+   * id fills the entry's `route_id`. No summary of the map itself is sent.
    */
   routeMap: RouteMap = [];
 
@@ -461,6 +462,10 @@ export class AgUiChat extends HTMLElement {
    * in: its title (else its id) as the label, its group as the detail, the
    * path as the href. With neither, no chip is drawn and nothing is sent; a
    * host with a route map that wants no chip sets `() => null`.
+   *
+   * The entry names the route the user is on as `route_id`: the host place's
+   * `routeId` when it sets one, else the id of the {@link routeMap} route
+   * matching `location.pathname`, else none.
    *
    * The chip's eye toggle withholds the place, and with it the page: a round
    * whose place is withheld sends no `page_map` entry, whatever
@@ -2626,10 +2631,17 @@ export class AgUiChat extends HTMLElement {
     if (!this.isConnected) {
       return;
     }
+    const matched = placeFromRoute(this.routeMap, window.location.pathname);
+    if (this.getPlace === null) {
+      this.#place.update(matched);
+      return;
+    }
+    const place = this.getPlace();
+    const routeId = matched?.routeId;
     this.#place.update(
-      this.getPlace === null
-        ? placeFromRoute(this.routeMap, window.location.pathname)
-        : this.getPlace(),
+      place === null || place.routeId !== undefined || routeId === undefined
+        ? place
+        : { ...place, routeId },
     );
   }
 

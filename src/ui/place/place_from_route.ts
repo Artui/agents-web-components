@@ -12,7 +12,7 @@ function pattern(path: string): RegExp {
 /**
  * The place a route map implies: the first route whose path template matches
  * `pathname`, its title (else its id) as the label, its group as the detail,
- * and the path as the href. Null when no route matches.
+ * the path as the href, and its id as the route id. Null when no route matches.
  */
 export function placeFromRoute(routes: RouteMap, pathname: string): Place | null {
   const route = routes.find((candidate) => pattern(candidate.path).test(pathname));
@@ -23,5 +23,6 @@ export function placeFromRoute(routes: RouteMap, pathname: string): Place | null
     label: route.title ?? route.id,
     ...(route.group === undefined ? {} : { detail: route.group }),
     href: pathname,
+    routeId: route.id,
   };
 }

@@ -337,7 +337,7 @@ export const SCENARIOS = [
     title: "The place chip and page map",
     since: "0.1.0",
     summary:
-      "getPlace names where the user is; the chip in the composer draws it and the next run sends it, with the page map, unless the user withholds it.",
+      "getPlace names where the user is; the chip in the composer draws it and the next run sends it, with the page map, unless the user withholds it. Since 0.25.0 the entry names the route the user is on as route_id: Create Article takes it from the route map's matching route, Billing settings sets its own routeId, and Where am I? quotes it.",
     prompts: [["Where am I?", "Where am I?"]],
   },
   {

@@ -52,6 +52,28 @@ describe("PlaceChip", () => {
     });
   });
 
+  it("sends the route id as route_id, and none when the place names no route", () => {
+    const chip = mounted();
+    chip.update({ label: "Order", href: "/orders/7/", routeId: "order" });
+    expect(JSON.parse(chip.context()[0]?.value ?? "null")).toEqual({
+      label: "Order",
+      href: "/orders/7/",
+      route_id: "order",
+    });
+    chip.update({ label: "Order", href: "/orders/7/" });
+    expect(chip.context()[0]?.value).not.toContain("route_id");
+  });
+
+  it("keys the exclusion on the href, not the route id", () => {
+    const chip = mounted();
+    chip.update({ label: "Order", href: "/orders/7/", routeId: "order" });
+    toggle(chip).click();
+    chip.update({ label: "Order", href: "/orders/7/", routeId: "renamed" });
+    expect(chip.withheld).toBe(true);
+    chip.update({ label: "Order", href: "/orders/8/", routeId: "order" });
+    expect(chip.withheld).toBe(false);
+  });
+
   it("titles itself and its toggle from the strings it was mounted with", () => {
     const chip = new PlaceChip();
     chip.mount(

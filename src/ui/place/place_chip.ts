@@ -89,7 +89,7 @@ export class PlaceChip {
     return this.#place !== null && this.#excluded !== null;
   }
 
-  /** The round's context entry: the place as shown, without its icon, or nothing. */
+  /** The round's context entry: the place as shown with its route id, without its icon. */
   context(): Context[] {
     const place = this.#place;
     if (place === null || this.#excluded !== null) {
@@ -99,6 +99,7 @@ export class PlaceChip {
       label: place.label,
       ...(place.detail === undefined ? {} : { detail: place.detail }),
       ...(place.href === undefined ? {} : { href: place.href }),
+      ...(place.routeId === undefined ? {} : { route_id: place.routeId }),
     };
     return [{ description: PLACE_CONTEXT, value: JSON.stringify(sent) }];
   }
