@@ -190,6 +190,24 @@ describe("the package entries", () => {
     ).toEqual([]);
   });
 
+  it("reaches no @ag-ui import from the library answer entry, through its chunks", async () => {
+    const result = await build({ ...LIBRARY, write: false, metafile: true });
+    const outputs = result.metafile.outputs;
+    const entry = Object.keys(outputs).find((path) => path.endsWith("/answer.js"));
+    expect(entry).toBeDefined();
+    const reached = new Set<string>();
+    const walk = (path: string): void => {
+      if (reached.has(path)) return;
+      reached.add(path);
+      for (const edge of outputs[path]?.imports ?? []) {
+        if (edge.kind === "import-statement" || edge.kind === "dynamic-import") walk(edge.path);
+      }
+    };
+    walk(entry as string);
+    expect(reached.size).toBeGreaterThan(1);
+    expect([...reached].filter((path) => path.includes("@ag-ui/"))).toEqual([]);
+  });
+
   it("defines nothing at import", () => {
     expect(customElements.get(ELEMENT_TAG)).toBeUndefined();
     expect(customElements.get(threads.THREADS_TAG)).toBeUndefined();

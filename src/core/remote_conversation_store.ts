@@ -10,8 +10,9 @@ import {
   type ThreadsTransport,
   threadTitleFrom,
 } from "./conversation_store.js";
+import { mintThread } from "./mint_thread.js";
 import { ThreadsWatch } from "./threads_watch.js";
-import { mintThread, retryUnauthorized, withCredentials } from "./utils.js";
+import { retryUnauthorized, withCredentials } from "./utils.js";
 import type { MaybeAsync } from "./when_ready.js";
 
 /**

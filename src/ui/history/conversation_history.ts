@@ -13,9 +13,10 @@ import type {
 } from "../../core/conversation_store.js";
 import type { ThreadDetail } from "../../core/events/thread_detail.js";
 import type { MessageRole } from "../../core/message_role.js";
+import { mintThread } from "../../core/mint_thread.js";
 import { RunIndex } from "../../core/run_index.js";
 import { toolStatusFromOutcome } from "../../core/tool_outcome.js";
-import { answerUnansweredCalls, metadataOrTopLevel, mintThread } from "../../core/utils.js";
+import { answerUnansweredCalls, metadataOrTopLevel } from "../../core/utils.js";
 import type { MaybeAsync } from "../../core/when_ready.js";
 import type { ToolCatalog } from "../../tools/tool_catalog.js";
 import {
