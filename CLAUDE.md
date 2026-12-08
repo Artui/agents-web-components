@@ -83,6 +83,8 @@ slugs (`pymdownx.slugs`), so links keep working across a move between pages.
    `fill_field.ts`. Keep the file-per-symbol discipline from the Python packages.
    **Exception:** `src/constants.ts` is the single home for enums and constant-like values,
    and is the only file allowed to export multiple symbols.
+   A second exception: an esbuild alias target that mirrors the module it replaces (today
+   `src/core/proto_stub.ts`) exports that module's names.
 2. **Private helpers used in only one file** stay there, not exported.
 3. **Non-exported helpers shared across files** go into a sibling `utils.ts`.
 4. **Top-level imports only.** No dynamic `import()` unless genuinely needed for code-splitting

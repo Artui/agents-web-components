@@ -19,8 +19,28 @@
 // exactly as this file does, rather than from a copy that could drift.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { stripCssLiterals } from "./scripts/strip_css_literal.mjs";
+
+/**
+ * Ship each stylesheet module without its comments or runs of whitespace
+ * (scripts/strip_css_literal.mjs). The source keeps its comments, which are
+ * the stylesheet's documentation; Vitest runs the source, so
+ * tests/browser/css_strip_equivalence.browser.test.ts is what holds the
+ * shipped sheet equal to it.
+ *
+ * @type {import("esbuild").Plugin}
+ */
+export const stripStylesheetLiterals = {
+  name: "strip-stylesheet-literals",
+  setup(pluginBuild) {
+    pluginBuild.onLoad({ filter: /_styles\.ts$/ }, async (args) => ({
+      contents: stripCssLiterals(await readFile(args.path, "utf8")),
+      loader: "ts",
+    }));
+  },
+};
 
 /** @type {import("esbuild").BuildOptions} */
 const SHARED = {
@@ -30,6 +50,7 @@ const SHARED = {
   platform: "browser",
   sourcemap: true,
   loader: { ".css": "css" },
+  plugins: [stripStylesheetLiterals],
 };
 
 /**
@@ -100,6 +121,24 @@ export const zodNamespaceImport = {
 };
 
 /**
+ * Resolve `@ag-ui/proto` to a stub that throws a named error, so the vendored
+ * bundles leave out protobuf and its runtime. `@ag-ui/client` reaches it only
+ * for a response typed `application/vnd.ag-ui.event+proto`, which the chat
+ * never asks for: it reads AG-UI over SSE. Not applied to the library build,
+ * where a host's own bundler resolves the package.
+ *
+ * @type {import("esbuild").Plugin}
+ */
+export const protoStub = {
+  name: "proto-stub",
+  setup(pluginBuild) {
+    pluginBuild.onResolve({ filter: /^@ag-ui\/proto$/ }, () => ({
+      path: resolve(dirname(fileURLToPath(import.meta.url)), "src/core/proto_stub.ts"),
+    }));
+  },
+};
+
+/**
  * The library build: one file per package entry, with the modules they share
  * split into chunks. Splitting is what keeps one module instance per page when
  * a host imports two entries: without it each entry carries its own copy of
@@ -138,7 +177,7 @@ export const VENDORED_BUNDLE = {
   entryPoints: ["src/bundle.ts"],
   outfile: "dist/agents-web-components.bundle.js",
   minify: true,
-  plugins: [zodNamespaceImport],
+  plugins: [stripStylesheetLiterals, zodNamespaceImport, protoStub],
 };
 
 /**
@@ -239,9 +278,9 @@ export const CONNECTORS_BUNDLE = {
 
 /**
  * The answer as an eighth vendored file, loaded beside the main bundle by a
- * host that offers one-click answers. It talks to an answers mount itself, so
- * it inlines the protocol packages to read the run's stream, and none of the
- * chat (tests/entries.test.ts).
+ * host that offers one-click answers. It reads its run's stream with its own
+ * small SSE reader, so it carries none of the protocol packages and none of
+ * the chat (tests/entries.test.ts).
  *
  * @type {import("esbuild").BuildOptions}
  */
@@ -250,7 +289,6 @@ export const ANSWER_BUNDLE = {
   entryPoints: ["src/answer.ts"],
   outfile: "dist/agents-web-components.answer.bundle.js",
   minify: true,
-  plugins: [zodNamespaceImport],
 };
 
 /** Where the build writes the sandbox proxy page, as `package.json` exports it. */
@@ -305,53 +343,129 @@ export async function buildSandboxProxyPage(outfile, root = process.cwd()) {
 }
 
 /**
- * zod's JSON Schema modules that contribute code to a vendored bundle.
+ * Every vendored file, in the order the build writes them. The budget test
+ * builds each one from these options, and the build refuses any that carries a
+ * forbidden input.
  *
- * zod is a peer of the protocol packages this package does not declare, and
- * from zod 4.2.0 every schema constructor calls into its JSON Schema code, so
- * a bundle built against zod 4.2 or later carries about 42 KB more. The
- * published bundle is built from the lock's zod 3, where none of it is
- * reachable; the build below refuses one that carries any, so a lock refresh
- * cannot grow it unnoticed. The scheduled unpinned resolve runs the tests,
- * not this build, and still takes the newest zod 4.
+ * @type {import("esbuild").BuildOptions[]}
+ */
+export const VENDORED_BUNDLES = [
+  VENDORED_BUNDLE,
+  A2UI_BUNDLE,
+  MCP_APPS_BUNDLE,
+  THREADS_BUNDLE,
+  INBOX_BUNDLE,
+  ROUTINES_BUNDLE,
+  SKILLS_BUNDLE,
+  ANSWER_BUNDLE,
+  CONNECTORS_BUNDLE,
+];
+
+/**
+ * The size budget: for each vendored file, the most bytes it may weigh
+ * minified as esbuild writes it, and gzipped at level 9. Each ceiling is the
+ * size the file landed at in a release plus 3%, rounded up to the next
+ * 1,000 bytes, so a feature fits and a regression the size of a dependency
+ * does not. Raising one is a one-line diff a reviewer sees
+ * (tests/bundle_budget.test.ts).
+ *
+ * @type {Record<string, { minified: number, gzip: number }>}
+ */
+export const BUNDLE_BUDGET = {
+  "dist/agents-web-components.bundle.js": { minified: 771_000, gzip: 213_000 },
+  "dist/agents-web-components.a2ui.bundle.js": { minified: 156_000, gzip: 52_000 },
+  "dist/agents-web-components.mcp-apps.bundle.js": { minified: 20_000, gzip: 8_000 },
+  "dist/agents-web-components.threads.bundle.js": { minified: 11_000, gzip: 4_000 },
+  "dist/agents-web-components.inbox.bundle.js": { minified: 16_000, gzip: 6_000 },
+  "dist/agents-web-components.routines.bundle.js": { minified: 39_000, gzip: 12_000 },
+  "dist/agents-web-components.skills.bundle.js": { minified: 30_000, gzip: 10_000 },
+  "dist/agents-web-components.answer.bundle.js": { minified: 100_000, gzip: 34_000 },
+  "dist/agents-web-components.connectors.bundle.js": { minified: 52_000, gzip: 15_000 },
+};
+
+/**
+ * Modules no vendored file may carry a byte of, each with the reason a
+ * reader of the build error sees.
+ *
+ * - zod's locales other than English: `zodNamespaceImport` installs `en`
+ *   alone, and the rest come back only if that rewrite stops matching.
+ * - zod's JSON Schema code: zod is a peer of the protocol packages this
+ *   package does not declare, and from zod 4.2.0 every schema constructor
+ *   calls into it, about 42 KB more. The published bundles are built from the
+ *   lock's zod 3, where none of it is reachable, so a lock refresh cannot grow
+ *   them unnoticed. The scheduled unpinned resolve runs the tests, not this
+ *   build, and still takes the newest zod 4.
+ *
+ * @type {{ pattern: RegExp, reason: string }[]}
+ */
+export const FORBIDDEN_INPUTS = [
+  {
+    pattern: /[\\/]zod[\\/](?:.*[\\/])?locales[\\/](?!en\.[cm]?js$)[^\\/]+$/,
+    reason: "a zod locale other than en",
+  },
+  {
+    pattern: /[\\/]zod[\\/].*json-schema/,
+    reason: "zod's JSON Schema code, from a build against zod 4.2 or later",
+  },
+  {
+    pattern: /[\\/]@ag-ui[\\/]proto[\\/]/,
+    reason: "the protobuf codec, which proto_stub.ts replaces",
+  },
+  {
+    pattern: /[\\/]@bufbuild[\\/]protobuf[\\/]/,
+    reason: "the protobuf runtime, behind @ag-ui/proto",
+  },
+];
+
+/**
+ * The forbidden modules that contribute bytes to a vendored file in this
+ * metafile, each as `path (reason)`. Library outputs and source maps are not
+ * read: the library leaves its dependencies to the host's bundler.
  *
  * @param {import("esbuild").Metafile} metafile
  * @returns {string[]}
  */
-export function zodJsonSchemaInputs(metafile) {
+export function forbiddenInputs(metafile) {
   return Object.entries(metafile.outputs)
     .filter(([path]) => path.endsWith(".bundle.js"))
     .flatMap(([, output]) => Object.entries(output.inputs))
-    .filter(([path, input]) => input.bytesInOutput > 0 && /[\\/]zod[\\/].*json-schema/.test(path))
-    .map(([path]) => path);
+    .filter(([, input]) => input.bytesInOutput > 0)
+    .flatMap(([path]) =>
+      FORBIDDEN_INPUTS.filter(({ pattern }) => pattern.test(path)).map(
+        ({ reason }) => `${path} (${reason})`,
+      ),
+    );
 }
 
-// The bundles that inline zod, each built with a metafile and refused when it carries zod's JSON Schema code.
-export const ZOD_GUARDED_BUNDLES = [VENDORED_BUNDLE, ANSWER_BUNDLE];
+/**
+ * The ways one vendored file breaks its budget: a missing row, or a size over
+ * its ceiling. Empty when it fits.
+ *
+ * @param {string} outfile
+ * @param {{ minified: number, gzip: number }} size
+ * @param {Record<string, { minified: number, gzip: number }>} [budget]
+ * @returns {string[]}
+ */
+export function overBudget(outfile, size, budget = BUNDLE_BUDGET) {
+  const ceiling = budget[outfile];
+  if (ceiling === undefined) {
+    return [`${outfile} has no row in BUNDLE_BUDGET`];
+  }
+  return ["minified", "gzip"]
+    .filter((kind) => size[kind] > ceiling[kind])
+    .map(
+      (kind) => `${outfile} is ${size[kind]} bytes ${kind}, over its ceiling of ${ceiling[kind]}`,
+    );
+}
 
-// Build only when run as a script, so the test above can import the options.
+// Build only when run as a script, so the tests can import the options.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [, guarded] = await Promise.all([
-    Promise.all([
-      build(LIBRARY),
-      build(A2UI_BUNDLE),
-      build(MCP_APPS_BUNDLE),
-      build(THREADS_BUNDLE),
-      build(INBOX_BUNDLE),
-      build(ROUTINES_BUNDLE),
-      build(SKILLS_BUNDLE),
-      build(CONNECTORS_BUNDLE),
-      buildSandboxProxyPage(SANDBOX_PROXY_PAGE),
-    ]),
-    Promise.all(ZOD_GUARDED_BUNDLES.map((options) => build({ ...options, metafile: true }))),
+  const [, vendored] = await Promise.all([
+    Promise.all([build(LIBRARY), buildSandboxProxyPage(SANDBOX_PROXY_PAGE)]),
+    Promise.all(VENDORED_BUNDLES.map((options) => build({ ...options, metafile: true }))),
   ]);
-  guarded.forEach((built, index) => {
-    const jsonSchema = zodJsonSchemaInputs(built.metafile);
-    if (jsonSchema.length > 0) {
-      throw new Error(
-        `the bundle ${ZOD_GUARDED_BUNDLES[index]?.outfile} carries zod's JSON Schema code (${jsonSchema.join(", ")}): ` +
-          "it was built against zod 4.2 or later, and the published bundle is built from zod 3",
-      );
-    }
-  });
+  const forbidden = vendored.flatMap((built) => forbiddenInputs(built.metafile));
+  if (forbidden.length > 0) {
+    throw new Error(`a vendored bundle carries a forbidden input: ${forbidden.join(", ")}`);
+  }
 }

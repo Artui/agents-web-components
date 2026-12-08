@@ -165,23 +165,15 @@ describe("the package entries", () => {
     expect(inputs.filter((path) => path.startsWith("src/answer"))).toEqual([]);
   });
 
-  it("runs the zod JSON Schema guard on the answer bundle's metafile too", async () => {
-    expect(buildConfig.ZOD_GUARDED_BUNDLES).toContain(ANSWER_BUNDLE);
-    const result = await build({ ...ANSWER_BUNDLE, write: false, metafile: true });
-    const output = Object.entries(result.metafile.outputs).find(([path]) =>
-      path.endsWith(".answer.bundle.js"),
-    );
-    const inputs = Object.keys(output?.[1].inputs ?? {});
-    expect(inputs.some((path) => /[\\/]zod[\\/]/.test(path))).toBe(true);
-    expect(buildConfig.zodJsonSchemaInputs(result.metafile)).toEqual([]);
-  });
-
-  // The answer reads a run's stream itself, so unlike the other standalone
-  // entries its bundle inlines the protocol packages; the chat stays out.
-  it("keeps the element and its string table out of the answer bundle", async () => {
+  it("keeps the chat out of the answer bundle, and every byte of @ag-ui/*", async () => {
     const result = await build({ ...ANSWER_BUNDLE, write: false, metafile: true });
     const inputs = Object.keys(result.metafile.inputs);
     expect(inputs).toContain("src/answer.ts");
+    const [output] = Object.values(result.metafile.outputs).filter((file) => file.entryPoint);
+    const protocol = Object.entries(output?.inputs ?? {}).filter(
+      ([path, input]) => path.includes("/@ag-ui/") && input.bytesInOutput > 0,
+    );
+    expect(protocol).toEqual([]);
     expect(
       inputs.filter(
         (path) =>
@@ -196,6 +188,24 @@ describe("the package entries", () => {
           path.startsWith("src/inbox"),
       ),
     ).toEqual([]);
+  });
+
+  it("reaches no @ag-ui import from the library answer entry, through its chunks", async () => {
+    const result = await build({ ...LIBRARY, write: false, metafile: true });
+    const outputs = result.metafile.outputs;
+    const entry = Object.keys(outputs).find((path) => path.endsWith("/answer.js"));
+    expect(entry).toBeDefined();
+    const reached = new Set<string>();
+    const walk = (path: string): void => {
+      if (reached.has(path)) return;
+      reached.add(path);
+      for (const edge of outputs[path]?.imports ?? []) {
+        if (edge.kind === "import-statement" || edge.kind === "dynamic-import") walk(edge.path);
+      }
+    };
+    walk(entry as string);
+    expect(reached.size).toBeGreaterThan(1);
+    expect([...reached].filter((path) => path.includes("@ag-ui/"))).toEqual([]);
   });
 
   it("defines nothing at import", () => {

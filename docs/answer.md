@@ -102,5 +102,7 @@ See [Authenticating requests](authentication.md) for the cross-origin case.
 
 `@artooi/agents-web-components/answer` is its own entry, and
 `@artooi/agents-web-components/answer/bundle` the same as a vendored file. The main bundle
-does not carry it, so nothing changes for a host that does not import it. The vendored file
-inlines the protocol packages it reads the stream with, and none of the chat.
+does not carry it, so nothing changes for a host that does not import it. The element reads
+its run's stream with a small SSE reader of its own, so neither route carries the protocol
+packages or any of the chat: the vendored file is under 100 KB minified (about 33 KB
+gzipped), and a host bundling the npm entry ships about the same.
