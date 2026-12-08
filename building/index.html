@@ -1438,8 +1438,10 @@
 <ul>
 <li><code>index.js</code> — the ESM library build; <code>@ag-ui/*</code> are left <strong>external</strong> so npm consumers dedupe
   them.</li>
-<li><code>agents-web-components.bundle.js</code> — the <strong>vendored</strong> ESM bundle, every dependency inlined and
-  minified, suitable for direct <code>&lt;script type="module"&gt;</code> embedding.</li>
+<li><code>agents-web-components.bundle.js</code> — the <strong>vendored</strong> ESM bundle, minified and suitable for
+  direct <code>&lt;script type="module"&gt;</code> embedding, with the runtime dependencies it needs inlined. It
+  reads AG-UI over SSE only: a response typed <code>application/vnd.ag-ui.event+proto</code> fails the run
+  with "this bundle reads AG-UI over SSE only". The npm library build is unaffected.</li>
 <li><code>index.d.ts</code> (+ source maps) — type declarations; emitted <code>.js</code> import specifiers are preserved
   so consumers resolve types without extra flags.</li>
 </ul>

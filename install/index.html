@@ -1511,12 +1511,12 @@
 </tr>
 <tr>
 <td><code>@artooi/agents-web-components/answer/bundle</code></td>
-<td>The same entry as a vendored file, minified, inlining the protocol packages and none of the chat</td>
+<td>The same entry as a vendored file, minified, carrying no protocol package, no zod and none of the chat: it reads its run's stream itself</td>
 <td>Beside <code>/bundle</code>, or alone, with no build step; the main bundle does not carry the answer.</td>
 </tr>
 <tr>
 <td><code>@artooi/agents-web-components/bundle</code></td>
-<td>ESM bundle with <code>@ag-ui/*</code> <strong>inlined</strong>, minified</td>
+<td>ESM bundle with <code>@ag-ui/client</code> and <code>@ag-ui/core</code> <strong>inlined</strong>, minified; it reads AG-UI over SSE only</td>
 <td>Drop in via a single <code>&lt;script type="module"&gt;</code> with no build step.</td>
 </tr>
 </tbody>
