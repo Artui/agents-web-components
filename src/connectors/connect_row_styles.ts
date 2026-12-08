@@ -28,7 +28,6 @@ export const CONNECT_ROW_STYLES = `
 }
 
 .connect-row-button {
-  flex: 0 0 auto;
   padding: 3px 10px;
   border: 1px solid var(--_border);
   border-radius: var(--_radius);

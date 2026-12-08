@@ -100,10 +100,31 @@ describe("the connect row (real browser)", () => {
     expect(rows(el)[0]?.textContent).toContain("Calendar (mcp.calendar.example) is not connected");
   });
 
+  it("puts Connect beside the text at 320px and under it at 240px, at the same width", async () => {
+    const widths: number[] = [];
+    for (const [width, below] of [
+      ["320px", false],
+      ["240px", true],
+    ] as const) {
+      const el = mount(width, { "data-connectors-url": "/agent/connectors/" });
+      await el.sendMessage("What is on my calendar?");
+      await settle();
+      const row = rows(el)[0] as HTMLElement;
+      const text = (row.querySelector(".connect-row-text") as HTMLElement).getBoundingClientRect();
+      const button = row.querySelector("button") as HTMLButtonElement;
+      expect(button.getBoundingClientRect().top >= text.bottom - 1, width).toBe(below);
+      widths.push(button.offsetWidth);
+      el.remove();
+    }
+    expect(widths[0]).toBeGreaterThan(0);
+    expect(widths[1]).toBe(widths[0]);
+  });
+
   it("keeps the text and its Connect inside the row, and the row inside the answer, at 240px", async () => {
     const el = mount("240px", { "data-connectors-url": "/agent/connectors/" });
     await el.sendMessage("What is on my calendar?");
     await settle();
+    expect(rows(el)).toHaveLength(3);
     for (const row of rows(el)) {
       const answer = (row.closest(".answer") as HTMLElement).getBoundingClientRect();
       const box = row.getBoundingClientRect();

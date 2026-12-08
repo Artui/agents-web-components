@@ -1807,7 +1807,7 @@ describe("<ag-ui-connectors>", () => {
       const el = connectors({ for: "chat" });
       document.body.append(host, el);
       await flush();
-      const ask = (connectorId: string): void => {
+      const ask = (connectorId?: string): void => {
         host.dispatchEvent(
           new CustomEvent(OPEN_EDITOR_EVENT, {
             detail: { editor: "connectors", fromConversation: false, connectorId },
@@ -1818,9 +1818,30 @@ describe("<ag-ui-connectors>", () => {
       ask("7");
       await flush();
       expect(q(el, ".panel-view-title").textContent).toBe("Calendar");
+      const lists = seen.filter((one) => one.url === `${URL_BASE}available/`).length;
+      ask();
+      await flush();
+      expect(q(el, ".panel-view-title").textContent).toBe("Calendar");
+      expect(seen.filter((one) => one.url === `${URL_BASE}available/`)).toHaveLength(lists);
       ask("99");
       await flush();
       expect(q(el, ".panel-view-title").textContent).toBe("Connectors");
+    });
+
+    it("asks nothing for a transcript row's Connect without a connectors URL", async () => {
+      const host = chat({});
+      const el = connectors({ for: "chat" });
+      document.body.append(host, el);
+      await flush();
+      host.dispatchEvent(
+        new CustomEvent(OPEN_EDITOR_EVENT, {
+          detail: { editor: "connectors", fromConversation: false, connectorId: "7" },
+          cancelable: true,
+        }),
+      );
+      await flush();
+      expect(el.url).toBeNull();
+      expect(seen).toEqual([]);
     });
 
     it("under <ag-ui-agents>, reads its own URL through the provider, and nothing without one", async () => {

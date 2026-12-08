@@ -198,7 +198,8 @@ function editorRoute(req, res, path) {
 // Cross-Origin-Opener-Policy, which cuts the popup off from the chat the way a
 // real provider's sign-in page does, so its callback cannot post. GitHub is the
 // caller's to edit; Linear (team) and Team wiki an editor added, so the caller
-// sees them read only through available/, Team wiki with one shared credential.
+// sees them read only through available/, Team wiki with one shared credential
+// and Team drive with one no editor has connected yet.
 // Sentry's search now declares an app view nobody approved, so it tests as View
 // changed (0.96.0); Notion's stored sign-in cannot be used, so it answers 409
 // needs_sign_in until Connect signs in again. A tool's fourth item is its view.
@@ -306,8 +307,21 @@ const CONNECTORS = [
     sharedCredential: false,
     signInGone: true,
   },
+  {
+    id: "6",
+    name: "Team drive",
+    url: "https://mcp.drive.example/mcp",
+    host: "mcp.drive.example",
+    enabled: true,
+    authorized: false,
+    allowedTools: [],
+    approvedTools: [],
+    alwaysAllowedTools: [],
+    editable: false,
+    sharedCredential: true,
+  },
 ];
-let connectorIds = 5;
+let connectorIds = 6;
 
 /** The editor's entry: every field but editable, the approved views and the lost sign-in, which it keeps. */
 function editorEntry({ editable, approvedViews, signInGone, ...entry }) {

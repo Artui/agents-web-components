@@ -9,6 +9,7 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { registerMcpApps } from "../src/mcp_apps.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import VIEWS from "./fixtures/connector_views.json";
 import recorded from "./fixtures/connectors.json";
 import unconnected from "./fixtures/connectors_need_connect.json";
 import { FakeIntersectionObserver } from "./helpers/fake_intersection.js";
@@ -32,6 +33,8 @@ let streamed: Record<string, unknown>[];
 let finish: Record<string, unknown> | null;
 /** Answers a PUT in place of the reviewed entry. */
 let onPut: ((body: { name: string; tools: Record<string, unknown>[] }) => Promise<Response>) | null;
+/** Answers a test in place of the first test. */
+let onTest: { status: number; body: unknown } | null;
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -71,7 +74,7 @@ function install(): void {
         return json(201, rows[0]);
       }
       if (url.endsWith("/test/")) {
-        return json(200, A.firstTest.body);
+        return onTest === null ? json(200, A.firstTest.body) : json(onTest.status, onTest.body);
       }
       if (method === "PUT" && onPut !== null) {
         return onPut(body);
@@ -85,6 +88,7 @@ function install(): void {
   );
   finish = null;
   onPut = null;
+  onTest = null;
   popup = { location: { href: "" }, close: () => undefined };
   vi.spyOn(window, "open").mockImplementation(() => popup as unknown as Window);
 }
@@ -933,6 +937,59 @@ describe("<ag-ui-chat>'s connect row", () => {
     signedIn("2");
     await flush();
     expect(ids(el)).toEqual(["7", "6"]);
+  });
+
+  it("clears a row when the viewer signs in again to a connector whose credential was gone", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    rows = rows.map((one) => (one["id"] === "2" ? { ...one, authorized: true } : one));
+    onTest = VIEWS.needsSignInTest;
+    const shut = { ...popup, closed: false };
+    vi.spyOn(window, "open").mockImplementation(() => shut as unknown as Window);
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    connectOn(el, "2").click();
+    await flush();
+    byText(el, "Connect").click();
+    await flush();
+    expect(q(el, ".panel-view-title").textContent).toBe("Connect Down");
+    expect(ids(el)).toEqual(["7", "6", "2"]);
+    onTest = null;
+    shut.closed = true;
+    vi.advanceTimersByTime(500);
+    await flush();
+    vi.useRealTimers();
+    expect(q(el, ".panel-view-title").textContent).toBe("Down");
+    expect(ids(el)).toEqual(["7", "6"]);
+  });
+
+  it("offers Connect to an editor of a shared connector", async () => {
+    streamed = [
+      {
+        type: "CUSTOM",
+        name: NEED.name,
+        value: {
+          connectors: [{ id: "1", name: "A", host: "a", editable: true, sharedCredential: true }],
+        },
+      },
+    ];
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("Hello");
+    await flush();
+    expect(connectOn(el, "1").textContent).toBe("Connect");
+  });
+
+  it("draws nothing for a connectors object, and still hands the event to the page", async () => {
+    streamed = [{ type: "CUSTOM", name: NEED.name, value: { connectors: {} } }];
+    const el = chat({ "data-connectors-url": URL_BASE });
+    const heard: unknown[] = [];
+    el.addEventListener(CUSTOM_AGENT_EVENT, (event) => {
+      heard.push((event as CustomEvent<{ name: string }>).detail.name);
+    });
+    await el.sendMessage("Hello");
+    await flush();
+    expect(ids(el)).toEqual([]);
+    expect(heard).toEqual([NEED.name]);
   });
 
   it("clears the row a connectors_changed names, and no other", async () => {
