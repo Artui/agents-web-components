@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Contract pages and schemas for the skill editor, routines, connectors and the MCP Apps bridge.**
+  `docs/contract/skill-editor.md`, `routines.md`, `connectors.md` and `mcp-apps.md`, each with a
+  `.schema.json` stating the required part of every body under `$defs`, every object open to other
+  keys, and shipped in the npm package. `connectors.md` names the trailing-slash item routes and
+  the `<prefix>__<tool>` run-name split as contract keys; `mcp-apps.md` states the route's request,
+  its `{"result"}` and `{"error": {"code", "message"}}` answers and the activity. A new recorder,
+  `scripts/record_mcp_apps_route_fixture.py`, records the route's success and refusal bodies from
+  django-ag-ui 0.101.0 into `tests/fixtures/mcp_apps_route.json`. A test per page validates every
+  recorded body against its schema and feeds it to the component's own parser. Nothing changes for
+  a host.
+
 ## [0.30.0] — 2026-12-09
 
 ### Added

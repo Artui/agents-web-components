@@ -1,0 +1,85 @@
+{
+  "answers": {
+    "badParams": {
+      "body": {
+        "error": {
+          "code": -32602,
+          "message": "params.name must be a string"
+        }
+      },
+      "status": 200
+    },
+    "resourcesRead": {
+      "body": {
+        "result": {
+          "contents": [
+            {
+              "mimeType": "text/html;profile=mcp-app",
+              "text": "<html><body>chart</body></html>",
+              "uri": "ui://charts/bar.html"
+            }
+          ]
+        }
+      },
+      "status": 200
+    },
+    "toolsCall": {
+      "body": {
+        "result": {
+          "content": [
+            {
+              "text": "render ran",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "structuredContent": {
+            "arguments": {
+              "kind": "bar"
+            }
+          }
+        }
+      },
+      "status": 200
+    },
+    "unknownMethod": {
+      "body": {
+        "error": {
+          "code": -32601,
+          "message": "Method 'prompts/get' is not relayed for apps"
+        }
+      },
+      "status": 200
+    },
+    "unknownServer": {
+      "body": {
+        "error": {
+          "code": -32602,
+          "message": "The agent has no server 'nope'"
+        }
+      },
+      "status": 200
+    }
+  },
+  "djangoAgUi": "0.101.0",
+  "recordedBy": "record_mcp_apps_route_fixture.py",
+  "requests": {
+    "resourcesRead": {
+      "method": "resources/read",
+      "params": {
+        "uri": "ui://charts/bar.html"
+      },
+      "serverId": "charts"
+    },
+    "toolsCall": {
+      "method": "tools/call",
+      "params": {
+        "arguments": {
+          "kind": "bar"
+        },
+        "name": "render"
+      },
+      "serverId": "charts"
+    }
+  }
+}

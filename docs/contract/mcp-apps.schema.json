@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/mcp-apps.schema.json",
+  "title": "MCP Apps bridge surface",
+  "description": "The bodies of the MCP Apps route (mcp-apps.md), one per $defs entry. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "request": {
+      "description": "The JSON the component POSTs to the route for one view request.",
+      "type": "object",
+      "required": ["serverId", "method", "params"],
+      "properties": {
+        "serverId": { "type": "string" },
+        "method": { "enum": ["tools/call", "resources/read"] },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "result": {
+      "description": "A success: the MCP result object under result.",
+      "type": "object",
+      "required": ["result"],
+      "properties": {
+        "result": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A refusal, carrying a JSON-RPC code the bridge forwards to the view. A refused read answers 200; an unauthenticated, forbidden or throttled page answers 401, 403 or 429 with the same envelope.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "type": "integer" },
+            "message": { "type": "string" }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "activity": {
+      "description": "The content of an mcp-apps ACTIVITY_SNAPSHOT; without serverId the component draws a notice, not the view. A connector's view is stamped with connector, which a view drawn read-only requires.",
+      "type": "object",
+      "required": ["resourceUri", "toolInput", "result", "serverId"],
+      "properties": {
+        "resourceUri": { "type": "string" },
+        "serverId": { "type": "string" },
+        "serverHash": { "type": "string" },
+        "toolInput": { "type": "object" },
+        "result": { "type": "object" },
+        "connectDomains": { "type": "array", "items": { "type": "string" } },
+        "connector": {
+          "type": "object",
+          "required": ["id", "name", "host"],
+          "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "host": { "type": "string" },
+            "editable": { "type": "boolean" },
+            "sharedCredential": { "type": "boolean" }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
