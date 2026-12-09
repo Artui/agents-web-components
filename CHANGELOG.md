@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `metadata.attachments`. New schemas, so the contract version stays 1. Nothing a host sets
   changes.
 
+### Changed
+
+- **`<ag-ui-answer>`'s `runId` and `messageId` are now recorded against django-ag-ui 0.102.0,
+  the release whose stored bodies carry `run_id` and `message_id`** (0.31.0 named no version).
+  `tests/fixtures/answers.json` is re-recorded from it, and the host API tests and the demo
+  read the recorded ids instead of edited bodies. Nothing changes for a host; the schema
+  already took both keys as optional.
+
 ## [0.31.0] — 2026-12-09
 
 ### Added

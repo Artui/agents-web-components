@@ -104,5 +104,5 @@ Every other refusal is `{"error": "..."}` alone: `404 {"error": "no such answer"
 
 | Key or behaviour | Read by |
 | --- | --- |
-| `run_id`, `message_id` | the element's host API (`runId`, `messageId`); django-ag-ui 0.101.0 does not send them |
+| `run_id`, `message_id` | the element's host API (`runId`, `messageId`); django-ag-ui sends them from 0.102.0; an older server leaves them out |
 | a live `events/` stream that holds the connection while the run writes | the element reads it to its end either way |

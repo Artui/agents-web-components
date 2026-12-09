@@ -22,6 +22,8 @@ const ANSWER = "/answers/answers/explain-event/";
 const EVENTS = `${ANSWER}events/?subject=42&after=0`;
 const THREAD = JSON.parse(recorded.getDone.body).thread_id as string;
 const GENERATED_AT = JSON.parse(recorded.getDone.body).generated_at as string;
+const RUN_ID = JSON.parse(recorded.getDone.body).run_id as string;
+const MESSAGE_ID = JSON.parse(recorded.getDone.body).message_id as string;
 const EVENT_NAMES = [
   ANSWER_LOADED_EVENT,
   ANSWER_STREAMING_EVENT,
@@ -288,13 +290,8 @@ describe("<ag-ui-answer> lifecycle events", () => {
 });
 
 describe("<ag-ui-answer> answer fields", () => {
-  it("reads the latest body, ids included, and the stream's run over a body without one", async () => {
-    const body = edited(recorded.getDone, {
-      run_id: "run-1",
-      message_id: "msg-1",
-      degraded: true,
-      can_regenerate: false,
-    });
+  it("reads the latest body, ids included", async () => {
+    const body = edited(recorded.getDone, { degraded: true, can_regenerate: false });
     serve(() => reply(body));
     const element = mount();
     expect([element.threadId, element.runId, element.messageId, element.generatedAt]).toEqual([
@@ -315,8 +312,8 @@ describe("<ag-ui-answer> answer fields", () => {
       canRegenerate: element.canRegenerate,
     }).toEqual({
       threadId: THREAD,
-      runId: "run-1",
-      messageId: "msg-1",
+      runId: RUN_ID,
+      messageId: MESSAGE_ID,
       generatedAt: GENERATED_AT,
       degraded: true,
       canRegenerate: false,
@@ -340,7 +337,7 @@ describe("<ag-ui-answer> answer fields", () => {
             { type: "TEXT_MESSAGE_CONTENT", messageId: "m", delta: "hi" },
             { type: "RUN_FINISHED" },
           ])
-        : reply(edited(recorded.getRunning, { run_id: "body-run" })),
+        : reply(recorded.getRunning),
     );
     const element = mount();
     element.open = true;
@@ -352,7 +349,7 @@ describe("<ag-ui-answer> answer fields", () => {
 
   it("drops every field on a discard, and takes none from a body that arrives after it", async () => {
     let answer: (response: Response) => void = () => undefined;
-    serve(() => reply(edited(recorded.getDone, { run_id: "run-1", degraded: true })));
+    serve(() => reply(edited(recorded.getDone, { degraded: true })));
     const element = mount();
     part(element, "trigger").click();
     await settled(element);
@@ -373,7 +370,7 @@ describe("<ag-ui-answer> answer fields", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     element.setAttribute("subject", "44");
-    answer(reply(edited(recorded.sharedGetDone, { run_id: "late" })));
+    answer(reply(recorded.sharedGetDone));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect([element.threadId, element.runId, element.canRegenerate]).toEqual([null, null, true]);
   });

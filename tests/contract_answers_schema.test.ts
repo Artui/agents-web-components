@@ -67,13 +67,20 @@ describe("answers.schema.json against the recorded django-ag-ui bodies", () => {
   });
 
   it.each(["run_id", "message_id"])(
-    "a schema that requires the optional key %s fails a recorded answer",
+    "a recorded answer without %s still validates, and fails a schema that requires it",
     (key) => {
-      const check = validator(mutated(key));
-      const answers = bodies.filter((entry) => entry.def === "answer");
-      expect(answers.some(({ body }) => check("answer", body) !== null)).toBe(true);
+      const done = bodies.find((entry) => entry.key === "getDone")?.body ?? {};
+      const { [key]: _sent, ...older } = done;
+      expect(validator(schema)("answer", older)).toBeNull();
+      expect(validator(mutated(key))("answer", older)).not.toBeNull();
+      expect(validator(mutated(key))("answer", done)).toBeNull();
     },
   );
+
+  it("records both ids in a done answer", () => {
+    const done = bodies.find((entry) => entry.key === "getDone")?.body;
+    expect([typeof done?.["run_id"], typeof done?.["message_id"]]).toEqual(["string", "string"]);
+  });
 
   it("requires text on a done answer only, since a running one is followed, not shown", () => {
     const check = validator(schema);
