@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The server contract names the run.** `docs/contract/run.md` says level 0 is the AG-UI run POST and
+  nothing else, and lists what rides on a run beyond AG-UI 1.0 with what a server that ignores each
+  loses. Docs only; no host opt-in.
+
 ## [0.29.0] — 2026-12-09
 
 ### Added
