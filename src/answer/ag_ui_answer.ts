@@ -56,9 +56,10 @@ function stringOrNull(value: unknown): string | null {
  * event, bubbling and composed, whose detail is an {@link AnswerEventDetail}.
  *
  * It sends no tools, messages or context, and never `version`: the server
- * resolves the version itself, so a change of `version` (or of `src`,
- * `skill` or `subject`) only discards the answer shown, and the next open
- * asks again. The answer is drawn by the chat's sanitising markdown renderer.
+ * resolves the version itself. A change of `version`, `src`, `skill` or
+ * `subject` discards the answer shown and keeps `open`: an open element GETs
+ * the new answer (never a POST), a closed one sends nothing. The answer is
+ * drawn by the chat's sanitising markdown renderer.
  */
 export class AgUiAnswer extends HTMLElement {
   static readonly observedAttributes = ["src", "skill", "subject", "version", "open"];
@@ -223,7 +224,7 @@ export class AgUiAnswer extends HTMLElement {
     if (name === "open") {
       this.#setOpen(value !== null, false);
     } else if (old !== value) {
-      this.#discard();
+      this.#reset();
     }
   }
 
@@ -244,8 +245,9 @@ export class AgUiAnswer extends HTMLElement {
     }
   }
 
-  /** Drop the answer shown and anything in flight, and close: the next open asks again. */
-  #discard(): void {
+  /** An identity change: drop the answer shown and anything in flight, then GET the new one if open. */
+  #reset(): void {
+    const shown = !this.#panel.hidden;
     this.#abort?.abort();
     this.#abort = null;
     this.#attempt += 1;
@@ -257,12 +259,10 @@ export class AgUiAnswer extends HTMLElement {
     this.#degraded = false;
     this.#canRegenerate = true;
     this.#body.replaceChildren();
-    if (!this.#panel.hidden) {
-      this.#panel.hidden = true;
-      this.#trigger.setAttribute("aria-expanded", "false");
-      this.toggleAttribute("open", false);
-    }
+    this.#panel.hidden = true;
+    this.#trigger.setAttribute("aria-expanded", "false");
     this.#draw();
+    this.#setOpen(shown, false);
   }
 
   #begin(state: AnswerState, regenerate: boolean): Attempt {
@@ -488,6 +488,7 @@ export class AgUiAnswer extends HTMLElement {
   /** `fetch` with the host's headers laid under the request's own, its cookie policy and the attempt's signal. */
   async #request(url: string, attempt: Attempt, init: RequestInit): Promise<Response> {
     const own = { ...this.headers, ...((await this.getHeaders?.()) ?? {}) };
+    attempt.signal.throwIfAborted();
     warnOnCrossOriginCredentials(url, Object.keys(own).sort(), this.trustedOrigins, this.#warned);
     const headers = new Headers(own);
     new Headers(init.headers).forEach((value, name) => {

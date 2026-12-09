@@ -281,8 +281,9 @@ describe("<ag-ui-answer> lifecycle events", () => {
     element.setAttribute("version", "v2");
     finish(reply(recorded.postStream));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(seen).toEqual([]);
-    expect(element.state).toBe("idle");
+    expect(names()).toEqual([`${ANSWER_LOADED_EVENT}:empty`]);
+    expect(posts()).toHaveLength(1);
+    expect(element.state).toBe("empty");
   });
 });
 
@@ -368,7 +369,6 @@ describe("<ag-ui-answer> answer fields", () => {
       null,
       false,
     ]);
-    part(element, "trigger").click();
     await vi.waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
@@ -460,12 +460,12 @@ describe("<ag-ui-answer> open from code", () => {
     expect(requests()).toEqual([`GET ${ANSWER}?subject=42`]);
   });
 
-  it("never shows the empty state for a 404 that arrives after a discard", async () => {
-    let answer: (response: Response) => void = () => undefined;
+  it("never shows the empty state for a 404 that arrives after an identity change", async () => {
+    const answers: ((response: Response) => void)[] = [];
     serve(
       () =>
         new Promise<Response>((resolve) => {
-          answer = resolve;
+          answers.push(resolve);
         }),
     );
     const element = mount();
@@ -474,20 +474,124 @@ describe("<ag-ui-answer> open from code", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     element.setAttribute("version", "v2");
-    answer(reply(recorded.get404));
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    answers[0]?.(reply(recorded.get404));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(element.state).toBe("idle");
+    expect(element.state).toBe("loading");
     expect(seen).toEqual([]);
+    answers[1]?.(reply(recorded.getDone));
+    await settled(element);
+    expect(names()).toEqual([`${ANSWER_LOADED_EVENT}:done`]);
   });
 
-  it("closes and drops the attribute on a discard", async () => {
+  it("ends open with one GET for the new subject, whichever order open and subject are set", async () => {
+    for (const openFirst of [true, false]) {
+      document.body.replaceChildren();
+      serve(() => reply(recorded.getDone));
+      const element = mount();
+      if (openFirst) {
+        element.open = true;
+        element.setAttribute("subject", "43");
+      } else {
+        element.setAttribute("subject", "43");
+        element.open = true;
+      }
+      expect(element.open).toBe(true);
+      expect(element.hasAttribute("open")).toBe(true);
+      expect(part(element, "panel").hidden).toBe(false);
+      await settled(element);
+      const live = fetchMock.mock.calls.filter(([, init]) => !init.signal?.aborted);
+      expect(live.map(([url]) => url)).toEqual([`${ANSWER}?subject=43`]);
+      expect(requests()).toEqual([`GET ${ANSWER}?subject=43`]);
+      expect(element.open).toBe(true);
+      expect(part(element, "panel").hidden).toBe(false);
+    }
+  });
+
+  it.each([
+    ["src", "/elsewhere/", "/elsewhere/answers/explain-event/?subject=42"],
+    ["skill", "other", `/answers/answers/other/?subject=42`],
+    ["subject", "43", `${ANSWER}?subject=43`],
+    ["version", "v2", `${ANSWER}?subject=42`],
+  ])("keeps open and GETs the new answer once when %s changes", async (name, value, url) => {
     serve(() => reply(recorded.getDone));
     const element = mount();
     element.open = true;
     await settled(element);
+    element.setAttribute(name, value);
+    expect(element.open).toBe(true);
+    expect(element.hasAttribute("open")).toBe(true);
+    expect(part(element, "panel").hidden).toBe(false);
+    expect(part(element, "trigger").getAttribute("aria-expanded")).toBe("true");
+    expect(element.state).toBe("loading");
+    await settled(element);
+    expect(requests()).toEqual([`GET ${ANSWER}?subject=42`, `GET ${url}`]);
+    expect(names()).toEqual([`${ANSWER_LOADED_EVENT}:done`, `${ANSWER_LOADED_EVENT}:done`]);
+    expect(element.open).toBe(true);
+  });
+
+  it("shows the empty state, with no POST, when the new answer's GET is a 404", async () => {
+    serve((url) => reply(url.endsWith("subject=43") ? recorded.get404 : recorded.getDone));
+    const element = mount();
+    element.open = true;
+    await settled(element);
     element.setAttribute("subject", "43");
-    expect(element.open).toBe(false);
-    expect(part(element, "panel").hidden).toBe(true);
+    await vi.waitFor(() => {
+      expect(element.state).toBe("empty");
+    });
+    expect(posts()).toEqual([]);
+    expect(element.open).toBe(true);
+    expect(part(element, "generate").hidden).toBe(false);
+    expect(part(element, "body").textContent).toBe("");
+    expect(names()).toEqual([`${ANSWER_LOADED_EVENT}:done`, `${ANSWER_LOADED_EVENT}:empty`]);
+  });
+
+  it("drops the answer shown but sends nothing and stays closed when closed", async () => {
+    serve(() => reply(recorded.getDone));
+    const element = mount();
+    element.open = true;
+    await settled(element);
+    element.open = false;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    for (const [name, value] of [
+      ["src", "/elsewhere/"],
+      ["skill", "other"],
+      ["subject", "43"],
+      ["version", "v2"],
+    ] as const) {
+      element.setAttribute(name, value);
+      expect(element.open).toBe(false);
+      expect(element.hasAttribute("open")).toBe(false);
+      expect(part(element, "panel").hidden).toBe(true);
+      expect(element.state).toBe("idle");
+      expect(part(element, "body").textContent).toBe("");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    element.open = true;
+    await settled(element);
+    expect(requests().at(-1)).toBe("GET /elsewhere/answers/other/?subject=43");
+  });
+
+  it("GETs the new answer on reconnecting an open element whose identity changed while away", async () => {
+    serve(() => reply(recorded.getDone));
+    const element = mount();
+    element.open = true;
+    await settled(element);
+    element.remove();
+    element.setAttribute("subject", "43");
+    expect(element.open).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    document.body.append(element);
+    await vi.waitFor(() => {
+      expect(requests()).toHaveLength(2);
+    });
+    await settled(element);
+    expect(requests()[1]).toBe(`GET ${ANSWER}?subject=43`);
+    expect(part(element, "panel").hidden).toBe(false);
+    expect(element.open).toBe(true);
   });
 
   it("POSTs on a 404 when a click reopens an empty answer", async () => {

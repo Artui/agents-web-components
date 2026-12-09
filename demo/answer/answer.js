@@ -1,5 +1,5 @@
 // The answer demo: two subjects, one with no answer yet and one being written
-// elsewhere, a version bump that discards what is shown, one opened from code,
+// elsewhere, a version bump that resets what is shown, one opened from code,
 // and a log of every lifecycle event.
 import { defineAnswer } from "/answer.bundle.js";
 
