@@ -971,34 +971,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../threads-contract/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The threads contract
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../agents/" class="md-nav__link">
         
   
@@ -1104,6 +1076,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wire extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1141,7 +1141,7 @@
   <span class="md-ellipsis">
     
   
-    Hosting
+    Server contract
   
 
     
@@ -1154,6 +1154,149 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Server contract
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/threads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The threads contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The capabilities document
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/django-ag-ui-profile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The django-ag-ui profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hosting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1246,10 +1389,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1267,8 +1410,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1361,10 +1504,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1382,8 +1525,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1710,7 +1853,7 @@ reveal). It honours <code>prefers-reduced-motion</code> (collapsing to instant).
 skill chips are static and host-configured, so they can say "summarize this" but
 never "want me to update the shipping address too?" after a tool has run.</p>
 <p>The server pushes an <code>ACTIVITY_SNAPSHOT</code> under the <code>suggestions</code> type — with
-django-ag-ui, <code>suggestions_activity([...])</code>. The component draws each prompt as
+a server helper such as <code>suggestions_activity([...])</code>. The component draws each prompt as
 a chip; clicking one sends it as the user's message, exactly as if they had
 typed it.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">"activityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"suggestions"</span><span class="p">,</span>
@@ -1890,7 +2033,7 @@ the id is always the one on the wire.</p>
 </div>
 <h2 id="sources-an-answer-cites">Sources an answer cites<a class="headerlink" href="#sources-an-answer-cites" title="Permanent link">&para;</a></h2>
 <p>When the model says which sources back its answer (pydantic-ai's
-<code>TextPart.citations</code>, carried by django-ag-ui 0.90.0 and later), the answer gets a
+<code>TextPart.citations</code>, carried by a server that sends them), the answer gets a
 collapsed <strong>Sources (n)</strong> list under its text, above the action row. Nothing to
 opt in to: an answer with no citations looks as before.</p>
 <p>The list reads the assistant message's <code>metadata.citations</code>: live from the
@@ -1933,10 +2076,10 @@ under the ids it streamed, so it draws and rates the same either way.</p>
 <code>citationDocument</code>.</p>
 <h2 id="the-model-a-fallback-answer-came-from">The model a fallback answer came from<a class="headerlink" href="#the-model-a-fallback-answer-came-from" title="Permanent link">&para;</a></h2>
 <p>When a run's first model fails and a fallback model answers (pydantic-ai's
-<code>ModelFallback</code>, or django-spec-agents' <code>build_model_fallback</code>), the answer gets a
+<code>ModelFallback</code>, or the agent runtime's own fallback helper), the answer gets a
 muted <strong>Answered by openai:gpt-5</strong> line under its text, above its sources. Nothing to
 opt in to: an answer the request's first model gave shows no line.</p>
-<p>The line reads the assistant message's <code>metadata</code>, as django-ag-ui 0.91.0 and later
+<p>The line reads the assistant message's <code>metadata</code>, as a server that sends them
 writes it: live from <code>TEXT_MESSAGE_END</code>, and after a reload from the stored message.
 It is drawn only when <code>model_fallback</code> is <code>true</code> and <code>model_id</code> is a non-empty string,
 and it names <code>model_id</code> as the server sent it (the id the model was configured by).</p>
