@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<ag-ui-skills>` and `<ag-ui-connectors>` with `for=` (or `chat`) on a chat with
   `data-capabilities-url` made their request even when the document omitted the surface; they now
   draw nothing and request nothing. Unbound editors and chats without the URL are unchanged.
+  A bound editor reads the document as the chat does: a `surfaces` that is not an array declares
+  nothing, and an empty `data-capabilities-url` is unset. A gated editor leaves the chat's
+  `ag-ui-open-editor` unanswered, so a handed-over Connect no longer reaches a connectors route
+  the document omits, and a bound editor asks again when `chat.reload()` re-reads a document
+  that failed. The public `EditorChat` type now requires `getCapabilities()`: a host typing its
+  own chat-like object as `EditorChat` adds it. No host opt-in.
 
 ### Changed
 
