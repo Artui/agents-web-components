@@ -128,7 +128,7 @@ export const SCENARIOS = [
     title: "A capabilities document",
     since: "0.29.0",
     summary:
-      "data-capabilities-url names what the server serves. This chat has routes for uploads, voice and routines, but its document names only tools and attachments: the paperclip shows, the mic and the Routines button do not, and no request goes to the routes left out. A missing document would hide all three.",
+      "data-capabilities-url names what the server serves. This chat has routes for uploads, voice and routines, but its document names only tools and attachments: the paperclip shows, the mic and the Routines button do not, and no request goes to the routes left out. A missing document would hide all three. An <ag-ui-routines> bound to the chat follows the same document: empty until it names routines.",
     prompts: [["Send a turn", "echo hello"]],
     attrs: {
       "data-capabilities-url": "/capabilities/",

@@ -2400,13 +2400,13 @@ const server = createServer((req, res) => {
     connectorsRoute(req, res, connectors);
     return;
   }
-  if (req.method === "GET" && req.url === "/capabilities/") {
-    // A capabilities document naming two surfaces: the chat hides the rest.
+  if (req.method === "GET" && (req.url === "/capabilities/" || req.url === "/capabilities/?routines=1")) {
+    // A capabilities document naming two surfaces (three with ?routines=1): the chat hides the rest.
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(
       JSON.stringify({
         contractVersion: 1,
-        surfaces: ["tools", "attachments"],
+        surfaces: req.url.endsWith("?routines=1") ? ["tools", "attachments", "routines"] : ["tools", "attachments"],
         identity: { name: "demo" },
         transport: { streaming: true },
       }),

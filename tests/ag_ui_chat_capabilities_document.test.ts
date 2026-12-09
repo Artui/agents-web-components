@@ -8,6 +8,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import { MemoryStore } from "../src/core/memory_store.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
+import { taskStep } from "./helpers/task_control_fixture.js";
 
 defineChat();
 defineAgents();
@@ -361,26 +362,31 @@ describe("<ag-ui-chat data-capabilities-url>", () => {
   });
 
   it("drops the answer of a document whose URL was replaced", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const releases: ((response: Response) => void)[] = [];
     documentBody = () =>
       new Promise((resolve) => {
         releases.push(resolve);
       });
     fetchMock.mockImplementation((url) =>
-      url === "/other/capabilities/" ? Promise.resolve(json({ surfaces: [] })) : answer(url),
+      url === "/other/capabilities/"
+        ? Promise.resolve(json({ contractVersion: 1, surfaces: [] }))
+        : answer(url),
     );
     const el = chat(true);
     document.body.appendChild(el);
     await settle();
     el.setAttribute("data-capabilities-url", "/other/capabilities/");
-    expect(await el.getCapabilities()).toEqual({ surfaces: [] });
+    expect(await el.getCapabilities()).toEqual({ contractVersion: 1, surfaces: [] });
 
-    releases[0]?.(json({ contractVersion: 1, surfaces: ["routines"] }));
+    releases[0]?.(json({ surfaces: ["routines"] }));
     await settle();
 
     expect(controls(el).routines).toBe(false);
-    expect(await el.getCapabilities()).toEqual({ surfaces: [] });
+    expect(await el.getCapabilities()).toEqual({ contractVersion: 1, surfaces: [] });
+    expect(warn.mock.calls.map(([message]) => String(message))).not.toContainEqual(
+      expect.stringContaining("the capabilities document at"),
+    );
   });
 
   it("leaves a read in flight to land on reload()", async () => {
@@ -430,6 +436,104 @@ describe("<ag-ui-chat data-capabilities-url>", () => {
     document.body.appendChild(el);
     await settle();
     expect(controls(el).attach).toBe(true);
+  });
+
+  it("keeps the mic for a custom transcribeHandler the document leaves out", async () => {
+    const el = chat(true);
+    el.removeAttribute("data-transcribe-url");
+    el.transcribeHandler = async () => "text";
+    document.body.appendChild(el);
+    await settle();
+    expect(controls(el).mic).toBe(true);
+  });
+
+  it("hides the mic for the transcribe route when the document leaves it out", async () => {
+    const el = chat(true);
+    document.body.appendChild(el);
+    await settle();
+    expect(controls(el).mic).toBe(false);
+  });
+
+  it("treats an empty data-capabilities-url as unset", async () => {
+    const el = chat(true);
+    el.setAttribute("data-capabilities-url", "");
+    document.body.appendChild(el);
+    await settle();
+    expect(controls(el)).toEqual(ALL_ON);
+    expect(requestsTo(DOC)).toBe(0);
+    expect(await el.getCapabilities()).toBeUndefined();
+  });
+
+  it("uses each declared surface's own route", async () => {
+    documentBody = async () => json({ contractVersion: 1, surfaces: ["tools"] });
+    const el = chat(true);
+    el.setAttribute("data-skills-url", "/agent/skills/");
+    document.body.appendChild(el);
+    await settle();
+    expect(requestsTo("/agent/tools/")).toBe(1);
+    expect(requestsTo("/agent/skills/")).toBe(0);
+  });
+
+  it.each([
+    [["threads"], true],
+    [["threads", "thread-runs"], false],
+  ])("hides the sub-agent controls unless thread-runs is named (%j)", async (surfaces, hidden) => {
+    documentBody = async () => json({ contractVersion: 1, surfaces });
+    const handle = makeFakeAgent({
+      script: async (emit) => {
+        emit.runStart();
+        emit.toolCall("call-1", "delegate_task", { agent_name: "researcher" });
+        emit.subAgentStarted("subagent-call-1", "researcher", "call-1");
+        emit.custom("ag_ui.subagent", taskStep("steered", "backgrounded"));
+      },
+    });
+    const el = chat(true);
+    el.agentFactory = () => handle.agent;
+    document.body.appendChild(el);
+    await settle();
+    await el.sendMessage("go");
+    await settle();
+
+    const controlsEl = shadow(el).querySelector<HTMLElement>(".subagent-controls");
+    expect(controlsEl?.hidden).toBe(hidden);
+  });
+
+  it("does not remount for a declared attachments surface nothing configures", async () => {
+    documentBody = async () => json({ contractVersion: 1, surfaces: ["attachments"] });
+    const el = chat(true);
+    el.removeAttribute("data-attachments-url");
+    let removals = 0;
+    const watcher = new MutationObserver((records) => {
+      for (const record of records) {
+        removals += record.removedNodes.length;
+      }
+    });
+    document.body.appendChild(el);
+    watcher.observe(document.body, { childList: true });
+    await settle();
+    watcher.disconnect();
+
+    expect(removals).toBe(0);
+    expect(controls(el).attach).toBe(false);
+  });
+
+  it("does not remount, with an uploadHandler, for a declared surface other than attachments with no route", async () => {
+    documentBody = async () => json({ contractVersion: 1, surfaces: ["tools"] });
+    const el = chat(true);
+    el.removeAttribute("data-tools-url");
+    el.uploadHandler = async () => ({ id: "a", name: "a.txt", mime: "text/plain", size: 1 });
+    let removals = 0;
+    const watcher = new MutationObserver((records) => {
+      for (const record of records) {
+        removals += record.removedNodes.length;
+      }
+    });
+    document.body.appendChild(el);
+    watcher.observe(document.body, { childList: true });
+    await settle();
+    watcher.disconnect();
+
+    expect(removals).toBe(0);
   });
 
   it("applies a document that landed during a slow store restore once the restore ends", async () => {

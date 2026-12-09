@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-09
+
+### Added
+
+- **The server contract has an index, a version rule and its first surface schema.**
+  `docs/contract/index.md` states the contract the web component owns, with django-ag-ui and
+  go-services each conforming and neither privileged: the surfaces with their gating attributes
+  and levels 0 to 4, and the version rule. The contract version stays 1; the release that changes
+  a required part raises it, a new schema or a wording edit does not. `docs/contract/versions.json`
+  records it with a hash of each schema, and `scripts/check-contract` (in `make lint` and CI)
+  fails when a schema recorded on `main` changed or went away without a rise.
+  `docs/contract/threads.schema.json` states the required part of every threads body under
+  `$defs` (`list`, `row`, `interrupt`, `detail`, `message`, `renamed`, `error`), every object open
+  to other keys; it ships in the npm package beside `capabilities.schema.json` with a raw-GitHub
+  `$id`. A test validates every body recorded from django-ag-ui against it and feeds the same
+  bodies to the component's thread store. Nothing changes for a host.
+
+- **The server contract names the run.** `docs/contract/run.md` says level 0 is the AG-UI run POST and
+  nothing else, and lists what rides on a run beyond AG-UI 1.0 with what a server that ignores each
+  loses. Docs only; no host opt-in.
+
+### Fixed
+
+- **An editor bound to a chat follows the chat's capabilities document.** `<ag-ui-routines>`,
+  `<ag-ui-skills>` and `<ag-ui-connectors>` with `for=` (or `chat`) on a chat with
+  `data-capabilities-url` made their request even when the document omitted the surface; they now
+  draw nothing and request nothing. Unbound editors and chats without the URL are unchanged.
+  A bound editor reads the document as the chat does: a `surfaces` that is not an array declares
+  nothing, and an empty `data-capabilities-url` is unset. A gated editor leaves the chat's
+  `ag-ui-open-editor` unanswered, so a handed-over Connect no longer reaches a connectors route
+  the document omits, and a bound editor asks again when `chat.reload()` re-reads a document
+  that failed. The public `EditorChat` type now requires `getCapabilities()`: a host typing its
+  own chat-like object as `EditorChat` adds it. No host opt-in.
+
+### Changed
+
+- **`<ag-ui-agents>` mounts an entry's `connectors_url`.** The provider now sets its chat's
+  `data-connectors-url` from the directory entry's `connectors_url`, as it sets
+  `data-capabilities-url` from `capabilities_url`; django-ag-ui lists both from 0.101.0. An entry
+  that sets the key to `null` removes the attribute; an entry without the key (an older server)
+  keeps a `data-connectors-url` the host set on the chat, so no host loses its Connectors row.
+  `AgentEntry` gains `connectors_url`. The capabilities documents and directory entries
+  django-ag-ui 0.101.0 serves are recorded into `tests/fixtures/capabilities.json` by
+  `scripts/record_capabilities_fixture.py`; a test validates each document against
+  `capabilities.schema.json` and mounts each entry.
+
 ## [0.29.0] — 2026-12-09
 
 ### Added
@@ -1523,7 +1569,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/Artui/agents-web-components/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/Artui/agents-web-components/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/Artui/agents-web-components/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/Artui/agents-web-components/compare/v0.26.0...v0.27.0

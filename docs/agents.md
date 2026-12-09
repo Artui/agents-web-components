@@ -131,6 +131,8 @@ object a directory entry carries as `capabilities` plus two keys of the server c
   `getCapabilities()` answers for a directory entry. Hide on a declaration, never on `undefined`.
 - **Under a provider** the entry's `capabilities_url` fills `data-capabilities-url`, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
+  The entry's `connectors_url` fills `data-connectors-url` likewise; an entry without the key (a
+  server older than the contract's directory key) keeps a `data-connectors-url` the host set.
   `registerMcpApps({ url })` is a host call, not an attribute, so `mcp-apps` gates nothing here.
 
 ## An agents home

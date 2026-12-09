@@ -1,0 +1,75 @@
+# The server contract
+
+The web component speaks to a server over one contract, and this package owns it: the pages in
+this section, a JSON Schema beside each surface that has bodies, and one version number. A server
+conforms to the contract; it does not define it. django-ag-ui is one conforming server and
+go-services another, and neither is privileged: what one server sets beyond the contract lives on
+its profile page ([django-ag-ui's](django-ag-ui-profile.md)), which links back here.
+
+## Surfaces
+
+A surface is one set of routes the chat reaches, gated by its own attribute: a chat without the
+attribute sends no request there. The run is the one surface every server serves. A server names
+the others it serves in its [capabilities document](capabilities.md).
+
+| Surface | Gate | Level | Page | Schema |
+| --- | --- | --- | --- | --- |
+| `run` | `endpoint` | 0 | [The run](run.md) | AG-UI's own |
+| `threads` (`read/`, `children/`) | `data-threads-url` | 1 | [The threads contract](threads.md) | [`threads.schema.json`](threads.schema.json) |
+| `thread-runs` (`events/`, `cancel/`, `tasks/`) | reached through `threads` | 2 | to come | to come |
+| `runs` (`resume/`, `fork/`) | `data-runs-url` | 2 | to come | to come |
+| `attachments` | `data-attachments-url` | 3 | to come | to come |
+| `transcribe` | `data-transcribe-url` | 3 | to come | to come |
+| `tools` | `data-tools-url` | 3 | to come | to come |
+| `skills` | `data-skills-url` | 3 | to come | to come |
+| `skill-editor` | `data-skill-editor-url` | 4 | to come | to come |
+| `routines` | `data-routines-url` | 4 | to come | to come |
+| `connectors` | `data-connectors-url` | 4 | to come | to come |
+| `mcp-apps` | `registerMcpApps({url})` | 4 | to come | to come |
+
+Two documents sit beside the surfaces: the [capabilities document](capabilities.md)
+(`data-capabilities-url`, schema [`capabilities.schema.json`](capabilities.schema.json)), and
+the agents directory and answers (`data-agents-url`, `data-inbox-url`, `<ag-ui-answer src>`),
+which belong to other elements and have no page yet.
+
+## Levels
+
+A level is a label for a page and for conformance; the capabilities document declares surfaces,
+never a level. Each level adds surfaces to the one below.
+
+- **Level 0**: the AG-UI run POST at `endpoint`, and nothing else. A bare
+  `<ag-ui-chat endpoint>` sends no other request.
+- **Level 1**: `threads`, the conversation list and its history.
+- **Level 2**: `thread-runs` and `runs`, runs that outlive the page.
+- **Level 3**: `attachments`, `transcribe`, `tools` and `skills`, what the composer offers.
+- **Level 4**: `skill-editor`, `routines`, `connectors` and `mcp-apps`, the editors and apps.
+
+## Version
+
+The current contract version is **1**. It is an integer, the same as `CONTRACT_VERSION` in the
+source and the `contractVersion` a [capabilities document](capabilities.md) declares. The release
+of this package that changes a required part of the contract raises it by one; a release that
+adds a surface's schema, or changes only wording, does not.
+
+`docs/contract/versions.json` records the version and a hash of each schema, taken over the
+schema with its titles and descriptions left out. `scripts/check-contract` runs in CI and fails
+when a schema recorded on `main` changed or went away and the version did not rise.
+
+## Schemas
+
+Each schema is hand-written JSON Schema (draft 2020-12) of the **required part only**: what the
+component reads. Every object allows other keys (`additionalProperties: true`), so a server's
+additions never fail validation. A surface with several bodies keeps each under `$defs`
+(`threads.schema.json#/$defs/row`), referenced by that pointer.
+
+The schemas ship in the npm package as `docs/contract/*.schema.json`, and each one's `$id` is its
+raw-GitHub URL on `main`, so a server can pin the package and validate against the version it
+installed.
+
+## Conformance
+
+A conforming server records its own answers from its own encoder and validates them against these
+schemas. This package does so for django-ag-ui: `scripts/record_*.py` record fixtures from the
+release on PyPI into `tests/fixtures/`, and a test validates each body against its schema and
+feeds it to the component's parser. A fixture change is regenerated and diffed, never edited by
+hand.

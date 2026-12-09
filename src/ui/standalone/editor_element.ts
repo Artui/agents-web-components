@@ -13,7 +13,8 @@ import { csrfHeaders } from "./csrf_headers.js";
 import { EDITOR_STYLES } from "./editor_styles.js";
 
 /** The part of `<ag-ui-chat>` an editor element reads and drives, kept structural so no editor entry imports the chat. */
-export type EditorChat = HTMLElement & Pick<AgUiChat, "request" | "switchThread">;
+export type EditorChat = HTMLElement &
+  Pick<AgUiChat, "request" | "switchThread" | "getCapabilities">;
 
 /** The part of `<ag-ui-agents>` an editor element reads and drives, kept structural likewise. */
 export type EditorProvider = HTMLElement &
@@ -68,6 +69,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   #opened: string | null = null;
   /** The chat or provider the view was opened through, so a request is never left on a route since replaced. */
   #through: EditorChat | EditorProvider | null = null;
+  /** Whether the bound chat's capabilities document holds the opened URL shut, its answer pending or refused. */
+  #gated = false;
   /** Elements found before their class was defined, each waited on once. */
   readonly #awaited = new WeakSet<Element>();
 
@@ -75,6 +78,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   protected abstract readonly urlAttribute: string;
   /** The directory key the provider's entry names the URL under. */
   protected abstract readonly entryKey: EditorEntryKey;
+  /** The surface name a chat's capabilities document declares this editor's route under. */
+  protected abstract readonly surface: string;
   /** The name a chat's {@link OPEN_EDITOR_EVENT} asks for this editor by. */
   protected abstract readonly editorName: string;
 
@@ -258,9 +263,30 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     this.#close();
     this.#opened = url;
     this.#through = route;
-    if (url !== null) {
-      this.open(url);
+    if (url === null) {
+      return;
     }
+    const chat = this.#direct ? this.#chat : null;
+    // An empty URL is unset, as the chat reads it.
+    const capabilities = chat?.getAttribute("data-capabilities-url") ?? "";
+    if (capabilities === "") {
+      this.open(url);
+      return;
+    }
+    this.#gate(chat as EditorChat, url, route);
+  }
+
+  /** Open `url` once `chat`'s capabilities document declares the surface, if nothing replaced it meanwhile. */
+  #gate(chat: EditorChat, url: string, route: EditorChat | EditorProvider | null): void {
+    this.#gated = true;
+    void chat.getCapabilities().then((document) => {
+      const surfaces: unknown = document?.surfaces;
+      const declared = Array.isArray(surfaces) && surfaces.includes(this.surface);
+      if (declared && this.#gated && this.#opened === url && this.#through === route) {
+        this.#gated = false;
+        this.open(url);
+      }
+    });
   }
 
   #close(): void {
@@ -268,6 +294,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     this.view.close();
     this.#opened = null;
     this.#through = null;
+    this.#gated = false;
   }
 
   /** `found` once defined; before that, nothing, and a bind when it is (never, for a plain tag). */
@@ -323,6 +350,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
       const add = target === chat;
       for (const [type, handler] of [
         [OPEN_EDITOR_EVENT, this.#onAsked] as const,
+        [THREAD_EVENT, this.#onChatThread] as const,
         ...this.chatEvents(),
       ]) {
         if (add) {
@@ -347,9 +375,16 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     }
   };
 
+  /** The chat (re)drew its conversation, as after `reload()` reads a failed document again: ask it afresh. */
+  readonly #onChatThread = (): void => {
+    if (this.#gated) {
+      this.#gate(this.#chat as EditorChat, this.#opened as string, this.#through);
+    }
+  };
+
   readonly #onAsked = (event: Event): void => {
     const detail = (event as CustomEvent<OpenEditorDetail>).detail;
-    if (event.defaultPrevented || detail.editor !== this.editorName) {
+    if (event.defaultPrevented || this.#gated || detail.editor !== this.editorName) {
       return;
     }
     event.preventDefault();
