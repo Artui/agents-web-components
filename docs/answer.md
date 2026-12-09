@@ -105,8 +105,8 @@ document.querySelector("#explain-all").addEventListener("click", () => answer.ge
 
 Each transition fires one event on the element, bubbling and composed, so a listener on the
 document hears every answer on the page. Every attempt fires at most one `streaming` and
-ends in exactly one of `loaded`, `done`, `regenerated` or `error`; an attempt a discard cut
-short fires nothing more.
+ends in one of `loaded`, `done`, `regenerated` or `error`; an attempt cut short by a discard
+or a later attempt (a `generate()` over an open's GET) fires nothing more.
 
 | Event | When |
 | --- | --- |
@@ -145,14 +145,15 @@ Read-only properties; each reads the latest JSON body, and a change of `src`, `s
 | Property | What it is |
 | --- | --- |
 | `threadId` | The answer's thread (`thread_id`), or the stream's `RUN_STARTED` thread; `null` before either. |
-| `runId` | The run that wrote it: the body's `run_id` (django-ag-ui 0.102.0+), or the stream's `RUN_STARTED` run. `null` when neither names one. |
+| `runId` | The run that wrote it: the body's `run_id` (django-ag-ui 0.102.0+); once a stream opens, that stream's `RUN_STARTED` run, or `null` if it names none. |
 | `messageId` | The answer's message, the body's `message_id` (django-ag-ui 0.102.0+); `null` on an older server, an answer stored before it, and after a stream. |
 | `generatedAt` | When it was written, the body's `generated_at` as sent (an ISO 8601 string); `null` after a stream. |
 | `degraded` | Whether a tool call of the run that wrote it failed. |
 | `canRegenerate` | Whether this reader may regenerate; `true` until a body says otherwise. |
 
-A stream opening is a new answer, so it clears `messageId`, `generatedAt` and `degraded`; the
-next open's GET reads them from the stored body again.
+A stream opening is a new answer, so it clears `runId`, `messageId`, `generatedAt` and
+`degraded`, and `runId` takes the stream's run; the next open's GET reads them from the stored
+body again.
 
 ## Authenticating
 

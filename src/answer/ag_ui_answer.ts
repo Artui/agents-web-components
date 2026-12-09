@@ -161,7 +161,7 @@ export class AgUiAnswer extends HTMLElement {
     return this.#threadId;
   }
 
-  /** The run that wrote the answer: a body's `run_id` (django-ag-ui 0.102.0+) or the stream's run. */
+  /** The body's `run_id` (django-ag-ui 0.102.0+); once a stream opens, its `RUN_STARTED` run, or null. */
   get runId(): string | null {
     return this.#runId;
   }
@@ -388,9 +388,10 @@ export class AgUiAnswer extends HTMLElement {
     this.#canRegenerate = body.can_regenerate !== false;
   }
 
-  /** Draw a run's stream; an open one is a new answer, so the stored body's fields no longer hold. */
+  /** Draw a run's stream; an open one is a new answer, so the stored body's ids and fields no longer hold. */
   async #stream(response: Response, attempt: Attempt): Promise<void> {
     if (response.ok && this.#current(attempt)) {
+      this.#runId = null;
       this.#messageId = null;
       this.#generatedAt = null;
       this.#degraded = false;

@@ -21,6 +21,7 @@ interface Recorded {
 const ANSWER = "/answers/answers/explain-event/";
 const EVENTS = `${ANSWER}events/?subject=42&after=0`;
 const THREAD = JSON.parse(recorded.getDone.body).thread_id as string;
+const GENERATED_AT = JSON.parse(recorded.getDone.body).generated_at as string;
 const EVENT_NAMES = [
   ANSWER_LOADED_EVENT,
   ANSWER_STREAMING_EVENT,
@@ -140,7 +141,7 @@ describe("<ag-ui-answer> lifecycle events", () => {
         detail: {
           threadId: THREAD,
           status: "done",
-          generatedAt: "2026-12-02T16:07:51.413646+00:00",
+          generatedAt: GENERATED_AT,
           degraded: false,
           canRegenerate: true,
         },
@@ -315,7 +316,7 @@ describe("<ag-ui-answer> answer fields", () => {
       threadId: THREAD,
       runId: "run-1",
       messageId: "msg-1",
-      generatedAt: "2026-12-02T16:07:51.413646+00:00",
+      generatedAt: GENERATED_AT,
       degraded: true,
       canRegenerate: false,
     });
