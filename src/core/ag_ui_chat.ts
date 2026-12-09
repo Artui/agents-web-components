@@ -2271,6 +2271,9 @@ export class AgUiChat extends HTMLElement {
     this.#voice.dispose();
     this.#transcript.disposeScroller();
     this.#announcer.dispose();
+    // A reconnect redraws the transcript from history, so what a renderer
+    // mounted is let go of here rather than left running while detached.
+    this.#activities.clearBlocks();
     // A sign-in wait holds a window listener and re-reads on focus; a view it reset cannot be
     // shown again, so the panel goes with it and a remount comes back on the conversation.
     if (this.#connectors.isOpen) {

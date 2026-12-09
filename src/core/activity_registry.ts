@@ -43,8 +43,11 @@ export class ActivityRegistry {
   readonly #activityRenderers = new Map<string, ActivityRegistration>();
   /** Types that arrived with nobody registered to draw them. See {@link unhandledTypes}. */
   readonly #unhandledActivityTypes = new Set<string>();
-  /** Chart blocks by activity message id, so an update redraws in place. */
-  readonly #activityBlocks = new Map<string, HTMLElement>();
+  /**
+   * Drawn blocks by activity message id, so an update redraws in place, each
+   * with the registration that drew it, whose `dispose` it is handed to.
+   */
+  readonly #activityBlocks = new Map<string, DrawnBlock>();
   /**
    * What a connector's MCP App view is drawn as instead, unless the type's
    * renderer takes connector views and the view carries the server's stamp: the
@@ -76,9 +79,17 @@ export class ActivityRegistry {
     return [...this.#unhandledActivityTypes];
   }
 
-  /** Forget the drawn blocks, with the transcript they were drawn into. */
+  /**
+   * Forget the drawn blocks, with the transcript they were drawn into, handing
+   * each to its registration's `dispose`. Also called when the element
+   * disconnects, since a reconnect redraws the transcript from history.
+   */
   clearBlocks(): void {
+    const blocks = [...this.#activityBlocks.values()];
     this.#activityBlocks.clear();
+    for (const block of blocks) {
+      disposeBlock(block);
+    }
   }
 
   /**
@@ -109,7 +120,8 @@ export class ActivityRegistry {
       this.#unhandledActivityTypes.add(activityType);
       return;
     }
-    const previous = this.#activityBlocks.get(messageId) ?? null;
+    const drawn = this.#activityBlocks.get(messageId);
+    const previous = drawn?.node ?? null;
     const rendered = renderOrWarn(
       () => registration.render(content, { messageId, previous, live }),
       `activity ${activityType}`,
@@ -121,8 +133,7 @@ export class ActivityRegistry {
     if (drawsNothing(rendered)) {
       // Nothing to draw, by design: no group is opened for it and nothing is
       // said, and whatever this id drew before goes, as the content now says.
-      this.#activityBlocks.get(messageId)?.remove();
-      this.#activityBlocks.delete(messageId);
+      this.#take(messageId);
       return;
     }
     const node = rendered.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? wrap(rendered) : rendered;
@@ -132,16 +143,29 @@ export class ActivityRegistry {
       this.#host.afterTranscriptGrew();
       return;
     }
-    if (previous === null) {
+    if (drawn === undefined) {
       this.#host.ensureGroup().appendChild(node as HTMLElement);
     } else {
       // Replaced rather than appended: a server redrawing under the same id
       // means *this one changed*, and a second copy below the first would read
       // as two measurements instead of one that moved.
-      previous.replaceWith(node);
+      drawn.node.replaceWith(node);
+      disposeBlock(drawn);
     }
-    this.#activityBlocks.set(messageId, node as HTMLElement);
+    this.#activityBlocks.set(messageId, { node: node as HTMLElement, registration });
     this.#host.afterTranscriptGrew();
+  }
+
+  /** Remove and dispose what `messageId` drew, returning whether anything was drawn. */
+  #take(messageId: string): boolean {
+    const drawn = this.#activityBlocks.get(messageId);
+    if (drawn === undefined) {
+      return false;
+    }
+    drawn.node.remove();
+    this.#activityBlocks.delete(messageId);
+    disposeBlock(drawn);
+    return true;
   }
 
   /**
@@ -162,9 +186,7 @@ export class ActivityRegistry {
     notice: string | undefined,
     content: unknown,
   ): void {
-    const had = this.#activityBlocks.has(messageId);
-    this.#activityBlocks.get(messageId)?.remove();
-    this.#activityBlocks.delete(messageId);
+    const had = this.#take(messageId);
     console.warn(
       `ag-ui-chat: activity ${messageId} (${activityType}) was not drawable and has been ` +
         "removed. A chart's points must each be a finite JSON number; a numeric column " +
@@ -176,6 +198,21 @@ export class ActivityRegistry {
     if (had && notice !== undefined) {
       this.#host.appendNotice("\u{1F4C9}", notice, "chart-undrawable");
     }
+  }
+}
+
+/** One drawn activity: the node on screen and the registration that drew it. */
+interface DrawnBlock {
+  readonly node: HTMLElement;
+  readonly registration: ActivityRegistration;
+}
+
+/** Hand a block that left the transcript to its registration's `dispose`, logging a throw. */
+function disposeBlock({ node, registration }: DrawnBlock): void {
+  try {
+    registration.dispose?.(node);
+  } catch (error) {
+    console.warn(`ag-ui-chat: dispose failed for activity ${registration.type}`, error);
   }
 }
 

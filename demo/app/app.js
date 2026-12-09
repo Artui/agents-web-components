@@ -308,6 +308,10 @@ function mount(pathname, restart) {
       }
       return form;
     },
+    // Called when the component takes a form out of the transcript (a redraw that
+    // returns a new node, a new chat, a thread switch, the element leaving the
+    // page), never for the form handed back as previous: watch the console.
+    dispose: (node) => console.info("release_form disposed", node),
   });
   // Nothing to draw, by design: an empty fragment keeps the type out of
   // unhandledActivityTypes, where a type nobody registered lands.
