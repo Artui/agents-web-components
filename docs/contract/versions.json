@@ -2,6 +2,10 @@
   "contractVersion": 1,
   "schemas": {
     "capabilities.schema.json": "sha256:f6762d0287dc590962afc934d336f57825c5e222a185750f2174d2f4066dfb14",
+    "connectors.schema.json": "sha256:cfb81bb30e6829aec82175876536fccabab3048e954b72ff9e05cafa4584a7bc",
+    "mcp-apps.schema.json": "sha256:eb8ee1a6b5834815dd52841e144b153785b3b96639c9a7049e2f1e1aaad44264",
+    "routines.schema.json": "sha256:bdcf55009276ef96646d299f412b45b17da5f706a1e073f50efcc04441bf37d1",
+    "skill-editor.schema.json": "sha256:21bd6c08315c6bc0f42d68e5eff348376df9df76cc380a603d22c4439d77bde6",
     "threads.schema.json": "sha256:af4a3027df0065228b47d9565af1f934fab6c7ada2f61d592bb66ee49f408f9c"
   }
 }
