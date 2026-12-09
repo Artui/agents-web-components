@@ -1,5 +1,13 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -9,8 +17,9 @@ const SCRIPT = join(REPO, "scripts", "check-contract");
 const COPIED = [
   "docs/contract/index.md",
   "docs/contract/versions.json",
-  "docs/contract/threads.schema.json",
-  "docs/contract/capabilities.schema.json",
+  ...readdirSync(join(REPO, "docs/contract"))
+    .filter((name) => name.endsWith(".schema.json"))
+    .map((name) => `docs/contract/${name}`),
   "src/core/capabilities_document.ts",
 ];
 
