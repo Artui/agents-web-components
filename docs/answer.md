@@ -153,8 +153,8 @@ Read-only properties; each reads the latest JSON body, and a change of `src`, `s
 | Property | What it is |
 | --- | --- |
 | `threadId` | The answer's thread (`thread_id`), or the stream's `RUN_STARTED` thread; `null` before either. |
-| `runId` | The run that wrote it: the body's `run_id` when the server sends one; once a stream opens, that stream's `RUN_STARTED` run, or `null` if it names none. |
-| `messageId` | The answer's message, the body's `message_id` when the server sends one; `null` otherwise, and after a stream. |
+| `runId` | The run that wrote it: the body's `run_id` when the server sends one (django-ag-ui 0.102.0 and later do); once a stream opens, that stream's `RUN_STARTED` run, or `null` if it names none. |
+| `messageId` | The answer's message, the body's `message_id` when the server sends one (0.102.0 and later, once the answer is done); `null` otherwise, and after a stream. |
 | `generatedAt` | When it was written, the body's `generated_at` as sent (an ISO 8601 string); `null` after a stream. |
 | `degraded` | Whether a tool call of the run that wrote it failed. |
 | `canRegenerate` | Whether this reader may regenerate; `true` until a body says otherwise. |
