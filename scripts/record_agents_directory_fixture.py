@@ -4,7 +4,9 @@
 Every body is what the released ``AgentsDirectory`` answers over three ``AGUIServer`` mounts:
 ``helper`` (run, step and conversation stores, so a waiting row names its run), ``plain`` (a
 run store without a step store) and ``bare`` (no store). Runs are started through each mount's
-own endpoint, so the rows are the mounts' own. Run it from the repository root::
+own endpoint. The mounts share django's default conversation table, which lists
+every thread under each mount, so ``_MountStore`` narrows each listing to
+its own threads. Run it from the repository root::
 
     uv run --no-project --with 'django-ag-ui[harness]==0.101.0' \\
         python scripts/record_agents_directory_fixture.py

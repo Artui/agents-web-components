@@ -10,7 +10,9 @@ How a host uses the provider is on [Agents and the inbox](../agents.md).
 The django-ag-ui examples are quoted from `tests/fixtures/agents_directory.json`, recorded by
 `scripts/record_agents_directory_fixture.py` against django-ag-ui installed from PyPI over three
 mounts (`helper` with a run and step store, `plain` with a run store, `bare` with none), with
-timestamps and ETags replaced by stable stand-ins. go-services' bodies are its own goldens,
+timestamps and ETags replaced by stable stand-ins. The two mounts with a store share django's
+default conversation table, which lists every thread under each mount, so the recorder narrows
+each mount's listing to its own threads, as two separate stores would. go-services' bodies are its own goldens,
 `aguistore/testdata/agui/directory/agents.json` and `inbox.json`, copied into
 `tests/fixtures/go_services_directory.json` with the commit they come from.
 `tests/contract_agents_schema.test.ts` validates both servers' bodies against the schema and
@@ -27,11 +29,8 @@ Both routes answer `GET` only. Every request carries the provider's
 | `GET <data-inbox-url>` | `200 {"threads": [row, ...]}` | `$defs/inbox` |
 | either, refused | `401` or `403` `{"error": "..."}` | `$defs/error` |
 
-Both are conditional like the [threads list](threads.md#caching-etag-and-304): a strong `ETag`,
-and `If-None-Match` carrying it answers `304` with no body. The provider keeps each route's last
-ETag and sends it on the next request; a `304` changes nothing. The inbox also streams: with
-`data-inbox-transport="stream"` the provider asks with `Accept: text/event-stream`, and the
-server answers frames as the threads stream does (`id: <etag>`, `data: <the inbox body>`).
+A plain `200` with the body is all the provider requires. Conditional requests and the inbox
+stream are optional; see [what a server may add](#what-a-server-may-add).
 
 ## The directory
 
@@ -194,6 +193,8 @@ thread on its agent instead.
 
 | Key or behaviour | Where | Read by |
 | --- | --- | --- |
+| a strong `ETag`; `If-None-Match` carrying it answers `304` with no body, as on the [threads list](threads.md#caching-etag-and-304) | both routes | the provider sends each route's last ETag and keeps its listing on a `304`; without an `ETag` every request is a full `GET` |
+| `Accept: text/event-stream` answered with frames of `id: <etag>` and `data: <the inbox body>`, as the [threads stream](threads.md#the-stream) | the inbox | `data-inbox-transport="stream"`; a JSON answer to it is polled instead |
 | `?limit=<n>` | the inbox | nothing in the component; django-ag-ui caps each mount's share, clamped to that mount's own cap, and cuts nothing across mounts |
 | the threads row's optional keys (`parent`, `routine`, ...) | each row | as on [threads](threads.md#what-a-server-may-add) |
 
@@ -201,9 +202,11 @@ thread on its agent instead.
 
 - **go-services' inbox golden does not conform.** Its interrupts are `{"id": "int-r-s"}`, with no
   `reason`, which AG-UI's `Interrupt` and the threads row both require. The golden's interrupts
-  are seeded by `aguistore/directory_test.go`, not parked by a run, so the encoder is not at
-  fault; the seed is. The schema test pins the refusal and shows the same body validates once
-  each interrupt carries a `reason`.
+  are seeded by `aguistore/directory_test.go` (`FinishRun` with `{"id": "int-<run>"}`), not
+  parked by a run; go-services' own approval interrupt (`aguiadk/approval.go`) carries
+  `"reason": "tool_call"`, so the seed is at fault, not the encoder. The schema test pins the two
+  failing pointers (`/threads/0/interrupts/0` and `/threads/1/interrupts/0`, at go-services
+  `1d412c8`) and fails once a fixed golden is copied in.
 - **Every directory entry may carry a connectors URL.** `connectors_url` is in django-ag-ui's
   entries since 0.101.0 and maps to `data-connectors-url`; go-services' entries do not carry it
   yet.
