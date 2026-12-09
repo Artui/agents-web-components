@@ -10,7 +10,7 @@
 // shared answer another reader is writing, which the element follows through
 // events/ and then shows without Regenerate, since its bodies say
 // can_regenerate: false. Stored bodies carry run_id and message_id, taken from the
-// recorded run, as django-ag-ui 0.102.0 serves them.
+// recorded run, which the element reads when a server sends them.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +36,7 @@ function streamedText(captured) {
     .join("");
 }
 
-/** The run and message ids the recorded run names, as a 0.102.0 body carries them. */
+/** The run and message ids the recorded run names, as a body that sends them carries them. */
 function recordedIds(captured) {
   const events = captured.body
     .split("\n\n")

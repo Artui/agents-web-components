@@ -1,13 +1,13 @@
-import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
-import type { MaybeAsync } from "../core/when_ready.js";
-import { renderMarkdown } from "../ui/transcript/render_markdown.js";
 import {
   ANSWER_DONE_EVENT,
   ANSWER_ERROR_EVENT,
   ANSWER_LOADED_EVENT,
   ANSWER_REGENERATED_EVENT,
   ANSWER_STREAMING_EVENT,
-} from "./answer_events.js";
+} from "../constants.js";
+import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
+import type { MaybeAsync } from "../core/when_ready.js";
+import { renderMarkdown } from "../ui/transcript/render_markdown.js";
 import { DEFAULT_ANSWER_STRINGS } from "./answer_strings.js";
 import { ANSWER_STYLES } from "./answer_styles.js";
 import { readAnswerStream } from "./read_answer_stream.js";
@@ -30,7 +30,7 @@ interface AnswerBody {
   /** Whether a run's tool call failed; read by a page that cares, never drawn here. */
   readonly degraded?: unknown;
   readonly generated_at?: unknown;
-  /** The run that wrote the answer and its message; django-ag-ui 0.102.0+, null on older answers. */
+  /** The run that wrote the answer and its message; read when the server sends them. */
   readonly run_id?: unknown;
   readonly message_id?: unknown;
 }
@@ -93,8 +93,6 @@ export class AgUiAnswer extends HTMLElement {
   #abort: AbortController | null = null;
   /** Set between connect and disconnect: before it, the open attribute is only an intent. */
   #ready = false;
-  /** Set while the element writes its own open attribute, so the change is not read back. */
-  #reflecting = false;
 
   constructor() {
     super();
@@ -161,12 +159,12 @@ export class AgUiAnswer extends HTMLElement {
     return this.#threadId;
   }
 
-  /** The body's `run_id` (django-ag-ui 0.102.0+); once a stream opens, its `RUN_STARTED` run, or null. */
+  /** The body's `run_id`, when it sends one; once a stream opens, its `RUN_STARTED` run, or null. */
   get runId(): string | null {
     return this.#runId;
   }
 
-  /** The answer's message, from a body's `message_id` (django-ag-ui 0.102.0+); null after a stream. */
+  /** The answer's message, from a body's `message_id` when it sends one; null after a stream. */
   get messageId(): string | null {
     return this.#messageId;
   }
@@ -223,9 +221,7 @@ export class AgUiAnswer extends HTMLElement {
 
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     if (name === "open") {
-      if (!this.#reflecting) {
-        this.#setOpen(value !== null, false);
-      }
+      this.#setOpen(value !== null, false);
     } else if (old !== value) {
       this.#discard();
     }
@@ -241,17 +237,11 @@ export class AgUiAnswer extends HTMLElement {
     }
     this.#panel.hidden = !open;
     this.#trigger.setAttribute("aria-expanded", String(open));
-    this.#reflect(open);
+    this.toggleAttribute("open", open);
     const state = this.#state;
     if (open && (state === "idle" || state === "failed" || state === "empty")) {
       void this.#load(this.#begin("loading", false), gesture);
     }
-  }
-
-  #reflect(open: boolean): void {
-    this.#reflecting = true;
-    this.toggleAttribute("open", open);
-    this.#reflecting = false;
   }
 
   /** Drop the answer shown and anything in flight, and close: the next open asks again. */
@@ -270,7 +260,7 @@ export class AgUiAnswer extends HTMLElement {
     if (!this.#panel.hidden) {
       this.#panel.hidden = true;
       this.#trigger.setAttribute("aria-expanded", "false");
-      this.#reflect(false);
+      this.toggleAttribute("open", false);
     }
     this.#draw();
   }
