@@ -14,7 +14,7 @@ the others it serves in its [capabilities document](capabilities.md).
 
 | Surface | Gate | Level | Page | Schema |
 | --- | --- | --- | --- | --- |
-| `run` | `endpoint` | 0 | to come | AG-UI's own |
+| `run` | `endpoint` | 0 | [The run](run.md) | AG-UI's own |
 | `threads` (`read/`, `children/`) | `data-threads-url` | 1 | [The threads contract](threads.md) | [`threads.schema.json`](threads.schema.json) |
 | `thread-runs` (`events/`, `cancel/`, `tasks/`) | reached through `threads` | 2 | to come | to come |
 | `runs` (`resume/`, `fork/`) | `data-runs-url` | 2 | to come | to come |
