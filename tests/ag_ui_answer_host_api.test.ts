@@ -489,6 +489,7 @@ describe("<ag-ui-answer> open from code", () => {
   it("ends open with one GET for the new subject, whichever order open and subject are set", async () => {
     for (const openFirst of [true, false]) {
       document.body.replaceChildren();
+      seen.length = 0;
       serve(() => reply(recorded.getDone));
       const element = mount();
       if (openFirst) {
@@ -505,6 +506,7 @@ describe("<ag-ui-answer> open from code", () => {
       const live = fetchMock.mock.calls.filter(([, init]) => !init.signal?.aborted);
       expect(live.map(([url]) => url)).toEqual([`${ANSWER}?subject=43`]);
       expect(requests()).toEqual([`GET ${ANSWER}?subject=43`]);
+      expect(names()).toEqual([`${ANSWER_LOADED_EVENT}:done`]);
       expect(element.open).toBe(true);
       expect(part(element, "panel").hidden).toBe(false);
     }
@@ -583,6 +585,7 @@ describe("<ag-ui-answer> open from code", () => {
     element.remove();
     element.setAttribute("subject", "43");
     expect(element.open).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     document.body.append(element);
     await vi.waitFor(() => {
