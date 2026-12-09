@@ -771,6 +771,38 @@
         </div>
       </section>
 
+      <section data-scenario="capabilities-document" hidden>
+        <div class="panel">
+          <h2>A Routines element bound to this chat</h2>
+          <div class="controls">
+            <label class="ctl check" title="data-capabilities-url names another document, read at connect: the chat remounts"
+              ><span>The document declares routines</span> <input type="checkbox" id="cap-routines"
+            /></label>
+          </div>
+          <h3>&lt;ag-ui-routines for="chat-capabilities-document"&gt;</h3>
+          <div class="editor-frame">
+            <ag-ui-routines for="chat-capabilities-document"></ag-ui-routines>
+          </div>
+          <p class="muted">
+            It reads the chat's data-routines-url through the chat's document: empty while the
+            document leaves routines out, the routine list once it names it.
+          </p>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Gated.</strong> Unticked, the frame above is empty, the chat has no Routines
+              button, and the network log has no request to /routines/routines/.
+            </li>
+            <li>
+              <strong>Declared.</strong> Ticked, the chat remounts on a document naming routines:
+              the frame lists the demo's routines and the chat's header gains its Routines button.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="subagents" hidden>
         <div class="notes">
           <h2>What to look at</h2>

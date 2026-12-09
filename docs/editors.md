@@ -65,10 +65,14 @@ Both elements share these rules:
 - **Capabilities.** An element bound to a chat (by `for` or the `chat` property) that has
   `data-capabilities-url` reads the chat's [capabilities document](contract/capabilities.md) first
   and draws nothing, and requests nothing, unless it declares the element's surface (`routines`
-  for `<ag-ui-routines>`, `skill-editor` for `<ag-ui-skills>`): a chat that hides its Routines
-  button has no bound Routines element either. An unreadable document declares nothing. An
-  element with its own URL and no chat, a chat without `data-capabilities-url`, and an element
-  under a provider behave as before.
+  for `<ag-ui-routines>`, `skill-editor` for `<ag-ui-skills>`, `connectors` for
+  `<ag-ui-connectors>`): a chat that hides its Routines button has no bound Routines element
+  either. An unreadable document, and a `surfaces` that is not an array, declare nothing, as they
+  do for the chat. While the document holds it shut, the element leaves the chat's
+  `ag-ui-open-editor` event unanswered. When the chat reads its document again (`chat.reload()`
+  after a failed read), the element asks again and opens if the surface is now declared. An
+  element with its own URL and no chat, a chat whose `data-capabilities-url` is absent or empty,
+  and an element under a provider behave as before.
 - **Strings.** `strings` translates the view's text, merged over the English, with the same
   keys as the chat's `strings` for that view, plus `back` (the arrow's label).
 

@@ -19,15 +19,16 @@ const PRESETS_ATTRIBUTE = "data-connector-presets";
  *
  * Reads `data-connectors-url` (django-ag-ui's connectors editor), its own or
  * the bound chat's, and `data-connector-presets` likewise; bound as every
- * editor element is (see {@link EditorElement}), except that a provider's
- * directory names no connectors route, so under `<ag-ui-agents>` the URL is
- * the element's own. A connector a run in the bound chat saved reloads the list.
+ * editor element is (see {@link EditorElement}), except that under
+ * `<ag-ui-agents>` the URL is the element's own: the provider puts an entry's
+ * `connectors_url` on its chat, not here. A connector a run in the bound chat
+ * saved reloads the list.
  */
 export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
   static readonly observedAttributes = ["for", "agents", URL_ATTRIBUTE];
 
   protected readonly urlAttribute = URL_ATTRIBUTE;
-  /** Never read: {@link url} is overridden, since the directory has no connectors key. */
+  /** Never read: {@link url} is overridden, so an entry's `connectors_url` reaches only the provider's chat. */
   protected readonly entryKey = "skill_editor_url";
   protected readonly editorName = "connectors";
   protected readonly surface = "connectors";
@@ -74,7 +75,7 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
     this.#view.reset();
   }
 
-  /** A transcript row's Connect, handed over by a chat whose editors are external: that connector's screen. */
+  /** A transcript row's Connect, handed over by a chat whose editors are external: that connector's screen, unless the capabilities document holds the element shut. */
   protected asked(detail: OpenEditorDetail): void {
     const url = this.url;
     if (detail.connectorId !== undefined && url !== null) {
