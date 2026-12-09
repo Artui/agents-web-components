@@ -33,7 +33,7 @@ top-level keys of this contract. Every other key is kept as served, `custom` inc
 `transcribe`, `connectors`, `mcp-apps`. The run itself is implicit; `agents` and `answers` belong
 to other elements. An unknown name is ignored. A name declares that the server serves the surface;
 the route still comes from the chat's attribute (or the directory entry's `*_url` key). Naming
-`attachments` promises the run reads `metadata.attachments`.
+[`attachments`](attachments.md#the-promise) promises the run reads `metadata.attachments`.
 
 An `<ag-ui-routines>`, `<ag-ui-skills>` or `<ag-ui-connectors>` element bound to a chat with
 `for` (or its `chat` property) reads the same document through that chat's `getCapabilities()` and

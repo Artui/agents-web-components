@@ -1,0 +1,67 @@
+{
+  "recordedBy": "record_skills_fixture.py",
+  "djangoAgUi": "0.102.0",
+  "answers": {
+    "catalog": {
+      "status": 200,
+      "body": [
+        {
+          "name": "triage",
+          "title": "Triage the inbox",
+          "description": "Sort new tickets by urgency."
+        },
+        {
+          "name": "summarise",
+          "title": "Summarise this page",
+          "prompt": "Summarise {page_title} in three bullet points.",
+          "sendImmediately": true,
+          "chip": true
+        },
+        {
+          "name": "draft-reply",
+          "title": "Draft a reply",
+          "prompt": "Draft a reply to {customer}."
+        }
+      ]
+    },
+    "withStored": {
+      "status": 200,
+      "body": [
+        {
+          "name": "triage",
+          "title": "Triage the inbox",
+          "description": "Sort new tickets by urgency."
+        },
+        {
+          "name": "summarise",
+          "title": "Summarise this page",
+          "prompt": "Summarise {page_title} in three bullet points.",
+          "sendImmediately": true,
+          "chip": true
+        },
+        {
+          "name": "draft-reply",
+          "title": "Draft a reply",
+          "prompt": "Draft a reply to {customer}."
+        },
+        {
+          "name": "weekly-report",
+          "title": "weekly-report",
+          "description": "Summarise the week."
+        }
+      ]
+    },
+    "unauthenticated": {
+      "status": 401,
+      "body": {
+        "error": "authentication required"
+      }
+    },
+    "forbidden": {
+      "status": 403,
+      "body": {
+        "error": "forbidden"
+      }
+    }
+  }
+}

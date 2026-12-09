@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.0] — 2026-12-09
+
+### Added
+
+- **The server contract covers the composer's four surfaces.** `attachments`, `transcribe`,
+  `tools` and `skills` each have a page under `docs/contract/` and a schema beside it
+  (`attachments.schema.json`, `transcribe.schema.json`, `tools.schema.json`,
+  `skills.schema.json`), shipped in the package with the others. Each page quotes bodies
+  recorded from django-ag-ui 0.102.0's own views by a new `scripts/record_*_fixture.py`, and a
+  test validates every recorded body against its schema and feeds it to the component's parser.
+  `attachments.md` states the promise a server makes by declaring the surface: its run reads
+  `metadata.attachments`. New schemas, so the contract version stays 1. Nothing a host sets
+  changes.
+
+### Changed
+
+- **`<ag-ui-answer>`'s `runId` and `messageId` are now recorded against django-ag-ui 0.102.0,
+  the release whose stored bodies carry `run_id` and `message_id`** (0.31.0 named no version).
+  `tests/fixtures/answers.json` is re-recorded from it, and the host API tests and the demo
+  read the recorded ids instead of edited bodies. Nothing changes for a host; the schema
+  already took both keys as optional.
+
 ## [0.31.0] — 2026-12-09
 
 ### Added
@@ -1627,7 +1649,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/Artui/agents-web-components/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/Artui/agents-web-components/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/Artui/agents-web-components/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/Artui/agents-web-components/compare/v0.28.0...v0.29.0

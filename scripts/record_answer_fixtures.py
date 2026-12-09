@@ -7,9 +7,9 @@ bodies say ``can_regenerate: false`` and whose regenerate answers 403). Nothing
 is typed by hand. It reuses django-ag-ui's own test helpers, so it runs from a
 checkout of the released tag, with the published wheel installed over it::
 
-    git -C ../django-ag-ui worktree add --detach ../dag-0950 v0.95.0
-    cp scripts/record_answer_fixtures.py ../dag-0950/
-    (cd ../dag-0950 && uv sync -q && uv pip install --reinstall --no-deps django-ag-ui==0.95.0 \
+    git -C ../django-ag-ui worktree add --detach ../dag-0102 v0.102.0
+    cp scripts/record_answer_fixtures.py ../dag-0102/
+    (cd ../dag-0102 && uv sync -q && uv pip install --reinstall --no-deps django-ag-ui==0.102.0 \
         && ANSWER_FIXTURE=<this repository>/tests/fixtures/answers.json \
         .venv/bin/python -m pytest record_answer_fixtures.py -p no:cacheprovider --no-cov -q)
 

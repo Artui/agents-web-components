@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/transcribe.schema.json",
+  "title": "Transcribe surface",
+  "description": "The bodies of the transcribe surface (transcribe.md), one per $defs entry. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "transcript": {
+      "description": "POST <url> answered 2xx: the clip's text, which the chat puts in the composer.",
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A refusal of a clip; the mic button shows error.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

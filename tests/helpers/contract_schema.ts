@@ -27,3 +27,12 @@ export interface Case {
   readonly def: string;
   readonly body: unknown;
 }
+
+export function requiredKeys(schema: Schema, def: string): string[] {
+  return [...((schema.$defs[def] as { required?: string[] }).required ?? [])];
+}
+
+export function without(body: unknown, key: string): Record<string, unknown> {
+  const { [key]: _dropped, ...rest } = body as Record<string, unknown>;
+  return rest;
+}

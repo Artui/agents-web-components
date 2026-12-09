@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/skills.schema.json",
+  "title": "Skills surface",
+  "description": "The bodies of the skills surface (skills.md), one per $defs entry. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "catalog": {
+      "description": "GET <url>: the skills the chips and the slash palette offer this caller.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/skill" }
+    },
+    "skill": {
+      "description": "One skill. The chat drops an entry without a string name and title, or with a prompt that is not a string.",
+      "type": "object",
+      "required": ["name", "title"],
+      "properties": {
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "prompt": { "type": "string" },
+        "sendImmediately": { "type": "boolean" },
+        "chip": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A refusal of the catalog read.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -93,6 +93,10 @@ nav:
       - The threads contract: contract/threads.md
       - The thread-runs contract: contract/thread-runs.md
       - The runs contract: contract/runs.md
+      - The attachments contract: contract/attachments.md
+      - The transcribe contract: contract/transcribe.md
+      - The tools contract: contract/tools.md
+      - The skills contract: contract/skills.md
       - The skill editor contract: contract/skill-editor.md
       - The routines contract: contract/routines.md
       - The connectors contract: contract/connectors.md
