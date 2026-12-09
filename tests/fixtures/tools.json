@@ -1,0 +1,50 @@
+{
+  "recordedBy": "record_tools_fixture.py",
+  "djangoAgUi": "0.102.0",
+  "answers": {
+    "catalog": {
+      "status": 200,
+      "body": [
+        {
+          "name": "file_ticket",
+          "summary": "File a ticket",
+          "summary_template": "File a ticket for {customer_ref}",
+          "description": "File a support ticket.",
+          "arguments": {
+            "due_date": {
+              "format": "date"
+            },
+            "status": {
+              "oneOf": [
+                {
+                  "const": "open",
+                  "title": "Awaiting reply"
+                },
+                {
+                  "const": "done",
+                  "title": "Closed"
+                }
+              ]
+            },
+            "customer_ref": {
+              "title": "Customer"
+            },
+            "trace_id": {
+              "x-hidden": true
+            }
+          }
+        },
+        {
+          "name": "list_open_orders",
+          "summary": "List open orders"
+        }
+      ]
+    },
+    "unauthenticated": {
+      "status": 401,
+      "body": {
+        "error": "authentication required"
+      }
+    }
+  }
+}

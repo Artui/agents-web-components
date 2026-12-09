@@ -18,10 +18,10 @@ the others it serves in its [capabilities document](capabilities.md).
 | `threads` (`read/`, `children/`) | `data-threads-url` | 1 | [The threads contract](threads.md) | [`threads.schema.json`](threads.schema.json) |
 | `thread-runs` (`events/`, `cancel/`, `tasks/`) | reached through `threads` | 2 | [The thread-runs contract](thread-runs.md) | [`thread-runs.schema.json`](thread-runs.schema.json) |
 | `runs` (`resume/`, `fork/`) | `data-runs-url` | 2 | [The runs contract](runs.md) | [`runs.schema.json`](runs.schema.json) |
-| `attachments` | `data-attachments-url` | 3 | to come | to come |
-| `transcribe` | `data-transcribe-url` | 3 | to come | to come |
-| `tools` | `data-tools-url` | 3 | to come | to come |
-| `skills` | `data-skills-url` | 3 | to come | to come |
+| `attachments` | `data-attachments-url` | 3 | [The attachments contract](attachments.md) | [`attachments.schema.json`](attachments.schema.json) |
+| `transcribe` | `data-transcribe-url` | 3 | [The transcribe contract](transcribe.md) | [`transcribe.schema.json`](transcribe.schema.json) |
+| `tools` | `data-tools-url` | 3 | [The tools contract](tools.md) | [`tools.schema.json`](tools.schema.json) |
+| `skills` | `data-skills-url` | 3 | [The skills contract](skills.md) | [`skills.schema.json`](skills.schema.json) |
 | `skill-editor` | `data-skill-editor-url` | 4 | [The skill editor contract](skill-editor.md) | [`skill-editor.schema.json`](skill-editor.schema.json) |
 | `routines` | `data-routines-url` | 4 | [The routines contract](routines.md) | [`routines.schema.json`](routines.schema.json) |
 | `connectors` | `data-connectors-url` | 4 | [The connectors contract](connectors.md) | [`connectors.schema.json`](connectors.schema.json) |

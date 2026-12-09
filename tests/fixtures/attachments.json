@@ -1,0 +1,61 @@
+{
+  "recordedBy": "record_attachments_fixture.py",
+  "djangoAgUi": "0.102.0",
+  "answers": {
+    "uploaded": {
+      "status": 201,
+      "body": {
+        "id": "00000000000000000000000000000001",
+        "name": "notes.txt",
+        "mime": "text/plain",
+        "size": 10
+      }
+    },
+    "uploadedWithUrl": {
+      "status": 201,
+      "body": {
+        "id": "00000000000000000000000000000002",
+        "name": "chart.png",
+        "mime": "image/png",
+        "size": 8,
+        "url": "/agent/attachments/00000000000000000000000000000002/"
+      }
+    },
+    "missingFile": {
+      "status": 400,
+      "body": {
+        "error": "a single file under the 'file' field is required"
+      }
+    },
+    "tooLarge": {
+      "status": 413,
+      "body": {
+        "error": "file exceeds the 64-byte limit"
+      }
+    },
+    "typeRefused": {
+      "status": 415,
+      "body": {
+        "error": "content type 'text/html' is not allowed"
+      }
+    },
+    "notFound": {
+      "status": 404,
+      "body": {
+        "error": "not found"
+      }
+    },
+    "unauthenticated": {
+      "status": 401,
+      "body": {
+        "error": "authentication required"
+      }
+    },
+    "disabled": {
+      "status": 410,
+      "body": {
+        "error": "attachments are disabled"
+      }
+    }
+  }
+}

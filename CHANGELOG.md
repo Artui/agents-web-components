@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The server contract covers the composer's four surfaces.** `attachments`, `transcribe`,
+  `tools` and `skills` each have a page under `docs/contract/` and a schema beside it
+  (`attachments.schema.json`, `transcribe.schema.json`, `tools.schema.json`,
+  `skills.schema.json`), shipped in the package with the others. Each page quotes bodies
+  recorded from django-ag-ui 0.102.0's own views by a new `scripts/record_*_fixture.py`, and a
+  test validates every recorded body against its schema and feeds it to the component's parser.
+  `attachments.md` states the promise a server makes by declaring the surface: its run reads
+  `metadata.attachments`. New schemas, so the contract version stays 1. Nothing a host sets
+  changes.
+
 ## [0.31.0] — 2026-12-09
 
 ### Added

@@ -1,0 +1,49 @@
+{
+  "recordedBy": "record_transcribe_fixture.py",
+  "djangoAgUi": "0.102.0",
+  "answers": {
+    "transcribed": {
+      "status": 200,
+      "body": {
+        "text": "Summarise the open tickets."
+      }
+    },
+    "missingAudio": {
+      "status": 400,
+      "body": {
+        "error": "a single file under the 'audio' field is required"
+      }
+    },
+    "tooLarge": {
+      "status": 413,
+      "body": {
+        "error": "audio exceeds the 64-byte limit"
+      }
+    },
+    "typeRefused": {
+      "status": 415,
+      "body": {
+        "error": "content type 'video/mp4' is not allowed"
+      }
+    },
+    "throttled": {
+      "status": 429,
+      "body": {
+        "error": "rate limited",
+        "retry_after": 60
+      }
+    },
+    "unauthenticated": {
+      "status": 401,
+      "body": {
+        "error": "authentication required"
+      }
+    },
+    "disabled": {
+      "status": 410,
+      "body": {
+        "error": "transcription is disabled"
+      }
+    }
+  }
+}

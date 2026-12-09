@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/attachments.schema.json",
+  "title": "Attachments surface",
+  "description": "The bodies of the attachments surface (attachments.md), one per $defs entry. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "ref": {
+      "description": "POST <url> answered 201: the durable reference to one uploaded file, which the chat then sends on the user message under metadata.attachments.",
+      "type": "object",
+      "required": ["id", "name", "mime", "size"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "mime": { "type": "string" },
+        "size": { "type": "number" },
+        "url": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A refusal of an upload; the chat shows error on the chip.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}
