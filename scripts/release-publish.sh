@@ -13,6 +13,12 @@
 #   all       prepare → pnpm publish → finalize. Used for manual workstation
 #             releases (CI does the npm publish via the workflow between prepare
 #             and finalize so OIDC provenance is attached).
+#   check-branch  Run on a release PR from `release/X.Y.Z` (a `-suffix` after the
+#             version is allowed): fail unless src/version.ts and package.json
+#             report the branch's X.Y.Z, CHANGELOG.md has a non-empty [X.Y.Z]
+#             section, and tag vX.Y.Z does not exist. Otherwise `prepare` on the
+#             merge finds an existing tag and ships nothing, green. Reports every
+#             failure rather than the first.
 #
 # Re-running a failed release job is the intended recovery, so no phase repeats an
 # effect that already landed: `prepare` no-ops once the tag exists, and `finalize`
@@ -31,12 +37,14 @@
 # Optional env:
 #   DRY_RUN=1       Skip side-effecting steps (pnpm publish, git push, gh release).
 #   GH_TOKEN        Required for `finalize` outside DRY_RUN (gh CLI auth).
+#   RELEASE_BRANCH  The head branch, `release/X.Y.Z[-suffix]`, for `check-branch`.
+#                   Read from env only, so no caller splices it into a shell line.
 
 set -euo pipefail
 
 phase="${1:-}"
 if [[ -z "$phase" ]]; then
-    echo "usage: $0 <prepare|finalize|all>" >&2
+    echo "usage: $0 <prepare|finalize|all|check-branch>" >&2
     exit 2
 fi
 
@@ -213,6 +221,46 @@ do_finalize() {
     fi
 }
 
+do_check_branch() {
+    local branch="${RELEASE_BRANCH:-}" pattern='^release/([0-9]+\.[0-9]+\.[0-9]+)(-.*)?$'
+    if [[ ! "$branch" =~ $pattern ]]; then
+        echo "branch '$branch' is not release/X.Y.Z[-suffix]" >&2
+        exit 1
+    fi
+    local expected="${BASH_REMATCH[1]}" failures=0 version notes
+    log "checking $branch for a release of $expected"
+
+    # Each check runs where its own exit cannot end the phase, so one failure
+    # does not hide the others: a stale version file is the usual first of several.
+    if ! version="$(extract_versions)"; then
+        failures=$((failures + 1))
+    elif [[ "$version" != "$expected" ]]; then
+        echo "version files report $version, expected $expected" >&2
+        failures=$((failures + 1))
+    fi
+
+    if ! (assert_package_json_matches "$expected"); then
+        failures=$((failures + 1))
+    fi
+
+    notes="$(mktemp)"
+    if ! (extract_changelog_section "$expected" "$notes"); then
+        failures=$((failures + 1))
+    fi
+    rm -f "$notes"
+
+    git fetch --tags --quiet origin 2>/dev/null || true
+    if tag_exists "v$expected"; then
+        echo "tag v$expected already exists, so the merge would release nothing" >&2
+        failures=$((failures + 1))
+    fi
+
+    if ((failures > 0)); then
+        exit 1
+    fi
+    log "$branch is ready to release $expected"
+}
+
 do_publish_npm() {
     if [[ "${DRY_RUN:-}" == "1" ]]; then
         log "DRY_RUN=1, skipping pnpm publish"
@@ -229,6 +277,9 @@ case "$phase" in
     finalize)
         do_finalize
         ;;
+    check-branch)
+        do_check_branch
+        ;;
     all)
         do_prepare
         if [[ -f .release-metadata/RELEASE_VERSION ]]; then
@@ -237,7 +288,7 @@ case "$phase" in
         fi
         ;;
     *)
-        echo "unknown phase: $phase (expected prepare|finalize|all)" >&2
+        echo "unknown phase: $phase (expected prepare|finalize|all|check-branch)" >&2
         exit 2
         ;;
 esac

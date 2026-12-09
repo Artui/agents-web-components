@@ -54,6 +54,7 @@ inferred, so the published layout stays `dist/index.d.ts` rather than
 `check-json` parses them as strict JSON, not JSONC.
 | `make release-bump VERSION=X.Y.Z` | rewrite `src/version.ts` + `package.json` + CHANGELOG |
 | `make release-publish` | end-to-end workstation release |
+| `RELEASE_BRANCH=release/X.Y.Z make release-check-branch` | refuse a release branch whose `src/version.ts`, `package.json`, CHANGELOG heading or tag does not name X.Y.Z (a `-suffix` is allowed); CI runs it on a PR from `release/` |
 
 ## Every feature has a place in the demo
 
