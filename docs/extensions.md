@@ -1,7 +1,7 @@
 # Wire extensions
 
 Everything the component reads or sends beyond core AG-UI, in one place. A server that
-speaks plain AG-UI works; a server that implements these (django-ag-ui does) gets the
+speaks plain AG-UI works; a server that implements these (django-ag-ui does: see its [profile](contract/django-ag-ui-profile.md)) gets the
 richer UI. Each row cites the `src/` file that owns it. A guard test
 (`tests/extensions_doc.test.ts`) fails when `src/` names an `ag_ui.*` extension this page
 omits.

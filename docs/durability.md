@@ -34,7 +34,7 @@ its chips.
 
 What is saved is exactly what the next request sends, so both go back to the server on every run.
 That is the protocol's own behaviour for a declared field rather than a client-side addition: a server
-validates `metadata` as an open object, and one that does not read a key ignores it — django-ag-ui
+validates `metadata` as an open object, and one that does not read a key ignores it — a conforming server
 reads `attachments` and ignores `outcome`.
 
 A conversation stored by an earlier release has both keys at the top level of the message instead.
@@ -78,7 +78,7 @@ there when the next user signs in and the chat mounts again. Transcripts routine
 data, so treat that as the default and turn it off:
 
 ```html
-<ag-ui-chat endpoint="/agent/" user-key="{{ request.user.pk }}"></ag-ui-chat>
+<ag-ui-chat endpoint="/agent/" user-key="user-42"></ag-ui-chat>
 ```
 
 The value is any string that identifies the principal — a user id, an account id, a hash of one.
@@ -150,7 +150,7 @@ thing being kept off the client. Constructing the store yourself takes the same 
 ```js
 chat.conversationStore = new RemoteConversationStore(
   "/agent/threads/",
-  () => ({ "X-CSRFToken": token }),
+  () => ({ "X-CSRFToken": token }), // header name per the server
   new SessionStorageStore(),
   () => "same-origin",
   false, // cacheMessages
@@ -244,7 +244,7 @@ the client as well.
 
 ## Resuming a run
 
-When the server persists run checkpoints (django-ag-ui's `step_store`), a run
+When the server persists run checkpoints (a step store), a run
 that stopped part-way can be **continued** rather than restarted. Point the
 component at the run index and a checkpoints button (an arrow turning back) appears in the header:
 
@@ -295,7 +295,7 @@ wording is the `continueWhileLoading` string.
 ### One URL, three endpoints
 
 `data-runs-url` is the only thing to configure. `resume/<id>/` and `fork/<id>/`
-are siblings of the index — django-ag-ui mounts all three under one prefix
+are siblings of the index — a server may mount all three under one prefix
 whenever a step store is set — so they're derived, and there's no way to end up
 with a half-configured set.
 

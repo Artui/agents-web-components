@@ -1,3 +1,4 @@
+// The shapes below are the django-ag-ui profile of the contract (docs/contract/django-ag-ui-profile.md).
 // Self-contained demo server. `make demo` installs, builds the vendored bundles
 // the pages load, and runs this; then open http://localhost:5173 for the
 // scenario index (app/index.html), one page per feature.

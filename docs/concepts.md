@@ -1,6 +1,6 @@
 # Core concepts
 
-## The run loop and the AG-UI client
+## The run loop and the AG-UI clien
 
 `<ag-ui-chat>` is the view; [`AgUiClient`](https://github.com/Artui/agents-web-components/blob/main/src/core/agui_client.ts) is the orchestration layer over
 an AG-UI `AbstractAgent`. On the first send the element builds a client (via the overridable
@@ -21,7 +21,7 @@ an AG-UI `AbstractAgent`. On the first send the element builds a client (via the
 Tool calls the client doesn't own (server-side tools the server already executed) are left alone —
 the loop doesn't re-run them, but their streamed `TOOL_CALL_RESULT` is rendered into the tool-call
 card (honouring `data-tool-display`), so server-side output is visible too. The current tool catalog
-and context are read **fresh on every run** (`getTools()` / `getContext()`), so they always reflect
+and context are read **fresh on every run** (`getTools()` / `getContext()`), so they always reflec
 the current page state.
 
 ### A tool call that failed
@@ -47,7 +47,7 @@ green card with a refusal folded inside it.
 It has to be in `metadata`. `@ag-ui/client` 1.0 strips every key its schemas do not declare from an
 event before any subscriber sees it, with a `[ag-ui][enforce]` console warning, and `metadata` is
 the one place on an event it declares open by key. An `outcome` at the top level of the event —
-where a server wrote it for the 0.x client, and where a django-ag-ui older than 0.63.0 still does —
+where a server wrote it for the 0.x client, and where an older server still does —
 never arrives, so the card settles as done. The key arrives on `AgUiClientHandlers.onToolResult` as
 an optional third argument, typed `unknown` because the protocol validates nothing inside
 `metadata`; `toolStatusFromOutcome` does the narrowing.
@@ -58,7 +58,7 @@ the two refusals the component makes itself: a confirmation card the user declin
 blocked because the page moved under the round.
 
 Either way the outcome is **persisted on the tool message, in its `metadata`**, so a reload replays
-the card as it settled rather than as a plain result. For a server's result `@ag-ui/client` puts it
+the card as it settled rather than as a plain result. For a server's result `@ag-ui/client` puts i
 there itself, folding the event's metadata onto the tool message it appends; for its own results the
 client writes it in the same place. See
 [MPA durability](durability.md#mpa-durability-surviving-full-page-reloads).
@@ -95,12 +95,12 @@ AG-UI has no server-side cancel route: cancelling **aborts the streaming request
   `onPersist`, so a reload shows the truncated exchange. A muted **"⏹ Stopped"** note is appended
   (`.stopped-note`) — a deliberate stop is not an error, so no bubble.
 - The run loop stops: tool calls collected before the abort are **not executed**, and no further
-  round starts. A frontend tool handler already running completes and its result is kept, but it
-  doesn't trigger a re-run, and the calls after it in the same round do not start. Each call that
+  round starts. A frontend tool handler already running completes and its result is kept, but i
+  doesn't trigger a re-run, and the calls after it in the same round do not start. Each call tha
   did not run settles as **not finished**, and the next request answers
   it in those words rather than sending it without a result.
 - An **open confirmation card is declined** (`data-resolved="declined"`) — cancelling the run
-  answers the pending question. Likewise an open **approval card** is denied, and the next request
+  answers the pending question. Likewise an open **approval card** is denied, and the next reques
   carries that decline as the call's result; a call already approved when Stop lands was declined
   by nobody, so it is answered as not finished instead. An open **question card** (`ask_user`)
   resolves with an empty answer. Reloading the page while a card is open does not decline it,
@@ -128,8 +128,8 @@ change and removing the element still only abort the request, and the run carrie
 
 ## Runs that outlive their connection
 
-By default a run lives inside its request: switching thread, New chat or removing the element
-aborts it, and the server cancels it. With a django-ag-ui **0.82.0+** mount that has a run store,
+By default a run lives inside its request: switching thread, New chat or removing the elemen
+aborts it, and the server cancels it. With a mount that has a run store,
 a run can ask to carry on instead. Opt in on the element:
 
 ```html
@@ -144,7 +144,7 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
 
 - **Every request asks to detach.** `RunAgentInput.forwardedProps.detach` is `true` on every round
   of a turn, a frontend tool's rounds included, so leaving during one leaves it running too.
-- **Leaving lets go.** A thread switch, New chat, `reload()`, a `user-key` change and the element
+- **Leaving lets go.** A thread switch, New chat, `reload()`, a `user-key` change and the elemen
   leaving the page abort the request locally; the server sees a disconnect, the run finishes,
   and no cancel is recorded.
 - **Coming back joins the run.** Restoring a thread (picking it, the first load, a reload, the
@@ -156,10 +156,10 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   as a live one does. `running` (and `data-running`) is true from the moment the run is joined
   until it ends, so a host that defers a switch until a run is over can key on its removal. A
   host's `sendMessage()` made while that restore is in flight waits for the joined run to end and
-  then goes out, ahead of any turn the composer parked; a Stop during the joined run drops it
+  then goes out, ahead of any turn the composer parked; a Stop during the joined run drops i
   (`false`).
 - **A run the server starts on the thread on screen is joined too, when the host asks.** A
-  server can start a run on a thread by itself: a child session's report wakes its parent
+  server can start a run on a thread by itself: a child session's report wakes its paren
   thread, for example. Two opt-ins let a chat already showing that thread follow it, each needing
   `data-detach-runs` and `data-threads-url`:
     - with [`data-thread-status`](threads.md#thread-status), a list that names the thread on
@@ -172,24 +172,24 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   Either way the join is the one a restore makes. A run still going is replayed: the replay's
   snapshot redraws the transcript and the answer streams in, and a turn typed meanwhile waits
   in the composer's queue. A run the server parked (`waiting`) has no stream left, so the
-  thread is restored instead, which draws what the run stored and offers the approvals it
+  thread is restored instead, which draws what the run stored and offers the approvals i
   waits on, as opening the thread would. A chat never joins a run it drove or already joined:
   the probe names the run, and the chat compares it with the run its own stream last declared
   in `RUN_STARTED`, since a list read a moment after a run's end can still say `running`. A
   parked run a restore found is the chat's own too, so the thread is not restored again for it,
   whether the restore offered its approvals or had nothing it could offer.
-- **Stop asks the server.** Stop, Escape and deleting the thread on screen post
+- **Stop asks the server.** Stop, Escape and deleting the thread on screen pos
   `<url><id>/cancel/` with the element's headers and credentials, then abort as before. The run
   acts on it at its next lease renewal, about ten seconds on; a `404` means it had already ended
   and is not reported.
 - **A start on a busy thread joins the busy run.** A send the server refuses with `409` because
   another run holds the thread (a Stop's cancel has not landed yet, or a second tab) joins that run
   instead, and the turn waits in the composer's queue, attachments included, sent once that run
-  has ended (a turn that is only files is shown by their names); a refused `run()` action is not
+  has ended (a turn that is only files is shown by their names); a refused `run()` action is no
   sent again. The server logs a run's end a moment before it lets go of the thread, so a turn
   refused by the very run it just waited out is asked once more, a quarter second later, and a
   second refusal is shown as the error.
-- **A queued mount's start is followed.** A mount with a `firing_queue=` (django-ag-ui 0.82.0+)
+- **A queued mount's start is followed.** A mount with a `firing_queue=`
   answers a detached start with `200 {"thread_id", "run_id"}` and leaves the run to a worker; the
   element then reads that run through `events/?after=0` and streams it as it would have streamed
   the start, each frontend-tool round alike. The replay's opening snapshot is the stored
@@ -199,9 +199,9 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   to the new URL; the thread list and its store still read it while connecting.
 
 Reattaching needs an agent that can connect: the default `agentFactory` builds one. A factory
-returning an agent that does not override `connect` gets the store-only restore. A factory that
+returning an agent that does not override `connect` gets the store-only restore. A factory tha
 wraps `createHttpAgent` passes `getEventsUrl` on with the rest of the options, which is how the
-late attribute reaches the default agent; `getEventsUrl` wins over `eventsUrl`, so a factory that
+late attribute reaches the default agent; `getEventsUrl` wins over `eventsUrl`, so a factory tha
 points the run log elsewhere overrides `getEventsUrl`.
 
 ## A run the server stops
@@ -213,17 +213,17 @@ not executed and settle as not finished, no usage line is drawn, and `ag-ui-run-
 `outcome: "stopped"`. It is not a failure, so there is no bubble and no Retry. The event does
 not say why the server stopped, so the note does not either.
 
-Where it comes from: django-ag-ui streams through pydantic-ai's AG-UI adapter, which sends this
+Where it comes from: a server that streams through pydantic-ai's AG-UI adapter, which sends this
 outcome when the run ends in pydantic-ai's own cancellation (`RunCancelled`): the agent's code
 calling `RunContext.cancel()`, or a run deadline passing, which pydantic-ai raises as
-`RunTimedOut`, itself a cancellation. django-ag-ui sets no run deadline and cancels no run
-itself today, so on its own it never sends the outcome; an agent or a deadline the host adds
+`RunTimedOut`, itself a cancellation. A server that sets no run deadline and cancels no run
+itself never sends the outcome on its own (the [django-ag-ui profile](contract/django-ag-ui-profile.md) says what django-ag-ui does); an agent or a deadline the host adds
 does. The adapter sends it only to a client that declares AG-UI 1.0 on
 `RunAgentInput.protocolVersion`, which `@ag-ui/client` 1.0 does on every request; an older
 client gets a bare `RUN_FINISHED` and reads a finish. When you press Stop the server sees the
 request close and sends nothing, so the two never meet.
 
-## When a run fails, and what it cost
+## When a run fails, and what it cos
 
 A run that ends in `RUN_ERROR` draws a failed bubble with Retry. Its words come from the event's
 `code` (the server's, or `abort`, which `@ag-ui/client` sets when something other than Stop cuts
@@ -237,19 +237,18 @@ the connection), each a key of the strings table:
 | `error`, or any other code | `runErrorFailed` |
 | none | The server's message, as before codes existed |
 
-Where a code is known, the server's message is not shown: django-ag-ui redacts it unless told not
-to, and a code is the part a client can put words to. A server that sends no code never promised
+Where a code is known, the server's message is not shown: a server may redact it, and a code is the part a client can put words to. A server that sends no code never promised
 that, so its message is kept.
 
 A run POST the server refuses before any event arrives reads the same table when its body is
-JSON with a string `code`: django-ag-ui answers an over-long thread or run id with a 400 whose
+JSON with a string `code`: a server may answer an over-long thread or run id with a 400 whose
 body is `{"error": <message>, "code": "identifier_too_long"}`, which draws the server's `error`
 message and the new-conversation offer, exactly as the `RUN_ERROR` would. `onError` receives the
 code in `RunErrorInfo` either way. A refusal with no `code`, or a body not sent as `application/json`, and a
 stream that drops, show the client's own error text, for example `HTTP 400: {"detail": ...}`,
 with no offer.
 
-With `show-usage` set, a finished turn ends with a muted line such as `1,234 in · 567 out
+With `show-usage` set, a finished turn ends with a muted line such as `1,234 in · 567 ou
 tokens` (part `usage-line`), the sums of `inputTokens` and `outputTokens` over every usage entry
 of every round in the turn. A side no entry carried is left out (`usageInput`, `usageOutput`);
 a turn with no usage, a failed turn and a stopped one (by you or by the server) draw nothing. The line is not stored, so a conversation restored from history has none. The digits
@@ -309,7 +308,7 @@ Whether a call is gated is decided in this order:
 2. Else if `chat.confirmPredicate` is set, its boolean return is authoritative — given the tool
    name + parsed args it decides per-call (so one tool can be instant for some args and confirmed
    for others, which a static flag can't express). **A predicate that throws or rejects refuses
-   the call**: no card, the handler does not run, the tool card settles as declined, and the agent
+   the call**: no card, the handler does not run, the tool card settles as declined, and the agen
    gets the `confirmCheckFailed` string as the result and carries on, as after a decline. The
    error goes to the console, never to the endpoint. A predicate still pending when the run is
    stopped decides nothing: the call does not run, and its card settles as not finished.
@@ -331,7 +330,7 @@ documented as authoritative and letting one click retire it would silently defea
 The offer and the allowlist sit on the same path, so there is no dead button either.
 
 The waiver is **per tool name and per element**, held in memory and never persisted. A session
-decision that outlived the tab would be a permanent grant made by one click — which is what
+decision that outlived the tab would be a permanent grant made by one click — which is wha
 `autoConfirm` already exists to say deliberately. It is cleared when the element goes away, and
 when [`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key) changes hands: one person's
 *Always allow* is not the next person's, and a sign-out in the same tab does not remount anything.
@@ -373,7 +372,7 @@ approval card below is for.
 
 ## Server-side tool approval (interrupts)
 
-When the server gates a destructive tool (e.g. django-ag-ui's `ToolGuard`), the tool **defers**
+When the server gates a destructive tool (e.g. a tool guard), the tool **defers**
 instead of executing and the run finishes on an AG-UI *interrupt*. The element then renders an
 **inline approval card** (a `<div class="approval">`) via
 [`requestApproval`](https://github.com/Artui/agents-web-components/blob/main/src/ui/interrupts/approval_card.ts) **inside the tool card of the call it gates**:
@@ -400,7 +399,7 @@ A **frontend** tool such as `ask_user` stays at "running…" while its card is o
 browser really is running it. Only a deferred call was claiming something untrue.
 
 **What the card asks.** An AG-UI interrupt carries the question as `message`, and the default is the
-call spelled out — `Approve create_event({"title": "Design sync", …})?` — which is accurate and not
+call spelled out — `Approve create_event({"title": "Design sync", …})?` — which is accurate and no
 something to put in front of a person. A server can supply its own wording as **`x-confirm` in the
 interrupt's `metadata`**, the same key a client-side confirmation reads off the tool's schema, and
 the card prefers it:
@@ -416,7 +415,7 @@ card falls back to `strings.approvalPrompt`.
 
 **The card approves or denies, and nothing else.** The interrupt's `responseSchema` also advertises
 `editedArgs` and `reason` — the protocol allows a client to rewrite a gated call's arguments before
-letting it run. The built-in card does not offer that; a host that wants it can implement
+letting it run. The built-in card does not offer that; a host that wants it can implemen
 `approvalRenderer` and resolve the interrupt itself.
 
 **A gated write is still a write the page cannot see.** Approving one runs a *server-side* tool, so
@@ -439,12 +438,12 @@ chat.approvalRenderer = (request, { signal }) =>
 **A renderer that throws or rejects falls back to the built-in card** for that interrupt, with a
 `console.warn` naming it. The renderer decides how the question looks, not whether it is asked, so
 nothing runs without a click and the run carries on as if no renderer were set. The one exception
-is a rejection after the signal fired, which is how a renderer is expected to honour Stop: that
+is a rejection after the signal fired, which is how a renderer is expected to honour Stop: tha
 wait resolves as denied, as the built-in card does on the same signal, with no card and no warning.
 
 ## Asking the user a question (`ask_user`)
 
-Set `chat.askUser = true` to offer the agent a built-in `ask_user` frontend tool. When the agent
+Set `chat.askUser = true` to offer the agent a built-in `ask_user` frontend tool. When the agen
 calls it, the element renders an **inline question card** (a `<div class="question">`) via
 [`requestQuestion`](https://github.com/Artui/agents-web-components/blob/main/src/ui/interrupts/question_card.ts) and returns the user's answer as the tool result:
 
@@ -452,7 +451,7 @@ calls it, the element renders an **inline question card** (a `<div class="questi
 chat.askUser = true; // opt in; off by default so the tool catalog is unchanged otherwise
 ```
 
-`ask_user(question, options?, allow_custom?)` renders `options` as radio buttons, adds a free-text
+`ask_user(question, options?, allow_custom?)` renders `options` as radio buttons, adds a free-tex
 field when `allow_custom` is set (or when no options are given), and feeds the chosen or typed
 answer back through the normal frontend-tool path — no new protocol. A **Stop** dismisses an open
 question with an empty answer.
@@ -464,7 +463,7 @@ The question card is **fully customizable** at three levels:
 - **CSS** — every element exposes a `::part()`: `question`, `question-body`, `question-options`,
   `question-choice`, `question-radio`, `question-input`, `question-actions`, `question-button`
   (plus the `--ag-ui-*` theme variables). No shadow piercing.
-- **Full replacement** — set `chat.askUserRenderer` to own the entire UI. Given the parsed request
+- **Full replacement** — set `chat.askUserRenderer` to own the entire UI. Given the parsed reques
   and an `AbortSignal` (fired on Stop), render anything — a native modal, a framework component —
   and resolve with the answer (empty string = no answer). The built-in card is bypassed entirely.
 
@@ -488,7 +487,7 @@ and no warning.
 ## DOM-driver and animation primitives
 
 So the agent can visibly drive the host page, the package ships generic, framework-free
-primitives. The **animation** primitives ([`animations.ts`](https://github.com/Artui/agents-web-components/blob/main/src/dom/animations.ts)) operate at
+primitives. The **animation** primitives ([`animations.ts`](https://github.com/Artui/agents-web-components/blob/main/src/dom/animations.ts)) operate a
 human-readable speed (configurable; pass small/zero durations in tests):
 
 - `typeInto(el, value, { charDelayMs })` — clears and types a value character by character,
@@ -504,8 +503,8 @@ human-readable speed (configurable; pass small/zero durations in tests):
 - `flash(el, { flashMs, color })` / `focusWithFlash(el, { flashMs, color, focus })` — ring the
   element so the user can find it. The ring is an `outline`, not a `box-shadow`, because a shadow
   paints outside the border box and any `overflow: hidden` ancestor sharing the element's box (a
-  card, a table cell) clips it away entirely. It holds for **1200 ms** by default and fades out
-  over the last third — a 200 ms blink is not long enough to be *found* by someone who does not
+  card, a table cell) clips it away entirely. It holds for **1200 ms** by default and fades ou
+  over the last third — a 200 ms blink is not long enough to be *found* by someone who does no
   yet know where to look. The colour is `color` when passed, else — see
   [Ring colour](#ring-colour) — the widget's own accent.
   `flash` leaves focus alone; `focusWithFlash` moves it — see "Flash versus focus" below.
@@ -514,7 +513,7 @@ human-readable speed (configurable; pass small/zero durations in tests):
   jumps instead of gliding and settles immediately, and the flash drops its fade while still
   holding the ring for its full duration. Reduced motion asks for no animation, not for no
   feedback. `typeInto` and `highlightThenClick` are the exceptions: they keep their
-  explicit-duration contract, so pass `charDelayMs: 0` / `highlightMs: 0` yourself if you want
+  explicit-duration contract, so pass `charDelayMs: 0` / `highlightMs: 0` yourself if you wan
   them instant.
 
 The **DOM-driver** primitives ([`dom_driver.ts`](https://github.com/Artui/agents-web-components/blob/main/src/dom/dom_driver.ts)) compose those into the
@@ -598,7 +597,7 @@ environment-aware lookups (e.g. "find `#id_<name>`, then `fillField`").
 ### Ring colour
 
 Every ring the driver draws — the flash outline, the overlay ring, the press and toggle halo — is
-drawn in the host's page, outside the widget, so a token set on `ag-ui-chat` never reaches it
+drawn in the host's page, outside the widget, so a token set on `ag-ui-chat` never reaches i
 through the cascade. The driver reads the widget directly instead, so on a page that themes
 nothing the rings follow the widget's theme: Quiet's near-black, Soft's violet, the dark half in a
 dark scheme. When a call passes no `color`, the first of these that is set wins:
@@ -610,8 +609,8 @@ dark scheme. When a call passes no `color`, the first of these that is set wins:
 5. the package indigo, when no chat is on the page at all.
 
 The chat's own accent follows the widget's scheme, not the page's, so a dark widget's near-white
-accent would all but vanish on a light page. When the ring falls to step 4 it is measured against
-**the surface behind the target**: the background of the target's parent, and of each element
+accent would all but vanish on a light page. When the ring falls to step 4 it is measured agains
+**the surface behind the target**: the background of the target's parent, and of each elemen
 above it until one is opaque, composited over the page canvas (which follows the root's
 `color-scheme`). The target's own fill is not that surface, because the ring is drawn outside its
 box: a white field on a dark page is ringed on the dark page. Background images are not read. The
@@ -630,7 +629,7 @@ option (`RingOwnerOptions`, which every ring-drawing primitive and `showHighligh
 
 ## Page-action tools
 
-Two built-in client tools let the agent perform common page interactions without every host
+Two built-in client tools let the agent perform common page interactions without every hos
 re-implementing them. They are **opt-in** via `data-page-actions` — a comma list of the tokens you
 want — so you control the agent's interaction surface:
 
@@ -666,7 +665,7 @@ want — so you control the agent's interaction surface:
 **Your drag surface must listen to drag events, and many "modern" ones do not.** `drag_and_drop`
 dispatches the native HTML5 sequence with one shared `DataTransfer`. A surface built on a
 pointer-event drag library — dnd-kit, most React DnD packages, the Angular CDK — listens to
-`pointerdown`/`pointermove` and **never sees any of it**: the agent's drag is a silent no-op that
+`pointerdown`/`pointermove` and **never sees any of it**: the agent's drag is a silent no-op tha
 still reports success. Either use the native API or pick a library that listens to drag events.
 React's synthetic `onDrop` does receive the dispatched sequence, `DataTransfer` included.
 
@@ -679,7 +678,7 @@ instead — it can return the real error.
 
 **A page that saves asynchronously should say so.** A verification read straight after a drag can
 outrun the page's own save and conclude that nothing happened. Report a busy flag in your
-`getPageMap` (`{ saving: true }` while a write is in flight) and the agent can wait for a page that
+`getPageMap` (`{ saving: true }` while a write is in flight) and the agent can wait for a page tha
 says it is busy. It cannot wait for one that does not.
 
 Targets resolve through the overridable `resolvePageTarget` property — `(target) => HTMLElement |
@@ -691,7 +690,7 @@ element ids (the same way the DOM-driver primitives are wrapped with environment
 chat.resolvePageTarget = (id) => myPageMap.elementFor(id);
 ```
 
-**Destructiveness.** Page actions are *not* stamped `x-destructive` — a drag rearranges transient
+**Destructiveness.** Page actions are *not* stamped `x-destructive` — a drag rearranges transien
 state, and the durable change happens at the page's explicit commit (a Save), which stays in the
 user's hands. If your page persists *on drop* (a kanban board firing a PATCH from the drop
 handler), gate `drag_and_drop` with [`confirmPredicate`](#inline-confirmation-x-destructive--x-confirm--confirmpredicate)

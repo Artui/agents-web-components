@@ -1,8 +1,8 @@
 # One-click answers
 
 `<ag-ui-answer>` puts an "Explain" button beside one thing in your page: an event, an
-invoice, a failed job. A click asks a django-ag-ui **answers mount** for the answer about
-that subject, and draws it. It needs **django-ag-ui 0.95.0 or later**, the release that serves
+invoice, a failed job. A click asks a conforming server's **answers mount** for the answer about
+that subject, and draws it. It needs a server that serves
 `answers/<skill>/events/`, the route the element follows a running answer through. The user never types a prompt: the server owns the
 prompt, the tools and the context, and the element only names a skill and a subject id.
 
@@ -16,16 +16,15 @@ prompt, the tools and the context, and the element only names a skill and a subj
 </script>
 ```
 
-The server half is django-ag-ui's `AnswersServer`, mounted at the path `src` names; see
-[Answers](https://artui.github.io/django-ag-ui/answers/) in its documentation. On a 0.93.0 or
-0.94.0 mount a stored or new answer still draws, but a running one shows the failure, since
+The server half is an answers mount at the path `src` names; the [django-ag-ui profile](contract/django-ag-ui-profile.md) says how django-ag-ui serves it. On an older
+mount a stored or new answer still draws, but a running one shows the failure, since
 those releases have no `answers/<skill>/events/`.
 
 ## Attributes
 
 | Attribute | What it is |
 | --- | --- |
-| `src` | The answers mount, such as `/answers/`. The element asks `<src>answers/<skill>/` and follows `<src>answers/<skill>/events/` (django-ag-ui 0.95.0+). |
+| `src` | The answers mount, such as `/answers/`. The element asks `<src>answers/<skill>/` and follows `<src>answers/<skill>/events/`. |
 | `skill` | The answer skill's name, as the server's `AnswerSkill` names it. |
 | `subject` | The subject's id. The server resolves it, and answers 404 for one the caller may not see. |
 | `version` | Your subject's version. **Never sent**: a change discards the answer shown, and the next open asks again. |
@@ -85,7 +84,7 @@ An answers mount requires an authenticated user, and checks CSRF on its POST unl
 
 ```js
 const answer = document.querySelector("ag-ui-answer");
-answer.getHeaders = () => ({ "X-CSRFToken": readCookie("csrftoken") });
+answer.getHeaders = () => ({ "X-CSRFToken": readCookie("csrftoken") }); // the header and cookie names are the server's
 ```
 
 See [Authenticating requests](authentication.md) for the cross-origin case.

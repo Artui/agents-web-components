@@ -7,7 +7,7 @@ import { sha256Hex } from "./sha256_hex.js";
  * The run that sends `action` to the agent under `runId`, with the user turn
  * the server builds from it.
  *
- * The turn's id and text are django-ag-ui's `with_a2ui_action`, so the bubble
+ * The turn's id and text are a WC contract that django-ag-ui's `with_a2ui_action` implements, so the bubble
  * drawn now is the one the server stores: `a2ui-action-user-<sha256(runId)>`,
  * and a non-empty `userMessage` and a blank line before the action as compact
  * JSON.

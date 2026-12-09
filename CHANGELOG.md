@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The server contract has one section, and django-ag-ui is one conforming server.** The docs say "a conforming server" where they named django-ag-ui, and its CSRF header and cookie, auth, route mounts, extras and release floors live on `docs/contract/django-ag-ui-profile.md`. The threads contract moved to `docs/contract/threads.md` (the old page is a stub), and a "Server contract" nav section lists it, the capabilities document and the profile. The standalone editors' docs state that `data-csrf-header` sets the header and that its default `X-CSRFToken` is the profile's value. Comments in `src/` that call a contract key say the WC defines it and django-ag-ui implements it. No behaviour change.
 - **A lone chat reads a capabilities document.** `data-capabilities-url` names a JSON document:
   AG-UI's `AgentCapabilities` plus `contractVersion` (an integer from 1) and `surfaces` (the names
   of the optional surfaces served). Set, the chat uses a surface only when the document names it

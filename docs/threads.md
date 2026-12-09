@@ -65,7 +65,7 @@ The main `/bundle` does not carry the element. Without a build step, load
 
 ## Thread status
 
-django-ag-ui 0.84.0, on a mount with a run store, lists each thread with its run's `status`
+A server with a run store lists each thread with its run's `status`
 (`idle`, `running`, `waiting`, `failed`), its `last_read_at`, a `reason` when it failed and, when
 it waits, AG-UI `interrupts`. `RemoteConversationStore` (what `data-threads-url` builds) reads
 them onto `ThreadMeta` as `status`, `reason` and `interrupts`, and works out `unread`. An older

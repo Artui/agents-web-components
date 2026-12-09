@@ -17,7 +17,7 @@ export interface McpAppActivity {
   /** The same value as `serverId` from pydantic-ai; a digest of the connection from the middleware. */
   readonly serverHash?: string;
   /**
-   * The user's connector that served the view, stamped by django-ag-ui (0.96.0)
+   * The user's connector that served the view, stamped by the server (a WC contract key)
    * on a `connector-<id>` view: present only on a third party's view.
    */
   readonly connector?: McpAppConnector;

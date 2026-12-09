@@ -60,12 +60,12 @@ function showNotice(node: HTMLElement, view: McpAppView, services: McpAppsServic
   );
 }
 
-/** JSON-RPC's code for a refusal on who is asking, which django-ag-ui gives an unconnected connector. */
+/** JSON-RPC's code for a refusal on who is asking, which a conforming server gives an unconnected connector. */
 const UNAUTHORIZED = -32001;
 
 /**
  * Whether a read failed because the caller has not connected the view's
- * connector, or must sign in to it again: django-ag-ui (0.96.0) answers both
+ * connector, or must sign in to it again: a conforming server answers both
  * `-32001` at `200`; the same code at `401` is the page's own session.
  */
 function needsSignIn(error: unknown): boolean {

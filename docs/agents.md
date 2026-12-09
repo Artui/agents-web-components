@@ -2,7 +2,7 @@
 
 ## Several agents under one provider
 
-A host that serves more than one agent (django-ag-ui 0.87.0's `AgentsDirectory`) can put one
+A host that serves more than one agent (a server that publishes an agents directory) can put one
 chat in front of all of them. `<ag-ui-agents>` is a headless provider: it draws nothing, reads the
 directory of agents and keeps the inbox of every agent's threads fresh, and mounts its chat on one
 agent at a time.
@@ -27,7 +27,7 @@ agent at a time.
 
 - **The directory.** `data-agents-url` answers `{ agents: [...] }`, each entry an `id`, `name`,
   `description`, `endpoint` and one URL per route its mount serves (`null` for one it does not),
-  and from django-ag-ui 0.88.1 its `capabilities`. It is read on connect and by `refresh()`, with the last ETag, and listed in **`agents`**
+  and, from a server that declares them, its `capabilities`. It is read on connect and by `refresh()`, with the last ETag, and listed in **`agents`**
   *(read-only)* and **`ag-ui-agents-change`** (`AGENTS_CHANGE_EVENT`, detail `{ agents }`).
 - **Its chat** is the first `<ag-ui-chat>` inside it, or the element set as **`chat`**.
 - **Switching agents is a remount.** The chat is mounted on the entry **`agent`** names (the
@@ -251,7 +251,7 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   to it yourself, on another page for instance.
 - **Answering in place.** A row whose every interrupt is an approval marked
   `destructive: false`, whose agent the provider's directory lists, on a server that names the
-  parked run (`run_id` on a waiting row, django-ag-ui 0.88.0 with a `step_store`), also shows
+  parked run (`run_id` on a waiting row), also shows
   **Approve** and **Deny**. Either answers every call of the row at once: it POSTs the agent's
   `resume/<run_id>/` (under its `endpoint`, with or without a trailing slash) with a detached
   run, the provider's `headers`, `getHeaders()` and `credentials` (so a session mount's CSRF

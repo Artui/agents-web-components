@@ -3,8 +3,7 @@ import type { UiStrings } from "../ui_strings.js";
 /**
  * Most prompts one push may draw.
  *
- * **Keep in step with `MAX_SUGGESTIONS` in django-ag-ui's
- * `agent/suggestions_activity.py`**, which raises past it. Mirroring is the
+ * **Keep in step with the server's `MAX_SUGGESTIONS` (django-ag-ui: `agent/suggestions_activity.py`)**, which raises past it. Mirroring is the
  * whole point: this side silently draws no more than its limit and has no
  * channel to report the difference, so a producer that does not know the same
  * number ships suggestions that never appear. That is the hole the chart bounds

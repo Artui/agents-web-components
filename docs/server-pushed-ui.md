@@ -42,10 +42,10 @@ agent asked for survives either way, because its spec travels as the tool call's
 arguments and the component redraws from those without re-running anything.
 
 A server that wants the pushed chart back
-[opts in](https://artui.github.io/django-ag-ui/charts/#putting-a-pushed-chart-back-on-reload):
-django-ag-ui's `AGUIServer(thread_activity_source=...)` (a `ThreadActivitySource`) materialises each activity
+opts in (the [django-ag-ui profile](contract/django-ag-ui-profile.md) names how):
+a server's thread activity source materialises each activity
 as an `activity` message in `GET <id>/`, and the component redraws it. The
-[threads contract](threads-contract.md#restoring-a-pushed-chart) states the shape.
+[threads contract](contract/threads.md#restoring-a-pushed-chart) states the shape.
 
 Either way the payload is the same shape:
 
@@ -161,7 +161,7 @@ built-in renderer, so none of them shows in `unhandledActivityTypes`.
 | `mcp-apps` | A run notice (`run-notice-mcp-app`) that the app view cannot be shown here, naming its `resourceUri` (string `mcpAppUnsupported`, token `{uri}`). |
 | `pydantic_ai_compaction`, `pydantic_ai_tool_availability_delta`, `pydantic_ai_model_settings_delta`, `pydantic_ai_capability_load_delta` | Nothing: records the adapter keeps for the model. |
 
-`compaction`, django-ag-ui's own notice, is separate and stays drawn. The
+`compaction`, the server's own notice, is separate and stays drawn. The
 adapter's enqueued messages are drawn only: `@ag-ui/client` does not send
 activities back to the server, so a later run does not see them as turns.
 
@@ -305,13 +305,13 @@ registerA2ui(chat, {
 `registerA2ui` does three things:
 
 - registers the `a2ui-surface` activity renderer, the activity type
-  `@ag-ui/a2ui-middleware` and django-ag-ui's `render_a2ui` tool send;
+  `@ag-ui/a2ui-middleware` and a server's A2UI tool send;
 - posts this renderer's catalog as a context entry on every run, under the
   description the server looks it up by, so the server offers the agent a
   `render_a2ui` tool for exactly these components. The catalog is
   `a2ui/v1/catalog.json` in this package, and its id is that file's URL;
 - starts a run for each action a surface sends, with the action in
-  `forwardedProps.a2uiAction` and the user turn django-ag-ui stores for it, so
+  `forwardedProps.a2uiAction` and the user turn the server stores for it, so
   the bubble drawn now is the one a reload shows.
 
 It returns the function that stops posting the catalog.
@@ -331,7 +331,7 @@ from a turn long past.
 
 **Errors go to the host.** A2UI's `error` message (`VALIDATION_FAILED`,
 `EXPRESSION_ERROR`, `EXECUTION_ERROR`, `INTEGRITY_ERROR`) is meant for the
-agent, but neither `@ag-ui/a2ui-middleware` nor django-ag-ui carries one back
+agent, but neither `@ag-ui/a2ui-middleware` nor a conforming server carries one back
 yet. So a live surface hands each error, as the spec's
 `{version: "1.0", error: {code, surfaceId, message, path?}}`, to `onError`
 (by default `console.warn`) once per draw of the surface; a redraw with new
@@ -395,7 +395,7 @@ registerMcpApps(chat, {
 
 The route takes a JSON `POST` of `{ serverId, method, params }`, sent through
 `chat.request` so it carries the element's headers and credentials, and answers
-as django-ag-ui's does: `200` with `{ "result": ... }`, the MCP result object
+as the server's does: `200` with `{ "result": ... }`, the MCP result object
 (a tool result with `isError` is still a `result`), or `{ "error": { "code",
 "message" } }` with a JSON-RPC code for a call it cannot relay, which a view's
 `tools/call` is answered with as it is. Any other status or body fails the call
@@ -494,7 +494,7 @@ follows the chat's theme.
 
 A view whose `serverId` is `connector-<id>` comes from a remote MCP server a user connected
 in the [connectors panel](connectors.md): a third party's HTML. It is drawn only when both
-ends opt in: the server with django-ag-ui 0.96.0 or later and `ConnectorMount(views=True)`,
+ends opt in: the server, when it serves connector views,
 which stamps the activity with the connector (`connector: {id, name, host, editable}`) and
 the `connectDomains` the host allows it, and the page with `sandboxProxyUrl`. Without the
 proxy, from an older server, or with a stamp that does not name the connector its `serverId`
@@ -518,7 +518,7 @@ Drawn, it differs from a first-party view in four ways:
   before any card is shown, and nothing is sent. Its `tools/call` waits, every call, on a card
   naming the connector, its host, the tool and the arguments (`connectorViewConfirmTool`,
   tokens `{name}`, `{host}`, `{tool}`, the arguments below it); there is no always allow.
-  Allowed, it goes to the route with the view's `serverId`, and django-ag-ui 0.98.0 or later
+  Allowed, it goes to the route with the view's `serverId`, and a server that relays them
   runs it only if it is one of that connector's tools the user approved and turned on in the
   [connectors panel](connectors.md#the-tools-a-connectors-view-calls), answering any other with
   `-32602` and the reason, which the view receives. Declined, it is answered `-32000` "Tool

@@ -16,7 +16,7 @@ export interface McpAppViewCsp {
 
 /** What narrows a connector's view: the host's allow-list for it, and the page's own origin. */
 export interface McpAppViewCspLimit {
-  /** The `connectDomains` the host allows this connector's view, as django-ag-ui stamped them. */
+  /** The `connectDomains` the host allows this connector's view, as the server stamped them. */
   readonly connectDomains: readonly string[];
   /** The host page's origin, struck from every list. */
   readonly hostOrigin: string;

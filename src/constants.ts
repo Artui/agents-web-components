@@ -169,7 +169,7 @@ export const FEEDBACK_EVENT = "ag-ui-feedback";
 /**
  * The `activity_type` carrying server-pushed follow-up prompts.
  *
- * Matches django-ag-ui's `SUGGESTIONS_ACTIVITY_TYPE`. A convention inside the
+ * A WC contract name, as django-ag-ui's `SUGGESTIONS_ACTIVITY_TYPE` implements it. A convention inside the
  * protocol's open `activity_type` field, not an extension of it -- so a client
  * that has never heard of it ignores the event, and this one is not privileged.
  */
@@ -186,7 +186,7 @@ export const INVALIDATE_CUSTOM_NAME = "ag_ui.invalidate";
 /**
  * The AG-UI `CUSTOM` event `name` a run sends when it saved a stored skill.
  *
- * Matches django-ag-ui's `SKILLS_CHANGED_EVENT_NAME`; its value is
+ * A WC contract name that django-ag-ui implements (`SKILLS_CHANGED_EVENT_NAME`); its value is
  * `{ name }`, never a body. The element refetches its skill catalog (and the
  * skill editor's list, when open) on it, and still forwards it to the page as
  * {@link CUSTOM_AGENT_EVENT}, as it did before it knew the name.
@@ -287,7 +287,7 @@ export const MESSAGE_ROLE = {
 /**
  * Schema-root key marking a tool destructive: the element gates its execution
  * behind the confirmation card unless `autoConfirm` is set. All four `x-*` keys
- * below mirror the `django-ag-ui` server side.
+ * below are WC contract keys that django-ag-ui implements.
  */
 export const X_DESTRUCTIVE_KEY = "x-destructive";
 
@@ -465,8 +465,8 @@ export const ATTACHMENT_STATUS = {
 } as const;
 
 /**
- * Default client-side upload size cap (10 MiB), matching django-ag-ui's
- * `ATTACHMENT_MAX_BYTES`. Overridable via `data-attachment-max-bytes`; the
+ * Default client-side upload size cap (10 MiB), which django-ag-ui's
+ * `ATTACHMENT_MAX_BYTES` also uses. Overridable via `data-attachment-max-bytes`; the
  * server stays authoritative.
  */
 export const DEFAULT_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
@@ -513,7 +513,7 @@ export const TOOL_GROUP_DISPLAY = {
 export type ToolGroupDisplayMode = (typeof TOOL_GROUP_DISPLAY)[keyof typeof TOOL_GROUP_DISPLAY];
 
 /**
- * `activityType` of the `ACTIVITY_SNAPSHOT` event django-ag-ui emits when a
+ * `activityType` of the `ACTIVITY_SNAPSHOT` event a server (django-ag-ui does) emits when a
  * compaction capability trimmed the history. `content` carries
  * `{ removed, before, after }`.
  */
@@ -684,7 +684,7 @@ export const CHART_ACTIVITY_TYPE = "chart";
  * The `activityType`s pydantic-ai's own AG-UI adapter sends, which this element
  * registers built-in renderers for (a host's registration still wins).
  *
- * Its names, not django-ag-ui's: {@link COMPACTION_ACTIVITY_TYPE} is the
+ * Its names, not the server's: {@link COMPACTION_ACTIVITY_TYPE} is the
  * server package's notice and stays the drawn one, while the adapter's
  * `pydantic_ai_compaction` carries the summary the model now reads instead of
  * the turns, which says nothing a user needs and is registered as drawing
@@ -905,7 +905,7 @@ export const CONNECTORS_TAG = "ag-ui-connectors";
 
 /**
  * The AG-UI `CUSTOM` event `name` a run sends when it saved or deleted a
- * connector. Matches django-ag-ui's `CONNECTORS_CHANGED_EVENT_NAME`; its value
+ * connector. A WC contract name that django-ag-ui implements (`CONNECTORS_CHANGED_EVENT_NAME`); its value
  * is `{ id, name }`. An open connectors list (in the chat's panel or an
  * `<ag-ui-connectors>` bound to that chat) reloads on it, and the page still
  * receives it as {@link CUSTOM_AGENT_EVENT}.
@@ -914,8 +914,8 @@ export const CONNECTORS_CHANGED_CUSTOM_NAME = "ag_ui.connectors_changed";
 
 /**
  * The AG-UI `CUSTOM` event `name` a run sends, once, naming the connectors it
- * left out for want of the viewer's credential. Matches django-ag-ui's
- * `CONNECTORS_NEED_CONNECT_EVENT_NAME` (0.99.0); its value is
+ * left out for want of the viewer's credential. A WC contract name that django-ag-ui
+ * implements (`CONNECTORS_NEED_CONNECT_EVENT_NAME`); its value is
  * `{ connectors: [{ id, name, host, editable, sharedCredential }] }`. The chat
  * draws a row for each in the transcript, never stored with the thread, and
  * the page still receives it as {@link CUSTOM_AGENT_EVENT}.
@@ -924,8 +924,8 @@ export const CONNECTORS_NEED_CONNECT_CUSTOM_NAME = "ag_ui.connectors_need_connec
 
 /**
  * The AG-UI `CUSTOM` event `name` a run sends, once and before its first text,
- * naming the guides it offered the agent. Matches django-ag-ui's guides-offered
- * event (0.100.0); its value is `{ names: string[] }`. The chat keeps the union
+ * naming the guides it offered the agent. A WC contract name that django-ag-ui
+ * implements; its value is `{ names: string[] }`. The chat keeps the union
  * of the names per thread and draws a `load_capability` call for one of them as
  * reading that guide rather than using a skill; the page still receives it as
  * {@link CUSTOM_AGENT_EVENT}.
@@ -933,7 +933,7 @@ export const CONNECTORS_NEED_CONNECT_CUSTOM_NAME = "ag_ui.connectors_need_connec
 export const GUIDES_OFFERED_CUSTOM_NAME = "ag_ui.guides_offered";
 
 /**
- * The `type` of the message django-ag-ui's connector callback page posts to
+ * The `type` of the message a server's connector callback page (django-ag-ui's is one) posts to
  * the window that opened it (`CONNECTOR_AUTHORIZED_MESSAGE`), with `id` and
  * `ok`. The connectors panel completes a Connect on it only from the popup it
  * opened and only on the origin of its connectors URL.

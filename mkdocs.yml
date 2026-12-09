@@ -82,12 +82,15 @@ nav:
       - File uploads: uploads.md
   - Other elements:
       - The conversation list: threads.md
-      - The threads contract: threads-contract.md
       - Agents and the inbox: agents.md
       - The editors on a page of their own: editors.md
       - One-click answers: answer.md
       - Connectors: connectors.md
       - Wire extensions: extensions.md
+  - Server contract:
+      - The threads contract: contract/threads.md
+      - The capabilities document: contract/capabilities.md
+      - The django-ag-ui profile: contract/django-ag-ui-profile.md
   - Hosting:
       - Host seams (SPA): host-seams.md
       - Durability and resuming: durability.md

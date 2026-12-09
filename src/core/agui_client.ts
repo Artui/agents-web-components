@@ -33,8 +33,8 @@ export interface AgUiToolCall {
   readonly name: string;
   readonly args: Record<string, unknown>;
   /**
-   * The `metadata` its `TOOL_CALL_START` carried, unread: django-ag-ui names a
-   * connector's call there (`connector`). Absent when the start carried none.
+   * The `metadata` its `TOOL_CALL_START` carried, unread: a conforming server names a
+   * connector's call there (`connector`, a WC contract key). Absent when the start carried none.
    */
   readonly metadata?: unknown;
 }
@@ -161,7 +161,7 @@ export interface AgUiClientHandlers {
   onToolResult(toolCallId: string, content: string, outcome?: unknown, answeredBy?: unknown): void;
   /**
    * Fired for AG-UI activity events — ambient notices about what the *run* did,
-   * as opposed to work the agent asked for. `django-ag-ui` emits one with
+   * as opposed to work the agent asked for. a conforming server emits one with
    * `activityType: "compaction"` when it condensed the history.
    */
   onActivity(activityType: string, content: unknown, messageId: string): void;
@@ -240,7 +240,7 @@ export interface AgUiClientHandlers {
    * The delegation named by `subagentRunId` closed on `SUBAGENT_ERROR`.
    *
    * `message` is server text and required by the protocol, but it is not an
-   * exception's words: `django-ag-ui` sends only which sub-agent failed, on the
+   * exception's words: a conforming server (django-ag-ui does) sends only which sub-agent failed, on the
    * same reasoning that redacts a `RUN_ERROR`. Render it as text, never as
    * markup. `code` is the event's optional code, `null` when absent: under task
    * control `cancelled` (the parent stopped the task) and `unfinished` (the run
@@ -1265,7 +1265,7 @@ export class AgUiClient {
       // converts a server's THINKING_* events onto these REASONING_* callbacks,
       // with a console warning, for a deprecation window it sets. Nothing in the
       // family emits THINKING_*: pydantic-ai has sent REASONING_* at every
-      // protocol version django-ag-ui admits.
+      // protocol version a server admits.
       onReasoningStartEvent() {
         h.onReasoningStart();
       },

@@ -704,7 +704,7 @@ the window, but nothing inside the panel does, so the well stays round there too
 
 ## Model reasoning (thoughts)
 
-When a reasoning model streams its chain-of-thought (django-ag-ui forwards it as AG-UI reasoning
+When a reasoning model streams its chain-of-thought (a server forwards it as AG-UI reasoning
 events — enable a thinking budget via `MODEL_SETTINGS`, see its docs), the element renders a muted,
 collapsible **thoughts region** (part `thoughts`) at the top of the current answer group. It opens
 while the model reasons and folds away on the answer's first token; the reader can reopen it. The
@@ -761,7 +761,7 @@ change, nothing travels. Set `--ag-ui-motion: 0s` to switch the animation off ou
 
 ## Voice input
 
-Set `data-transcribe-url` (django-ag-ui's `TranscribeView`) to reveal a mic button in the
+Set `data-transcribe-url` (the server's transcription endpoint) to reveal a mic button in the
 composer (part `voice-button`). Click it to record via `MediaRecorder`, click again to stop — the
 clip is POSTed to the endpoint and the returned transcript is dropped into the textarea. Swap the
 transport with a custom `transcribeHandler` — `(audio: Blob) => Promise<string>` — to use a

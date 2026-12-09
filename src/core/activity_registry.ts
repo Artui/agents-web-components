@@ -6,7 +6,7 @@ import type { ActivityRegistration } from "./activity_registration.js";
 
 /**
  * The start of the `serverId` an MCP App view from one of the user's connectors
- * names: django-spec-agents (0.31.0 and later) gives each connector's toolset the
+ * names: the agent runtime gives each connector's toolset the
  * id `connector-<pk>`, and pydantic-ai puts that id on the view.
  */
 const CONNECTOR_SERVER_PREFIX = "connector-";

@@ -33,7 +33,7 @@ skill chips are static and host-configured, so they can say "summarize this" but
 never "want me to update the shipping address too?" after a tool has run.
 
 The server pushes an `ACTIVITY_SNAPSHOT` under the `suggestions` type — with
-django-ag-ui, `suggestions_activity([...])`. The component draws each prompt as
+a server helper such as `suggestions_activity([...])`. The component draws each prompt as
 a chip; clicking one sends it as the user's message, exactly as if they had
 typed it.
 
@@ -224,7 +224,7 @@ chat.addEventListener("ag-ui-feedback", (e) => {
 ## Sources an answer cites
 
 When the model says which sources back its answer (pydantic-ai's
-`TextPart.citations`, carried by django-ag-ui 0.90.0 and later), the answer gets a
+`TextPart.citations`, carried by a server that sends them), the answer gets a
 collapsed **Sources (n)** list under its text, above the action row. Nothing to
 opt in to: an answer with no citations looks as before.
 
@@ -260,11 +260,11 @@ Copy and a rating's `content` leave the list out. Style it through the
 ## The model a fallback answer came from
 
 When a run's first model fails and a fallback model answers (pydantic-ai's
-`ModelFallback`, or django-spec-agents' `build_model_fallback`), the answer gets a
+`ModelFallback`, or the agent runtime's own fallback helper), the answer gets a
 muted **Answered by openai:gpt-5** line under its text, above its sources. Nothing to
 opt in to: an answer the request's first model gave shows no line.
 
-The line reads the assistant message's `metadata`, as django-ag-ui 0.91.0 and later
+The line reads the assistant message's `metadata`, as a server that sends them
 writes it: live from `TEXT_MESSAGE_END`, and after a reload from the stored message.
 It is drawn only when `model_fallback` is `true` and `model_id` is a non-empty string,
 and it names `model_id` as the server sent it (the id the model was configured by).

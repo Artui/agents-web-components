@@ -21,7 +21,7 @@ and nothing else, and the history drawer comes back empty because its request wa
 `headers` is a plain record sent with every request above:
 
 ```js
-chat.headers = { "X-CSRFToken": getCsrfToken() };
+chat.headers = { "X-CSRFToken": getCsrfToken() }; // the name is the server's: this is the django-ag-ui profile's
 ```
 
 It is read at request time, but only an assignment changes it — so a token captured there is pinned

@@ -18,7 +18,7 @@ The package ships two builds (see [`package.json` exports](https://github.com/Ar
 | `@artooi/agents-web-components/routines/bundle` | The same entry as a vendored file, minified, inlining none of the chat or the provider | Beside `/bundle`, or alone, with no build step. |
 | `@artooi/agents-web-components/skills` | `<ag-ui-skills>`, the stored-skill editor as an element of its own: `AgUiSkills` and `defineSkills` | When the skills live on a page of their own, away from the chat. |
 | `@artooi/agents-web-components/skills/bundle` | The same entry as a vendored file, minified, inlining none of the chat or the provider | Beside `/bundle`, or alone, with no build step. |
-| `@artooi/agents-web-components/answer` | `<ag-ui-answer>`, a one-click answer about one subject from a django-ag-ui answers mount: `AgUiAnswer` and `defineAnswer` | Beside anything, or alone; it needs no chat. |
+| `@artooi/agents-web-components/answer` | `<ag-ui-answer>`, a one-click answer about one subject from an answers mount on a conforming server: `AgUiAnswer` and `defineAnswer` | Beside anything, or alone; it needs no chat. |
 | `@artooi/agents-web-components/answer/bundle` | The same entry as a vendored file, minified, carrying no protocol package, no zod and none of the chat: it reads its run's stream itself | Beside `/bundle`, or alone, with no build step; the main bundle does not carry the answer. |
 | `@artooi/agents-web-components/bundle` | ESM bundle with `@ag-ui/client` and `@ag-ui/core` **inlined**, minified; it reads AG-UI over SSE only | Drop in via a single `<script type="module">` with no build step. |
 | `@artooi/agents-web-components/build-plugins/esbuild` | The two size plugins the vendored bundle is built with, for esbuild: `zodNamespaceImport` and `protoStub` | In your esbuild build, so `./chat` bundles to the vendored bundle's size ([below](#bundling-the-npm-package)). |
@@ -96,8 +96,8 @@ app has no other use for zod 4, holding it at 3 closes the rest of the gap: an `
 
 The `/bundle` entry inlines every dependency into one self-contained ESM file
 (`dist/agents-web-components.bundle.js`). This is the artefact intended for **vendoring**: a host
-that can't (or won't) run a JS build — for example a Django app — copies the built bundle into its
-`static/` directory and serves it directly. `django-admin-agent` re-vendors a pinned built bundle
+that can't (or won't) run a JS build — for example a server-rendered app — copies the built bundle into its
+`static/` directory and serves it directly. a host that vendors does so as a pinned built bundle
 on every release. For SPA hosts that already have a bundler, import the bare package name instead
 so `@ag-ui/client` / `@ag-ui/core` are deduped against the rest of your app.
 
@@ -121,5 +121,5 @@ chat.navigate = (path) => history.pushState(null, "", path);
 
 No `node_modules` and no `@types` package are involved; `pnpm build` type-checks exactly
 this kind of host (`scripts/bundle-types.mjs`) and fails if the file ever reaches for a package.
-A host that copies only the `.bundle.js` (as `django-admin-agent` does, for templates with no
+A host that copies only the `.bundle.js` (for templates with no
 TypeScript) is unaffected.

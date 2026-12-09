@@ -42,7 +42,7 @@ Other workflow targets (all identical in name to the sibling Python packages):
 | Node (tooling/tests only) | 22 | 22, 24 |
 | Browsers (runtime target) | Chrome 123, Firefox 120, Safari 17.5 | Chromium |
 | `@ag-ui/client`, `@ag-ui/core` | 1.0 | 1.0 |
-| django-ag-ui (server) | 0.63.0 | — |
+| A conforming server's profile (django-ag-ui) | see the [django-ag-ui profile](contract/django-ag-ui-profile.md) | — |
 
 The shipped artefact targets evergreen browsers (Shadow DOM, Custom Elements v1, ES2022). The
 browser floor is set by `light-dark()`, which every theme declares its colours with: below Chrome
@@ -51,7 +51,7 @@ not a runtime target.
 
 The server floor is a wire contract rather than a dependency. A tool call's outcome and a user
 message's attachment refs travel in `metadata`, since `@ag-ui/client` 1.0 strips every key its
-schemas do not declare. Against an older django-ag-ui the chat still runs, but the agent is never
+schemas do not declare. Against an older server the chat still runs, but the agent is never
 told about an attached file and a failed or declined server-side tool call settles as done. A
 server that serves a [capabilities document](agents.md#a-lone-chats-capabilities-document) says
 which it reads: `contractVersion` promises `metadata.outcome`, and naming `attachments` promises

@@ -3,7 +3,7 @@ import type { UiStrings } from "../ui_strings.js";
 /**
  * The sources an assistant message cites, drawn as a collapsed list under it.
  *
- * `value` is the message's `metadata.citations` as django-ag-ui 0.90.0 writes it
+ * `value` is the message's `metadata.citations` as a conforming server writes it
  * (pydantic-ai's `Citation` in its JSON form): a list of
  * `{ sources, anchor }`, each source `{ kind: "web", url, title, excerpts }` or
  * `{ kind: "document", document_id, title, excerpts }`, and the anchor

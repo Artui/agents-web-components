@@ -2,7 +2,7 @@
  * The CSRF header an editor element's own attributes name: `data-csrf-token`
  * (the token itself), else the cookie `data-csrf-cookie` names, read at the
  * moment of the request so a rotated token goes with it; sent as
- * `data-csrf-header`, `X-CSRFToken` (Django's) by default. Empty when neither
+ * `data-csrf-header`, `X-CSRFToken` by default (the django-ag-ui profile's value). Empty when neither
  * attribute gives a token.
  */
 export function csrfHeaders(element: Element): Record<string, string> {

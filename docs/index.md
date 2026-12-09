@@ -25,8 +25,7 @@ It wraps [`@ag-ui/client`](https://www.npmjs.com/package/@ag-ui/client)'s `HttpA
 - **Host seams** for SPAs: a route map, an auto-injected page map, page state, and an optional
   `navigate()` callback.
 
-No framework, no Django, no admin specifics live here. Downstream consumers (e.g.
-`django-admin-agent`) register their own tool handlers on top via the pluggable registry.
+No server framework and no admin specifics live here. Downstream consumers register their own tool handlers on top via the pluggable registry.
 
 This package is the successor of `@artooi/ag-ui-web-component`. Coming from it? See
 [Moving from `@artooi/ag-ui-web-component`](migration.md).
@@ -41,7 +40,7 @@ This package is the successor of `@artooi/ag-ui-web-component`. Coming from it? 
 | `<ag-ui-inbox>` | `@artooi/agents-web-components/inbox` | What waits on the user across agents, as a navbar badge or a list. See [agents and the inbox](agents.md#what-needs-the-user-across-agents). |
 | `<ag-ui-routines>` | `@artooi/agents-web-components/routines` | The routines editor as an element of its own, for a settings page, a rail or a dialog. See [the editors](editors.md#the-routines-element). |
 | `<ag-ui-skills>` | `@artooi/agents-web-components/skills` | The stored-skill editor as an element of its own. See [the editors](editors.md#the-skills-element). |
-| `<ag-ui-answer>` | `@artooi/agents-web-components/answer` | A one-click answer about one subject, from a django-ag-ui answers mount. See [one-click answers](answer.md). |
+| `<ag-ui-answer>` | `@artooi/agents-web-components/answer` | A one-click answer about one subject, from an answers mount on a conforming server. See [one-click answers](answer.md). |
 
 Each entry also ships as a vendored `/bundle` file for hosts with no build step; see
 [install](install.md).

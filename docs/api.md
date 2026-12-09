@@ -114,7 +114,7 @@ paths.
 | `MessageActionsOptions` | type | What `attachMessageActions` takes: `strings`, a `text` source, an optional `html` source for the rich clipboard flavour, an optional `onFeedback`. |
 | `ActivityRenderer` | type | Draws one activity from its `content` and an `ActivityRenderContext`. Pure: it runs again on every restore. |
 | `ActivityRenderContext` | type | What a renderer is told besides the content (`{ messageId, previous, live }`): the node it drew last for that id, and whether the draw is live. |
-| `ActivityRegistration` | type | What `registerActivityRenderer` takes: `type`, `render`, an optional `removedNotice`, an optional `dispose(node)` called once for each node the component takes out of the transcript (never for one returned again as `previous`), and `connectorViews`, which lets the renderer draw a connector's MCP Apps view (a `connector-<id>` view django-ag-ui stamped). `registerMcpApps` sets it only with a `sandboxProxyUrl`; a custom renderer that sets it is held to no proxy, so it must never frame such a view `srcdoc`. |
+| `ActivityRegistration` | type | What `registerActivityRenderer` takes: `type`, `render`, an optional `removedNotice`, an optional `dispose(node)` called once for each node the component takes out of the transcript (never for one returned again as `previous`), and `connectorViews`, which lets the renderer draw a connector's MCP Apps view (a `connector-<id>` view the server stamped). `registerMcpApps` sets it only with a `sandboxProxyUrl`; a custom renderer that sets it is held to no proxy, so it must never frame such a view `srcdoc`. |
 
 ## Durability
 

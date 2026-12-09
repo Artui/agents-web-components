@@ -14,10 +14,10 @@ earlier turns to fit the context window, or the model pulled in an agent skill. 
 
 Neither notice needs configuration here — both appear when the server is set up to produce them.
 
-**Compaction.** `django-ag-ui` emits a standard AG-UI `ACTIVITY_SNAPSHOT` with
+**Compaction.** A conforming server emits a standard AG-UI `ACTIVITY_SNAPSHOT` with
 `activityType: "compaction"` when a compaction capability trimmed the history; the notice reports
 how many messages went. Server side, that means wrapping the capability in `CompactionObserver` —
-see [django-ag-ui's compaction guide](https://artui.github.io/django-ag-ui/compaction/). Activity
+the [django-ag-ui profile](contract/django-ag-ui-profile.md) links how django-ag-ui does it. Activity
 events of any other type pass through untouched, so another producer on that channel is not
 mistaken for a compaction.
 
@@ -28,7 +28,7 @@ beside it — on the live stream and on restored history alike, so a reload show
 transcript. A `load_capability` call with no usable id falls back to a normal tool card rather
 than being dropped, since it is still real activity.
 
-**Guides.** A run on django-ag-ui 0.100.0 or later names the guides it offered the agent once,
+**Guides.** A run on a server that offers guides names the guides it offered the agent once,
 before its first text, in a `CUSTOM` event named `ag_ui.guides_offered` with value
 `{ names: [...] }`. The component keeps the union of those names for the thread, so a guide
 offered on an earlier run still counts; a new thread starts with none, and switching back to a
@@ -77,7 +77,7 @@ chat.setSkills([
 written down most plainly, and a catalog is either a plain `GET` or sits in the page source — so
 shipping the wording to the browser publishes it. Without a `prompt` the component sends `/name`
 and the agent expands it (from the harness `Skills` capability, or your own instructions); the text
-never leaves the server. `django-ag-ui`'s `SkillRegistry` supports this by leaving `prompt` unset.
+never leaves the server. A server's skill registry may support this by leaving `prompt` unset.
 
 A skill that *does* carry a `prompt` may use `{placeholder}` tokens; the `skillContext` property
 (`() => Record<string, unknown>`) supplies the values, filled in before send. A missing placeholder
@@ -93,7 +93,7 @@ useful when the user is expected to edit before sending. A server-resolved skill
 
 ### The skill editor
 
-With django-ag-ui's stored skills (`AGUIServer(skill_editor=True)`, 0.83.0 or later), the element
+With a server's stored skills, the element
 can offer an editor for the skills the caller may write. Point `data-skill-editor-url` at the
 mount's `skills/editor/` route:
 
@@ -113,13 +113,13 @@ The editor opens in place of the conversation, below the header, from a "Manage 
 may write, off ones included, with "Turn on" on an off row; it creates, edits and turns skills off;
 and "Draft one with the agent" closes it and sends `/create-skill`, whose draft comes back as an
 approval card. History, Checkpoints and New chat close it first. The server keeps every rule: a
-refused save shows the server's message (`{"error"}`) under the field its `"field"` names (django-ag-ui
+refused save shows the server's message (`{"error"}`) under the field its `"field"` names (the server
 0.84.0 and later name the field: `name`, `description`, `body`, `userInvocable`, `modelInvocable` or
 `enabled`), and above the form when it names none.
 
 #### Whose skill it is
 
-With django-ag-ui 0.91.0 and a skill policy that defines `scope(request, skill)`, each editor entry
+With a server whose skill policy that defines `scope(request, skill)`, each editor entry
 carries `scope`, and the row draws a badge after the skill's name: **Personal** for `"personal"`,
 **Company** for `"shared"`. An entry without `scope` (an older server, or a policy without the
 method) draws no badge, as before. The badge is the part `skill-scope`, with the value in
@@ -143,20 +143,20 @@ chat.strings = {
 
 **Writes are CSRF-checked by default** on the server, and each one sends `headers` and
 `getHeaders()` as read at that moment, so a `getHeaders` returning the current CSRF token is all a
-Django host needs:
+host needs:
 
 ```js
-chat.getHeaders = () => ({ "X-CSRFToken": readCookie("csrftoken") });
+chat.getHeaders = () => ({ "X-CSRFToken": readCookie("csrftoken") }); // names per the server (the django-ag-ui profile)
 ```
 
 The palette catches up without a reload: after each save from the editor, on every change of
-`user-key`, and whenever a run sends django-ag-ui's `ag_ui.skills_changed` CUSTOM event (still
+`user-key`, and whenever a run sends `ag_ui.skills_changed` CUSTOM event (still
 forwarded to the page as `ag-ui-custom`). A `user-key` handover also closes the editor and drops
 what it held, the previous principal's skill bodies included.
 
 ### Routines
 
-django-ag-ui (0.86.0 on, with `routine_model=`) serves a caller's routines: prompts the agent
+A server that serves routines gives a caller's routines: prompts the agent
 runs on a schedule. Point `data-routines-url` at that mount's `routines/` route and the header
 gains a Routines button that opens them in the full-panel view:
 
