@@ -225,7 +225,7 @@ paths.
 | `SUGGESTIONS_ACTIVITY_TYPE` | The `activity_type` carrying follow-up prompts (`suggestions`). |
 | `MAX_SUGGESTIONS` | Most prompts one push draws (4). Mirrors the server's cap. |
 | `MAX_SUGGESTION_CHARS` | Longest one prompt may be (120). Mirrors the server's cap. |
-| `INVALIDATE_CUSTOM_NAME` | The AG-UI `CUSTOM` `name` that carries one (`ag_ui.invalidate`). |
+| `INVALIDATE_CUSTOM_NAME` | The AG-UI `CUSTOM` `name` that carries one (`ag_ui.invalidate`). Every extension name: [Wire extensions](extensions.md). |
 | `CONNECTORS_NEED_CONNECT_CUSTOM_NAME` | The `CUSTOM` `name` of the connectors a run left out (`ag_ui.connectors_need_connect`). |
 | `GUIDES_OFFERED_CUSTOM_NAME` | The `CUSTOM` `name` naming the guides a run offered (`ag_ui.guides_offered`). |
 | `ATTACHMENT_EVENT` | The attachments-changed CustomEvent name (`ag-ui-attachments`). |

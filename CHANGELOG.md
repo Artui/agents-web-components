@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- **One page for the wire extensions.** `docs/extensions.md` lists every `ag_ui.*` `CUSTOM` name the component reads or emits (value, direction, producer, source), the message metadata keys it reads, the `RunAgentInput.context` entries it sends (`page_map`, `place`) and the `x-*` schema keys, and says why they ride in `metadata` (the real `HttpAgent` strips undeclared message keys). A test fails when `src/` names an extension the page omits.
+
 ## [0.28.0] — 2026-12-08
 
 ### Added
