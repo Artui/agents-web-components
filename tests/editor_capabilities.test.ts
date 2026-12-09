@@ -20,6 +20,7 @@ import {
   OPEN_EDITOR_EVENT,
   ROUTINES_TAG,
   SKILLS_TAG,
+  THREAD_EVENT,
 } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
@@ -336,6 +337,16 @@ describe.each(SPECS)("a bound <$tag> and the chat's capabilities document", (spe
     await flush();
     expect(reached(request, URL)).toBe(true);
     expect(ask(other, spec).defaultPrevented).toBe(true);
+  });
+
+  it("keeps answering on an ungated chat after the chat switches thread", async () => {
+    const [, , host] = mount(spec, {});
+    await flush();
+    host.dispatchEvent(
+      new CustomEvent(THREAD_EVENT, { detail: {}, bubbles: true, composed: true }),
+    );
+    await flush();
+    expect(ask(host, spec).defaultPrevented).toBe(true);
   });
 
   it("is not gated under a provider, whose chat reads the entry's capabilities URL", async () => {

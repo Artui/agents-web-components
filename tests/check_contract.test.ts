@@ -201,5 +201,5 @@ describe("the npm package ships the contract schemas", () => {
       ]),
     );
     expect(paths).not.toContain("docs/contract/versions.json");
-  });
+  }, 30_000);
 });

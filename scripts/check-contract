@@ -27,16 +27,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-RAW_BASE = (
-    "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/"
-)
+RAW_BASE = "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/"
 VERSIONS = "docs/contract/versions.json"
 SOURCE = "src/core/capabilities_document.ts"
 INDEX = "docs/contract/index.md"
 ANNOTATIONS = frozenset({"title", "description", "$comment"})
-SCHEMA_MAPS = frozenset(
-    {"properties", "patternProperties", "$defs", "dependentSchemas"}
-)
+SCHEMA_MAPS = frozenset({"properties", "patternProperties", "$defs", "dependentSchemas"})
 
 
 def canonical(node: object, is_map: bool = False) -> object:
@@ -78,9 +74,7 @@ def load_base(root: Path, ref: str | None, file: str | None) -> dict | None:
         capture_output=True,
     )
     if resolved.returncode != 0:
-        raise SystemExit(
-            f"check-contract: base ref {ref} does not resolve; fetch it first"
-        )
+        raise SystemExit(f"check-contract: base ref {ref} does not resolve; fetch it first")
     shown = subprocess.run(
         ["git", "show", f"{ref}:{VERSIONS}"], cwd=root, capture_output=True, text=True
     )
@@ -101,17 +95,11 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
     recorded = json.loads((root / VERSIONS).read_text())
     version = recorded.get("contractVersion")
     if recorded.get("schemas") != hashes:
-        errors.append(
-            f"{VERSIONS} does not match the schemas: run scripts/check-contract --write"
-        )
+        errors.append(f"{VERSIONS} does not match the schemas: run scripts/check-contract --write")
     if version != source:
-        errors.append(
-            f"{VERSIONS} says contractVersion {version}, {SOURCE} says {source}"
-        )
+        errors.append(f"{VERSIONS} says contractVersion {version}, {SOURCE} says {source}")
     if index != source:
-        errors.append(
-            f"{INDEX} states contract version {index}, {SOURCE} says {source}"
-        )
+        errors.append(f"{INDEX} states contract version {index}, {SOURCE} says {source}")
     for name, schema in schemas.items():
         if schema.get("$id") != RAW_BASE + name:
             errors.append(f"{name}: $id is not {RAW_BASE + name}")
@@ -138,9 +126,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
     parser.add_argument("--base-ref", help="git ref whose versions.json is the base")
     parser.add_argument("--base-file", help="a versions.json to use as the base")
-    parser.add_argument(
-        "--write", action="store_true", help="rewrite versions.json first"
-    )
+    parser.add_argument("--write", action="store_true", help="rewrite versions.json first")
     args = parser.parse_args(argv)
     root = Path(args.root)
     errors = check(root, load_base(root, args.base_ref, args.base_file), args.write)
