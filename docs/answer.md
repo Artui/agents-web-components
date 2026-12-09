@@ -27,10 +27,13 @@ those releases have no `answers/<skill>/events/`.
 | `src` | The answers mount, such as `/answers/`. The element asks `<src>answers/<skill>/` and follows `<src>answers/<skill>/events/`. |
 | `skill` | The answer skill's name, as the server's `AnswerSkill` names it. |
 | `subject` | The subject's id. The server resolves it, and answers 404 for one the caller may not see. |
-| `version` | Your subject's version. **Never sent**: a change discards the answer shown, and the next open asks again. |
+| `version` | Your subject's version. **Never sent**: a change resets the answer shown (see below). |
 
-A change to `src`, `skill` or `subject` discards the answer the same way, and cancels any
-request in flight.
+A change to `src`, `skill`, `subject` or `version` resets the element: it drops the answer
+shown, cancels any request in flight, and keeps `open`, the property and the attribute alike.
+An open element then GETs the new answer, and never POSTs: a `404` shows the `empty` state
+with its generate control. A closed element stays closed and sends nothing, and the next open
+asks. Setting an attribute to the value it already has changes nothing.
 
 ## What a click does
 
@@ -62,7 +65,7 @@ Regenerate shows; the server answers it with `403`, the element shows the failed
 the next open reads `can_regenerate: false`. The bodies' `degraded` flag (a run whose tool
 call failed) is not drawn. A page that wants a note reads the element's `degraded` property, which
 holds the latest body's flag: after a fresh or regenerated stream it is `false` until a change of
-`src`, `skill`, `subject` or `version` resets the answer and the next open reads a stored body.
+`src`, `skill`, `subject` or `version` resets the answer and the next GET reads a stored body.
 
 The element sends no tools, messages, state or context, and no `RunAgentInput`: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
@@ -87,8 +90,9 @@ generate control, or on the trigger after closing, writes the answer as a click 
 
 The attribute may come before `src` in the markup, and the element may be defined before or
 after the markup is parsed: it reads `open` once it is connected, so the GET goes to the
-right URL once. A change of `src`, `skill`, `subject` or `version` closes the panel and drops
-the attribute, as it always discarded the answer.
+right URL once. A change of `src`, `skill`, `subject` or `version` keeps `open`, so
+`el.open = true; el.subject = "43"` and the reverse order both end open, with one GET for
+subject 43; the GET the first order started for the old subject is cancelled before it is sent.
 
 **`generate()`** is how code writes an answer. It POSTs `{"subject": "<id>"}`, the request a
 click sends on a `404`, and opens the panel. On an answer already shown it regenerates
@@ -107,8 +111,10 @@ document.querySelector("#explain-all").addEventListener("click", () => answer.ge
 
 Each transition fires one event on the element, bubbling and composed, so a listener on the
 document hears every answer on the page. Every attempt fires at most one `streaming` and
-ends in one of `loaded`, `done`, `regenerated` or `error`; an attempt cut short by a discard
-or a later attempt (a `generate()` over an open's GET) fires nothing more.
+ends in one of `loaded`, `done`, `regenerated` or `error`; an attempt cut short by a reset
+(a change of `src`, `skill`, `subject` or `version`) or a later attempt (a `generate()` over an
+open's GET) fires nothing more. An open element's reload after a reset is a new attempt, so it
+fires `loaded` for the new answer (`status: "done"`, or `"empty"` on a `404`).
 
 | Event | When |
 | --- | --- |

@@ -59,8 +59,8 @@
     <main>
       <p class="try">
         Each Explain asks the mock answers mount at <code>/answers/</code>, which replays the
-        bodies recorded from django-ag-ui 0.95.0. Hover sends nothing; Bump version discards the
-        answer shown, and the next open asks again. Event 44 is written with the
+        bodies recorded from django-ag-ui 0.95.0. Hover sends nothing; Bump version resets the
+        answer shown: an open one asks again at once, a closed one on its next open. Event 44 is written with the
         <code>open</code> attribute: it GETs only, so it shows "No answer yet." with a generate
         control and sends no POST until you press it or call <code>generate()</code>. The log
         lists every <code>ag-ui-answer-*</code> event with its detail and the ids. <a href="/scenarios/answer/">Back to the demo</a>
