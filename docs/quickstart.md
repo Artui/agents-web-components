@@ -14,10 +14,10 @@ Drop the element into your page and register the tools the agent may call:
 
   const chat = document.querySelector("ag-ui-chat");
 
-  // Extra request headers (e.g. CSRF), sent with every request the element makes.
+  // Extra request headers (e.g. a CSRF token), sent with every request the element makes.
   // For a credential that rotates, set chat.getHeaders instead - it is consulted
   // per request. See "Authenticating requests".
-  chat.headers = { "X-CSRFToken": getCsrfToken() };
+  chat.headers = { "X-CSRFToken": getCsrfToken() }; // header name per the server; see the django-ag-ui profile
 
   // A non-destructive tool: fills a text field with a typing animation.
   chat.registerTool({
@@ -85,9 +85,9 @@ another origin, add `credentials="include"` too; see
 | `data-slash-commands` | — | Present (bare, or any value but `"false"`) to enable the `/`-command palette. |
 | `data-skills` | — | Inline JSON skill catalog. A value that will not parse is ignored and reported on the console, rather than reading as an empty catalog. |
 | `data-skills-url` | — | URL of a JSON skill catalog (fetched with the element's headers and cookie policy). |
-| `data-skill-editor-url` | — | URL of django-ag-ui's skill editor endpoint (`skills/editor/`). Opts into the [skill editor](skills.md#the-skill-editor): a "Manage skills" row at the foot of the `/` palette under `data-slash-commands`, a header button with `data-skill-editor-button`, or `openSkillEditor()`. |
-| `data-routines-url` | — | URL of django-ag-ui's routines editor (`routines/`, from 0.86.0). Opts into [routines](skills.md#routines): a Routines button in the header, a Make this a routine item in its More menu, `openRoutines()` and `makeRoutine()`. Read at connect time, like the other endpoint URLs. |
-| `data-connectors-url` | — | URL of django-ag-ui's connectors editor (`connectors/`, from 0.93.0). Opts into [connectors](connectors.md): a Connectors row in the header's [More menu](header-and-panel.md#the-header-row-and-its-more-menu), and `openConnectors()`, which open the panel where the caller adds MCP servers, signs in to them and chooses their tools. Read at connect time, like the other endpoint URLs. |
+| `data-skill-editor-url` | — | URL of the server's skill editor endpoint (`skills/editor/`). Opts into the [skill editor](skills.md#the-skill-editor): a "Manage skills" row at the foot of the `/` palette under `data-slash-commands`, a header button with `data-skill-editor-button`, or `openSkillEditor()`. |
+| `data-routines-url` | — | URL of the server's routines editor (`routines/`). Opts into [routines](skills.md#routines): a Routines button in the header, a Make this a routine item in its More menu, `openRoutines()` and `makeRoutine()`. Read at connect time, like the other endpoint URLs. |
+| `data-connectors-url` | — | URL of the server's connectors editor (`connectors/`). Opts into [connectors](connectors.md): a Connectors row in the header's [More menu](header-and-panel.md#the-header-row-and-its-more-menu), and `openConnectors()`, which open the panel where the caller adds MCP servers, signs in to them and chooses their tools. Read at connect time, like the other endpoint URLs. |
 | `data-connectors-button` | absent | With `data-connectors-url`, puts a Connectors button in the header instead of the More row. Off by default. On a narrow panel it moves into the More menu like the other optional controls. |
 | `data-connector-presets` | — | JSON array of `{"name", "url", "token"?}` offered in the connectors add form; a preset fills and locks the URL, and `"token": true` asks for a token instead of a sign-in popup. Read when the form opens. |
 | `data-routine-minute-step` | `5` | The minute step of the routine form's time field, a whole number from 1 to 30; anything else keeps 5. Read each time the form opens. A routine saved at a minute off the step still shows that minute. See [The time and timezone fields](skills.md#the-time-and-timezone-fields). |
@@ -96,16 +96,17 @@ another origin, add `credentials="include"` too; see
 | `data-tools-url` | — | URL of a server tool-label catalog (`[{ name, summary, summary_template?, description?, arguments? }]`), fetched with the element's headers and cookie policy; labels tool-call cards for server-side tools and [their arguments](tool-calls.md#what-the-server-says-about-each-argument). |
 | `user-key` | `userKey` | Who the stored conversation belongs to — any string identifying the signed-in principal. Joins the storage namespace, and **changing it purges what the previous principal left behind**. Live (not connect-time): a logout is the host's to announce. See [Who the stored conversation belongs to](durability.md#who-the-stored-conversation-belongs-to-user-key). |
 | `user-name` | `userName` | The signed-in user's display name, for the [greeting](theming.md#the-greeting-on-an-empty-page) an empty conversation shows under `placement="page"`. Presentation only: unlike `user-key` it scopes nothing and is never sent. Absent or blank gives the nameless greeting. Live. |
-| `data-threads-url` | — | URL of a server thread index (django-ag-ui's `ThreadsView`, or any server that keeps to [the threads contract](threads-contract.md)); enables durable, cross-device chat history. |
-| `data-detach-runs` | — | Opt-in, read at each request. With `data-threads-url`, a run outlives its connection: a thread switch, New chat or the element leaving the page lets go of it instead of stopping it, opening a thread whose run is still going joins it, and Stop posts the thread's `cancel/`. Needs a django-ag-ui 0.82.0+ mount; see [Runs that outlive their connection](concepts.md#runs-that-outlive-their-connection). Without `data-threads-url` it does nothing. |
+| `data-threads-url` | — | URL of a server thread index (any server that keeps to [the threads contract](contract/threads.md)); enables durable, cross-device chat history. |
+| `data-detach-runs` | — | Opt-in, read at each request. With `data-threads-url`, a run outlives its connection: a thread switch, New chat or the element leaving the page lets go of it instead of stopping it, opening a thread whose run is still going joins it, and Stop posts the thread's `cancel/`. Needs a server that keeps runs on the thread; see [Runs that outlive their connection](concepts.md#runs-that-outlive-their-connection). Without `data-threads-url` it does nothing. |
 | `data-poll-runs` | — | Opt-in, live. With `data-detach-runs` and `data-threads-url`, the chat asks the open thread's run log every five seconds while idle and joins a run the server started there by itself (a child's report waking its parent, say), or restores the thread when that run parked on an approval, with no thread watch. Under `data-thread-status` the watch already does this; see [Runs that outlive their connection](concepts.md#runs-that-outlive-their-connection). |
 | `data-retry-unauthorized` | `retryUnauthorized` | Opt-in, read at each request. A request safe to repeat (the catalogs, the thread list, watch, rename, delete and read mark, the run index and run log, a `GET` through `request()`) that the server refuses with `401` goes once more after awaiting `getHeaders` again. The agent run, uploads, transcription and task controls are sent once. See [Retrying a 401 once](authentication.md#retrying-a-401-once). |
 | `data-threads-cache` | — | **On by default.** `="false"` stops mirroring message bodies into `sessionStorage` when `data-threads-url` is set, for a deployment that put history on the server so transcripts stay off the client. Only meaningful alongside `data-threads-url`. |
-| `data-runs-url` | — | URL of a server run index (django-ag-ui's `RunsView`); reveals the header's *Continue a run* panel. See [Resuming a run](durability.md#resuming-a-run). |
-| `data-attachments-url` | — | URL of the file-upload endpoint (django-ag-ui's `AttachmentsView`); reveals the composer's paperclip picker, drag-and-drop, and paste. |
+| `data-runs-url` | — | URL of a server run index ; reveals the header's *Continue a run* panel. See [Resuming a run](durability.md#resuming-a-run). |
+| `data-attachments-url` | — | URL of the file-upload endpoint ; reveals the composer's paperclip picker, drag-and-drop, and paste. |
 | `data-attachment-accept` | — | `<input accept>` list for client-side type filtering (e.g. `image/*,.pdf`). The server stays authoritative. |
 | `data-attachment-max-bytes` | — | Client-side upload size cap in bytes (default 10 MiB; `0` disables). The server stays authoritative. |
-| `data-transcribe-url` | — | URL of the voice-transcription endpoint (django-ag-ui's `TranscribeView`); reveals the composer's mic button. See [Voice input](api.md#voice-input). |
+| `data-transcribe-url` | — | URL of the voice-transcription endpoint ; reveals the composer's mic button. See [Voice input](api.md#voice-input). |
+| `data-capabilities-url` | — | URL of the server's capabilities document. Set, the chat uses only the optional surfaces the document names (each still needs its own attribute), and none while it is missing or unreadable. Unset, every surface follows its attribute as before. See [A lone chat's capabilities document](agents.md#a-lone-chats-capabilities-document). |
 | `data-theme-toggle` | — | Boolean: show a built-in header light⇄dark toggle (persists per tab). Off by default. See [Theme toggle](theming.md#theme-toggle). |
 | `data-strings` | `strings` | Partial JSON override of the UI string table (localization). The property wins key-by-key over the attribute; a value that will not parse is ignored and reported on the console. See [Internationalization](i18n.md#internationalization-i18n). |
 | `data-icon-url` | — | Header (and launcher) icon image URL. A slotted `slot="icon"` wins; see [Header & launcher icon](theming.md#header-and-launcher-icon). |
@@ -135,7 +136,7 @@ another origin, add `credentials="include"` too; see
 | `data-paste-attach` | — | When to turn a long text paste into an attachment instead of composer text: absent for the 5000-character default, `off` to never, or a positive number of characters. Only acts where `data-attachments-url` (or a custom `uploadHandler`) gives it somewhere to go. |
 | `data-starters` | — | JSON array of prompts offered on an empty transcript, e.g. `'["Summarise this page"]'`. Fallback content for `slot="empty"`, so slotting your own replaces them. Shares the four-prompt and 120-character limits with the suggestion chips a run pushes. Read once at connect. |
 | `data-start-open` | — | Mount the panel open on a first visit. The corner placements otherwise rest at their launcher, the way every corner chat does; a stored choice wins over both. The placements that place themselves are unaffected. |
-| `show-usage` | — | Present (bare, or any value but `"false"`) to draw a muted token-usage line under each finished turn, from the usage `RUN_FINISHED` carries (django-ag-ui's `include_usage`). Read when the turn settles. See [When a run fails, and what it cost](concepts.md#when-a-run-fails-and-what-it-cost). |
+| `show-usage` | — | Present (bare, or any value but `"false"`) to draw a muted token-usage line under each finished turn, from the usage `RUN_FINISHED` carries (when the server includes it). Read when the turn settles. See [When a run fails, and what it cost](concepts.md#when-a-run-fails-and-what-it-cost). |
 | `theme` | — | Styling: an optional theme name (`quiet` (default) / `soft` / `ledger` / `classic`, or a word of your own) and an optional scheme (`light` (default) / `dark` / `auto`), in any order, e.g. `soft dark`. Live: the [header theme toggle](theming.md#theme-toggle)'s glyph follows a scheme written after connect. See [Themes](theming.md#themes). |
 | `density` | — | CSS-only: `comfortable` (default) / `compact`. |
 | `placement` | — | CSS-only: `floating` (default) / `sidebar` / `page` / `embedded` / `full`. `full` fills the viewport at every width, inside the safe-area insets; the `--ag-ui-inset`, size and `--ag-ui-panel-radius` tokens still apply. |
@@ -190,7 +191,7 @@ the element logs a console warning naming the attribute rather than failing sile
 symptom is an affordance that never appears and that reads as a broken component. Set them before
 the element enters the DOM, or remove and re-insert it. See
 [Framework hosts](authentication.md#framework-hosts-configure-before-you-insert), where the boundary bites hardest.
-The list: `data-attachments-url`, `data-attachment-accept`, `data-attachment-max-bytes`,
+The list: `data-capabilities-url`, `data-attachments-url`, `data-attachment-accept`, `data-attachment-max-bytes`,
 `data-transcribe-url`, `data-threads-url`, `data-threads-cache`, `data-tools-url`,
 `data-skills-url`, `data-skill-editor-url`, `data-skill-editor-button`, `data-routines-url`,
 `data-connectors-url`, `data-connectors-button`, `data-skills`, `data-prompt-chips`,
@@ -222,9 +223,9 @@ page data. Enable only when the content source is trusted.
 `toolSummaries` is a `Record<string, string>` mapping tool name → a friendly card
 label, used when a tool has no `x-summary` in its own schema. Built-in and client tools
 should carry `x-summary` directly; this map is the seam for **server-side tools** (drf-mcp,
-the django-ag-ui `@tool` registry), whose schema never reaches the browser — e.g.
+the server's tool registry), whose schema never reaches the browser — e.g.
 `chat.toolSummaries = { list_projects: "Search projects" }`. Or point
-`data-tools-url` at a server catalog endpoint (django-ag-ui's `tools/`) and the
+`data-tools-url` at a server catalog endpoint (`tools/`) and the
 labels are fetched automatically — per card, `x-summary` → an explicit
 `toolSummaries` entry → the fetched catalog → the raw name. A
 [summary template](tool-calls.md#a-label-filled-from-the-calls-arguments) the call's
@@ -244,7 +245,7 @@ the `copyCode` / `copied` / `copyFailed` strings.
 `setSkills`, `refreshSkills`, `openSkillEditor`, `closeSkillEditor`, `openRoutines`, `makeRoutine`, `routineSeed`, `closeRoutines`, `openConnectors`, `closeConnectors`, `sendMessage`, `run`, `attachFile`, `appendMessage`, `retryLastTurn`, `quote`, `offerQuoteInPage`,
 `enableCharts`, `newChat`, `setCollapsed`, `toggleCollapsed`, `setMaximized`, `toggleMaximized`,
 `describeSurface`, `moveTo`, `resetSize`, `toggleTheme`, `openThreads`, `closeThreads`, `switchThread`, `deleteThread`, `openTab`, `closeTab`,
-`openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `request`, `tokenValues` and `reload`.
+`openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `request`, `getCapabilities`, `tokenValues` and `reload`.
 
 `request(url, init?)` is `fetch` as the element authenticates: `headers` and `getHeaders()` under
 `init.headers` (which win per key), and `credentials` unless `init` names its own. A destination

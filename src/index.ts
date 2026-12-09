@@ -80,6 +80,7 @@ export {
   type ToolExecution,
 } from "./core/agui_client.js";
 export { type AttachmentRef, messageAttachments } from "./core/attachment.js";
+export type { CapabilitiesDocument } from "./core/capabilities_document.js";
 export {
   type ClientConversationStore,
   type NavigationCheckpoint,
@@ -114,6 +115,7 @@ export type { ThreadsChangeDetail } from "./core/events/threads_change_detail.js
 export type { ToggleDetail } from "./core/events/toggle_detail.js";
 export type { ToolRun } from "./core/events/tool_run.js";
 export type { UnreadDetail } from "./core/events/unread_detail.js";
+export { MemoryStore } from "./core/memory_store.js";
 export type { MessageRole } from "./core/message_role.js";
 export { RemoteConversationStore } from "./core/remote_conversation_store.js";
 export { RunIndex, type RunRow } from "./core/run_index.js";

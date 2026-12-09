@@ -3,12 +3,12 @@
 A connector is a remote MCP server the signed-in user adds to their agent: its tools join their
 runs once they sign in to it and choose which tools to allow. A connector an editor added can
 also reach other people, who see it read only and sign in to it as themselves, or use the one
-credential the editor connected for everyone. django-ag-ui serves the routes (`connectors/`;
+credential the editor connected for everyone. a conforming server serves the routes (`connectors/`;
 the list this panel reads, `connectors/available/`, from 0.94.0); this package draws them in two
 places, as `<ag-ui-connectors>` and as a panel inside `<ag-ui-chat>`. Both are the same view.
 
-**The server floor is django-ag-ui 0.94.0.** The panel reads its list from
-`connectors/available/`, which an older server does not serve, so against 0.93.0 the panel says
+**The server floor** is a server that serves the connectors surface (the [django-ag-ui profile](contract/django-ag-ui-profile.md) names the release). The panel reads its list from
+`connectors/available/`, which an older server does not serve, so against such a server the panel says
 "Connectors could not be loaded." The chat itself, and the provenance line on a connector's
 card, still work against 0.93.0.
 
@@ -41,7 +41,7 @@ conversation, and Escape or the back arrow steps back one screen at a time.
 
 | Attribute | Read | Meaning |
 | --- | --- | --- |
-| `data-connectors-url` | live on the element; in the chat, at connect | django-ag-ui's `connectors/` route. Without it the element shows nothing and `openConnectors()` does nothing. |
+| `data-connectors-url` | live on the element; in the chat, at connect | The server's `connectors/` route. Without it the element shows nothing and `openConnectors()` does nothing. |
 | `data-connectors-button` | in the chat, at connect | A header button for the panel instead of the More row. |
 | `data-connector-presets` | when the add form opens | A JSON array of `{"name", "url", "token"?}`. A preset fills the name and fills and locks the URL. `"token": true` asks for a token instead of opening a sign-in popup, then tests the server at once. On `<ag-ui-connectors>` its own, else the bound chat's. |
 | `for` | live | The `id` of the chat to bind to. |
@@ -95,7 +95,7 @@ server resolves the caller's connectors when each run starts.
 approved: a new tool comes in off, a changed one keeps its choice, and a removed one is listed.
 Approve changes saves.
 
-**View changed.** django-ag-ui 0.96.0 lists each tool's `viewUri`, its MCP App view. When an
+**View changed.** A server that serves views lists each tool's `viewUri`, its MCP App view. When an
 approved tool names another view than the approved one (`viewChanged`), the tool keeps working
 and only its view stays hidden: the row reads View changed, the tool is tagged View changed, and
 Approve changes approves the view. Save sends each tool's `viewUri` as its test listed it, so
@@ -112,7 +112,7 @@ signs out of it.
 
 ### The tools a connector's view calls
 
-django-ag-ui 0.98.0 lists apart, as `appTools`, the tools a server offers only to its MCP App
+A server may list apart, as `appTools`, the tools a server offers only to its MCP App
 view and never to a model (`_meta.ui.visibility` of `["app"]`). The tools screen draws them
 under their own title, "Used by this connector's view", one switch each. A new one starts off,
 and Turn all on leaves them alone; one the user approved and turned on starts on. Each locks at
@@ -127,7 +127,7 @@ editor turned on (`appTools` in its `available/` row).
 
 ## In the conversation
 
-**Whose tool it is.** django-ag-ui (0.93.0 and later) names the connector on each of its tools'
+**Whose tool it is.** A server may name the connector on each of its tools'
 `TOOL_CALL_START`, as `metadata.connector` (`{id, name, host}`, with `editable` and
 `sharedCredential` from 0.94.0). The chat's card for that call then carries a line under its
 head in every `data-tool-display` mode: "From Linear (mcp.linear.app), your connector" when
@@ -141,9 +141,9 @@ Nothing to opt into.
 **Asking about a connector's call.** The approval interrupt for a connector's call carries the
 same `metadata.connector`, and the approval card shows the same line under its prompt. When
 the chat has `data-connectors-url`, the card also offers "Always allow delete_issue", named by
-the tool's own name on the server: the run offers it as `<prefix>__<tool>` (django-spec-agents'
-connector toolset), and the box takes what follows the first `__`. It is left out for a
-connector whose `editable` is `false` (django-ag-ui 0.94.0 and later), whose always-allow
+the tool's own name on the server: the run offers it as `<prefix>__<tool>` (the agent runtime's
+connector toolset; the prefix and the split are the WC's contract, which the server follows), and the box takes what follows the first `__`. It is left out for a
+connector whose `editable` is `false`, whose always-allow
 answer the server would not apply: that card says instead "Every call to a shared connector asks
 you first." An older server's connector, with no `editable`, keeps the box.
 
@@ -152,7 +152,7 @@ run and never holds it. The write reads the list, finds the connector by id and 
 back whole, every approved tool as it was and this one always allowed, as the tools screen's
 Save does. A policy that refuses (a `403` whose JSON body has an `error` string, such as "You
 may not always allow delete_issue.") shows the server's rule in the box's place; any other
-failure, a `403` that is not that JSON (Django's CSRF failure page, say: the write goes through
+failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
 the chat's `request()`, so it needs the CSRF header the chat's `headers` or `getHeaders` set,
 as [the editors do](editors.md)), or a tool the entry has not approved and
 allowed, shows "Always allow delete_issue was not saved, so it will ask again
@@ -166,16 +166,16 @@ allow saved here. A host's own `approvalRenderer` draws neither
 the line nor the box.
 
 **A connector's MCP App view is drawn only when both ends opt in.** An `mcp-apps` activity
-whose `serverId` starts with `connector-` (django-spec-agents names each connector's toolset
+whose `serverId` starts with `connector-` (the agent runtime names each connector's toolset
 `connector-<id>`) is drawn by `./mcp-apps` when the server stamped it with its connector
-(django-ag-ui 0.96.0 and `ConnectorMount(views=True)`) and the page registered a
+(a server that serves views) and the page registered a
 `sandboxProxyUrl`: read-only, under a line naming its connector, its `connectDomains` cut to
 the host's allow-list. Otherwise it is one line, the `connectorViewWithheld` string, in place
 of the view, and the call's card stands as a plain result. A view from any other server is
 unchanged. See [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors).
 
 **When a connector was left out.** A connector the caller has not connected offers the run no
-tools, so no call names it. django-ag-ui (0.99.0 and later) says so once per run, after
+tools, so no call names it. A server may say so once per run, after
 `RUN_STARTED`, with the CUSTOM event `ag_ui.connectors_need_connect`
 (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`), whose value is `{connectors: [{id, name, host, editable,
 sharedCredential}]}`. The chat draws one row per connector where the event arrives (part
@@ -250,7 +250,7 @@ transcript row for a connector a run left out, with `connectorConnect` on its bu
   (`CONNECTORS_CHANGED_CUSTOM_NAME`, value `{id, name}`). An open list in the chat, or in an
   element bound to it, loads again.
 - A run that left connectors out for want of the caller's credential sends the CUSTOM event
-  `ag_ui.connectors_need_connect` (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`, django-ag-ui 0.99.0);
+  `ag_ui.connectors_need_connect` (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`);
   the chat draws a row for each, as [above](#in-the-conversation).
 - The popup's callback page posts `{type: "ag_ui.connector_authorized", id, ok}`
   (`CONNECTOR_AUTHORIZED_MESSAGE`) to its opener.

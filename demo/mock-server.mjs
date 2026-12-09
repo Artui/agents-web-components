@@ -1,3 +1,4 @@
+// The shapes below are the django-ag-ui profile of the contract (docs/contract/django-ag-ui-profile.md).
 // Self-contained demo server. `make demo` installs, builds the vendored bundles
 // the pages load, and runs this; then open http://localhost:5173 for the
 // scenario index (app/index.html), one page per feature.
@@ -2397,6 +2398,19 @@ const server = createServer((req, res) => {
   const connectors = /^\/(connectors|connectors-coop)\/(?:([^/]+)\/(?:(test|authorize|consent|callback)\/)?)?$/.exec(path);
   if (connectors !== null) {
     connectorsRoute(req, res, connectors);
+    return;
+  }
+  if (req.method === "GET" && req.url === "/capabilities/") {
+    // A capabilities document naming two surfaces: the chat hides the rest.
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        contractVersion: 1,
+        surfaces: ["tools", "attachments"],
+        identity: { name: "demo" },
+        transport: { streaming: true },
+      }),
+    );
     return;
   }
   if (req.method === "GET" && req.url === "/tools/") {

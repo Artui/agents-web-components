@@ -3,8 +3,8 @@ import type { UiStrings } from "../ui_strings.js";
 
 /**
  * The line naming the connector a call came from, read off the call's
- * `metadata.connector` (`{id, name, host}`, django-ag-ui 0.93.0 and later, with
- * `editable` from 0.94.0), or `null` when the metadata names none.
+ * `metadata.connector` (`{id, name, host}`, a WC contract key, with
+ * `editable`), or `null` when the metadata names none.
  *
  * Takes the metadata raw, so a tool-call card reads its `TOOL_CALL_START`'s and
  * an approval card its interrupt's through the same reader: the run says whose

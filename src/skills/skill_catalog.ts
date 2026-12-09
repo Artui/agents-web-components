@@ -9,6 +9,8 @@ import type { Skill } from "./skill.js";
 export interface SkillCatalogHost {
   /** The custom element, whose `data-skills-url` names the backend catalog. */
   readonly element: HTMLElement;
+  /** The `data-skills-url` route, or `null` when unset or undeclared. */
+  readonly surfaceUrl: () => string | null;
   /** The chips row and the slash palette the merged catalog is shown in. */
   readonly menu: SkillsMenu;
   /** The composer a picked skill's prompt is written into. */
@@ -80,7 +82,7 @@ export class SkillCatalog {
    * {@link forget} is dropped, so a slow one cannot paint over a newer one.
    */
   async fetch(): Promise<void> {
-    const url = this.#host.element.getAttribute("data-skills-url");
+    const url = this.#host.surfaceUrl();
     if (url === null) {
       return;
     }

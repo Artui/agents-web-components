@@ -47,7 +47,7 @@ green card with a refusal folded inside it.
 It has to be in `metadata`. `@ag-ui/client` 1.0 strips every key its schemas do not declare from an
 event before any subscriber sees it, with a `[ag-ui][enforce]` console warning, and `metadata` is
 the one place on an event it declares open by key. An `outcome` at the top level of the event —
-where a server wrote it for the 0.x client, and where a django-ag-ui older than 0.63.0 still does —
+where a server wrote it for the 0.x client, and where an older server still does —
 never arrives, so the card settles as done. The key arrives on `AgUiClientHandlers.onToolResult` as
 an optional third argument, typed `unknown` because the protocol validates nothing inside
 `metadata`; `toolStatusFromOutcome` does the narrowing.
@@ -129,7 +129,7 @@ change and removing the element still only abort the request, and the run carrie
 ## Runs that outlive their connection
 
 By default a run lives inside its request: switching thread, New chat or removing the element
-aborts it, and the server cancels it. With a django-ag-ui **0.82.0+** mount that has a run store,
+aborts it, and the server cancels it. With a mount that has a run store,
 a run can ask to carry on instead. Opt in on the element:
 
 ```html
@@ -189,7 +189,7 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   sent again. The server logs a run's end a moment before it lets go of the thread, so a turn
   refused by the very run it just waited out is asked once more, a quarter second later, and a
   second refusal is shown as the error.
-- **A queued mount's start is followed.** A mount with a `firing_queue=` (django-ag-ui 0.82.0+)
+- **A queued mount's start is followed.** A mount with a `firing_queue=`
   answers a detached start with `200 {"thread_id", "run_id"}` and leaves the run to a worker; the
   element then reads that run through `events/?after=0` and streams it as it would have streamed
   the start, each frontend-tool round alike. The replay's opening snapshot is the stored
@@ -213,11 +213,11 @@ not executed and settle as not finished, no usage line is drawn, and `ag-ui-run-
 `outcome: "stopped"`. It is not a failure, so there is no bubble and no Retry. The event does
 not say why the server stopped, so the note does not either.
 
-Where it comes from: django-ag-ui streams through pydantic-ai's AG-UI adapter, which sends this
+Where it comes from: a server that streams through pydantic-ai's AG-UI adapter, which sends this
 outcome when the run ends in pydantic-ai's own cancellation (`RunCancelled`): the agent's code
 calling `RunContext.cancel()`, or a run deadline passing, which pydantic-ai raises as
-`RunTimedOut`, itself a cancellation. django-ag-ui sets no run deadline and cancels no run
-itself today, so on its own it never sends the outcome; an agent or a deadline the host adds
+`RunTimedOut`, itself a cancellation. A server that sets no run deadline and cancels no run
+itself never sends the outcome on its own (the [django-ag-ui profile](contract/django-ag-ui-profile.md) says what django-ag-ui does); an agent or a deadline the host adds
 does. The adapter sends it only to a client that declares AG-UI 1.0 on
 `RunAgentInput.protocolVersion`, which `@ag-ui/client` 1.0 does on every request; an older
 client gets a bare `RUN_FINISHED` and reads a finish. When you press Stop the server sees the
@@ -237,12 +237,11 @@ the connection), each a key of the strings table:
 | `error`, or any other code | `runErrorFailed` |
 | none | The server's message, as before codes existed |
 
-Where a code is known, the server's message is not shown: django-ag-ui redacts it unless told not
-to, and a code is the part a client can put words to. A server that sends no code never promised
+Where a code is known, the server's message is not shown: a server may redact it, and a code is the part a client can put words to. A server that sends no code never promised
 that, so its message is kept.
 
 A run POST the server refuses before any event arrives reads the same table when its body is
-JSON with a string `code`: django-ag-ui answers an over-long thread or run id with a 400 whose
+JSON with a string `code`: a server may answer an over-long thread or run id with a 400 whose
 body is `{"error": <message>, "code": "identifier_too_long"}`, which draws the server's `error`
 message and the new-conversation offer, exactly as the `RUN_ERROR` would. `onError` receives the
 code in `RunErrorInfo` either way. A refusal with no `code`, or a body not sent as `application/json`, and a
@@ -373,7 +372,7 @@ approval card below is for.
 
 ## Server-side tool approval (interrupts)
 
-When the server gates a destructive tool (e.g. django-ag-ui's `ToolGuard`), the tool **defers**
+When the server gates a destructive tool (e.g. a tool guard), the tool **defers**
 instead of executing and the run finishes on an AG-UI *interrupt*. The element then renders an
 **inline approval card** (a `<div class="approval">`) via
 [`requestApproval`](https://github.com/Artui/agents-web-components/blob/main/src/ui/interrupts/approval_card.ts) **inside the tool card of the call it gates**:

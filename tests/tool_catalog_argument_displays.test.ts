@@ -5,9 +5,9 @@ import fixture from "./fixtures/tool_arguments.json";
 /** A catalog over a bare element: no built-in tools, and `data-tools-url` answered by `body`. */
 function catalog(body: unknown): ToolCatalog {
   const element = document.createElement("div");
-  element.setAttribute("data-tools-url", "/tools/");
   const host = {
     element,
+    surfaceUrl: () => "/tools/",
     routeMap: () => [],
     getPageMap: () => null,
     pageWithheld: () => false,

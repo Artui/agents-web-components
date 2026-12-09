@@ -1,6 +1,6 @@
 # File uploads
 
-Set **`data-attachments-url`** (django-ag-ui's `AttachmentsView`) to let the user attach files
+Set **`data-attachments-url`** (the server's upload endpoint) to let the user attach files
 to a message. A button, drag-and-drop, and **paste** appear on the composer; each picked file uploads
 out-of-band (multipart, with the element's `headers`) and shows a chip in a pending tray —
 `uploading` (with a progress bar) → `ready`, or `error` with a retry. On send, the ready files'
@@ -8,7 +8,7 @@ out-of-band (multipart, with the element's `headers`) and shows a chip in a pend
 server-side via the `read_attachment` tool. The wire stays vanilla AG-UI: only lightweight refs
 (`{ id, name, mime, size }`) travel, never the bytes, in the user message's `metadata` under
 `attachments` — the one place on a message `@ag-ui/client` 1.0 does not strip an unknown key from.
-django-ag-ui reads them from there as of 0.63.0; an older one reads only the top-level key 1.0
+A server reads them from there; an older one reads only the top-level key 1.0
 removes, so against it the agent is never told a file was attached.
 
 ## Pasting
@@ -71,5 +71,5 @@ chat.uploadHandler = (file, onProgress) =>
 ```
 
 The server side is the matching half: the agent reads bytes by ref id, so point the
-`read_attachment` store at wherever your transport persisted them (django-ag-ui's
+`read_attachment` store at wherever your transport persisted them (the server's
 `AttachmentStore` is the seam). The refs themselves never change shape.

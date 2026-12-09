@@ -62,8 +62,7 @@ export interface ApprovalOptions {
    */
   display?: PayloadDisplay;
   /**
-   * The interrupt's `metadata`. A `connector` in it (django-ag-ui 0.93.0 and
-   * later) puts a line naming the connector and its host under the prompt.
+   * The interrupt's `metadata`. A `connector` in it (a WC contract key) puts a line naming the connector and its host under the prompt.
    */
   metadata?: unknown;
   /**
@@ -230,7 +229,7 @@ function buildAlwaysAllow(
 
 /**
  * Whether the card names a connector the caller may not edit (`editable: false`,
- * django-ag-ui 0.94.0): its stored always-allow is never honoured for the
+ * a conforming server): its stored always-allow is never honoured for the
  * caller, so the card offers none. An older server's connector, with no
  * `editable`, keeps the box.
  */

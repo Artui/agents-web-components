@@ -25,6 +25,8 @@ export interface ComposerAttachmentsHost {
   readonly strings: () => UiStrings;
   /** The host's `uploadHandler`, read when the tray is wired. */
   readonly uploadHandler: () => UploadHandler | null;
+  /** The `data-attachments-url` route, or `null` when unset or undeclared. */
+  readonly surfaceUrl: () => string | null;
   /** The headers a request to `url` carries. */
   readonly headersFor: (url: string) => MaybeAsync<Record<string, string>>;
   /** The cookie policy every request carries, when one is configured. */
@@ -67,7 +69,8 @@ export class ComposerAttachments {
   wire(signal: AbortSignal): void {
     this.#tray?.element.remove();
     this.#tray = null;
-    const url = this.#host.element.getAttribute("data-attachments-url");
+    this.#host.button.hidden = true;
+    const url = this.#host.surfaceUrl();
     const upload = this.#host.uploadHandler() ?? this.#defaultUploadHandler(url);
     if (upload === null) {
       return;

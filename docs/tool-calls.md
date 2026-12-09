@@ -144,7 +144,7 @@ this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw
 
 The arguments list reads more of the tool's schema when it has it: a client tool's own
 `parameters.properties`, else the `arguments` projection on the `data-tools-url` catalog's
-entry, which django-spec-agents 0.31.0 and later emit, translated, for the request's locale.
+entry, which a server that emits them, translated, for the request's locale.
 Per argument:
 
 - `title` replaces the prettified key;
@@ -207,7 +207,7 @@ server-side.
 
 A call no person was asked about can still have been approved: by a reviewer model, or by a
 routine's standing grant. No interrupt is raised for it, so the tool call card carries the mark.
-When a result's `metadata.answered_by` (django-ag-ui 0.81.0 or later stamps it, live and on the
+When a result's `metadata.answered_by` (a server stamps it, live and on the
 stored tool message) starts `reviewer:` or `routine:`, the card gets
 `data-answered-by="reviewer"` or `"routine"` and a note in its head (part
 `tool-card-answered-by`, strings `answeredByReviewer` / `answeredByRoutine`). Any other value,
@@ -224,8 +224,8 @@ A tool can name what this call does rather than what the tool is. An `x-summary-
 string at the schema root (use `X_SUMMARY_TEMPLATE_KEY`), or a `summary_template` on the
 tool's entry in the `data-tools-url` catalog, holds `{name}` placeholders that the call's
 top-level arguments fill: `"Search orders for {query}"` called with `{ "query": "acme" }`
-labels the card head, and the step-group row, *Search orders for acme*. django-spec-agents
-0.31.0 and later emit both from `@tool(summary_template=...)`.
+labels the card head, and the step-group row, *Search orders for acme*. a server that
+emits both from `@tool(summary_template=...)`.
 
 The schema's template comes first, then the catalog's. Each placeholder fills from an
 argument that is a non-empty string, a finite number or a boolean. If any placeholder
@@ -307,7 +307,7 @@ run that is over. Reload mid-run and the tool card is still there; the nested
 detail is not. That is the intended behaviour.
 
 **A child's tool calls on the protocol's own events stay the child's.** A server may also send
-them as `TOOL_CALL_*` events tagged with the delegation's `subagentRunId`, as django-ag-ui does
+them as `TOOL_CALL_*` events tagged with the delegation's `subagentRunId`, as a conforming server does
 from 0.90.0. The component draws no card of the parent's for a tagged call and never runs it,
 even when a frontend tool has the same name; the row above still follows the `CUSTOM` steps.
 `@ag-ui/client` keeps those calls in the message list under the same tag. A restored thread
@@ -328,7 +328,7 @@ server's text.
 
 ### Task control
 
-Under django-ag-ui's task control (0.90.0+, `SubAgents(task_control=TaskControl())`) a
+Under a server's task control a
 delegation is a task the parent's model manages, and the row draws what happens to it. The
 task's moments arrive on the same `ag_ui.subagent` event with `tool: null`, a server `status`
 line and a `task` record:
@@ -342,7 +342,7 @@ line and a `task` record:
 | `cancel_requested` | the task was asked to stop | `taskId`, `forced`, `source` |
 | `retried` | a remote task's worker is running it again | `taskId`, `attempt` |
 
-From django-ag-ui 0.91.0 the steps carry what was said, cut at 8000 characters with
+A server may make the steps carry what was said, cut at 8000 characters with
 `truncated` beside it, and `source` says who acted: `user` for the controls below, `model` for
 the run itself. The row shows the server's `status` line ("researcher: steered by you"); the
 open question's text is drawn beside the Answer control, so only where the controls are. The panel's `data-phase` is the latest moment. What
@@ -381,7 +381,7 @@ With `data-threads-url` set, a live task's row offers three controls beside it, 
 - **Cancel** asks the task to stop before its next model request. Once that request is on the
   stream (`data-cancel="requested"`) the button reads **Stop now** and stops the task at once.
 
-Each control is one `POST` to the route django-ag-ui (0.91.0, with a `run_store`) serves beside
+Each control is one `POST` to the route a server with a run store serves beside
 the thread, with the element's headers and cookie policy:
 
 | Control | Route | Body |
@@ -416,7 +416,7 @@ worded as above.
 
 ### Child sessions
 
-A child session (django-spec-agents' `start_session`) runs headless in a thread
+A child session (the agent runtime's `start_session`) runs headless in a thread
 of its own and sends nothing into the parent's stream. What persists is its
 receipt, the call's tool result (`{ agent_id, thread_id, run_id, note }`), so the
 link is read from that, on the live result and on a restore alike: **the card
@@ -428,7 +428,7 @@ reload.** A refusal, or any other result, draws no link.
   link reads `childSessionNeedsYou` ("The researcher task needs you") instead of
   `childSessionOpen`, and carries `data-status`. It still only opens the child:
   the parent never draws the child's approval or any control that answers it.
-- **The breadcrumb.** When the thread on screen is a child (django-ag-ui 0.86.0
+- **The breadcrumb.** When the thread on screen is a child (a server that sends parents
   lists `parent` on its row, read onto `ThreadMeta.parent`), a line between the
   header and the transcript reads `parentThread` ("From {title}"), or
   `parentThreadUnlisted` when the list does not hold the parent, and opens it.
@@ -437,7 +437,7 @@ reload.** A refusal, or any other result, draws no link.
   child's own date. A child whose parent is not listed, or that a filter matched
   without its parent, stands at the top level.
 - **A child's report and question.** When a child's report wakes its parent,
-  django-spec-agents 0.28.0 and django-ag-ui 0.91.0 mark what no user wrote with
+  a server marks what no user wrote with
   `metadata.origin`. The wake's own line (`wake`) is not drawn. A report
   (`task_output`) is drawn as a card titled `childReport` ("Report from helper") holding
   the plain `task.body`, never the `<task_output>` frame the model saw, and a question

@@ -34,7 +34,7 @@ its chips.
 
 What is saved is exactly what the next request sends, so both go back to the server on every run.
 That is the protocol's own behaviour for a declared field rather than a client-side addition: a server
-validates `metadata` as an open object, and one that does not read a key ignores it — django-ag-ui
+validates `metadata` as an open object, and one that does not read a key ignores it — a conforming server
 reads `attachments` and ignores `outcome`.
 
 A conversation stored by an earlier release has both keys at the top level of the message instead.
@@ -78,7 +78,7 @@ there when the next user signs in and the chat mounts again. Transcripts routine
 data, so treat that as the default and turn it off:
 
 ```html
-<ag-ui-chat endpoint="/agent/" user-key="{{ request.user.pk }}"></ag-ui-chat>
+<ag-ui-chat endpoint="/agent/" user-key="user-42"></ag-ui-chat>
 ```
 
 The value is any string that identifies the principal — a user id, an account id, a hash of one.
@@ -150,7 +150,7 @@ thing being kept off the client. Constructing the store yourself takes the same 
 ```js
 chat.conversationStore = new RemoteConversationStore(
   "/agent/threads/",
-  () => ({ "X-CSRFToken": token }),
+  () => ({ "X-CSRFToken": token }), // header name per the server
   new SessionStorageStore(),
   () => "same-origin",
   false, // cacheMessages
@@ -186,9 +186,65 @@ throwaway one of its own plus a console warning. That keeps the two conversation
 throwaway namespace is minted per mount, so the second element will not restore its conversation
 across a reload until it has an `id`.
 
+### Sensitive data: keeping the conversation off the client's disk
+
+`sessionStorage` is per tab and gone when the tab closes, but it outlives a sign-out in that tab
+and any script on the origin can read it. A host that cannot accept that assigns a `MemoryStore`,
+which keeps the conversation in the page's memory and writes nothing to `sessionStorage` or
+`localStorage`:
+
+```js
+import { MemoryStore } from "@artooi/agents-web-components";
+
+chat.conversationStore = new MemoryStore();
+```
+
+**What a reload loses.** Everything the store holds: the transcript, the history drawer, the thread
+pointer and any navigation checkpoint. After a reload the chat opens on a new, empty thread, and an
+`x-navigates` tool cannot resume, because the checkpoint it needs was in the memory the navigation
+destroyed. A tool that navigates in a multi-page app therefore ends the conversation; keep the
+default store, or a server-backed one, if you rely on that.
+
+**A sign-out with no `user-key`.** The element purges a conversation when `user-key` changes,
+but a `MemoryStore` is yours: it is never replaced or purged for you, and a host that does not set
+`user-key` has no change to react to. On sign-out, empty it and drop what is on screen:
+
+```js
+store.clear(); // every thread, checkpoint and the active pointer
+chat.reload();
+```
+
+Then discard the store, or the element, with the page. `clear(threadId)` forgets one thread, as it
+does on any store.
+
+**What else the element writes to Web Storage.** A `MemoryStore` covers the conversation only. The
+element keeps these too, found by searching `src/` for `sessionStorage` and `localStorage`, and
+none of them holds a message:
+
+| Key | Storage | Holds | When written |
+| --- | --- | --- | --- |
+| `agents-web-components:collapsed` | `sessionStorage` | whether the panel is open in this tab | on each expand and collapse |
+| `agents-web-components:theme` | both | the colour scheme the theme toggle chose | on that toggle |
+| `agents-web-components:size`, `:launcher`, `:dock` | both | where the panel and launcher sit and how big the panel is | after a drag or resize |
+| `agents-web-components.open-threads` | `sessionStorage` | the ids and titles of the open thread tabs (`ThreadTabs`), per principal | once a host opens a tab or a stored set is found |
+
+Each key carries the element's namespace after its name (`:<id>` or `@<namespace>`). The layout and
+theme keys hold no conversation and nothing a person typed. The open-threads key does hold thread
+titles, which derive from the first message, so a host that opens tabs and treats titles as
+sensitive removes it on sign-out:
+
+```js
+sessionStorage.removeItem("agents-web-components.open-threads");
+```
+
+(Include the `@<namespace>` suffix if the element has an `id`, `user-key` or agent scope.) A
+`RemoteConversationStore` keeps its thread pointer and checkpoint in its `local` store, a
+`SessionStorageStore` by default; pass a `MemoryStore` as its third argument to keep those off
+the client as well.
+
 ## Resuming a run
 
-When the server persists run checkpoints (django-ag-ui's `step_store`), a run
+When the server persists run checkpoints (a step store), a run
 that stopped part-way can be **continued** rather than restarted. Point the
 component at the run index and a checkpoints button (an arrow turning back) appears in the header:
 
@@ -239,7 +295,7 @@ wording is the `continueWhileLoading` string.
 ### One URL, three endpoints
 
 `data-runs-url` is the only thing to configure. `resume/<id>/` and `fork/<id>/`
-are siblings of the index — django-ag-ui mounts all three under one prefix
+are siblings of the index — a server may mount all three under one prefix
 whenever a step store is set — so they're derived, and there's no way to end up
 with a half-configured set.
 

@@ -7,6 +7,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-09
+
+### Added
+
+- **The server contract has one section, and django-ag-ui is one conforming server.** The docs say
+  "a conforming server" where they named django-ag-ui, and its CSRF header and cookie, auth, route
+  mounts, extras and release floors live on `docs/contract/django-ag-ui-profile.md`. The threads
+  contract moved to `docs/contract/threads.md` (the old page is a stub), and a "Server contract"
+  nav section lists it, the capabilities document and the profile. The standalone editors' docs
+  state that `data-csrf-header` sets the header and that its default `X-CSRFToken` is the
+  profile's value. Comments in `src/` that call a contract key say the WC defines it and
+  django-ag-ui implements it. No behaviour change; django-admin-agent and the gallery owe nothing.
+
+- **A lone chat reads a capabilities document.** `data-capabilities-url` names a JSON document:
+  AG-UI's `AgentCapabilities` plus `contractVersion` (an integer from 1) and `surfaces` (the names
+  of the optional surfaces served). Set, the chat uses a surface only when the document names it
+  and its attribute is set; one left out sends no request and draws no control. A missing, failed,
+  non-JSON or `surfaces`-less document is level 0: every optional surface is hidden and the
+  console says why once, so an older server no longer fails silently. A `contractVersion` below
+  the chat's (1), or none, warns once. Surface requests wait for the document; the run POST never
+  does, and a run in flight is never cut short. `getCapabilities()` on the chat resolves the
+  document (`CapabilitiesDocument`, exported). An `<ag-ui-agents>` entry's `capabilities_url`
+  fills the attribute on its chat. The contract page and schema are
+  `docs/contract/capabilities.md` and `capabilities.schema.json`, which the npm package ships.
+  Opt-in: a chat without the attribute behaves as before, so django-admin-agent and the gallery
+  owe nothing. django-ag-ui would serve the document at `capabilities/` and add `capabilities_url`
+  to each directory entry.
+
+- **The vendored build's size plugins are exported for a host's own bundler.**
+  `@artooi/agents-web-components/build-plugins/esbuild` exports `zodNamespaceImport` and
+  `protoStub` as esbuild plugins, and `./build-plugins/vite` the same two as Vite (and Rolldown)
+  plugin factories. The vendored bundle is built with the exported esbuild pair. With them, a host
+  bundling `./chat` with esbuild under the zod 4.6 a fresh install resolves lands at 210,990 bytes
+  gzipped rather than 291,758, against the vendored bundle's 206,599; with Vite 8, 203,529.
+  `docs/install.md` gains "Bundling the npm package", with both snippets, what each plugin drops,
+  and a zod 3 override for the rest of the gap. Opt-in: a host without a build step,
+  django-admin-agent and the gallery owe nothing.
+
+- **`MemoryStore`, a conversation store that writes nothing to Web Storage.** Exported from the
+  root entry; `clear()` with no argument empties it. `docs/durability.md` gains a sensitive-data
+  section: what a reload loses, a sign-out recipe for a host with no `user-key`, and every other
+  key the element writes. Opt-in: a host keeps `SessionStorageStore` unless it assigns another
+  store, so django-admin-agent and the gallery owe nothing.
+
+- **One page for the wire extensions.** `docs/extensions.md` lists every `ag_ui.*` `CUSTOM` name
+  the component reads or emits (value, direction, producer, source), the message metadata keys it
+  reads, the `RunAgentInput.context` entries it sends (`page_map`, `place`) and the `x-*` schema
+  keys, and says why they ride in `metadata` (the real `HttpAgent` strips undeclared message
+  keys). A test fails when `src/` names an extension the page omits. Docs only; nothing owed.
+
+- **React 17 and 18 hosts.** The Framework hosts section of the authentication page gains a
+  recipe: a hook that creates, configures, listens to and removes the element, a React tree
+  rendered into an activity renderer's node (`ReactDOM.render` and `createRoot`, updated in place
+  through `context.previous`, inert when `live` is false), MUI/emotion inside the shadow root, and
+  what React 19 changes. Each renderer unmounts its tree in the new `dispose(node)`. Docs only;
+  django-admin-agent and the gallery owe nothing.
+
+- **An activity renderer can let go of what it mounted.** `ActivityRegistration` takes an optional
+  `dispose(node)`, called once for each node the component takes out of the transcript: a redraw
+  that returns a new node, a `null` or empty-fragment render, a new chat, a thread switch, a
+  restore or Retry, and the element leaving the document. It is never called for a node returned
+  again as `context.previous`. Moving the element disposes on the way out and redraws from history
+  on the way back. A throw is logged and ignored. This is where a renderer that mounts a framework
+  tree unmounts it (`root.unmount()`, `ReactDOM.unmountComponentAtNode`); `render` stays pure.
+  Host opt-in: a registration without `dispose` behaves as before. Nothing owed by
+  django-admin-agent or the gallery, neither of which registers an activity renderer.
+
 ## [0.28.0] — 2026-12-08
 
 ### Added
@@ -1456,7 +1523,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/Artui/agents-web-components/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/Artui/agents-web-components/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/Artui/agents-web-components/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Artui/agents-web-components/compare/v0.25.0...v0.26.0

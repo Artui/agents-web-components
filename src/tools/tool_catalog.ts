@@ -21,6 +21,8 @@ import { createRouteTools, type RouteMap } from "./route_map.js";
 export interface ToolCatalogHost {
   /** The custom element: its tool attributes, and the surface the chat tools drive. */
   readonly element: HTMLElement & ChatSurface;
+  /** The `data-tools-url` route, or `null` when unset or undeclared. */
+  readonly surfaceUrl: () => string | null;
   /** The element's `routeMap`, read per call. */
   readonly routeMap: () => RouteMap;
   /** The element's `navigate`, read per call. */
@@ -163,7 +165,7 @@ export class ToolCatalog {
 
   /** Fetch the server tool-label catalog from `data-tools-url`, if set. */
   async fetchCatalog(): Promise<void> {
-    const url = this.#host.element.getAttribute("data-tools-url");
+    const url = this.#host.surfaceUrl();
     if (url === null) {
       return;
     }

@@ -1,4 +1,4 @@
-/** The property key django-spec-agents stamps on an argument a readable view leaves out. */
+/** The WC contract key a server stamps on an argument a readable view leaves out. */
 const X_HIDDEN_KEY = "x-hidden";
 
 /** One choice of an enumerated argument: the value on the wire and, if the server named it, its label. */
@@ -9,7 +9,7 @@ export interface ArgumentChoice {
 
 /**
  * How one top-level argument reads to a person: the JSON Schema keys
- * django-spec-agents projects into a catalog entry's `arguments`, and that a
+ * a server projects into a catalog entry's `arguments`, and that a
  * client tool's own `parameters.properties` carries under the same names.
  */
 export interface ArgumentDisplay {

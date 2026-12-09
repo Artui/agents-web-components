@@ -43,7 +43,8 @@ Both elements share these rules:
   and cookie policy are the ones the page already set. Alone, they go through `fetch` with the
   `credentials` attribute (`omit`, `same-origin` by default, or `include`). Either way the
   element's own `data-csrf-token`, or else the cookie `data-csrf-cookie` names, read at each
-  request, is sent as `data-csrf-header` (`X-CSRFToken` by default), winning per header.
+  request, is sent as `data-csrf-header` (`X-CSRFToken` by default, the value the
+  [django-ag-ui profile](contract/django-ag-ui-profile.md) sets; a server with another header name sets `data-csrf-header`), winning per header.
   **`request(url, init?)`** is that `fetch`.
 - **Opening from the chat.** With `data-editors="external"` on the chat, its Skills and Routines
   buttons, Make this a routine and the palette's Manage skills fire **`ag-ui-open-editor`**
@@ -69,7 +70,7 @@ Neither element is in the main `/bundle`. Without a build step, load `/routines/
 
 ## The routines element
 
-`<ag-ui-routines>` reads **`data-routines-url`** (django-ag-ui's `routines/`, from 0.86.0). The
+`<ag-ui-routines>` reads **`data-routines-url`** (the server's `routines/` route). The
 list, Pause or Resume, Run now and the form are the chat's [routines](skills.md#routines) view.
 
 - **Make this a routine** is at the foot of the list while the bound chat has a prompt on
@@ -88,13 +89,13 @@ list, Pause or Resume, Run now and the form are the chat's [routines](skills.md#
 
 ## The skills element
 
-`<ag-ui-skills>` reads **`data-skill-editor-url`** (django-ag-ui's `skills/editor/`, from
+`<ag-ui-skills>` reads **`data-skill-editor-url`** (the server's `skills/editor/` route, from
 0.83.0). The list, Turn on and the form are the chat's [skill editor](skills.md#the-skill-editor).
 
 - **Draft one with the agent** sends `/create-skill` to the bound chat. Bound to nothing, it is
   absent.
 - **The palette follows.** After each write, the element calls the bound chat's
-  `refreshSkills()`. When a run in that chat sends django-ag-ui's `ag_ui.skills_changed`
+  `refreshSkills()`. When a run in that chat sends `ag_ui.skills_changed`
   CUSTOM event, the list reloads.
 - **Strings** are `AgUiSkillsStrings`, the chat's skill editor keys (`skills`, `newSkill`,
   `noSkills`, `draftSkill`, `writeSkill`, `turnOn`, `turnOff` and the form's) plus `back`,

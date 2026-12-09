@@ -9,7 +9,7 @@ Framework-free Web Components over the [AG-UI](https://docs.ag-ui.com) protocol.
 `<ag-ui-chat>` into any page, SPA or MPA, any framework or none, point it at an AG-UI
 endpoint, and you get a streaming chat sidebar that can call tools you register in the
 browser. It wraps [`@ag-ui/client`](https://www.npmjs.com/package/@ag-ui/client)'s
-`HttpAgent`; no framework, no Django, no admin specifics live here.
+`HttpAgent`; no server framework and no admin specifics live here.
 
 **Documentation: <https://artui.github.io/agents-web-components/>**
 
@@ -79,8 +79,8 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
 - **`<ag-ui-connectors>`** (`./connectors`): the user's MCP connectors, with sign-in and each
   tool's Ask or Always allow, and the team's connectors read only with Connect or Sign out; the
   chat opens the same panel. [Connectors](https://artui.github.io/agents-web-components/connectors/).
-- **`<ag-ui-answer>`** (`./answer`): a one-click answer about one subject, from a django-ag-ui
-  answers mount. [One-click answers](https://artui.github.io/agents-web-components/answer/).
+- **`<ag-ui-answer>`** (`./answer`): a one-click answer about one subject, from an answers mount
+  on a conforming server. [One-click answers](https://artui.github.io/agents-web-components/answer/).
 
 ## Topics
 

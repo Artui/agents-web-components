@@ -18,10 +18,22 @@ export interface ActivityRegistration {
   readonly removedNotice?: string;
   /**
    * Whether this renderer may draw an MCP Apps view from one of the user's
-   * connectors (a `serverId` of `connector-<id>`) that django-ag-ui stamped with
-   * its connector. `registerMcpApps` sets it only with a `sandboxProxyUrl`.
+   * connectors (a `serverId` of `connector-<id>`) that the server stamped with
+   * its connector (a WC contract key). `registerMcpApps` sets it only with a `sandboxProxyUrl`.
    * Unset, every such view is withheld: a third party's view never reaches a
    * renderer that did not ask for one.
    */
   readonly connectorViews?: boolean;
+  /**
+   * Called once with each node this registration drew when the component takes
+   * it out of the transcript: replaced by a new node, removed by a `null` or
+   * empty-fragment render, or cleared with the transcript (a new chat, a thread
+   * switch, a restore or retry redrawing it, the element leaving the document).
+   * Never for a node the renderer returned again as `context.previous`.
+   *
+   * The one place to undo what a renderer mounted into its node, such as a
+   * framework tree (`root.unmount()`, `ReactDOM.unmountComponentAtNode`), since
+   * {@link ActivityRenderer} itself stays pure. A throw is logged and ignored.
+   */
+  readonly dispose?: (node: Node) => void;
 }

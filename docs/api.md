@@ -25,7 +25,8 @@ paths.
 | `OpenEditorDetail` | type | `detail` shape of the `ag-ui-open-editor` event (`{ editor, fromConversation, connectorId? }`). |
 | `AgUiAgents` | class | The headless `<ag-ui-agents>` provider: the agents directory, the inbox, and the chat it mounts on an entry. See [Several agents under one provider](agents.md#several-agents-under-one-provider). |
 | `defineAgents()` | function | Register `<ag-ui-agents>`; a no-op if it is already registered, and throws if another class holds the tag. |
-| `AgentEntry` | type | One directory entry: `id`, `name`, `description`, `endpoint` and one URL per route, `null` where the mount serves none (`routines_url` may be absent from an older server), and `capabilities`, optional: what the mount declares of AG-UI's `AgentCapabilities`. |
+| `AgentEntry` | type | One directory entry: `id`, `name`, `description`, `endpoint` and one URL per route, `null` where the mount serves none (`routines_url` and `capabilities_url` may be absent from an older server), and `capabilities`, optional: what the mount declares of AG-UI's `AgentCapabilities`. |
+| `CapabilitiesDocument` | type | What `getCapabilities()` on `<ag-ui-chat>` resolves: AG-UI's `AgentCapabilities` plus `contractVersion` and `surfaces`, every other key as served. See [A lone chat's capabilities document](agents.md#a-lone-chats-capabilities-document). |
 | `InboxRow` | type | An inbox row: a `ThreadMeta` plus `agentId`. |
 | `InboxServerRow` | type | An inbox row as the server lists it: a thread row plus `agent_id`. |
 | `InboxTransport` | type | How the inbox is watched: `poll` or `stream`. |
@@ -113,13 +114,14 @@ paths.
 | `MessageActionsOptions` | type | What `attachMessageActions` takes: `strings`, a `text` source, an optional `html` source for the rich clipboard flavour, an optional `onFeedback`. |
 | `ActivityRenderer` | type | Draws one activity from its `content` and an `ActivityRenderContext`. Pure: it runs again on every restore. |
 | `ActivityRenderContext` | type | What a renderer is told besides the content (`{ messageId, previous, live }`): the node it drew last for that id, and whether the draw is live. |
-| `ActivityRegistration` | type | What `registerActivityRenderer` takes: `type`, `render`, an optional `removedNotice`, and `connectorViews`, which lets the renderer draw a connector's MCP Apps view (a `connector-<id>` view django-ag-ui stamped). `registerMcpApps` sets it only with a `sandboxProxyUrl`; a custom renderer that sets it is held to no proxy, so it must never frame such a view `srcdoc`. |
+| `ActivityRegistration` | type | What `registerActivityRenderer` takes: `type`, `render`, an optional `removedNotice`, an optional `dispose(node)` called once for each node the component takes out of the transcript (never for one returned again as `previous`), and `connectorViews`, which lets the renderer draw a connector's MCP Apps view (a `connector-<id>` view the server stamped). `registerMcpApps` sets it only with a `sandboxProxyUrl`; a custom renderer that sets it is held to no proxy, so it must never frame such a view `srcdoc`. |
 
 ## Durability
 
 | Export | Kind | Summary |
 | --- | --- | --- |
 | `SessionStorageStore` | class | Default per-tab conversation store. |
+| `MemoryStore` | class | Conversation store held in page memory: writes nothing to `sessionStorage` or `localStorage`; `clear()` with no argument empties it. |
 | `RemoteConversationStore` | class | Server-backed store over a `data-threads-url` endpoint; its read-only `local` is the store holding the thread pointer and checkpoints. |
 | `ClientConversationStore` | type | The persistence seam. |
 | `ThreadTab` | type | One open thread in `tabs` (`{ threadId, title }`). |
@@ -225,7 +227,7 @@ paths.
 | `SUGGESTIONS_ACTIVITY_TYPE` | The `activity_type` carrying follow-up prompts (`suggestions`). |
 | `MAX_SUGGESTIONS` | Most prompts one push draws (4). Mirrors the server's cap. |
 | `MAX_SUGGESTION_CHARS` | Longest one prompt may be (120). Mirrors the server's cap. |
-| `INVALIDATE_CUSTOM_NAME` | The AG-UI `CUSTOM` `name` that carries one (`ag_ui.invalidate`). |
+| `INVALIDATE_CUSTOM_NAME` | The AG-UI `CUSTOM` `name` that carries one (`ag_ui.invalidate`). Every extension name: [Wire extensions](extensions.md). |
 | `CONNECTORS_NEED_CONNECT_CUSTOM_NAME` | The `CUSTOM` `name` of the connectors a run left out (`ag_ui.connectors_need_connect`). |
 | `GUIDES_OFFERED_CUSTOM_NAME` | The `CUSTOM` `name` naming the guides a run offered (`ag_ui.guides_offered`). |
 | `ATTACHMENT_EVENT` | The attachments-changed CustomEvent name (`ag-ui-attachments`). |

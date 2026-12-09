@@ -1,5 +1,5 @@
 /**
- * The context entry description django-ag-ui and the A2UI middleware look the
+ * The context entry description a conforming server and the A2UI middleware look the
  * catalog up by, verbatim.
  */
 export const A2UI_CONTEXT_DESCRIPTION =

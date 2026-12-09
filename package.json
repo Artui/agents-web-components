@@ -1,6 +1,6 @@
 {
   "name": "@artooi/agents-web-components",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "Framework-free <ag-ui-chat> Web Component over the AG-UI protocol. Drop-in chat sidebar with a pluggable client-side tool registry, DOM driver primitives, animations, and destructive-action confirmation modal.",
   "type": "module",
   "main": "./dist/index.js",
@@ -83,6 +83,14 @@
     "./connectors/bundle": {
       "types": "./dist/connectors.d.ts",
       "import": "./dist/agents-web-components.connectors.bundle.js"
+    },
+    "./build-plugins/esbuild": {
+      "types": "./build-plugins/esbuild.d.mts",
+      "import": "./build-plugins/esbuild.mjs"
+    },
+    "./build-plugins/vite": {
+      "types": "./build-plugins/vite.d.mts",
+      "import": "./build-plugins/vite.mjs"
     }
   },
   "sideEffects": false,
@@ -91,6 +99,8 @@
     "!dist/*.bundle.js.map",
     "a2ui/",
     "src/",
+    "build-plugins/",
+    "docs/contract/*.schema.json",
     "README.md",
     "LICENSE",
     "CHANGELOG.md",

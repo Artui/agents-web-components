@@ -2,7 +2,7 @@
 
 ## Several agents under one provider
 
-A host that serves more than one agent (django-ag-ui 0.87.0's `AgentsDirectory`) can put one
+A host that serves more than one agent (a server that publishes an agents directory) can put one
 chat in front of all of them. `<ag-ui-agents>` is a headless provider: it draws nothing, reads the
 directory of agents and keeps the inbox of every agent's threads fresh, and mounts its chat on one
 agent at a time.
@@ -27,14 +27,15 @@ agent at a time.
 
 - **The directory.** `data-agents-url` answers `{ agents: [...] }`, each entry an `id`, `name`,
   `description`, `endpoint` and one URL per route its mount serves (`null` for one it does not),
-  and from django-ag-ui 0.88.1 its `capabilities`. It is read on connect and by `refresh()`, with the last ETag, and listed in **`agents`**
+  and, from a server that declares them, its `capabilities`. It is read on connect and by `refresh()`, with the last ETag, and listed in **`agents`**
   *(read-only)* and **`ag-ui-agents-change`** (`AGENTS_CHANGE_EVENT`, detail `{ agents }`).
 - **Its chat** is the first `<ag-ui-chat>` inside it, or the element set as **`chat`**.
 - **Switching agents is a remount.** The chat is mounted on the entry **`agent`** names (the
   first entry without it): taken out of the document, given the entry's `endpoint`,
   `data-tools-url`, `data-threads-url`, `data-runs-url`, `data-skills-url`,
-  `data-skill-editor-url`, `data-routines-url`, `data-attachments-url` and
-  `data-transcribe-url` (removed where the entry has `null` or no such key), and put back where it was. That is how a chat applies its
+  `data-skill-editor-url`, `data-routines-url`, `data-attachments-url`,
+  `data-transcribe-url` and `data-capabilities-url` (removed where the entry has `null` or no such
+  key), and put back where it was. That is how a chat applies its
   [connect-time attributes](quickstart.md#when-each-attribute-is-read), so no warning is raised, and like any
   remount it cancels a run in flight. Setting `agent` (attribute or property) switches;
   **`ag-ui-agent-change`** (`AGENT_CHANGE_EVENT`, detail `{ agent }`) fires each time. The
@@ -83,6 +84,54 @@ The provider is exported from the root entry (and so from `/bundle`) with `defin
 throws naming the tag when another class holds it. A lone `<ag-ui-chat>` needs none of this and
 works as it always has. Runs and reattach stay in the chat. The element is an ordinary inline
 element, so give it `display: contents` when it should not affect layout.
+
+## A lone chat's capabilities document
+
+A chat with no provider learns what its server serves from a capabilities document, the same
+object a directory entry carries as `capabilities` plus two keys of the server contract:
+
+```html
+<ag-ui-chat endpoint="/agent/" data-capabilities-url="/agent/capabilities/"
+            data-threads-url="/agent/threads/" data-attachments-url="/agent/attachments/"
+            data-routines-url="/agent/routines/"></ag-ui-chat>
+```
+
+```json
+{"contractVersion": 1, "surfaces": ["threads", "thread-runs", "attachments"],
+ "identity": {"name": "helper"}, "transport": {"streaming": true}}
+```
+
+- **`surfaces`** names the optional surfaces the server serves: `threads`, `thread-runs`, `runs`,
+  `tools`, `skills`, `skill-editor`, `routines`, `attachments`, `transcribe` and `connectors`.
+  Unknown names are ignored. A surface is used only when the document names it **and** its
+  attribute is set: one left out sends no request and draws no control, whatever its attribute
+  says. Above, routines are not named, so the chat shows no Routines button. Names only: each
+  route still comes from its attribute.
+- **`contractVersion`** is the server contract version the server conforms to, an integer from 1.
+  Naming `attachments` promises the run reads `metadata.attachments`; any version promises it reads
+  a tool call's `metadata.outcome`. These are the two quiet degradations of an older server (see
+  [Compatibility](building.md#compatibility)). A document declaring a lower version than the chat's,
+  or none, still applies its surfaces, and the chat warns once in the console.
+- **Level 0.** A document that is missing, fails, is not a JSON object or has no `surfaces` list
+  hides every optional surface's control and sends none of their requests: the chat runs on the
+  AG-UI run POST alone, and says why once in the console. `"surfaces": []` is the same declared on
+  purpose, with no warning. The attach control is hidden at level 0 even with a custom
+  `uploadHandler`, because the run would not be told about the file; a custom
+  `transcribeHandler` keeps the mic, since its endpoint is the host's own.
+- **No attribute, no change.** Without `data-capabilities-url` every surface follows its attribute,
+  as before. The document is opt-in.
+- **When it is read.** One microtask after connect, through `request()`, so it carries the
+  element's headers and credentials. Surface requests wait for it; the run POST never does. Its
+  answer is applied as connect-time attributes are, by taking the chat out and putting it back,
+  and only when it changes what the chat uses. A run in flight is never cut short: the document
+  is applied once it settles. It is read once per URL and kept across remounts; `reload()` reads
+  it again only after a failed read.
+- **`getCapabilities()`** resolves the document (a `CapabilitiesDocument`, every key as served),
+  or `undefined` without the attribute or after a failed read, as the provider's
+  `getCapabilities()` answers for a directory entry. Hide on a declaration, never on `undefined`.
+- **Under a provider** the entry's `capabilities_url` fills `data-capabilities-url`, so a mounted
+  chat reads its agent's document the same way; an entry without one leaves the chat as it was.
+  `registerMcpApps({ url })` is a host call, not an attribute, so `mcp-apps` gates nothing here.
 
 ## An agents home
 
@@ -202,7 +251,7 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   to it yourself, on another page for instance.
 - **Answering in place.** A row whose every interrupt is an approval marked
   `destructive: false`, whose agent the provider's directory lists, on a server that names the
-  parked run (`run_id` on a waiting row, django-ag-ui 0.88.0 with a `step_store`), also shows
+  parked run (`run_id` on a waiting row), also shows
   **Approve** and **Deny**. Either answers every call of the row at once: it POSTs the agent's
   `resume/<run_id>/` (under its `endpoint`, with or without a trailing slash) with a detached
   run, the provider's `headers`, `getHeaders()` and `credentials` (so a session mount's CSRF
