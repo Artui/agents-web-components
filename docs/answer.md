@@ -60,7 +60,9 @@ when it is `true` or absent (a `409` carries none) it shows. A shared skill with
 A reader whose own click writes a fresh shared answer reads no body before the stream, so
 Regenerate shows; the server answers it with `403`, the element shows the failed state, and
 the next open reads `can_regenerate: false`. The bodies' `degraded` flag (a run whose tool
-call failed) is not drawn; a page that wants a note reads the element's `degraded` property.
+call failed) is not drawn. A page that wants a note reads the element's `degraded` property, which
+holds the latest body's flag: after a fresh or regenerated stream it is `false` until a change of
+`src`, `skill`, `subject` or `version` resets the answer and the next open reads a stored body.
 
 The element sends no tools, messages, state or context, and no `RunAgentInput`: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
@@ -145,15 +147,17 @@ Read-only properties; each reads the latest JSON body, and a change of `src`, `s
 | Property | What it is |
 | --- | --- |
 | `threadId` | The answer's thread (`thread_id`), or the stream's `RUN_STARTED` thread; `null` before either. |
-| `runId` | The run that wrote it: the body's `run_id` (django-ag-ui 0.102.0+); once a stream opens, that stream's `RUN_STARTED` run, or `null` if it names none. |
-| `messageId` | The answer's message, the body's `message_id` (django-ag-ui 0.102.0+); `null` on an older server, an answer stored before it, and after a stream. |
+| `runId` | The run that wrote it: the body's `run_id` when the server sends one; once a stream opens, that stream's `RUN_STARTED` run, or `null` if it names none. |
+| `messageId` | The answer's message, the body's `message_id` when the server sends one; `null` otherwise, and after a stream. |
 | `generatedAt` | When it was written, the body's `generated_at` as sent (an ISO 8601 string); `null` after a stream. |
 | `degraded` | Whether a tool call of the run that wrote it failed. |
 | `canRegenerate` | Whether this reader may regenerate; `true` until a body says otherwise. |
 
 A stream opening is a new answer, so it clears `runId`, `messageId`, `generatedAt` and
-`degraded`, and `runId` takes the stream's run; the next open's GET reads them from the stored
-body again.
+`degraded`, and `runId` takes the stream's run. Nothing re-reads the stored body after a stream:
+the state is `done`, and an open only GETs from `idle`, `failed` or `empty`, so `generatedAt`,
+`messageId` and `degraded` stay `null`, `null` and `false` until a change of `src`, `skill`,
+`subject` or `version` resets the element.
 
 ## Authenticating
 

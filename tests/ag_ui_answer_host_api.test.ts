@@ -580,11 +580,55 @@ describe("<ag-ui-answer> generate()", () => {
     expect(posts()).toEqual([{ subject: "43", regenerate: true }]);
   });
 
-  it("does nothing on an element that is not connected", () => {
+  it("does nothing on an element that is not connected", async () => {
     serve(() => reply(recorded.postStream));
     const element = create();
     element.generate();
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(element.open).toBe(false);
+  });
+
+  it("fires error alone when a followed run's events answer 500", async () => {
+    serve((url) =>
+      url === EVENTS ? new Response("no", { status: 500 }) : reply(recorded.getRunning),
+    );
+    const element = mount();
+    element.open = true;
+    await settled(element);
+    expect(names()).toEqual([`${ANSWER_ERROR_EVENT}:failed`]);
+  });
+
+  it("asks once for an open already shown, however it is set again", async () => {
+    serve(() => new Response("no", { status: 500 }));
+    const element = mount();
+    element.open = true;
+    await settled(element);
+    element.open = true;
+    element.setAttribute("open", "");
+    element.remove();
+    document.body.append(element);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(requests()).toEqual([`GET ${ANSWER}?subject=42`]);
+  });
+
+  it("writes a plain answer from failed even where the reader may not regenerate", async () => {
+    serve((url, init) => {
+      if (init.method === "POST") {
+        return reply(recorded.postStream);
+      }
+      return url === EVENTS
+        ? new Response("no", { status: 500 })
+        : reply(edited(recorded.getRunning, { can_regenerate: false }));
+    });
+    const element = mount();
+    element.open = true;
+    await settled(element);
+    expect([element.state, element.canRegenerate]).toEqual(["failed", false]);
+    element.generate();
+    await vi.waitFor(() => {
+      expect(element.state).toBe("done");
+    });
+    expect(posts()).toEqual([{ subject: "42" }]);
   });
 });
