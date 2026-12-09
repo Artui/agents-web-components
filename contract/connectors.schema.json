@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/connectors.schema.json",
+  "title": "Connectors surface",
+  "description": "The bodies of the connectors surface (connectors.md), one per $defs entry. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "approvedTool": {
+      "description": "A tool an editor approved, with the hash of its schema when it was reviewed.",
+      "type": "object",
+      "required": ["name", "schemaHash"],
+      "properties": {
+        "name": { "type": "string" },
+        "schemaHash": { "type": "string" },
+        "appOnly": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "entry": {
+      "description": "A connector the caller may edit, as the editor's list and every write answer it. A row of available/ that is not editable: false reads as this.",
+      "type": "object",
+      "required": ["id", "name", "url"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "host": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "authorized": { "type": "boolean" },
+        "sharedCredential": { "type": "boolean" },
+        "editable": { "const": true },
+        "allowedTools": { "type": "array", "items": { "type": "string" } },
+        "approvedTools": { "type": "array", "items": { "$ref": "#/$defs/approvedTool" } },
+        "alwaysAllowedTools": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "readOnly": {
+      "description": "A row of available/ the caller may not edit: no url, no approved snapshot, only the names of the tools an editor turned on.",
+      "type": "object",
+      "required": ["id", "name", "editable"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "host": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "editable": { "const": false },
+        "sharedCredential": { "type": "boolean" },
+        "authorized": { "type": "boolean" },
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "appTools": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "list": {
+      "description": "GET <url>: the caller's own connectors.",
+      "type": "object",
+      "required": ["connectors"],
+      "properties": {
+        "connectors": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+      },
+      "additionalProperties": true
+    },
+    "available": {
+      "description": "GET <url>available/: every connector the caller sees, editable ones as entries and the rest read only.",
+      "type": "object",
+      "required": ["connectors"],
+      "properties": {
+        "connectors": {
+          "type": "array",
+          "items": { "oneOf": [{ "$ref": "#/$defs/entry" }, { "$ref": "#/$defs/readOnly" }] }
+        }
+      },
+      "additionalProperties": true
+    },
+    "testedTool": {
+      "description": "A tool of a test: the server's listing set against the approved snapshot. A tool of appTools reads alike.",
+      "type": "object",
+      "required": ["name", "schemaHash"],
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "inputSchema": { "type": "object" },
+        "schemaHash": { "type": "string" },
+        "status": { "enum": ["new", "approved", "changed"] },
+        "allowed": { "type": "boolean" },
+        "alwaysAllowed": { "type": "boolean" },
+        "canAlwaysAllow": { "type": "boolean" },
+        "viewUri": { "type": ["string", "null"] },
+        "viewChanged": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "test": {
+      "description": "POST <url><id>/test/: the server's tools against the approved snapshot.",
+      "type": "object",
+      "required": ["tools"],
+      "properties": {
+        "tools": { "type": "array", "items": { "$ref": "#/$defs/testedTool" } },
+        "appTools": { "type": "array", "items": { "$ref": "#/$defs/testedTool" } },
+        "removed": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "save": {
+      "description": "The body of PUT <url><id>/: the whole choice of every tool, each as the test listed it.",
+      "type": "object",
+      "required": ["name", "tools"],
+      "properties": {
+        "name": { "type": "string" },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "schemaHash", "allowed", "alwaysAllowed"],
+            "properties": {
+              "name": { "type": "string" },
+              "schemaHash": { "type": "string" },
+              "allowed": { "type": "boolean" },
+              "alwaysAllowed": { "type": "boolean" },
+              "viewUri": { "type": ["string", "null"] },
+              "appOnly": { "type": "boolean" }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "authorized": {
+      "description": "POST <url><id>/authorize/ with a token: the connector now signed in.",
+      "type": "object",
+      "required": ["id", "authorized"],
+      "properties": {
+        "id": { "type": "string" },
+        "authorized": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A refusal of any connectors route. status is a condition word (needs_sign_in on a 409, unreachable on a 502, refused on a 422), not the HTTP status; field names what the refusal is about (tools on a stale save).",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string" },
+        "field": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "connectorRef": {
+      "description": "The connector named on a tool call's metadata, on an approval interrupt, and in a connectors_need_connect row. editable and sharedCredential are absent from servers before django-ag-ui 0.94.0.",
+      "type": "object",
+      "required": ["id", "name", "host"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "host": { "type": "string" },
+        "editable": { "type": "boolean" },
+        "sharedCredential": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "connectorsChanged": {
+      "description": "The CUSTOM event a run sends after it saves or removes a connector.",
+      "type": "object",
+      "required": ["type", "name", "value"],
+      "properties": {
+        "type": { "const": "CUSTOM" },
+        "name": { "const": "ag_ui.connectors_changed" },
+        "value": {
+          "type": "object",
+          "required": ["id"],
+          "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "needConnect": {
+      "description": "The CUSTOM event a run sends when it left out connectors the caller has not connected.",
+      "type": "object",
+      "required": ["type", "name", "value"],
+      "properties": {
+        "type": { "const": "CUSTOM" },
+        "name": { "const": "ag_ui.connectors_need_connect" },
+        "value": {
+          "type": "object",
+          "required": ["connectors"],
+          "properties": {
+            "connectors": { "type": "array", "items": { "$ref": "#/$defs/connectorRef" } }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "authorizedMessage": {
+      "description": "What the sign-in popup's callback page posts to its opener.",
+      "type": "object",
+      "required": ["type", "id", "ok"],
+      "properties": {
+        "type": { "const": "ag_ui.connector_authorized" },
+        "id": { "type": "string" },
+        "ok": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/answers.schema.json",
+  "title": "Answers surface",
+  "description": "The JSON bodies of <src>answers/<skill>/ that <ag-ui-answer> reads (answers.md), one per $defs entry. The streams are AG-UI event streams. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "answer": {
+      "description": "GET, or a POST that finds a stored answer: the current answer, done or still running. A done answer carries its text.",
+      "type": "object",
+      "required": ["thread_id", "status"],
+      "if": { "properties": { "status": { "const": "done" } } },
+      "then": { "required": ["text"] },
+      "properties": {
+        "thread_id": { "type": "string" },
+        "status": { "enum": ["done", "running"] },
+        "text": { "type": "string" },
+        "generated_at": { "type": ["string", "null"] },
+        "degraded": { "type": "boolean" },
+        "can_regenerate": { "type": "boolean" },
+        "run_id": { "type": ["string", "null"] },
+        "message_id": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "busy": {
+      "description": "A POST's 409 while the answer is being written: the run to follow.",
+      "type": "object",
+      "required": ["error", "thread_id"],
+      "properties": {
+        "error": { "type": "string" },
+        "thread_id": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A 400, 403 or 404 answer.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

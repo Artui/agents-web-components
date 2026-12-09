@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://artui.github.io/agents-web-components/contract/django-ag-ui-profile/">
       
       
-        <link rel="prev" href="../capabilities/">
+        <link rel="prev" href="../answers/">
       
       
         <link rel="next" href="../../host-seams/">
@@ -1057,6 +1057,174 @@
   
   
     <li class="md-nav__item">
+      <a href="../thread-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The thread-runs contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The runs contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../skill-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The skill editor contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../routines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The routines contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The connectors contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Apps bridge contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../capabilities/" class="md-nav__link">
         
   
@@ -1065,6 +1233,62 @@
     
   
     The capabilities document
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The agents directory and inbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The answers contract
   
 
     
@@ -1758,11 +1982,11 @@ its own profile in its own docs and links back.</p>
 </tr>
 <tr>
 <td><code>threads/&lt;id&gt;/events/</code>, <code>threads/&lt;id&gt;/cancel/</code>, <code>threads/&lt;id&gt;/tasks/</code></td>
-<td>read from the threads URL, with a run store</td>
+<td>read from the threads URL, with a run store; <a href="../thread-runs/">the thread-runs contract</a></td>
 </tr>
 <tr>
 <td><code>runs/</code>, <code>resume/&lt;run_id&gt;/</code>, <code>fork/&lt;run_id&gt;/</code></td>
-<td><code>data-runs-url</code></td>
+<td><code>data-runs-url</code>, with a step store; <a href="../runs/">the runs contract</a></td>
 </tr>
 <tr>
 <td><code>tools/</code></td>
@@ -1794,6 +2018,9 @@ its own profile in its own docs and links back.</p>
 </tr>
 </tbody>
 </table>
+<p>With a run store, the mount serves <code>events/</code>, <code>cancel/</code> and <code>tasks/</code> beside each thread even
+when it serves no threads view; <code>read/</code> comes only with both the threads view and a conversation
+store. <code>runs/</code>, <code>resume/</code> and <code>fork/</code> come only with a step store.</p>
 <h2 id="extras-it-sends">Extras it sends<a class="headerlink" href="#extras-it-sends" title="Permanent link">&para;</a></h2>
 <p>What a conforming server may ignore and django-ag-ui sends: <code>run_id</code> on a waiting thread row (so
 an inbox row can be answered in place), <code>guides_offered</code> on a thread, the <code>ag_ui.*</code> custom events

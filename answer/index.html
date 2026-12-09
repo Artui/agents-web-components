@@ -923,6 +923,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#opening-from-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opening from code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#answer-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Answer fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#authenticating" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1170,6 +1203,174 @@
   
   
     <li class="md-nav__item">
+      <a href="../contract/thread-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The thread-runs contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The runs contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/skill-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The skill editor contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/routines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The routines contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The connectors contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Apps bridge contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contract/capabilities/" class="md-nav__link">
         
   
@@ -1178,6 +1379,62 @@
     
   
     The capabilities document
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The agents directory and inbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The answers contract
   
 
     
@@ -1659,6 +1916,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#opening-from-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opening from code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#answer-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Answer fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#authenticating" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1756,12 +2046,15 @@ those releases have no <code>answers/&lt;skill&gt;/events/</code>.</p>
 </tr>
 <tr>
 <td><code>version</code></td>
-<td>Your subject's version. <strong>Never sent</strong>: a change discards the answer shown, and the next open asks again.</td>
+<td>Your subject's version. <strong>Never sent</strong>: a change resets the answer shown (see below).</td>
 </tr>
 </tbody>
 </table>
-<p>A change to <code>src</code>, <code>skill</code> or <code>subject</code> discards the answer the same way, and cancels any
-request in flight.</p>
+<p>A change to <code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code> resets the element: it drops the answer
+shown, cancels any request in flight, and keeps <code>open</code>, the property and the attribute alike.
+An open element then GETs the new answer, and never POSTs: a <code>404</code> shows the <code>empty</code> state
+with its generate control. A closed element stays closed and sends nothing, and the next open
+asks. Setting an attribute to the value it already has changes nothing.</p>
 <h2 id="what-a-click-does">What a click does<a class="headerlink" href="#what-a-click-does" title="Permanent link">&para;</a></h2>
 <p>It opens on a click or a keyboard activation of its button (Enter or Space), <strong>never on
 hover</strong>: a miss starts a run the server pays for, so a stray mouseover must not.</p>
@@ -1786,14 +2079,162 @@ when it is <code>true</code> or absent (a <code>409</code> carries none) it show
 <code>can_regenerate</code> predicate says <code>false</code> to everyone.</p>
 <p>A reader whose own click writes a fresh shared answer reads no body before the stream, so
 Regenerate shows; the server answers it with <code>403</code>, the element shows the failed state, and
-the next open reads <code>can_regenerate: false</code>. The bodies' <code>degraded</code> flag (a shared run whose
-tool call failed) is not drawn; a page that wants a note can ask the mount itself.</p>
+the next open reads <code>can_regenerate: false</code>. The bodies' <code>degraded</code> flag (a run whose tool
+call failed) is not drawn. A page that wants a note reads the element's <code>degraded</code> property, which
+holds the latest body's flag: after a fresh or regenerated stream it is <code>false</code> until a change of
+<code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code> resets the answer and the next GET reads a stored body.</p>
 <p>The element sends no tools, messages, state or context, and no <code>RunAgentInput</code>: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
 before its run finished, or a run that errors, shows the failure rather than half an answer;
 closing and opening again asks once more.</p>
 <p>The answer is markdown drawn by the chat's own renderer, which sanitises it: scripts, event
 handlers and images never reach the page.</p>
+<h2 id="opening-from-code">Opening from code<a class="headerlink" href="#opening-from-code" title="Permanent link">&para;</a></h2>
+<p><code>open</code> is a property and an attribute, reflected both ways as <code>&lt;details&gt;</code> does: a click
+sets the attribute, and setting either opens or closes the panel. <strong>An open from code only
+ever GETs.</strong> It draws a stored answer, follows a running one, and on a <code>404</code> shows the
+<code>empty</code> state ("No answer yet.") with a generate control, never a POST: a page that writes
+<code>&lt;ag-ui-answer open&gt;</code> into a list of a hundred rows starts no run. The user's click on the
+generate control, or on the trigger after closing, writes the answer as a click always has.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">open</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The attribute may come before <code>src</code> in the markup, and the element may be defined before or
+after the markup is parsed: it reads <code>open</code> once it is connected, so the GET goes to the
+right URL once. A change of <code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code> keeps <code>open</code>, so
+<code>el.open = true; el.subject = "43"</code> and the reverse order both end open, with one GET for
+subject 43; the GET the first order started for the old subject is cancelled before it is sent.</p>
+<p><strong><code>generate()</code></strong> is how code writes an answer. It POSTs <code>{"subject": "&lt;id&gt;"}</code>, the request a
+click sends on a <code>404</code>, and opens the panel. On an answer already shown it regenerates
+(<code>{"subject": "&lt;id&gt;", "regenerate": true}</code>) where <code>canRegenerate</code> is true, and does nothing
+where it is false. It does nothing while a POST or a followed run is in flight, so it never
+starts a second run; called while an open's GET is in flight, it takes over with its POST.
+The server answers a POST for a stored answer with that answer, so a call never pays twice.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-answer"</span><span class="p">);</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nx">answer</span><span class="p">.</span><span class="nx">open</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// GET only: draws a stored answer, or the empty state</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"#explain-all"</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"click"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">answer</span><span class="p">.</span><span class="nx">generate</span><span class="p">());</span>
+</code></pre></div>
+<h2 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>
+<p>Each transition fires one event on the element, bubbling and composed, so a listener on the
+document hears every answer on the page. Every attempt fires at most one <code>streaming</code> and
+ends in one of <code>loaded</code>, <code>done</code>, <code>regenerated</code> or <code>error</code>; an attempt cut short by a reset
+(a change of <code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code>) or a later attempt (a <code>generate()</code> over an
+open's GET) fires nothing more. An open element's reload after a reset is a new attempt, so it
+fires <code>loaded</code> for the new answer (<code>status: "done"</code>, or <code>"empty"</code> on a <code>404</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ag-ui-answer-loaded</code></td>
+<td>A stored answer is drawn from a JSON body (a GET, or a POST the server answered with the stored answer), or an open from code found none (<code>status: "empty"</code>).</td>
+</tr>
+<tr>
+<td><code>ag-ui-answer-streaming</code></td>
+<td>A run's stream opened: a new answer, a regenerated one, or a running one followed.</td>
+</tr>
+<tr>
+<td><code>ag-ui-answer-done</code></td>
+<td>A streamed answer finished and is drawn.</td>
+</tr>
+<tr>
+<td><code>ag-ui-answer-regenerated</code></td>
+<td>A regenerated answer finished and is drawn, in place of <code>done</code>.</td>
+</tr>
+<tr>
+<td><code>ag-ui-answer-error</code></td>
+<td>The answer could not be read or written; <code>status: "failed"</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The detail is an <code>AnswerEventDetail</code>: <code>{threadId, status, generatedAt, degraded,
+canRegenerate}</code>, the element's properties at that moment, where <code>status</code> is the element's
+<code>state</code> (the only value that exists on a stream). The names are exported as
+<code>ANSWER_LOADED_EVENT</code>, <code>ANSWER_STREAMING_EVENT</code>, <code>ANSWER_DONE_EVENT</code>,
+<code>ANSWER_REGENERATED_EVENT</code> and <code>ANSWER_ERROR_EVENT</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Events</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stored answer</td>
+<td><code>loaded</code></td>
+</tr>
+<tr>
+<td><code>404</code>, then a click's POST</td>
+<td><code>streaming</code>, <code>done</code></td>
+</tr>
+<tr>
+<td>Running answer, or a POST's <code>409</code></td>
+<td><code>streaming</code>, <code>done</code></td>
+</tr>
+<tr>
+<td>Regenerate</td>
+<td><code>streaming</code>, <code>regenerated</code></td>
+</tr>
+<tr>
+<td>Open from code on a <code>404</code></td>
+<td><code>loaded</code> (<code>status: "empty"</code>)</td>
+</tr>
+<tr>
+<td>A refusal, a cut stream or a <code>RUN_ERROR</code></td>
+<td><code>error</code>, after <code>streaming</code> if the stream had opened</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-answer-done"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">getAttribute</span><span class="p">(</span><span class="s2">"subject"</span><span class="p">),</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">});</span>
+</code></pre></div>
+<h2 id="answer-fields">Answer fields<a class="headerlink" href="#answer-fields" title="Permanent link">&para;</a></h2>
+<p>Read-only properties; each reads the latest JSON body, and a change of <code>src</code>, <code>skill</code>,
+<code>subject</code> or <code>version</code> resets them.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>threadId</code></td>
+<td>The answer's thread (<code>thread_id</code>), or the stream's <code>RUN_STARTED</code> thread; <code>null</code> before either.</td>
+</tr>
+<tr>
+<td><code>runId</code></td>
+<td>The run that wrote it: the body's <code>run_id</code> when the server sends one; once a stream opens, that stream's <code>RUN_STARTED</code> run, or <code>null</code> if it names none.</td>
+</tr>
+<tr>
+<td><code>messageId</code></td>
+<td>The answer's message, the body's <code>message_id</code> when the server sends one; <code>null</code> otherwise, and after a stream.</td>
+</tr>
+<tr>
+<td><code>generatedAt</code></td>
+<td>When it was written, the body's <code>generated_at</code> as sent (an ISO 8601 string); <code>null</code> after a stream.</td>
+</tr>
+<tr>
+<td><code>degraded</code></td>
+<td>Whether a tool call of the run that wrote it failed.</td>
+</tr>
+<tr>
+<td><code>canRegenerate</code></td>
+<td>Whether this reader may regenerate; <code>true</code> until a body says otherwise.</td>
+</tr>
+</tbody>
+</table>
+<p>A stream opening is a new answer, so it clears <code>runId</code>, <code>messageId</code>, <code>generatedAt</code> and
+<code>degraded</code>, and <code>runId</code> takes the stream's run. Nothing re-reads the stored body after a stream:
+the state is <code>done</code>, and an open only GETs from <code>idle</code>, <code>failed</code> or <code>empty</code>, so <code>generatedAt</code>,
+<code>messageId</code> and <code>degraded</code> stay <code>null</code>, <code>null</code> and <code>false</code> until a change of <code>src</code>, <code>skill</code>,
+<code>subject</code> or <code>version</code> resets the element.</p>
 <h2 id="authenticating">Authenticating<a class="headerlink" href="#authenticating" title="Permanent link">&para;</a></h2>
 <p>An answers mount requires an authenticated user, and checks CSRF on its POST unless it is
 <code>csrf_exempt</code>. The element authenticates as the chat does:</p>
@@ -1823,16 +2264,16 @@ handlers and images never reach the page.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-answer"</span><span class="p">);</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nx">answer</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">readCookie</span><span class="p">(</span><span class="s2">"csrftoken"</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// the header and cookie names are the server's</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-answer"</span><span class="p">);</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">answer</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">readCookie</span><span class="p">(</span><span class="s2">"csrftoken"</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// the header and cookie names are the server's</span>
 </code></pre></div>
 <p>See <a href="../authentication/">Authenticating requests</a> for the cross-origin case.</p>
 <h2 id="text-and-styling">Text and styling<a class="headerlink" href="#text-and-styling" title="Permanent link">&para;</a></h2>
 <p><code>strings</code> overrides the English text (<code>open</code>, <code>loading</code>, <code>generating</code>, <code>regenerate</code>,
-<code>failed</code>); anything slotted into the element replaces the button's label. It reads the same
-<code>--ag-ui-*</code> tokens as the other elements, and exposes the parts <code>trigger</code>, <code>panel</code>, <code>body</code>,
-<code>status</code> and <code>regenerate</code>. <code>state</code> reads <code>idle</code>, <code>loading</code>, <code>generating</code>, <code>done</code> or
-<code>failed</code>, and <code>open</code> whether the panel shows.</p>
+<code>failed</code>, <code>empty</code>, <code>generate</code>); anything slotted into the element replaces the button's
+label. It reads the same <code>--ag-ui-*</code> tokens as the other elements, and exposes the parts
+<code>trigger</code>, <code>panel</code>, <code>body</code>, <code>status</code>, <code>regenerate</code> and <code>generate</code>. <code>state</code> reads <code>idle</code>,
+<code>loading</code>, <code>generating</code>, <code>done</code>, <code>failed</code> or <code>empty</code>, and <code>open</code> whether the panel shows.</p>
 <h2 id="installing">Installing<a class="headerlink" href="#installing" title="Permanent link">&para;</a></h2>
 <p><code>@artooi/agents-web-components/answer</code> is its own entry, and
 <code>@artooi/agents-web-components/answer/bundle</code> the same as a vendored file. The main bundle

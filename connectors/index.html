@@ -1187,6 +1187,174 @@
   
   
     <li class="md-nav__item">
+      <a href="../contract/thread-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The thread-runs contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The runs contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/skill-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The skill editor contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/routines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The routines contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The connectors contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Apps bridge contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contract/capabilities/" class="md-nav__link">
         
   
@@ -1195,6 +1363,62 @@
     
   
     The capabilities document
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The agents directory and inbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The answers contract
   
 
     
@@ -1757,6 +1981,7 @@ also reach other people, who see it read only and sign in to it as themselves, o
 credential the editor connected for everyone. a conforming server serves the routes (<code>connectors/</code>;
 the list this panel reads, <code>connectors/available/</code>, from 0.94.0); this package draws them in two
 places, as <code>&lt;ag-ui-connectors&gt;</code> and as a panel inside <code>&lt;ag-ui-chat&gt;</code>. Both are the same view.</p>
+<p><strong>The wire</strong> is the <a href="../contract/connectors/">connectors contract</a>: the routes, the entry and test bodies, the <code>&lt;prefix&gt;__&lt;tool&gt;</code> run-name split, and the events. Its siblings are the <a href="../contract/skill-editor/">skill editor</a>, <a href="../contract/routines/">routines</a> and <a href="../contract/mcp-apps/">MCP Apps bridge</a> contracts. This page is what the panel draws.</p>
 <p><strong>The server floor</strong> is a server that serves the connectors surface (the <a href="../contract/django-ag-ui-profile/">django-ag-ui profile</a> names the release). The panel reads its list from
 <code>connectors/available/</code>, which an older server does not serve, so against such a server the panel says
 "Connectors could not be loaded." The chat itself, and the provenance line on a connector's
@@ -1902,7 +2127,7 @@ Nothing to opt into.</p>
 same <code>metadata.connector</code>, and the approval card shows the same line under its prompt. When
 the chat has <code>data-connectors-url</code>, the card also offers "Always allow delete_issue", named by
 the tool's own name on the server: the run offers it as <code>&lt;prefix&gt;__&lt;tool&gt;</code> (the agent runtime's
-connector toolset; the prefix and the split are the WC's contract, which the server follows), and the box takes what follows the first <code>__</code>. It is left out for a
+connector toolset; the prefix and the split are <a href="../contract/connectors/#in-the-run">the contract's</a>, which the server follows), and the box takes what follows the first <code>__</code>. It is left out for a
 connector whose <code>editable</code> is <code>false</code>, whose always-allow
 answer the server would not apply: that card says instead "Every call to a shared connector asks
 you first." An older server's connector, with no <code>editable</code>, keeps the box.</p>
