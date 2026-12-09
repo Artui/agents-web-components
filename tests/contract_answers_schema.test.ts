@@ -75,6 +75,16 @@ describe("answers.schema.json against the recorded django-ag-ui bodies", () => {
     },
   );
 
+  it("requires text on a done answer only, since a running one is followed, not shown", () => {
+    const check = validator(schema);
+    const { text: _done, ...doneBare } =
+      bodies.find((entry) => entry.key === "getDone")?.body ?? {};
+    const { text: _run, ...runningBare } =
+      bodies.find((entry) => entry.key === "getRunning")?.body ?? {};
+    expect(check("answer", doneBare)).not.toBeNull();
+    expect(check("answer", runningBare)).toBeNull();
+  });
+
   it("takes run_id and message_id as a string or null", () => {
     const done = bodies.find((entry) => entry.key === "getDone")?.body;
     const check = validator(schema);

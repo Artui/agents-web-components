@@ -5,9 +5,11 @@
   "description": "The JSON bodies of <src>answers/<skill>/ that <ag-ui-answer> reads (answers.md), one per $defs entry. The streams are AG-UI event streams. Only the required part is stated; every other key is allowed.",
   "$defs": {
     "answer": {
-      "description": "GET, or a POST that finds a stored answer: the current answer, done or still running.",
+      "description": "GET, or a POST that finds a stored answer: the current answer, done or still running. A done answer carries its text.",
       "type": "object",
-      "required": ["thread_id", "status", "text"],
+      "required": ["thread_id", "status"],
+      "if": { "properties": { "status": { "const": "done" } } },
+      "then": { "required": ["text"] },
       "properties": {
         "thread_id": { "type": "string" },
         "status": { "enum": ["done", "running"] },

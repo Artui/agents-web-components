@@ -27,14 +27,16 @@ element draws each stored answer. The consumer is `AgUiAnswer` in
 | `GET <base>answers/<skill>/events/?subject=<subject>&after=0` | `200` the AG-UI event stream of the run writing the answer, replayed from the start | AG-UI's own |
 
 A `400` (no `subject`) and a `404` (unknown skill or subject, or a subject the caller may not
-read) are `{"error": "..."}`. The streams are AG-UI event streams; the element reads the assistant's
-`TEXT_MESSAGE_*` text and stops at `RUN_FINISHED`, and a `RUN_ERROR` or a stream cut short fails
-it.
+read) are `{"error": "..."}`. The streams are AG-UI event streams; the element reads `RUN_STARTED`'s `threadId` and `runId`
+and the assistant's `TEXT_MESSAGE_*` text, and stops at `RUN_FINISHED`; a `RUN_ERROR` or a stream
+cut short fails it.
 
 ## How the element walks the routes
 
-1. `GET` the answer. A `404` goes to step 2. A `200` whose `status` is `done` shows `text`; a
-   `200` that is `running` follows the run (step 3).
+1. `GET` the answer. A `200` whose `status` is `done` shows `text`; a `200` that is `running`
+   follows the run (step 3). A `404` goes to step 2 when a reader's click opened the element;
+   opened from code (the `open` property or attribute), the element shows its empty state and
+   sends nothing more until a click or `generate()`.
 2. `POST` with the subject. A `text/event-stream` answer is read to its end and shown. A JSON
    answer is settled as in step 1, a `409` included: it names the run being written, so the
    element follows it.
@@ -48,12 +50,12 @@ Regenerate is step 2 with `"regenerate": true`. Any other status fails the eleme
 | --- | --- | --- | --- |
 | `thread_id` | string | yes | The run's thread; a body without a `done` text must name it, or the element fails. |
 | `status` | `"done"` or `"running"` | yes | `done` shows `text`; `running` follows the run. |
-| `text` | string | yes | The answer, Markdown; empty while running. |
+| `text` | string | when `done` | The answer, Markdown; a running body's is not read. |
 | `can_regenerate` | boolean | no | `false` hides the regenerate control; absent reads as `true`. |
-| `generated_at` | ISO 8601 string or `null` | no | When the stored answer was written; not read. |
-| `degraded` | boolean | no | The answer was written with a tool failing; not read. |
-| `run_id` | string or `null` | no | The run that wrote the answer. django-ag-ui adds it in 0.102.0. |
-| `message_id` | string or `null` | no | The assistant message that holds the answer. django-ag-ui adds it in 0.102.0. |
+| `generated_at` | ISO 8601 string or `null` | no | When the stored answer was written; the host API's `generatedAt`. |
+| `degraded` | boolean | no | The answer was written with a tool failing; the host API's `degraded`. |
+| `run_id` | string or `null` | no | The run that wrote the answer; the host API's `runId`, `null` when absent. |
+| `message_id` | string or `null` | no | The assistant message that holds the answer; the host API's `messageId`, `null` when absent. |
 
 A stored answer, as recorded:
 
@@ -102,6 +104,5 @@ Every other refusal is `{"error": "..."}` alone: `404 {"error": "no such answer"
 
 | Key or behaviour | Read by |
 | --- | --- |
-| `generated_at`, `degraded` | nothing in the element |
-| `run_id`, `message_id` | the element's host API (`runId`, `messageId`), once a server sends them |
+| `run_id`, `message_id` | the element's host API (`runId`, `messageId`); django-ag-ui 0.101.0 does not send them |
 | a live `events/` stream that holds the connection while the run writes | the element reads it to its end either way |

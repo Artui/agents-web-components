@@ -11,18 +11,7 @@
       "properties": {
         "run_id": { "type": "string" },
         "status": { "type": "string" },
-        "events": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["seq", "event"],
-            "properties": {
-              "seq": { "type": "integer" },
-              "event": { "type": "object" }
-            },
-            "additionalProperties": true
-          }
-        }
+        "events": { "type": "array" }
       },
       "additionalProperties": true
     },

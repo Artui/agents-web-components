@@ -13,9 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ag-ui-answer-loaded`, `-streaming`, `-done`, `-regenerated` and `-error`, each with an
   `AnswerEventDetail` (`threadId`, `status`, `generatedAt`, `degraded`, `canRegenerate`), and
   their names exported from `./answer`. Read-only `threadId`, `runId`, `messageId`,
-  `generatedAt`, `degraded` and `canRegenerate`. `runId` and `messageId` read django-ag-ui
-  0.102.0's `run_id` and `message_id` and are `null` on an older server; `runId` and `threadId`
-  also come from a stream's `RUN_STARTED`. A settable `open` property and an `open` attribute,
+  `generatedAt`, `degraded` and `canRegenerate`. `runId` and `messageId` read a body's
+  `run_id` and `message_id` and are `null` when a server sends neither (django-ag-ui 0.101.0
+  does not); `runId` and `threadId` also come from a stream's `RUN_STARTED`. Opened again after
+  a streamed answer, the element sends nothing, so `generatedAt`, `messageId` and `degraded`
+  stay unset until `src`, `skill`, `subject` or `version` changes. A settable `open` property and an `open` attribute,
   reflected, that only ever GET: a `404` shows a new `empty` state with a `generate` part, and
   never POSTs. A `generate()` method POSTs `{subject}`, or regenerates a shown answer where
   `canRegenerate`. `AnswerState` gains `"empty"`, and `strings` gains `empty` and `generate`.
@@ -39,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leaves the chat attribute unset) and its optional AG-UI `capabilities`, and an inbox row as a
   threads row plus `agent_id` and an optional `run_id`. `docs/contract/answers.md` with
   `answers.schema.json` states what `<ag-ui-answer>` reads, with `run_id` and `message_id`
-  optional. The schemas are new, so the contract version stays 1. A new recorder,
+  optional and `text` required on a done answer only. The schemas are new, so the contract version stays 1. A new recorder,
   `scripts/record_agents_directory_fixture.py`, records django-ag-ui's directory and inbox, and
   go-services' two directory goldens are copied in as test data: django-ag-ui's bodies and
   go-services' directory validate; go-services' inbox golden does not, since its seeded
