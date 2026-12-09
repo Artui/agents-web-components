@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/tools.schema.json",
+  "title": "Tools surface",
+  "description": "The bodies of the tools surface (tools.md), one per $defs entry. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "catalog": {
+      "description": "GET <url>: one entry per server-side tool, read once when the chat connects.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    },
+    "entry": {
+      "description": "How one server-side tool's card reads. The chat drops an entry without a string name and summary, and an optional key of the wrong type costs only that key.",
+      "type": "object",
+      "required": ["name", "summary"],
+      "properties": {
+        "name": { "type": "string" },
+        "summary": { "type": "string" },
+        "summary_template": { "type": "string" },
+        "description": { "type": "string" },
+        "arguments": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/argument" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "argument": {
+      "description": "How one top-level argument reads to a person; every key is optional.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "format": { "type": "string" },
+        "oneOf": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["const"],
+            "properties": { "title": { "type": "string" } },
+            "additionalProperties": true
+          }
+        },
+        "x-hidden": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A refusal of the catalog read.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

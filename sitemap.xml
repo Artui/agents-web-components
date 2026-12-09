@@ -113,6 +113,10 @@
          <lastmod>2026-12-09</lastmod>
     </url>
     <url>
+         <loc>https://artui.github.io/agents-web-components/contract/attachments/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
          <loc>https://artui.github.io/agents-web-components/contract/capabilities/</loc>
          <lastmod>2026-12-09</lastmod>
     </url>
@@ -145,11 +149,23 @@
          <lastmod>2026-12-09</lastmod>
     </url>
     <url>
+         <loc>https://artui.github.io/agents-web-components/contract/skills/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
          <loc>https://artui.github.io/agents-web-components/contract/thread-runs/</loc>
          <lastmod>2026-12-09</lastmod>
     </url>
     <url>
          <loc>https://artui.github.io/agents-web-components/contract/threads/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
+         <loc>https://artui.github.io/agents-web-components/contract/tools/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
+         <loc>https://artui.github.io/agents-web-components/contract/transcribe/</loc>
          <lastmod>2026-12-09</lastmod>
     </url>
 </urlset>
