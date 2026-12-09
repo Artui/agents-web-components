@@ -19,12 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `run_id` and `message_id` and are `null` when a server sends neither (django-ag-ui 0.101.0
   does not); `runId` and `threadId` also come from a stream's `RUN_STARTED`. Opened again after
   a streamed answer, the element sends nothing, so `generatedAt`, `messageId` and `degraded`
-  stay unset until `src`, `skill`, `subject` or `version` changes. A settable `open` property and an `open` attribute,
-  reflected, that only ever GET: a `404` shows a new `empty` state with a `generate` part, and
-  never POSTs. A `generate()` method POSTs `{subject}`, or regenerates a shown answer where
-  `canRegenerate`. `AnswerState` gains `"empty"`, and `strings` gains `empty` and `generate`.
-  Opt-in: a host that sets none of these sees no change, but a host with an exhaustive switch
-  over `AnswerState` must handle `"empty"`.
+  stay unset until `src`, `skill`, `subject` or `version` changes. A settable `open` property
+  and an `open` attribute, reflected, that only ever GET: a `404` shows a new `empty` state with
+  a `generate` part, and never POSTs. A `generate()` method POSTs `{subject}`, or regenerates a
+  shown answer where `canRegenerate`. `AnswerState` gains `"empty"`, and `strings` gains `empty`
+  and `generate`.
+- **`<ag-ui-answer>` stays open across a change of `src`, `skill`, `subject` or `version`.** An
+  open element drops the answer shown and GETs the new one at once, firing `loaded`; a `404`
+  shows the `empty` state, and nothing is POSTed. A closed element stays closed and sends
+  nothing. Before, the change closed the panel and the next open fetched. A host that relied on
+  the change closing the panel now closes it itself, and a host with an exhaustive switch over
+  `AnswerState` must handle `"empty"`.
 
 - **The server contract covers runs that outlive the page.** `docs/contract/thread-runs.md` and
   `thread-runs.schema.json` state the routes the chat derives beside each thread: the run log at
