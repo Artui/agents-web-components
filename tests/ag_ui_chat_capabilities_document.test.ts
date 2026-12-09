@@ -517,6 +517,25 @@ describe("<ag-ui-chat data-capabilities-url>", () => {
     expect(controls(el).attach).toBe(false);
   });
 
+  it("does not remount, with an uploadHandler, for a declared surface other than attachments with no route", async () => {
+    documentBody = async () => json({ contractVersion: 1, surfaces: ["tools"] });
+    const el = chat(true);
+    el.removeAttribute("data-tools-url");
+    el.uploadHandler = async () => ({ id: "a", name: "a.txt", mime: "text/plain", size: 1 });
+    let removals = 0;
+    const watcher = new MutationObserver((records) => {
+      for (const record of records) {
+        removals += record.removedNodes.length;
+      }
+    });
+    document.body.appendChild(el);
+    watcher.observe(document.body, { childList: true });
+    await settle();
+    watcher.disconnect();
+
+    expect(removals).toBe(0);
+  });
+
   it("applies a document that landed during a slow store restore once the restore ends", async () => {
     let answerDocument: (response: Response) => void = () => {};
     documentBody = () =>

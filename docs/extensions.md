@@ -51,6 +51,15 @@ Read from `message.metadata` (or the event's `metadata`) by the component.
 | `kind`, `destructive` | interrupt | `approval`, and whether to draw the destructive mark | server to client | `src/inbox/ag_ui_inbox.ts` |
 | `x-confirm` | interrupt | confirmation prompt text | server to client | `src/tools/confirm_phrase.ts` |
 
+## RunAgentInput.forwardedProps keys
+
+Keys of the run's `forwardedProps`, a WC contract that django-ag-ui implements.
+
+| Key | Value | When | Source | Described in |
+| --- | --- | --- | --- | --- |
+| `detach` | `true` | the run should outlive its connection (`data-detach-runs`, or an inbox answer) | `src/core/agui_client.ts`, `src/inbox/ag_ui_inbox.ts` | [Runs that outlive their connection](concepts.md#runs-that-outlive-their-connection) |
+| `a2uiAction` | `{ userAction }` | an action a live A2UI surface sends | `src/a2ui/action_request.ts` | [A2UI surfaces](server-pushed-ui.md#a2ui-surfaces) |
+
 ## RunAgentInput.context entries
 
 Every round sends these as `{ description, value }` entries (the value a JSON string).

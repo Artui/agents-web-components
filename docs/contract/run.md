@@ -20,8 +20,8 @@ Everything below is optional for a server. Each row says what a server that igno
 | --- | --- | --- |
 | `metadata.outcome` on a tool message | [Message metadata keys](../extensions.md#message-metadata-keys) | never learns a tool call failed or was declined: it settles as done |
 | `metadata.attachments` on a user message | [Message metadata keys](../extensions.md#message-metadata-keys) | never tells the agent a file was attached |
-| `forwardedProps.detach` | [Runs that outlive their connection](../concepts.md#runs-that-outlive-their-connection) | the run is cancelled when the client disconnects, as before |
-| `forwardedProps.a2uiAction` | [A2UI surfaces](../server-pushed-ui.md#a2ui-surfaces) | an action a surface sends starts a run the server cannot tell from an empty one |
+| `forwardedProps.detach` | [RunAgentInput.forwardedProps keys](../extensions.md#runagentinputforwardedprops-keys) | the run is cancelled when the client disconnects, as before |
+| `forwardedProps.a2uiAction` | [RunAgentInput.forwardedProps keys](../extensions.md#runagentinputforwardedprops-keys) | an action a surface sends starts a run the server cannot tell from an empty one |
 | the `page_map` and `place` context entries | [RunAgentInput.context entries](../extensions.md#runagentinputcontext-entries) | the agent is not told where the user is or what the page offers |
 | `ag_ui.*` `CUSTOM` events (server to client) | [CUSTOM event names](../extensions.md#custom-event-names) | nothing is sent; the host page still sees each as `ag-ui-custom` |
 

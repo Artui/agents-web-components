@@ -170,6 +170,16 @@ describe("scripts/check-contract", () => {
     git("commit", "-q", "-m", "no versions");
     expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
   });
+
+  it("refuses a base ref that does not resolve, rather than checking against no base", () => {
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+
+    const { code, stderr } = run("--base-ref", "origin/nope");
+    expect(code).toBe(1);
+    expect(stderr).toContain("base ref origin/nope does not resolve");
+  });
 });
 
 describe("the npm package ships the contract schemas", () => {
