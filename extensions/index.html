@@ -16,7 +16,7 @@
         <link rel="prev" href="../connectors/">
       
       
-        <link rel="next" href="../contract/threads/">
+        <link rel="next" href="../contract/">
       
       
         
@@ -979,6 +979,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#runagentinputforwardedprops-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RunAgentInput.forwardedProps keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#runagentinputcontext-entries" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1067,6 +1078,62 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1592,6 +1659,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#runagentinputforwardedprops-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RunAgentInput.forwardedProps keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#runagentinputcontext-entries" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1803,6 +1881,35 @@ opened and only on the origin of its connectors URL.</p>
 <td>confirmation prompt text</td>
 <td>server to client</td>
 <td><code>src/tools/confirm_phrase.ts</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="runagentinputforwardedprops-keys">RunAgentInput.forwardedProps keys<a class="headerlink" href="#runagentinputforwardedprops-keys" title="Permanent link">&para;</a></h2>
+<p>Keys of the run's <code>forwardedProps</code>, a WC contract that django-ag-ui implements.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>When</th>
+<th>Source</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>detach</code></td>
+<td><code>true</code></td>
+<td>the run should outlive its connection (<code>data-detach-runs</code>, or an inbox answer)</td>
+<td><code>src/core/agui_client.ts</code>, <code>src/inbox/ag_ui_inbox.ts</code></td>
+<td><a href="../concepts/#runs-that-outlive-their-connection">Runs that outlive their connection</a></td>
+</tr>
+<tr>
+<td><code>a2uiAction</code></td>
+<td><code>{ userAction }</code></td>
+<td>an action a live A2UI surface sends</td>
+<td><code>src/a2ui/action_request.ts</code></td>
+<td><a href="../server-pushed-ui/#a2ui-surfaces">A2UI surfaces</a></td>
 </tr>
 </tbody>
 </table>

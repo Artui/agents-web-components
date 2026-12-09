@@ -1103,6 +1103,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contract/threads/" class="md-nav__link">
         
   
@@ -1715,8 +1771,13 @@ card, still work against 0.93.0.</p>
 <p>The element needs only its URL. It binds like the <a href="../editors/">editor elements</a>: <code>for</code> names a
 chat's <code>id</code>, the <code>chat</code> property wins over <code>for</code>, and with neither it binds to the chat of an
 enclosing <code>&lt;ag-ui-agents&gt;</code>. Bound to a chat directly, it reads the chat's <code>data-connectors-url</code>
-when it has none of its own. Under a provider the URL is always the element's own, since the
-provider's directory names no connectors route. The first screen has no back arrow. A no-build
+when it has none of its own. Under a provider the URL is always the element's own. The provider
+does set its chat's <code>data-connectors-url</code> from the entry's <code>connectors_url</code>, which a conforming
+server lists from django-ag-ui 0.101.0; an entry without the key leaves the chat's own value.
+Bound to a chat with <code>data-capabilities-url</code>, it follows the chat's
+<a href="../contract/capabilities/">capabilities document</a> as the other editor elements do: without
+<code>connectors</code> among its <code>surfaces</code> it draws nothing, and a transcript row's Connect handed over by
+<code>ag-ui-open-editor</code> opens nothing either. The first screen has no back arrow. A no-build
 page loads <code>@artooi/agents-web-components/connectors/bundle</code>.</p>
 <p>In the chat, set <code>data-connectors-url</code>: a Connectors row appears in the header's
 <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a>, which is then always in the

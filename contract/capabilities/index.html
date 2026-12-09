@@ -973,6 +973,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../threads/" class="md-nav__link">
         
   
@@ -1659,6 +1715,13 @@ top-level keys of this contract. Every other key is kept as served, <code>custom
 to other elements. An unknown name is ignored. A name declares that the server serves the surface;
 the route still comes from the chat's attribute (or the directory entry's <code>*_url</code> key). Naming
 <code>attachments</code> promises the run reads <code>metadata.attachments</code>.</p>
+<p>An <code>&lt;ag-ui-routines&gt;</code>, <code>&lt;ag-ui-skills&gt;</code> or <code>&lt;ag-ui-connectors&gt;</code> element bound to a chat with
+<code>for</code> (or its <code>chat</code> property) reads the same document through that chat's <code>getCapabilities()</code> and
+makes no request to a surface it omits: it draws nothing, as the chat hides its button, and leaves
+the chat's <code>ag-ui-open-editor</code> event unanswered. A <code>surfaces</code> that is not an array declares nothing
+for it, as for the chat. A document the chat reads again (<code>reload()</code> after a failed read) is asked
+again. Bound to no chat, to a chat without <code>data-capabilities-url</code>, or through an <code>&lt;ag-ui-agents&gt;</code>
+provider, it behaves as before.</p>
 <h2 id="levels">Levels<a class="headerlink" href="#levels" title="Permanent link">&para;</a></h2>
 <p>The document declares surfaces, not a level. Level 0 is the AG-UI run POST alone: what a chat with
 <code>data-capabilities-url</code> uses when the document is missing, unreadable or has no <code>surfaces</code> list.</p>

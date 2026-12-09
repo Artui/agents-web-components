@@ -1064,6 +1064,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contract/threads/" class="md-nav__link">
         
   
@@ -1739,6 +1795,8 @@ object a directory entry carries as <code>capabilities</code> plus two keys of t
   <code>getCapabilities()</code> answers for a directory entry. Hide on a declaration, never on <code>undefined</code>.</li>
 <li><strong>Under a provider</strong> the entry's <code>capabilities_url</code> fills <code>data-capabilities-url</code>, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
+  The entry's <code>connectors_url</code> fills <code>data-connectors-url</code> likewise; an entry without the key (a
+  server older than the contract's directory key) keeps a <code>data-connectors-url</code> the host set.
   <code>registerMcpApps({ url })</code> is a host call, not an attribute, so <code>mcp-apps</code> gates nothing here.</li>
 </ul>
 <h2 id="an-agents-home">An agents home<a class="headerlink" href="#an-agents-home" title="Permanent link">&para;</a></h2>

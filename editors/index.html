@@ -1042,6 +1042,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contract/threads/" class="md-nav__link">
         
   
@@ -1632,6 +1688,17 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
   <a href="../theming/#theming-density-and-placement">Theming</a>. The chat's colour, font and size tokens apply,
   plus <code>--ag-ui-danger</code>. The element takes the page's <code>color-scheme</code>, unless its <code>theme</code>
   attribute names <code>light</code>, <code>dark</code> or <code>auto</code>.</li>
+<li><strong>Capabilities.</strong> An element bound to a chat (by <code>for</code> or the <code>chat</code> property) that has
+  <code>data-capabilities-url</code> reads the chat's <a href="../contract/capabilities/">capabilities document</a> first
+  and draws nothing, and requests nothing, unless it declares the element's surface (<code>routines</code>
+  for <code>&lt;ag-ui-routines&gt;</code>, <code>skill-editor</code> for <code>&lt;ag-ui-skills&gt;</code>, <code>connectors</code> for
+  <code>&lt;ag-ui-connectors&gt;</code>): a chat that hides its Routines button has no bound Routines element
+  either. An unreadable document, and a <code>surfaces</code> that is not an array, declare nothing, as they
+  do for the chat. While the document holds it shut, the element leaves the chat's
+  <code>ag-ui-open-editor</code> event unanswered. When the chat reads its document again (<code>chat.reload()</code>
+  after a failed read), the element asks again and opens if the surface is now declared. An
+  element with its own URL and no chat, a chat whose <code>data-capabilities-url</code> is absent or empty,
+  and an element under a provider behave as before.</li>
 <li><strong>Strings.</strong> <code>strings</code> translates the view's text, merged over the English, with the same
   keys as the chat's <code>strings</code> for that view, plus <code>back</code> (the arrow's label).</li>
 </ul>
