@@ -24,8 +24,9 @@ card, still work against 0.93.0.
 The element needs only its URL. It binds like the [editor elements](editors.md): `for` names a
 chat's `id`, the `chat` property wins over `for`, and with neither it binds to the chat of an
 enclosing `<ag-ui-agents>`. Bound to a chat directly, it reads the chat's `data-connectors-url`
-when it has none of its own. Under a provider the URL is always the element's own, since the
-provider's directory names no connectors route. The first screen has no back arrow. A no-build
+when it has none of its own. Under a provider the URL is always the element's own. The provider
+does set its chat's `data-connectors-url` from the entry's `connectors_url`, which a conforming
+server lists from django-ag-ui 0.101.0; an entry without the key leaves the chat's own value. The first screen has no back arrow. A no-build
 page loads `@artooi/agents-web-components/connectors/bundle`.
 
 In the chat, set `data-connectors-url`: a Connectors row appears in the header's

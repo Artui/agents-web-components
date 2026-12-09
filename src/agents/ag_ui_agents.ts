@@ -37,7 +37,9 @@ const CHAT_ATTRIBUTES = [
   ["attachments_url", "data-attachments-url"],
   ["transcribe_url", "data-transcribe-url"],
   ["capabilities_url", "data-capabilities-url"],
+  ["connectors_url", "data-connectors-url"],
 ] as const satisfies readonly (readonly [keyof AgentEntry, string])[];
+// connectors_url absent (a server before django-ag-ui 0.101.0) keeps the host's own data-connectors-url.
 
 const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
 
@@ -290,6 +292,9 @@ export class AgUiAgents extends HTMLElement {
     chat.remove();
     for (const [key, attribute] of CHAT_ATTRIBUTES) {
       const value = entry[key];
+      if (value === undefined && key === "connectors_url") {
+        continue;
+      }
       if (value === null || value === undefined) {
         chat.removeAttribute(attribute);
       } else {

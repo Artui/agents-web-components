@@ -33,6 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `data-capabilities-url` made their request even when the document omitted the surface; they now
   draw nothing and request nothing. Unbound editors and chats without the URL are unchanged.
 
+### Changed
+
+- **`<ag-ui-agents>` mounts an entry's `connectors_url`.** The provider now sets its chat's
+  `data-connectors-url` from the directory entry's `connectors_url`, as it sets
+  `data-capabilities-url` from `capabilities_url`; django-ag-ui lists both from 0.101.0. An entry
+  that sets the key to `null` removes the attribute; an entry without the key (an older server)
+  keeps a `data-connectors-url` the host set on the chat, so no host loses its Connectors row.
+  `AgentEntry` gains `connectors_url`. The capabilities documents and directory entries
+  django-ag-ui 0.101.0 serves are recorded into `tests/fixtures/capabilities.json` by
+  `scripts/record_capabilities_fixture.py`; a test validates each document against
+  `capabilities.schema.json` and mounts each entry.
+
 ## [0.29.0] — 2026-12-09
 
 ### Added

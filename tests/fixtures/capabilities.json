@@ -1,0 +1,171 @@
+{
+  "generator": "scripts/record_capabilities_fixture.py",
+  "djangoAgUi": "0.101.0",
+  "documents": {
+    "bare": {
+      "status": 200,
+      "body": {
+        "identity": {
+          "name": "Bare",
+          "description": "The bare mount."
+        },
+        "transport": {
+          "streaming": true,
+          "resumable": false
+        },
+        "tools": {
+          "supported": true,
+          "clientProvided": true
+        },
+        "contractVersion": 1,
+        "surfaces": [
+          "tools",
+          "mcp-apps"
+        ]
+      }
+    },
+    "edited": {
+      "status": 200,
+      "body": {
+        "identity": {
+          "name": "Edited",
+          "description": "The edited mount."
+        },
+        "transport": {
+          "streaming": true,
+          "resumable": false
+        },
+        "tools": {
+          "supported": true,
+          "clientProvided": true
+        },
+        "contractVersion": 1,
+        "surfaces": [
+          "tools",
+          "connectors",
+          "mcp-apps"
+        ]
+      }
+    },
+    "members": {
+      "status": 200,
+      "body": {
+        "identity": {
+          "name": "Members",
+          "description": "The members mount."
+        },
+        "transport": {
+          "streaming": true,
+          "resumable": false
+        },
+        "tools": {
+          "supported": true,
+          "clientProvided": true
+        },
+        "contractVersion": 1,
+        "surfaces": [
+          "tools",
+          "connectors",
+          "mcp-apps"
+        ]
+      }
+    }
+  },
+  "directory": {
+    "status": 200,
+    "body": {
+      "agents": [
+        {
+          "id": "bare",
+          "name": "Bare",
+          "description": "The bare mount.",
+          "endpoint": "/bare/",
+          "tools_url": "/bare/tools/",
+          "threads_url": null,
+          "runs_url": null,
+          "skills_url": null,
+          "skill_editor_url": null,
+          "routines_url": null,
+          "attachments_url": null,
+          "transcribe_url": null,
+          "capabilities_url": "/bare/capabilities/",
+          "connectors_url": null,
+          "capabilities": {
+            "identity": {
+              "name": "Bare",
+              "description": "The bare mount."
+            },
+            "transport": {
+              "streaming": true,
+              "resumable": false
+            },
+            "tools": {
+              "supported": true,
+              "clientProvided": true
+            }
+          }
+        },
+        {
+          "id": "edited",
+          "name": "Edited",
+          "description": "The edited mount.",
+          "endpoint": "/edited/",
+          "tools_url": "/edited/tools/",
+          "threads_url": null,
+          "runs_url": null,
+          "skills_url": null,
+          "skill_editor_url": null,
+          "routines_url": null,
+          "attachments_url": null,
+          "transcribe_url": null,
+          "capabilities_url": "/edited/capabilities/",
+          "connectors_url": "/edited/connectors/",
+          "capabilities": {
+            "identity": {
+              "name": "Edited",
+              "description": "The edited mount."
+            },
+            "transport": {
+              "streaming": true,
+              "resumable": false
+            },
+            "tools": {
+              "supported": true,
+              "clientProvided": true
+            }
+          }
+        },
+        {
+          "id": "members",
+          "name": "Members",
+          "description": "The members mount.",
+          "endpoint": "/members/",
+          "tools_url": "/members/tools/",
+          "threads_url": null,
+          "runs_url": null,
+          "skills_url": null,
+          "skill_editor_url": null,
+          "routines_url": null,
+          "attachments_url": null,
+          "transcribe_url": null,
+          "capabilities_url": "/members/capabilities/",
+          "connectors_url": "/members/connectors/",
+          "capabilities": {
+            "identity": {
+              "name": "Members",
+              "description": "The members mount."
+            },
+            "transport": {
+              "streaming": true,
+              "resumable": false
+            },
+            "tools": {
+              "supported": true,
+              "clientProvided": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}
