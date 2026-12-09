@@ -81,6 +81,7 @@ def main() -> None:
         "catalog": answer(SkillsView(registry())),
         "withStored": answer(SkillsView(registry(), policy=Policy())),
         "unauthenticated": answer(SkillsView(registry()), anonymous=True),
+        "forbidden": answer(SkillsView(registry(), authorize=lambda r: False)),
     }
     record = {
         "recordedBy": "record_skills_fixture.py",

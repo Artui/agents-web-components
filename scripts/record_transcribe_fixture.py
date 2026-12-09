@@ -54,10 +54,13 @@ def main() -> None:
         transcription_max_bytes=64, transcription_allowed_types=["audio/webm"]
     )
 
-    def answer(backend, *, audio=None, anonymous=False, throttle=None):
+    def answer(backend, *, audio=None, anonymous=False, throttle=None, deny=False):
         request = factory.post("/agent/transcribe/", data=audio or {})
         request.user = AnonymousUser() if anonymous else user
-        view = TranscribeView(backend, csrf_exempt=True, config=config, throttle=throttle)
+        refuse = (lambda r: False) if deny else None
+        view = TranscribeView(
+            backend, csrf_exempt=True, config=config, throttle=throttle, authorize=refuse
+        )
         response = async_to_sync(view)(request)
         return {"status": response.status_code, "body": json.loads(response.content)}
 
@@ -74,6 +77,7 @@ def main() -> None:
         "typeRefused": answer(backend, audio=clip(mime="video/mp4")),
         "throttled": answer(backend, audio=clip(), throttle=once),
         "unauthenticated": answer(backend, audio=clip(), anonymous=True),
+        "forbidden": answer(backend, audio=clip(), deny=True),
         "disabled": answer(NullTranscriptionBackend(), audio=clip()),
     }
     record = {

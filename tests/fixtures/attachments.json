@@ -51,6 +51,12 @@
         "error": "authentication required"
       }
     },
+    "forbidden": {
+      "status": 403,
+      "body": {
+        "error": "forbidden"
+      }
+    },
     "disabled": {
       "status": 410,
       "body": {

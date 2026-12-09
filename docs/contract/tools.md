@@ -19,16 +19,17 @@ rather than the catalog builder behind it.
 | --- | --- | --- |
 | `GET <url>` | `200` an array of entries | yes |
 
-The chat reads it once when it connects. A failed read, a body that is not an array, or a refusal
-leaves the catalog empty: cards fall back to `toolSummaries` and then to the raw name, and the run
-is unaffected.
+The chat reads it when it connects, and again on `reload()`. A refusal or a body that is not an
+array empties the catalog; a read that fails outright (the network, or a body that is not JSON)
+keeps the last one. Without an entry a card falls back to the host's `toolSummaries` and then to
+the prettified name, and the run is unaffected.
 
 ## An entry
 
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `name` | string | The tool's wire name, as `TOOL_CALL_START` names it. |
-| `summary` | string | The card's label. |
+| `summary` | string | The card's label, unless the host's `toolSummaries` names the tool. |
 | `summary_template` | string, optional | A label with `{name}` placeholders filled from the call's top-level arguments; the card shows `summary` when one cannot be filled. |
 | `description` | string, optional | A longer line about the tool. |
 | `arguments` | object, optional | Argument name to how it reads to a person: `title`, `format` (`date` and `date-time` are drawn through `Intl`), `oneOf: [{"const", "title"?}]` choices, and `x-hidden: true` to leave it out of the readable list. |
@@ -81,13 +82,22 @@ one with only the two required:
 ## Refusals
 
 A refusal is the server's own status and body; the chat reads it as an empty catalog. As recorded,
-a caller who is not signed in:
+a caller who is not signed in, and a signed-in caller the server's own rule turns away:
 
 ```json
 {
   "status": 401,
   "body": {
     "error": "authentication required"
+  }
+}
+```
+
+```json
+{
+  "status": 403,
+  "body": {
+    "error": "forbidden"
   }
 }
 ```

@@ -19,11 +19,13 @@ Every example below is quoted from `tests/fixtures/skills.json`, recorded by
 | --- | --- | --- |
 | `GET <url>` | `200` an array of skills | yes |
 
-The chat reads it when it connects, again when the signed-in user changes (dropping the previous
-user's catalog first), and again when a run reports a stored skill changed. An answer overtaken by
-a later read is dropped. A failed read, a body that is not an array, or a refusal leaves the
-server's skills out; the page's own (`data-skills`, `setSkills()`) still show, and win a name both
-hold.
+The chat reads it when it connects, and again: when the signed-in user changes (dropping the
+previous user's catalog first), when a run reports a stored skill changed, when its skill editor
+saves one, on `refreshSkills()` (which a bound `<ag-ui-skills>` calls after each write), and on
+`reload()`. An answer overtaken by a later read is dropped. A refusal or a body that is not an
+array leaves the server's skills out; a read that fails outright (the network, or a body that is
+not JSON) keeps the last catalog. The page's own skills (`data-skills`, `setSkills()`) still show
+either way, and win a name both hold.
 
 ## A skill
 
@@ -105,13 +107,22 @@ own catalog already holds is left out:
 ## Refusals
 
 A refusal is the server's own status and body; the chat reads it as no server skills. As recorded,
-a caller who is not signed in:
+a caller who is not signed in, and a signed-in caller the server's own rule turns away:
 
 ```json
 {
   "status": 401,
   "body": {
     "error": "authentication required"
+  }
+}
+```
+
+```json
+{
+  "status": 403,
+  "body": {
+    "error": "forbidden"
   }
 }
 ```

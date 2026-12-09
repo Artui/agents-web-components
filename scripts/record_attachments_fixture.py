@@ -76,14 +76,16 @@ def main() -> None:
         attachment_max_bytes=64, attachment_allowed_types=["text/plain", "image/png"]
     )
 
-    def answer(store, *, files=None, item=None, method="post", anonymous=False):
+    def answer(store, *, files=None, item=None, method="post", anonymous=False, deny=False):
         path = "/agent/attachments/" if item is None else f"/agent/attachments/{item}/"
         if method == "post":
             request = factory.post(path, data=files or {})
         else:
             request = getattr(factory, method)(path)
         request.user = AnonymousUser() if anonymous else user
-        view = AttachmentsView(store, csrf_exempt=True, config=config)
+        view = AttachmentsView(
+            store, csrf_exempt=True, config=config, authorize=(lambda r: False) if deny else None
+        )
         response = async_to_sync(view)(request, item)
         return {"status": response.status_code, "body": json.loads(response.content)}
 
@@ -101,6 +103,7 @@ def main() -> None:
         "typeRefused": answer(store, files=upload("page.html", b"<p>", "text/html")),
         "notFound": answer(store, item="0" * 32, method="get"),
         "unauthenticated": answer(store, files=upload("n.txt", b"n", "text/plain"), anonymous=True),
+        "forbidden": answer(store, files=upload("n.txt", b"n", "text/plain"), deny=True),
         "disabled": answer(NullAttachmentStore(), files=upload("n.txt", b"n", "text/plain")),
     }
     record = {

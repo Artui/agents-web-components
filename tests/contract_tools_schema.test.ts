@@ -2,24 +2,28 @@ import { describe, expect, it } from "vitest";
 import schema from "../docs/contract/tools.schema.json";
 import { parseToolCatalog } from "../src/tools/parse_tool_catalog.js";
 import recorded from "./fixtures/tools.json";
-import { validatorFor, withRequired } from "./helpers/contract_schema.js";
+import { requiredKeys, validatorFor, without, withRequired } from "./helpers/contract_schema.js";
 
+const PARSER_NEEDS = ["name", "summary"];
 const answers = recorded.answers as Record<string, { status: number; body: unknown }>;
 const catalog = (answers["catalog"] as { body: Record<string, unknown>[] }).body;
 
 describe("tools.schema.json against the recorded django-ag-ui bodies", () => {
+  it("requires exactly the keys the component's parser needs, and error on a refusal", () => {
+    expect(requiredKeys(schema, "entry")).toEqual(PARSER_NEEDS);
+    expect(requiredKeys(schema, "error")).toEqual(["error"]);
+  });
+
   it("names every recorded answer, so a newly recorded body cannot go unchecked", () => {
-    expect(Object.keys(answers).sort()).toEqual(["catalog", "unauthenticated"]);
+    expect(Object.keys(answers).sort()).toEqual(["catalog", "forbidden", "unauthenticated"]);
   });
 
   it("validates the catalog", () => {
     expect(validatorFor(schema)("catalog", catalog)).toBeNull();
   });
 
-  it("validates the refusal", () => {
-    expect(
-      validatorFor(schema)("error", (answers["unauthenticated"] as { body: unknown }).body),
-    ).toBeNull();
+  it.each(["unauthenticated", "forbidden"])("validates the %s refusal", (key) => {
+    expect(validatorFor(schema)("error", (answers[key] as { body: unknown }).body)).toBeNull();
   });
 
   it("records every optional key, so the schema checks each one", () => {
@@ -53,6 +57,12 @@ describe("the component's parser accepts the recorded catalog", () => {
       { const: "open", title: "Awaiting reply" },
       { const: "done", title: "Closed" },
     ]);
+  });
+
+  it.each(PARSER_NEEDS)("drops an entry that lacks %s, as the schema fails it", (key) => {
+    const entry = without(catalog[0], key);
+    expect(validatorFor(schema)("entry", entry)).not.toBeNull();
+    expect(Object.keys(parseToolCatalog([entry, catalog[1]]))).toEqual(["list_open_orders"]);
   });
 
   it("reads the refusal as an empty catalog", () => {

@@ -121,7 +121,20 @@ over the server's limit, a type outside its allowlist, and a caller who is not s
 }
 ```
 
-A server with no store answers every upload `410`:
+A signed-in caller the server's own rule turns away gets `403`:
+
+```json
+{
+  "status": 403,
+  "body": {
+    "error": "forbidden"
+  }
+}
+```
+
+django-ag-ui's view mounted over no store answers every upload `410`. `AGUIServer` mounts no
+`attachments/` route at all without a store, so the upload meets the framework's `404`, and its
+[capabilities document](capabilities.md) leaves `attachments` out of `surfaces`:
 
 ```json
 {
@@ -132,7 +145,8 @@ A server with no store answers every upload `410`:
 }
 ```
 
-and an unknown or another user's id `404` on the item route:
+A `GET` of an unknown or another user's id on the item route answers `404`; a `DELETE` answers
+`204` whatever the id:
 
 ```json
 {

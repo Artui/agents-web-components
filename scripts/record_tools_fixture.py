@@ -66,9 +66,9 @@ def list_open_orders(limit: int = 10) -> str:
 def main() -> None:
     call_command("migrate", verbosity=0)
     user = User.objects.create(username="recorder")
-    view = ToolsView(registry)
 
-    def answer(*, anonymous=False):
+    def answer(*, anonymous=False, deny=False):
+        view = ToolsView(registry, authorize=(lambda r: False) if deny else None)
         request = RequestFactory().get("/agent/tools/")
         request.user = AnonymousUser() if anonymous else user
         response = view(request)
@@ -77,7 +77,11 @@ def main() -> None:
     record = {
         "recordedBy": "record_tools_fixture.py",
         "djangoAgUi": version("django-ag-ui"),
-        "answers": {"catalog": answer(), "unauthenticated": answer(anonymous=True)},
+        "answers": {
+            "catalog": answer(),
+            "unauthenticated": answer(anonymous=True),
+            "forbidden": answer(deny=True),
+        },
     }
     OUT.write_text(json.dumps(record, indent=2) + "\n")
 

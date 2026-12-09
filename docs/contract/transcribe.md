@@ -83,6 +83,17 @@ signed in:
 }
 ```
 
+A signed-in caller the server's own rule turns away gets `403`:
+
+```json
+{
+  "status": 403,
+  "body": {
+    "error": "forbidden"
+  }
+}
+```
+
 A server that limits how often a caller transcribes answers `429`. django-ag-ui adds the wait in
 seconds, as `retry_after` and the `Retry-After` header; the component shows only `error`:
 
@@ -96,7 +107,9 @@ seconds, as `retry_after` and the `Retry-After` header; the component shows only
 }
 ```
 
-A server with no transcription backend answers `410`:
+django-ag-ui's view mounted over no transcription backend answers `410`. `AGUIServer` mounts no
+`transcribe/` route at all without a backend, so the clip meets the framework's `404`, and its
+[capabilities document](capabilities.md) leaves `transcribe` out of `surfaces`:
 
 ```json
 {
