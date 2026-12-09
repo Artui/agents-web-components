@@ -143,7 +143,16 @@ describe("the package entries", () => {
   });
 
   it("publishes the answer as its own entry and its own vendored file", () => {
-    expect(Object.keys(answer).sort()).toEqual(["ANSWER_TAG", "AgUiAnswer", "defineAnswer"]);
+    expect(Object.keys(answer).sort()).toEqual([
+      "ANSWER_DONE_EVENT",
+      "ANSWER_ERROR_EVENT",
+      "ANSWER_LOADED_EVENT",
+      "ANSWER_REGENERATED_EVENT",
+      "ANSWER_STREAMING_EVENT",
+      "ANSWER_TAG",
+      "AgUiAnswer",
+      "defineAnswer",
+    ]);
     expect(Object.keys(index).filter((name) => name in answer)).toEqual([]);
     expect(MANIFEST.exports["./answer"]).toEqual({
       types: "./dist/answer.d.ts",

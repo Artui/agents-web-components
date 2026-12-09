@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`<ag-ui-answer>` has a host API.** Lifecycle events, bubbling and composed:
+  `ag-ui-answer-loaded`, `-streaming`, `-done`, `-regenerated` and `-error`, each with an
+  `AnswerEventDetail` (`threadId`, `status`, `generatedAt`, `degraded`, `canRegenerate`), and
+  their names exported from `./answer`. Read-only `threadId`, `runId`, `messageId`,
+  `generatedAt`, `degraded` and `canRegenerate`. `runId` and `messageId` read django-ag-ui
+  0.102.0's `run_id` and `message_id` and are `null` on an older server; `runId` and `threadId`
+  also come from a stream's `RUN_STARTED`. A settable `open` property and an `open` attribute,
+  reflected, that only ever GET: a `404` shows a new `empty` state with a `generate` part, and
+  never POSTs. A `generate()` method POSTs `{subject}`, or regenerates a shown answer where
+  `canRegenerate`. `AnswerState` gains `"empty"`, and `strings` gains `empty` and `generate`.
+  Opt-in: a host that sets none of these sees no change, but a host with an exhaustive switch
+  over `AnswerState` must handle `"empty"`.
+
 - **The server contract covers runs that outlive the page.** `docs/contract/thread-runs.md` and
   `thread-runs.schema.json` state the routes the chat derives beside each thread: the run log at
   `events/` (the probe reads `run_id` and `status`), `cancel/`, and the three task controls with the

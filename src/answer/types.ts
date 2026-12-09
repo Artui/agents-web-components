@@ -10,10 +10,31 @@ export interface AnswerStrings {
   readonly regenerate: string;
   /** Shown when the answer could not be read or written. */
   readonly failed: string;
+  /** Shown when an open from code found no stored answer. */
+  readonly empty: string;
+  /** The control that writes an answer where none is stored. */
+  readonly generate: string;
 }
 
 /** A partial {@link AnswerStrings}, for a host that overrides some of the text. */
 export type AnswerStringsInput = Partial<AnswerStrings>;
 
-/** Where the element stands: nothing shown, asking, writing, an answer shown, or a failure. */
-export type AnswerState = "idle" | "loading" | "generating" | "done" | "failed";
+/**
+ * Where the element stands: nothing shown, asking, writing, an answer shown, a
+ * failure, or no stored answer (an open from code, which never writes one).
+ */
+export type AnswerState = "idle" | "loading" | "generating" | "done" | "failed" | "empty";
+
+/** What every answer lifecycle event carries: the element's state and the latest body's fields. */
+export interface AnswerEventDetail {
+  /** The answer's thread, from the latest body or the stream's run; null before either. */
+  readonly threadId: string | null;
+  /** The element's {@link AnswerState} when the event fires. */
+  readonly status: AnswerState;
+  /** When the shown answer was written, as the body sent it; null after a stream. */
+  readonly generatedAt: string | null;
+  /** Whether a tool call of the run that wrote it failed. */
+  readonly degraded: boolean;
+  /** Whether this reader may regenerate. */
+  readonly canRegenerate: boolean;
+}

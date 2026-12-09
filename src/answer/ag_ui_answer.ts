@@ -1,15 +1,23 @@
 import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { renderMarkdown } from "../ui/transcript/render_markdown.js";
+import {
+  ANSWER_DONE_EVENT,
+  ANSWER_ERROR_EVENT,
+  ANSWER_LOADED_EVENT,
+  ANSWER_REGENERATED_EVENT,
+  ANSWER_STREAMING_EVENT,
+} from "./answer_events.js";
 import { DEFAULT_ANSWER_STRINGS } from "./answer_strings.js";
 import { ANSWER_STYLES } from "./answer_styles.js";
 import { readAnswerStream } from "./read_answer_stream.js";
-import type { AnswerState, AnswerStrings, AnswerStringsInput } from "./types.js";
+import type { AnswerEventDetail, AnswerState, AnswerStrings, AnswerStringsInput } from "./types.js";
 
-/** One fetch of an answer: its place in line, and the signal that cancels it. */
+/** One fetch of an answer: its place in line, the signal that cancels it, and whether it regenerates. */
 interface Attempt {
   readonly id: number;
   readonly signal: AbortSignal;
+  readonly regenerate: boolean;
 }
 
 /** The JSON a django-ag-ui answers mount answers with: a stored answer, a running one, or a 409. */
@@ -19,8 +27,16 @@ interface AnswerBody {
   readonly thread_id?: unknown;
   /** Whether this reader may regenerate; a 409 carries none, read as allowed. */
   readonly can_regenerate?: unknown;
-  /** Whether a shared run's tool call failed; read by a page that cares, never drawn here. */
+  /** Whether a run's tool call failed; read by a page that cares, never drawn here. */
   readonly degraded?: unknown;
+  readonly generated_at?: unknown;
+  /** The run that wrote the answer and its message; django-ag-ui 0.102.0+, null on older answers. */
+  readonly run_id?: unknown;
+  readonly message_id?: unknown;
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
 }
 
 /**
@@ -34,13 +50,18 @@ interface AnswerBody {
  * through `answers/<skill>/events/?subject=&after=0`. Regenerate POSTs
  * `{subject, regenerate: true}`, and hides when a body says `can_regenerate: false`.
  *
+ * An open from code (the `open` property or attribute) only ever GETs: a `404`
+ * shows the `empty` state and its generate control. {@link generate} is the
+ * one way code writes an answer. Each transition fires an `ag-ui-answer-*`
+ * event, bubbling and composed, whose detail is an {@link AnswerEventDetail}.
+ *
  * It sends no tools, messages or context, and never `version`: the server
  * resolves the version itself, so a change of `version` (or of `src`,
  * `skill` or `subject`) only discards the answer shown, and the next open
  * asks again. The answer is drawn by the chat's sanitising markdown renderer.
  */
 export class AgUiAnswer extends HTMLElement {
-  static readonly observedAttributes = ["src", "skill", "subject", "version"];
+  static readonly observedAttributes = ["src", "skill", "subject", "version", "open"];
 
   /** Static request headers, sent with every request. */
   headers: Record<string, string> = {};
@@ -58,12 +79,22 @@ export class AgUiAnswer extends HTMLElement {
   readonly #body: HTMLDivElement;
   readonly #status: HTMLParagraphElement;
   readonly #regenerate: HTMLButtonElement;
+  readonly #generate: HTMLButtonElement;
   readonly #warned = new Set<string>();
   #strings: AnswerStrings = DEFAULT_ANSWER_STRINGS;
   #state: AnswerState = "idle";
+  #threadId: string | null = null;
+  #runId: string | null = null;
+  #messageId: string | null = null;
+  #generatedAt: string | null = null;
+  #degraded = false;
   #canRegenerate = true;
   #attempt = 0;
   #abort: AbortController | null = null;
+  /** Set between connect and disconnect: before it, the open attribute is only an intent. */
+  #ready = false;
+  /** Set while the element writes its own open attribute, so the change is not read back. */
+  #reflecting = false;
 
   constructor() {
     super();
@@ -82,7 +113,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#label = document.createElement("span");
     this.#label.className = "label";
     this.#trigger.append(this.#slot, this.#label);
-    this.#trigger.addEventListener("click", () => this.#toggle());
+    this.#trigger.addEventListener("click", () => this.#setOpen(!this.open, true));
     this.#panel = document.createElement("div");
     this.#panel.className = "panel";
     this.#panel.id = "panel";
@@ -99,8 +130,13 @@ export class AgUiAnswer extends HTMLElement {
     this.#regenerate.type = "button";
     this.#regenerate.className = "regenerate";
     this.#regenerate.setAttribute("part", "regenerate");
-    this.#regenerate.addEventListener("click", () => this.#regenerateAnswer());
-    this.#panel.append(this.#body, this.#status, this.#regenerate);
+    this.#regenerate.addEventListener("click", () => this.generate());
+    this.#generate = document.createElement("button");
+    this.#generate.type = "button";
+    this.#generate.className = "generate";
+    this.#generate.setAttribute("part", "generate");
+    this.#generate.addEventListener("click", () => this.generate());
+    this.#panel.append(this.#body, this.#status, this.#regenerate, this.#generate);
     root.append(this.#trigger, this.#panel);
     this.#draw();
   }
@@ -110,9 +146,59 @@ export class AgUiAnswer extends HTMLElement {
     return this.#state;
   }
 
-  /** Whether the answer's panel is showing. */
+  /** Whether the answer's panel is showing, reflected to the `open` attribute. */
   get open(): boolean {
-    return !this.#panel.hidden;
+    return this.hasAttribute("open");
+  }
+
+  /** Show or hide the panel. Showing GETs the stored answer and never POSTs: see {@link generate}. */
+  set open(value: boolean) {
+    this.toggleAttribute("open", Boolean(value));
+  }
+
+  /** The answer's thread, from the latest body or the stream's run; null before either. */
+  get threadId(): string | null {
+    return this.#threadId;
+  }
+
+  /** The body's `run_id` (django-ag-ui 0.102.0+); once a stream opens, its `RUN_STARTED` run, or null. */
+  get runId(): string | null {
+    return this.#runId;
+  }
+
+  /** The answer's message, from a body's `message_id` (django-ag-ui 0.102.0+); null after a stream. */
+  get messageId(): string | null {
+    return this.#messageId;
+  }
+
+  /** When the shown answer was written, as the latest body sent it; null after a stream. */
+  get generatedAt(): string | null {
+    return this.#generatedAt;
+  }
+
+  /** Whether a tool call of the run that wrote the answer failed. */
+  get degraded(): boolean {
+    return this.#degraded;
+  }
+
+  /** Whether this reader may regenerate; true until a body says otherwise. */
+  get canRegenerate(): boolean {
+    return this.#canRegenerate;
+  }
+
+  /**
+   * Write the answer: POST `{subject}`, or regenerate a shown answer where
+   * {@link canRegenerate}, and open the panel. Nothing while a POST or a
+   * followed run is in flight, or on a shown answer this reader may not regenerate.
+   */
+  generate(): void {
+    const state = this.#state;
+    if (!this.#ready || state === "generating" || (state === "done" && !this.#canRegenerate)) {
+      return;
+    }
+    const regenerate = state === "done";
+    void this.#post(regenerate, this.#begin("generating", regenerate));
+    this.#setOpen(true, false);
   }
 
   /** The element's text: the English default with a host's overrides merged over it. */
@@ -126,28 +212,46 @@ export class AgUiAnswer extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#ready = true;
     this.#syncLabel();
+    this.#setOpen(this.hasAttribute("open"), false);
   }
 
-  attributeChangedCallback(_name: string, old: string | null, value: string | null): void {
-    if (old !== value) {
+  disconnectedCallback(): void {
+    this.#ready = false;
+  }
+
+  attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    if (name === "open") {
+      if (!this.#reflecting) {
+        this.#setOpen(value !== null, false);
+      }
+    } else if (old !== value) {
       this.#discard();
     }
   }
 
-  #toggle(): void {
-    const opening = this.#panel.hidden;
-    this.#panel.hidden = !opening;
-    this.#trigger.setAttribute("aria-expanded", String(opening));
-    if (opening && (this.#state === "idle" || this.#state === "failed")) {
-      void this.#load(this.#begin("loading"));
+  /**
+   * The one way the panel opens or closes, reflected to the attribute. Opening
+   * an answer not yet shown GETs it; only a user's gesture POSTs on a `404`.
+   */
+  #setOpen(open: boolean, gesture: boolean): void {
+    if (!this.#ready || open === !this.#panel.hidden) {
+      return;
+    }
+    this.#panel.hidden = !open;
+    this.#trigger.setAttribute("aria-expanded", String(open));
+    this.#reflect(open);
+    const state = this.#state;
+    if (open && (state === "idle" || state === "failed" || state === "empty")) {
+      void this.#load(this.#begin("loading", false), gesture);
     }
   }
 
-  #regenerateAnswer(): void {
-    if (this.#state === "done") {
-      void this.#post(true, this.#begin("generating"));
-    }
+  #reflect(open: boolean): void {
+    this.#reflecting = true;
+    this.toggleAttribute("open", open);
+    this.#reflecting = false;
   }
 
   /** Drop the answer shown and anything in flight, and close: the next open asks again. */
@@ -156,26 +260,46 @@ export class AgUiAnswer extends HTMLElement {
     this.#abort = null;
     this.#attempt += 1;
     this.#state = "idle";
+    this.#threadId = null;
+    this.#runId = null;
+    this.#messageId = null;
+    this.#generatedAt = null;
+    this.#degraded = false;
+    this.#canRegenerate = true;
     this.#body.replaceChildren();
-    this.#panel.hidden = true;
-    this.#trigger.setAttribute("aria-expanded", "false");
+    if (!this.#panel.hidden) {
+      this.#panel.hidden = true;
+      this.#trigger.setAttribute("aria-expanded", "false");
+      this.#reflect(false);
+    }
     this.#draw();
   }
 
-  #begin(state: AnswerState): Attempt {
+  #begin(state: AnswerState, regenerate: boolean): Attempt {
     this.#abort?.abort();
     this.#abort = new AbortController();
     this.#attempt += 1;
     this.#state = state;
     this.#draw();
-    return { id: this.#attempt, signal: this.#abort.signal };
+    return { id: this.#attempt, signal: this.#abort.signal, regenerate };
+  }
+
+  #emit(type: string): void {
+    const detail: AnswerEventDetail = {
+      threadId: this.#threadId,
+      status: this.#state,
+      generatedAt: this.#generatedAt,
+      degraded: this.#degraded,
+      canRegenerate: this.#canRegenerate,
+    };
+    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
   }
 
   #current(attempt: Attempt): boolean {
     return attempt.id === this.#attempt;
   }
 
-  async #load(attempt: Attempt): Promise<void> {
+  async #load(attempt: Attempt, post: boolean): Promise<void> {
     this.#canRegenerate = true;
     try {
       const subject = encodeURIComponent(this.#subject());
@@ -183,8 +307,10 @@ export class AgUiAnswer extends HTMLElement {
         method: "GET",
         headers: { Accept: "application/json" },
       });
-      if (response.status === 404) {
+      if (response.status === 404 && post) {
         await this.#post(false, attempt);
+      } else if (response.status === 404) {
+        this.#empty(attempt);
       } else {
         await this.#settle(response, attempt);
       }
@@ -210,7 +336,7 @@ export class AgUiAnswer extends HTMLElement {
         body: JSON.stringify(regenerate ? { subject, regenerate: true } : { subject }),
       });
       if (response.ok && (response.headers.get("Content-Type") ?? "").includes("event-stream")) {
-        await this.#stream(() => Promise.resolve(response), attempt);
+        await this.#stream(response, attempt);
       } else {
         await this.#settle(response, attempt);
       }
@@ -226,10 +352,10 @@ export class AgUiAnswer extends HTMLElement {
     }
     const body = (await response.json()) as AnswerBody;
     if (this.#current(attempt)) {
-      this.#canRegenerate = body.can_regenerate !== false;
+      this.#read(body);
     }
     if (body.status === "done" && typeof body.text === "string") {
-      this.#show(body.text, attempt);
+      this.#show(body.text, attempt, false);
     } else if (typeof body.thread_id === "string") {
       await this.#follow(attempt);
     } else {
@@ -245,30 +371,71 @@ export class AgUiAnswer extends HTMLElement {
     this.#draw();
     const subject = encodeURIComponent(this.#subject());
     const eventsUrl = `${this.#answerUrl()}events/?subject=${subject}&after=0`;
-    await this.#stream(
-      () =>
-        this.#request(eventsUrl, attempt, {
-          method: "GET",
-          headers: { Accept: "text/event-stream" },
-        }),
-      attempt,
-    );
-  }
-
-  async #stream(response: () => Promise<Response>, attempt: Attempt): Promise<void> {
-    const text = await readAnswerStream(response, (partial) => {
-      if (this.#current(attempt)) {
-        this.#body.innerHTML = renderMarkdown(partial);
-      }
+    const response = await this.#request(eventsUrl, attempt, {
+      method: "GET",
+      headers: { Accept: "text/event-stream" },
     });
-    this.#show(text, attempt);
+    await this.#stream(response, attempt);
   }
 
-  #show(text: string, attempt: Attempt): void {
+  /** Take the answer's fields from a JSON body: the properties read the latest one. */
+  #read(body: AnswerBody): void {
+    this.#threadId = stringOrNull(body.thread_id);
+    this.#runId = stringOrNull(body.run_id);
+    this.#messageId = stringOrNull(body.message_id);
+    this.#generatedAt = stringOrNull(body.generated_at);
+    this.#degraded = body.degraded === true;
+    this.#canRegenerate = body.can_regenerate !== false;
+  }
+
+  /** Draw a run's stream; an open one is a new answer, so the stored body's ids and fields no longer hold. */
+  async #stream(response: Response, attempt: Attempt): Promise<void> {
+    if (response.ok && this.#current(attempt)) {
+      this.#runId = null;
+      this.#messageId = null;
+      this.#generatedAt = null;
+      this.#degraded = false;
+      this.#emit(ANSWER_STREAMING_EVENT);
+    }
+    const text = await readAnswerStream(
+      () => Promise.resolve(response),
+      (partial) => {
+        if (this.#current(attempt)) {
+          this.#body.innerHTML = renderMarkdown(partial);
+        }
+      },
+      (ids) => {
+        if (this.#current(attempt)) {
+          this.#threadId = ids.threadId ?? this.#threadId;
+          this.#runId = ids.runId ?? null;
+        }
+      },
+    );
+    this.#show(text, attempt, true);
+  }
+
+  #show(text: string, attempt: Attempt, streamed: boolean): void {
     if (this.#current(attempt)) {
       this.#state = "done";
       this.#body.innerHTML = renderMarkdown(text);
       this.#draw();
+      this.#emit(
+        attempt.regenerate
+          ? ANSWER_REGENERATED_EVENT
+          : streamed
+            ? ANSWER_DONE_EVENT
+            : ANSWER_LOADED_EVENT,
+      );
+    }
+  }
+
+  /** An open from code found no stored answer: show the generate control, and POST nothing. */
+  #empty(attempt: Attempt): void {
+    if (this.#current(attempt)) {
+      this.#state = "empty";
+      this.#body.replaceChildren();
+      this.#draw();
+      this.#emit(ANSWER_LOADED_EVENT);
     }
   }
 
@@ -277,6 +444,7 @@ export class AgUiAnswer extends HTMLElement {
       this.#state = "failed";
       this.#body.replaceChildren();
       this.#draw();
+      this.#emit(ANSWER_ERROR_EVENT);
     }
   }
 
@@ -285,6 +453,8 @@ export class AgUiAnswer extends HTMLElement {
     this.#label.textContent = this.#strings.open;
     this.#regenerate.textContent = this.#strings.regenerate;
     this.#regenerate.hidden = state !== "done" || !this.#canRegenerate;
+    this.#generate.textContent = this.#strings.generate;
+    this.#generate.hidden = state !== "empty";
     this.#panel.dataset["state"] = state;
     this.#panel.setAttribute("aria-busy", String(state === "loading" || state === "generating"));
     const status =
@@ -294,7 +464,9 @@ export class AgUiAnswer extends HTMLElement {
           ? this.#strings.generating
           : state === "failed"
             ? this.#strings.failed
-            : "";
+            : state === "empty"
+              ? this.#strings.empty
+              : "";
     this.#status.textContent = status;
     this.#status.hidden = status === "";
   }
