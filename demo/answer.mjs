@@ -9,7 +9,8 @@
 // Subject "42" has no answer until the first open writes one; "running" is a
 // shared answer another reader is writing, which the element follows through
 // events/ and then shows without Regenerate, since its bodies say
-// can_regenerate: false.
+// can_regenerate: false. Stored bodies carry run_id and message_id, taken from the
+// recorded run, as django-ag-ui 0.102.0 serves them.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,9 +36,25 @@ function streamedText(captured) {
     .join("");
 }
 
+/** The run and message ids the recorded run names, as a 0.102.0 body carries them. */
+function recordedIds(captured) {
+  const events = captured.body
+    .split("\n\n")
+    .filter((frame) => frame.includes("data: "))
+    .map((frame) => JSON.parse(frame.slice(frame.indexOf("data: ") + 6)));
+  return {
+    run_id: events.find((event) => event.type === "RUN_STARTED").runId,
+    message_id: events.find((event) => event.type === "TEXT_MESSAGE_START").messageId,
+  };
+}
+const IDS = recordedIds(RECORDED.postStream);
+
 /** A recorded stored-answer body, with the text this subject last generated. */
 function withText(captured, text) {
-  return { ...captured, body: JSON.stringify({ ...JSON.parse(captured.body), text }) };
+  return {
+    ...captured,
+    body: JSON.stringify({ ...JSON.parse(captured.body), ...IDS, text }),
+  };
 }
 
 function send(res, captured) {

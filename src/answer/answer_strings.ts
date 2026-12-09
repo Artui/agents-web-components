@@ -7,4 +7,6 @@ export const DEFAULT_ANSWER_STRINGS: AnswerStrings = {
   generating: "Writing the answer...",
   regenerate: "Regenerate",
   failed: "Could not load the answer.",
+  empty: "No answer yet.",
+  generate: "Write the answer",
 };
