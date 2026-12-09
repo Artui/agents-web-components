@@ -160,6 +160,18 @@ function entry(spec: Spec): AgentEntry {
   };
 }
 
+/** Dispatch the chat's open-editor event for `spec`'s editor, as a chat with external editors does. */
+function ask(host: AgUiChat, spec: Spec): CustomEvent<OpenEditorDetail> {
+  const asked = new CustomEvent<OpenEditorDetail>(OPEN_EDITOR_EVENT, {
+    detail: { editor: spec.editor, fromConversation: true, connectorId: "7" },
+    bubbles: true,
+    composed: true,
+    cancelable: true,
+  });
+  host.dispatchEvent(asked);
+  return asked;
+}
+
 describe.each(SPECS)("a bound <$tag> and the chat's capabilities document", (spec) => {
   beforeAll(() => {
     defineChat();
@@ -302,16 +314,28 @@ describe.each(SPECS)("a bound <$tag> and the chat's capabilities document", (spe
   it("does not answer the chat's open-editor event while the document holds it closed", async () => {
     const [, request, host] = mount(spec, { "data-capabilities-url": DOC });
     await flush();
-    const asked = new CustomEvent<OpenEditorDetail>(OPEN_EDITOR_EVENT, {
-      detail: { editor: spec.editor, fromConversation: true, connectorId: "7" },
-      bubbles: true,
-      composed: true,
-      cancelable: true,
-    });
-    host.dispatchEvent(asked);
+    const asked = ask(host, spec);
     await flush();
     expect(urls(request)).toEqual([]);
     expect(asked.defaultPrevented).toBe(false);
+  });
+
+  it("answers the chat's open-editor event once the document declares the surface", async () => {
+    documents.set(DOC, declaring(spec.surface));
+    const [, , host] = mount(spec, { "data-capabilities-url": DOC });
+    await flush();
+    expect(ask(host, spec).defaultPrevented).toBe(true);
+  });
+
+  it("answers again on an ungated chat it was re-pointed to after a refusal", async () => {
+    const [el, request] = mount(spec, { "data-capabilities-url": DOC });
+    const other = chat(spec, {}, "other");
+    document.body.append(other);
+    await flush();
+    el.setAttribute("for", "other");
+    await flush();
+    expect(reached(request, URL)).toBe(true);
+    expect(ask(other, spec).defaultPrevented).toBe(true);
   });
 
   it("is not gated under a provider, whose chat reads the entry's capabilities URL", async () => {
