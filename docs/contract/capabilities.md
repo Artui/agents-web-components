@@ -35,6 +35,11 @@ to other elements. An unknown name is ignored. A name declares that the server s
 the route still comes from the chat's attribute (or the directory entry's `*_url` key). Naming
 `attachments` promises the run reads `metadata.attachments`.
 
+An `<ag-ui-routines>`, `<ag-ui-skills>` or `<ag-ui-connectors>` element bound to a chat with
+`for` (or its `chat` property) reads the same document through that chat's `getCapabilities()` and
+makes no request to a surface it omits: it draws nothing, as the chat hides its button. Bound to no
+chat, or to a chat without `data-capabilities-url`, it behaves as before.
+
 ## Levels
 
 The document declares surfaces, not a level. Level 0 is the AG-UI run POST alone: what a chat with

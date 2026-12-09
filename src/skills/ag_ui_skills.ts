@@ -24,6 +24,7 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
   protected readonly urlAttribute = "data-skill-editor-url";
   protected readonly entryKey = "skill_editor_url";
   protected readonly editorName = "skills";
+  protected readonly surface = "skill-editor";
   readonly #editor: SkillEditor;
 
   constructor() {
