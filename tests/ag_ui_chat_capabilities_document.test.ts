@@ -5,6 +5,7 @@ import { AGENTS_TAG, ELEMENT_TAG, RUN_FINISHED_EVENT } from "../src/constants.js
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type { HttpAgentOptions } from "../src/core/create_http_agent.js";
 import { defineChat } from "../src/core/define_chat.js";
+import { MemoryStore } from "../src/core/memory_store.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
 
@@ -429,6 +430,34 @@ describe("<ag-ui-chat data-capabilities-url>", () => {
     document.body.appendChild(el);
     await settle();
     expect(controls(el).attach).toBe(true);
+  });
+
+  it("applies a document that landed during a slow store restore once the restore ends", async () => {
+    let answerDocument: (response: Response) => void = () => {};
+    documentBody = () =>
+      new Promise((resolve) => {
+        answerDocument = resolve;
+      });
+    const store = new MemoryStore();
+    store.saveMessages(store.threadId(), [{ id: "u1", role: "user", content: "hi" }]);
+    let finishLoad: () => void = () => {};
+    const loading = new Promise<void>((resolve) => {
+      finishLoad = resolve;
+    });
+    const load = store.loadMessages.bind(store);
+    store.loadMessages = async (id: string) => {
+      await loading;
+      return load(id);
+    };
+    const el = chat(true);
+    el.conversationStore = store;
+    document.body.appendChild(el);
+    await settle();
+    answerDocument(json({ contractVersion: 1, surfaces: ["routines"] }));
+    await settle();
+    finishLoad();
+    await settle();
+    expect(controls(el).routines).toBe(true);
   });
 
   it("does not apply a document to a chat that left the page", async () => {

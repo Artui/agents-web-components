@@ -4745,6 +4745,7 @@ export class AgUiChat extends HTMLElement {
     }
     // Every way the chat goes idle comes through here, so a list it was busy for is asked again.
     this.#follower.idled();
+    this.#applyDeferredCapabilities();
     const next = this.#queued.shift();
     this.#renderQueued();
     if (next !== undefined) {
