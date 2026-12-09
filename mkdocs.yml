@@ -88,6 +88,7 @@ nav:
       - Connectors: connectors.md
       - Wire extensions: extensions.md
   - Server contract:
+      - The contract: contract/index.md
       - The threads contract: contract/threads.md
       - The capabilities document: contract/capabilities.md
       - The django-ag-ui profile: contract/django-ag-ui-profile.md

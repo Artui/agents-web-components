@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The server contract has an index, a version rule and its first surface schema.**
+  `docs/contract/index.md` states the contract the web component owns, with django-ag-ui and
+  go-services each conforming and neither privileged: the surfaces with their gating attributes
+  and levels 0 to 4, and the version rule. The contract version stays 1; the release that changes
+  a required part raises it, a new schema or a wording edit does not. `docs/contract/versions.json`
+  records it with a hash of each schema, and `scripts/check-contract` (in `make lint` and CI)
+  fails when a schema recorded on `main` changed or went away without a rise.
+  `docs/contract/threads.schema.json` states the required part of every threads body under
+  `$defs` (`list`, `row`, `interrupt`, `detail`, `message`, `renamed`, `error`), every object open
+  to other keys; it ships in the npm package beside `capabilities.schema.json` with a raw-GitHub
+  `$id`. A test validates every body recorded from django-ag-ui against it and feeds the same
+  bodies to the component's thread store. Nothing changes for a host.
+
 ## [0.29.0] — 2026-12-09
 
 ### Added

@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Refuse a contract schema changed without a contractVersion bump.
+
+docs/contract/versions.json records the contract version and a hash of each
+docs/contract/*.schema.json. The hash is over the schema's canonical form with
+its annotations (title, description, $comment) left out, so a wording or
+formatting edit is not a contract change. Checked here:
+
+1. versions.json matches the schemas on disk (``--write`` rewrites it);
+2. its contractVersion equals CONTRACT_VERSION in the source and the version
+   docs/contract/index.md states;
+3. every schema's $id is its raw-GitHub URL, as the npm package ships it;
+4. against a base (``--base-ref`` or ``--base-file``): a schema the base
+   recorded that changed or went away needs a higher contractVersion than the
+   base's. A schema new since the base needs none.
+
+Exit 0 when all hold, 1 with every failure listed otherwise.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+RAW_BASE = "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/"
+VERSIONS = "docs/contract/versions.json"
+SOURCE = "src/core/capabilities_document.ts"
+INDEX = "docs/contract/index.md"
+ANNOTATIONS = frozenset({"title", "description", "$comment"})
+SCHEMA_MAPS = frozenset({"properties", "patternProperties", "$defs", "dependentSchemas"})
+
+
+def canonical(node: object, is_map: bool = False) -> object:
+    if isinstance(node, list):
+        return [canonical(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    return {
+        key: canonical(value, not is_map and key in SCHEMA_MAPS)
+        for key, value in sorted(node.items())
+        if is_map or key not in ANNOTATIONS
+    }
+
+
+def schema_hash(schema: object) -> str:
+    text = json.dumps(canonical(schema), sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
+
+
+def read_schemas(root: Path) -> dict[str, dict]:
+    paths = sorted((root / "docs/contract").glob("*.schema.json"))
+    return {path.name: json.loads(path.read_text()) for path in paths}
+
+
+def declared_version(root: Path, relative: str, pattern: str) -> int | None:
+    match = re.search(pattern, (root / relative).read_text(), re.MULTILINE)
+    return int(match.group(1)) if match else None
+
+
+def load_base(root: Path, ref: str | None, file: str | None) -> dict | None:
+    if file is not None:
+        path = Path(file)
+        return json.loads(path.read_text()) if path.exists() else None
+    if ref is None:
+        return None
+    shown = subprocess.run(
+        ["git", "show", f"{ref}:{VERSIONS}"], cwd=root, capture_output=True, text=True
+    )
+    return json.loads(shown.stdout) if shown.returncode == 0 else None
+
+
+def check(root: Path, base: dict | None, write: bool) -> list[str]:
+    errors: list[str] = []
+    schemas = read_schemas(root)
+    hashes = {name: schema_hash(schema) for name, schema in schemas.items()}
+    source = declared_version(root, SOURCE, r"^const CONTRACT_VERSION = (\d+);")
+    index = declared_version(root, INDEX, r"current contract version is \*\*(\d+)\*\*")
+    if source is None:
+        return [f"{SOURCE}: no `const CONTRACT_VERSION = <n>;`"]
+    if write:
+        body = {"contractVersion": source, "schemas": hashes}
+        (root / VERSIONS).write_text(json.dumps(body, indent=2) + "\n")
+    recorded = json.loads((root / VERSIONS).read_text())
+    version = recorded.get("contractVersion")
+    if recorded.get("schemas") != hashes:
+        errors.append(f"{VERSIONS} does not match the schemas: run scripts/check-contract --write")
+    if version != source:
+        errors.append(f"{VERSIONS} says contractVersion {version}, {SOURCE} says {source}")
+    if index != source:
+        errors.append(f"{INDEX} states contract version {index}, {SOURCE} says {source}")
+    for name, schema in schemas.items():
+        if schema.get("$id") != RAW_BASE + name:
+            errors.append(f"{name}: $id is not {RAW_BASE + name}")
+    if base is not None:
+        before = base.get("contractVersion", 0)
+        changed = [
+            name
+            for name, digest in base.get("schemas", {}).items()
+            if hashes.get(name) != digest
+        ]
+        if source < before:
+            errors.append(f"contractVersion went down from {before} to {source}")
+        elif changed and source == before:
+            errors.append(
+                f"changed or removed since the base without a contractVersion bump: "
+                f"{', '.join(changed)}. Raise CONTRACT_VERSION in {SOURCE} and the version "
+                f"in {INDEX}, then run scripts/check-contract --write"
+            )
+    return errors
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
+    parser.add_argument("--base-ref", help="git ref whose versions.json is the base")
+    parser.add_argument("--base-file", help="a versions.json to use as the base")
+    parser.add_argument("--write", action="store_true", help="rewrite versions.json first")
+    args = parser.parse_args(argv)
+    root = Path(args.root)
+    errors = check(root, load_base(root, args.base_ref, args.base_file), args.write)
+    for error in errors:
+        print(f"check-contract: {error}", file=sys.stderr)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

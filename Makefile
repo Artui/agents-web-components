@@ -1,10 +1,11 @@
-.PHONY: help init test lint lint-fix format format-check type-check deps-bump build docs docs-serve demo demo-check release-bump release-publish release-publish-prepare release-publish-finalize release-check-branch
+.PHONY: help init test lint check-contract lint-fix format format-check type-check deps-bump build docs docs-serve demo demo-check release-bump release-publish release-publish-prepare release-publish-finalize release-check-branch
 
 help:
 	@echo "Available targets:"
 	@echo "  init             Install deps (pnpm) and install pre-commit hooks"
 	@echo "  test             Run vitest with coverage (100% required)"
-	@echo "  lint             Run biome check + tsc --noEmit"
+	@echo "  lint             Run biome check + tsc --noEmit + check-contract"
+	@echo "  check-contract   Refuse a contract schema changed without a contractVersion bump"
 	@echo "  lint-fix         Auto-fix lint issues with biome"
 	@echo "  format           Format with biome"
 	@echo "  format-check     Verify formatting"
@@ -29,6 +30,10 @@ test:
 lint:
 	pnpm lint
 	pnpm type-check
+	python3 scripts/check-contract
+
+check-contract:
+	python3 scripts/check-contract --base-ref origin/main
 
 lint-fix:
 	pnpm lint:fix

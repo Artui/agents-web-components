@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/threads.schema.json",
+  "title": "Threads surface",
+  "description": "The bodies of the threads surface (threads.md), one per $defs entry. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "list": {
+      "description": "GET <url>: the conversation list, newest first.",
+      "type": "object",
+      "required": ["threads"],
+      "properties": {
+        "threads": { "type": "array", "items": { "$ref": "#/$defs/row" } }
+      },
+      "additionalProperties": true
+    },
+    "row": {
+      "description": "One conversation in the list. The status keys come only from a server with a run store.",
+      "type": "object",
+      "required": ["thread_id", "title", "updated_at", "preview"],
+      "properties": {
+        "thread_id": { "type": "string" },
+        "title": { "type": "string" },
+        "updated_at": { "type": ["string", "null"] },
+        "preview": { "type": "string" },
+        "status": { "enum": ["idle", "running", "waiting", "failed"] },
+        "last_read_at": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"] },
+        "interrupts": { "type": "array", "items": { "$ref": "#/$defs/interrupt" } }
+      },
+      "additionalProperties": true
+    },
+    "interrupt": {
+      "description": "An AG-UI Interrupt in camelCase, as a waiting row carries it.",
+      "type": "object",
+      "required": ["id", "reason"],
+      "properties": {
+        "id": { "type": "string" },
+        "reason": { "type": "string" },
+        "message": { "type": "string" },
+        "toolCallId": { "type": "string" },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "destructive": { "type": "boolean" },
+            "kind": { "enum": ["approval", "question", "external"] }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "detail": {
+      "description": "GET <url><id>/: the thread's AG-UI messages, in order.",
+      "type": "object",
+      "required": ["thread_id", "messages"],
+      "properties": {
+        "thread_id": { "type": "string" },
+        "messages": { "type": "array", "items": { "$ref": "#/$defs/message" } }
+      },
+      "additionalProperties": true
+    },
+    "message": {
+      "description": "An AG-UI message in camelCase; AG-UI's own schema governs the rest.",
+      "type": "object",
+      "required": ["id", "role"],
+      "properties": {
+        "id": { "type": "string" },
+        "role": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "renamed": {
+      "description": "PATCH <url><id>/: the thread's new title.",
+      "type": "object",
+      "required": ["thread_id", "title"],
+      "properties": {
+        "thread_id": { "type": "string" },
+        "title": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A 400 or 404 answer of any threads route.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}
