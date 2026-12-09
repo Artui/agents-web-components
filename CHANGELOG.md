@@ -20,6 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   surfaces from django-ag-ui on PyPI; a test validates every recorded body against its schema and
   feeds it to the component's parser. The contract version stays 1. Nothing changes for a host.
 
+- **Contract pages and schemas for the agents directory, the inbox and the answers surface.**
+  `docs/contract/agents.md` with `agents.schema.json` states what `<ag-ui-agents>` reads from
+  `data-agents-url` and `data-inbox-url`: an entry's identity, its route URLs (`null` or absent
+  leaves the chat attribute unset) and its optional AG-UI `capabilities`, and an inbox row as a
+  threads row plus `agent_id` and an optional `run_id`. `docs/contract/answers.md` with
+  `answers.schema.json` states what `<ag-ui-answer>` reads, with `run_id` and `message_id`
+  optional. The schemas are new, so the contract version stays 1. A new recorder,
+  `scripts/record_agents_directory_fixture.py`, records django-ag-ui's directory and inbox, and
+  go-services' two directory goldens are copied in as test data: django-ag-ui's bodies and
+  go-services' directory validate; go-services' inbox golden does not, since its seeded
+  interrupts carry no `reason`. Nothing for a host to opt into.
+
 ## [0.30.0] — 2026-12-09
 
 ### Added
