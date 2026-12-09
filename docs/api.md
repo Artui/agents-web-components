@@ -120,6 +120,7 @@ paths.
 | Export | Kind | Summary |
 | --- | --- | --- |
 | `SessionStorageStore` | class | Default per-tab conversation store. |
+| `MemoryStore` | class | Conversation store held in page memory: writes nothing to `sessionStorage` or `localStorage`; `clear()` with no argument empties it. |
 | `RemoteConversationStore` | class | Server-backed store over a `data-threads-url` endpoint; its read-only `local` is the store holding the thread pointer and checkpoints. |
 | `ClientConversationStore` | type | The persistence seam. |
 | `ThreadTab` | type | One open thread in `tabs` (`{ threadId, title }`). |

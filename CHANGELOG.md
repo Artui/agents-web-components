@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`MemoryStore`, a conversation store that writes nothing to Web Storage.** Exported from the root
+  entry; `clear()` with no argument empties it. `docs/durability.md` gains a sensitive-data section: what a
+  reload loses, a sign-out recipe for a host with no `user-key`, and every other key the element writes.
+
 ## [0.28.0] — 2026-12-08
 
 ### Added

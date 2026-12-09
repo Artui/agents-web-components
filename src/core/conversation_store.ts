@@ -505,7 +505,7 @@ function isOwnedSuffix(suffix: string): boolean {
 }
 
 /** The stored title: {@link threadTitleFrom}, or a placeholder for a thread with no user text. */
-function deriveTitle(messages: readonly Message[]): string {
+export function deriveTitle(messages: readonly Message[]): string {
   const title = threadTitleFrom(messages);
   return title === "" ? DEFAULT_TITLE : title;
 }
@@ -536,7 +536,7 @@ export function threadTitleFrom(
 }
 
 /** A one-line preview: the latest message with text, collapsed + truncated. */
-function derivePreview(messages: readonly Message[]): string {
+export function derivePreview(messages: readonly Message[]): string {
   for (const message of [...messages].reverse()) {
     const text = cleanText(message.content);
     if (text !== "") {
