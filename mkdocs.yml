@@ -91,6 +91,8 @@ nav:
       - The contract: contract/index.md
       - The run: contract/run.md
       - The threads contract: contract/threads.md
+      - The thread-runs contract: contract/thread-runs.md
+      - The runs contract: contract/runs.md
       - The capabilities document: contract/capabilities.md
       - The django-ag-ui profile: contract/django-ag-ui-profile.md
   - Hosting:

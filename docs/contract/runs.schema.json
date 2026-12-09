@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/runs.schema.json",
+  "title": "Runs surface",
+  "description": "The bodies of the runs surface (runs.md): the run index. resume/ and fork/ are AG-UI run POSTs, governed by AG-UI's own schema. Only the required part is stated; every other key is allowed.",
+  "$defs": {
+    "index": {
+      "description": "GET <url>: the caller's runs, newest first.",
+      "type": "object",
+      "required": ["runs"],
+      "properties": {
+        "runs": { "type": "array", "items": { "$ref": "#/$defs/row" } }
+      },
+      "additionalProperties": true
+    },
+    "row": {
+      "description": "One run. Only a continuable row is offered for resume or fork.",
+      "type": "object",
+      "required": ["run_id", "parent_run_id", "started_at", "continuable"],
+      "properties": {
+        "run_id": { "type": "string" },
+        "parent_run_id": { "type": ["string", "null"] },
+        "started_at": { "type": ["string", "null"] },
+        "continuable": { "type": "boolean" },
+        "thread_id": { "type": ["string", "null"] },
+        "preview": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "description": "A refusal of the index, or of resume/ or fork/ for a run with nothing to resume.",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

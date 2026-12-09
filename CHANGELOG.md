@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The server contract covers runs that outlive the page.** `docs/contract/thread-runs.md` and
+  `thread-runs.schema.json` state the routes the chat derives beside each thread: the run log at
+  `events/` (the probe reads `run_id` and `status`), `cancel/`, and the three task controls with the
+  bodies the component sends and the refusal `reason` codes it words. `docs/contract/runs.md` and
+  `runs.schema.json` state the run index at `data-runs-url` and its `resume/` and `fork/` siblings,
+  and that the checkpoint panel and the inbox find `resume/<run>/` from two bases, which agree only
+  when `data-runs-url` is the run endpoint plus `runs/`. New recorders
+  (`scripts/record_task_routes_fixture.py`, `scripts/record_run_index_fixture.py`) record both
+  surfaces from django-ag-ui on PyPI; a test validates every recorded body against its schema and
+  feeds it to the component's parser. The contract version stays 1. Nothing changes for a host.
+
 ## [0.30.0] — 2026-12-09
 
 ### Added

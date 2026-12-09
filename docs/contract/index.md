@@ -16,8 +16,8 @@ the others it serves in its [capabilities document](capabilities.md).
 | --- | --- | --- | --- | --- |
 | `run` | `endpoint` | 0 | [The run](run.md) | AG-UI's own |
 | `threads` (`read/`, `children/`) | `data-threads-url` | 1 | [The threads contract](threads.md) | [`threads.schema.json`](threads.schema.json) |
-| `thread-runs` (`events/`, `cancel/`, `tasks/`) | reached through `threads` | 2 | to come | to come |
-| `runs` (`resume/`, `fork/`) | `data-runs-url` | 2 | to come | to come |
+| `thread-runs` (`events/`, `cancel/`, `tasks/`) | reached through `threads` | 2 | [The thread-runs contract](thread-runs.md) | [`thread-runs.schema.json`](thread-runs.schema.json) |
+| `runs` (`resume/`, `fork/`) | `data-runs-url` | 2 | [The runs contract](runs.md) | [`runs.schema.json`](runs.schema.json) |
 | `attachments` | `data-attachments-url` | 3 | to come | to come |
 | `transcribe` | `data-transcribe-url` | 3 | to come | to come |
 | `tools` | `data-tools-url` | 3 | to come | to come |

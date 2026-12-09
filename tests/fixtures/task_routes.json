@@ -1,0 +1,134 @@
+{
+  "generator": "scripts/record_task_routes_fixture.py",
+  "djangoAgUi": "0.101.0",
+  "pydanticAiHarness": "0.80.0",
+  "canonicalized": [
+    "uuid ids",
+    "task ids",
+    "question ids",
+    "timestamps"
+  ],
+  "listed": {
+    "status": 200,
+    "body": {
+      "thread_id": "t1",
+      "run_id": "r1",
+      "tasks": [
+        {
+          "task_id": "id-1",
+          "delegation_id": "call-1",
+          "agent": "researcher",
+          "status": "running",
+          "background": false,
+          "question": null
+        }
+      ]
+    }
+  },
+  "notLiveHere": {
+    "status": 404,
+    "body": {
+      "error": "the thread's run is not live here",
+      "reason": "not_live_here",
+      "thread_id": "t1"
+    }
+  },
+  "steered": {
+    "status": 202,
+    "body": {
+      "thread_id": "t1",
+      "task_id": "id-1",
+      "steered": true
+    }
+  },
+  "answerNotWaiting": {
+    "status": 409,
+    "body": {
+      "error": "the task is not waiting on that question",
+      "reason": "not_waiting",
+      "thread_id": "t1",
+      "task_id": "id-1"
+    }
+  },
+  "steerBlank": {
+    "status": 400,
+    "body": {
+      "error": "message must be a non-blank string",
+      "reason": "invalid",
+      "thread_id": "t1",
+      "task_id": "id-1"
+    }
+  },
+  "cancelNotBoolean": {
+    "status": 400,
+    "body": {
+      "error": "force must be a boolean",
+      "reason": "invalid",
+      "thread_id": "t1",
+      "task_id": "id-1"
+    }
+  },
+  "steerUnknownTask": {
+    "status": 404,
+    "body": {
+      "error": "the run has no task by that id",
+      "reason": "no_task",
+      "thread_id": "t1",
+      "task_id": "00000000000000000000000000000000"
+    }
+  },
+  "cancelForced": {
+    "status": 202,
+    "body": {
+      "thread_id": "t1",
+      "task_id": "id-1",
+      "cancel_requested": true,
+      "forced": true
+    }
+  },
+  "steerAfterRun": {
+    "status": 404,
+    "body": {
+      "error": "the thread has no run in progress",
+      "reason": "no_run",
+      "thread_id": "t1",
+      "task_id": "id-1"
+    }
+  },
+  "listNeverRan": {
+    "status": 404,
+    "body": {
+      "error": "the thread has no run in progress",
+      "reason": "no_run",
+      "thread_id": "t-never"
+    }
+  },
+  "listedAsking": {
+    "status": 200,
+    "body": {
+      "thread_id": "t2",
+      "run_id": "r2",
+      "tasks": [
+        {
+          "task_id": "id-2",
+          "delegation_id": "call-1",
+          "agent": "researcher",
+          "status": "running",
+          "background": true,
+          "question": {
+            "question_id": "id-3",
+            "question": "Which year?"
+          }
+        }
+      ]
+    }
+  },
+  "answered": {
+    "status": 202,
+    "body": {
+      "thread_id": "t2",
+      "task_id": "id-2",
+      "answered": true
+    }
+  }
+}

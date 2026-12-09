@@ -1,0 +1,198 @@
+# The thread-runs contract
+
+A run that outlives its connection is reached beside its thread: the chat derives three routes from
+the `data-threads-url` it already has, so this surface has no attribute of its own. A server serves
+it only where it keeps runs (a run store); a chat whose server answers none of these routes still
+runs, and only loses what each route gives. This page is the contract those routes answer: what
+`DetachedRuns` (`src/core/detached_runs.ts`) and `TaskControls` (`src/core/task_controls.ts`) send,
+and what they read. Schema: [`thread-runs.schema.json`](thread-runs.schema.json).
+
+Every example is quoted from two fixtures recorded against django-ag-ui installed from PyPI
+([its profile](django-ag-ui-profile.md)), with ids and timestamps replaced by stable stand-ins:
+`tests/fixtures/detached_runs.json` (`scripts/record_detached_fixture.py`, the run log and cancel)
+and `tests/fixtures/task_routes.json` (`scripts/record_task_routes_fixture.py`, the task routes).
+
+## Routes
+
+`<url>` is the threads URL, ending in a slash (`/agent/threads/`); `<id>` is the thread id and
+`<task>` a task id, each URL-encoded. Every request carries the host's
+[headers and credentials](../authentication.md).
+
+| Route | Answers | Read by the component |
+| --- | --- | --- |
+| `GET <url><id>/events/`, `Accept: text/event-stream` | `200`, the run's AG-UI events | a reattach and a reload mid-run replay it from `?after=0` |
+| `GET <url><id>/events/?after=0&limit=1`, `Accept: application/json` | `200` page; `404 {"error"}` when the thread never ran | the probe: `run_id` and `status` |
+| `POST <url><id>/cancel/` | `202`; `404 {"error"}` with no run in progress | nothing: best-effort |
+| `POST <url><id>/tasks/<task>/steer/` | `202`, or a refusal | `reason` of a refusal |
+| `POST <url><id>/tasks/<task>/answer/` | `202`, or a refusal | `reason` of a refusal |
+| `POST <url><id>/tasks/<task>/cancel/` | `202`, or a refusal | `reason` of a refusal |
+| `GET <url><id>/tasks/` | `200 {"thread_id", "run_id", "tasks": [...]}` | not read: a server may add it |
+
+## The run log
+
+`events/` is the log of the thread's current run, or its last one when none is live. Asked as
+`text/event-stream`, it is an AG-UI stream: the log from `?after=<seq>` replayed, then followed
+until the run's `RUN_FINISHED` or `RUN_ERROR`. A frame that comes from the log carries `id: <seq>`;
+a server may open with a `MESSAGES_SNAPSHOT` of the stored transcript so a replay from mid-run
+draws what came before. A run that stopped with no terminal event in its log is closed with a
+`RUN_ERROR`, so a replay always ends. From mid-run, as recorded (`?after=2`):
+
+```text
+data: {"type":"RUN_STARTED","timestamp":0,"threadId":"t1","runId":"r1",...}
+
+data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"u-r1","role":"user","content":"Tell me the rest"},{"id":"id-1","role":"assistant","content":""}]}
+
+data: {"type":"TEXT_MESSAGE_START","timestamp":0,"messageId":"id-1","role":"assistant"}
+
+id: 3
+data: {"type":"TEXT_MESSAGE_CONTENT","timestamp":0,"messageId":"id-1","delta":"partial answer and the rest"}
+
+id: 4
+data: {"type":"TEXT_MESSAGE_END","timestamp":0,"messageId":"id-1",...}
+
+id: 5
+data: {"type":"RUN_FINISHED","timestamp":0,"threadId":"t1","runId":"r1","outcome":{"type":"success"}}
+```
+
+The same route asked as `application/json` answers one page of the log. The component asks for
+one event (`?after=0&limit=1`) and reads two keys:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `run_id` | string | The run the log belongs to. A chat that started that run itself does not follow it again. |
+| `status` | string | `running`: a reload or a remount joins the run. `waiting`: the run is parked on an approval, drawn by the restore. Anything else (`idle`, `failed`) is a run that ended. |
+
+A run the client left, still running, as recorded:
+
+```json
+{
+  "thread_id": "t1",
+  "run_id": "r1",
+  "status": "running",
+  "events": [
+    {
+      "seq": 1,
+      "event": {
+        "type": "RUN_STARTED",
+        "timestamp": 0,
+        "threadId": "t1",
+        "runId": "r1",
+        "protocolVersion": "1.0",
+        "input": {"threadId": "t1", "runId": "r1", "messages": [...], "tools": [], "context": []}
+      }
+    }
+  ],
+  "after": 1,
+  "done": false
+}
+```
+
+The component treats any answer but a `200` page as "no run": a `404`, a fault, or a server
+without the route. A thread that never ran:
+
+```json
+{
+  "error": "the thread has no run",
+  "thread_id": "t-never"
+}
+```
+
+### What a server may add to the page
+
+`thread_id`; `events`, each `{"seq", "event"}` with the AG-UI event as sent; `after`, the last
+`seq` in the page (the next page's `?after=`); `done`, true once the run ended and the page holds
+the rest of its log. django-ag-ui also answers a strong `ETag` over the page and `304` to an
+`If-None-Match` carrying it. The component reads none of these.
+
+## Cancel
+
+`POST <url><id>/cancel/` asks the server to stop the thread's run, which acts on it when it next
+checks. The component sends it when the person stops a detached run (Stop, Escape, deleting the thread), and
+reads no answer: a `404` means the run had already ended, which is what was asked, and a fault
+leaves the run to its server's timeout. As recorded, accepted and then refused:
+
+```json
+{"thread_id": "t2", "cancel_requested": true}
+```
+
+```json
+{"error": "the thread has no run in progress", "thread_id": "t2"}
+```
+
+## Task controls
+
+A run that delegates to sub-agents shows each task on the progress panel, and the person may steer
+it, answer its question, or stop it. Each control is one `POST` of a JSON body, sent once and never
+retried (a steer sent twice is two messages). A `202` is the whole acknowledgement: the task's new
+state arrives on the run's stream, never in the answer.
+
+| Control | Body the component sends |
+| --- | --- |
+| `steer/` | `{"message": "<text>"}` |
+| `answer/` | `{"question_id": "<id>", "answer": "<text>"}`, the id the run's stream named the question by |
+| `cancel/` | `{"force": false}` to stop before the task's next model request, `{"force": true}` to stop it now |
+
+### Refusals
+
+A refused control answers a JSON body whose `reason` the component words the refusal by. These
+codes are contract keys:
+
+| `reason` | Status (django-ag-ui) | The component says |
+| --- | --- | --- |
+| `no_run` | `404` | the task has already finished |
+| `no_task` | `404` | the task has already finished |
+| `not_running` | `409` | the task has already finished |
+| `not_waiting` | `409` | the task is no longer waiting on that question |
+| `not_live_here` | `404` | the task can't be controlled from here |
+| `remote` | `409` | the task can't be controlled from here |
+| any other, such as `invalid` (`400`) | | it couldn't reach the task |
+
+An answer without a `reason` reads by its status: a `404` or `405` is a server without the routes
+(can't be controlled from here), anything else couldn't reach the task. As recorded, a run served by another process, and a question
+already answered:
+
+```json
+{
+  "error": "the thread's run is not live here",
+  "reason": "not_live_here",
+  "thread_id": "t1"
+}
+```
+
+```json
+{
+  "error": "the task is not waiting on that question",
+  "reason": "not_waiting",
+  "thread_id": "t1",
+  "task_id": "id-1"
+}
+```
+
+A task control reaches only a run live in the process that answers it: behind several workers, a
+request that lands on another one is `not_live_here`. A task a server runs on a remote worker is
+`remote`.
+
+### What a server may add
+
+`GET <url><id>/tasks/` lists the live run's tasks; the component takes tasks from the run's stream
+and never asks. As recorded, a task waiting on its question:
+
+```json
+{
+  "thread_id": "t2",
+  "run_id": "r2",
+  "tasks": [
+    {
+      "task_id": "id-2",
+      "delegation_id": "call-1",
+      "agent": "researcher",
+      "status": "running",
+      "background": true,
+      "question": {"question_id": "id-3", "question": "Which year?"}
+    }
+  ]
+}
+```
+
+A `202` answer carries `thread_id`, `task_id` and `steered`, `answered`, or `cancel_requested` with
+`forced`; a refusal carries `error`, `thread_id` and the `task_id` it named. None is read.

@@ -2,6 +2,8 @@
   "contractVersion": 1,
   "schemas": {
     "capabilities.schema.json": "sha256:f6762d0287dc590962afc934d336f57825c5e222a185750f2174d2f4066dfb14",
+    "runs.schema.json": "sha256:844a7389b0906af25369f1ae82b05d85d45d300be7cafb3647cfa9a73a9e1dad",
+    "thread-runs.schema.json": "sha256:180b849cc08c699b38356e2ed60c3db92ba31507199fd031bf78ff033e4dee1f",
     "threads.schema.json": "sha256:af4a3027df0065228b47d9565af1f934fab6c7ada2f61d592bb66ee49f408f9c"
   }
 }
