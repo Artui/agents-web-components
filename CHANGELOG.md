@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **React 17 and 18 hosts.** The Framework hosts section of the authentication page gains a recipe: a hook that creates, configures, listens to and removes the element, a React tree rendered into an activity renderer's node (`ReactDOM.render` and `createRoot`, updated in place through `context.previous`, inert when `live` is false), MUI/emotion inside the shadow root, and what React 19 changes. It states that a drawn node's removal is not yet reported to the host.
+
 ## [0.28.0] — 2026-12-08
 
 ### Added
