@@ -1,0 +1,192 @@
+# The routines contract
+
+`data-routines-url` points the chat at a server that runs saved prompts on a schedule. This page is
+the contract that server answers: what `RoutinesClient` (which `<ag-ui-routines>` and the chat's
+panel use) asks for, and what it reads from the answers. It is written from one conforming server,
+django-ag-ui ([its profile](django-ag-ui-profile.md)). Its schema is
+[`routines.schema.json`](routines.schema.json), and it states only the required part.
+
+Every example below is quoted from `tests/fixtures/routines.json`, recorded by
+`scripts/record_routines_fixture.py` against django-ag-ui installed from PyPI.
+
+## Routes
+
+`<url>` is the attribute's value; the component adds the trailing slash when it is missing, and
+`<id>` is the routine id, URL-encoded. Every request carries the host's
+[headers and credentials](../authentication.md), and every write is a JSON body.
+
+| Route | Answers | Required by the component |
+| --- | --- | --- |
+| `GET <url>` | `200 {"routines": [...], "grantable": [...]}` | yes: the list and what may be granted |
+| `POST <url>` with a draft | `201` a routine; `400`; `409` for an unconfirmed destructive grant | create |
+| `PUT <url><id>/` with a draft | `200` a routine; `400`; `409` | replace whole |
+| `PATCH <url><id>/` with `{"enabled"}` | `200` a routine | pause and resume |
+| `POST <url><id>/run/` with `{}` | `202 {"runId", "threadId"}`; `409` while the last firing runs | run now |
+| `GET <url><id>/runs/` | `200 {"runs": [...]}`, newest first | the last firings |
+
+A refusal carries `{"error": "<message>"}`; an auth refusal is the server's own `401` or `403`.
+
+## A routine
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `id`, `name`, `prompt` | string | The routine, and the prompt each firing runs. |
+| `schedule` | object | `{"kind": "weekly", "weekdays": [int], "at": "HH:MM"}` (weekday `0` is Monday) or `{"kind": "interval", "every_hours": number}`. |
+| `timezone` | string | The zone `at` is read in. |
+| `enabled` | boolean | Absent reads as on. |
+| `pausedReason` | string | Why the sweep paused it; `""` when it did not. |
+| `nextFireAt` | ISO 8601 string or `null` | `null` while paused. |
+| `preapprovedTools` | `[{"name", "destructive"}]` | The tools each firing may run unasked. |
+| `lastThreadId` | string or `null` | The thread of the latest firing. |
+
+The component drops a listed routine missing `id`, `name`, `prompt`, `timezone`, or a schedule it
+can read, and treats the other keys as optional with the defaults above. Others a server adds
+(`agentId`, `lastRunId`) are not read. As recorded:
+
+```json
+{
+  "status": 201,
+  "body": {
+    "id": "1",
+    "name": "standup",
+    "agentId": "helper",
+    "prompt": "Run standup.",
+    "schedule": {
+      "kind": "weekly",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "at": "08:00"
+    },
+    "timezone": "Europe/Paris",
+    "enabled": true,
+    "pausedReason": "",
+    "nextFireAt": "2026-11-24T07:00:00+00:00",
+    "preapprovedTools": [
+      {
+        "name": "look",
+        "destructive": false
+      }
+    ],
+    "lastRunId": null,
+    "lastThreadId": null
+  }
+}
+```
+
+An interval schedule, from a routine granted a destructive tool:
+
+```json
+{
+  "kind": "interval",
+  "every_hours": 6
+}
+```
+
+## The list
+
+`grantable` lists what a routine may be granted, each tool with its `destructive` flag. A list
+without a `routines` array is a failed read; one without `grantable` offers nothing to grant:
+
+```json
+{
+  "status": 200,
+  "body": {
+    "routines": [],
+    "grantable": [
+      {
+        "name": "look",
+        "destructive": false
+      },
+      {
+        "name": "drop_table",
+        "destructive": true
+      }
+    ]
+  }
+}
+```
+
+## The draft and the destructive grant
+
+A create and a replace send `name`, `prompt`, `schedule`, `timezone`, `enabled`,
+`preapprovedTools` (tool names) and `confirmDestructive`: every destructive tool in the grant,
+named again on every write, edits included. A grant that names a destructive tool unconfirmed is
+refused with `409` and the tools in `destructive`, which the component reads to ask:
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "Granting drop_table lets each firing run a destructive tool unasked: name it in confirmDestructive to grant it.",
+    "destructive": [
+      "drop_table"
+    ]
+  }
+}
+```
+
+A schedule that is neither shape is `400`:
+
+```json
+{
+  "status": 400,
+  "body": {
+    "error": "A schedule is {'kind': 'weekly', 'weekdays', 'at'} or {'kind': 'interval', 'every_hours'}, and nothing else."
+  }
+}
+```
+
+## Pause, run now, and the firings
+
+`PATCH` with `{"enabled": false}` pauses and `true` resumes; the answer is the whole routine.
+A run now works paused or not, and answers `202` with the thread the firing runs in, which the
+component opens (`runId` is not read):
+
+```json
+{
+  "status": 202,
+  "body": {
+    "runId": "run-1",
+    "threadId": "b410a72b0f63455b988d1b30af25b8e0"
+  }
+}
+```
+
+While the last firing has not finished, a second run now is refused:
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "Its last firing has not finished yet."
+  }
+}
+```
+
+`runs/` lists the firings, each with `threadId` (string or `null`) and `state`: `pending`,
+`lapsed`, `finished`, or absent when the queue cannot say.
+
+```json
+{
+  "status": 200,
+  "body": {
+    "runs": [
+      {
+        "runId": "run-1",
+        "threadId": "b410a72b0f63455b988d1b30af25b8e0",
+        "state": "pending"
+      }
+    ]
+  }
+}
+```
+
+## Routine threads
+
+A thread a routine fired is marked in the [threads list](threads.md#what-a-server-may-add) by its
+`routine` key, `{"id", "name"}`, and a thread a user typed carries `null`.
