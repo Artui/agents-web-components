@@ -1,6 +1,8 @@
 {
   "contractVersion": 1,
   "schemas": {
+    "agents.schema.json": "sha256:41557382f423f62e61ac39967c69d1cf80e0c694a9231ee4707b2eae4196b7f8",
+    "answers.schema.json": "sha256:3f21829b2919b7c0755d3666121bd7cee1cba25b3417cb2fde07b8c0ff54c6aa",
     "capabilities.schema.json": "sha256:f6762d0287dc590962afc934d336f57825c5e222a185750f2174d2f4066dfb14",
     "threads.schema.json": "sha256:af4a3027df0065228b47d9565af1f934fab6c7ada2f61d592bb66ee49f408f9c"
   }
