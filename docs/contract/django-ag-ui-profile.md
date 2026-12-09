@@ -24,8 +24,8 @@ One `AGUIServer.urls` mounted at a prefix serves these beside the run endpoint. 
 | Mount | Attribute that points at it |
 | --- | --- |
 | `threads/`, `threads/<id>/`, `threads/<id>/read/`, `threads/<id>/children/` | `data-threads-url`; [the threads contract](threads.md) |
-| `threads/<id>/events/`, `threads/<id>/cancel/`, `threads/<id>/tasks/` | read from the threads URL, with a run store |
-| `runs/`, `resume/<run_id>/`, `fork/<run_id>/` | `data-runs-url` |
+| `threads/<id>/events/`, `threads/<id>/cancel/`, `threads/<id>/tasks/` | read from the threads URL, with a run store; [the thread-runs contract](thread-runs.md) |
+| `runs/`, `resume/<run_id>/`, `fork/<run_id>/` | `data-runs-url`, with a step store; [the runs contract](runs.md) |
 | `tools/` | `data-tools-url` |
 | `skills/`, `skills/editor/` | `data-skills-url`, `data-skill-editor-url` |
 | `routines/` | `data-routines-url` |
@@ -33,6 +33,10 @@ One `AGUIServer.urls` mounted at a prefix serves these beside the run endpoint. 
 | `connectors/`, `connectors/available/`, `connectors/<id>/authorize/`, `.../callback/` | `data-connectors-url` |
 | the agents directory | `data-agents-url`, `data-inbox-url` |
 | an answers mount | `src` of [`<ag-ui-answer>`](../answer.md) |
+
+With a run store, the mount serves `events/`, `cancel/` and `tasks/` beside each thread even
+when it serves no threads view; `read/` comes only with both the threads view and a conversation
+store. `runs/`, `resume/` and `fork/` come only with a step store.
 
 ## Extras it sends
 

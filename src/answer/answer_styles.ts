@@ -30,6 +30,7 @@ export const ANSWER_STYLES: string = `
 }
 .panel[hidden],
 .regenerate[hidden],
+.generate[hidden],
 .status[hidden] {
   display: none;
 }
@@ -45,11 +46,13 @@ button {
   background: var(--_bg);
 }
 .trigger:hover,
-.regenerate:hover {
+.regenerate:hover,
+.generate:hover {
   background: var(--_hover);
 }
 .trigger:focus-visible,
-.regenerate:focus-visible {
+.regenerate:focus-visible,
+.generate:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: 2px;
 }
@@ -77,7 +80,8 @@ button {
 .panel[data-state="failed"] .status {
   color: var(--_danger);
 }
-.regenerate {
+.regenerate,
+.generate {
   margin-top: 8px;
   padding: 2px 8px;
   border: 1px solid var(--_line);

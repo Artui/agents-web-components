@@ -1,7 +1,15 @@
 {
   "contractVersion": 1,
   "schemas": {
+    "agents.schema.json": "sha256:41557382f423f62e61ac39967c69d1cf80e0c694a9231ee4707b2eae4196b7f8",
+    "answers.schema.json": "sha256:456e8fc0f2835b309200cb2263c03c6ab22167e1f19670557ab11c8a56dc7c3a",
     "capabilities.schema.json": "sha256:f6762d0287dc590962afc934d336f57825c5e222a185750f2174d2f4066dfb14",
+    "connectors.schema.json": "sha256:cfb81bb30e6829aec82175876536fccabab3048e954b72ff9e05cafa4584a7bc",
+    "mcp-apps.schema.json": "sha256:eb8ee1a6b5834815dd52841e144b153785b3b96639c9a7049e2f1e1aaad44264",
+    "routines.schema.json": "sha256:bdcf55009276ef96646d299f412b45b17da5f706a1e073f50efcc04441bf37d1",
+    "runs.schema.json": "sha256:844a7389b0906af25369f1ae82b05d85d45d300be7cafb3647cfa9a73a9e1dad",
+    "skill-editor.schema.json": "sha256:21bd6c08315c6bc0f42d68e5eff348376df9df76cc380a603d22c4439d77bde6",
+    "thread-runs.schema.json": "sha256:a69cd7ba76fe878fb7339905e3db893db42bf76c5822f24cfda1675a8a0d41b2",
     "threads.schema.json": "sha256:af4a3027df0065228b47d9565af1f934fab6c7ada2f61d592bb66ee49f408f9c"
   }
 }

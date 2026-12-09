@@ -269,7 +269,9 @@ describe("<ag-ui-answer>", () => {
     await settled(element);
     expect(part(element, "regenerate").hidden).toBe(true);
     element.setAttribute("subject", "43");
-    part(element, "trigger").click();
+    await vi.waitFor(() => expect(element.state).toBe("empty"));
+    expect(posts()).toEqual([]);
+    part(element, "generate").click();
     await settled(element);
     expect(posts()).toEqual([{ subject: "43" }]);
     expect(part(element, "regenerate").hidden).toBe(false);
@@ -293,7 +295,8 @@ describe("<ag-ui-answer>", () => {
     part(element, "trigger").click();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     element.setAttribute("subject", "43");
-    part(element, "trigger").click();
+    await vi.waitFor(() => expect(element.state).toBe("empty"));
+    part(element, "generate").click();
     await vi.waitFor(() => expect(posts()).toEqual([{ subject: "43" }]));
     stale(reply(recorded.sharedGetDone));
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -369,21 +372,20 @@ describe("<ag-ui-answer>", () => {
     }
   });
 
-  it("discards the answer on a version change without a request", async () => {
+  it("reloads the open answer on a version change, and not for the value it already has", async () => {
     serve(() => reply(recorded.getDone));
     const element = mount();
     part(element, "trigger").click();
     await settled(element);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     element.setAttribute("version", "v2");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(element.state).toBe("idle");
-    expect(element.open).toBe(false);
+    expect(element.state).toBe("loading");
+    expect(element.open).toBe(true);
     expect(part(element, "body").textContent).toBe("");
-    element.setAttribute("version", "v2");
-    expect(element.state).toBe("idle");
-    part(element, "trigger").click();
     await settled(element);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    element.setAttribute("version", "v2");
+    expect(element.state).toBe("done");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -404,44 +406,50 @@ describe("<ag-ui-answer>", () => {
     expect(signal.aborted).toBe(true);
     release(reply(recorded.postStream));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(element.state).toBe("idle");
+    expect(element.state).toBe("empty");
+    expect(posts()).toHaveLength(1);
     expect(part(element, "body").textContent).toBe("");
   });
 
   it("never draws a stored answer that arrives after a discard", async () => {
-    let release: (response: Response) => void = () => undefined;
+    const releases: ((response: Response) => void)[] = [];
     serve(
       () =>
         new Promise<Response>((resolve) => {
-          release = resolve;
+          releases.push(resolve);
         }),
     );
     const element = mount();
     part(element, "trigger").click();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     element.setAttribute("skill", "other");
-    release(reply(recorded.getRunning));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    releases[0]?.(reply(recorded.getRunning));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(element.state).toBe("idle");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(element.state).toBe("loading");
+    releases[1]?.(reply(recorded.getDone));
+    await settled(element);
+    expect(element.state).toBe("done");
   });
 
   it("never POSTs for a 404 that arrives after a discard", async () => {
-    let release: (response: Response) => void = () => undefined;
+    const releases: ((response: Response) => void)[] = [];
     serve(
       () =>
         new Promise<Response>((resolve) => {
-          release = resolve;
+          releases.push(resolve);
         }),
     );
     const element = mount();
     part(element, "trigger").click();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     element.setAttribute("src", "/elsewhere/");
-    release(reply(recorded.get404));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    releases[0]?.(reply(recorded.get404));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(posts()).toEqual([]);
-    expect(element.state).toBe("idle");
+    expect(element.state).toBe("loading");
   });
 
   it("sends the host's headers and cookie policy, the request's own winning", async () => {
@@ -611,7 +619,8 @@ describe("<ag-ui-answer>", () => {
           : reply(recorded.get404),
     );
     element.setAttribute("subject", "42b");
-    part(element, "trigger").click();
+    await vi.waitFor(() => expect(element.state).toBe("empty"));
+    part(element, "generate").click();
     await settled(element);
     expect(element.state).toBe("failed");
   });
@@ -641,7 +650,7 @@ describe("<ag-ui-answer>", () => {
     element.setAttribute("version", "v2");
     refuse(new TypeError("offline"));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(element.state).toBe("idle");
+    expect(element.state).toBe("empty");
   });
 
   it("reads a missing attribute as empty", async () => {

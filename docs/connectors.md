@@ -7,6 +7,8 @@ credential the editor connected for everyone. a conforming server serves the rou
 the list this panel reads, `connectors/available/`, from 0.94.0); this package draws them in two
 places, as `<ag-ui-connectors>` and as a panel inside `<ag-ui-chat>`. Both are the same view.
 
+**The wire** is the [connectors contract](contract/connectors.md): the routes, the entry and test bodies, the `<prefix>__<tool>` run-name split, and the events. Its siblings are the [skill editor](contract/skill-editor.md), [routines](contract/routines.md) and [MCP Apps bridge](contract/mcp-apps.md) contracts. This page is what the panel draws.
+
 **The server floor** is a server that serves the connectors surface (the [django-ag-ui profile](contract/django-ag-ui-profile.md) names the release). The panel reads its list from
 `connectors/available/`, which an older server does not serve, so against such a server the panel says
 "Connectors could not be loaded." The chat itself, and the provenance line on a connector's
@@ -147,7 +149,7 @@ Nothing to opt into.
 same `metadata.connector`, and the approval card shows the same line under its prompt. When
 the chat has `data-connectors-url`, the card also offers "Always allow delete_issue", named by
 the tool's own name on the server: the run offers it as `<prefix>__<tool>` (the agent runtime's
-connector toolset; the prefix and the split are the WC's contract, which the server follows), and the box takes what follows the first `__`. It is left out for a
+connector toolset; the prefix and the split are [the contract's](contract/connectors.md#in-the-run), which the server follows), and the box takes what follows the first `__`. It is left out for a
 connector whose `editable` is `false`, whose always-allow
 answer the server would not apply: that card says instead "Every call to a shared connector asks
 you first." An older server's connector, with no `editable`, keeps the box.

@@ -1,0 +1,102 @@
+{
+  "generator": "scripts/record_run_index_fixture.py",
+  "djangoAgUi": "0.101.0",
+  "pydanticAiHarness": "0.80.0",
+  "canonicalized": [
+    "uuid ids",
+    "timestamps"
+  ],
+  "started": {
+    "status": 200,
+    "contentType": "text/event-stream",
+    "eventTypes": [
+      "RUN_STARTED",
+      "TEXT_MESSAGE_START",
+      "TEXT_MESSAGE_CONTENT",
+      "TEXT_MESSAGE_END",
+      "RUN_FINISHED"
+    ]
+  },
+  "resumed": {
+    "status": 200,
+    "contentType": "text/event-stream",
+    "eventTypes": [
+      "RUN_STARTED",
+      "TEXT_MESSAGE_START",
+      "TEXT_MESSAGE_CONTENT",
+      "TEXT_MESSAGE_END",
+      "RUN_FINISHED"
+    ]
+  },
+  "forked": {
+    "status": 200,
+    "contentType": "text/event-stream",
+    "eventTypes": [
+      "RUN_STARTED",
+      "TEXT_MESSAGE_START",
+      "TEXT_MESSAGE_CONTENT",
+      "TEXT_MESSAGE_END",
+      "RUN_FINISHED"
+    ]
+  },
+  "resumeUnknown": {
+    "status": 404,
+    "body": {
+      "error": "no resumable run",
+      "run_id": "r-missing"
+    }
+  },
+  "failedAtOnce": {
+    "status": 200,
+    "contentType": "text/event-stream",
+    "eventTypes": [
+      "RUN_STARTED",
+      "RUN_ERROR"
+    ]
+  },
+  "listed": {
+    "status": 200,
+    "body": {
+      "runs": [
+        {
+          "run_id": "r5",
+          "thread_id": "t3",
+          "parent_run_id": null,
+          "started_at": "2026-01-01T00:00:04+00:00",
+          "continuable": false,
+          "preview": null
+        },
+        {
+          "run_id": "r3",
+          "thread_id": "t2",
+          "parent_run_id": "r1",
+          "started_at": "2026-01-01T00:00:03+00:00",
+          "continuable": true,
+          "preview": "Try a smaller launch"
+        },
+        {
+          "run_id": "r2",
+          "thread_id": "t1",
+          "parent_run_id": "r1",
+          "started_at": "2026-01-01T00:00:02+00:00",
+          "continuable": true,
+          "preview": "Add a budget"
+        },
+        {
+          "run_id": "r1",
+          "thread_id": "t1",
+          "parent_run_id": null,
+          "started_at": "2026-01-01T00:00:01+00:00",
+          "continuable": true,
+          "preview": "Plan the launch"
+        }
+      ]
+    }
+  },
+  "listedAnonymous": {
+    "status": 401,
+    "body": {
+      "error": "authentication required"
+    }
+  }
+}

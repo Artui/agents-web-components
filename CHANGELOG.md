@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-09
+
+### Added
+
+- **`<ag-ui-answer>` has a host API.** Lifecycle events, bubbling and composed:
+  `ag-ui-answer-loaded`, `-streaming`, `-done`, `-regenerated` and `-error`, each with an
+  `AnswerEventDetail` (`threadId`, `status`, `generatedAt`, `degraded`, `canRegenerate`), and
+  their names exported from `./answer`. Read-only `threadId`, `runId`, `messageId`,
+  `generatedAt`, `degraded` and `canRegenerate`. `runId` and `messageId` read a body's
+  `run_id` and `message_id` and are `null` when a server sends neither (django-ag-ui 0.101.0
+  does not); `runId` and `threadId` also come from a stream's `RUN_STARTED`. Opened again after
+  a streamed answer, the element sends nothing, so `generatedAt`, `messageId` and `degraded`
+  stay unset until `src`, `skill`, `subject` or `version` changes. A settable `open` property
+  and an `open` attribute, reflected, that only ever GET: a `404` shows a new `empty` state with
+  a `generate` part, and never POSTs. A `generate()` method POSTs `{subject}`, or regenerates a
+  shown answer where `canRegenerate`. `AnswerState` gains `"empty"`, and `strings` gains `empty`
+  and `generate`.
+- **`<ag-ui-answer>` stays open across a change of `src`, `skill`, `subject` or `version`.** An
+  open element drops the answer shown and GETs the new one at once, firing `loaded`; a `404`
+  shows the `empty` state, and nothing is POSTed. A closed element stays closed and sends
+  nothing. Before, the change closed the panel and the next open fetched. A host that relied on
+  the change closing the panel now closes it itself, and a host with an exhaustive switch over
+  `AnswerState` must handle `"empty"`.
+
+- **The server contract covers runs that outlive the page.** `docs/contract/thread-runs.md` and
+  `thread-runs.schema.json` state the routes the chat derives beside each thread: the run log at
+  `events/` (the probe reads `run_id` and `status`), `cancel/`, and the three task controls with the
+  bodies the component sends and the refusal `reason` codes it words. `docs/contract/runs.md` and
+  `runs.schema.json` state the run index at `data-runs-url` and its `resume/` and `fork/` siblings,
+  and that the checkpoint panel and the inbox find `resume/<run>/` from two bases, which agree only
+  when `data-runs-url` is the run endpoint plus `runs/`. New recorders
+  (`scripts/record_task_routes_fixture.py`, `scripts/record_run_index_fixture.py`) record both
+  surfaces from django-ag-ui on PyPI; a test validates every recorded body against its schema and
+  feeds it to the component's parser. The contract version stays 1. Nothing changes for a host.
+
+- **Contract pages and schemas for the agents directory, the inbox and the answers surface.**
+  `docs/contract/agents.md` with `agents.schema.json` states what `<ag-ui-agents>` reads from
+  `data-agents-url` and `data-inbox-url`: an entry's identity, its route URLs (`null` or absent
+  leaves the chat attribute unset) and its optional AG-UI `capabilities`, and an inbox row as a
+  threads row plus `agent_id` and an optional `run_id`. `docs/contract/answers.md` with
+  `answers.schema.json` states what `<ag-ui-answer>` reads, with `run_id` and `message_id`
+  optional and `text` required on a done answer only. The schemas are new, so the contract version stays 1. A new recorder,
+  `scripts/record_agents_directory_fixture.py`, records django-ag-ui's directory and inbox, and
+  go-services' two directory goldens are copied in as test data: django-ag-ui's bodies and
+  go-services' directory validate; go-services' inbox golden does not, since its seeded
+  interrupts carry no `reason`. Nothing for a host to opt into.
+
+- **Contract pages and schemas for the skill editor, routines, connectors and the MCP Apps bridge.**
+  `docs/contract/skill-editor.md`, `routines.md`, `connectors.md` and `mcp-apps.md`, each with a
+  `.schema.json` stating the required part of every body under `$defs`, every object open to other
+  keys, and shipped in the npm package. `connectors.md` names the trailing-slash item routes and
+  the `<prefix>__<tool>` run-name split as contract keys; `mcp-apps.md` states the route's request,
+  its `{"result"}` and `{"error": {"code", "message"}}` answers and the activity. A new recorder,
+  `scripts/record_mcp_apps_route_fixture.py`, records the route's success and refusal bodies from
+  django-ag-ui 0.101.0 into `tests/fixtures/mcp_apps_route.json`. A test per page validates every
+  recorded body against its schema and feeds it to the component's own parser. Nothing changes for
+  a host.
+
 ## [0.30.0] — 2026-12-09
 
 ### Added
@@ -1569,7 +1627,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/Artui/agents-web-components/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/Artui/agents-web-components/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/Artui/agents-web-components/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/Artui/agents-web-components/compare/v0.27.0...v0.28.0

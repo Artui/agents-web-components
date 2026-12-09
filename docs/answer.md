@@ -27,10 +27,13 @@ those releases have no `answers/<skill>/events/`.
 | `src` | The answers mount, such as `/answers/`. The element asks `<src>answers/<skill>/` and follows `<src>answers/<skill>/events/`. |
 | `skill` | The answer skill's name, as the server's `AnswerSkill` names it. |
 | `subject` | The subject's id. The server resolves it, and answers 404 for one the caller may not see. |
-| `version` | Your subject's version. **Never sent**: a change discards the answer shown, and the next open asks again. |
+| `version` | Your subject's version. **Never sent**: a change resets the answer shown (see below). |
 
-A change to `src`, `skill` or `subject` discards the answer the same way, and cancels any
-request in flight.
+A change to `src`, `skill`, `subject` or `version` resets the element: it drops the answer
+shown, cancels any request in flight, and keeps `open`, the property and the attribute alike.
+An open element then GETs the new answer, and never POSTs: a `404` shows the `empty` state
+with its generate control. A closed element stays closed and sends nothing, and the next open
+asks. Setting an attribute to the value it already has changes nothing.
 
 ## What a click does
 
@@ -59,8 +62,10 @@ when it is `true` or absent (a `409` carries none) it shows. A shared skill with
 
 A reader whose own click writes a fresh shared answer reads no body before the stream, so
 Regenerate shows; the server answers it with `403`, the element shows the failed state, and
-the next open reads `can_regenerate: false`. The bodies' `degraded` flag (a shared run whose
-tool call failed) is not drawn; a page that wants a note can ask the mount itself.
+the next open reads `can_regenerate: false`. The bodies' `degraded` flag (a run whose tool
+call failed) is not drawn. A page that wants a note reads the element's `degraded` property, which
+holds the latest body's flag: after a fresh or regenerated stream it is `false` until a change of
+`src`, `skill`, `subject` or `version` resets the answer and the next GET reads a stored body.
 
 The element sends no tools, messages, state or context, and no `RunAgentInput`: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
@@ -69,6 +74,96 @@ closing and opening again asks once more.
 
 The answer is markdown drawn by the chat's own renderer, which sanitises it: scripts, event
 handlers and images never reach the page.
+
+## Opening from code
+
+`open` is a property and an attribute, reflected both ways as `<details>` does: a click
+sets the attribute, and setting either opens or closes the panel. **An open from code only
+ever GETs.** It draws a stored answer, follows a running one, and on a `404` shows the
+`empty` state ("No answer yet.") with a generate control, never a POST: a page that writes
+`<ag-ui-answer open>` into a list of a hundred rows starts no run. The user's click on the
+generate control, or on the trigger after closing, writes the answer as a click always has.
+
+```html
+<ag-ui-answer open src="/answers/" skill="explain-event" subject="42"></ag-ui-answer>
+```
+
+The attribute may come before `src` in the markup, and the element may be defined before or
+after the markup is parsed: it reads `open` once it is connected, so the GET goes to the
+right URL once. A change of `src`, `skill`, `subject` or `version` keeps `open`, so
+`el.open = true; el.subject = "43"` and the reverse order both end open, with one GET for
+subject 43; the GET the first order started for the old subject is cancelled before it is sent.
+
+**`generate()`** is how code writes an answer. It POSTs `{"subject": "<id>"}`, the request a
+click sends on a `404`, and opens the panel. On an answer already shown it regenerates
+(`{"subject": "<id>", "regenerate": true}`) where `canRegenerate` is true, and does nothing
+where it is false. It does nothing while a POST or a followed run is in flight, so it never
+starts a second run; called while an open's GET is in flight, it takes over with its POST.
+The server answers a POST for a stored answer with that answer, so a call never pays twice.
+
+```js
+const answer = document.querySelector("ag-ui-answer");
+answer.open = true; // GET only: draws a stored answer, or the empty state
+document.querySelector("#explain-all").addEventListener("click", () => answer.generate());
+```
+
+## Events
+
+Each transition fires one event on the element, bubbling and composed, so a listener on the
+document hears every answer on the page. Every attempt fires at most one `streaming` and
+ends in one of `loaded`, `done`, `regenerated` or `error`; an attempt cut short by a reset
+(a change of `src`, `skill`, `subject` or `version`) or a later attempt (a `generate()` over an
+open's GET) fires nothing more. An open element's reload after a reset is a new attempt, so it
+fires `loaded` for the new answer (`status: "done"`, or `"empty"` on a `404`).
+
+| Event | When |
+| --- | --- |
+| `ag-ui-answer-loaded` | A stored answer is drawn from a JSON body (a GET, or a POST the server answered with the stored answer), or an open from code found none (`status: "empty"`). |
+| `ag-ui-answer-streaming` | A run's stream opened: a new answer, a regenerated one, or a running one followed. |
+| `ag-ui-answer-done` | A streamed answer finished and is drawn. |
+| `ag-ui-answer-regenerated` | A regenerated answer finished and is drawn, in place of `done`. |
+| `ag-ui-answer-error` | The answer could not be read or written; `status: "failed"`. |
+
+The detail is an `AnswerEventDetail`: `{threadId, status, generatedAt, degraded,
+canRegenerate}`, the element's properties at that moment, where `status` is the element's
+`state` (the only value that exists on a stream). The names are exported as
+`ANSWER_LOADED_EVENT`, `ANSWER_STREAMING_EVENT`, `ANSWER_DONE_EVENT`,
+`ANSWER_REGENERATED_EVENT` and `ANSWER_ERROR_EVENT`.
+
+| Path | Events |
+| --- | --- |
+| Stored answer | `loaded` |
+| `404`, then a click's POST | `streaming`, `done` |
+| Running answer, or a POST's `409` | `streaming`, `done` |
+| Regenerate | `streaming`, `regenerated` |
+| Open from code on a `404` | `loaded` (`status: "empty"`) |
+| A refusal, a cut stream or a `RUN_ERROR` | `error`, after `streaming` if the stream had opened |
+
+```js
+document.addEventListener("ag-ui-answer-done", (event) => {
+  console.log(event.target.getAttribute("subject"), event.detail.threadId);
+});
+```
+
+## Answer fields
+
+Read-only properties; each reads the latest JSON body, and a change of `src`, `skill`,
+`subject` or `version` resets them.
+
+| Property | What it is |
+| --- | --- |
+| `threadId` | The answer's thread (`thread_id`), or the stream's `RUN_STARTED` thread; `null` before either. |
+| `runId` | The run that wrote it: the body's `run_id` when the server sends one; once a stream opens, that stream's `RUN_STARTED` run, or `null` if it names none. |
+| `messageId` | The answer's message, the body's `message_id` when the server sends one; `null` otherwise, and after a stream. |
+| `generatedAt` | When it was written, the body's `generated_at` as sent (an ISO 8601 string); `null` after a stream. |
+| `degraded` | Whether a tool call of the run that wrote it failed. |
+| `canRegenerate` | Whether this reader may regenerate; `true` until a body says otherwise. |
+
+A stream opening is a new answer, so it clears `runId`, `messageId`, `generatedAt` and
+`degraded`, and `runId` takes the stream's run. Nothing re-reads the stored body after a stream:
+the state is `done`, and an open only GETs from `idle`, `failed` or `empty`, so `generatedAt`,
+`messageId` and `degraded` stay `null`, `null` and `false` until a change of `src`, `skill`,
+`subject` or `version` resets the element.
 
 ## Authenticating
 
@@ -92,10 +187,10 @@ See [Authenticating requests](authentication.md) for the cross-origin case.
 ## Text and styling
 
 `strings` overrides the English text (`open`, `loading`, `generating`, `regenerate`,
-`failed`); anything slotted into the element replaces the button's label. It reads the same
-`--ag-ui-*` tokens as the other elements, and exposes the parts `trigger`, `panel`, `body`,
-`status` and `regenerate`. `state` reads `idle`, `loading`, `generating`, `done` or
-`failed`, and `open` whether the panel shows.
+`failed`, `empty`, `generate`); anything slotted into the element replaces the button's
+label. It reads the same `--ag-ui-*` tokens as the other elements, and exposes the parts
+`trigger`, `panel`, `body`, `status`, `regenerate` and `generate`. `state` reads `idle`,
+`loading`, `generating`, `done`, `failed` or `empty`, and `open` whether the panel shows.
 
 ## Installing
 

@@ -5,6 +5,14 @@ interface WireEvent {
   readonly role?: string;
   readonly delta?: string;
   readonly message?: string;
+  readonly threadId?: unknown;
+  readonly runId?: unknown;
+}
+
+/** The ids a run's `RUN_STARTED` names, each a string or absent. */
+export interface AnswerRunIds {
+  readonly threadId: string | undefined;
+  readonly runId: string | undefined;
 }
 
 /**
@@ -20,6 +28,7 @@ interface WireEvent {
 export async function readAnswerStream(
   response: () => Promise<Response>,
   onText: (text: string) => void,
+  onRun: (ids: AnswerRunIds) => void = () => undefined,
 ): Promise<string> {
   const reply = await response();
   if (!reply.ok) {
@@ -47,6 +56,8 @@ export async function readAnswerStream(
       last = (texts.get(id) ?? "") + event.delta;
       texts.set(id, last);
       onText(last);
+    } else if (event.type === "RUN_STARTED") {
+      onRun({ threadId: asString(event.threadId), runId: asString(event.runId) });
     } else if (event.type === "RUN_ERROR") {
       throw new Error(event.message);
     }
@@ -77,6 +88,10 @@ export async function readAnswerStream(
   } finally {
     await reader.cancel();
   }
+}
+
+function asString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
 }
 
 /** The error an HTTP failure rejects with, worded as the AG-UI client words it. */
