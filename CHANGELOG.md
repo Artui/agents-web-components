@@ -34,7 +34,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recipe: a hook that creates, configures, listens to and removes the element, a React tree
   rendered into an activity renderer's node (`ReactDOM.render` and `createRoot`, updated in place
   through `context.previous`, inert when `live` is false), MUI/emotion inside the shadow root, and
-  what React 19 changes. It states that a drawn node's removal is not yet reported to the host.
+  what React 19 changes. Each renderer unmounts its tree in the new `dispose(node)`.
+
+- **An activity renderer can let go of what it mounted.** `ActivityRegistration` takes an
+  optional `dispose(node)`, called once for each node the component takes out of the
+  transcript: a redraw that returns a new node, a `null` or empty-fragment render, a new chat,
+  a thread switch, a restore or Retry, and the element leaving the document. It is never
+  called for a node returned again as `context.previous`. Moving the element disposes on the
+  way out and redraws from history on the way back. A throw is logged and ignored. This is
+  where a renderer that mounts a framework tree unmounts it (`root.unmount()`,
+  `ReactDOM.unmountComponentAtNode`); `render` stays pure. Host opt-in: a registration
+  without `dispose` behaves as before. Nothing owed by django-admin-agent or the gallery,
+  neither of which registers an activity renderer.
 
 ## [0.28.0] — 2026-12-08
 

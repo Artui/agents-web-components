@@ -202,6 +202,63 @@ chat.registerActivityRenderer({
 });
 ```
 
+### Letting go of what a renderer mounted
+
+`render` must stay pure, so a renderer that mounts a framework tree into the
+node it returns (a React root, a Vue app, a chart library with its own
+listeners) needs somewhere to unmount it. That is `dispose`, an optional
+`(node) => void` on the registration. The component calls it once for each node
+it takes out of the transcript:
+
+- a redraw under the same `messageId` that returns a new node (the old one is
+  disposed after the new one is in its place);
+- a render that returns `null`, or an empty `DocumentFragment`, for a
+  `messageId` that had drawn something;
+- the transcript being cleared: a new chat, a thread switch, a restore, and a
+  Retry, which redraw from history and so draw every activity afresh;
+- the element leaving the document.
+
+It is **never** called for a node your renderer returned again as
+`context.previous`: that node is still on screen. A node drawn from a
+`DocumentFragment` is the wrapper the component put its children in, the same
+node `previous` was. `dispose` belongs to the registration that drew the node,
+so registering the type again later does not change who disposes what is
+already drawn. A `dispose` that throws is logged and ignored, as a throwing
+`render` is.
+
+**Moving the element** (taking it out of the document and putting it back, as a
+framework does when it reparents) disposes every drawn node on the way out, and
+the reconnect redraws the conversation from history with `previous` `null`. The
+component already rebuilds the transcript on a reconnect, so a node is never
+kept across one: there is no deferred dispose to wait for.
+
+```js
+// React 18 and later
+const roots = new WeakMap();
+chat.registerActivityRenderer({
+  type: "order_summary",
+  render: (content) => {
+    const node = document.createElement("div");
+    const root = createRoot(node);
+    root.render(<OrderSummary order={content} />);
+    roots.set(node, root);
+    return node;
+  },
+  dispose: (node) => {
+    roots.get(node)?.unmount();
+    roots.delete(node);
+  },
+});
+
+// React 17: ReactDOM.render(<OrderSummary order={content} />, node) in render,
+// and in dispose:
+//   dispose: (node) => ReactDOM.unmountComponentAtNode(node),
+```
+
+Mounting into the node `render` returns is an effect, but one confined to that
+node, which is what the purity rule allows; `dispose` is the one place that
+effect is undone.
+
 ### Which carrier should the server use?
 
 AG-UI leaves exactly two payload names open, and they are not

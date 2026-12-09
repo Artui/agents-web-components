@@ -15,6 +15,9 @@ import type { ActivityRenderContext } from "./activity_render_context.js";
  * - deterministic, so a reload reproduces what was there before;
  * - free of effects outside the node it returns, which the component places.
  *
+ * Whatever it mounts into that node is undone in
+ * {@link ActivityRegistration.dispose}, which the component calls when the node leaves.
+ *
  * `context.previous` is the node drawn for the same message id last. A
  * renderer may update it in place and return it, and the component then leaves
  * it where it is rather than replacing it, so a surface the user is typing into

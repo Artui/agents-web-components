@@ -319,6 +319,7 @@ focus. Draw inert when `context.live` is false, as every activity renderer must 
         ReactDOM.render(<Approval content={content} live={live} />, node);
         return node; // the same node: placed where it was, not replaced
       },
+      dispose: (node) => ReactDOM.unmountComponentAtNode(node),
     });
     ```
 
@@ -335,6 +336,7 @@ focus. Draw inert when `context.live` is false, as every activity renderer must 
         node.__root.render(<Approval content={content} live={live} />);
         return node;
       },
+      dispose: (node) => node.__root?.unmount(),
     });
     ```
 
@@ -343,23 +345,12 @@ Handlers inside the shadow root work on 17 and 18. React 17 attaches its synthet
 inside the shadow root, so a click on a button in the tree reaches its `onClick` (checked: one
 click, one handler call, on both).
 
-**The component does not yet tell the host when a drawn node is removed.** A new thread, a
-`null` return, or a replacement by another node takes the node out of the transcript, and there is
-no callback for it, so React learns nothing: the root stays mounted and keeps its state, effects
-and timers until the page goes. Keep the cost small until then: render a stateless tree, or keep a
-handle to every node you return (a `Set` of containers, or `node.__root` on 18) and unmount them
-all in the hook's cleanup, before `chat.remove()`:
-
-```jsx
-const mounted = new Set(); // 17: containers; 18: roots
-// in render:   mounted.add(node)
-// in cleanup:  mounted.forEach((n) => ReactDOM.unmountComponentAtNode(n)); mounted.clear();
-//     (18:     mounted.forEach((root) => root.unmount()))
-```
-
-A removal hook is filed as WC-ACTIVITY-RENDERER-DISPOSE; this page will describe it when it
-ships. Until then a node taken out of the transcript leaves its root in `mounted` until the
-element goes.
+**Unmount the tree in the registration's `dispose(node)`.** The chat calls it once for each node
+it takes out of the transcript (a redraw that returns a new node, a new chat, a thread switch, the
+element leaving the page), and never for the node your renderer handed back as
+`context.previous`, so the root that redraw updated stays mounted. Without `dispose` the root
+keeps its state, effects and timers until the page goes. See
+[Letting go of what a renderer mounted](server-pushed-ui.md#letting-go-of-what-a-renderer-mounted).
 
 **MUI and emotion inside the shadow root.** emotion writes its `<style>` tags into
 `document.head`, which a shadow tree does not inherit, so an MUI component in an activity renders
