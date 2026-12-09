@@ -22,15 +22,16 @@ the others it serves in its [capabilities document](capabilities.md).
 | `transcribe` | `data-transcribe-url` | 3 | to come | to come |
 | `tools` | `data-tools-url` | 3 | to come | to come |
 | `skills` | `data-skills-url` | 3 | to come | to come |
-| `skill-editor` | `data-skill-editor-url` | 4 | to come | to come |
-| `routines` | `data-routines-url` | 4 | to come | to come |
-| `connectors` | `data-connectors-url` | 4 | to come | to come |
-| `mcp-apps` | `registerMcpApps({url})` | 4 | to come | to come |
+| `skill-editor` | `data-skill-editor-url` | 4 | [The skill editor contract](skill-editor.md) | [`skill-editor.schema.json`](skill-editor.schema.json) |
+| `routines` | `data-routines-url` | 4 | [The routines contract](routines.md) | [`routines.schema.json`](routines.schema.json) |
+| `connectors` | `data-connectors-url` | 4 | [The connectors contract](connectors.md) | [`connectors.schema.json`](connectors.schema.json) |
+| `mcp-apps` | `registerMcpApps({url})` | 4 | [The MCP Apps bridge contract](mcp-apps.md) | [`mcp-apps.schema.json`](mcp-apps.schema.json) |
 
 Two documents sit beside the surfaces: the [capabilities document](capabilities.md)
 (`data-capabilities-url`, schema [`capabilities.schema.json`](capabilities.schema.json)), and
-the agents directory and answers (`data-agents-url`, `data-inbox-url`, `<ag-ui-answer src>`),
-which belong to other elements and have no page yet.
+the [agents directory and inbox](agents.md) (`data-agents-url`, `data-inbox-url`, schema
+[`agents.schema.json`](agents.schema.json)) and [answers](answers.md) (`<ag-ui-answer src>`, schema
+[`answers.schema.json`](answers.schema.json)), which belong to other elements.
 
 ## Levels
 

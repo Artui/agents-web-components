@@ -93,7 +93,13 @@ nav:
       - The threads contract: contract/threads.md
       - The thread-runs contract: contract/thread-runs.md
       - The runs contract: contract/runs.md
+      - The skill editor contract: contract/skill-editor.md
+      - The routines contract: contract/routines.md
+      - The connectors contract: contract/connectors.md
+      - The MCP Apps bridge contract: contract/mcp-apps.md
       - The capabilities document: contract/capabilities.md
+      - The agents directory and inbox: contract/agents.md
+      - The answers contract: contract/answers.md
       - The django-ag-ui profile: contract/django-ag-ui-profile.md
   - Hosting:
       - Host seams (SPA): host-seams.md
