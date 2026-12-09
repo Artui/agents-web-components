@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A lone chat reads a capabilities document.** `data-capabilities-url` names a JSON document:
+  AG-UI's `AgentCapabilities` plus `contractVersion` (an integer from 1) and `surfaces` (the names
+  of the optional surfaces served). Set, the chat uses a surface only when the document names it
+  and its attribute is set; one left out sends no request and draws no control. A missing,
+  failed, non-JSON or `surfaces`-less document is level 0: every optional surface is hidden and
+  the console says why once, so an older server no longer swallows an attached file or settles a
+  failed server-side tool call as done in silence. A `contractVersion` below the chat's (1), or
+  none, warns once. Surface requests wait for the document; the run POST never does, and a run
+  in flight is never cut short. `getCapabilities()` on the chat resolves the document
+  (`CapabilitiesDocument`, exported). An `<ag-ui-agents>` entry's `capabilities_url` fills the
+  attribute on its chat. The contract page and schema are `docs/contract/capabilities.md` and
+  `capabilities.schema.json`. Opt-in: a chat without the attribute behaves as before, so
+  django-admin-agent and the gallery owe nothing. django-ag-ui would serve the document at
+  `capabilities/` and add `capabilities_url` to each directory entry.
+
 - **The vendored build's size plugins are exported for a host's own bundler.**
   `@artooi/agents-web-components/build-plugins/esbuild` exports `zodNamespaceImport` and
   `protoStub` as esbuild plugins, and `./build-plugins/vite` the same two as Vite (and Rolldown)

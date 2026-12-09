@@ -22,6 +22,8 @@ export interface AgentEntry {
   readonly routines_url?: string | null;
   readonly attachments_url: string | null;
   readonly transcribe_url: string | null;
+  /** The capabilities document a lone chat would read; absent from a server that serves none. */
+  readonly capabilities_url?: string | null;
   /**
    * What the mount declares of AG-UI's `AgentCapabilities` (django-ag-ui 0.88.1),
    * absent from an older server. An undeclared key is absent, never `false`.

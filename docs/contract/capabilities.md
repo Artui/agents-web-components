@@ -1,0 +1,41 @@
+# Capabilities document
+
+What a server serves, read by a chat with `data-capabilities-url` and by a provider's chat through
+its directory entry's `capabilities_url`. The chat's side is in
+[A lone chat's capabilities document](../agents.md#a-lone-chats-capabilities-document); the schema
+of the required part is [`capabilities.schema.json`](capabilities.schema.json).
+
+## Route
+
+`GET <capabilities_url>` answers `200` with a JSON object. It is sent through the chat's
+`request()`, so it carries the host's headers and credentials like every other surface request.
+Any other status, a body that is not JSON, or a JSON value that is not an object, reads as level 0.
+
+## Body
+
+AG-UI's `AgentCapabilities` (camelCase; an undeclared key is absent, never `false`), plus two
+top-level keys of this contract. Every other key is kept as served, `custom` included.
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `contractVersion` | integer, from 1 | The contract version the server conforms to. Any value promises the run reads a tool call's `metadata.outcome`. Below the chat's version, or absent, the chat warns once and still applies `surfaces`. |
+| `surfaces` | array of strings | The optional surfaces served, by name. Absent or not an array reads as level 0; `[]` declares none. |
+
+```json
+{"contractVersion": 1, "surfaces": ["threads", "thread-runs", "runs", "attachments"],
+ "identity": {"name": "helper"}, "transport": {"streaming": true, "resumable": true},
+ "multimodal": {"input": {"file": true}}}
+```
+
+## Surface names
+
+`threads`, `thread-runs`, `runs`, `tools`, `skills`, `skill-editor`, `routines`, `attachments`,
+`transcribe`, `connectors`, `mcp-apps`. The run itself is implicit; `agents` and `answers` belong
+to other elements. An unknown name is ignored. A name declares that the server serves the surface;
+the route still comes from the chat's attribute (or the directory entry's `*_url` key). Naming
+`attachments` promises the run reads `metadata.attachments`.
+
+## Levels
+
+The document declares surfaces, not a level. Level 0 is the AG-UI run POST alone: what a chat with
+`data-capabilities-url` uses when the document is missing, unreadable or has no `surfaces` list.

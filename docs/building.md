@@ -52,4 +52,8 @@ not a runtime target.
 The server floor is a wire contract rather than a dependency. A tool call's outcome and a user
 message's attachment refs travel in `metadata`, since `@ag-ui/client` 1.0 strips every key its
 schemas do not declare. Against an older django-ag-ui the chat still runs, but the agent is never
-told about an attached file and a failed or declined server-side tool call settles as done.
+told about an attached file and a failed or declined server-side tool call settles as done. A
+server that serves a [capabilities document](agents.md#a-lone-chats-capabilities-document) says
+which it reads: `contractVersion` promises `metadata.outcome`, and naming `attachments` promises
+`metadata.attachments`. With `data-capabilities-url` set, a document that leaves `attachments` out,
+or is missing, hides the attach control rather than letting a file go unread.

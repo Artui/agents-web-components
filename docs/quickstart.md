@@ -106,6 +106,7 @@ another origin, add `credentials="include"` too; see
 | `data-attachment-accept` | — | `<input accept>` list for client-side type filtering (e.g. `image/*,.pdf`). The server stays authoritative. |
 | `data-attachment-max-bytes` | — | Client-side upload size cap in bytes (default 10 MiB; `0` disables). The server stays authoritative. |
 | `data-transcribe-url` | — | URL of the voice-transcription endpoint (django-ag-ui's `TranscribeView`); reveals the composer's mic button. See [Voice input](api.md#voice-input). |
+| `data-capabilities-url` | — | URL of the server's capabilities document. Set, the chat uses only the optional surfaces the document names (each still needs its own attribute), and none while it is missing or unreadable. Unset, every surface follows its attribute as before. See [A lone chat's capabilities document](agents.md#a-lone-chats-capabilities-document). |
 | `data-theme-toggle` | — | Boolean: show a built-in header light⇄dark toggle (persists per tab). Off by default. See [Theme toggle](theming.md#theme-toggle). |
 | `data-strings` | `strings` | Partial JSON override of the UI string table (localization). The property wins key-by-key over the attribute; a value that will not parse is ignored and reported on the console. See [Internationalization](i18n.md#internationalization-i18n). |
 | `data-icon-url` | — | Header (and launcher) icon image URL. A slotted `slot="icon"` wins; see [Header & launcher icon](theming.md#header-and-launcher-icon). |
@@ -190,7 +191,7 @@ the element logs a console warning naming the attribute rather than failing sile
 symptom is an affordance that never appears and that reads as a broken component. Set them before
 the element enters the DOM, or remove and re-insert it. See
 [Framework hosts](authentication.md#framework-hosts-configure-before-you-insert), where the boundary bites hardest.
-The list: `data-attachments-url`, `data-attachment-accept`, `data-attachment-max-bytes`,
+The list: `data-capabilities-url`, `data-attachments-url`, `data-attachment-accept`, `data-attachment-max-bytes`,
 `data-transcribe-url`, `data-threads-url`, `data-threads-cache`, `data-tools-url`,
 `data-skills-url`, `data-skill-editor-url`, `data-skill-editor-button`, `data-routines-url`,
 `data-connectors-url`, `data-connectors-button`, `data-skills`, `data-prompt-chips`,
@@ -244,7 +245,7 @@ the `copyCode` / `copied` / `copyFailed` strings.
 `setSkills`, `refreshSkills`, `openSkillEditor`, `closeSkillEditor`, `openRoutines`, `makeRoutine`, `routineSeed`, `closeRoutines`, `openConnectors`, `closeConnectors`, `sendMessage`, `run`, `attachFile`, `appendMessage`, `retryLastTurn`, `quote`, `offerQuoteInPage`,
 `enableCharts`, `newChat`, `setCollapsed`, `toggleCollapsed`, `setMaximized`, `toggleMaximized`,
 `describeSurface`, `moveTo`, `resetSize`, `toggleTheme`, `openThreads`, `closeThreads`, `switchThread`, `deleteThread`, `openTab`, `closeTab`,
-`openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `request`, `tokenValues` and `reload`.
+`openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `request`, `getCapabilities`, `tokenValues` and `reload`.
 
 `request(url, init?)` is `fetch` as the element authenticates: `headers` and `getHeaders()` under
 `init.headers` (which win per key), and `credentials` unless `init` names its own. A destination

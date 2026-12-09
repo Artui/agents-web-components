@@ -36,6 +36,7 @@ const CHAT_ATTRIBUTES = [
   ["routines_url", "data-routines-url"],
   ["attachments_url", "data-attachments-url"],
   ["transcribe_url", "data-transcribe-url"],
+  ["capabilities_url", "data-capabilities-url"],
 ] as const satisfies readonly (readonly [keyof AgentEntry, string])[];
 
 const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];

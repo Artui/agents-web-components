@@ -111,6 +111,11 @@ import { adapterActivities } from "./adapter_activities.js";
 import { AgUiClient, type AgUiRunRequest } from "./agui_client.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type AttachmentRef } from "./attachment.js";
+import {
+  type CapabilitiesDocument,
+  type CapabilitiesRead,
+  readCapabilitiesDocument,
+} from "./capabilities_document.js";
 import { ChatRegistration } from "./chat_registry.js";
 import type { ClientSeed } from "./client_seed.js";
 import {
@@ -167,6 +172,7 @@ import { type MaybeAsync, whenReady } from "./when_ready.js";
  * `theme` / `collapsed` / `data-tool-group-display`.
  */
 const CONNECT_TIME_ATTRIBUTES = [
+  "data-capabilities-url",
   "data-attachments-url",
   "data-attachment-accept",
   "data-attachment-max-bytes",
@@ -187,6 +193,26 @@ const CONNECT_TIME_ATTRIBUTES = [
   "data-strings",
   "data-icon-url",
 ] as const;
+
+/** Each optional surface a capabilities document can name. */
+type SurfaceName =
+  | "threads"
+  | "thread-runs"
+  | "runs"
+  | "tools"
+  | "skills"
+  | "skill-editor"
+  | "routines"
+  | "attachments"
+  | "transcribe"
+  | "connectors";
+
+/** One capabilities document read, held by the chat for the URL it was read from. */
+interface HeldCapabilities {
+  readonly url: string;
+  readonly read: Promise<CapabilitiesRead>;
+  result: CapabilitiesRead | null;
+}
 
 /**
  * The cookie policies `fetch` accepts. Anything else is a configuration
@@ -647,7 +673,7 @@ export class AgUiChat extends HTMLElement {
     follow: () => this.#transcript.follow(),
     controls: () =>
       TaskControls.from(
-        this.getAttribute("data-threads-url"),
+        this.#surfaceUrl("thread-runs"),
         (url) => this.#headersFor(url),
         () => this.#requestCredentials(),
       ),
@@ -987,6 +1013,12 @@ export class AgUiChat extends HTMLElement {
   // the Send⇄Stop button: `agent.isRunning` is false between frontend-tool
   // rounds, but the user must still be able to stop there.
   #running = false;
+  /** The capabilities document, read once per URL and kept across remounts. */
+  #capabilities: HeldCapabilities | null = null;
+  /** The surfaces this connection was built with, to tell whether a document changes them. */
+  #builtSurfaces = "";
+  /** A document landed mid-run: it is applied when the run settles. */
+  #applyAfterRun = false;
   /**
    * The send {@link sendMessage} or the retry {@link retryLastTurn} has taken
    * whose run has not started yet; null otherwise. `running` turns on only a
@@ -1046,6 +1078,7 @@ export class AgUiChat extends HTMLElement {
    */
   readonly #tools = new ToolCatalog({
     element: this,
+    surfaceUrl: () => this.#surfaceUrl("tools"),
     routeMap: () => this.routeMap,
     navigate: () => this.navigate,
     getPageMap: () => this.getPageMap,
@@ -1245,7 +1278,8 @@ export class AgUiChat extends HTMLElement {
       fileInput: this.#fileInput,
       button: this.#attachButton,
       strings: () => this.#strings,
-      uploadHandler: () => this.uploadHandler,
+      uploadHandler: () => (this.#declares("attachments") ? this.uploadHandler : null),
+      surfaceUrl: () => this.#surfaceUrl("attachments"),
       headersFor: (url) => this.#headersFor(url),
       credentialsOption: () => this.#credentialsOption(),
     });
@@ -1255,6 +1289,7 @@ export class AgUiChat extends HTMLElement {
       input: this.#input,
       strings: () => this.#strings,
       transcribeHandler: () => this.transcribeHandler,
+      surfaceUrl: () => this.#surfaceUrl("transcribe"),
       headersFor: (url) => this.#headersFor(url),
       credentialsOption: () => this.#credentialsOption(),
       onInput: () => this.#onInput(),
@@ -1292,6 +1327,7 @@ export class AgUiChat extends HTMLElement {
     this.#skillsMenu = new SkillsMenu((skill) => this.#skills.apply(skill));
     this.#skills = new SkillCatalog({
       element: this,
+      surfaceUrl: () => this.#surfaceUrl("skills"),
       menu: this.#skillsMenu,
       input: this.#input,
       hint: this.#composerHint,
@@ -1399,6 +1435,7 @@ export class AgUiChat extends HTMLElement {
     });
     this.#history = new ConversationHistory({
       element: this,
+      surfaceUrl: () => this.#surfaceUrl("runs"),
       drawer: this.#drawer,
       checkpoints: this.#checkpoints,
       transcript: this.#transcript,
@@ -2076,6 +2113,7 @@ export class AgUiChat extends HTMLElement {
         this.setAttribute("theme", withScheme(this.getAttribute("theme") ?? "", scheme));
       }
     }
+    this.#builtSurfaces = this.#effectiveSurfaces();
     this.#render();
     this.#drawer.setStrings(this.#strings);
     this.#childSessions.relocalize();
@@ -2222,6 +2260,7 @@ export class AgUiChat extends HTMLElement {
     if (!this.#connected) {
       return;
     }
+    this.#readCapabilities();
     void this.#tools.fetchCatalog();
     void this.#skills.fetch();
   }
@@ -2240,6 +2279,10 @@ export class AgUiChat extends HTMLElement {
    * it once, when configuration lands, not between turns.
    */
   async reload(): Promise<void> {
+    if (this.#capabilities?.result?.document === null) {
+      this.#capabilities = null;
+      this.#readCapabilities();
+    }
     this.#cancelRun();
     this.#resetState();
     this.#setRunning(false);
@@ -2346,7 +2389,7 @@ export class AgUiChat extends HTMLElement {
    */
   #wireThreadStore(): void {
     this.#threadStore = null;
-    const url = this.getAttribute("data-threads-url");
+    const url = this.#surfaceUrl("threads");
     if (url !== null) {
       const inner = this.conversationStore;
       const remote = new RemoteConversationStore(
@@ -2591,15 +2634,139 @@ export class AgUiChat extends HTMLElement {
     this.#input.focus();
   }
 
+  /**
+   * What the server declares, from the capabilities document at
+   * `data-capabilities-url`: AG-UI's `AgentCapabilities` plus `contractVersion`
+   * and `surfaces`, with every other key as served. `undefined` without the
+   * attribute, or when the read failed or was not a JSON object. A read still
+   * in flight is awaited, and a first call starts it.
+   */
+  async getCapabilities(): Promise<CapabilitiesDocument | undefined> {
+    this.#readCapabilities();
+    const held = this.#capabilities;
+    if (held === null) {
+      return undefined;
+    }
+    return (await held.read).document ?? undefined;
+  }
+
+  /** `data-capabilities-url`, with an empty value meaning unset. */
+  #capabilitiesUrl(): string | null {
+    const url = this.getAttribute("data-capabilities-url");
+    return url === null || url === "" ? null : url;
+  }
+
+  /**
+   * Whether `surface` may be used: always without a capabilities URL, and with
+   * one only once its document has answered and names it (level 0 otherwise).
+   */
+  #declares(surface: SurfaceName): boolean {
+    const url = this.#capabilitiesUrl();
+    if (url === null) {
+      return true;
+    }
+    const held = this.#capabilities;
+    return held?.url === url && held.result?.surfaces.has(surface) === true;
+  }
+
+  /** Each optional surface and the route its attribute names; `thread-runs` rides on threads. */
+  #surfaceRoutes(): readonly (readonly [SurfaceName, string | null])[] {
+    const threads = this.getAttribute("data-threads-url");
+    return [
+      ["threads", threads],
+      ["thread-runs", threads],
+      ["runs", this.getAttribute("data-runs-url")],
+      ["tools", this.getAttribute("data-tools-url")],
+      ["skills", this.getAttribute("data-skills-url")],
+      ["skill-editor", this.getAttribute("data-skill-editor-url")],
+      ["routines", this.getAttribute("data-routines-url")],
+      ["attachments", this.getAttribute("data-attachments-url")],
+      ["transcribe", this.getAttribute("data-transcribe-url")],
+      ["connectors", this.getAttribute("data-connectors-url")],
+    ];
+  }
+
+  /** The route `surface`'s attribute names, or `null` when unset or undeclared. */
+  #surfaceUrl(surface: SurfaceName): string | null {
+    if (!this.#declares(surface)) {
+      return null;
+    }
+    return this.#surfaceRoutes().find(([name]) => name === surface)?.[1] ?? null;
+  }
+
+  /** The surfaces this chat would use now, as one comparable string. */
+  #effectiveSurfaces(): string {
+    return this.#surfaceRoutes()
+      .filter(
+        ([surface, url]) =>
+          this.#declares(surface) &&
+          (url !== null || (surface === "attachments" && this.uploadHandler !== null)),
+      )
+      .map(([surface]) => surface)
+      .join(",");
+  }
+
+  /**
+   * Read the capabilities document, once per URL: a read held or in flight for
+   * the current URL is kept. Its answer is applied as connect-time attributes
+   * are, by a remount, and only when it changes what this connection uses.
+   */
+  #readCapabilities(): void {
+    const url = this.#capabilitiesUrl();
+    if (url === null || this.#capabilities?.url === url) {
+      return;
+    }
+    const held: HeldCapabilities = {
+      url,
+      read: readCapabilitiesDocument(url, (target) => this.request(target)),
+      result: null,
+    };
+    this.#capabilities = held;
+    void held.read.then((result) => {
+      if (this.#capabilities !== held) {
+        return;
+      }
+      held.result = result;
+      if (result.problem !== null) {
+        console.warn(`<ag-ui-chat>: the capabilities document at ${url} ${result.problem}.`);
+      }
+      this.#applyCapabilities();
+    });
+  }
+
+  /** Remount onto the surfaces the document declares, unless a run is in flight. */
+  #applyCapabilities(): void {
+    if (!this.#connected || this.#effectiveSurfaces() === this.#builtSurfaces) {
+      return;
+    }
+    if (this.#busy()) {
+      this.#applyAfterRun = true;
+      return;
+    }
+    // Connected, so it has a parent: the remount a provider does, done in place.
+    const parent = this.parentNode as Node;
+    const next = this.nextSibling;
+    this.remove();
+    parent.insertBefore(this, next);
+  }
+
+  /** Apply a document that landed mid-run, now that the run settled. */
+  #applyDeferredCapabilities(): void {
+    if (this.#applyAfterRun) {
+      this.#applyAfterRun = false;
+      queueMicrotask(() => this.#applyCapabilities());
+    }
+  }
+
   /** `data-connectors-url`, with an empty value meaning unset. */
   #connectorsUrl(): string | null {
-    const url = this.getAttribute("data-connectors-url");
+    const url = this.#surfaceUrl("connectors");
     return url === null || url === "" ? null : url;
   }
 
   /** `data-routines-url`, with an empty value meaning unset. */
   #routinesUrl(): string | null {
-    const url = this.getAttribute("data-routines-url");
+    const url = this.#surfaceUrl("routines");
     return url === null || url === "" ? null : url;
   }
 
@@ -2631,7 +2798,7 @@ export class AgUiChat extends HTMLElement {
 
   /** `data-skill-editor-url`, with an empty value meaning unset. */
   #skillEditorUrl(): string | null {
-    const url = this.getAttribute("data-skill-editor-url");
+    const url = this.#surfaceUrl("skill-editor");
     return url === null || url === "" ? null : url;
   }
 
@@ -4294,7 +4461,7 @@ export class AgUiChat extends HTMLElement {
    * built once, and only reaches its run log under detach, so a late opt-in still joins.
    */
   #runRoutes(): DetachedRuns | null {
-    const url = this.getAttribute("data-threads-url");
+    const url = this.#surfaceUrl("thread-runs");
     if (url === null) {
       return null;
     }
@@ -4541,6 +4708,7 @@ export class AgUiChat extends HTMLElement {
     this.toggleAttribute("data-running", running);
     if (settled) {
       this.#flushQueued();
+      this.#applyDeferredCapabilities();
     }
   }
 

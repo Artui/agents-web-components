@@ -123,6 +123,20 @@ export const SCENARIOS = [
     },
   },
   {
+    slug: "capabilities-document",
+    group: "Conversation",
+    title: "A capabilities document",
+    since: "0.29.0",
+    summary:
+      "data-capabilities-url names what the server serves. This chat has routes for uploads, voice and routines, but its document names only tools and attachments: the paperclip shows, the mic and the Routines button do not, and no request goes to the routes left out. A missing document would hide all three.",
+    prompts: [["Send a turn", "echo hello"]],
+    attrs: {
+      "data-capabilities-url": "/capabilities/",
+      "data-tools-url": "/tools/",
+      "data-routines-url": "/routines/routines/",
+    },
+  },
+  {
     slug: "editors",
     group: "Conversation",
     title: "Editor elements",

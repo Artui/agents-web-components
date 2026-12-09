@@ -2399,6 +2399,19 @@ const server = createServer((req, res) => {
     connectorsRoute(req, res, connectors);
     return;
   }
+  if (req.method === "GET" && req.url === "/capabilities/") {
+    // A capabilities document naming two surfaces: the chat hides the rest.
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        contractVersion: 1,
+        surfaces: ["tools", "attachments"],
+        identity: { name: "demo" },
+        transport: { streaming: true },
+      }),
+    );
+    return;
+  }
   if (req.method === "GET" && req.url === "/tools/") {
     // The tool-label catalog, entries as django-spec-agents' build_tool_catalog
     // writes them (tests/fixtures/summary_template.json is the recorded output).

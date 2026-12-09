@@ -43,6 +43,8 @@ export interface ConversationHistoryHost {
    * `this` a host's `agentFactory` and `navigationResult` are called with.
    */
   readonly element: HTMLElement;
+  /** The `data-runs-url` route, or `null` when unset or undeclared. */
+  readonly surfaceUrl: () => string | null;
   /** The conversation list, which the element builds and renders. */
   readonly drawer: ThreadDrawer;
   /** The checkpoint panel, which the element builds and renders. */
@@ -337,7 +339,7 @@ export class ConversationHistory {
 
   /** The run index, built once from `data-runs-url`; `null` when unset. */
   runs(): RunIndex | null {
-    const url = this.#host.element.getAttribute("data-runs-url");
+    const url = this.#host.surfaceUrl();
     if (url === null || url === "") {
       return null;
     }

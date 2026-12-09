@@ -1,0 +1,82 @@
+import type { AgentCapabilities } from "@ag-ui/core";
+
+/**
+ * The version of the server contract this chat is written against. A document
+ * declaring a lower one (or none) still applies its surfaces, with one warning.
+ */
+const CONTRACT_VERSION = 1;
+
+/**
+ * A capabilities document: the `AgentCapabilities` a directory entry carries,
+ * plus the server contract's version and the names of the surfaces it serves.
+ * Keys this type does not name are kept as the server sent them.
+ */
+export interface CapabilitiesDocument extends AgentCapabilities {
+  /** The server contract version the server conforms to, an integer from 1. */
+  readonly contractVersion?: number;
+  /** The optional surfaces the server serves, by name (`threads`, `tools`, ...). */
+  readonly surfaces?: readonly string[];
+}
+
+/** One read of a capabilities document. */
+export interface CapabilitiesRead {
+  /** The document as served, or `null` when the read failed or was not an object. */
+  readonly document: CapabilitiesDocument | null;
+  /** The surface names it declares; empty at level 0. */
+  readonly surfaces: ReadonlySet<string>;
+  /** What is wrong with it, for the one console warning; `null` when nothing is. */
+  readonly problem: string | null;
+}
+
+/**
+ * Read and parse the capabilities document at `url` through `request` (the
+ * chat's authenticated `fetch`). Never rejects: a failed request, a non-2xx
+ * answer, a body that is not a JSON object or one without a `surfaces` list
+ * reads as level 0, an empty set of surfaces, with the reason in `problem`.
+ */
+export async function readCapabilitiesDocument(
+  url: string,
+  request: (url: string) => Promise<Response>,
+): Promise<CapabilitiesRead> {
+  let body: unknown;
+  try {
+    const response = await request(url);
+    if (!response.ok) {
+      return levelZero(`answered ${response.status}`);
+    }
+    body = await response.json();
+  } catch {
+    return levelZero("could not be read as JSON");
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return levelZero("is not a JSON object");
+  }
+  const document = body as CapabilitiesDocument;
+  const problems: string[] = [];
+  const declared: unknown = document.surfaces;
+  const surfaces = Array.isArray(declared)
+    ? new Set(declared.filter((name): name is string => typeof name === "string"))
+    : null;
+  if (surfaces === null) {
+    problems.push("declares no surfaces list, so every optional surface is hidden");
+  }
+  const version: unknown = document.contractVersion;
+  if (!Number.isInteger(version) || (version as number) < CONTRACT_VERSION) {
+    problems.push(
+      `declares contractVersion ${JSON.stringify(version) ?? "(none)"}, below ${CONTRACT_VERSION}`,
+    );
+  }
+  return {
+    document,
+    surfaces: surfaces ?? new Set(),
+    problem: problems.length === 0 ? null : problems.join("; "),
+  };
+}
+
+function levelZero(reason: string): CapabilitiesRead {
+  return {
+    document: null,
+    surfaces: new Set(),
+    problem: `${reason}, so every optional surface is hidden`,
+  };
+}

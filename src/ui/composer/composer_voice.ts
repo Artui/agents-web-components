@@ -7,6 +7,8 @@ import { VoiceInput } from "./voice_input.js";
 export interface ComposerVoiceHost {
   /** The custom element, whose `data-transcribe-url` names the built-in endpoint. */
   readonly element: HTMLElement;
+  /** The `data-transcribe-url` route, or `null` when unset or undeclared. */
+  readonly surfaceUrl: () => string | null;
   /** Where the mic button mounts, in the composer's tool row. */
   readonly slot: HTMLElement;
   /** The composer a transcript is written into. */
@@ -52,7 +54,7 @@ export class ComposerVoice {
   wire(): void {
     this.#voice?.element.remove();
     this.#voice = null;
-    const url = this.#host.element.getAttribute("data-transcribe-url");
+    const url = this.#host.surfaceUrl();
     const transcribe = this.#host.transcribeHandler() ?? this.#defaultTranscribeHandler(url);
     if (transcribe === null) {
       return;
