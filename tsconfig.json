@@ -32,6 +32,12 @@
     "removeComments": false,
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts", "esbuild.config.mjs"],
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "vitest.config.ts",
+    "esbuild.config.mjs",
+    "build-plugins/*.d.mts"
+  ],
   "exclude": ["dist", "node_modules"]
 }

@@ -83,6 +83,14 @@
     "./connectors/bundle": {
       "types": "./dist/connectors.d.ts",
       "import": "./dist/agents-web-components.connectors.bundle.js"
+    },
+    "./build-plugins/esbuild": {
+      "types": "./build-plugins/esbuild.d.mts",
+      "import": "./build-plugins/esbuild.mjs"
+    },
+    "./build-plugins/vite": {
+      "types": "./build-plugins/vite.d.mts",
+      "import": "./build-plugins/vite.mjs"
     }
   },
   "sideEffects": false,
@@ -91,6 +99,7 @@
     "!dist/*.bundle.js.map",
     "a2ui/",
     "src/",
+    "build-plugins/",
     "README.md",
     "LICENSE",
     "CHANGELOG.md",

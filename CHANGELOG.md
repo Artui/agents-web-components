@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The vendored build's size plugins are exported for a host's own bundler.**
+  `@artooi/agents-web-components/build-plugins/esbuild` exports `zodNamespaceImport` and
+  `protoStub` as esbuild plugins, and `./build-plugins/vite` the same two as Vite (and Rolldown)
+  plugin factories. The vendored bundle is built with the exported esbuild pair. With them, a
+  host bundling `./chat` with esbuild under the zod 4.6 a fresh install resolves lands at
+  210,990 bytes gzipped rather than 291,758, against the vendored bundle's 206,599; with Vite 8,
+  203,529. `docs/install.md` gains "Bundling the npm package", with both snippets, what each
+  plugin drops, and a zod 3 override for the rest of the gap. Opt-in: a host without a build
+  step, django-admin-agent and the gallery owe nothing.
+
 ### Documentation
 
 - **One page for the wire extensions.** `docs/extensions.md` lists every `ag_ui.*` `CUSTOM` name the component reads or emits (value, direction, producer, source), the message metadata keys it reads, the `RunAgentInput.context` entries it sends (`page_map`, `place`) and the `x-*` schema keys, and says why they ride in `metadata` (the real `HttpAgent` strips undeclared message keys). A test fails when `src/` names an extension the page omits.
