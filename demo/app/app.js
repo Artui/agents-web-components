@@ -23,6 +23,7 @@ import {
 } from "/bundle.js";
 import { registerA2ui } from "/a2ui.bundle.js";
 import { registerMcpApps } from "/mcp-apps.bundle.js";
+import { defineRoutines } from "/routines.bundle.js";
 import { GROUPS, SCENARIOS, scenarioFor } from "/app/scenarios.js";
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +40,7 @@ const CHAT_SLOT = $("chat").parentElement;
 const CHAT_ATTRS = [...$("chat").attributes].filter((a) => a.name !== "id").map((a) => [a.name, a.value]);
 $("chat").remove();
 defineChat();
+defineRoutines();
 
 // A localized string table, which is also the quickest check that every label
 // is sourced from UiStrings rather than hard-coded.
@@ -184,6 +186,19 @@ function mount(pathname, restart) {
       { signal },
     );
   }
+  // A document is read once per URL, so declaring routines is another URL and a remount.
+  if (on("capabilities-document") && sessionStorage.getItem("demo:capabilities-routines") === "1") {
+    chat.setAttribute("data-capabilities-url", "/capabilities/?routines=1");
+    $("cap-routines").checked = true;
+  }
+  $("cap-routines").addEventListener(
+    "change",
+    (event) => {
+      sessionStorage.setItem("demo:capabilities-routines", event.target.checked ? "1" : "0");
+      show(pathname);
+    },
+    { signal },
+  );
   $("cfg-i18n").addEventListener(
     "change",
     (event) => {

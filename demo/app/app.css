@@ -313,6 +313,21 @@ h1 {
   font-size: 14px;
 }
 
+/* An editor element bound to the scenario's chat, framed so an empty one still shows. */
+.editor-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+  max-height: 420px;
+  overflow: hidden;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+.editor-frame ag-ui-routines {
+  flex: 1 1 auto;
+}
+
 /* A control is a label beside its input: two columns on a wide window, one on a phone. */
 .controls {
   display: grid;

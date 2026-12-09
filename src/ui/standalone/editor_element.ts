@@ -69,6 +69,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   #opened: string | null = null;
   /** The chat or provider the view was opened through, so a request is never left on a route since replaced. */
   #through: EditorChat | EditorProvider | null = null;
+  /** Whether the bound chat's capabilities document holds the opened URL shut, its answer pending or refused. */
+  #gated = false;
   /** Elements found before their class was defined, each waited on once. */
   readonly #awaited = new WeakSet<Element>();
 
@@ -265,13 +267,23 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
       return;
     }
     const chat = this.#direct ? this.#chat : null;
-    if (chat === null || !chat.hasAttribute("data-capabilities-url")) {
+    // An empty URL is unset, as the chat reads it.
+    const capabilities = chat?.getAttribute("data-capabilities-url") ?? "";
+    if (capabilities === "") {
       this.open(url);
       return;
     }
+    this.#gate(chat as EditorChat, url, route);
+  }
+
+  /** Open `url` once `chat`'s capabilities document declares the surface, if nothing replaced it meanwhile. */
+  #gate(chat: EditorChat, url: string, route: EditorChat | EditorProvider | null): void {
+    this.#gated = true;
     void chat.getCapabilities().then((document) => {
-      const declared = document?.surfaces?.includes(this.surface) === true;
-      if (declared && this.#opened === url && this.#through === route) {
+      const surfaces: unknown = document?.surfaces;
+      const declared = Array.isArray(surfaces) && surfaces.includes(this.surface);
+      if (declared && this.#gated && this.#opened === url && this.#through === route) {
+        this.#gated = false;
         this.open(url);
       }
     });
@@ -282,6 +294,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     this.view.close();
     this.#opened = null;
     this.#through = null;
+    this.#gated = false;
   }
 
   /** `found` once defined; before that, nothing, and a bind when it is (never, for a plain tag). */
@@ -337,6 +350,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
       const add = target === chat;
       for (const [type, handler] of [
         [OPEN_EDITOR_EVENT, this.#onAsked] as const,
+        [THREAD_EVENT, this.#onChatThread] as const,
         ...this.chatEvents(),
       ]) {
         if (add) {
@@ -361,9 +375,16 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     }
   };
 
+  /** The chat (re)drew its conversation, as after `reload()` reads a failed document again: ask it afresh. */
+  readonly #onChatThread = (): void => {
+    if (this.#gated) {
+      this.#gate(this.#chat as EditorChat, this.#opened as string, this.#through);
+    }
+  };
+
   readonly #onAsked = (event: Event): void => {
     const detail = (event as CustomEvent<OpenEditorDetail>).detail;
-    if (event.defaultPrevented || detail.editor !== this.editorName) {
+    if (event.defaultPrevented || this.#gated || detail.editor !== this.editorName) {
       return;
     }
     event.preventDefault();
