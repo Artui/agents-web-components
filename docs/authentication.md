@@ -253,3 +253,154 @@ element by hand in an `$effect` and append it — the React shape, in runes. **A
 `CUSTOM_ELEMENTS_SCHEMA` on the component and, if it wraps the panel in its own component, one line
 of CSS: `:host { display: contents }`. Angular's host element otherwise lands between your grid and
 the children it sizes, and the panel renders a few hundred pixels tall in the middle of the page.
+
+### React 17 and 18: events, activity renderers and styles
+
+React before 19 passes an unknown JSX prop to a custom element as an *attribute* (a function
+becomes the string `"() => ..."`) and never wires `onag-ui-run-finished={...}` to a CustomEvent.
+So on 17 and 18 the element is built, configured and listened to by hand, in the same effect that
+creates it. The snippets below were run against React 17.0.2 and 18.3.1 with MUI 5.18 and emotion
+11.14 in Chromium, the package installed from a build of this repository.
+
+**A hook that owns the element.** It creates, configures and appends in an effect, listens with
+`addEventListener`, and removes both listeners and the element on unmount. Event names are the
+constants in the [API reference](api.md#constants): `ag-ui-run-finished`, `ag-ui-thread`,
+`ag-ui-custom`, `ag-ui-feedback` and the rest. They bubble and are composed, so a listener on the
+element is enough.
+
+```jsx
+import { useEffect, useRef } from "react";
+import { defineChat } from "@artooi/agents-web-components/chat";
+
+export function useAgentChat({ endpoint, onRunFinished, onThread, configure }) {
+  const host = useRef(null);
+  // Read through a ref, so a new callback each render does not recreate the element.
+  const handlers = useRef({ onRunFinished, onThread });
+  handlers.current = { onRunFinished, onThread };
+
+  useEffect(() => {
+    defineChat();
+    const element = document.createElement("ag-ui-chat");
+    element.setAttribute("endpoint", endpoint);
+    configure?.(element); // credentials, getHeaders, registerTool, registerActivityRenderer ...
+
+    const finished = (event) => handlers.current.onRunFinished?.(event.detail);
+    const thread = (event) => handlers.current.onThread?.(event.detail);
+    element.addEventListener("ag-ui-run-finished", finished);
+    element.addEventListener("ag-ui-thread", thread);
+
+    host.current.appendChild(element);
+    return () => {
+      element.removeEventListener("ag-ui-run-finished", finished);
+      element.removeEventListener("ag-ui-thread", thread);
+      element.remove();
+    };
+  }, [endpoint]);
+
+  return host; // <div ref={useAgentChat({ ... })} />
+}
+```
+
+**Rendering a React tree into an activity.** `render` returns a node and the component places it.
+Hand React that node as its container, and render again into `context.previous` on a redraw: the
+tree is then updated, not remounted, so a field the user is typing into keeps its value and
+focus. Draw inert when `context.live` is false, as every activity renderer must (see
+[Updating a surface in place](server-pushed-ui.md#updating-a-surface-in-place-and-drawing-it-inert-on-replay)).
+
+=== "React 17"
+
+    ```jsx
+    import ReactDOM from "react-dom";
+
+    chat.registerActivityRenderer({
+      type: "approval_form",
+      render: (content, { previous, live }) => {
+        const node = previous ?? document.createElement("div");
+        ReactDOM.render(<Approval content={content} live={live} />, node);
+        return node; // the same node: placed where it was, not replaced
+      },
+    });
+    ```
+
+=== "React 18"
+
+    ```jsx
+    import { createRoot } from "react-dom/client";
+
+    chat.registerActivityRenderer({
+      type: "approval_form",
+      render: (content, { previous, live }) => {
+        const node = previous ?? document.createElement("div");
+        node.__root ??= createRoot(node);
+        node.__root.render(<Approval content={content} live={live} />);
+        return node;
+      },
+    });
+    ```
+
+Handlers inside the shadow root work on 17 and 18. React 17 attaches its synthetic events to the
+*render container* (the node you returned), not to `document` as 16 did, and that container is
+inside the shadow root, so a click on a button in the tree reaches its `onClick` (checked: one
+click, one handler call, on both).
+
+**The component does not yet tell the host when a drawn node is removed.** A new thread, a
+`null` return, or a replacement by another node takes the node out of the transcript, and there is
+no callback for it, so React learns nothing: the root stays mounted and keeps its state, effects
+and timers until the page goes. Keep the cost small until then: render a stateless tree, or keep a
+handle to every node you return (a `Set` of containers, or `node.__root` on 18) and unmount them
+all in the hook's cleanup, before `chat.remove()`:
+
+```jsx
+const mounted = new Set(); // 17: containers; 18: roots
+// in render:   mounted.add(node)
+// in cleanup:  mounted.forEach((n) => ReactDOM.unmountComponentAtNode(n)); mounted.clear();
+//     (18:     mounted.forEach((root) => root.unmount()))
+```
+
+A removal hook is filed as WC-ACTIVITY-RENDERER-DISPOSE; this page will describe it when it
+ships. Until then a node taken out of the transcript leaves its root in `mounted` until the
+element goes.
+
+**MUI and emotion inside the shadow root.** emotion writes its `<style>` tags into
+`document.head`, which a shadow tree does not inherit, so an MUI component in an activity renders
+unstyled. Give it a cache whose `container` is the element's open `shadowRoot`, or the
+node you return:
+
+```jsx
+import createCache from "@emotion/cache";
+import { CacheProvider } from "@emotion/react";
+import { Button } from "@mui/material";
+
+// in render, on the first draw (previous === null); `element` is the <ag-ui-chat>:
+node.__cache = createCache({ key: "awc", container: element.shadowRoot });
+
+function Approval({ content, live, cache }) {
+  return (
+    <CacheProvider value={cache}>
+      <Button variant="contained" disabled={!live}>{content.label}</Button>
+    </CacheProvider>
+  );
+}
+```
+
+Without the cache the button rendered grey with its styles in `document.head`; with it the
+styles land in the shadow root and the button is MUI blue. MUI surfaces that portal to `document.body` (menus, dialogs, tooltips) leave the shadow root and
+need their own treatment; this recipe was run with an inline button only.
+
+For plain CSS that should reach the chat's own parts, use
+[`extraStyles`](theming.md#d-extrastyles-the-last-mile): constructed sheets, adopted beside the built-in one, and fine under a
+strict CSP.
+
+```js
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(".chat { outline: 3px solid red; }");
+chat.extraStyles = [sheet];
+```
+
+**What React 19 changes.** React 19 treats a custom element as one: a prop that names a property
+of the element is assigned as a property, and `on<EventName>` registers a listener for that
+event, so `getHeaders={...}` and `onag-ui-run-finished={...}` work in JSX (checked on 19.3.1). The
+`useEffect` shape above still works unchanged, and still earns its keep: it is the way to
+configure *before* the element is inserted, which the section above explains is what the startup
+requests need. The activity renderer needs no change, except that `ReactDOM.render` is gone, so
+use the `createRoot` form.

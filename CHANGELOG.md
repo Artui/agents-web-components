@@ -12,20 +12,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The vendored build's size plugins are exported for a host's own bundler.**
   `@artooi/agents-web-components/build-plugins/esbuild` exports `zodNamespaceImport` and
   `protoStub` as esbuild plugins, and `./build-plugins/vite` the same two as Vite (and Rolldown)
-  plugin factories. The vendored bundle is built with the exported esbuild pair. With them, a
-  host bundling `./chat` with esbuild under the zod 4.6 a fresh install resolves lands at
-  210,990 bytes gzipped rather than 291,758, against the vendored bundle's 206,599; with Vite 8,
-  203,529. `docs/install.md` gains "Bundling the npm package", with both snippets, what each
-  plugin drops, and a zod 3 override for the rest of the gap. Opt-in: a host without a build
-  step, django-admin-agent and the gallery owe nothing.
+  plugin factories. The vendored bundle is built with the exported esbuild pair. With them, a host
+  bundling `./chat` with esbuild under the zod 4.6 a fresh install resolves lands at 210,990 bytes
+  gzipped rather than 291,758, against the vendored bundle's 206,599; with Vite 8, 203,529.
+  `docs/install.md` gains "Bundling the npm package", with both snippets, what each plugin drops,
+  and a zod 3 override for the rest of the gap. Opt-in: a host without a build step,
+  django-admin-agent and the gallery owe nothing.
 
-- **`MemoryStore`, a conversation store that writes nothing to Web Storage.** Exported from the root
-  entry; `clear()` with no argument empties it. `docs/durability.md` gains a sensitive-data section: what a
-  reload loses, a sign-out recipe for a host with no `user-key`, and every other key the element writes.
+- **`MemoryStore`, a conversation store that writes nothing to Web Storage.** Exported from the
+  root entry; `clear()` with no argument empties it. `docs/durability.md` gains a sensitive-data
+  section: what a reload loses, a sign-out recipe for a host with no `user-key`, and every other
+  key the element writes.
 
-### Documentation
+- **One page for the wire extensions.** `docs/extensions.md` lists every `ag_ui.*` `CUSTOM` name
+  the component reads or emits (value, direction, producer, source), the message metadata keys it
+  reads, the `RunAgentInput.context` entries it sends (`page_map`, `place`) and the `x-*` schema
+  keys, and says why they ride in `metadata` (the real `HttpAgent` strips undeclared message
+  keys). A test fails when `src/` names an extension the page omits.
 
-- **One page for the wire extensions.** `docs/extensions.md` lists every `ag_ui.*` `CUSTOM` name the component reads or emits (value, direction, producer, source), the message metadata keys it reads, the `RunAgentInput.context` entries it sends (`page_map`, `place`) and the `x-*` schema keys, and says why they ride in `metadata` (the real `HttpAgent` strips undeclared message keys). A test fails when `src/` names an extension the page omits.
+- **React 17 and 18 hosts.** The Framework hosts section of the authentication page gains a
+  recipe: a hook that creates, configures, listens to and removes the element, a React tree
+  rendered into an activity renderer's node (`ReactDOM.render` and `createRoot`, updated in place
+  through `context.previous`, inert when `live` is false), MUI/emotion inside the shadow root, and
+  what React 19 changes. It states that a drawn node's removal is not yet reported to the host.
 
 ## [0.28.0] — 2026-12-08
 
