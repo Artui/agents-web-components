@@ -73,6 +73,16 @@ function makeTree({
   return dir;
 }
 
+/** A bare repo wired in as `origin`, optionally holding `v1.1.0` that the clone lacks. */
+function addOrigin(dir: string, withTag: boolean): string {
+  const origin = mkdtempSync(join(tmpdir(), "release-origin-"));
+  dirs.push(origin);
+  git(dir, "clone", "-q", "--bare", ".", origin);
+  if (withTag) git(origin, "tag", "v1.1.0");
+  git(dir, "remote", "add", "origin", origin);
+  return origin;
+}
+
 /** The phase as the Makefile runs it; the branch only ever comes through the environment. */
 function check(dir: string, branch: string | undefined, ...args: string[]) {
   const env: NodeJS.ProcessEnv = {
@@ -150,12 +160,30 @@ describe("release-publish.sh check-branch", () => {
     ["a version missing its patch", "release/1.1"],
     ["text glued onto the version", "release/1.1.0x"],
     ["a fourth version part", "release/1.1.0.1"],
+    ["text glued before the branch", "xrelease/1.1.0"],
+    ["a fully qualified ref", "refs/heads/release/1.1.0"],
     ["no branch at all", undefined],
     ["an empty branch", ""],
   ])("fails %s, naming the branch rule and checking nothing else", (_name, branch) => {
     const { status, out } = check(makeTree({ version: "1.0.0", tag: true }), branch);
     expectOnly(out, [NOT_RELEASE]);
     expect(status).toBe(1);
+  });
+
+  it("finds a tag that only the remote holds", () => {
+    const dir = makeTree();
+    addOrigin(dir, true);
+    const { status, out } = check(dir, "release/1.1.0");
+    expectOnly(out, [TAG_EXISTS]);
+    expect(status).toBe(1);
+  });
+
+  it("passes when the remote holds no tag for the version", () => {
+    const dir = makeTree();
+    addOrigin(dir, false);
+    const { status, out } = check(dir, "release/1.1.0");
+    expectOnly(out, []);
+    expect(status).toBe(0);
   });
 
   it("takes the branch from the environment only, never from an argument", () => {
