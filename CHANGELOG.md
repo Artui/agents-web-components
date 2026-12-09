@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plugin drops, and a zod 3 override for the rest of the gap. Opt-in: a host without a build
   step, django-admin-agent and the gallery owe nothing.
 
+- **`MemoryStore`, a conversation store that writes nothing to Web Storage.** Exported from the root
+  entry; `clear()` with no argument empties it. `docs/durability.md` gains a sensitive-data section: what a
+  reload loses, a sign-out recipe for a host with no `user-key`, and every other key the element writes.
+
 ### Documentation
 
 - **One page for the wire extensions.** `docs/extensions.md` lists every `ag_ui.*` `CUSTOM` name the component reads or emits (value, direction, producer, source), the message metadata keys it reads, the `RunAgentInput.context` entries it sends (`page_map`, `place`) and the `x-*` schema keys, and says why they ride in `metadata` (the real `HttpAgent` strips undeclared message keys). A test fails when `src/` names an extension the page omits.
