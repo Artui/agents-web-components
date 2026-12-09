@@ -30,6 +30,7 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
   /** Never read: {@link url} is overridden, since the directory has no connectors key. */
   protected readonly entryKey = "skill_editor_url";
   protected readonly editorName = "connectors";
+  protected readonly surface = "connectors";
   readonly #view: ConnectorsView;
 
   constructor() {

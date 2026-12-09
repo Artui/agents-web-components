@@ -13,7 +13,8 @@ import { csrfHeaders } from "./csrf_headers.js";
 import { EDITOR_STYLES } from "./editor_styles.js";
 
 /** The part of `<ag-ui-chat>` an editor element reads and drives, kept structural so no editor entry imports the chat. */
-export type EditorChat = HTMLElement & Pick<AgUiChat, "request" | "switchThread">;
+export type EditorChat = HTMLElement &
+  Pick<AgUiChat, "request" | "switchThread" | "getCapabilities">;
 
 /** The part of `<ag-ui-agents>` an editor element reads and drives, kept structural likewise. */
 export type EditorProvider = HTMLElement &
@@ -75,6 +76,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   protected abstract readonly urlAttribute: string;
   /** The directory key the provider's entry names the URL under. */
   protected abstract readonly entryKey: EditorEntryKey;
+  /** The surface name a chat's capabilities document declares this editor's route under. */
+  protected abstract readonly surface: string;
   /** The name a chat's {@link OPEN_EDITOR_EVENT} asks for this editor by. */
   protected abstract readonly editorName: string;
 
@@ -258,9 +261,20 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     this.#close();
     this.#opened = url;
     this.#through = route;
-    if (url !== null) {
-      this.open(url);
+    if (url === null) {
+      return;
     }
+    const chat = this.#direct ? this.#chat : null;
+    if (chat === null || !chat.hasAttribute("data-capabilities-url")) {
+      this.open(url);
+      return;
+    }
+    void chat.getCapabilities().then((document) => {
+      const declared = document?.surfaces?.includes(this.surface) === true;
+      if (declared && this.#opened === url && this.#through === route) {
+        this.open(url);
+      }
+    });
   }
 
   #close(): void {

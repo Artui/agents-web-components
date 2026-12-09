@@ -24,6 +24,7 @@ export class AgUiRoutines extends EditorElement<AgUiRoutinesStrings> {
   protected readonly urlAttribute = "data-routines-url";
   protected readonly entryKey = "routines_url";
   protected readonly editorName = "routines";
+  protected readonly surface = "routines";
   readonly #routines: RoutinesView;
   #client: RoutinesClient | null = null;
 

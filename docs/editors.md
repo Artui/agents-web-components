@@ -62,6 +62,13 @@ Both elements share these rules:
   [Theming](theming.md#theming-density-and-placement). The chat's colour, font and size tokens apply,
   plus `--ag-ui-danger`. The element takes the page's `color-scheme`, unless its `theme`
   attribute names `light`, `dark` or `auto`.
+- **Capabilities.** An element bound to a chat (by `for` or the `chat` property) that has
+  `data-capabilities-url` reads the chat's [capabilities document](contract/capabilities.md) first
+  and draws nothing, and requests nothing, unless it declares the element's surface (`routines`
+  for `<ag-ui-routines>`, `skill-editor` for `<ag-ui-skills>`): a chat that hides its Routines
+  button has no bound Routines element either. An unreadable document declares nothing. An
+  element with its own URL and no chat, a chat without `data-capabilities-url`, and an element
+  under a provider behave as before.
 - **Strings.** `strings` translates the view's text, merged over the English, with the same
   keys as the chat's `strings` for that view, plus `back` (the arrow's label).
 

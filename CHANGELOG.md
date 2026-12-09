@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing else, and lists what rides on a run beyond AG-UI 1.0 with what a server that ignores each
   loses. Docs only; no host opt-in.
 
+### Fixed
+
+- **An editor bound to a chat follows the chat's capabilities document.** `<ag-ui-routines>`,
+  `<ag-ui-skills>` and `<ag-ui-connectors>` with `for=` (or `chat`) on a chat with
+  `data-capabilities-url` made their request even when the document omitted the surface; they now
+  draw nothing and request nothing. Unbound editors and chats without the URL are unchanged.
+
 ## [0.29.0] — 2026-12-09
 
 ### Added
