@@ -93,6 +93,13 @@ describe("the thread-runs probe", () => {
     expect(cancel?.pointer).toBe("thread-runs.schema.json#/$defs/error");
   });
 
+  it("reads a bare 404, a server without the routes, as absent", async () => {
+    replay.set(EVENTS, { status: 404 });
+    replay.set(CANCEL, { status: 404 });
+    const { events, cancel } = await threadRuns({ writes: true });
+    expect([events?.state, cancel?.state]).toEqual(["absent", "absent"]);
+  });
+
   it("skips every route while no thread is known", async () => {
     const { surface } = await threadRuns({ params: {} });
     expect(surface?.routes.map((route) => route.state)).toEqual(Array(5).fill("skipped"));

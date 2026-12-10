@@ -1,8 +1,8 @@
 import type { Probe, ProbeContext, Route, RouteResult } from "../types.js";
 
 /**
- * A route whose contract gives a 404 a body: it must be `{"error"}`. On `events/` that
- * answer means the thread has no run, so the route reads `absent` rather than failed.
+ * A route whose contract gives a 404 a body: a JSON one must be `{"error"}`, and on `events/`
+ * means the thread has no run. That, or a 404 with no JSON (no such route), reads `absent`.
  */
 async function refusable(ctx: ProbeContext, route: Route): Promise<RouteResult> {
   const answer = await ctx.send(route).catch((error: Error) => error);
@@ -14,7 +14,11 @@ async function refusable(ctx: ProbeContext, route: Route): Promise<RouteResult> 
   if (answer.status !== 404) {
     return ctx.check(route, answer);
   }
-  const checked = await ctx.check({ ...route, def: "error", status: [404] }, answer);
+  if (answer.body === undefined) {
+    return ctx.check({ ...route, optional: true }, answer);
+  }
+  const asError = { ...route, def: "error", status: [404], optional: false };
+  const checked = await ctx.check(asError, answer);
   return route.def === "eventsPage" && checked.state === "pass"
     ? { ...checked, state: "absent" }
     : checked;

@@ -12,7 +12,11 @@ async function list(ctx: ProbeContext, route: Route): Promise<RouteResult> {
   for (const [index, row] of (Array.isArray(rows) ? rows : []).entries()) {
     const checked = await ctx.check({ ...route, def: "row" }, { ...answer, body: row });
     if (checked.state === "fail") {
-      return { ...checked, errors: checked.errors.map((error) => `/threads/${index}: ${error}`) };
+      const at = `/threads/${index}`;
+      return {
+        ...checked,
+        errors: checked.errors.map((each) => at + each.replace(/^\/(?= )/, "")),
+      };
     }
   }
   return ctx.check(route, answer);

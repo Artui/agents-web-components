@@ -46,7 +46,7 @@ describe("the runs probe", () => {
     const { runs, index } = await listing();
     expect(runs?.state).toBe("fail");
     expect(index?.pointer).toBe("runs.schema.json#/$defs/row");
-    expect(index?.errors).toEqual(["/runs/1: / must have required property 'run_id'"]);
+    expect(index?.errors).toEqual(["/runs/1 must have required property 'run_id'"]);
   });
 
   it("fails a body with no list of rows as the index", async () => {

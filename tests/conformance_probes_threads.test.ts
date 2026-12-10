@@ -46,7 +46,7 @@ describe("the threads probe", () => {
     const { threads, list } = await listing();
     expect(threads?.state).toBe("fail");
     expect(list?.pointer).toBe("threads.schema.json#/$defs/row");
-    expect(list?.errors).toEqual(["/threads/4: / must have required property 'thread_id'"]);
+    expect(list?.errors).toEqual(["/threads/4 must have required property 'thread_id'"]);
   });
 
   it("fails a body with no list of rows as the list", async () => {

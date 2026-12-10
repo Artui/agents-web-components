@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`agui-conformance` history probes:** a bad row of the thread list or the run index is
   reported against `#/$defs/row` with its position; a `404` from `events/` carrying
-  `{"error"}` reads `absent`, and one from `events/` or `cancel/` without it fails. Nothing
-  for a host to opt into.
+  `{"error"}`, or one with no JSON from `events/` or `cancel/`, reads `absent`, and a JSON
+  `404` without `error` fails. Nothing for a host to opt into.
 
 ## [0.33.0] — 2026-12-10
 
