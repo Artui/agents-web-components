@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { ELEMENT_TAG, SHEET_DETENT_EVENT, TOGGLE_EVENT } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
@@ -12,6 +12,7 @@ import { makeFakeAgent } from "../helpers/fake_agent.js";
 
 const PHONE = { width: 390, height: 844 };
 const BASIS = PHONE.height - 24;
+const SHIFT_TAB = "{Shift>}{Tab}{/Shift}";
 
 function mount(attributes: Record<string, string> = {}, open = true): AgUiChat {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
@@ -58,6 +59,41 @@ function detents(el: AgUiChat): number[] {
     seen.push((event as CustomEvent<{ detent: number }>).detail.detent);
   });
   return seen;
+}
+
+function pageButton(): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.textContent = "page";
+  document.body.append(button);
+  return button;
+}
+
+/** Start a run that stays in flight until `release`, and count the times it is aborted. */
+async function midRun(el: AgUiChat) {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const handle = makeFakeAgent({
+    script: async (emit) => {
+      emit.runStart();
+      emit.text("partial");
+      await gate;
+    },
+  });
+  el.agentFactory = () => handle.agent;
+  void el.sendMessage("hello");
+  await vi.waitUntil(() => el.running);
+  return { handle, release };
+}
+
+/** The closed drawer stays laid out and is hidden by visibility, which `shown` cannot see. */
+function visible(element: HTMLElement): boolean {
+  return getComputedStyle(element).visibility === "visible";
+}
+
+function focusIn(el: AgUiChat, container: HTMLElement): boolean {
+  return container.contains(el.shadowRoot?.activeElement ?? null);
 }
 
 async function frame(): Promise<void> {
@@ -146,27 +182,30 @@ describe("the bottom sheet controller (real browser)", () => {
     expect(seen).toEqual([1, 0.6]);
   });
 
-  it("wraps Tab at the full detent and lets it leave at a partial one", () => {
+  it("wraps Tab at the full detent and lets it leave at a partial one", async () => {
+    const before = pageButton();
     const el = mount();
-    const panel = part(el, "panel");
     const handle = part(el, "sheet-handle");
-    const tab = (shift: boolean): KeyboardEvent => {
-      const event = new KeyboardEvent("keydown", {
-        key: "Tab",
-        shiftKey: shift,
-        bubbles: true,
-        composed: true,
-        cancelable: true,
-      });
-      handle.dispatchEvent(event);
-      return event;
-    };
     handle.focus();
-    expect(tab(true).defaultPrevented).toBe(false);
+    await userEvent.keyboard(SHIFT_TAB);
+    expect(document.activeElement).toBe(before);
     arrow(el, "ArrowUp");
     handle.focus();
-    expect(tab(true).defaultPrevented).toBe(true);
-    expect(panel.contains(el.shadowRoot?.activeElement ?? null)).toBe(true);
+    await userEvent.keyboard(SHIFT_TAB);
+    expect(el.shadowRoot?.activeElement).toBe(el.shadowRoot?.querySelector(".send"));
+  });
+
+  it("keeps Tab inside the full sheet, past the closed drawer's hidden buttons", async () => {
+    pageButton();
+    const el = mount({ "data-sheet-detents": "1" });
+    pageButton();
+    const handle = part(el, "sheet-handle");
+    const send = el.shadowRoot?.querySelector(".send") as HTMLButtonElement;
+    send.focus();
+    await userEvent.keyboard("{Tab}");
+    expect(el.shadowRoot?.activeElement).toBe(handle);
+    await userEvent.keyboard(SHIFT_TAB);
+    expect(el.shadowRoot?.activeElement).toBe(send);
   });
 
   it("closes from the launcher's open back to the launcher, focus included", async () => {
@@ -259,6 +298,55 @@ describe("the bottom sheet controller (real browser)", () => {
     expect(el.collapsed).toBe(false);
     esc(part(el, "panel"));
     expect(el.collapsed).toBe(true);
+  });
+
+  it("takes Esc in the drawer mid-run as the stop, then the drawer, then the sheet", async () => {
+    const el = mount({ endpoint: "/agent/" });
+    const run = await midRun(el);
+    const input = el.shadowRoot?.querySelector(".input") as HTMLTextAreaElement;
+    input.focus();
+    el.openThreads();
+    const drawerPanel = part(el, "drawer-panel");
+    expect(focusIn(el, drawerPanel)).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    expect(run.handle.abortRuns).toBe(1);
+    expect(visible(drawerPanel)).toBe(true);
+    run.release();
+    await vi.waitUntil(() => !el.running);
+    expect(focusIn(el, drawerPanel)).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await vi.waitUntil(() => !visible(drawerPanel));
+    expect(el.collapsed).toBe(false);
+    expect(focusIn(el, part(el, "panel"))).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    expect(el.collapsed).toBe(true);
+  });
+
+  it("stops the run on Esc from the handle and keeps the sheet open", async () => {
+    const el = mount({ endpoint: "/agent/" });
+    const run = await midRun(el);
+    const grip = part(el, "sheet-handle");
+    grip.focus();
+    expect(el.shadowRoot?.activeElement).toBe(grip);
+    await userEvent.keyboard("{Escape}");
+    expect(run.handle.abortRuns).toBe(1);
+    expect(el.collapsed).toBe(false);
+    expect(el.getAttribute("data-sheet")).toBe("partial");
+    run.release();
+  });
+
+  it("only closes the drawer on Esc mid-run when the panel is no sheet", async () => {
+    const el = mount({ endpoint: "/agent/", "data-small-viewport": "" });
+    const run = await midRun(el);
+    el.openThreads();
+    const drawerPanel = part(el, "drawer-panel");
+    expect(focusIn(el, drawerPanel)).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await vi.waitUntil(() => !visible(drawerPanel));
+    expect(run.handle.abortRuns).toBe(0);
+    expect(el.running).toBe(true);
+    expect(el.collapsed).toBe(false);
+    run.release();
   });
 
   it("drops the dialog, trap and backdrop across the cut at the full detent, and comes back", async () => {

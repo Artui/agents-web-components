@@ -38,9 +38,14 @@ export class FocusTrap {
 
   /** The controls Tab can reach inside the container, in document order. */
   focusables(): HTMLElement[] {
-    // No client rects means CSS hid it, or an ancestor: `focus()` would do nothing.
+    // No client rects means `display: none` here or above; `visibility: hidden`, the closed
+    // drawer's, keeps its rects. `focus()` does nothing on either.
     return Array.from(this.#container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-      (el) => !el.hidden && el.getClientRects().length > 0,
+      (el) =>
+        !el.hidden &&
+        !el.matches('[disabled], [tabindex="-1"]') &&
+        el.getClientRects().length > 0 &&
+        getComputedStyle(el).visibility !== "hidden",
     );
   }
 

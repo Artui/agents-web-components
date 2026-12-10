@@ -10,9 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **A bottom-sheet phone shape:** `data-small-viewport="sheet"` shows the panel as a sheet
-  with detents (`data-sheet-detents`), a handle, swipe and backdrop close and an
-  `ag-ui-sheet-detent` event; `data-small-viewport-breakpoint` moves the phone cut. Opt-in:
-  hosts that set neither see no change.
+  with detents (`data-sheet-detents`), a handle, and swipe and backdrop close, which
+  `data-sheet-dismissible="false"` turns off. Each new resting height fires
+  `ag-ui-sheet-detent` (`SHEET_DETENT_EVENT`, with a `SheetDetentDetail`). Style it through
+  the `sheet-handle` and `backdrop` parts and the `--ag-ui-sheet-backdrop` and
+  `--ag-ui-sheet-top-gap` tokens. Opt-in.
+- **`data-small-viewport-breakpoint`** moves the width, 600px by default, at which the panel
+  takes its phone shape. Opt-in.
+
+### Changed
+
+- **Every host is stamped with `data-narrow`** while the screen is at or below the
+  breakpoint, whether or not it sets either attribute above. It is there to style against,
+  and nothing needs doing.
+- **`UiStrings` has a new required key, `sheetHandle`** (the sheet handle's label). A host
+  that types a full strings object must add it, with or without the sheet.
 
 ## [0.32.0] — 2026-12-09
 

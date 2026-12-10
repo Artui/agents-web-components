@@ -250,10 +250,12 @@ these that applies:
 
 1. closes the skills palette;
 2. stops the running answer;
-3. closes the conversation drawer or the checkpoints popover;
+3. closes what is open over the conversation: the drawer, the checkpoints popover or the
+   header's overflow menu, or goes back from a full-panel view;
 4. closes the sheet.
 
-So Esc during a run never closes the sheet: it stops the answer, and a later press closes.
+So Esc during a run never closes the sheet, nor the drawer, popover, menu or view over it:
+it stops the answer, and a later press closes.
 
 ### Collapsing to the launcher
 

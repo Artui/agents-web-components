@@ -66,6 +66,16 @@ describe("FocusTrap Tab wrap", () => {
     expect(document.activeElement).toBe(byId(container, "first"));
   });
 
+  it.each([
+    ["a disabled control", "<button disabled>b</button>"],
+    ["an element taken out of the Tab order", '<button tabindex="-1">b</button>'],
+    ["an element CSS makes invisible", '<button style="visibility: hidden">b</button>'],
+  ])("leaves out %s", (_name, other) => {
+    const { container, trap } = mount(`<button id="only">a</button>${other}`);
+
+    expect(trap.focusables()).toEqual([byId(container, "only")]);
+  });
+
   it("leaves Tab alone between the edges", () => {
     const { container, trap } = mount(
       '<button>a</button><button id="middle">b</button><button>c</button>',

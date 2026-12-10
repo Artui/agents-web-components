@@ -73,12 +73,38 @@ async function drag(target: HTMLElement, ys: number[], gap = 150, kind = "mouse"
   pointer(target, "pointerup", x, ys[ys.length - 1] as number, kind);
 }
 
-async function touch(points: { x: number; y: number }[]): Promise<void> {
+/** Trusted mouse input through CDP, which can hold a button down for as long as a test needs. */
+async function mouse(
+  type: "mousePressed" | "mouseMoved" | "mouseReleased",
+  x: number,
+  y: number,
+): Promise<void> {
+  await cdp().send("Input.dispatchMouseEvent", {
+    type,
+    x,
+    y,
+    button: "left",
+    buttons: type === "mouseReleased" ? 0 : 1,
+    clickCount: 1,
+  });
+}
+
+/** Dispatch a pointer event that says it happened at `t`, on both clocks the page has. */
+function pointerAt(target: EventTarget, type: string, x: number, y: number, t: number): void {
+  vi.spyOn(performance, "now").mockReturnValue(t);
+  const stamp = vi.spyOn(Event.prototype, "timeStamp", "get").mockReturnValue(t);
+  pointer(target, type, x, y);
+  stamp.mockRestore();
+  vi.mocked(performance.now).mockRestore();
+}
+
+async function touch(points: { x: number; y: number }[], hold = 0): Promise<void> {
   const [first, ...rest] = points as [{ x: number; y: number }, ...{ x: number; y: number }[]];
   await cdp().send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [first] });
   for (const point of rest) {
     await cdp().send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
   }
+  await pause(hold);
   await cdp().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 
@@ -145,6 +171,37 @@ describe("the bottom sheet's gestures (real browser)", () => {
     expect(seen.detents).toEqual([]);
   });
 
+  it("reads a drag held still before its release as no flick", async () => {
+    const { el, seen } = mount();
+    const box = part(el, "sheet-handle").getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    await mouse("mousePressed", x, y);
+    await pause(30);
+    await mouse("mouseMoved", x, y + 10);
+    await pause(30);
+    await mouse("mouseMoved", x, y + 60);
+    await pause(600);
+    await mouse("mouseReleased", x, y + 60);
+    expect(el.collapsed).toBe(false);
+    expect(el.getAttribute("data-sheet")).toBe("partial");
+    expect(seen.toggles).toEqual([]);
+  });
+
+  it("reads no speed from a drag shorter than a millisecond", () => {
+    const { el, seen } = mount();
+    const handle = part(el, "sheet-handle");
+    const box = handle.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    pointerAt(handle, "pointerdown", x, y, 5000);
+    pointerAt(handle, "pointermove", x, y + 15, 5000.5);
+    pointerAt(handle, "pointerup", x, y + 15, 5000.5);
+    expect(el.collapsed).toBe(false);
+    expect(el.getAttribute("data-sheet")).toBe("partial");
+    expect(seen.toggles).toEqual([]);
+  });
+
   it("closes on a slow swipe most of the way down, and snaps back when not dismissible", async () => {
     const { el, seen } = mount();
     const top = part(el, "sheet-handle").getBoundingClientRect().top;
@@ -198,11 +255,13 @@ describe("the bottom sheet's gestures (real browser)", () => {
     const box = handle.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
-    await touch([
+    // Held before lifting: how fast CDP delivers the moves is the machine's, and quick is a flick.
+    const moves = [
       { x, y },
       { x, y: y + 6 },
       { x, y: y + 15 },
-    ]);
+    ];
+    await touch(moves, 150);
     await pause(20);
     expect(el.getAttribute("data-sheet")).toBe("partial");
     expect(seen.detents).toEqual([]);

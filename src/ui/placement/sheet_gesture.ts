@@ -30,8 +30,11 @@ const DRAG_THRESHOLD = 4;
 /** Release speed, in px/ms, above which the sheet goes one detent in the drag's direction. */
 const FLICK_SPEED = 0.5;
 
-/** How far back, in ms, the release speed is measured over. */
+/** How far back from the release, in ms, its speed is measured over. */
 const VELOCITY_WINDOW = 100;
+
+/** The shortest span, in ms, that says anything about speed: a few px in less reads as a flick. */
+const MIN_ELAPSED = 1;
 
 /** The header's own controls, as in panel_drag.ts: a drag started on one would steal its press. */
 const CONTROLS = "button, a[href], input, select, textarea, [contenteditable]";
@@ -58,25 +61,33 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
   let samples: Sample[] = [];
 
   // A drag from the list may only shrink the sheet (floor = originY): pulling back up scrolls.
-  const begin = (y: number, fromList: boolean): void => {
+  const begin = (y: number, t: number, fromList: boolean): void => {
     start = options.panel.offsetHeight;
     originY = y;
     floor = fromList ? y : Number.NEGATIVE_INFINITY;
-    samples = [{ y, t: performance.now() }];
+    samples = [{ y, t }];
   };
   const heightAt = (y: number): number =>
     Math.min(Math.max(start - (Math.max(y, floor) - originY), 0), options.basis());
-  const move = (y: number): void => {
-    const t = performance.now();
-    samples = samples.filter((sample) => t - sample.t <= VELOCITY_WINDOW);
+  const recent = (now: number): Sample[] =>
+    samples.filter((sample) => now - sample.t <= VELOCITY_WINDOW);
+  const move = (y: number, t: number): void => {
+    samples = recent(t);
     samples.push({ y, t });
     options.drag(heightAt(y));
   };
-  const release = (y: number): void => {
-    const first = samples[0] as Sample;
-    const last = samples[samples.length - 1] as Sample;
-    const elapsed = last.t - first.t;
-    const speed = elapsed > 0 ? (last.y - first.y) / elapsed : 0;
+  // Pruned again at the release: a drag held still before letting go has no speed left.
+  const speedAt = (t: number): number => {
+    const kept = recent(t);
+    const first = kept[0];
+    const last = kept[kept.length - 1] as Sample;
+    if (first === undefined || last.t - first.t < MIN_ELAPSED) {
+      return 0;
+    }
+    return (last.y - first.y) / (last.t - first.t);
+  };
+  const release = (y: number, t: number): void => {
+    const speed = speedAt(t);
     const fraction = heightAt(y) / options.basis();
     const target = restingPoint(fraction, speed, options.detents(), options.dismissible());
     if (target === 0) {
@@ -109,7 +120,7 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
     const done = new AbortController();
     const scoped = { signal: done.signal };
     signal.addEventListener("abort", () => done.abort(), scoped);
-    begin(pressY, false);
+    begin(pressY, event.timeStamp, false);
     window.addEventListener(
       "pointermove",
       (next: PointerEvent) => {
@@ -118,7 +129,7 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
         }
         if (dragging || Math.abs(next.clientY - pressY) >= DRAG_THRESHOLD) {
           dragging = true;
-          move(next.clientY);
+          move(next.clientY, next.timeStamp);
         }
       },
       scoped,
@@ -131,7 +142,7 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
       done.abort();
       if (dragging) {
         suppressClick();
-        release(up.clientY);
+        release(up.clientY, up.timeStamp);
       }
     };
     // On window: a fast drag outruns the handle. pointercancel is routine on touch (a system gesture).
@@ -147,6 +158,7 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
   let touch: "pending" | "sheet" | "list" = "list";
   let finger = 0;
   let lastY = 0;
+  let lastT = 0;
   let pulled = false;
   const ours = (touches: TouchList): Touch | undefined =>
     Array.from(touches).find((point) => point.identifier === finger);
@@ -160,6 +172,7 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
       touch = event.touches.length === 1 && list.scrollTop <= 0 ? "pending" : "list";
       finger = point.identifier;
       lastY = point.clientY;
+      lastT = event.timeStamp;
     },
     { signal, passive: true },
   );
@@ -173,13 +186,13 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
       if (touch === "pending") {
         touch = y > lastY && event.cancelable ? "sheet" : "list";
         pulled = false;
-        begin(lastY, true);
+        begin(lastY, lastT, true);
       }
       if (touch === "sheet") {
         event.preventDefault();
         if (pulled || y - originY >= DRAG_THRESHOLD) {
           pulled = true;
-          move(y);
+          move(y, event.timeStamp);
         }
       }
     },
@@ -191,7 +204,7 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
       return;
     }
     if (touch === "sheet" && pulled) {
-      release(point.clientY);
+      release(point.clientY, event.timeStamp);
     }
     touch = "list";
   };

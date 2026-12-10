@@ -361,6 +361,7 @@ The sheet opens at the lowest detent. The user moves it by:
 The header's close button closes the sheet: it collapses the panel, to whatever
 `collapse-to` says, and fires `ag-ui-toggle`. The sheet also closes on Esc (see
 [the order it works in](header-and-panel.md#esc-in-the-bottom-sheet)), on a swipe down
+that is let go past the midpoint between closed and the lowest detent, or flicked down
 past the lowest detent, and on a tap on the backdrop.
 
 `data-sheet-dismissible="false"` turns off the last two: a swipe snaps back to the
