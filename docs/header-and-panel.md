@@ -77,10 +77,11 @@ and `restore` strings), apart from the launcher's and the rail's "Expand", which
 
 - **Where it is offered.** A corner panel (`floating`, `bottom-left`, the default) and a docked
   one (`collapse-to="bar"` or `"none"`) grow on both axes; `sidebar` and `side` grow in width
-  only. `page`, `full` and `embedded` have no control, and neither does any viewport of 600px or
-  less, `data-small-viewport="off"` included. The control is absent from the header there, not
-  hidden, and the state is refused: a panel maximized when its placement switches to one of
-  these, or when the window narrows to 600px, leaves it.
+  only. `page`, `full` and `embedded` have no control, and neither does any viewport at or below
+  the [breakpoint](theming.md#the-breakpoint) (600px, or your
+  `data-small-viewport-breakpoint`), `data-small-viewport="off"` included. The control is absent
+  from the header there, not hidden, and the state is refused: a panel maximized when its
+  placement switches to one of these, or when the window narrows to the breakpoint, leaves it.
 - **What it grows to.** `--ag-ui-maximized-width` and `--ag-ui-maximized-height`, which default
   to the panel's cap (`--ag-ui-max-width` / `--ag-ui-max-height`, the room the host left less
   one gutter). A side column reads the width only.
@@ -241,6 +242,18 @@ the box — typing, a quotation, a skill, dictation, or the host page itself —
 it, so the next arrow moves the caret in what was written rather than replacing
 it. The history is this conversation's: starting a new chat, switching threads
 or changing `user-key` clears it with the transcript.
+
+#### Esc in the bottom sheet
+
+In the [bottom sheet](theming.md#bottom-sheet), Esc does one thing per press, the first of
+these that applies:
+
+1. closes the skills palette;
+2. stops the running answer;
+3. closes the conversation drawer or the checkpoints popover;
+4. closes the sheet.
+
+So Esc during a run never closes the sheet: it stops the answer, and a later press closes.
 
 ### Collapsing to the launcher
 
@@ -567,8 +580,10 @@ launcher to drag: the bar and your own control stay where they are.
 Placements that own their position (`side` and `full` under `bar`, `sidebar` and `embedded`
 under `none`) do not move, as without `collapse-to`.
 
-**Phones.** At 600px or less the open panel stays full-bleed, over the bar, and the header's
-minimise control is the way back; the bar shows only while collapsed, so no second strip sits
+**Phones.** At or below the [breakpoint](theming.md#the-breakpoint) (600px by default) the open
+panel stays full-bleed, over the bar, and the header's minimise control is the way back (under
+`data-small-viewport="sheet"` it is a [bottom sheet](theming.md#bottom-sheet), with more
+[ways to close it](theming.md#closing)); the bar shows only while collapsed, so no second strip sits
 at the bottom edge while the keyboard is up. The panel does not move there, and a spot dragged on
 a wide viewport does not apply: it comes back when the window is wide again.
 
@@ -634,7 +649,7 @@ A drag writes the private `--_drag-width` / `--_drag-height` on the host, not
 your `--ag-ui-width` / `--ag-ui-height` tokens, which stay yours. The precedence
 is:
 
-- **Above 600px**, the dragged size beats a host's `--ag-ui-width` /
+- **Above the [breakpoint](theming.md#the-breakpoint)** (600px by default), the dragged size beats a host's `--ag-ui-width` /
   `--ag-ui-height`, `!important` included, so a user who resized the panel keeps
   their size. A host that enters a sized state of its own (an "expanded" class)
   calls `resetSize()` when it does, which drops the current placement's dragged
@@ -647,7 +662,7 @@ is:
   swaps in the new placement's size, or its default when it has none, so a
   placement switch needs no `resetSize()`. A `collapse-to` change keeps the size.
   A size stored by a release before this one is read as floating's.
-- **At 600px or less**, the small-viewport shape ignores the dragged size
+- **At or below it**, the small-viewport shape ignores the dragged size
   entirely, for the placements that block covers (`floating`, `bottom-left`,
   `sidebar`, `side` and the default): the panel is full-bleed whatever was
   dragged or stored, and a window narrowed after a wide-window drag goes

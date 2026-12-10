@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A bottom-sheet phone shape:** `data-small-viewport="sheet"` shows the panel as a sheet
+  with detents (`data-sheet-detents`), a handle, swipe and backdrop close and an
+  `ag-ui-sheet-detent` event; `data-small-viewport-breakpoint` moves the phone cut. Opt-in:
+  hosts that set neither see no change.
+
 ## [0.32.0] — 2026-12-09
 
 ### Added
