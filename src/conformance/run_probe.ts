@@ -23,6 +23,8 @@ import { validateBody } from "./validate.js";
 
 const PLACEHOLDER = /\{([a-z]+)\}/g;
 
+const RUN_IDS = ["thread", "run"] as const;
+
 /** The run's stream: every frame through AG-UI's schemas unchanged, then the client's own order check. */
 async function checkStream(text: string): Promise<{ events: BaseEvent[]; errors: string[] }> {
   const events: BaseEvent[] = [];
@@ -83,6 +85,22 @@ function unfilled(route: Route, vars: ReadonlyMap<string, string>): string[] {
   return [...text.matchAll(PLACEHOLDER)]
     .map((match) => match[1] as string)
     .filter((name) => !vars.has(name));
+}
+
+/** The ids a write names that are not what the run started: the kit writes only to what it created. */
+function foreign(
+  route: Route,
+  vars: ReadonlyMap<string, string>,
+  owned: ReadonlyMap<string, string>,
+): string[] {
+  const text = `${route.path} ${JSON.stringify(route.request?.json ?? null)}`;
+  const named = [...text.matchAll(PLACEHOLDER)].map((match) => match[1] as string);
+  const theirs = (name: string) => !owned.has(name) || owned.get(name) !== vars.get(name);
+  return route.writes ? RUN_IDS.filter((name) => named.includes(name) && theirs(name)) : [];
+}
+
+function theirs(names: readonly string[]): string {
+  return `a write to ${names.map((name) => `{${name}}`).join(", ")}, which the kit's own run did not start`;
 }
 
 function fill(text: string, vars: ReadonlyMap<string, string>, encode: boolean): string {
@@ -186,6 +204,7 @@ function context(
   gate: string,
   config: ProbeConfig,
   vars: Map<string, string>,
+  owned: Map<string, string>,
 ): ProbeContext {
   const headers = config.headers ?? {};
   const csrf = csrfToken(headers);
@@ -198,6 +217,10 @@ function context(
     vars,
     writes,
     async send(route, request = route.request) {
+      const others = foreign(route, vars, owned);
+      if (others.length > 0) {
+        throw new Error(theirs(others));
+      }
       const url = new URL(fill(route.path, vars, true), gate).href;
       const sent: Record<string, string> = {
         Accept: route.stream === true ? "text/event-stream" : "application/json",
@@ -249,6 +272,7 @@ function context(
         if (name === "run" && started !== undefined) {
           vars.set("thread", started.threadId);
           vars.set("run", started.runId);
+          owned.set("thread", started.threadId).set("run", started.runId);
         }
         return result(name, route, stream.errors.length > 0 ? "fail" : "pass", {
           ...base,
@@ -288,6 +312,10 @@ function context(
     async route(route) {
       if (route.writes && !writes) {
         return result(name, route, "skipped", { reason: "a write: run with --writes" });
+      }
+      const others = foreign(route, vars, owned);
+      if (others.length > 0) {
+        return result(name, route, "skipped", { reason: theirs(others) });
       }
       const missing = unfilled(route, vars);
       if (missing.length > 0) {
@@ -365,6 +393,7 @@ export async function probe(
   map: RouteMap = readContract("surfaces.json") as RouteMap,
 ): Promise<ProbeReport> {
   const vars = new Map(Object.entries(config.params ?? {}));
+  const owned = new Map<string, string>();
   const surfaces: SurfaceResult[] = [];
   let document: unknown;
   for (const [name, surface] of Object.entries(map.surfaces)) {
@@ -378,7 +407,7 @@ export async function probe(
       surfaces.push({ ...base, state: "untested", routes: [] });
       continue;
     }
-    const ctx = context(name, surface, gate, config, vars);
+    const ctx = context(name, surface, gate, config, vars, owned);
     let routes: readonly RouteResult[];
     if (name === "capabilities") {
       const answer = await ctx.send(surface.routes[0] as Route).catch((error: Error) => error);

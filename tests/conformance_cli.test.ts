@@ -187,6 +187,52 @@ describe("probe over django-ag-ui's recordings", () => {
     expect(replay.requests.some((request) => request.path === "/agent/")).toBe(false);
   });
 
+  it("writes to no thread or run its own run did not start, read from a list or given", async () => {
+    const theirs = "a write to {thread}, which the kit's own run did not start";
+    const report = await probe(
+      config({ writes: true, run: false, params: { ...replay.params, run: "r-given" } }),
+    );
+    expect(routeOf(report, "threads", "GET", "{thread}/")).toMatchObject({
+      state: "pass",
+      url: `${replay.urls["data-threads-url"]}t-failed/`,
+    });
+    for (const [name, method, path] of [
+      ["threads", "PATCH", "{thread}/"],
+      ["threads", "POST", "{thread}/read/"],
+      ["threads", "DELETE", "{thread}/"],
+      ["thread-runs", "POST", "{thread}/cancel/"],
+    ] as const) {
+      expect(routeOf(report, name, method, path)).toMatchObject({
+        state: "skipped",
+        reason: theirs,
+      });
+    }
+    expect(routeOf(report, "runs", "POST", "../fork/{run}/")).toMatchObject({
+      state: "skipped",
+      reason: "a write to {run}, which the kit's own run did not start",
+    });
+    const sent = replay.requests.filter((request) => request.method !== "GET");
+    expect(sent.filter((request) => request.path.startsWith("/agent/"))).toEqual([]);
+    expect(sent.length).toBeGreaterThan(0);
+    await probe(config({ writes: true, run: false }), {
+      threads: async (ctx) => {
+        const write = ctx.surface.routes.find((route) => route.method === "DELETE") as Route;
+        ctx.vars.set("thread", "t-given");
+        await expect(ctx.send(write)).rejects.toThrow(theirs);
+        return [];
+      },
+    });
+    await probe(config({ writes: true }), {
+      threads: async (ctx) => {
+        const write = ctx.surface.routes.find((route) => route.method === "DELETE") as Route;
+        ctx.vars.set("thread", "t-given");
+        await expect(ctx.send(write)).rejects.toThrow(theirs);
+        return [];
+      },
+    });
+    expect(replay.requests.some((request) => request.method === "DELETE")).toBe(false);
+  });
+
   it("warns of a list with no rows, which checked nothing", async () => {
     replay.set("threads GET ", { status: 200, body: { threads: [] } });
     const report = await probe(config({ run: false }));

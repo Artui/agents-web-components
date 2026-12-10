@@ -12,6 +12,8 @@
 //   - dist/agents-web-components.answer.bundle.js — the answer alone, likewise
 //   - dist/agents-web-components.connectors.bundle.js — the connectors panel alone, likewise
 //   - dist/sandbox-proxy.html — the MCP Apps sandbox proxy page, its script inlined
+//   - dist/conformance.js and dist/agui-conformance.js — the conformance kit for Node, its
+//     library entry and its command, sharing one chunk under dist/conformance/
 //
 // The vendored bundle is what django-admin-agent ships under its
 // static/ directory. Its options are exported so the browser test that loads
@@ -260,6 +262,68 @@ export async function buildSandboxProxyPage(outfile, root = process.cwd()) {
   await writeFile(resolve(absRoot, outfile), page);
 }
 
+/** The command's entry, a module esbuild is handed rather than a file in `src/`. */
+const CONFORMANCE_COMMAND = "agui-conformance:command";
+
+/**
+ * The command's entry: `main` over the process's own arguments and streams,
+ * its answer the exit code. The hashbang is the entry's first line, which
+ * esbuild keeps at the top of the file it writes.
+ *
+ * @type {import("esbuild").Plugin}
+ */
+const conformanceCommand = {
+  name: "conformance-command",
+  setup(pluginBuild) {
+    pluginBuild.onResolve({ filter: /^agui-conformance:command$/ }, (args) => ({
+      path: args.path,
+      namespace: "conformance-command",
+    }));
+    pluginBuild.onLoad({ filter: /.*/, namespace: "conformance-command" }, () => ({
+      contents: [
+        "#!/usr/bin/env node",
+        'import { main } from "./src/conformance/cli.ts";',
+        "process.exitCode = await main(process.argv.slice(2), {",
+        "  stdout: (text) => process.stdout.write(text),",
+        "  stderr: (text) => process.stderr.write(text),",
+        "});",
+        "",
+      ].join("\n"),
+      resolveDir: pluginBuild.initialOptions.absWorkingDir ?? process.cwd(),
+      loader: "ts",
+    }));
+  },
+};
+
+/**
+ * The conformance kit, for Node rather than a browser: the `./conformance`
+ * entry and the `agui-conformance` command, split so the one chunk they share
+ * carries a single copy of ajv and rxjs. Both are inlined, being development
+ * dependencies a host does not install; `@ag-ui/*` stays external, as in the
+ * library. The neutral platform with the es2015 condition takes rxjs's ES
+ * modules rather than the CommonJS its node condition names, so it shakes.
+ * The route map and schemas are read from `docs/contract/` when the kit runs,
+ * never inlined. Not a vendored file, so not in the budget below.
+ *
+ * @type {import("esbuild").BuildOptions}
+ */
+export const CONFORMANCE = {
+  bundle: true,
+  format: "esm",
+  platform: "neutral",
+  conditions: ["es2015"],
+  mainFields: ["module", "main"],
+  target: "node22",
+  external: ["@ag-ui/client", "@ag-ui/core", "node:*"],
+  entryPoints: { conformance: "src/conformance.ts", "agui-conformance": CONFORMANCE_COMMAND },
+  outdir: "dist",
+  chunkNames: "conformance/[name]-[hash]",
+  splitting: true,
+  minify: true,
+  sourcemap: false,
+  plugins: [conformanceCommand],
+};
+
 /**
  * Every vendored file, in the order the build writes them. The budget test
  * builds each one from these options, and the build refuses any that carries a
@@ -379,7 +443,7 @@ export function overBudget(outfile, size, budget = BUNDLE_BUDGET) {
 // Build only when run as a script, so the tests can import the options.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [, vendored] = await Promise.all([
-    Promise.all([build(LIBRARY), buildSandboxProxyPage(SANDBOX_PROXY_PAGE)]),
+    Promise.all([build(LIBRARY), buildSandboxProxyPage(SANDBOX_PROXY_PAGE), build(CONFORMANCE)]),
     Promise.all(VENDORED_BUNDLES.map((options) => build({ ...options, metafile: true }))),
   ]);
   const forbidden = vendored.flatMap((built) => forbiddenInputs(built.metafile));

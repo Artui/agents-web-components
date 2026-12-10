@@ -74,3 +74,13 @@ schemas. This package does so for django-ag-ui: `scripts/record_*.py` record fix
 release on PyPI into `tests/fixtures/`, and a test validates each body against its schema and
 feeds it to the component's parser. A fixture change is regenerated and diffed, never edited by
 hand.
+
+A server's author checks a running server with the [conformance kit](conformance.md):
+`agui-conformance`, a command in this package, takes the server's URLs under the element's
+attribute names, sends each configured surface's requests (writes only with `--writes`),
+validates every answer against this release's schemas and the run's stream against AG-UI's, and
+reports each surface and the level reached. Which route answers which `$defs` is in the route map,
+[`surfaces.json`](surfaces.json), shipped beside the schemas and hashed with them in
+`versions.json`, so a newly required route raises the version as a schema change does. The same
+checks are a library, `validateBody` and `probe` from
+`@artooi/agents-web-components/conformance`, for a server's own tests in Node.

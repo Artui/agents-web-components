@@ -78,7 +78,7 @@
           ],
           "request": {
             "json": {
-              "questionId": "{question}",
+              "question_id": "{question}",
               "answer": "agui-conformance"
             }
           }
@@ -90,7 +90,12 @@
           "writes": true,
           "status": [
             202
-          ]
+          ],
+          "request": {
+            "json": {
+              "force": false
+            }
+          }
         }
       ]
     },

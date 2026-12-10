@@ -6,6 +6,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "agui-conformance": "./dist/agui-conformance.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -84,6 +87,10 @@
       "types": "./dist/connectors.d.ts",
       "import": "./dist/agents-web-components.connectors.bundle.js"
     },
+    "./conformance": {
+      "types": "./dist/conformance.d.ts",
+      "import": "./dist/conformance.js"
+    },
     "./build-plugins/esbuild": {
       "types": "./build-plugins/esbuild.d.mts",
       "import": "./build-plugins/esbuild.mjs"
@@ -101,13 +108,14 @@
     "src/",
     "build-plugins/",
     "docs/contract/*.schema.json",
+    "docs/contract/surfaces.json",
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
     "NOTICE"
   ],
   "scripts": {
-    "build": "node esbuild.config.mjs && tsc -p tsconfig.build.json && node scripts/bundle-types.mjs",
+    "build": "node esbuild.config.mjs && tsc -p tsconfig.build.json && tsc -p tsconfig.conformance.json && node scripts/bundle-types.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",

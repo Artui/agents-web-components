@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`agui-conformance`, a command in the package** that takes a server's URLs under the
+  element's attribute names (`--endpoint`, `--data-threads-url`, ..., or `--config` with the
+  same keys), sends each configured surface's requests, validates every answer against this
+  release's contract schemas and the run's stream against AG-UI's, and reports each surface
+  and the level reached; `--level N` exits 1 below N. It sends reads and one run POST
+  (`--no-run` skips it); writes only with `--writes`, and then only to what it created: the
+  thread and run its run started, and a skill and routine it makes, which stay behind
+  disabled, its routine fired once. See the conformance kit page.
+- **The route map, `docs/contract/surfaces.json`**, shipped beside the schemas: which method
+  and path answers which `$defs`, per surface with its level and gate. `check-contract`
+  hashes it with the schemas, so a newly required route raises `contractVersion`.
+- **`validateBody` and `probe` from `@artooi/agents-web-components/conformance`**, the same
+  checks for a server's own tests in Node.
+
+No schema changes; `contractVersion` stays 1. The browser bundles are unchanged. Hosts owe
+nothing: nothing to opt into.
+
 ## [0.33.0] — 2026-12-10
 
 ### Added

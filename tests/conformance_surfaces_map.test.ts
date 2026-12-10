@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import type { Route } from "../src/conformance/types.js";
 import {
   djangoAgUiRecordings,
   goServicesRecordings,
@@ -182,6 +183,17 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
   ],
 };
 
+const TASKS = "src/core/task_controls.ts";
+
+const BODIES: Record<string, readonly [string, string]> = {
+  "thread-runs POST {thread}/tasks/{task}/steer/": [TASKS, "return { message: action.message };"],
+  "thread-runs POST {thread}/tasks/{task}/answer/": [
+    TASKS,
+    "return { question_id: action.questionId, answer: action.answer };",
+  ],
+  "thread-runs POST {thread}/tasks/{task}/cancel/": [TASKS, "return { force: action.force };"],
+};
+
 describe("the route map", () => {
   const surfaces = Object.entries(MAP.surfaces);
   const keys = surfaces.flatMap(([name, surface]) =>
@@ -224,6 +236,22 @@ describe("the route map", () => {
       for (const text of texts) {
         expect(source, key).toContain(text);
       }
+    }
+  });
+
+  it("sends each task control the body keys the component sends", () => {
+    const routes = new Map<string, Route>(
+      surfaces.flatMap(([name, surface]) =>
+        surface.routes.map((route) => [`${name} ${route.method} ${route.path}`, route] as const),
+      ),
+    );
+    expect(Object.keys(BODIES).sort()).toEqual(
+      keys.filter((key) => key.includes("/tasks/")).sort(),
+    );
+    for (const [key, [file, line]] of Object.entries(BODIES)) {
+      expect(readFileSync(file, "utf8"), key).toContain(line);
+      const sent = [...line.matchAll(/(\w+):/g)].map((match) => match[1]);
+      expect(Object.keys(routes.get(key)?.request?.json ?? {}), key).toEqual(sent);
     }
   });
 
