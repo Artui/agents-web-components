@@ -649,6 +649,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The composer&#39;s own keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#esc-in-the-bottom-sheet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Esc in the bottom sheet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2144,6 +2161,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The composer&#39;s own keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#esc-in-the-bottom-sheet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Esc in the bottom sheet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2346,10 +2380,11 @@ and <code>restore</code> strings), apart from the launcher's and the rail's "Exp
 <ul>
 <li><strong>Where it is offered.</strong> A corner panel (<code>floating</code>, <code>bottom-left</code>, the default) and a docked
   one (<code>collapse-to="bar"</code> or <code>"none"</code>) grow on both axes; <code>sidebar</code> and <code>side</code> grow in width
-  only. <code>page</code>, <code>full</code> and <code>embedded</code> have no control, and neither does any viewport of 600px or
-  less, <code>data-small-viewport="off"</code> included. The control is absent from the header there, not
-  hidden, and the state is refused: a panel maximized when its placement switches to one of
-  these, or when the window narrows to 600px, leaves it.</li>
+  only. <code>page</code>, <code>full</code> and <code>embedded</code> have no control, and neither does any viewport at or below
+  the <a href="../theming/#the-breakpoint">breakpoint</a> (600px, or your
+  <code>data-small-viewport-breakpoint</code>), <code>data-small-viewport="off"</code> included. The control is absent
+  from the header there, not hidden, and the state is refused: a panel maximized when its
+  placement switches to one of these, or when the window narrows to the breakpoint, leaves it.</li>
 <li><strong>What it grows to.</strong> <code>--ag-ui-maximized-width</code> and <code>--ag-ui-maximized-height</code>, which default
   to the panel's cap (<code>--ag-ui-max-width</code> / <code>--ag-ui-max-height</code>, the room the host left less
   one gutter). A side column reads the width only.</li>
@@ -2511,6 +2546,18 @@ the box — typing, a quotation, a skill, dictation, or the host page itself —
 it, so the next arrow moves the caret in what was written rather than replacing
 it. The history is this conversation's: starting a new chat, switching threads
 or changing <code>user-key</code> clears it with the transcript.</p>
+<h4 id="esc-in-the-bottom-sheet">Esc in the bottom sheet<a class="headerlink" href="#esc-in-the-bottom-sheet" title="Permanent link">&para;</a></h4>
+<p>In the <a href="../theming/#bottom-sheet">bottom sheet</a>, Esc does one thing per press, the first of
+these that applies:</p>
+<ol>
+<li>closes the skills palette;</li>
+<li>stops the running answer;</li>
+<li>closes what is open over the conversation: the drawer, the checkpoints popover or the
+   header's overflow menu, or goes back from a full-panel view;</li>
+<li>closes the sheet.</li>
+</ol>
+<p>So Esc during a run never closes the sheet, nor the drawer, popover, menu or view over it:
+it stops the answer, and a later press closes.</p>
 <h3 id="collapsing-to-the-launcher">Collapsing to the launcher<a class="headerlink" href="#collapsing-to-the-launcher" title="Permanent link">&para;</a></h3>
 <p>A collapsed widget shrinks to a <strong>floating launcher</strong> in the corner it already occupies: the
 panel scales down into it and fades, the launcher grows out of the same point, and clicking the
@@ -2786,8 +2833,10 @@ launcher to drag: the bar and your own control stay where they are.</p>
 </ul>
 <p>Placements that own their position (<code>side</code> and <code>full</code> under <code>bar</code>, <code>sidebar</code> and <code>embedded</code>
 under <code>none</code>) do not move, as without <code>collapse-to</code>.</p>
-<p><strong>Phones.</strong> At 600px or less the open panel stays full-bleed, over the bar, and the header's
-minimise control is the way back; the bar shows only while collapsed, so no second strip sits
+<p><strong>Phones.</strong> At or below the <a href="../theming/#the-breakpoint">breakpoint</a> (600px by default) the open
+panel stays full-bleed, over the bar, and the header's minimise control is the way back (under
+<code>data-small-viewport="sheet"</code> it is a <a href="../theming/#bottom-sheet">bottom sheet</a>, with more
+<a href="../theming/#closing">ways to close it</a>); the bar shows only while collapsed, so no second strip sits
 at the bottom edge while the keyboard is up. The panel does not move there, and a spot dragged on
 a wide viewport does not apply: it comes back when the window is wide again.</p>
 <p>The bar is styled through the parts <code>bar</code> (the strip's wrapper, holding the launcher, the place and
@@ -2844,7 +2893,7 @@ and the drag inverted.</p>
 your <code>--ag-ui-width</code> / <code>--ag-ui-height</code> tokens, which stay yours. The precedence
 is:</p>
 <ul>
-<li><strong>Above 600px</strong>, the dragged size beats a host's <code>--ag-ui-width</code> /
+<li><strong>Above the <a href="../theming/#the-breakpoint">breakpoint</a></strong> (600px by default), the dragged size beats a host's <code>--ag-ui-width</code> /
   <code>--ag-ui-height</code>, <code>!important</code> included, so a user who resized the panel keeps
   their size. A host that enters a sized state of its own (an "expanded" class)
   calls <code>resetSize()</code> when it does, which drops the current placement's dragged
@@ -2857,7 +2906,7 @@ is:</p>
   swaps in the new placement's size, or its default when it has none, so a
   placement switch needs no <code>resetSize()</code>. A <code>collapse-to</code> change keeps the size.
   A size stored by a release before this one is read as floating's.</li>
-<li><strong>At 600px or less</strong>, the small-viewport shape ignores the dragged size
+<li><strong>At or below it</strong>, the small-viewport shape ignores the dragged size
   entirely, for the placements that block covers (<code>floating</code>, <code>bottom-left</code>,
   <code>sidebar</code>, <code>side</code> and the default): the panel is full-bleed whatever was
   dragged or stored, and a window narrowed after a wide-window drag goes
