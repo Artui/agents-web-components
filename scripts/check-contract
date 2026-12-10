@@ -6,13 +6,14 @@ docs/contract/*.schema.json. The hash is over the schema's canonical form with
 its annotations (title, description, $comment) left out, so a wording or
 formatting edit is not a contract change. Checked here:
 
-1. versions.json matches the schemas on disk (``--write`` rewrites it);
-2. its contractVersion equals CONTRACT_VERSION in the source and the version
-   docs/contract/index.md states;
+1. versions.json matches the schemas and the route map docs/contract/surfaces.json
+   on disk (``--write`` rewrites it), the map hashed whole under ``routeMap``;
+2. its contractVersion equals CONTRACT_VERSION in the source, the version
+   docs/contract/index.md states and the route map's;
 3. every schema's $id is its raw-GitHub URL, as the npm package ships it;
 4. against a base (``--base-ref`` or ``--base-file``): a schema the base
-   recorded that changed or went away needs a higher contractVersion than the
-   base's. A schema new since the base needs none.
+   recorded that changed or went away, or a route map that changed, needs a
+   higher contractVersion than the base's. A schema new since the base needs none.
 
 Exit 0 when all hold, 1 with every failure listed otherwise.
 """
@@ -31,6 +32,7 @@ RAW_BASE = "https://raw.githubusercontent.com/Artui/agents-web-components/main/d
 VERSIONS = "docs/contract/versions.json"
 SOURCE = "src/core/capabilities_document.ts"
 INDEX = "docs/contract/index.md"
+ROUTE_MAP = "docs/contract/surfaces.json"
 ANNOTATIONS = frozenset({"title", "description", "$comment"})
 SCHEMA_MAPS = frozenset({"properties", "patternProperties", "$defs", "dependentSchemas"})
 
@@ -55,6 +57,14 @@ def schema_hash(schema: object) -> str:
 def read_schemas(root: Path) -> dict[str, dict]:
     paths = sorted((root / "docs/contract").glob("*.schema.json"))
     return {path.name: json.loads(path.read_text()) for path in paths}
+
+
+def route_map_hash(root: Path) -> str | None:
+    path = root / ROUTE_MAP
+    if not path.exists():
+        return None
+    text = json.dumps(json.loads(path.read_text()), sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
 
 
 def declared_version(root: Path, relative: str, pattern: str) -> int | None:
@@ -89,13 +99,22 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
     index = declared_version(root, INDEX, r"current contract version is \*\*(\d+)\*\*")
     if source is None:
         return [f"{SOURCE}: no `const CONTRACT_VERSION = <n>;`"]
+    route_map = route_map_hash(root)
     if write:
-        body = {"contractVersion": source, "schemas": hashes}
+        body: dict = {"contractVersion": source, "schemas": hashes}
+        if route_map is not None:
+            body["routeMap"] = route_map
         (root / VERSIONS).write_text(json.dumps(body, indent=2) + "\n")
     recorded = json.loads((root / VERSIONS).read_text())
     version = recorded.get("contractVersion")
     if recorded.get("schemas") != hashes:
         errors.append(f"{VERSIONS} does not match the schemas: run scripts/check-contract --write")
+    if route_map is not None:
+        mapped = json.loads((root / ROUTE_MAP).read_text()).get("contractVersion")
+        if mapped != source:
+            errors.append(f"{ROUTE_MAP} says contractVersion {mapped}, {SOURCE} says {source}")
+    if route_map is not None and recorded.get("routeMap") != route_map:
+        errors.append(f"{VERSIONS} does not match {ROUTE_MAP}: run scripts/check-contract --write")
     if version != source:
         errors.append(f"{VERSIONS} says contractVersion {version}, {SOURCE} says {source}")
     if index != source:
@@ -110,6 +129,8 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
             for name, digest in base.get("schemas", {}).items()
             if hashes.get(name) != digest
         ]
+        if route_map is not None and base.get("routeMap", route_map) != route_map:
+            changed.append("surfaces.json")
         if source < before:
             errors.append(f"contractVersion went down from {before} to {source}")
         elif changed and source == before:

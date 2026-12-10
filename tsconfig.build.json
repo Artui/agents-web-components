@@ -7,5 +7,13 @@
     "outDir": "./dist"
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["dist", "node_modules", "tests", "esbuild.config.mjs", "vitest.config.ts"]
+  "exclude": [
+    "dist",
+    "node_modules",
+    "tests",
+    "esbuild.config.mjs",
+    "vitest.config.ts",
+    "src/conformance.ts",
+    "src/conformance/**"
+  ]
 }

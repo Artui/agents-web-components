@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.35.0] — 2026-12-10
+
+### Added
+
+- **`agui-conformance`, a command in the package** that takes a server's URLs under the
+  element's attribute names (`--endpoint`, `--data-threads-url`, ..., or `--config` with the
+  same keys), sends each configured surface's requests, validates every answer against this
+  release's contract schemas and the run's stream against AG-UI's, and reports each surface
+  and the level reached; `--level N` exits 1 below N. It sends reads and one run POST
+  (`--no-run` skips it); writes only with `--writes`, and then only to what it created: the
+  thread and run its run started (the run resumed and forked with one user turn each, the
+  thread deleted last), and a skill and routine it makes, which stay behind disabled, its
+  routine fired once. With the defaults a full server reports level 2; level 3 needs
+  `--writes`, and level 4 also `--param server=... --param uri=...` for `mcp-apps`. A bad row of a list is named by its position under
+  `#/$defs/row`; a route a page lets a server omit reads `absent`; transcribe gets a short
+  silent WAV, and a refusal of it reads `skipped`. See the conformance kit page.
+- **The route map, `docs/contract/surfaces.json`**, shipped beside the schemas: which method
+  and path answers which `$defs`, per surface with its level and gate. `check-contract`
+  hashes it with the schemas, so a newly required route raises `contractVersion`.
+- **`validateBody` and `probe` from `@artooi/agents-web-components/conformance`**, the same
+  checks for a server's own tests in Node.
+
+No schema changes; `contractVersion` stays 1. The browser bundles are unchanged. Hosts owe
+nothing: nothing to opt into.
+
 ## [0.34.0] — 2026-12-10
 
 ### Added
@@ -1715,7 +1740,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/Artui/agents-web-components/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/Artui/agents-web-components/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/Artui/agents-web-components/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/Artui/agents-web-components/compare/v0.31.0...v0.32.0

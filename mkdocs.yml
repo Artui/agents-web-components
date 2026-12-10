@@ -105,6 +105,7 @@ nav:
       - The agents directory and inbox: contract/agents.md
       - The answers contract: contract/answers.md
       - The django-ag-ui profile: contract/django-ag-ui-profile.md
+      - The conformance kit: contract/conformance.md
   - Hosting:
       - Host seams (SPA): host-seams.md
       - Durability and resuming: durability.md

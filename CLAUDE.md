@@ -43,7 +43,7 @@ The AG-UI stack design doc (`django-ag-ui-plan.md`) lives in the private ecosyst
 | `make test` | Vitest with 100% line+branch+function+statement coverage gate |
 | `make lint` | `biome check .` + `tsc --noEmit` |
 | `make format` | `biome format --write .` |
-| `make build` | esbuild library (split per entry), vendored bundles, the MCP Apps sandbox proxy page + `tsc` declarations into `dist/`, and the vendored bundle's self-contained `.bundle.d.ts` (`scripts/bundle-types.mjs`: api-extractor roll-up, then a scratch host type-checks it with no `node_modules`) |
+| `make build` | esbuild library (split per entry), vendored bundles, the MCP Apps sandbox proxy page + `tsc` declarations into `dist/`, the conformance kit (`dist/conformance.js`, `dist/agui-conformance.js`), and the vendored bundle's self-contained `.bundle.d.ts` (`scripts/bundle-types.mjs`: api-extractor roll-up, then a scratch host type-checks it with no `node_modules`) |
 | `make demo` | install, build and serve the demo on port 5173, in one command from a clean checkout |
 | `make docs` | build the docs site into `site/` with `mkdocs build --strict` (uv supplies the pinned tools) |
 
@@ -110,6 +110,10 @@ slugs (`pymdownx.slugs`), so links keep working across a move between pages.
    deliberately absent from
    `src/bundle.ts` so the main bundle carries none of them, reaching the element only through
    the `chat` it is handed or bound to; `tests/entries.test.ts` enforces all eight.
+   `src/conformance.ts` is the `./conformance` entry, a Node module: `CONFORMANCE` in
+   `esbuild.config.mjs` builds it and the `agui-conformance` command (`bin`) from one shared
+   chunk, outside `LIBRARY`, and `tsconfig.conformance.json` emits its declarations with
+   node types, which `tsconfig.build.json` excludes.
 7. **Use `.js` extensions in import specifiers** (`import { x } from "./x.js"`) even though the
    source file is `x.ts` — NodeNext convention. tsc, esbuild, and Vitest all resolve `.js` →
    `.ts`/`.d.ts` correctly, and the emitted `.d.ts` keeps `./x.js`, so consumers resolve

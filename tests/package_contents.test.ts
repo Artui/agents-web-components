@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Measured 9,042,271 bytes unpacked, plus 3% rounded up to the next 1,000; the cap is 10 MB. */
-const UNPACKED_CEILING = 9_314_000;
+/** Measured 9,325,498 bytes unpacked, plus 3% rounded up to the next 1,000; the cap is 10 MB. */
+const UNPACKED_CEILING = 9_606_000;
 
 interface Packed {
   unpackedSize: number;
@@ -28,11 +28,18 @@ const LEFT_BEHIND = new Set([
   "coverage",
   "demo",
   "dist",
-  "docs",
   "node_modules",
   "site",
   "tests",
 ]);
+
+/** Of `docs/`, only the contract ships. */
+function copied(relative: string): boolean {
+  const [top, below] = relative.split("/");
+  return (
+    !LEFT_BEHIND.has(top as string) && (top !== "docs" || [undefined, "contract"].includes(below))
+  );
+}
 
 /** Run a command in the scratch tree, failing with everything it printed. */
 function run(command: string, args: string[]): string {
@@ -56,7 +63,7 @@ describe("the published tarball", () => {
     scratch = mkdtempSync(join(tmpdir(), "awc-pack-"));
     cpSync(ROOT, scratch, {
       recursive: true,
-      filter: (source) => !LEFT_BEHIND.has(source.slice(ROOT.length + 1).split("/")[0] as string),
+      filter: (source) => copied(source.slice(ROOT.length + 1)),
     });
     symlinkSync(resolve(ROOT, "node_modules"), join(scratch, "node_modules"));
     run("pnpm", ["run", "build"]);
@@ -80,6 +87,15 @@ describe("the published tarball", () => {
       .map((t) => t.replace(/^\.\//, ""))
       .filter((t) => !paths.has(t));
     expect(missing).toEqual([]);
+  });
+
+  it("carries the route map and the conformance command", () => {
+    const paths = packed.files.map((f) => f.path);
+    expect(paths).toContain("docs/contract/surfaces.json");
+    expect(paths).toContain("dist/agui-conformance.js");
+    expect(paths.filter((p) => p.startsWith("docs/") && !p.startsWith("docs/contract/"))).toEqual(
+      [],
+    );
   });
 
   it("stays under the unpacked size ceiling", () => {

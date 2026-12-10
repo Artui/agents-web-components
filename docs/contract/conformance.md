@@ -1,0 +1,130 @@
+# The conformance kit
+
+`agui-conformance` is a command in this package that checks a server against the contract of
+the release it installed. It takes the server's URLs under the element's own attribute names,
+sends each configured surface's requests, validates every answer against this release's
+[schemas](index.md#schemas) and the run's stream against AG-UI's own, and reports each surface
+and the [level](index.md#levels) reached. It needs Node 22 or later and nothing else: the
+validator is built into the command.
+
+```sh
+npx -p @artooi/agents-web-components agui-conformance \
+  --endpoint https://example.test/agent/ \
+  --data-threads-url https://example.test/agent/threads/ \
+  --data-runs-url https://example.test/agent/runs/ \
+  --data-capabilities-url https://example.test/agent/capabilities/
+```
+
+## Options
+
+Each surface's URL is given under its gate attribute, as on the element: `--endpoint`,
+`--data-threads-url`, `--data-runs-url`, `--data-attachments-url`, `--data-transcribe-url`,
+`--data-tools-url`, `--data-skills-url`, `--data-skill-editor-url`, `--data-routines-url`,
+`--data-connectors-url`, `--data-capabilities-url`, `--data-agents-url`, `--data-inbox-url`, and
+the kit's own two: `--data-mcp-apps-url` (the `url` handed to `registerMcpApps`) and `--src` (an
+`<ag-ui-answer src>`). A surface given no URL reads `unconfigured` and is not sent anything.
+`thread-runs` is reached through `--data-threads-url`, as the chat reaches it.
+
+| Option | What it does |
+| --- | --- |
+| `--config FILE` | A JSON object of the same keys, so the element's attributes can be copied; a flag given as well wins. |
+| `--header "Name: value"` | Sent on every request; repeatable. A `csrftoken` cookie in a `Cookie` header is echoed as `X-CSRFToken` on every write, as the chat does. |
+| `--param name=value` | A value for a route's `{name}` placeholder (below); repeatable. |
+| `--no-run` | Skip the run POST: no model call. Level 0 then reads `untested`, so no level is reached. |
+| `--writes` | Also send the routes that write. Off by default. |
+| `--level N` | Exit 1 unless level N is reached. |
+| `--json` | Print the report as JSON rather than text. |
+
+The exit code is 0 when the server conforms (and reaches `--level`), 1 on any failure or a level
+not reached, and 2 on a usage error.
+
+## What it sends
+
+In order: the capabilities document, then one run POST at `endpoint` (a fresh `threadId`, one user
+message), then each configured surface's routes, in the route map's order. The run's `RUN_STARTED` names the thread and run
+that later routes use for `{thread}` and `{run}`. Every other placeholder is captured from an
+earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit created) or taken
+from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
+answers, `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
+each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. A
+route with a placeholder nobody filled reads `skipped`, naming it.
+
+By default the kit sends only reads and the one run, which is a real model call on the server. A
+route that writes runs only under `--writes`.
+
+### What `--writes` changes on the server
+
+`--writes` writes only to what the kit itself created. The run it started is resumed and forked,
+each an AG-UI run input on that thread with a fresh `runId` and one user turn, so each is another
+model call, and each answer is checked as the run's stream is. The thread has its run cancelled,
+is renamed, marked read, and deleted after the resume and fork. A write the chat sends without a
+body (`read/`, the thread's `cancel/`, `DELETE`) is sent without one. Without
+a run (`--no-run`, or a run whose stream named no thread) every write to a `{thread}` or `{run}`
+reads `skipped`: a thread read from the list, or given with `--param`, is never written to. A
+skill or routine named with `--param` is not written either.
+
+Some of what it creates stays behind, because no route deletes it:
+
+- **One skill and one routine per run of the command**, each left disabled. The skill is named
+  `agui-conformance-` and eight hex digits, fresh each time.
+- **One attachment**, uploaded as a small text file.
+- **A real firing of that routine.** The routine's "run now" route starts it, as the button in the
+  editor does, so the server runs its agent once.
+
+Point `--writes` at a server whose data can take that, never at a production account.
+
+## Reading the report
+
+Each route reads one of:
+
+- `pass`: the status is one the route accepts, and the body validates against its `$defs`.
+- `fail`: a status the route does not accept, a body that is not JSON, or a body that does not
+  validate. The report names the schema pointer (`threads.schema.json#/$defs/row`) and each error.
+- `absent`: a 404 or 405 from a route the contract lets a server leave out.
+- `skipped`: not sent, with the reason (a write without `--writes`, a placeholder with no value).
+
+A list that validated zero rows is a warning: it passed without checking a row.
+
+A surface passes when no route fails and at least one passes. The level reached is the highest N
+whose every surface, and every surface below it, passes (a surface given no URL does not). Every
+surface is still reported, so a server that stops at level 1 still shows its attachments passing.
+`agents`, `inbox` and `answers` carry no level.
+
+With the defaults, a server that serves every surface reports level 2. Level 3 needs `--writes`:
+`attachments` and `transcribe` have only routes that write, so without it they read `skipped`.
+Level 4 also needs `--param server=... --param uri=...`, the MCP server and the `ui://` resource
+whose read the `mcp-apps` route answers.
+
+The capabilities document is checked against what was probed: a surface it declares that fails is
+an error, a surface it declares that was given no URL is a warning, and a configured surface it
+leaves out is a warning, since a chat reading the document would not use it. `mcp-apps` is the
+exception: the chat reaches it through `registerMcpApps` whatever the document declares, so leaving
+it out warns of nothing. A `contractVersion`
+below this release's is a warning, as it is in the chat.
+
+## The route map
+
+Which method and path answers which `$defs` is in
+[`surfaces.json`](surfaces.json), shipped beside the schemas: per surface its level, gate
+attribute, schema and routes, each with its `method`, `path` (relative to the gate's URL), `def`,
+whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). Its test pins each
+route and body to the request the component sends, and `scripts/check-contract` hashes it with
+the schemas, so a newly required route raises the [contract version](index.md#version) as a
+schema change does.
+
+## From a server's own tests
+
+The same checks are a library, for a test suite running in Node:
+
+```js
+import { probe, validateBody } from "@artooi/agents-web-components/conformance";
+
+const row = validateBody("threads.schema.json", "row", body);
+// { ok, pointer: "threads.schema.json#/$defs/row", errors: [...] }
+
+const report = await probe({ urls: { "data-threads-url": `${base}/agent/threads/` } });
+// { ok, level, surfaces, warnings, errors }, as the command's --json prints it
+```
+
+`probe` takes the command's options as `{ urls, headers, params, run, writes }`, and a `fetch` of
+your own, such as one bound to an in-process test client.
