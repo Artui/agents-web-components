@@ -4,6 +4,7 @@ import { createHttpAgent } from "../src/core/create_http_agent.js";
 import { DetachedRuns } from "../src/core/detached_runs.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { RunIndex } from "../src/core/run_index.js";
+import queued from "./fixtures/queued_start.json";
 import recorded from "./fixtures/thread_status.json";
 
 const THREADS = "/agent/threads/";
@@ -247,7 +248,7 @@ describe("createHttpAgent retrying a 401", () => {
     expect(tokens()).toEqual(["Bearer t1", "Bearer t2"]);
   });
 
-  it("sends the run POST once, opted in or not, and hands back the 401", async () => {
+  it("sends the run POST once under the reads' opt-in, and hands back the 401", async () => {
     fetchMock.mockResolvedValue(unauthorized());
 
     const response = await wrapped(true)("/agent/", { method: "POST", body: "{}" });
@@ -263,5 +264,76 @@ describe("createHttpAgent retrying a 401", () => {
 
     expect(response.status).toBe(401);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("createHttpAgent retrying a run POST refused with 401", () => {
+  function sse(): Response {
+    return new Response(queued.queuedReplay, {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
+    });
+  }
+
+  function agent(run: boolean): HttpAgent {
+    return createHttpAgent({
+      endpoint: "/agent/",
+      threadId: "t1",
+      eventsUrl: `${THREADS}t1/events/`,
+      getHeaders: rotating(),
+      retryUnauthorizedRun: () => run,
+    }) as HttpAgent;
+  }
+
+  function methods(): (string | undefined)[] {
+    return fetchMock.mock.calls.map(([, init]) => init?.method);
+  }
+
+  it("sends the same body again with headers read afresh, and the run proceeds", async () => {
+    fetchMock.mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(sse());
+    const run = agent(true);
+
+    await run.runAgent();
+
+    expect(tokens()).toEqual(["Bearer t1", "Bearer t2"]);
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(fetchMock.mock.calls[0]?.[1]?.body);
+    expect(run.messages.at(-1)?.content).toBe("queued answer");
+  });
+
+  it("retries a queued start the same way, then follows its run log", async () => {
+    fetchMock
+      .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(json(queued.queuedStart.body))
+      .mockResolvedValueOnce(sse());
+    const run = agent(true);
+
+    await run.runAgent();
+
+    expect(methods()).toEqual(["POST", "POST", "GET"]);
+    expect(run.messages.at(-1)?.content).toBe("queued answer");
+  });
+
+  it("sends it twice at most: a second 401 is the answer", async () => {
+    fetchMock.mockImplementation(async () => unauthorized());
+
+    await expect(agent(true).runAgent()).rejects.toThrow(/401/);
+
+    expect(methods()).toEqual(["POST", "POST"]);
+  });
+
+  it("sends it once without the opt-in", async () => {
+    fetchMock.mockImplementation(async () => unauthorized());
+
+    await expect(agent(false).runAgent()).rejects.toThrow(/401/);
+
+    expect(methods()).toEqual(["POST"]);
+  });
+
+  it("leaves the reads alone", async () => {
+    fetchMock.mockImplementation(async () => unauthorized());
+
+    await agent(true).fetch(`${THREADS}t1/events/`, { method: "GET" });
+
+    expect(methods()).toEqual(["GET"]);
   });
 });

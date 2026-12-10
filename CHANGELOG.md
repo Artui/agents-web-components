@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A run refused with `401` can go once more with fresh headers.** Under a
+  `data-retry-unauthorized-run` attribute (`retryUnauthorizedRun`, also an option of
+  `createHttpAgent`), a run `POST` the server answers `401`, a queued start's included, is sent
+  once more with the same body after `getHeaders` is awaited again; a second `401` fails the run.
+  Uploads, transcription, Stop's `cancel/` and task controls are still sent once. Host opt-in:
+  off by default, and `data-retry-unauthorized` alone changes nothing about runs. Set it only if
+  your server answers `401` before it starts anything.
 - **A host can add its own buttons to an answer's action row.** A `messageActions` property,
   `(message) => [{ id, label, icon? }]`, is asked once per finished assistant answer (live and
   restored, never a user message or a failed run) and its buttons join the row after copy,

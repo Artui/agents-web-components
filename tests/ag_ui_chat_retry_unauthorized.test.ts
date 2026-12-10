@@ -5,6 +5,7 @@ import { AGENTS_TAG, ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type { HttpAgentOptions } from "../src/core/create_http_agent.js";
 import { defineChat } from "../src/core/define_chat.js";
+import queued from "./fixtures/queued_start.json";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { taskStep } from "./helpers/task_control_fixture.js";
 
@@ -236,6 +237,65 @@ describe("<ag-ui-chat> retryUnauthorized", () => {
 
     const cancels = fetchMock.mock.calls.filter(([url]) => url.endsWith("/tasks/task-1/cancel/"));
     expect(cancels).toHaveLength(1);
+  });
+});
+
+describe("<ag-ui-chat> retryUnauthorizedRun", () => {
+  it("is off by default and reflects data-retry-unauthorized-run, apart from the reads' flag", () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.retryUnauthorized = true;
+    expect(el.retryUnauthorizedRun).toBe(false);
+    el.retryUnauthorizedRun = true;
+    expect(el.hasAttribute("data-retry-unauthorized-run")).toBe(true);
+    el.retryUnauthorizedRun = false;
+    expect(el.hasAttribute("data-retry-unauthorized-run")).toBe(false);
+  });
+
+  it("draws the answer to a run POST refused once, sent again with the new token", async () => {
+    fetchMock.mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(
+      new Response(queued.queuedReplay, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+    const el = chat(false);
+    el.setAttribute("data-retry-unauthorized-run", "");
+    document.body.appendChild(el);
+
+    await el.sendMessage("hello");
+    await settle();
+
+    // t1 is the connect-time read of the headers.
+    expect(callsTo("/agent/")).toEqual(["Bearer t2", "Bearer t3"]);
+    expect(el.shadowRoot?.textContent).toContain("queued answer");
+  });
+
+  it("hands the agent factory a live retryUnauthorizedRun", async () => {
+    let options: HttpAgentOptions | null = null;
+    const el = chat(false);
+    el.retryUnauthorizedRun = true;
+    el.agentFactory = (given) => {
+      options = given;
+      return makeFakeAgent({ script: () => undefined }).agent;
+    };
+    document.body.appendChild(el);
+    await el.sendMessage("hello");
+
+    const live = (options as HttpAgentOptions | null)?.retryUnauthorizedRun;
+    expect(live?.()).toBe(true);
+    el.retryUnauthorizedRun = false;
+    expect(live?.()).toBe(false);
+  });
+
+  it("sends the run POST once under data-retry-unauthorized alone", async () => {
+    fetchMock.mockImplementation(async () => unauthorized());
+    const el = chat(true);
+    document.body.appendChild(el);
+
+    await el.sendMessage("hello");
+    await settle();
+
+    expect(callsTo("/agent/")).toHaveLength(1);
   });
 });
 

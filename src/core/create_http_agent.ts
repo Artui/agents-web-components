@@ -34,9 +34,16 @@ export interface HttpAgentOptions {
   /**
    * Read per request: whether a read (`GET`, such as the run log a reattach
    * replays) refused with `401` goes once more, after awaiting
-   * {@link getHeaders} again. The run `POST` is never repeated. Off when unset.
+   * {@link getHeaders} again. The run `POST` is {@link retryUnauthorizedRun}'s. Off when unset.
    */
   retryUnauthorized?: () => boolean;
+  /**
+   * Read per request: whether the run `POST`, a queued start's included, refused
+   * with `401` goes once more with the same body, after awaiting
+   * {@link getHeaders} again. Only for a server that refuses with `401` before
+   * it starts anything. Off when unset.
+   */
+  retryUnauthorizedRun?: () => boolean;
   /** Stable conversation id, so the agent's runs share a thread. */
   threadId?: string;
   /** Rehydrated history to seed the agent with (durable conversation). */
@@ -117,7 +124,9 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
           }
           return fetch(url, withCredentials({ ...init, headers }, options.credentials));
         },
-        isSafeMethod(init) && options.retryUnauthorized?.() === true,
+        // The one write this fetch ever makes is the run `POST`.
+        (isSafeMethod(init) ? options.retryUnauthorized : options.retryUnauthorizedRun)?.() ===
+          true,
       ).then(withLfLineEndings),
     // Spread conditionally: under `exactOptionalPropertyTypes` an explicit
     // `undefined` is not assignable to an optional field.
