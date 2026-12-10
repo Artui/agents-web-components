@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drawing that result before the catalog arrived, the redraw threw and every card after it
   kept its old drawing. Each card's redraw is now its own: a formatter that throws there is
   logged with `console.error`, and the remaining cards still redraw as rows.
+- **A stream framed with CRLF or a lone CR is read.** Both are valid SSE line endings, and
+  CRLF is some servers' default. A run on such a stream failed with a JSON parse error, the
+  whole stream arriving as one event, and a `data-threads-url` stream watch on one never
+  reported a change. The default agent now hands `@ag-ui/client` LF line endings, the run
+  log's replay included; a host's own `agentFactory` is unaffected. Nothing to do: LF
+  servers see no change.
 
 ## [0.35.0] — 2026-12-10
 

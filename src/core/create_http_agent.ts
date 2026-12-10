@@ -1,6 +1,7 @@
 import type { AbstractAgent } from "@ag-ui/client";
 import type { Message } from "@ag-ui/core";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
+import { normalizeLineEndings } from "./normalize_line_endings.js";
 import {
   isSafeMethod,
   retryUnauthorized,
@@ -117,7 +118,7 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
           return fetch(url, withCredentials({ ...init, headers }, options.credentials));
         },
         isSafeMethod(init) && options.retryUnauthorized?.() === true,
-      ),
+      ).then(withLfLineEndings),
     // Spread conditionally: under `exactOptionalPropertyTypes` an explicit
     // `undefined` is not assignable to an optional field.
     ...(options.threadId !== undefined ? { threadId: options.threadId } : {}),
@@ -130,6 +131,19 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
       ? { initialMessages: [...options.initialMessages] }
       : {}),
   });
+}
+
+/**
+ * An SSE answer with its line endings made LF: `@ag-ui/client` (1.0.5) splits
+ * events on LF LF alone, so a CRLF stream reaches it as one unparseable event.
+ * Remove once it reads CR and CRLF itself.
+ */
+function withLfLineEndings(response: Response): Response {
+  const type = response.headers.get("Content-Type") ?? "";
+  if (!type.startsWith("text/event-stream") || response.body === null) {
+    return response;
+  }
+  return new Response(response.body.pipeThrough(normalizeLineEndings()), response);
 }
 
 /** Signature of the agent factory the element calls to build its agent. */
