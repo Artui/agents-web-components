@@ -366,15 +366,13 @@ export const COLLAPSE_STYLES: string = `
   inset: auto auto calc(100% + 8px) var(--_edge-gutter);
 }
 
-@media (max-width: 600px) {
-  :host([data-collapsed-to="bar"]:not([data-small-viewport="off"])) .dock-bar > .drawer {
-    inset: auto 8px calc(100% + 8px) auto;
-    width: min(320px, calc(100vw - 16px));
-  }
+:host([data-narrow][data-collapsed-to="bar"]:not([data-small-viewport="off"])) .dock-bar > .drawer {
+  inset: auto 8px calc(100% + 8px) auto;
+  width: min(320px, calc(100vw - 16px));
+}
 
-  :host([data-collapsed-to="bar"][placement="bottom-left"]:not([data-small-viewport="off"])) .dock-bar > .drawer {
-    inset: auto auto calc(100% + 8px) 8px;
-  }
+:host([data-narrow][data-collapsed-to="bar"][placement="bottom-left"]:not([data-small-viewport="off"])) .dock-bar > .drawer {
+  inset: auto auto calc(100% + 8px) 8px;
 }
 
 :host([data-collapsed-to="bar"]) .dock-bar > .drawer .drawer-backdrop {
@@ -450,12 +448,10 @@ export const COLLAPSE_STYLES: string = `
   pointer-events: none;
 }
 
-@media (max-width: 600px) {
-  :host([data-collapsed-to="none"]:not([data-small-viewport="off"])) .threads-popover > .drawer {
-    right: 8px;
-    left: 8px;
-    width: auto;
-  }
+:host([data-narrow][data-collapsed-to="none"]:not([data-small-viewport="off"])) .threads-popover > .drawer {
+  right: 8px;
+  left: 8px;
+  width: auto;
 }
 
 :host([data-collapsed-to="none"]) .threads-popover > .drawer .drawer-backdrop {

@@ -349,6 +349,8 @@ describe("checkpoint panel focus management", () => {
     // Without the trap, Tab walks out of an open dialog into the transcript
     // behind it — reachable, invisible, and impossible to get back from.
     const { el } = mount();
+    // Open the chat first: a collapsed panel is hidden, and nothing hidden takes Tab.
+    el.setCollapsed(false);
     await flush();
     stubRuns([row()]);
     (shadow(el).querySelector(".header-btn--checkpoints") as HTMLButtonElement).click();

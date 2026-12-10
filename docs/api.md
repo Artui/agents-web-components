@@ -17,6 +17,7 @@ paths.
 | `OpenThreadDetail` | type | `detail` shape of the `ag-ui-open-thread` event (`{ agentId, threadId }`). |
 | `ToggleDetail` | type | `detail` shape of the `ag-ui-toggle` event (`{ collapsed }`). |
 | `MaximizeDetail` | type | `detail` shape of the `ag-ui-maximize` event (`{ maximized }`). |
+| `SheetDetentDetail` | type | `detail` shape of the `ag-ui-sheet-detent` event (`{ detent }`). |
 | `BarHeightDetail` | type | `detail` shape of the `ag-ui-bar-height` event (`{ height }`). |
 | `DockWidthDetail` | type | `detail` shape of the `ag-ui-dock-width` event (`{ width, side }`). |
 | `ThreadTitleDetail` | type | `detail` shape of the `ag-ui-thread-title` event (`{ threadId, title }`). |
@@ -216,6 +217,7 @@ paths.
 | `AGENT_CHANGE_EVENT` | The agent-switch CustomEvent name (`ag-ui-agent-change`). |
 | `TOGGLE_EVENT` | The collapse-toggle CustomEvent name (`ag-ui-toggle`). |
 | `MAXIMIZE_EVENT` | The maximized-state CustomEvent name (`ag-ui-maximize`). |
+| `SHEET_DETENT_EVENT` | The bottom sheet's detent CustomEvent name (`ag-ui-sheet-detent`): every open, at the first detent, and each rest at another one. |
 | `BAR_HEIGHT_EVENT` | The bottom bar's height CustomEvent name (`ag-ui-bar-height`). |
 | `DOCK_WIDTH_EVENT` | The docked panel's width CustomEvent name (`ag-ui-dock-width`). |
 | `UNREAD_EVENT` | The unread-count CustomEvent name (`ag-ui-unread`). |

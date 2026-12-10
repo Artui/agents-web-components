@@ -249,7 +249,8 @@ chat.extraStyles = [sheet];
 
 ## Small viewports
 
-At **600px wide and below** every placement but `embedded` becomes one full-bleed
+At **600px wide and below** (the [breakpoint](#the-breakpoint), which you can move)
+every placement but `embedded` becomes one full-bleed
 shape: edge to edge, no radius, no shadow, no resize grips. A phone is not an
 eighth placement — it is an override that collapses the others onto one of them.
 The host picked a placement for the desktop it was designing, and a 380x560
@@ -269,15 +270,34 @@ The corner placements still rest at their launcher, so a full-bleed panel is
 something the user opens rather than something they are given.
 
 **To keep your desktop layout at every width**, set `data-small-viewport="off"`.
-That exists because the *trigger* is the one part of this you cannot reach: every
-value the override sets is a `--ag-ui-*` token you can re-state, but a media
-query cannot read a custom property, so the breakpoint itself is a literal.
+To show a [bottom sheet](#bottom-sheet) instead of the full-bleed panel, set
+`data-small-viewport="sheet"`.
+
+### The breakpoint
+
+`data-small-viewport-breakpoint` is the width, in CSS px, at and below which all of
+this applies. The default is 600.
+
+```html
+<ag-ui-chat endpoint="/agent/" data-small-viewport-breakpoint="720"></ag-ui-chat>
+```
+
+It takes a positive whole number; anything else logs a console error and uses 600. It
+is live, and the maximize control follows it too.
+
+While the width is at or below the breakpoint the element stamps `data-narrow` on
+itself, so your own rules can use the same cut without repeating the number. It says
+only how wide the screen is: it is there under `data-small-viewport="off"` too.
+
+```css
+ag-ui-chat:not([data-narrow]) ~ main { margin-right: 420px; }
+```
 
 **A size or inset token set at every width restates the phone shape too.** The phone
 block reads `--ag-ui-inset`, `--ag-ui-width`, `--ag-ui-height` and `--ag-ui-max-height`
 before it falls back to the full-bleed values, so a host rule such as the one below keeps
 its 420x640 panel with a 24px margin on a phone, and the panel runs off the screen's left
-edge. Put the desktop sizes above the breakpoint and the phone shape needs nothing:
+edge. Scope the desktop sizes to `:not([data-narrow])` and the phone shape needs nothing:
 
 ```css
 /* Wrong on a phone: the tokens apply at every width. */
@@ -288,25 +308,113 @@ ag-ui-chat {
   --ag-ui-max-height: 80vh;
 }
 
-/* Right: desktop only. At 600px and below the panel is full-bleed with no reset. */
-@media (min-width: 601px) {
-  ag-ui-chat {
-    --ag-ui-inset: auto 24px 24px auto;
-    --ag-ui-width: 420px;
-    --ag-ui-height: 640px;
-    --ag-ui-max-height: 80vh;
-  }
+/* Right: desktop only. On a phone the panel is full-bleed with no reset. */
+ag-ui-chat:not([data-narrow]) {
+  --ag-ui-inset: auto 24px 24px auto;
+  --ag-ui-width: 420px;
+  --ag-ui-height: 640px;
+  --ag-ui-max-height: 80vh;
 }
 ```
 
 Setting the tokens at every width stays right for a host that wants a non-full-bleed phone
-panel, a bottom sheet for example. The size a user dragged is a separate matter; see
+panel of its own design. The size a user dragged is a separate matter; see
 [Sizes, keyboard, and parts](header-and-panel.md#sizes-keyboard-and-parts) for its precedence.
 
 The breakpoint is a width rather than a pointer test, and that is on purpose: a
 touch laptop is coarse-pointered and wide, a narrow desktop window is
 fine-pointered and small. Width decides the layout; the pointer decides which
 controls make sense.
+
+### Bottom sheet
+
+`data-small-viewport="sheet"` shows the panel on a narrow screen as a sheet that rises
+from the bottom edge, with a handle to resize it. It is opt-in, and it covers the same
+placements as the full-bleed shape: `floating`, `bottom-left`, `sidebar`, `side` and
+the default. `embedded` and `page` are left as they are, and so is every placement
+above the [breakpoint](#the-breakpoint).
+
+```html
+<ag-ui-chat endpoint="/agent/" data-small-viewport="sheet" data-sheet-detents="0.5 1"></ag-ui-chat>
+```
+
+#### Detents
+
+A detent is a height the sheet rests at. `data-sheet-detents` lists them as fractions
+above 0 and up to 1, separated by spaces or commas, in any order. The default is
+`0.6 1`, which an invalid value falls back to. It is live.
+
+A fraction is of the screen height less the safe-area insets and the
+[top gap](#sheet-tokens). The on-screen keyboard does not change what it is a fraction of.
+
+The sheet opens at the lowest detent. The user moves it by:
+
+- **dragging** the handle or the header. On release it settles on the nearest detent,
+  and a quick flick moves it one detent in the direction of the flick;
+- **dragging the message list down** once it is scrolled to the top. An upward drag
+  always scrolls the list;
+- **the keyboard**, with the handle focused: the up and down arrows step between
+  detents, and Enter or Space cycles through them.
+
+#### Closing
+
+The header's close button closes the sheet: it collapses the panel, to whatever
+`collapse-to` says, and fires `ag-ui-toggle`. The sheet also closes on Esc (see
+[the order it works in](header-and-panel.md#esc-in-the-bottom-sheet)), on a swipe down
+that is let go past the midpoint between closed and the lowest detent, or flicked down
+past the lowest detent, and on a tap on the backdrop.
+
+`data-sheet-dismissible="false"` turns off the last two: a swipe snaps back to the
+lowest detent and a tap on the backdrop does nothing. Esc and the close button still
+close the sheet.
+
+#### Modal only at the full detent
+
+At the detent `1` the sheet is a modal dialog: the page behind it is dimmed by a
+backdrop, the panel carries `aria-modal`, Tab stays inside it, and closing it returns
+focus to what had it before the sheet opened.
+
+At every lower detent it is not modal: nothing is dimmed, and the page behind can be
+read, scrolled, tapped and tabbed to while the sheet is open. This differs from sheet
+designs that dim the page at partial heights, such as at 60%. If your detents do not
+include `1`, the sheet is never modal and has no backdrop.
+
+#### The on-screen keyboard
+
+The keyboard lifts the sheet so the composer stays above it. If the sheet is then
+taller than the room left in the visual viewport, its top is clipped to that room
+rather than pushed off the screen.
+
+#### The `ag-ui-sheet-detent` event
+
+`ag-ui-sheet-detent` (the `SHEET_DETENT_EVENT` constant, `detail` typed
+`SheetDetentDetail`) carries `{ detent }`, the fraction the sheet rests at. It fires
+each time the sheet opens, and each time it comes to rest at another detent. It does
+not fire during a drag or when the sheet closes.
+
+```js
+chat.addEventListener("ag-ui-sheet-detent", (event) => {
+  console.log(event.detail.detent); // 0.6, then 1 after a drag up
+});
+```
+
+#### Styling hooks
+
+While the sheet is open the element carries `data-sheet="partial"`, or
+`data-sheet="full"` at the detent `1`, and `data-sheet-dragging` while a drag is in
+progress. The parts are `panel`, `sheet-handle` and `backdrop`
+(see [Parts and slots](#parts-and-slots)).
+
+#### Sheet tokens
+
+| Token | What it sets |
+| --- | --- |
+| `--ag-ui-sheet-backdrop` | The colour of the backdrop behind the full-height sheet. |
+| `--ag-ui-sheet-top-gap` | The room left above the sheet at the detent `1`. Default `24px`, where the backdrop shows and a tap closes the sheet. |
+| `--ag-ui-panel-radius` | The radius of the sheet's top corners. Default `16px` here. |
+
+Set `--ag-ui-sheet-top-gap: 0` for a sheet that fills the screen at `1`. There is then
+no backdrop to tap, so it closes by Esc, the close button or a swipe.
 
 ## The conversation list
 
@@ -525,6 +633,7 @@ component sets, so a new one cannot ship undocumented.
 | --- | --- |
 | Shell | `panel`, `header`, `title`, `icon`, `header-controls`, `messages`, `empty`, `greeting`, `pending`, `stopped`, `usage-line`, `jump-latest`, and one per resize grip: `resize-handle` plus `resize-handle-top`, `resize-handle-bottom`, `resize-handle-left`, `resize-handle-right`, `resize-handle-top-left`, `resize-handle-top-right`, `resize-handle-bottom-left`, `resize-handle-bottom-right` |
 | Header buttons | `header-button` on each, plus `skills-button` (with `data-skill-editor-button`), `routines-button` (with `data-routines-url`), `connectors-button` (with `data-connectors-url`; in the More menu unless `data-connectors-button`), `history-button`, `checkpoints-button`, `new-button`, `maximize-button`, `collapse-button`, `theme-toggle`, `more-button` (only while the row has moved a control into its menu, or the menu holds Make this a routine), `make-routine-button` (in the menu, with `data-routines-url` and a prompt on screen); `header-menu` on the [More menu](header-and-panel.md#the-header-row-and-its-more-menu) |
+| [Bottom sheet](#bottom-sheet) | `sheet-handle` (the drag handle, the panel's first child, above the header), `backdrop` (behind the sheet at the full detent) |
 | Collapsed widget | `launcher`, `launcher-icon`, `launcher-badge`, `rail-label`, `bar` (the [bottom bar](header-and-panel.md#collapsing-to-a-bottom-bar)'s wrapper, around the launcher), `bar-place` (the place beside the bar's title; its text carries `place-label` and `place-detail`), `bar-history` |
 | Answers | `answer` (the per-turn group), `message` (plus `message-user`, `message-assistant`), `code-copy`, `enqueued-messages` and `enqueued-messages-note` (user messages a run took in mid-turn), `citations` (the collapsed sources list under an answer that cites them), `answered-by-model` (the line naming the model a fallback answer came from) |
 | Reasoning | `thoughts`, `thoughts-toggle`, `thoughts-body`, `thoughts-label` |
@@ -667,7 +776,7 @@ phone it starts at the foot, for the reason below.
 - **On a phone** the composer stays at the foot, the starters (or your own `empty` content) sit
   against it, and the greeting takes the middle of what they leave — the middle of the
   transcript when there are none. Centring is a shape for a screen with room to spare; at
-  [600px wide and below](#small-viewports) the room is what the on-screen keyboard takes, and a
+  [600px wide and below](#the-breakpoint) (by default) the room is what the on-screen keyboard takes, and a
   composer centred over an empty band sits halfway up what is left of the screen, with the
   prompts that start a conversation nowhere near the field that sends one.
   `data-small-viewport="off"` keeps the centred shape at every width, as it keeps the rest of
@@ -758,6 +867,9 @@ ag-ui-chat {
 
 Under `prefers-reduced-motion: reduce` the duration collapses to a single frame: states still
 change, nothing travels. Set `--ag-ui-motion: 0s` to switch the animation off outright.
+
+The [bottom sheet](#bottom-sheet) settles between detents on the same duration. While it is
+being dragged it follows the finger with no transition.
 
 ## Voice input
 

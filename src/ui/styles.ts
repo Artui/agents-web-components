@@ -30,6 +30,7 @@ import { LAUNCHER_STYLES } from "./placement/launcher_styles.js";
 import { PAGE_STYLES } from "./placement/page_styles.js";
 import { PRESET_STYLES } from "./placement/preset_styles.js";
 import { RESIZE_STYLES } from "./placement/resize_styles.js";
+import { SHEET_STYLES } from "./placement/sheet_styles.js";
 import { SIDEBAR_STYLES } from "./placement/sidebar_styles.js";
 import { SMALL_VIEWPORT_STYLES } from "./placement/small_viewport_styles.js";
 import { CHILD_SESSION_REPORT_STYLES } from "./progress/child_session_report_styles.js";
@@ -81,6 +82,8 @@ export const STYLES: string = [
   // full-bleed on a phone.
   DOCK_STYLES,
   SMALL_VIEWPORT_STYLES,
+  // The opt-in bottom sheet restates the phone shape above at the same weight.
+  SHEET_STYLES,
   SIDEBAR_STYLES,
   LAUNCHER_STYLES,
   EMBEDDED_STYLES,

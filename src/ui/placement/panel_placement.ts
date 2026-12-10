@@ -218,12 +218,13 @@ export class PanelPlacement {
 
   /**
    * Make the header a title bar. Only while open: a collapsed widget has no
-   * header on screen, and the launcher is the handle then.
+   * header on screen, and the launcher is the handle then. Not while `held`
+   * says another drag owns the header, as the phone sheet's does.
    */
-  enablePanelDrag(header: HTMLElement): void {
+  enablePanelDrag(header: HTMLElement, held: () => boolean): void {
     this.#header = header;
     enablePanelDrag(header, {
-      enabled: () => !this.#host.collapsed() && this.#canDragPanel(),
+      enabled: () => !this.#host.collapsed() && !held() && this.#canDragPanel(),
       rect: () => this.#host.element.getBoundingClientRect(),
       apply: (box, from) => this.#movePanel(box, from),
       commit: (box, from) => this.#commitPanel(box, from),

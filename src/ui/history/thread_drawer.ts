@@ -1,8 +1,8 @@
 import type { ThreadMeta } from "../../core/conversation_store.js";
 import { fillUiString } from "../fill_ui_string.js";
+import { FocusTrap } from "../shell/focus_trap.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
-import { openerElement } from "./utils.js";
 
 /**
  * How many conversations there have to be before the filter appears.
@@ -65,8 +65,8 @@ export class ThreadDrawer {
   #query = "";
   #search: ThreadsSearch = "auto";
 
-  /** The element focused before the drawer opened, restored on close. */
-  #lastFocused: HTMLElement | null = null;
+  /** Keeps Tab in the panel, and restores focus on close. */
+  readonly #focusTrap: FocusTrap;
 
   constructor(callbacks: ThreadDrawerCallbacks, strings: UiStrings = DEFAULT_UI_STRINGS) {
     this.#callbacks = callbacks;
@@ -88,6 +88,7 @@ export class ThreadDrawer {
     this.#panel.setAttribute("role", "dialog");
     this.#panel.setAttribute("aria-modal", "true");
     this.#panel.setAttribute("aria-label", strings.chatHistory);
+    this.#focusTrap = new FocusTrap(this.#panel);
     // Escape closes the drawer; Tab is trapped within the panel while it's open.
     this.#panel.addEventListener("keydown", (event) => this.#onPanelKeydown(event));
 
@@ -187,9 +188,7 @@ export class ThreadDrawer {
     }
     // Remember what had focus so it's restored on close, then move focus into
     // the panel (its first control) so keyboard users land inside the dialog.
-    this.#lastFocused = openerElement(
-      this.element.getRootNode() as Document | ShadowRoot,
-    ) as HTMLElement | null;
+    this.#focusTrap.capture();
     this.element.hidden = false;
     this.#newButton.focus();
   }
@@ -199,8 +198,7 @@ export class ThreadDrawer {
       return;
     }
     this.element.hidden = true;
-    this.#lastFocused?.focus();
-    this.#lastFocused = null;
+    this.#focusTrap.restore();
   }
 
   toggle(): void {
@@ -211,11 +209,6 @@ export class ThreadDrawer {
     }
   }
 
-  /** The currently-focused element within the drawer's root (shadow-aware). */
-  #activeElement(): Element | null {
-    return (this.element.getRootNode() as Document | ShadowRoot).activeElement;
-  }
-
   /** Escape-to-close and a Tab focus trap while the dialog is open. */
   #onPanelKeydown(event: KeyboardEvent): void {
     if (event.key === "Escape") {
@@ -223,22 +216,7 @@ export class ThreadDrawer {
       this.close();
       return;
     }
-    if (event.key !== "Tab") {
-      return;
-    }
-    const focusables = Array.from(
-      this.#panel.querySelectorAll<HTMLElement>("button, input, [tabindex]"),
-    ).filter((el) => !el.hidden);
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = this.#activeElement();
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first?.focus();
-    }
+    this.#focusTrap.onKeydown(event);
   }
 
   /** Choose when the search box shows; the host's `data-threads-search`. */

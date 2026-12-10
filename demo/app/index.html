@@ -98,6 +98,24 @@
                 <option value="520px">520px</option>
               </select></label
             >
+            <!-- Narrow screens only: default removes the attribute (full-bleed). -->
+            <label class="ctl"
+              ><span>Phone shape</span>
+              <select id="cfg-small-viewport">
+                <option value="" selected>default (full screen)</option>
+                <option value="sheet">sheet</option>
+                <option value="off">off</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Sheet detents</span>
+              <input type="text" id="cfg-detents" placeholder="0.6 1" size="10"
+            /></label>
+            <label class="ctl"
+              ><span>Breakpoint (px)</span>
+              <input type="text" id="cfg-breakpoint" placeholder="600" size="5" inputmode="numeric"
+            /></label>
+            <div class="ctl"><span>Sheet detent event</span><output id="cfg-sheet-detent">-</output></div>
             <div class="ctl"><span>Maximize event</span><output id="cfg-maximized">maximized: false</output></div>
             <div class="ctl">
               <span>Size</span>
@@ -122,6 +140,12 @@
             <li>
               <strong>Maximize.</strong> On <em>sidebar</em> or <em>side</em>, the header's maximize
               control widens the panel up to <em>Min page width</em>; the readout shows the event.
+            </li>
+            <li>
+              <strong>Bottom sheet.</strong> Set <em>Phone shape: sheet</em> and open the chat on
+              a phone, or in a window no wider than the breakpoint. Drag the handle between the
+              detents, swipe down to close, and at detent 1 tap the dimmed page above the sheet.
+              The readout shows each <code>ag-ui-sheet-detent</code>.
             </li>
             <li>
               <strong>Embedded.</strong> The panel drops into the dashed slot below these notes,

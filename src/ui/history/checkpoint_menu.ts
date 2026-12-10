@@ -1,7 +1,7 @@
 import type { RunRow } from "../../core/run_index.js";
+import { FocusTrap } from "../shell/focus_trap.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
-import { openerElement } from "./utils.js";
 
 /** How the host continues a picked run. */
 export type CheckpointVerb = "resume" | "fork";
@@ -45,8 +45,8 @@ export class CheckpointMenu {
   readonly #onPick: (runId: string, verb: CheckpointVerb) => void;
   readonly #list: HTMLDivElement;
   readonly #heading: HTMLSpanElement;
-  /** What had focus before the panel opened, restored on close. */
-  #lastFocused: HTMLElement | null = null;
+  /** Keeps Tab in the panel, and restores focus on close. */
+  readonly #focusTrap: FocusTrap;
   #formatRelativeTime: RelativeTimeFormatter | null = null;
   #strings: UiStrings;
   #runs: readonly RunRow[] = [];
@@ -68,6 +68,7 @@ export class CheckpointMenu {
     // keyboard user outside it with no way back except Tab-ing blind.
     this.element.tabIndex = -1;
     this.element.hidden = true;
+    this.#focusTrap = new FocusTrap(this.element);
 
     const header = document.createElement("div");
     header.className = "checkpoints-header";
@@ -128,11 +129,9 @@ export class CheckpointMenu {
     // left behind it. The thread drawer already does this; a dialog that takes
     // no focus is one a keyboard user cannot reach and a screen reader does not
     // announce, however correct its role and label.
-    this.#lastFocused = openerElement(
-      this.element.getRootNode() as Document | ShadowRoot,
-    ) as HTMLElement | null;
+    this.#focusTrap.capture();
     this.element.hidden = false;
-    (this.#focusables()[0] ?? this.element).focus();
+    (this.#focusTrap.focusables()[0] ?? this.element).focus();
   }
 
   close(): void {
@@ -140,20 +139,7 @@ export class CheckpointMenu {
       return;
     }
     this.element.hidden = true;
-    this.#lastFocused?.focus();
-    this.#lastFocused = null;
-  }
-
-  /** The focused element within this panel's root (shadow-aware). */
-  #activeElement(): Element | null {
-    return (this.element.getRootNode() as Document | ShadowRoot).activeElement;
-  }
-
-  /** The panel's tabbable controls, in document order. */
-  #focusables(): HTMLElement[] {
-    return Array.from(this.element.querySelectorAll<HTMLElement>("button, [tabindex]")).filter(
-      (el) => !el.hidden,
-    );
+    this.#focusTrap.restore();
   }
 
   /** Escape closes; Tab is trapped so focus cannot wander behind the dialog. */
@@ -163,20 +149,7 @@ export class CheckpointMenu {
       this.close();
       return;
     }
-    if (event.key !== "Tab") {
-      return;
-    }
-    const focusables = this.#focusables();
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = this.#activeElement();
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first?.focus();
-    }
+    this.#focusTrap.onKeydown(event);
   }
 
   get open_(): boolean {

@@ -290,7 +290,7 @@ export const VENDORED_BUNDLES = [
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 771_000, gzip: 213_000 },
+  "dist/agents-web-components.bundle.js": { minified: 787_000, gzip: 219_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 156_000, gzip: 52_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 20_000, gzip: 8_000 },
   "dist/agents-web-components.threads.bundle.js": { minified: 11_000, gzip: 4_000 },

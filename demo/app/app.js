@@ -499,6 +499,12 @@ function mount(pathname, restart) {
       chat.style.setProperty("--ag-ui-width", value);
     }
   }, { signal });
+  bindOptional("cfg-small-viewport", "data-small-viewport");
+  bindOptional("cfg-detents", "data-sheet-detents");
+  bindOptional("cfg-breakpoint", "data-small-viewport-breakpoint");
+  chat.addEventListener("ag-ui-sheet-detent", (event) => {
+    $("cfg-sheet-detent").textContent = `detent: ${event.detail.detent}`;
+  }, { signal });
   chat.addEventListener("ag-ui-maximize", (event) => {
     $("cfg-maximized").textContent = `maximized: ${event.detail.maximized}`;
   }, { signal });

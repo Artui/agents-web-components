@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-12-10
+
+### Added
+
+- **A bottom-sheet phone shape:** `data-small-viewport="sheet"` shows the panel as a sheet
+  with detents (`data-sheet-detents`), a handle, and swipe and backdrop close, which
+  `data-sheet-dismissible="false"` turns off. Each new resting height fires
+  `ag-ui-sheet-detent` (`SHEET_DETENT_EVENT`, with a `SheetDetentDetail`). Style it through
+  the `sheet-handle` and `backdrop` parts and the `--ag-ui-sheet-backdrop` and
+  `--ag-ui-sheet-top-gap` tokens. Opt-in.
+- **`data-small-viewport-breakpoint`** moves the width, 600px by default, at which the panel
+  takes its phone shape. Opt-in.
+
+### Changed
+
+- **Every host is stamped with `data-narrow`** while the screen is at or below the
+  breakpoint, whether or not it sets either attribute above. It is there to style against,
+  and nothing needs doing.
+- **`UiStrings` has a new required key, `sheetHandle`** (the sheet handle's label). A host
+  that types a full strings object must add it, with or without the sheet.
+
+### Fixed
+
+- **Tab in the thread drawer and the checkpoints popover wraps at the real first and last
+  stops.** It skips controls that cannot take focus: CSS-hidden, disabled or
+  `tabindex="-1"`. Before, it could stall on one. Nothing to do.
+
 ## [0.32.0] — 2026-12-09
 
 ### Added
@@ -1649,7 +1676,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/Artui/agents-web-components/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/Artui/agents-web-components/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/Artui/agents-web-components/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/Artui/agents-web-components/compare/v0.29.0...v0.30.0
