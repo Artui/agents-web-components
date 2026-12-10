@@ -588,6 +588,7 @@ describe("agui-conformance", () => {
       ["../fork/{run}/", "pass"],
     ]);
     expect(runs?.state).toBe("pass");
+    expect(report.level).toBe(3);
   });
 
   it("takes a config of the element's attributes, the flags winning, and prints JSON", async () => {

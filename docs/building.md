@@ -20,6 +20,10 @@ This produces, into `dist/`:
   bundler: see [Bundling the npm package](install.md#bundling-the-npm-package).
 - `index.d.ts` (+ source maps) — type declarations; emitted `.js` import specifiers are preserved
   so consumers resolve types without extra flags.
+- `conformance.js` and `agui-conformance.js` — the [conformance kit](contract/conformance.md),
+  built for Node 22 from one shared chunk with its validator inlined: the
+  `@artooi/agents-web-components/conformance` entry (`validateBody`, `probe`) and the
+  `agui-conformance` command (the package's `bin`).
 
 There is **no CSS file to load**. The styles are string constants adopted into
 the shadow root at construction, so they ship inside the JS and cannot leak into
@@ -39,15 +43,15 @@ Other workflow targets (all identical in name to the sibling Python packages):
 
 | Component | Floor | Tested |
 | --- | --- | --- |
-| Node (tooling/tests only) | 22 | 22, 24 |
+| Node (tooling, tests and the conformance kit) | 22 | 22, 24 |
 | Browsers (runtime target) | Chrome 123, Firefox 120, Safari 17.5 | Chromium |
 | `@ag-ui/client`, `@ag-ui/core` | 1.0 | 1.0 |
 | A conforming server's profile (django-ag-ui) | see the [django-ag-ui profile](contract/django-ag-ui-profile.md) | — |
 
 The shipped artefact targets evergreen browsers (Shadow DOM, Custom Elements v1, ES2022). The
 browser floor is set by `light-dark()`, which every theme declares its colours with: below Chrome
-123, Firefox 120 or Safari 17.5 those colours do not resolve. Node is only the build/test runtime,
-not a runtime target.
+123, Firefox 120 or Safari 17.5 those colours do not resolve. The element never runs in Node: Node runs
+the build, the tests and the conformance kit, which needs Node 22 or later (`engines`).
 
 The server floor is a wire contract rather than a dependency. A tool call's outcome and a user
 message's attachment refs travel in `metadata`, since `@ag-ui/client` 1.0 strips every key its

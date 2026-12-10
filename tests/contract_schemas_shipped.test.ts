@@ -26,4 +26,22 @@ describe("the contract schemas", () => {
       import: "./dist/conformance.js",
     });
   });
+
+  it("are documented as Node files, run through the package that ships them", () => {
+    const building = readFileSync("docs/building.md", "utf8");
+    for (const file of ["conformance.js", "agui-conformance.js"]) {
+      expect(building, file).toContain(`\`${file}\``);
+    }
+    expect(building).toContain("| Node (tooling, tests and the conformance kit) | 22 |");
+    expect(MANIFEST).toMatchObject({ engines: { node: ">=22" } });
+    const pages = [
+      "README.md",
+      ...readdirSync("docs", { recursive: true, encoding: "utf8" })
+        .filter((name) => name.endsWith(".md"))
+        .map((name) => `docs/${name}`),
+    ];
+    for (const page of pages) {
+      expect(readFileSync(page, "utf8"), page).not.toMatch(/npx agui-conformance/);
+    }
+  });
 });

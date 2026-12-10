@@ -15,8 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   release's contract schemas and the run's stream against AG-UI's, and reports each surface
   and the level reached; `--level N` exits 1 below N. It sends reads and one run POST
   (`--no-run` skips it); writes only with `--writes`, and then only to what it created: the
-  thread and run its run started, and a skill and routine it makes, which stay behind
-  disabled, its routine fired once. A bad row of a list is named by its position under
+  thread and run its run started (the run resumed and forked with one user turn each, the
+  thread deleted last), and a skill and routine it makes, which stay behind disabled, its
+  routine fired once. With the defaults a full server reports level 2; level 3 needs
+  `--writes`, and level 4 also `--param server=... --param uri=...` for `mcp-apps`. A bad row of a list is named by its position under
   `#/$defs/row`; a route a page lets a server omit reads `absent`; transcribe gets a short
   silent WAV, and a refusal of it reads `skipped`. See the conformance kit page.
 - **The route map, `docs/contract/surfaces.json`**, shipped beside the schemas: which method

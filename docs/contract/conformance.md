@@ -41,7 +41,7 @@ not reached, and 2 on a usage error.
 ## What it sends
 
 In order: the capabilities document, then one run POST at `endpoint` (a fresh `threadId`, one user
-message), then each configured surface's routes. The run's `RUN_STARTED` names the thread and run
+message), then each configured surface's routes, in the route map's order. The run's `RUN_STARTED` names the thread and run
 that later routes use for `{thread}` and `{run}`. Every other placeholder is captured from an
 earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit created) or taken
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
@@ -53,8 +53,11 @@ route that writes runs only under `--writes`.
 
 ### What `--writes` changes on the server
 
-`--writes` writes only to what the kit itself created. The thread its run started has its run
-cancelled, is renamed, marked read and deleted; the run it started is resumed and forked. Without
+`--writes` writes only to what the kit itself created. The run it started is resumed and forked,
+each an AG-UI run input on that thread with a fresh `runId` and one user turn, so each is another
+model call, and each answer is checked as the run's stream is. The thread has its run cancelled,
+is renamed, marked read, and deleted after the resume and fork. A write the chat sends without a
+body (`read/`, the thread's `cancel/`, `DELETE`) is sent without one. Without
 a run (`--no-run`, or a run whose stream named no thread) every write to a `{thread}` or `{run}`
 reads `skipped`: a thread read from the list, or given with `--param`, is never written to. A
 skill or routine named with `--param` is not written either.
@@ -86,9 +89,16 @@ whose every surface, and every surface below it, passes (a surface given no URL 
 surface is still reported, so a server that stops at level 1 still shows its attachments passing.
 `agents`, `inbox` and `answers` carry no level.
 
+With the defaults, a server that serves every surface reports level 2. Level 3 needs `--writes`:
+`attachments` and `transcribe` have only routes that write, so without it they read `skipped`.
+Level 4 also needs `--param server=... --param uri=...`, the MCP server and the `ui://` resource
+whose read the `mcp-apps` route answers.
+
 The capabilities document is checked against what was probed: a surface it declares that fails is
 an error, a surface it declares that was given no URL is a warning, and a configured surface it
-leaves out is a warning, since a chat reading the document would not use it. A `contractVersion`
+leaves out is a warning, since a chat reading the document would not use it. `mcp-apps` is the
+exception: the chat reaches it through `registerMcpApps` whatever the document declares, so leaving
+it out warns of nothing. A `contractVersion`
 below this release's is a warning, as it is in the chat.
 
 ## The route map
