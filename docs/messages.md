@@ -273,6 +273,53 @@ Copy and a rating's `content` leave the line out. Style it through the
 `answered-by-model` part, or reword it with the string `answeredByModel` (token
 `{model}`).
 
+## A note and a footer under each answer
+
+`data-answer-note` draws one muted line under every finished answer, the same text
+under each, for example where the answers come from:
+
+```html
+<ag-ui-chat endpoint="/agent/" data-answer-note="Answered from your workspace data"></ag-ui-chat>
+```
+
+The attribute turns the note on and gives its text. A non-empty `strings.answerNote`
+replaces that text, so a translated chat keeps one attribute and sets the note per
+locale with the rest of its [strings](i18n.md). Read per answer: setting it later
+changes the next answer, and a reopened thread redraws with the current value.
+
+For content that differs per answer, set `renderMessageFooter`. It is handed a
+`FooterMessage` and returns a node, or `null` for none:
+
+```js
+chat.renderMessageFooter = (message) => {
+  const sources = message.metadata?.citations?.length ?? 0;
+  if (sources === 0) return null;
+  const line = document.createElement("small");
+  line.textContent = `${sources} sources`;
+  return line;
+};
+```
+
+| `FooterMessage` field | |
+| --- | --- |
+| `id` | The message id, when the stream or the store named one; else `undefined`. |
+| `content` | The answer's text as the model wrote it (markdown, not the rendered HTML). |
+| `metadata` | The message's metadata as it arrived, unread: narrow it before use. |
+| `restored` | `true` when the answer was redrawn from history rather than streamed just now. |
+
+The renderer follows the [activity renderer's](server-pushed-ui.md) contract, for the
+same reason: a restored answer is redrawn on every thread load, so it is a pure,
+deterministic function of the message with no effect outside the node it returns. A
+throw draws nothing for that answer and is logged; the rest of the transcript draws.
+A framework that mounts into the node unmounts in `disposeMessageFooter(node)`, called
+once for each node the component takes out of the transcript: a new chat, a thread
+switch, a retry's redraw, or the element leaving the document.
+
+Both sit in one `message-footer` part, after the answer's action row: the note as the
+`answer-note` part, then your node. A failed run's message gets neither. Copy and a
+rating's `content` leave both out, since neither is inside the answer's bubble.
+Nothing changes for a host that sets neither.
+
 ## Quoting a selection
 
 Select any text in the transcript and a small **Quote** offer floats beside it.

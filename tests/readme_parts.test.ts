@@ -62,6 +62,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
   ],
   // ag_ui_chat message bubbles, by role.
   bubble: ["message", "message-user", "message-assistant"],
+  // message_avatar's wrapper, by role.
+  message_avatar: ["avatar", "avatar-user", "avatar-assistant"],
   approval_card: ["approval-button", "approval-approve", "approval-deny"],
   confirmation_card: ["confirm-button", "confirm-confirm", "confirm-cancel", "confirm-always"],
   // message_actions messageActionButton(modifier, …) — retry / copy / thumbs,
@@ -133,7 +135,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 17, variable: 1 };
+const RUNTIME_ASSEMBLED = { template: 18, variable: 1 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

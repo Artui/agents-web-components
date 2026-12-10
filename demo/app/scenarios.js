@@ -83,6 +83,18 @@ export const SCENARIOS = [
       "Every label comes from one string table. Swap it for German, and read the table back through chat.uiStrings (0.5.0).",
     prompts: [["Fail a tool", "break something"]],
   },
+  {
+    slug: "host-content",
+    group: "Look",
+    title: "Subtitle, avatars and answer footers",
+    since: "0.36.0",
+    summary:
+      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, and a footer drawn per answer by renderMessageFooter.",
+    prompts: [
+      ["A plain echo", "echo hello there"],
+      ["An answer that cites", "cite the release notes"],
+    ],
+  },
   // Conversation
   {
     slug: "composer",

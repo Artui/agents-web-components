@@ -147,6 +147,7 @@ import type { ThreadTitleDetail } from "./events/thread_title_detail.js";
 import type { ThreadsChangeDetail } from "./events/threads_change_detail.js";
 import type { ToggleDetail } from "./events/toggle_detail.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
+import type { MessageFooterRenderer } from "./message_footer_renderer.js";
 import type { MessageRole } from "./message_role.js";
 import { readFlag } from "./read_flag.js";
 import { readJsonAttribute } from "./read_json_attribute.js";
@@ -586,6 +587,22 @@ export class AgUiChat extends HTMLElement {
    * afterwards. See {@link ToolPayloadFormatter}.
    */
   formatToolPayload: ToolPayloadFormatter | null = null;
+
+  /**
+   * Draw a footer under each finished answer, from that answer: per-answer
+   * content a static `data-answer-note` cannot carry. Pure, like an activity
+   * renderer, since a restored answer is redrawn on every thread load; `null`
+   * (the default) draws none. Read per answer, so a host that sets it late
+   * gets footers from the next answer on. See {@link MessageFooterRenderer}.
+   */
+  renderMessageFooter: MessageFooterRenderer | null = null;
+
+  /**
+   * Undo what {@link renderMessageFooter} mounted into `node`, called once for
+   * each footer node the component takes out of the transcript: a new chat, a
+   * thread switch, a retry's redraw, or the element leaving the document.
+   */
+  disposeMessageFooter: ((node: Node) => void) | null = null;
 
   /**
    * Localizable UI strings — a partial override merged over the English
@@ -1206,6 +1223,9 @@ export class AgUiChat extends HTMLElement {
       // this for the life of the call, and the result region is filled when the
       // tool settles -- which can be long after a host set the hook.
       formatToolPayload: (payload) => this.formatToolPayload?.(payload) ?? null,
+      answerNote: () => this.#answerNote(),
+      renderFooter: (message) => this.renderMessageFooter?.(message) ?? null,
+      disposeFooter: (node) => this.disposeMessageFooter?.(node),
     });
     this.#dispatch = new ToolDispatch({
       element: this,
@@ -2369,6 +2389,7 @@ export class AgUiChat extends HTMLElement {
     // A reconnect redraws the transcript from history, so what a renderer
     // mounted is let go of here rather than left running while detached.
     this.#activities.clearBlocks();
+    this.#transcript.disposeFooters();
     // A sign-in wait holds a window listener and re-reads on focus; a view it reset cannot be
     // shown again, so the panel goes with it and a remount comes back on the conversation.
     if (this.#connectors.isOpen) {
@@ -3984,6 +4005,7 @@ export class AgUiChat extends HTMLElement {
     this.#subagents.clear();
     this.#transcript.forgetCards();
     this.#activities.clearBlocks();
+    this.#transcript.disposeFooters();
     this.#actions.forget();
     this.#attachments.tray?.clear();
     // Returning to an empty conversation snaps back to the centre: only the send
@@ -4121,6 +4143,21 @@ export class AgUiChat extends HTMLElement {
    */
   appendMessage(role: MessageRole, content: string): HTMLDivElement {
     return this.#transcript.append(role, content);
+  }
+
+  /**
+   * The note under every finished answer, or `null` without `data-answer-note`.
+   * The attribute turns it on and gives its text; a non-empty
+   * `strings.answerNote` replaces that text, so a translated chat can keep one
+   * attribute across locales.
+   */
+  #answerNote(): string | null {
+    const attr = this.getAttribute("data-answer-note");
+    if (attr === null) {
+      return null;
+    }
+    const text = this.#strings.answerNote === "" ? attr.trim() : this.#strings.answerNote;
+    return text === "" ? null : text;
   }
 
   /**

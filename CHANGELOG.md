@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A host's own content in `<ag-ui-chat>`.** A `subtitle` slot puts a line under the title,
+  clipped with an ellipsis so it never moves a header control (parts `heading`, `subtitle`).
+  `data-answer-note` draws one muted line under every finished answer, its text replaced by a
+  non-empty `strings.answerNote` (new key, empty by default). `renderMessageFooter(message)`
+  draws per-answer content from a `FooterMessage` (`id`, `content`, `metadata`, `restored`);
+  pure, like an activity renderer, and `disposeMessageFooter(node)` is called once for each
+  node that leaves the transcript. Both sit in a `message-footer` part after the answer's
+  action row, the note as `answer-note`; a failed run gets neither, and Copy leaves both out.
+  `user-avatar` and `assistant-avatar` slots stand a copy of the slotted node beside each
+  message of that role (parts `avatar`, `avatar-user`, `avatar-assistant`; tokens
+  `--ag-ui-avatar-size`, `--ag-ui-avatar-radius`). `FooterMessage` and `MessageFooterRenderer`
+  are exported as types. Host opt-in: each surface is off until a host sets it; a host that
+  sets none sees no change.
+
 ## [0.35.0] — 2026-12-10
 
 ### Added

@@ -629,6 +629,11 @@ export interface UiStrings extends ConnectorsStrings {
   toolGroupPreApproved: string;
   /** Line under an answer a fallback model gave, naming it. Token: `{model}`. */
   answeredByModel: string;
+  /**
+   * The note under every finished answer, replacing `data-answer-note`'s text
+   * when not empty. Empty by default: the attribute's own text is the note.
+   */
+  answerNote: string;
   /** Title of a child session's report in its parent's transcript. Token: `{agent}`. */
   childReport: string;
   /** Title of a question a child session asks its parent. Token: `{agent}`. */
@@ -997,6 +1002,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
 
   toolGroupPreApproved: "{count} pre-approved",
   answeredByModel: "Answered by {model}",
+  answerNote: "",
   childReport: "Report from {agent}",
   childQuestion: "Question from {agent}",
   toolPayloadViewRaw: "View raw",
