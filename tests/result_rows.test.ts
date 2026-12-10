@@ -269,10 +269,10 @@ describe("a tool card's numbers in its locale", () => {
     });
     card.settle(
       "done",
-      JSON.stringify({ items: [{ id: 1, number: "INV-1", total: 9.999 }], ratio: 0.5 }),
+      JSON.stringify({ items: [{ id: 1, number: "INV-1", total: 9.5 }], ratio: 0.5 }),
     );
     expect(card.element.querySelector('.tool-call-row [data-key="total"] dd')?.textContent).toBe(
-      "10",
+      "9,5",
     );
     expect(
       card.element.querySelector('.tool-call-rows > dl [data-key="ratio"] dd')?.textContent,

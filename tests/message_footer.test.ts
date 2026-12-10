@@ -154,6 +154,20 @@ describe("the note and footer under each answer", () => {
     expect(drawnLive[0]).toContain("answer m0: from the spare");
   });
 
+  it("hands a restored answer with an empty or non-string id no id", async () => {
+    const answers = STORED.filter((message) => message.role === "assistant");
+    for (const id of ["", 7]) {
+      document.body.innerHTML = "";
+      const seen: FooterMessage[] = [];
+      const seed = STORED.map((message) =>
+        message === answers[0] ? ({ ...message, id } as unknown as Message) : message,
+      );
+      mount(seed, hooked(seen));
+      await settle();
+      expect(seen.map((message) => message.id)).toEqual([undefined]);
+    }
+  });
+
   it("takes the note's text from a non-empty strings.answerNote", async () => {
     const el = await restored((host) => {
       host.setAttribute("data-answer-note", "From your data");

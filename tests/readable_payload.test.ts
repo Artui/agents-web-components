@@ -158,6 +158,18 @@ describe("renderReadablePayload's numbers", () => {
       ["Count", "1234567"],
       ["Offset", "-3"],
     ]);
+    expect(draw({ count: 42, big: 1e21 }, "ar-EG")).toEqual([
+      ["Count", "42"],
+      ["Big", "1e+21"],
+    ]);
+  });
+
+  it("leaves a value JSON parses to infinity as sent", () => {
+    expect(draw(JSON.parse('{"huge": 1e309}'), "en")).toEqual([["Huge", "Infinity"]]);
+  });
+
+  it("draws a tiny negative value as zero, without a sign", () => {
+    expect(draw({ drift: -0.001 }, "en")).toEqual([["Drift", "0"]]);
   });
 
   it("falls back to the value when the locale is not one Intl accepts", () => {

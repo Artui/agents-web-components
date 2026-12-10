@@ -1635,7 +1635,8 @@ async function handleAgent(res, body) {
   } else if (/\blook up an invoice\b/i.test(prompt)) {
     // Records drawn as a readable list: the arguments and an object result list
     // their keys, nested values collapse to a count, and each region has View
-    // raw. The second call returns an array, which keeps the pretty-print.
+    // raw. A fraction is rounded in the page's language; an integer reads as sent.
+    // The second call returns an array, which keeps the pretty-print.
     const parent = id("msg");
     const lookup = id("call");
     const tags = id("call");
@@ -1650,6 +1651,8 @@ async function handleAgent(res, body) {
         customer: "Acme Ltd",
         total: "1,240.00 EUR",
         paid: false,
+        vat_rate: 0.2125,
+        days_overdue: 3,
         due_date: "2026-12-31",
         lines: [{ sku: "A-1" }, { sku: "B-2" }, { sku: "C-3" }],
         billing: { city: "Rotterdam", country: "NL" },

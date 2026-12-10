@@ -12,9 +12,9 @@ function formatNumber(value: number, locale: string | undefined): string {
     return String(value);
   }
   try {
-    return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false }).format(
-      value,
-    );
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false });
+    const drawn = format.format(value);
+    return drawn === format.format(-0) ? format.format(0) : drawn;
   } catch {
     return String(value);
   }
