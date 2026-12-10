@@ -86,10 +86,10 @@ export const SCENARIOS = [
   {
     slug: "host-content",
     group: "Look",
-    title: "Subtitle, avatars and answer footers",
+    title: "Subtitle, avatars, answer footers and buttons",
     since: "0.36.0",
     summary:
-      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, and a footer drawn per answer by renderMessageFooter.",
+      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, a footer drawn per answer by renderMessageFooter, and the host's own buttons in each answer's action row from messageActions (0.37.0).",
     prompts: [
       ["A plain echo", "echo hello there"],
       ["An answer that cites", "cite the release notes"],

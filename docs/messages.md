@@ -221,6 +221,46 @@ chat.addEventListener("ag-ui-feedback", (e) => {
     rating made after a reload name the same answer by two different ids. Live,
     the id is always the one on the wire.
 
+### Your own buttons in the row
+
+`messageActions` adds the host's own buttons to a finished answer's row — *Create a
+ticket from this answer*, *Insert into the editor* — after copy, retry and the rating
+pair, with the same focus, hover and keyboard behaviour. It is a function of the answer,
+asked once per finished assistant message, live and restored:
+
+```js
+chat.messageActions = (message) => [
+  { id: "ticket", label: "Create a ticket", icon: TICKET_SVG },
+  { id: "insert", label: "Insert into the editor" },
+];
+chat.addEventListener("ag-ui-message-action", (e) => {
+  const { id, messageId, threadId, content } = e.detail;
+  if (id === "ticket") openTicketForm({ threadId, messageId, body: content });
+});
+```
+
+The hook is handed `{ id, content }`: the answer's message id and its text as rendered,
+the same text Copy puts on the clipboard. It gets no metadata and no `restored` flag;
+`renderMessageFooter` has both, for a footer that needs them. Like that hook it should be
+pure, since a restored answer asks again on every thread load; a throw adds no buttons
+and is logged, and the rest of the row still draws.
+
+| `MessageAction` field | Type | What it is |
+| --- | --- | --- |
+| `id` | `string` | Names the action in the event and in its part, `message-action-<id>`. Letters, digits, `-` and `_`; not `copy`, `retry`, `up` or `down`. An action with a bad or repeated id, or an empty label, is dropped with a console warning. |
+| `label` | `string` | The accessible name and tooltip; drawn as the button's text when there is no icon. |
+| `icon` | `string`, optional | An SVG string. It is sanitised with DOMPurify's SVG profile before it is drawn, so scripts, event handlers and foreign content are removed; markup that leaves no `<svg>` behind draws the label instead. |
+
+A press fires `ag-ui-message-action`, bubbling and composed, with `{ id, messageId,
+threadId, content }`; `content` is read at the moment of the click. The component does
+nothing else with it.
+
+Only finished assistant answers with a message id are asked: user messages get no action
+row, a failed run is not an answer, and a restored answer whose store returned no id has
+nothing for the event to name. The hook is independent of `data-message-actions`, which
+selects among the built-in actions; with `="false"` the row holds the host's buttons alone.
+It is read per answer, so a hook set late applies from the next answer on.
+
 ## Sources an answer cites
 
 When the model says which sources back its answer (pydantic-ai's

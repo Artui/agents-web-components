@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A host can add its own buttons to an answer's action row.** A `messageActions` property,
+  `(message) => [{ id, label, icon? }]`, is asked once per finished assistant answer (live and
+  restored, never a user message or a failed run) and its buttons join the row after copy,
+  retry and the rating pair; a press fires `ag-ui-message-action` with `{ id, messageId,
+  threadId, content }` (`MESSAGE_ACTION_EVENT`). `icon` is an SVG string, sanitised with
+  DOMPurify's SVG profile; without one the label is drawn as text. Each button is the part
+  `message-action-<id>`. The composer's length counter is now the part `composer-counter`.
+  Host opt-in: nothing changes until a host sets `messageActions`.
 - **`<ag-ui-chat>` exposes what its own controls do.** `stop()` stops the run in flight, as the
   Stop button and Esc do, and returns a Promise that resolves once the run has settled (after
   `ag-ui-run-finished`), at once when idle. `renameThread(threadId, title)` retitles the header,

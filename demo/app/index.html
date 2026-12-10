@@ -486,6 +486,13 @@
             <label class="ctl check" title="Remounts the chat"
               ><span>Footer (renderMessageFooter)</span> <input type="checkbox" id="hc-footer"
             /></label>
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Own buttons (messageActions)</span> <input type="checkbox" id="hc-actions"
+            /></label>
+            <div class="ctl wide">
+              <span>ag-ui-message-action</span>
+              <output id="hc-actions-out">-</output>
+            </div>
           </div>
         </div>
         <div class="notes">
@@ -503,6 +510,12 @@
               <strong>Note and footer.</strong> Under every finished answer, after its action row,
               and again after a reload. The footer counts the sources an answer cites (try
               <em>An answer that cites</em>); a failed run gets neither.
+            </li>
+            <li>
+              <strong>Own buttons.</strong> A ticket icon and an <em>Insert</em> text button at the
+              end of every finished answer's action row, live and after a reload, never under your
+              messages. Hover or tab to the icon for its label; pressing either fills the
+              <em>ag-ui-message-action</em> line.
             </li>
           </ul>
         </div>
