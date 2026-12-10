@@ -1,4 +1,5 @@
 import type { ThreadsTransport } from "./conversation_store.js";
+import { normalizeLineEndings } from "./normalize_line_endings.js";
 import type { ServerThreadRow } from "./remote_conversation_store.js";
 import { retryUnauthorized, withCredentials } from "./utils.js";
 import type { MaybeAsync } from "./when_ready.js";
@@ -114,7 +115,8 @@ export class ThreadsWatch {
       this.#take(response.headers.get("ETag"), body.threads ?? []);
       return;
     }
-    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    const body = response.body as ReadableStream<Uint8Array>;
+    const reader = body.pipeThrough(normalizeLineEndings()).getReader();
     const decoder = new TextDecoder();
     let buffered = "";
     for (;;) {

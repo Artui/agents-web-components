@@ -5,6 +5,7 @@ import {
   X_SUMMARY_TEMPLATE_KEY,
 } from "../../constants.js";
 import type { AgUiToolCall } from "../../core/agui_client.js";
+import type { FooterMessage } from "../../core/footer_message.js";
 import type { MessageRole } from "../../core/message_role.js";
 import { skillNameFrom } from "../../skills/skill_name_from.js";
 import type { ChartRenderer, ClientTool } from "../../tools/client_tool_registry.js";
@@ -24,6 +25,7 @@ import {
 import { ToolStepGroup } from "../progress/tool_step_group.js";
 import type { UiStrings } from "../ui_strings.js";
 import { groupsToolSteps } from "./groups_tool_steps.js";
+import { messageAvatar } from "./message_avatar.js";
 import { renderMarkdown } from "./render_markdown.js";
 import { renderOrWarn } from "./render_or_warn.js";
 import { wrapWords } from "./reveal_words.js";
@@ -53,6 +55,8 @@ export interface TranscriptHost {
   readonly argumentDisplays: (name: string) => ArgumentDisplays | undefined;
   /** How the server catalog says a tool's result reads, asked when its call settles. */
   readonly resultDisplay: (name: string) => ResultDisplay | undefined;
+  /** The element's `locale`, read per card: its readable lists draw dates and fractions in it. */
+  readonly locale: () => string;
   /** The element's `formatToolPayload`, asked per region of a card. */
   readonly formatToolPayload: (payload: ToolPayload) => Node | string | null;
   /** The element's `toolDisplay`, read per card: it decides whether calls fold into a step group. */
@@ -61,6 +65,12 @@ export interface TranscriptHost {
   readonly toolGroupDisplay: () => ToolGroupDisplayMode;
   /** Told after every change to what the list holds, which is when the empty state is re-read. */
   readonly changed: () => void;
+  /** The note under every finished answer (`data-answer-note`), or `null` for none. */
+  readonly answerNote: () => string | null;
+  /** The element's `renderMessageFooter`, asked per finished answer; `null` draws nothing. */
+  readonly renderFooter: (message: FooterMessage) => Node | null;
+  /** The element's `disposeMessageFooter`, handed each footer node that leaves the transcript. */
+  readonly disposeFooter: (node: Node) => void;
 }
 
 /**
@@ -134,6 +144,8 @@ export class Transcript {
    * call's card -- would split a run the live stream drew as one group.
    */
   readonly #outputGroups = new WeakMap<Node, Element>();
+  /** The nodes `renderMessageFooter` drew, in order, each handed to the dispose hook on its way out. */
+  #footers: Node[] = [];
 
   constructor(host: TranscriptHost) {
     this.#host = host;
@@ -283,16 +295,19 @@ export class Transcript {
     const bubble = document.createElement("div");
     bubble.className = `message message--${role}`;
     bubble.setAttribute("part", `message message-${role}`);
+    // Before the bubble, as its sibling: inside it, a streamed answer's redraw
+    // would wipe it and Copy would read it.
+    const avatar = messageAvatar(this.#host.element, role);
     if (role === MESSAGE_ROLE.ASSISTANT) {
       bubble.innerHTML = renderMarkdown(content, { allowImages: this.#host.allowImages() });
       // A finished bubble: rehydrated history, or a whole message appended at
       // once. The streaming bubble gets its buttons in onTextEnd instead.
       attachCopyButtons(bubble, this.#host.strings());
-      this.ensureGroup().appendChild(bubble);
+      this.ensureGroup().append(...(avatar === null ? [] : [avatar]), bubble);
     } else {
       this.#currentGroup = null;
       bubble.textContent = content;
-      this.#host.messages.appendChild(bubble);
+      this.#host.messages.append(...(avatar === null ? [] : [avatar]), bubble);
     }
     this.updateEmptyState();
     // A user bubble means someone just pressed Send, which is as deliberate as
@@ -304,6 +319,54 @@ export class Transcript {
       this.follow();
     }
     return bubble;
+  }
+
+  /**
+   * The note and the host's footer under one finished answer, after its action
+   * row, or nothing when neither is set.
+   *
+   * Called before the answer's action row is attached, which puts the row
+   * between the bubble and this: the row is found as the bubble's next sibling,
+   * so nothing may stand between them. For an answer only, never a failed run.
+   */
+  appendFooter(bubble: HTMLElement, message: FooterMessage): void {
+    const note = this.#host.answerNote();
+    const drawn = renderOrWarn(() => this.#host.renderFooter(message), "message footer");
+    if (note === null && drawn === null) {
+      return;
+    }
+    const footer = document.createElement("div");
+    footer.className = "message-footer";
+    footer.setAttribute("part", "message-footer");
+    if (note !== null) {
+      const line = document.createElement("p");
+      line.className = "answer-note";
+      line.setAttribute("part", "answer-note");
+      line.textContent = note;
+      footer.append(line);
+    }
+    if (drawn !== null) {
+      this.#footers.push(drawn);
+      footer.append(drawn);
+    }
+    bubble.after(footer);
+    this.afterGrew();
+  }
+
+  /**
+   * Let go of every footer `renderMessageFooter` drew, handing each to the
+   * dispose hook, with the transcript they were in or on disconnect.
+   */
+  disposeFooters(): void {
+    const drawn = this.#footers;
+    this.#footers = [];
+    for (const node of drawn) {
+      try {
+        this.#host.disposeFooter(node);
+      } catch (error) {
+        console.warn("ag-ui-chat: dispose failed for message footer", error);
+      }
+    }
   }
 
   /**
@@ -551,6 +614,7 @@ export class Transcript {
       // A thunk too; a catalog landing after the settle redraws it through refreshResults.
       resultDisplay: () => this.#host.resultDisplay(call.name),
       metadata: call.metadata,
+      locale: this.#host.locale(),
     });
     this.#toolCards.set(call.id, card);
     this.#cardsByElement.set(card.element, card);

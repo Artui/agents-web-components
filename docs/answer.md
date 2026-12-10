@@ -28,6 +28,7 @@ those releases have no `answers/<skill>/events/`.
 | `skill` | The answer skill's name, as the server's `AnswerSkill` names it. |
 | `subject` | The subject's id. The server resolves it, and answers 404 for one the caller may not see. |
 | `version` | Your subject's version. **Never sent**: a change resets the answer shown (see below). |
+| `data-answer-note` | A note drawn under the finished answer, such as where it was answered from. Unset draws none. See [Your own content](#your-own-content). |
 
 A change to `src`, `skill`, `subject` or `version` resets the element: it drops the answer
 shown, cancels any request in flight, and keeps `open`, the property and the attribute alike.
@@ -187,10 +188,50 @@ See [Authenticating requests](authentication.md) for the cross-origin case.
 ## Text and styling
 
 `strings` overrides the English text (`open`, `loading`, `generating`, `regenerate`,
-`failed`, `empty`, `generate`); anything slotted into the element replaces the button's
+`failed`, `empty`, `generate`, `answerNote`); anything slotted into the element replaces the button's
 label. It reads the same `--ag-ui-*` tokens as the other elements, and exposes the parts
-`trigger`, `panel`, `body`, `status`, `regenerate` and `generate`. `state` reads `idle`,
+`trigger`, `panel`, `body`, `status`, `regenerate` and `generate`, and for the content hooks
+`subtitle`, `avatar`, `avatar-assistant`, `message-footer` and `answer-note`. `state` reads `idle`,
 `loading`, `generating`, `done`, `failed` or `empty`, and `open` whether the panel shows.
+
+## Your own content
+
+The element takes the same content hooks as `<ag-ui-chat>`, under the same names, so one
+renderer serves either. Each is off until you set it, and an element with none set looks
+and lays out as before.
+
+| Hook | What it draws |
+| --- | --- |
+| `subtitle` slot | A line at the top of the panel, above the answer, such as what the answers are scoped to. Its box shows only while a node is slotted. |
+| `assistant-avatar` slot | A copy of the slotted node beside the answer, while it is written and once it is shown. The node itself is never drawn; the copy loses its `slot` and every `id`. |
+| `data-answer-note` | One muted line under the finished answer. A non-empty `strings.answerNote` replaces the attribute's text, so a translated page can keep one attribute. |
+| `renderMessageFooter` | Your node under the finished answer, after the note. |
+
+```html
+<ag-ui-answer src="/answers/" skill="explain-event" subject="42"
+              data-answer-note="Answered from your records">
+  <span slot="subtitle">Answers about this account</span>
+  <img slot="assistant-avatar" src="/static/assistant.svg" alt="">
+</ag-ui-answer>
+```
+
+`renderMessageFooter(message)` gets a `FooterMessage`: `id` (the body's `message_id`, or
+`undefined` after a stream), `content` (the answer's markdown), `metadata` (always
+`undefined` here) and `restored` (`true` for a stored answer, and for a footer drawn again on
+reconnect; `false` for one streamed just now). It returns a node or `null`. Keep it pure, as
+the chat's contract asks: the element draws it again when it is moved in the document. Undo
+what it mounts in `disposeMessageFooter(node)`, called once for each node that leaves: when
+a new answer is asked for, on a change of `src`, `skill`, `subject` or `version`, and when
+the element leaves the document. A hook or dispose that throws is logged and the answer still
+draws. An answer that arrives while the element is out of the document gets its footer, with
+`restored` true, when the element is connected again, not before.
+
+The note and the footer sit in a `message-footer` part after the Regenerate control, the note
+as `answer-note`; a failure or an empty answer gets neither. The avatar is the `avatar` and
+`avatar-assistant` part, sized by `--ag-ui-avatar-size` (28px) and rounded by
+`--ag-ui-avatar-radius` (50%); the Regenerate control and the footer line up with the text,
+not the avatar. A `user-avatar` slot draws nothing here, since the element shows no user
+message, and there is no `heading` part, since it has no title.
 
 ## Installing
 
@@ -198,5 +239,5 @@ label. It reads the same `--ag-ui-*` tokens as the other elements, and exposes t
 `@artooi/agents-web-components/answer/bundle` the same as a vendored file. The main bundle
 does not carry it, so nothing changes for a host that does not import it. The element reads
 its run's stream with a small SSE reader of its own, so neither route carries the protocol
-packages or any of the chat: the vendored file is under 100 KB minified (about 33 KB
+packages or any of the chat: the vendored file is about 102 KB minified (about 34 KB
 gzipped), and a host bundling the npm entry ships about the same.

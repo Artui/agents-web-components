@@ -7,6 +7,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.0] — 2026-12-10
+
+### Added
+
+- **A host's own content in `<ag-ui-chat>`.** A `subtitle` slot puts a line under the title,
+  clipped with an ellipsis so it never moves a header control (parts `heading`, `subtitle`).
+  `data-answer-note` draws one muted line under every finished answer, its text replaced by a
+  non-empty `strings.answerNote` (new key, empty by default). `renderMessageFooter(message)`
+  draws per-answer content from a `FooterMessage` (`id`, `content`, `metadata`, `restored`);
+  pure, like an activity renderer, and `disposeMessageFooter(node)` is called once for each
+  node that leaves the transcript. Both sit in a `message-footer` part after the answer's
+  action row, the note as `answer-note`; a failed run gets neither, and Copy leaves both out.
+  `user-avatar` and `assistant-avatar` slots stand a copy of the slotted node beside each
+  message of that role (parts `avatar`, `avatar-user`, `avatar-assistant`; tokens
+  `--ag-ui-avatar-size`, `--ag-ui-avatar-radius`). `FooterMessage` and `MessageFooterRenderer`
+  are exported as types. Host opt-in: each surface is off until a host sets it; a host that
+  sets none sees no change.
+- **The same content hooks on `<ag-ui-answer>`.** A `subtitle` slot draws a line at the top
+  of the panel; an `assistant-avatar` slot stands a copy of the slotted node beside the
+  answer; `data-answer-note` (text replaced by a non-empty `strings.answerNote`, a new
+  `AnswerStrings` key) and `renderMessageFooter(message)` draw under the finished answer, after
+  Regenerate, with `disposeMessageFooter(node)` called once for each node that leaves. Parts
+  `subtitle`, `avatar`, `avatar-assistant`, `message-footer`, `answer-note`; tokens
+  `--ag-ui-avatar-size`, `--ag-ui-avatar-radius`. A failure or an empty answer gets neither
+  note nor footer; `user-avatar` draws nothing, since the element shows no user message.
+  The `./answer` entry exports `FooterMessage` and `MessageFooterRenderer` as types too.
+  Host opt-in: each surface is off until a host sets it; a host that sets none sees no change.
+
+### Changed
+
+- **A tool card's readable list draws a number with a fraction rounded, in the chat's
+  locale.** A non-integer value in the arguments, a result, or a result's titled rows now
+  draws through `Intl.NumberFormat` with at most two fraction digits and no grouping
+  (`1234.5678901` reads `1234.57`, `0.004` reads `0`; in `de`, `1,5`); integers draw as sent,
+  and View raw keeps the exact value. The locale is the chat's (its nearest `lang` attribute,
+  else the browser's), which `date` and `date-time` arguments now draw in too. A host that
+  wants another rule formats the value in `formatToolPayload`.
+- **An optional key no longer counts as a contract change.** `check-contract` hashes each
+  schema's required part: a property its object does not require is left out, so adding,
+  retyping or removing one needs no `contractVersion` bump, while a change to a required key
+  still does. `contractVersion` stays 1. **`tools.schema.json` now states the catalog entry's
+  optional `result`** (`fields`, each with a `role` and an optional `kind`, and an optional
+  `rows`), so a server that validates its catalog against the schema now fails a malformed
+  `result`. Nothing to opt in to.
+
+### Fixed
+
+- **A tool catalog that lands late no longer stops redrawing tool cards partway.** When a
+  reader was viewing a settled result's raw text and the host's `formatToolPayload` began
+  drawing that result before the catalog arrived, the redraw threw and every card after it
+  kept its old drawing. Each card's redraw is now its own: a formatter that throws there is
+  logged with `console.error`, and the remaining cards still redraw as rows.
+- **A stream framed with CRLF or a lone CR is read.** Both are valid SSE line endings, and
+  CRLF is some servers' default. A run on such a stream failed with a JSON parse error, the
+  whole stream arriving as one event, and a `data-threads-url` stream watch on one never
+  reported a change. The default agent now hands `@ag-ui/client` LF line endings, the run
+  log's replay included; a host's own `agentFactory` is unaffected. Nothing to do: LF
+  servers see no change.
+- **A JSON reply to the run POST that is not a queued start is reported as one.** A
+  successful `application/json` answer with no `thread_id` string (an error envelope sent
+  with 200, a proxy's reply, a misrouted endpoint) failed as a run queued on thread
+  `"undefined"`. The error now says the run POST answered JSON instead of an event stream,
+  with the status and the first 200 characters of the body. Nothing to opt into.
+- **A linked spec's rows no longer show an "Affordances" field.** A spec whose rows link to
+  other operations adds an `affordances` object to each row; from django-service-specs 0.43.0
+  the catalog's result roles mark it a handle, so a titled row leaves it out. The tools
+  fixture is recorded on django-ag-ui 0.103.1, django-spec-agents 0.42.0 and
+  django-service-specs 0.43.0. Nothing to opt into: a server on those versions gets it.
+- **Thread history previews draw plain text instead of raw markdown**, whichever store sent
+  them: the drawer strips `preview` once, as it draws the row (cut to 100 characters after
+  the strip) and as it filters, so the filter matches what the row reads. The built-in
+  stores save the answer's raw text (up to 1000 characters) for the drawer to strip, so
+  stripping never runs twice. The threads contract says `preview` may be markdown or plain
+  text; plain text that looks like markdown (`__init__`) is still read as markdown. Nothing
+  to opt into.
+
 ## [0.35.0] — 2026-12-10
 
 ### Added
@@ -1740,7 +1816,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/Artui/agents-web-components/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/Artui/agents-web-components/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/Artui/agents-web-components/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/Artui/agents-web-components/compare/v0.32.0...v0.33.0

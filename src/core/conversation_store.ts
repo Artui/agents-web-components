@@ -1,6 +1,7 @@
 import { randomUUID } from "@ag-ui/client";
 import type { Interrupt, Message } from "@ag-ui/core";
 import { STORAGE_ROOT } from "../constants.js";
+import { markdownToText } from "../ui/history/markdown_to_text.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 
 /**
@@ -198,7 +199,8 @@ const CHECKPOINT_SUFFIX = "checkpoint:";
 const MINTED_SUFFIX = "minted:";
 
 const TITLE_LIMIT = 60;
-const PREVIEW_LIMIT = 100;
+// Raw text kept for a preview: the drawer strips it first, then cuts to what it draws.
+const PREVIEW_SOURCE_LIMIT = 1000;
 const DEFAULT_TITLE = "New conversation";
 // A message that is one skill's name and nothing else, as a server-resolved skill sends.
 const SKILL_TOKEN = /^\/([A-Za-z0-9][\w.-]*)$/;
@@ -535,12 +537,13 @@ export function threadTitleFrom(
   return "";
 }
 
-/** A one-line preview: the latest message with text, collapsed + truncated. */
+/** A preview source: the latest message with text, as typed, so the drawer strips it once. */
 export function derivePreview(messages: readonly Message[]): string {
   for (const message of [...messages].reverse()) {
-    const text = cleanText(message.content);
-    if (text !== "") {
-      return truncate(text, PREVIEW_LIMIT);
+    // Not `cleanText`: collapsing the newlines first would lose the block syntax.
+    const text = typeof message.content === "string" ? message.content.trim() : "";
+    if (markdownToText(text) !== "") {
+      return truncate(text, PREVIEW_SOURCE_LIMIT);
     }
   }
   return "";

@@ -1,11 +1,13 @@
 #!/usr/bin/env python
 """Record django-ag-ui's tool catalog answers into ``tests/fixtures/tools.json``.
 
-Every body is written by the released ``ToolsView`` over a ``@tool`` registry and a marked
-LIST spec (its entry carries the catalog's ``result`` roles). Run it from the repository root::
+Every body is written by the released ``ToolsView`` over a ``@tool`` registry and two marked
+LIST specs (each entry carries the catalog's ``result`` roles); the second links each row to a
+service, so its rows carry ``affordances``, which the kernel's roles mark a handle. Run it from
+the repository root::
 
-    uv run --no-project --with 'django-ag-ui==0.103.0' \
-        --with 'django-spec-agents[specs]==0.41.0' --with 'django-service-specs==0.42.0' \
+    uv run --no-project --with 'django-ag-ui==0.103.1' \
+        --with 'django-spec-agents[specs]==0.42.0' --with 'django-service-specs==0.43.0' \
         python scripts/record_tools_fixture.py
 """
 
@@ -40,6 +42,7 @@ from django_service_specs import (  # noqa: E402
     Presenter,
     SelectorKind,
     SelectorSpec,
+    ServiceSpec,
     Unrestricted,
 )
 from django_spec_agents import ToolRegistry, tool  # noqa: E402
@@ -100,6 +103,18 @@ list_invoices = SelectorSpec(
 )
 
 
+def pay_invoice(pk: int) -> None: ...
+
+
+list_payable_invoices = SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=lambda user: [],
+    presenter=InvoiceRow(),
+    permissions=[Unrestricted()],
+    affordances={"pay": ServiceSpec(service=pay_invoice, permissions=[Unrestricted()])},
+)
+
+
 def main() -> None:
     call_command("migrate", verbosity=0)
     user = User.objects.create(username="recorder")
@@ -107,7 +122,10 @@ def main() -> None:
     def answer(*, anonymous=False, deny=False):
         view = ToolsView(
             registry,
-            service_specs={"list_invoices": list_invoices},
+            service_specs={
+                "list_invoices": list_invoices,
+                "list_payable_invoices": list_payable_invoices,
+            },
             authorize=(lambda r: False) if deny else None,
         )
         request = RequestFactory().get("/agent/tools/")

@@ -197,3 +197,128 @@ describe("a catalog that lands after the card settled", () => {
     expect(titles(root)).toEqual(["INV-1", "INV-2"]);
   });
 });
+
+describe("a late catalog's redraw across several settled cards", () => {
+  const SECOND = JSON.stringify({ items: [{ id: 43, number: "INV-3", note: "third" }] });
+
+  function restore(): void {
+    const store = new SessionStorageStore("/agent/");
+    const call = (id: string) => ({
+      id: `a-${id}`,
+      role: "assistant",
+      toolCalls: [{ id, type: "function", function: { name: "list_invoices", arguments: "{}" } }],
+    });
+    store.saveMessages(store.threadId(), [
+      { id: "u-1", role: "user", content: "list" },
+      call("tc1"),
+      { id: "t-1", role: "tool", toolCallId: "tc1", content: RESULT },
+      call("tc2"),
+      { id: "t-2", role: "tool", toolCallId: "tc2", content: SECOND },
+    ] as never);
+  }
+
+  async function settle(
+    formatToolPayload: AgUiChat["formatToolPayload"],
+  ): Promise<{ root: ShadowRoot; land: () => void }> {
+    const land = deferCatalog();
+    restore();
+    const el = mount((element) => {
+      element.conversationStore = new SessionStorageStore("/agent/");
+      element.formatToolPayload = formatToolPayload;
+    });
+    await flush();
+    return { root: el.shadowRoot as ShadowRoot, land };
+  }
+
+  const secondTitles = (root: ShadowRoot) =>
+    [
+      ...(root.querySelectorAll(".tool-call-result")[1]?.querySelectorAll(".tool-call-row-title") ??
+        []),
+    ].map((title) => title.textContent);
+
+  it("redraws a card whose formatter started drawing while raw was shown, and the next card", async () => {
+    const error = vi.spyOn(console, "error");
+    let drawing = false;
+    const { root, land } = await settle((payload) =>
+      drawing && payload.kind === "result" && payload.text === RESULT ? "host" : null,
+    );
+    root
+      .querySelector<HTMLButtonElement>(".tool-call-section--result .tool-call-raw-toggle")
+      ?.click();
+    drawing = true;
+    land();
+    await flush();
+    expect(result(root)?.textContent).toBe("host");
+    expect(error).not.toHaveBeenCalled();
+    expect(secondTitles(root)).toEqual(["INV-3"]);
+  });
+
+  it("logs a formatter that throws on one card's redraw and still redraws the next", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let throwing = false;
+    const { root, land } = await settle((payload) => {
+      if (throwing && payload.kind === "result" && payload.text === RESULT) {
+        throw new Error("formatter broke");
+      }
+      return null;
+    });
+    throwing = true;
+    land();
+    await flush();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(secondTitles(root)).toEqual(["INV-3"]);
+  });
+});
+
+describe("a tool card's numbers in the chat's language", () => {
+  it("draws the arguments' and the result's fractions in the chat's lang", async () => {
+    const root = await run(
+      (emit) => {
+        emit.toolCall("tc1", "list_open_orders", { ratio: 1.5 });
+        emit.toolResult("tc1", JSON.stringify({ elapsed_ms: 1234.5678, count: 3 }));
+      },
+      (el) => el.setAttribute("lang", "de"),
+    );
+    const value = (region: string, key: string) =>
+      root.querySelector(`.tool-call-${region} [data-key="${key}"] dd`)?.textContent;
+    expect(value("args", "ratio")).toBe("1,5");
+    expect(value("result", "elapsed_ms")).toBe("1234,57");
+    expect(value("result", "count")).toBe("3");
+  });
+});
+
+describe("a linked spec's rows", () => {
+  it("draw titled rows with no affordances field, which the catalog marks a handle", async () => {
+    const root = await run((emit) => {
+      emit.toolCall("tc1", "list_payable_invoices", {});
+      emit.toolResult(
+        "tc1",
+        JSON.stringify({
+          items: [
+            {
+              id: 41,
+              number: "INV-1",
+              due_at: "2026-03-01T09:30:00+00:00",
+              affordances: { pay: { available: true } },
+            },
+            {
+              id: 42,
+              number: "INV-2",
+              due_at: "2026-04-01T09:30:00+00:00",
+              affordances: { pay: { available: false, code: "paid", reason: "Already paid." } },
+            },
+          ],
+        }),
+      );
+    });
+    const rows = [...root.querySelectorAll(".tool-call-result .tool-call-row")];
+    expect(rows.map((row) => row.querySelector(".tool-call-row-title")?.textContent)).toEqual([
+      "INV-1",
+      "INV-2",
+    ]);
+    for (const row of rows) {
+      expect(row.querySelector('[data-key="affordances"]')).toBeNull();
+      expect(row.textContent).not.toContain("Affordances");
+    }
+  });
+});

@@ -38,7 +38,7 @@ cap, so a client cannot ask for more than the server allows.
 | `thread_id` | string | The id the detail and mutation routes take. |
 | `title` | string | Shown in the list. |
 | `updated_at` | ISO 8601 string or `null` | Sorts and dates the row. |
-| `preview` | string | A line of the latest message with text, from any role. |
+| `preview` | string | A line of the latest message with text, from any role. Plain text is best; markdown is accepted. The web component removes markdown from it once, as it draws the row and as it filters, so plain text that looks like markdown (`__init__`, `*args`) is read as markdown. |
 
 ### Thread status keys
 

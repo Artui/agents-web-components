@@ -141,6 +141,8 @@ export interface ToolCallCardOptions {
   readonly resultDisplay?: () => ResultDisplay | undefined;
   /** The call's `TOOL_CALL_START` metadata: a connector's call shows the connector it came from. */
   readonly metadata?: unknown;
+  /** The `Intl` locale both regions draw dates and non-integers in; the browser's own when absent. */
+  readonly locale?: string;
 }
 
 /**
@@ -226,6 +228,7 @@ export class ToolCallCard {
   readonly #name: string;
   readonly #formatPayload: ToolPayloadFormatter | null;
   readonly #resultDisplay: () => ResultDisplay | undefined;
+  readonly #locale: PayloadDisplay;
   #settled = false;
   /**
    * The settled result as last drawn, kept so a late catalog can redraw it:
@@ -245,6 +248,7 @@ export class ToolCallCard {
     this.#name = name;
     this.#formatPayload = options.formatPayload ?? null;
     this.#resultDisplay = options.resultDisplay ?? (() => undefined);
+    this.#locale = options.locale === undefined ? {} : { locale: options.locale };
 
     this.element = document.createElement("div");
     this.element.className = "tool-call";
@@ -285,7 +289,7 @@ export class ToolCallCard {
       { kind: "arguments", toolName: name, args },
       args,
       JSON.stringify(args, null, 2),
-      options.display,
+      { ...options.display, ...this.#locale },
     );
     // Drop the region rather than frame an empty object. The marker is what
     // the shadow CSS reads to tell whether the toggle has anything to open:
@@ -442,21 +446,34 @@ export class ToolCallCard {
    * A no-op before a result settles, when the description is unchanged, and
    * over a region the host's formatter drew, which stays the host's. A reader
    * viewing the raw text keeps it, with the toggle now returning to the rows.
+   *
+   * Never throws: the transcript refreshes every card in one pass, so a host
+   * formatter that throws here is logged and the next card still redraws.
    */
   refreshResult(): void {
     const result = this.#result;
     if (result === null || this.#resultDisplay() === result.rows) {
       return;
     }
+    try {
+      this.#redrawResult(result.status, result.text);
+    } catch (error) {
+      console.error("ag-ui-chat: a tool card's result could not be redrawn", error);
+    }
+  }
+
+  /** Redraw the result region, pressing View raw again when the reader was viewing it. */
+  #redrawResult(status: SettledStatus, text: string): void {
     const { head, body } = this.#resultSection;
     const toggle = head.querySelector(".tool-call-raw-toggle");
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
     toggle?.remove();
+    // A redraw that falls back to raw text sets no marker, so the old one goes first.
     body.removeAttribute("data-formatted");
-    this.#drawResult(result.status, result.text);
+    this.#drawResult(status, text);
     if (viewingRaw) {
-      // The redraw offers the toggle again: the same payload drew a list before.
-      (head.querySelector(".tool-call-raw-toggle") as HTMLButtonElement).click();
+      // A formatter that has started drawing leaves no toggle to press.
+      head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
     }
   }
 
@@ -468,7 +485,7 @@ export class ToolCallCard {
       { kind: "result", toolName: this.#name, status, text },
       parseJson(text),
       prettyPrint(text),
-      {},
+      this.#locale,
       rows,
     );
     this.#result = hostDrawn ? null : { status, text, rows };
@@ -528,7 +545,7 @@ export class ToolCallCard {
       return true;
     }
     const list =
-      (rows === undefined ? null : renderResultRows(value, rows, this.#strings)) ??
+      (rows === undefined ? null : renderResultRows(value, rows, this.#strings, display.locale)) ??
       renderReadablePayload(value, this.#strings, display);
     if (list === null) {
       body.textContent = raw;

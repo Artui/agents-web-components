@@ -425,6 +425,43 @@
         </div>
       </section>
 
+      <section data-scenario="host-content" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Subtitle (slot)</span> <input type="checkbox" id="hc-subtitle"
+            /></label>
+            <label class="ctl check" title="Remounts the chat, so the stored thread redraws with them"
+              ><span>Avatars (user-avatar, assistant-avatar)</span> <input type="checkbox" id="hc-avatars"
+            /></label>
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Note (data-answer-note)</span> <input type="checkbox" id="hc-note"
+            /></label>
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Footer (renderMessageFooter)</span> <input type="checkbox" id="hc-footer"
+            /></label>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Subtitle.</strong> A line under the title, clipped with an ellipsis; narrow the
+              panel and no header control moves for it.
+            </li>
+            <li>
+              <strong>Avatars.</strong> A copy beside every message, the assistant's at the left and
+              yours at the right. Untick it and nothing moves.
+            </li>
+            <li>
+              <strong>Note and footer.</strong> Under every finished answer, after its action row,
+              and again after a reload. The footer counts the sources an answer cites (try
+              <em>An answer that cites</em>); a failed run gets neither.
+            </li>
+          </ul>
+        </div>
+      </section>
       <section data-scenario="strings" hidden>
         <div class="panel">
           <h2>Controls</h2>

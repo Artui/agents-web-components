@@ -684,11 +684,11 @@ component sets, so a new one cannot ship undocumented.
 
 | Feature | Parts |
 | --- | --- |
-| Shell | `panel`, `header`, `title`, `icon`, `header-controls`, `messages`, `empty`, `greeting`, `pending`, `stopped`, `usage-line`, `jump-latest`, and one per resize grip: `resize-handle` plus `resize-handle-top`, `resize-handle-bottom`, `resize-handle-left`, `resize-handle-right`, `resize-handle-top-left`, `resize-handle-top-right`, `resize-handle-bottom-left`, `resize-handle-bottom-right` |
+| Shell | `panel`, `header`, `heading` (the title and the subtitle under it), `title`, `subtitle` (around the `subtitle` slot), `icon`, `header-controls`, `messages`, `empty`, `greeting`, `pending`, `stopped`, `usage-line`, `jump-latest`, and one per resize grip: `resize-handle` plus `resize-handle-top`, `resize-handle-bottom`, `resize-handle-left`, `resize-handle-right`, `resize-handle-top-left`, `resize-handle-top-right`, `resize-handle-bottom-left`, `resize-handle-bottom-right` |
 | Header buttons | `header-button` on each, plus `skills-button` (with `data-skill-editor-button`), `routines-button` (with `data-routines-url`), `connectors-button` (with `data-connectors-url`; in the More menu unless `data-connectors-button`), `history-button`, `checkpoints-button`, `new-button`, `maximize-button`, `collapse-button`, `theme-toggle`, `more-button` (only while the row has moved a control into its menu, or the menu holds Make this a routine), `make-routine-button` (in the menu, with `data-routines-url` and a prompt on screen); `header-menu` on the [More menu](header-and-panel.md#the-header-row-and-its-more-menu) |
 | [Bottom sheet](#bottom-sheet) | `sheet-handle` (the drag handle, the panel's first child, above the header), `backdrop` (behind the sheet at a dimmed detent), `sheet-strip`, `sheet-strip-title`, `sheet-strip-badge`, `sheet-strip-history` (the [peek strip](#the-peek-strip)) |
 | Collapsed widget | `launcher`, `launcher-icon`, `launcher-badge`, `rail-label`, `bar` (the [bottom bar](header-and-panel.md#collapsing-to-a-bottom-bar)'s wrapper, around the launcher), `bar-place` (the place beside the bar's title; its text carries `place-label` and `place-detail`), `bar-history` |
-| Answers | `answer` (the per-turn group), `message` (plus `message-user`, `message-assistant`), `code-copy`, `enqueued-messages` and `enqueued-messages-note` (user messages a run took in mid-turn), `citations` (the collapsed sources list under an answer that cites them), `answered-by-model` (the line naming the model a fallback answer came from) |
+| Answers | `answer` (the per-turn group), `message` (plus `message-user`, `message-assistant`), `code-copy`, `enqueued-messages` and `enqueued-messages-note` (user messages a run took in mid-turn), `citations` (the collapsed sources list under an answer that cites them), `answered-by-model` (the line naming the model a fallback answer came from), `avatar` (plus `avatar-user`, `avatar-assistant`; the copy of a slotted avatar before each message), `message-footer` (under a finished answer, after its action row, holding the two below), `answer-note` (the `data-answer-note` line) |
 | Reasoning | `thoughts`, `thoughts-toggle`, `thoughts-body`, `thoughts-label` |
 | Follow-up suggestions | `suggestions`, `suggestion-chip` |
 | Message actions | `run-error-offer` (the new-conversation offer under a failed run), `message-actions`, `message-action` (plus `message-action-retry`, `message-action-copy`, `message-action-up`, `message-action-down`), and the icon holder inside each: `message-action-icon` (plus `message-action-icon-retry`, `message-action-icon-copy`, `message-action-icon-up`, `message-action-icon-down`) |
@@ -745,11 +745,13 @@ with a matching `slot=`):
 | Slot | Where |
 | --- | --- |
 | `icon` | A header brand icon, before the title. |
+| `subtitle` | A line under the title, clipped with an ellipsis rather than widening the header. Takes no space when empty. |
 | `header-actions` | Extra controls between the title and the built-in buttons. |
 | `greeting` | The greeting's text, above the empty state, where the [greeting layout](#the-greeting-on-an-empty-page) is on. Replaces the text only; `empty` and the starters still render beneath it. |
 | `empty` | The empty-state shown before any message. |
 | `above-composer` | Directly above the composer, below the skill chips, hint, queued turns and attachment tray. Takes no space when empty, and moves with the composer in the [greeting layout](#the-greeting-on-an-empty-page). |
 | `footer` | Below the composer. |
+| `user-avatar` / `assistant-avatar` | An avatar beside each message of that role. [Cloned per message](#avatars), never drawn itself. |
 | `launcher` | The collapsed widget's mark — the floating launcher, or the sidebar rail. |
 | `icon-send` / `icon-stop` | The composer button's two glyphs (idle and mid-run). |
 | `icon-attach` / `icon-voice` | The paperclip and mic glyphs. |
@@ -761,6 +763,47 @@ with a matching `slot=`):
   <button slot="header-actions" onclick="openHelp()">?</button>
 </ag-ui-chat>
 ```
+
+## Avatars
+
+Slot an avatar for either role and a copy of it stands beside each message of that role, the
+assistant's at the left of its answers and the user's at the right of theirs:
+
+```html
+<ag-ui-chat endpoint="/agent/">
+  <img slot="assistant-avatar" src="/bot.svg" alt="" />
+  <span slot="user-avatar" class="initials">AV</span>
+</ag-ui-chat>
+```
+
+The node you slot is never drawn itself; each message gets a deep copy, with its `slot` and every
+`id` removed (an `id` would repeat once per message). A copy lives in the shadow root, so your
+page's stylesheet does not reach it: style it inline, or through `::part(avatar)`,
+`::part(avatar-user)` and `::part(avatar-assistant)` on its wrapper. The wrapper is hidden from
+screen readers, since the same picture beside every message says nothing new.
+
+| Token | Default | |
+| --- | --- | --- |
+| `--ag-ui-avatar-size` | `28px` | The wrapper's width and height; an `<img>` covers it. |
+| `--ag-ui-avatar-radius` | `50%` | Its corner radius. |
+
+The avatar is read when a message is drawn, so changing it later changes the next message, and a
+thread you reopen redraws with the current one. With neither slot set nothing is added and no
+message moves. Messages a run took in mid-turn (the `enqueued-messages` group) carry none.
+
+## The subtitle
+
+`slot="subtitle"` puts a line under the title, for example the scope the assistant answers in:
+
+```html
+<ag-ui-chat endpoint="/agent/" title-text="Copilot">
+  <span slot="subtitle">Answers scoped to Example Co</span>
+</ag-ui-chat>
+```
+
+It is clipped with an ellipsis rather than widening the header, so it never pushes a control into
+the More menu, and it takes no space while the slot is empty, including one a framework fills
+after the element connected. Style it through `::part(subtitle)`.
 
 ## Header and launcher icon
 

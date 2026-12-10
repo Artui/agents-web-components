@@ -186,6 +186,53 @@ function mount(pathname, restart) {
       { signal },
     );
   }
+  // Host content: each box remounts, so the stored thread redraws under it.
+  const HOST_CONTENT = [
+    ["hc-subtitle", () => {
+      const line = document.createElement("span");
+      line.slot = "subtitle";
+      line.textContent = "Answers scoped to Example Co, from its own records";
+      chat.append(line);
+    }],
+    ["hc-avatars", () => {
+      const bot = document.createElement("span");
+      bot.slot = "assistant-avatar";
+      bot.textContent = "AI";
+      bot.style.cssText = "display:grid;place-items:center;width:100%;height:100%;background:#3d5afe;color:#fff;font:600 11px system-ui";
+      const user = document.createElement("span");
+      user.slot = "user-avatar";
+      user.textContent = "You";
+      user.style.cssText = "display:grid;place-items:center;width:100%;height:100%;background:#e0e0e0;font:600 10px system-ui";
+      chat.append(bot, user);
+    }],
+    ["hc-note", () => chat.setAttribute("data-answer-note", "Answered from Example Co's records")],
+    ["hc-footer", () => {
+      chat.renderMessageFooter = (message) => {
+        const sources = message.metadata?.citations;
+        if (!Array.isArray(sources) || sources.length === 0) {
+          return null;
+        }
+        const line = document.createElement("small");
+        line.textContent = `${sources.length} cited ${sources.length === 1 ? "source" : "sources"}`;
+        return line;
+      };
+    }],
+  ];
+  for (const [id, apply] of HOST_CONTENT) {
+    const key = `demo:${id}`;
+    if (on("host-content") && sessionStorage.getItem(key) === "1") {
+      apply();
+      $(id).checked = true;
+    }
+    $(id).addEventListener(
+      "change",
+      (event) => {
+        sessionStorage.setItem(key, event.target.checked ? "1" : "0");
+        show(pathname);
+      },
+      { signal },
+    );
+  }
   // A document is read once per URL, so declaring routines is another URL and a remount.
   if (on("capabilities-document") && sessionStorage.getItem("demo:capabilities-routines") === "1") {
     chat.setAttribute("data-capabilities-url", "/capabilities/?routines=1");

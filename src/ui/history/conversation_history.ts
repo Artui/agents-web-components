@@ -1093,6 +1093,13 @@ export class ConversationHistory {
         if (model !== null) {
           restoredBubble.append(model);
         }
+        // What the live path drew for this answer: a sibling, after the action row.
+        this.#host.transcript.appendFooter(restoredBubble, {
+          id: typeof message.id === "string" && message.id !== "" ? message.id : undefined,
+          content: text,
+          metadata: message.metadata,
+          restored: true,
+        });
         // The stored copy's citations index the stored text, which can join
         // two streamed messages into one: read them against this text only.
         const sources = renderCitations(

@@ -56,6 +56,32 @@ describe("ThreadDrawer", () => {
     expect(rows[1]?.classList.contains("drawer-row--active")).toBe(false);
   });
 
+  it("draws a markdown preview as plain text", () => {
+    const { drawer } = make();
+    drawer.setThreads([{ ...META, preview: "**Total** is `42`" }], "t1");
+    expect($(drawer, ".drawer-row-preview")?.textContent).toBe("Total is 42");
+  });
+
+  it("strips a preview once, so a plain-text one keeps its look-alike markdown", () => {
+    const { drawer } = make();
+    drawer.setThreads([{ ...META, preview: "Call `__init__` first" }], "t1");
+    expect($(drawer, ".drawer-row-preview")?.textContent).toBe("Call __init__ first");
+    drawer.setThreads([{ ...META, preview: "Write `[a](b)` here" }], "t1");
+    expect($(drawer, ".drawer-row-preview")?.textContent).toBe("Write [a](b) here");
+  });
+
+  it("cuts a preview to the length it draws after the markdown is gone", () => {
+    const { drawer } = make();
+    const link = "[word](https://example.com/a-long-address)";
+    drawer.setThreads([{ ...META, preview: `${link} `.repeat(40) }], "t1");
+    const drawn = $(drawer, ".drawer-row-preview")?.textContent ?? "";
+    expect(drawn).toHaveLength(100);
+    expect(drawn.endsWith("word…")).toBe(true);
+    expect(drawn).not.toContain("](");
+    drawer.setThreads([{ ...META, preview: "short" }], "t1");
+    expect($(drawer, ".drawer-row-preview")?.textContent).toBe("short");
+  });
+
   it("selecting a row closes the drawer and reports the thread", () => {
     const { drawer, callbacks } = make();
     drawer.open();

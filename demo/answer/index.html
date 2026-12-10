@@ -45,6 +45,15 @@
         gap: 8px;
         margin-top: 8px;
       }
+      .avatar {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        background: #4f46e5;
+        color: #fff;
+        font-size: 13px;
+      }
       #log {
         margin: 0;
         max-height: 260px;
@@ -62,7 +71,9 @@
         bodies recorded from django-ag-ui 0.102.0. Hover sends nothing; Bump version resets the
         answer shown: an open one asks again at once, a closed one on its next open. Event 44 is written with the
         <code>open</code> attribute: it GETs only, so it shows "No answer yet." with a generate
-        control and sends no POST until you press it or call <code>generate()</code>. The log
+        control and sends no POST until you press it or call <code>generate()</code>. Event 45 sets
+        a subtitle, an avatar, a note and a footer that names the message and whether it was
+        restored: reload after it is written to see the stored answer draw the same. The log
         lists every <code>ag-ui-answer-*</code> event with its detail and the ids. <a href="/scenarios/answer/">Back to the demo</a>
       </p>
       <section class="event">
@@ -85,6 +96,20 @@
           <button type="button" id="toggle-open">Toggle open from code</button>
           <button type="button" id="generate">generate()</button>
         </div>
+      </section>
+      <section class="event">
+        <h2>Event 45: a host's own content</h2>
+        <ag-ui-answer
+          id="hooked"
+          src="/answers/"
+          skill="explain-event"
+          subject="45"
+          version="1"
+          data-answer-note="Written by an assistant; check it before you act on it."
+        >
+          <span slot="subtitle">From the event's import log</span>
+          <span slot="assistant-avatar" class="avatar">A</span>
+        </ag-ui-answer>
       </section>
       <section class="event">
         <h2>Event log</h2>

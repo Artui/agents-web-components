@@ -10,6 +10,7 @@ import {
 } from "../../constants.js";
 import type { UiStrings } from "../ui_strings.js";
 import { headerButton } from "./header_button.js";
+import { headerHeading } from "./header_heading.js";
 import { HeaderOverflow } from "./header_overflow.js";
 import { iconElement } from "./icon_element.js";
 
@@ -62,8 +63,8 @@ export interface BuiltHeader {
 }
 
 /**
- * Build the panel's title bar: the optional icon, the title, the host's
- * header-actions slot, and the controls.
+ * Build the panel's title bar: the optional icon, the title over the host's
+ * subtitle slot, the host's header-actions slot, and the controls.
  *
  * Every control calls back into the element's public methods, so a host
  * chrome driving them imperatively takes exactly the path the built-in button
@@ -164,7 +165,7 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     collapse,
   ]);
   controls.append(...present([skills, routines, inRow, history, shown, newChat, toggle, collapse]));
-  header.append(title, headerActions, controls);
+  header.append(headerHeading(options.host, title, options.signal), headerActions, controls);
   const overflow = new HeaderOverflow({
     header,
     title,

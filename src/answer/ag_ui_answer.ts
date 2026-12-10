@@ -5,8 +5,10 @@ import {
   ANSWER_REGENERATED_EVENT,
   ANSWER_STREAMING_EVENT,
 } from "../constants.js";
+import type { MessageFooterRenderer } from "../core/message_footer_renderer.js";
 import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
+import { messageAvatar } from "../ui/transcript/message_avatar.js";
 import { renderMarkdown } from "../ui/transcript/render_markdown.js";
 import { DEFAULT_ANSWER_STRINGS } from "./answer_strings.js";
 import { ANSWER_STYLES } from "./answer_styles.js";
@@ -60,6 +62,10 @@ function stringOrNull(value: unknown): string | null {
  * `subject` discards the answer shown and keeps `open`: an open element GETs
  * the new answer (never a POST), a closed one sends nothing. The answer is
  * drawn by the chat's sanitising markdown renderer.
+ *
+ * The host's content hooks are `<ag-ui-chat>`'s: a `subtitle` slot at the top
+ * of the panel, an `assistant-avatar` slot copied beside the answer,
+ * `data-answer-note` and {@link renderMessageFooter} under a finished answer.
  */
 export class AgUiAnswer extends HTMLElement {
   static readonly observedAttributes = ["src", "skill", "subject", "version", "open"];
@@ -73,10 +79,26 @@ export class AgUiAnswer extends HTMLElement {
   /** Origins besides the page's that may receive the headers without a console notice. */
   trustedOrigins: readonly string[] = [];
 
+  /**
+   * Draw a footer under the finished answer, from that answer, as on
+   * `<ag-ui-chat>`: pure, since a reconnect draws it again; `null` (the
+   * default) draws none. See {@link MessageFooterRenderer}.
+   */
+  renderMessageFooter: MessageFooterRenderer | null = null;
+
+  /**
+   * Undo what {@link renderMessageFooter} mounted into `node`, called once for
+   * each footer node that leaves: a new answer asked for, an identity change,
+   * or the element leaving the document.
+   */
+  disposeMessageFooter: ((node: Node) => void) | null = null;
+
   readonly #trigger: HTMLButtonElement;
   readonly #label: HTMLSpanElement;
   readonly #slot: HTMLSlotElement;
   readonly #panel: HTMLDivElement;
+  readonly #subtitle: HTMLDivElement;
+  readonly #row: HTMLDivElement;
   readonly #body: HTMLDivElement;
   readonly #status: HTMLParagraphElement;
   readonly #regenerate: HTMLButtonElement;
@@ -90,6 +112,11 @@ export class AgUiAnswer extends HTMLElement {
   #generatedAt: string | null = null;
   #degraded = false;
   #canRegenerate = true;
+  /** The shown answer's markdown, which a reconnect draws the footer from again. */
+  #text: string | null = null;
+  #footer: HTMLDivElement | null = null;
+  /** What {@link renderMessageFooter} drew into {@link #footer}, handed to the dispose hook. */
+  #drawn: Node | null = null;
   #attempt = 0;
   #abort: AbortController | null = null;
   /** Set between connect and disconnect: before it, the open attribute is only an intent. */
@@ -118,6 +145,14 @@ export class AgUiAnswer extends HTMLElement {
     this.#panel.id = "panel";
     this.#panel.setAttribute("part", "panel");
     this.#panel.hidden = true;
+    this.#subtitle = document.createElement("div");
+    this.#subtitle.className = "subtitle";
+    this.#subtitle.setAttribute("part", "subtitle");
+    const subtitleSlot = document.createElement("slot");
+    subtitleSlot.name = "subtitle";
+    subtitleSlot.addEventListener("slotchange", () => this.#syncSubtitle());
+    this.#subtitle.append(subtitleSlot);
+    this.#subtitle.hidden = true;
     this.#body = document.createElement("div");
     this.#body.className = "body";
     this.#body.setAttribute("part", "body");
@@ -135,7 +170,11 @@ export class AgUiAnswer extends HTMLElement {
     this.#generate.className = "generate";
     this.#generate.setAttribute("part", "generate");
     this.#generate.addEventListener("click", () => this.generate());
-    this.#panel.append(this.#body, this.#status, this.#regenerate, this.#generate);
+    // Lays out as nothing until an avatar stands in it, so a host that slots none sees no change.
+    this.#row = document.createElement("div");
+    this.#row.className = "answer-row";
+    this.#row.append(this.#body);
+    this.#panel.append(this.#subtitle, this.#row, this.#status, this.#regenerate, this.#generate);
     root.append(this.#trigger, this.#panel);
     this.#draw();
   }
@@ -213,11 +252,17 @@ export class AgUiAnswer extends HTMLElement {
   connectedCallback(): void {
     this.#ready = true;
     this.#syncLabel();
+    this.#syncSubtitle();
+    this.#draw();
+    if (this.#state === "done") {
+      this.#putFooter(true);
+    }
     this.#setOpen(this.hasAttribute("open"), false);
   }
 
   disconnectedCallback(): void {
     this.#ready = false;
+    this.#dropFooter();
   }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
@@ -258,6 +303,8 @@ export class AgUiAnswer extends HTMLElement {
     this.#generatedAt = null;
     this.#degraded = false;
     this.#canRegenerate = true;
+    this.#dropFooter();
+    this.#text = null;
     this.#body.replaceChildren();
     this.#panel.hidden = true;
     this.#trigger.setAttribute("aria-expanded", "false");
@@ -270,6 +317,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#abort = new AbortController();
     this.#attempt += 1;
     this.#state = state;
+    this.#dropFooter();
     this.#draw();
     return { id: this.#attempt, signal: this.#abort.signal, regenerate };
   }
@@ -407,8 +455,12 @@ export class AgUiAnswer extends HTMLElement {
   #show(text: string, attempt: Attempt, streamed: boolean): void {
     if (this.#current(attempt)) {
       this.#state = "done";
+      this.#text = text;
       this.#body.innerHTML = renderMarkdown(text);
       this.#draw();
+      if (this.#ready) {
+        this.#putFooter(!streamed);
+      }
       this.#emit(
         attempt.regenerate
           ? ANSWER_REGENERATED_EVENT
@@ -459,6 +511,82 @@ export class AgUiAnswer extends HTMLElement {
               : "";
     this.#status.textContent = status;
     this.#status.hidden = status === "";
+    const avatar =
+      this.#ready && (state === "done" || state === "generating")
+        ? messageAvatar(this, "assistant")
+        : null;
+    this.#row.replaceChildren(...(avatar === null ? [] : [avatar]), this.#body);
+    this.#row.toggleAttribute("data-avatar", avatar !== null);
+  }
+
+  /**
+   * The note and the host's footer under the finished answer, after its
+   * Regenerate control, or nothing when neither is set.
+   */
+  #putFooter(restored: boolean): void {
+    const text = this.#text as string;
+    const note = this.#answerNote();
+    let drawn: Node | null = null;
+    try {
+      const message = { id: this.#messageId ?? undefined, content: text, metadata: undefined };
+      drawn = this.renderMessageFooter?.({ ...message, restored }) ?? null;
+    } catch (error) {
+      console.warn("ag-ui-answer: render failed for message footer", error);
+    }
+    if (note === null && drawn === null) {
+      return;
+    }
+    const footer = document.createElement("div");
+    footer.className = "message-footer";
+    footer.setAttribute("part", "message-footer");
+    if (note !== null) {
+      const line = document.createElement("p");
+      line.className = "answer-note";
+      line.setAttribute("part", "answer-note");
+      line.textContent = note;
+      footer.append(line);
+    }
+    if (drawn !== null) {
+      footer.append(drawn);
+    }
+    this.#drawn = drawn;
+    this.#footer = footer;
+    this.#regenerate.after(footer);
+  }
+
+  /** Take the footer away, handing what the host's hook drew to its dispose hook. */
+  #dropFooter(): void {
+    this.#footer?.remove();
+    this.#footer = null;
+    const drawn = this.#drawn;
+    this.#drawn = null;
+    if (drawn === null) {
+      return;
+    }
+    try {
+      this.disposeMessageFooter?.(drawn);
+    } catch (error) {
+      console.warn("ag-ui-answer: dispose failed for message footer", error);
+    }
+  }
+
+  /**
+   * The note under a finished answer, or `null` without `data-answer-note`. The
+   * attribute turns it on and gives its text; a non-empty `strings.answerNote`
+   * replaces that text, as on `<ag-ui-chat>`.
+   */
+  #answerNote(): string | null {
+    const attr = this.getAttribute("data-answer-note");
+    if (attr === null) {
+      return null;
+    }
+    const text = this.#strings.answerNote === "" ? attr.trim() : this.#strings.answerNote;
+    return text === "" ? null : text;
+  }
+
+  /** The subtitle's box shows only while the host slots a node into it. */
+  #syncSubtitle(): void {
+    this.#subtitle.hidden = this.querySelector(':scope > [slot="subtitle"]') === null;
   }
 
   /** The default label shows unless the slot holds an element or non-blank text. */

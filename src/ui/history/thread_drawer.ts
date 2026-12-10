@@ -2,6 +2,7 @@ import type { ThreadMeta } from "../../core/conversation_store.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { FocusTrap } from "../shell/focus_trap.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { markdownToText } from "./markdown_to_text.js";
 import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
 
 /**
@@ -11,6 +12,9 @@ import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
  * asking to be used on nothing.
  */
 export const FILTER_FROM = 8;
+
+// Characters of a preview the row draws, counted after the markdown is gone.
+const PREVIEW_DRAWN = 100;
 
 /**
  * When the search box shows: from {@link FILTER_FROM} conversations (`auto`),
@@ -394,7 +398,7 @@ export class ThreadDrawer {
     return this.#threads.filter(
       (meta) =>
         meta.title.toLowerCase().includes(this.#query) ||
-        meta.preview.toLowerCase().includes(this.#query),
+        markdownToText(meta.preview).toLowerCase().includes(this.#query),
     );
   }
 
@@ -425,7 +429,10 @@ export class ThreadDrawer {
     const preview = document.createElement("span");
     preview.className = "drawer-row-preview";
     preview.setAttribute("part", "drawer-row-preview");
-    preview.textContent = meta.preview;
+    // The one place markdown is removed: a preview may be the raw message.
+    const drawn = markdownToText(meta.preview);
+    preview.textContent =
+      drawn.length <= PREVIEW_DRAWN ? drawn : `${drawn.slice(0, PREVIEW_DRAWN - 1).trimEnd()}…`;
     select.append(title);
     if (meta.routine !== undefined) {
       const badge = document.createElement("span");

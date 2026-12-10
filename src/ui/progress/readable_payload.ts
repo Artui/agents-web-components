@@ -6,8 +6,26 @@ import { prettifyToolName } from "./prettify_tool_name.js";
 /** What a value drew as, stamped on its cell so the shadow CSS can mute the words it chose. */
 type ValueKind = "text" | "boolean" | "empty" | "count";
 
+/** A non-integer in `locale` with at most two fraction digits and no grouping; any other number as sent. */
+function formatNumber(value: number, locale: string | undefined): string {
+  if (Number.isInteger(value) || !Number.isFinite(value)) {
+    return String(value);
+  }
+  try {
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false });
+    const drawn = format.format(value);
+    return drawn === format.format(-0) ? format.format(0) : drawn;
+  } catch {
+    return String(value);
+  }
+}
+
 /** The words and kind one value draws as: a scalar as itself, anything nested as a count. */
-function describeValue(value: unknown, strings: UiStrings): { text: string; kind: ValueKind } {
+function describeValue(
+  value: unknown,
+  strings: UiStrings,
+  locale: string | undefined,
+): { text: string; kind: ValueKind } {
   if (value === null || value === undefined || value === "") {
     return { text: strings.toolPayloadEmpty, kind: "empty" };
   }
@@ -24,6 +42,9 @@ function describeValue(value: unknown, strings: UiStrings): { text: string; kind
     const fields = Object.keys(value).length;
     return { text: strings.toolPayloadFields.replace("{count}", String(fields)), kind: "count" };
   }
+  if (typeof value === "number") {
+    return { text: formatNumber(value, locale), kind: "text" };
+  }
   return { text: String(value), kind: "text" };
 }
 
@@ -31,7 +52,7 @@ function describeValue(value: unknown, strings: UiStrings): { text: string; kind
 export interface PayloadDisplay {
   /** Per-key titles, formats, enum labels and hidden flags; only an arguments region has them. */
   readonly arguments?: ArgumentDisplays;
-  /** The `Intl` locale dates draw in; the browser's own when absent. */
+  /** The `Intl` locale dates and non-integers draw in; the browser's own when absent. */
   readonly locale?: string;
 }
 
@@ -75,7 +96,8 @@ function describeArgument(
  * Draw a tool payload as a label/value list a person can read, or return null
  * when it is not a record with at least one key, so the caller keeps its text.
  *
- * Only the top level is listed: a nested object or array is summarised as a
+ * A non-integer number draws through `Intl` in `display.locale`, at most two
+ * fraction digits; an integer draws as sent. Only the top level is listed: a nested object or array is summarised as a
  * count, since a tree of lists inside a card is the wall of JSON again in
  * another shape. Keys are labelled by the rule {@link prettifyToolName} applies
  * to a tool's name. Every word lands as a text node, so a key or value that
@@ -118,7 +140,9 @@ export function renderReadablePayload(
 
     const drawn = describeArgument(entry, argument, display.locale);
     const { text, kind } =
-      drawn === null ? describeValue(entry, strings) : { text: drawn, kind: "text" as const };
+      drawn === null
+        ? describeValue(entry, strings, display.locale)
+        : { text: drawn, kind: "text" as const };
     const cell = document.createElement("dd");
     cell.className = "tool-call-field-value";
     cell.setAttribute("part", "tool-card-field-value");

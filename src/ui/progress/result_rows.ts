@@ -1,6 +1,6 @@
 import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import type { UiStrings } from "../ui_strings.js";
-import { renderReadablePayload } from "./readable_payload.js";
+import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
 
 /** The role a field names a row by; its value becomes the row's title. */
 const LABEL_ROLE = "label";
@@ -9,6 +9,11 @@ const HANDLE_ROLE = "handle";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** The readable list's display for `locale`, empty when there is none. */
+function inLocale(locale: string | undefined): PayloadDisplay {
+  return locale === undefined ? {} : { locale };
 }
 
 /** One field's role and kind, read only off the map's own keys. */
@@ -21,6 +26,7 @@ function renderRow(
   row: Record<string, unknown>,
   display: ResultDisplay,
   strings: UiStrings,
+  locale: string | undefined,
 ): HTMLDivElement {
   const element = document.createElement("div");
   element.className = "tool-call-row";
@@ -47,7 +53,7 @@ function renderRow(
     element.append(heading);
   }
   const ordered = [...kinded, ...plain];
-  const list = renderReadablePayload(Object.fromEntries(ordered), strings);
+  const list = renderReadablePayload(Object.fromEntries(ordered), strings, inLocale(locale));
   if (list !== null) {
     // The list draws one child per entry, in order: no display means no key is skipped.
     ordered.forEach(([key], index) => {
@@ -76,6 +82,7 @@ export function renderResultRows(
   value: unknown,
   display: ResultDisplay,
   strings: UiStrings,
+  locale?: string,
 ): HTMLElement | null {
   if (!isRecord(value)) {
     return null;
@@ -97,9 +104,9 @@ export function renderResultRows(
   region.className = "tool-call-rows";
   region.setAttribute("part", "tool-card-rows");
   for (const row of rows) {
-    region.append(renderRow(row, display, strings));
+    region.append(renderRow(row, display, strings, locale));
   }
-  const rest = renderReadablePayload(envelope, strings);
+  const rest = renderReadablePayload(envelope, strings, inLocale(locale));
   if (rest !== null) {
     region.append(rest);
   }

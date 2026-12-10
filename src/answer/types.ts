@@ -14,6 +14,11 @@ export interface AnswerStrings {
   readonly empty: string;
   /** The control that writes an answer where none is stored. */
   readonly generate: string;
+  /**
+   * The note under a finished answer, replacing `data-answer-note`'s text when
+   * not empty. Empty by default: the attribute's own text is the note.
+   */
+  readonly answerNote: string;
 }
 
 /** A partial {@link AnswerStrings}, for a host that overrides some of the text. */
