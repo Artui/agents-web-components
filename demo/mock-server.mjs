@@ -1613,11 +1613,12 @@ async function handleAgent(res, body) {
       call,
       JSON.stringify({
         items: [
-          { id: 4101, number: "INV-1042", due_at: "2026-12-15T09:00:00+00:00", customer: "Acme", total: "1,250.00 EUR" },
-          { id: 4102, number: "INV-1043", due_at: "2026-12-20T09:00:00+00:00", customer: "Globex", total: "480.00 EUR" },
-          { id: 4103, number: "INV-1044", due_at: "2027-01-05T09:00:00+00:00", customer: "Initech", total: "92.10 EUR" },
+          { id: 4101, number: "INV-1042", due_at: "15 Dec 2026 09:00", customer: "Acme", total: "1,250.00 EUR" },
+          { id: 4102, number: "INV-1043", due_at: "20 Dec 2026 09:00", customer: "Globex", total: "480.00 EUR" },
+          { id: 4103, number: "INV-1044", due_at: "05 Jan 2027 09:00", customer: "Initech", total: "92.10 EUR" },
         ],
         page: 1,
+        totalPages: 1,
         hasNext: false,
       }),
     );

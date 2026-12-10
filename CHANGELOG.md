@@ -18,6 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does what the jump-to-latest button does. The built-in controls call these methods. Host
   opt-in: nothing changes for a host that calls none of them.
 
+### Changed
+
+- **A camelCase key reads as words.** `prettifyToolName` now splits camelCase as well as
+  `_`, `-` and `.`, so a list result's page envelope reads *Total pages* and *Has next*
+  rather than *TotalPages* and *HasNext*. An acronym keeps its capitals (`invoiceID` reads
+  *Invoice ID*). It applies to every host with no opt-in: argument and result keys with no
+  title of their own, approval fields, and the fallback label of a tool with no summary or a
+  skill with no title.
+
 ### Fixed
 
 - **A tool card drawn before the `data-tools-url` catalog lands takes the catalog's label
