@@ -331,6 +331,30 @@ describe("the bottom sheet's peek strip (real browser)", () => {
     expect(el.collapsed).toBe(false);
     expect(el.shadowRoot?.querySelector(".drawer")?.hasAttribute("hidden")).toBe(false);
   });
+
+  it("truncates a long title at 320px, keeping each control inside the row, and leaves it at a detent", async () => {
+    await page.viewport(320, PHONE.height);
+    await vi.waitUntil(() => window.innerWidth === 320);
+    const { el } = peek({ "title-text": "A very long assistant title that cannot fit" }, false);
+    const badge = part(el, "sheet-strip-badge");
+    badge.textContent = "12";
+    badge.hidden = false;
+    const row = part(el, "sheet-strip").getBoundingClientRect();
+    expect(row.left).toBeGreaterThanOrEqual(0);
+    expect(row.right).toBeLessThanOrEqual(320);
+    expect(row.width).toBeGreaterThan(300);
+    for (const name of ["sheet-strip-title", "sheet-strip-badge", "sheet-strip-history"]) {
+      const box = part(el, name).getBoundingClientRect();
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.left).toBeGreaterThanOrEqual(row.left);
+      expect(box.right).toBeLessThanOrEqual(row.right);
+    }
+    const label = el.shadowRoot?.querySelector(".sheet-strip-label") as HTMLElement;
+    expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+    part(el, "sheet-strip-title").click();
+    expect(el.collapsed).toBe(false);
+    expect(getComputedStyle(part(el, "sheet-strip")).display).toBe("none");
+  });
 });
 
 describe("dimming at the sheet's detents (real browser)", () => {

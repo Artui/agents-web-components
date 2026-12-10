@@ -14,7 +14,7 @@ export interface SheetStrip {
 }
 
 export interface SheetStripOptions {
-  readonly titleText: string;
+  readonly titleText: string | null;
   readonly strings: Pick<UiStrings, "chatHistory" | "expand">;
   readonly signal: AbortSignal;
   readonly onOpen: () => void;

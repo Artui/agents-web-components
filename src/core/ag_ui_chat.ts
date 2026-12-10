@@ -3411,7 +3411,7 @@ export class AgUiChat extends HTMLElement {
   /** A sheet for this connection's panel, drawn by {@link #syncSheet}. */
   #buildSheet(header: HTMLElement, signal: AbortSignal): void {
     const strip = buildSheetStrip({
-      titleText: this.#title.textContent ?? "",
+      titleText: this.#title.textContent,
       strings: this.#strings,
       signal,
       onOpen: () => this.setCollapsed(false),
