@@ -73,10 +73,18 @@ function parseJson(text: string): unknown {
 
 /**
  * A key that is equal for equal argument displays. A client tool's own schema
- * is parsed afresh on every ask, so identity would redraw an unchanged region.
+ * is parsed afresh on every ask, so identity would redraw an unchanged region;
+ * a display JSON cannot write (a BigInt constant) falls back to identity.
  */
-function displaysKey(displays: ArgumentDisplays | undefined): string {
-  return displays === undefined ? "" : JSON.stringify([...displays]);
+function displaysKey(displays: ArgumentDisplays | undefined): unknown {
+  if (displays === undefined) {
+    return "";
+  }
+  try {
+    return JSON.stringify([...displays]);
+  } catch {
+    return displays;
+  }
 }
 
 /**
@@ -242,7 +250,7 @@ export class ToolCallCard {
   readonly #locale: PayloadDisplay;
   #settled = false;
   /** The argument displays the region was last drawn with, as a key; null once the host's formatter drew it. */
-  #argumentsKey: string | null;
+  #argumentsKey: unknown;
   /**
    * The settled result as last drawn, kept so a late catalog can redraw it:
    * null until a non-blank result settles, and once the host's formatter drew it.

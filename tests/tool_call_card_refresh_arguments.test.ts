@@ -78,6 +78,18 @@ describe("ToolCallCard.refreshArguments", () => {
     expect(drawn.element.querySelector(".tool-call-args > *")).toBe(list);
   });
 
+  it("compares displays JSON cannot write by identity, and draws them", () => {
+    const big: ArgumentDisplays = new Map([["n", { choices: [{ const: 1n, title: "One" }] }]]);
+    const drawn = new ToolCallCard("count", { n: 1 }, undefined, DEFAULT_UI_STRINGS, {
+      display: { arguments: big },
+    });
+    const list = drawn.element.querySelector(".tool-call-args > *");
+    drawn.refreshArguments(big);
+    expect(drawn.element.querySelector(".tool-call-args > *")).toBe(list);
+    drawn.refreshArguments(new Map(big));
+    expect(drawn.element.querySelector(".tool-call-args > *")).not.toBe(list);
+  });
+
   it("leaves a card with no arguments alone", () => {
     const drawn = card(undefined, {});
     drawn.refreshArguments(CATALOG);
