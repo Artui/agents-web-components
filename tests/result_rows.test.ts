@@ -37,6 +37,12 @@ describe("renderResultRows", () => {
     expect(region?.textContent).toContain("01 Mar 2026 03:30");
   });
 
+  it("moves a kinded field ahead of a plain one that was sent before it", () => {
+    const { id, number, due_at, note } = JSON.parse(produced.results.list_invoices).items[0];
+    const region = draw({ items: [{ note, due_at, number, id }] });
+    expect(keys(region?.querySelector(".tool-call-row"))).toEqual(["due_at", "note"]);
+  });
+
   it("draws the payload's other keys as the readable list after the rows", () => {
     const region = draw(JSON.parse(produced.results.list_invoices));
     const tail = region?.lastElementChild;

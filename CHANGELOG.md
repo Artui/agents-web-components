@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `_`, `-` and `.`, so a list result's page envelope reads *Total pages* and *Has next*
   rather than *TotalPages* and *HasNext*. An acronym keeps its capitals (`invoiceID` reads
   *Invoice ID*). It applies to every host with no opt-in: argument and result keys with no
-  title of their own, approval fields, and the fallback label of a tool with no summary.
+  title of their own, approval fields, and the fallback label of a tool with no summary or a
+  skill with no title.
 
 ## [0.36.0] — 2026-12-10
 
