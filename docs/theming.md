@@ -420,7 +420,8 @@ dims. It is live.
 The trade-off: an undimmed detent lets the user watch and use the page while the agent's
 visible actions on it run, such as scrolling an element into view and flashing it. A dimmed
 one keeps the user's attention, and their taps, on the conversation. Before 0.34.0 only
-the detent `1` dimmed; `data-sheet-undimmed="0.6"` restores that with the default detents.
+the detent `1` dimmed; setting `data-sheet-undimmed` to your largest detent below `1`
+restores that, `0.6` with the default detents.
 
 While a drag crosses from an undimmed height to a dimmed detent, the backdrop's opacity
 follows the sheet's height, so the dim fades in under the finger, and out toward the

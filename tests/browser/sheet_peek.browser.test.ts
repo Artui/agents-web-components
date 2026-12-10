@@ -194,6 +194,20 @@ describe("the bottom sheet's peek strip (real browser)", () => {
     },
   );
 
+  it("rests sidebar and side on the strip too, with no rail drawn", () => {
+    for (const placement of ["sidebar", "side"]) {
+      const { el, seen } = peek({ placement });
+      closeButton(el).click();
+      onStrip(el);
+      expect(seen.toggles).toEqual([true]);
+      expect(part(el, "rail-label").getBoundingClientRect().width).toBe(0);
+      el.remove();
+      // The collapsed state persists, so the next placement starts from a clean slate.
+      localStorage.clear();
+      sessionStorage.clear();
+    }
+  });
+
   it("keeps the bar under collapse-to=bar", () => {
     const { el } = mount({ "collapse-to": "bar" }, false);
     expect(el.hasAttribute("data-sheet-peek")).toBe(false);

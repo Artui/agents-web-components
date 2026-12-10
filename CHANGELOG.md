@@ -27,8 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `aria-modal`, the Tab trap and focus restore together. In 0.33.0 only the detent `1` did,
   so the user could watch and use the page while the agent's visible actions ran at `0.6`.
   A host that set `data-small-viewport="sheet"` and wants that back sets
-  `data-sheet-undimmed="0.6"`. A drag toward a dimmed detent fades the backdrop in. Hosts
-  without the sheet see no change.
+  `data-sheet-undimmed` to its largest detent below `1` (`"0.6"` with the default detents).
+  A drag toward a dimmed detent fades the backdrop in. Hosts without the sheet see no
+  change.
 
 ## [0.33.0] — 2026-12-10
 
