@@ -1,0 +1,205 @@
+/** What the sheet's drag needs from its host. It reads no attributes: every live value is a getter. */
+export interface SheetGestureOptions {
+  /** The grab handle above the header. */
+  readonly handle: HTMLElement;
+  /** The panel's header; a press on one of its controls stays that control's. */
+  readonly header: HTMLElement;
+  /** The scrolling messages list, which hands a downward pan at its top to the sheet. */
+  readonly list: HTMLElement;
+  /** The sheet itself, measured at the press so a drag starts from the height on screen. */
+  readonly panel: HTMLElement;
+  /** The resting heights as ascending fractions of the basis, read at each release. */
+  readonly detents: () => readonly number[];
+  /** Whether a drag below the lowest detent closes the sheet rather than snapping back. */
+  readonly dismissible: () => boolean;
+  /** The height of detent 1, in CSS px. */
+  readonly basis: () => number;
+  /** The sheet's height during a drag, in CSS px, per move. */
+  readonly drag: (height: number) => void;
+  /** The drag ended at this detent, which may be the one it started at. */
+  readonly settle: (detent: number) => void;
+  /** The drag ended below the lowest detent of a dismissible sheet. */
+  readonly close: () => void;
+  /** Aborting removes every listener, mid-drag included, and calls nothing. */
+  readonly signal: AbortSignal;
+}
+
+/** Travel, in px, before a press on the handle or header becomes a drag rather than a press. */
+const DRAG_THRESHOLD = 4;
+
+/** Release speed, in px/ms, above which the sheet goes one detent in the drag's direction. */
+const FLICK_SPEED = 0.5;
+
+/** How far back, in ms, the release speed is measured over. */
+const VELOCITY_WINDOW = 100;
+
+/** The header's own controls, as in panel_drag.ts: a drag started on one would steal its press. */
+const CONTROLS = "button, a[href], input, select, textarea, [contenteditable]";
+
+interface Sample {
+  readonly y: number;
+  readonly t: number;
+}
+
+/**
+ * Let the user resize a bottom sheet by dragging its handle or header, or by
+ * pulling down on the messages list while it is scrolled to the top.
+ *
+ * JS animates nothing: each move hands the host a height, and the release
+ * hands it a detent (or a close) for the CSS transition to settle on. A tap
+ * that never crosses the threshold calls nothing; a drag calls drag() one or
+ * more times, then exactly one of settle() or close().
+ */
+export function enableSheetGesture(options: SheetGestureOptions): void {
+  const { handle, header, list, signal } = options;
+  let start = 0;
+  let originY = 0;
+  let floor = Number.NEGATIVE_INFINITY;
+  let samples: Sample[] = [];
+
+  // A drag from the list may only shrink the sheet (floor = originY): pulling back up scrolls.
+  const begin = (y: number, fromList: boolean): void => {
+    start = options.panel.offsetHeight;
+    originY = y;
+    floor = fromList ? y : Number.NEGATIVE_INFINITY;
+    samples = [{ y, t: performance.now() }];
+  };
+  const heightAt = (y: number): number =>
+    Math.min(Math.max(start - (Math.max(y, floor) - originY), 0), options.basis());
+  const move = (y: number): void => {
+    const t = performance.now();
+    samples = samples.filter((sample) => t - sample.t <= VELOCITY_WINDOW);
+    samples.push({ y, t });
+    options.drag(heightAt(y));
+  };
+  const release = (y: number): void => {
+    const first = samples[0] as Sample;
+    const last = samples[samples.length - 1] as Sample;
+    const elapsed = last.t - first.t;
+    const speed = elapsed > 0 ? (last.y - first.y) / elapsed : 0;
+    const fraction = heightAt(y) / options.basis();
+    const target = restingPoint(fraction, speed, options.detents(), options.dismissible());
+    if (target === 0) {
+      options.close();
+    } else {
+      options.settle(target);
+    }
+  };
+
+  // The handle is a button with its own click; a drag that ends on it must not also press it.
+  const swallow = (click: Event): void => {
+    click.stopImmediatePropagation();
+    click.preventDefault();
+  };
+  const suppressClick = (): void => {
+    handle.addEventListener("click", swallow, { capture: true, once: true, signal });
+    setTimeout(() => handle.removeEventListener("click", swallow, { capture: true }), 0);
+  };
+
+  const onPointerDown = (event: PointerEvent): void => {
+    if (event.button !== 0 || onControl(event, header)) {
+      return;
+    }
+    const pressY = event.clientY;
+    let dragging = false;
+    const done = new AbortController();
+    const scoped = { signal: done.signal };
+    signal.addEventListener("abort", () => done.abort(), scoped);
+    begin(pressY, false);
+    window.addEventListener(
+      "pointermove",
+      (next: PointerEvent) => {
+        if (dragging || Math.abs(next.clientY - pressY) >= DRAG_THRESHOLD) {
+          dragging = true;
+          move(next.clientY);
+        }
+      },
+      scoped,
+    );
+    const end = (up: PointerEvent): void => {
+      done.abort();
+      if (dragging) {
+        suppressClick();
+        release(up.clientY);
+      }
+    };
+    // On window: a fast drag outruns the handle. pointercancel is routine on touch (a system gesture).
+    window.addEventListener("pointerup", end, scoped);
+    window.addEventListener("pointercancel", end, scoped);
+    event.preventDefault();
+  };
+  handle.addEventListener("pointerdown", onPointerDown, { signal });
+  header.addEventListener("pointerdown", onPointerDown, { signal });
+
+  // A pan on the list sends pointercancel, so the handoff is touch events, decided on the first
+  // move: once a scroll has begun, later moves are not cancelable.
+  let touch: "pending" | "sheet" | "list" = "list";
+  let lastY = 0;
+  list.addEventListener(
+    "touchstart",
+    (event: TouchEvent) => {
+      touch = event.touches.length === 1 && list.scrollTop <= 0 ? "pending" : "list";
+      lastY = (event.touches[0] as Touch).clientY;
+    },
+    { signal, passive: true },
+  );
+  list.addEventListener(
+    "touchmove",
+    (event: TouchEvent) => {
+      const y = (event.touches[0] as Touch).clientY;
+      if (touch === "pending") {
+        touch = y > lastY && event.cancelable ? "sheet" : "list";
+        begin(lastY, true);
+      }
+      if (touch === "sheet") {
+        event.preventDefault();
+        move(y);
+      }
+    },
+    { signal, passive: false },
+  );
+  const touchEnd = (event: TouchEvent): void => {
+    if (touch === "sheet") {
+      release((event.changedTouches[0] as Touch).clientY);
+    }
+    touch = "list";
+  };
+  list.addEventListener("touchend", touchEnd, { signal });
+  list.addEventListener("touchcancel", touchEnd, { signal });
+}
+
+/**
+ * Where a release at this fraction and speed (px/ms, positive downward) rests: a
+ * detent, or 0 for closed. A flick goes one detent past the release point in its
+ * direction; otherwise the nearest detent wins, with closed a candidate at 0 when
+ * the sheet is dismissible, so a sheet released nearer closed than its lowest
+ * detent closes and one released just below it snaps back.
+ */
+function restingPoint(
+  fraction: number,
+  speed: number,
+  detents: readonly number[],
+  dismissible: boolean,
+): number {
+  const stops = dismissible ? [0, ...detents] : [...detents];
+  if (speed > FLICK_SPEED) {
+    const below = stops.filter((stop) => stop < fraction);
+    return below.length > 0 ? (below[below.length - 1] as number) : (stops[0] as number);
+  }
+  if (speed < -FLICK_SPEED) {
+    return stops.find((stop) => stop > fraction) ?? (stops[stops.length - 1] as number);
+  }
+  return stops.reduce((best, stop) =>
+    Math.abs(stop - fraction) < Math.abs(best - fraction) ? stop : best,
+  );
+}
+
+/** Whether the press landed on a control inside the header, by composed path so slotted controls count. */
+function onControl(event: PointerEvent, header: HTMLElement): boolean {
+  const path = event.composedPath();
+  const index = path.indexOf(header);
+  return (
+    index > 0 &&
+    path.slice(0, index).some((node) => node instanceof Element && node.matches(CONTROLS))
+  );
+}
