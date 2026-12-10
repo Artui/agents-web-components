@@ -63,8 +63,8 @@ not rise.
 
 ## Schemas
 
-Each schema is hand-written JSON Schema (draft 2020-12) of the **required part only**: what the
-component reads. Every object allows other keys (`additionalProperties: true`), so a server's
+Each schema is hand-written JSON Schema (draft 2020-12) of what the component reads: the keys it
+requires, and the type of each optional key the schema states. Every object allows other keys (`additionalProperties: true`), so a server's
 additions never fail validation. A surface with several bodies keeps each under `$defs`
 (`threads.schema.json#/$defs/row`), referenced by that pointer.
 
