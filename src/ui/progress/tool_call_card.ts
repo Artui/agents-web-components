@@ -442,21 +442,34 @@ export class ToolCallCard {
    * A no-op before a result settles, when the description is unchanged, and
    * over a region the host's formatter drew, which stays the host's. A reader
    * viewing the raw text keeps it, with the toggle now returning to the rows.
+   *
+   * Never throws: the transcript refreshes every card in one pass, so a host
+   * formatter that throws here is logged and the next card still redraws.
    */
   refreshResult(): void {
     const result = this.#result;
     if (result === null || this.#resultDisplay() === result.rows) {
       return;
     }
+    try {
+      this.#redrawResult(result.status, result.text);
+    } catch (error) {
+      console.error("ag-ui-chat: a tool card's result could not be redrawn", error);
+    }
+  }
+
+  /** Redraw the result region, pressing View raw again when the reader was viewing it. */
+  #redrawResult(status: SettledStatus, text: string): void {
     const { head, body } = this.#resultSection;
     const toggle = head.querySelector(".tool-call-raw-toggle");
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
     toggle?.remove();
+    // A redraw that falls back to raw text sets no marker, so the old one goes first.
     body.removeAttribute("data-formatted");
-    this.#drawResult(result.status, result.text);
+    this.#drawResult(status, text);
     if (viewingRaw) {
-      // The redraw offers the toggle again: the same payload drew a list before.
-      (head.querySelector(".tool-call-raw-toggle") as HTMLButtonElement).click();
+      // A formatter that has started drawing leaves no toggle to press.
+      head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
     }
   }
 

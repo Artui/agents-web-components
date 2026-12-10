@@ -220,6 +220,20 @@ describe("ToolCallCard.refreshResult", () => {
     expect(titles(card)).toEqual(["INV-1"]);
   });
 
+  it("drops the formatted marker when a later display redraws the result as raw text", () => {
+    let display: ResultDisplay | undefined = { fields: {} };
+    const card = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      resultDisplay: () => display,
+    });
+    card.settle("done", "{}");
+    const region = card.element.querySelector(".tool-call-result");
+    expect(region?.hasAttribute("data-formatted")).toBe(true);
+    display = INVOICES;
+    card.refreshResult();
+    expect(region?.textContent).toBe("{}");
+    expect(region?.hasAttribute("data-formatted")).toBe(false);
+  });
+
   it("redraws raw text as raw text, with no toggle to keep", () => {
     const { card, land } = late();
     card.settle("done", "not json");

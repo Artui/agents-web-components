@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A tool catalog that lands late no longer stops redrawing tool cards partway.** When a
+  reader was viewing a settled result's raw text and the host's `formatToolPayload` began
+  drawing that result before the catalog arrived, the redraw threw and every card after it
+  kept its old drawing. Each card's redraw is now its own: a formatter that throws there is
+  logged with `console.error`, and the remaining cards still redraw as rows.
+
 ## [0.35.0] — 2026-12-10
 
 ### Added
