@@ -291,7 +291,6 @@ export const MESSAGE_STYLES: string = `
    structure; its min-height keeps the next row clear of the avatar. With no
    avatar slotted none of this matches. */
 .message-avatar {
-  --_avatar-size: var(--ag-ui-avatar-size, 28px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -299,7 +298,7 @@ export const MESSAGE_STYLES: string = `
   width: var(--_avatar-size);
   height: var(--_avatar-size);
   overflow: hidden;
-  border-radius: var(--ag-ui-avatar-radius, 50%);
+  border-radius: var(--_avatar-radius);
 }
 
 .message-avatar > * {
@@ -322,24 +321,23 @@ export const MESSAGE_STYLES: string = `
 }
 
 .message-avatar + .message {
-  --_avatar-room: calc(var(--ag-ui-avatar-size, 28px) + var(--_space));
-  margin-top: calc(-1 * var(--_avatar-room));
-  min-height: var(--ag-ui-avatar-size, 28px);
+  margin-top: calc(-1 * (var(--_avatar-size) + var(--_space)));
+  min-height: var(--_avatar-size);
   box-sizing: border-box;
 }
 
 .message-avatar--assistant + .message--assistant {
-  margin-inline-start: var(--_avatar-room);
+  margin-inline-start: calc(var(--_avatar-size) + var(--_space));
 }
 
 .message-avatar--user + .message--user {
-  margin-inline-end: var(--_avatar-room);
+  margin-inline-end: calc(var(--_avatar-size) + var(--_space));
 }
 
 /* The answer's own row and footer line up under its text, not its avatar. */
 .message-avatar--assistant + .message--assistant + :is(.message-actions, .message-footer),
 .message-avatar--assistant + .message--assistant + .message-actions + .message-footer {
-  margin-inline-start: calc(var(--ag-ui-avatar-size, 28px) + var(--_space));
+  margin-inline-start: calc(var(--_avatar-size) + var(--_space));
 }
 
 /* -- The footer under a finished answer: data-answer-note, then the host's

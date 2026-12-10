@@ -170,6 +170,15 @@ describe("the note and footer under each answer", () => {
     expect(shadow(el).querySelector(".message-actions")?.nextElementSibling).toBeNull();
   });
 
+  it("sits straight after the answer when it has no action row", async () => {
+    const el = await restored((host) => {
+      host.setAttribute("data-answer-note", "From your data");
+      host.setAttribute("data-message-actions", "false");
+    });
+    const footer = shadow(el).querySelector(".message-footer") as HTMLElement;
+    expect(footer.previousElementSibling?.classList.contains("message--assistant")).toBe(true);
+  });
+
   it("draws a footer from the hook alone, without a note", async () => {
     const el = await restored((host) => {
       host.renderMessageFooter = () => document.createElement("hr");

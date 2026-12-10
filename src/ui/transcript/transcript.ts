@@ -323,9 +323,9 @@ export class Transcript {
    * The note and the host's footer under one finished answer, after its action
    * row, or nothing when neither is set.
    *
-   * After the row rather than before it: the row is found as the bubble's next
-   * sibling, so nothing may stand between them. Called for an answer only,
-   * never for a failed run's bubble.
+   * Called before the answer's action row is attached, which puts the row
+   * between the bubble and this: the row is found as the bubble's next sibling,
+   * so nothing may stand between them. For an answer only, never a failed run.
    */
   appendFooter(bubble: HTMLElement, message: FooterMessage): void {
     const note = this.#host.answerNote();
@@ -347,8 +347,7 @@ export class Transcript {
       this.#footers.push(drawn);
       footer.append(drawn);
     }
-    const row = bubble.nextElementSibling;
-    (row?.classList.contains("message-actions") === true ? row : bubble).after(footer);
+    bubble.after(footer);
     this.afterGrew();
   }
 
