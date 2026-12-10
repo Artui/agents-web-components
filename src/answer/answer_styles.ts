@@ -13,6 +13,8 @@ export const ANSWER_STYLES: string = `
   --_danger: var(--ag-ui-danger, light-dark(#b42318, #f97066));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
+  --_avatar-size: var(--ag-ui-avatar-size, 28px);
+  --_avatar-radius: var(--ag-ui-avatar-radius, 50%);
   display: inline-block;
   box-sizing: border-box;
   min-width: 0;
@@ -29,6 +31,7 @@ export const ANSWER_STYLES: string = `
   box-sizing: border-box;
 }
 .panel[hidden],
+.subtitle[hidden],
 .regenerate[hidden],
 .generate[hidden],
 .status[hidden] {
@@ -88,5 +91,58 @@ button {
   border-radius: var(--_radius);
   background: transparent;
   color: var(--_ink-3);
+}
+.subtitle {
+  margin: 0 0 6px;
+  font-size: 0.9em;
+  color: var(--_ink-3);
+  overflow-wrap: anywhere;
+}
+/* The avatar row lays out as nothing without an avatar, so the body stays the
+   panel's own block, exactly as before. */
+.answer-row {
+  display: contents;
+}
+.answer-row[data-avatar] {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.answer-row[data-avatar] > .body {
+  flex: 1;
+  min-width: 0;
+}
+.message-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--_avatar-size);
+  height: var(--_avatar-size);
+  overflow: hidden;
+  border-radius: var(--_avatar-radius);
+}
+.message-avatar > * {
+  max-width: 100%;
+  max-height: 100%;
+}
+.message-avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.message-footer {
+  margin-top: 8px;
+  min-width: 0;
+}
+.answer-row[data-avatar] ~ .regenerate,
+.answer-row[data-avatar] ~ .message-footer {
+  margin-inline-start: calc(var(--_avatar-size) + 8px);
+}
+.answer-note {
+  margin: 0;
+  font-size: 0.8em;
+  color: var(--_ink-3);
+  overflow-wrap: anywhere;
 }
 `;

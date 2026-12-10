@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--ag-ui-avatar-size`, `--ag-ui-avatar-radius`). `FooterMessage` and `MessageFooterRenderer`
   are exported as types. Host opt-in: each surface is off until a host sets it; a host that
   sets none sees no change.
+- **The same content hooks on `<ag-ui-answer>`.** A `subtitle` slot draws a line at the top
+  of the panel; an `assistant-avatar` slot stands a copy of the slotted node beside the
+  answer; `data-answer-note` (text replaced by a non-empty `strings.answerNote`, a new
+  `AnswerStrings` key) and `renderMessageFooter(message)` draw under the finished answer, after
+  Regenerate, with `disposeMessageFooter(node)` called once for each node that leaves. Parts
+  `subtitle`, `avatar`, `avatar-assistant`, `message-footer`, `answer-note`; tokens
+  `--ag-ui-avatar-size`, `--ag-ui-avatar-radius`. A failure or an empty answer gets neither
+  note nor footer; `user-avatar` draws nothing, since the element shows no user message.
+  Host opt-in: each surface is off until a host sets it; a host that sets none sees no change.
 
 ### Changed
 
