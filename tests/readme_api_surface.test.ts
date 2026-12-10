@@ -54,7 +54,7 @@
  *   (`readme_parts.test.ts`); the rest have none.
  */
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { STYLES } from "../src/ui/styles.js";
@@ -583,7 +583,8 @@ describe("the README's public API surface", () => {
     const links = [...(DOCS.get("README.md") ?? "").matchAll(site)];
     const broken = links
       .filter(([, page, target]) => {
-        const text = DOCS.get(join("docs", `${(page ?? "").replace(/\/$/, "") || "index"}.md`));
+        const file = join("docs", `${(page ?? "").replace(/\/$/, "") || "index"}.md`);
+        const text = existsSync(file) ? readFileSync(file, "utf8") : undefined;
         const ids = new Set(
           [...(text ?? "").matchAll(/^#{1,6} (.+)$/gm)].map((match) => slug(match[1] ?? "")),
         );

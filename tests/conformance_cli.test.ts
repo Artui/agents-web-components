@@ -142,7 +142,7 @@ describe("probe over django-ag-ui's recordings", () => {
     const report = await probe(config());
     expect(routeOf(report, "threads", "GET", "")).toMatchObject({
       state: "fail",
-      pointer: "threads.schema.json#/$defs/list",
+      pointer: "threads.schema.json#/$defs/row",
       errors: ["/threads/0 must have required property 'thread_id'"],
     });
     expect(report.ok).toBe(false);
@@ -389,7 +389,7 @@ describe("formatReport", () => {
     expect(text).toContain("agui-conformance, contract version 1");
     expect(text).toContain("  threads (level 1)  fail");
     expect(text).toContain(`    GET ${replay.urls["data-threads-url"]} 200  fail`);
-    expect(text).toContain("      against threads.schema.json#/$defs/list");
+    expect(text).toContain("      against threads.schema.json#/$defs/row");
     expect(text).toContain("      /threads/0 must have required property 'thread_id'");
     expect(text).toContain("    PATCH {thread}/  skipped\n      a write: run with --writes");
     expect(text).toContain("level reached: 0\nlevel required: 3, not met");

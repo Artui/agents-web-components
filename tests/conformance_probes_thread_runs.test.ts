@@ -33,6 +33,18 @@ async function threadRuns(extra: Partial<ProbeConfig> = {}) {
     { urls, params: { thread: "t1" }, ...extra },
     { "thread-runs": threadRunsProbe },
   );
+  return routesOf(report);
+}
+
+async function threadRunsWriting() {
+  const urls = {
+    endpoint: replay.urls["endpoint"] as string,
+    "data-threads-url": replay.urls["data-threads-url"] as string,
+  };
+  return routesOf(await probe({ urls, writes: true }));
+}
+
+function routesOf(report: Awaited<ReturnType<typeof probe>>) {
   const surface = report.surfaces.find((each) => each.name === "thread-runs");
   return { surface, events: surface?.routes[0], cancel: surface?.routes[1] };
 }
@@ -82,13 +94,13 @@ describe("the thread-runs probe", () => {
     ["with nothing to cancel", gone],
   ])("passes a cancel %s", async (_, recorded) => {
     replay.set(CANCEL, recorded);
-    const { cancel } = await threadRuns({ writes: true });
+    const { cancel } = await threadRunsWriting();
     expect(cancel?.state).toBe("pass");
   });
 
   it("fails a 404 of cancel/ that carries no error", async () => {
     replay.set(CANCEL, withoutError(gone));
-    const { cancel } = await threadRuns({ writes: true });
+    const { cancel } = await threadRunsWriting();
     expect(cancel?.state).toBe("fail");
     expect(cancel?.pointer).toBe("thread-runs.schema.json#/$defs/error");
   });
@@ -96,7 +108,7 @@ describe("the thread-runs probe", () => {
   it("reads a bare 404, a server without the routes, as absent", async () => {
     replay.set(EVENTS, { status: 404 });
     replay.set(CANCEL, { status: 404 });
-    const { events, cancel } = await threadRuns({ writes: true });
+    const { events, cancel } = await threadRunsWriting();
     expect([events?.state, cancel?.state]).toEqual(["absent", "absent"]);
   });
 

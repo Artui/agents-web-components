@@ -4,6 +4,19 @@ import { verifyEvents } from "@ag-ui/client";
 import type { BaseEvent } from "@ag-ui/core";
 import { EventSchemas } from "@ag-ui/core/schemas";
 import { from, lastValueFrom, toArray } from "rxjs";
+import { agentsProbe } from "./probes/agents.js";
+import { answersProbe } from "./probes/answers.js";
+import { attachmentsProbe } from "./probes/attachments.js";
+import { connectorsProbe } from "./probes/connectors.js";
+import { mcpAppsProbe } from "./probes/mcp_apps.js";
+import { routinesProbe } from "./probes/routines.js";
+import { runsProbe } from "./probes/runs.js";
+import { skillEditorProbe } from "./probes/skill_editor.js";
+import { skillsProbe } from "./probes/skills.js";
+import { threadRunsProbe } from "./probes/thread_runs.js";
+import { threadsProbe } from "./probes/threads.js";
+import { toolsProbe } from "./probes/tools.js";
+import { transcribeProbe } from "./probes/transcribe.js";
 import type {
   Answer,
   Probe,
@@ -195,7 +208,22 @@ const defaultProbe: Probe = async (ctx) => {
 };
 
 /** Each surface's own probe; a surface not named here runs the default over its routes. */
-const PROBES: ProbeRegistry = { run: runProbe };
+const PROBES: ProbeRegistry = {
+  run: runProbe,
+  "thread-runs": threadRunsProbe,
+  threads: threadsProbe,
+  runs: runsProbe,
+  attachments: attachmentsProbe,
+  transcribe: transcribeProbe,
+  tools: toolsProbe,
+  skills: skillsProbe,
+  "skill-editor": skillEditorProbe,
+  routines: routinesProbe,
+  connectors: connectorsProbe,
+  "mcp-apps": mcpAppsProbe,
+  agents: agentsProbe,
+  answers: answersProbe,
+};
 
 function surfaceState(routes: readonly RouteResult[]): SurfaceState {
   if (routes.some((route) => route.state === "fail")) {

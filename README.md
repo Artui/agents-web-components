@@ -98,6 +98,7 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
 - [Theming, density and placement](https://artui.github.io/agents-web-components/theming/): themes, tokens, parts, slots, placement.
 - [Internationalization](https://artui.github.io/agents-web-components/i18n/): the UI strings table.
 - [Public API surface](https://artui.github.io/agents-web-components/api/): every export, by area.
+- [The conformance kit](https://artui.github.io/agents-web-components/contract/conformance/): `npx agui-conformance` checks a server's answers against the contract.
 - [Building and compatibility](https://artui.github.io/agents-web-components/building/): the build outputs and the supported versions.
 - [Moving from `@artooi/ag-ui-web-component`](https://artui.github.io/agents-web-components/migration/).
 
