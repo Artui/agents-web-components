@@ -214,6 +214,8 @@ export interface UiStrings extends ConnectorsStrings {
   toolInterrupted: string;
   /** Accessible label on the panel resize handle. */
   resizePanel: string;
+  /** Accessible label on the bottom sheet's handle, which steps between its heights. */
+  sheetHandle: string;
   /** Note on a tool card whose call a human approved. */
   decisionApproved: string;
   /** Note on a tool card whose call a human declined. */
@@ -808,6 +810,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolDeclined: "⊘ declined",
   toolInterrupted: "◌ not finished",
   resizePanel: "Resize the chat panel",
+  sheetHandle: "Resize panel",
   decisionApproved: "approved by you",
   decisionDeclined: "declined by you",
   answeredByReviewer: "Approved by a reviewer model",

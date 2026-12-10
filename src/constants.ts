@@ -27,9 +27,17 @@ export const TOGGLE_EVENT = "ag-ui-toggle";
 /**
  * Maximized state changed, via the built-in header control, the `maximized`
  * property or attribute, or on leaving it for a collapse, a placement without
- * the control, or a viewport of 600px or less. `detail` is {@link MaximizeDetail}.
+ * the control, or a viewport at or below the phone cut
+ * (`data-small-viewport-breakpoint`, 600px by default). `detail` is {@link MaximizeDetail}.
  */
 export const MAXIMIZE_EVENT = "ag-ui-maximize";
+
+/**
+ * The bottom sheet (`data-small-viewport="sheet"`) came to rest at a detent: on
+ * every open, at the first detent, and on each rest at another one; never
+ * mid-drag or on close. `detail` is {@link SheetDetentDetail}.
+ */
+export const SHEET_DETENT_EVENT = "ag-ui-sheet-detent";
 
 /**
  * The bottom bar's height changed (`collapse-to="bar"`): the host pads its
