@@ -67,6 +67,20 @@ describe("conversation list filter", () => {
     document.body.innerHTML = "";
   });
 
+  it("matches the preview as it is drawn, not its markdown", () => {
+    const { drawer, root } = build();
+    drawer.setThreads(
+      withFilterShown(thread("a", "Invoices", "**Total** is [due](https://example.com/zebra)")),
+      "a",
+    );
+
+    type(root, "total is due");
+    expect(rows(root)).toEqual(["Invoices"]);
+
+    type(root, "zebra");
+    expect(rows(root)).toEqual([]);
+  });
+
   it("stays out of the way until there is a list worth narrowing", () => {
     const { drawer, root } = build();
 

@@ -56,6 +56,12 @@ describe("ThreadDrawer", () => {
     expect(rows[1]?.classList.contains("drawer-row--active")).toBe(false);
   });
 
+  it("draws a markdown preview as plain text", () => {
+    const { drawer } = make();
+    drawer.setThreads([{ ...META, preview: "**Total** is `42`" }], "t1");
+    expect($(drawer, ".drawer-row-preview")?.textContent).toBe("Total is 42");
+  });
+
   it("selecting a row closes the drawer and reports the thread", () => {
     const { drawer, callbacks } = make();
     drawer.open();

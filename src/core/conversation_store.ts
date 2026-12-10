@@ -1,6 +1,7 @@
 import { randomUUID } from "@ag-ui/client";
 import type { Interrupt, Message } from "@ag-ui/core";
 import { STORAGE_ROOT } from "../constants.js";
+import { markdownToText } from "../ui/history/markdown_to_text.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 
 /**
@@ -535,10 +536,11 @@ export function threadTitleFrom(
   return "";
 }
 
-/** A one-line preview: the latest message with text, collapsed + truncated. */
+/** A one-line preview: the latest message with text, as plain text, truncated. */
 export function derivePreview(messages: readonly Message[]): string {
   for (const message of [...messages].reverse()) {
-    const text = cleanText(message.content);
+    // Not `cleanText`: collapsing the newlines first would lose the block syntax.
+    const text = typeof message.content === "string" ? markdownToText(message.content) : "";
     if (text !== "") {
       return truncate(text, PREVIEW_LIMIT);
     }
