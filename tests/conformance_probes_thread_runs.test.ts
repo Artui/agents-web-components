@@ -36,12 +36,12 @@ async function threadRuns(extra: Partial<ProbeConfig> = {}) {
   return routesOf(report);
 }
 
-async function threadRunsWriting() {
+async function threadRunsWriting(writes = true) {
   const urls = {
     endpoint: replay.urls["endpoint"] as string,
     "data-threads-url": replay.urls["data-threads-url"] as string,
   };
-  return routesOf(await probe({ urls, writes: true }));
+  return routesOf(await probe({ urls, writes }));
 }
 
 function routesOf(report: Awaited<ReturnType<typeof probe>>) {
@@ -96,6 +96,13 @@ describe("the thread-runs probe", () => {
     replay.set(CANCEL, recorded);
     const { cancel } = await threadRunsWriting();
     expect(cancel?.state).toBe("pass");
+  });
+
+  it("sends no cancel to the run's own thread without --writes", async () => {
+    const { events, cancel } = await threadRunsWriting(false);
+    expect(events?.state).toBe("pass");
+    expect(cancel).toMatchObject({ state: "skipped", reason: "a write: run with --writes" });
+    expect(replay.requests.filter((request) => request.path.endsWith("/cancel/"))).toEqual([]);
   });
 
   it("fails a 404 of cancel/ that carries no error", async () => {
