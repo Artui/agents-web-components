@@ -8,7 +8,10 @@ each extra links the row that owns it in [Wire extensions](../extensions.md).
 
 `endpoint` is the attribute (or option) that points the chat at the server. The component posts an
 AG-UI `RunAgentInput` there and reads the event stream back, through `@ag-ui/client`'s `HttpAgent`;
-AG-UI's own schemas define both bodies, so this contract has no schema file for it. A bare
+AG-UI's own schemas define both bodies, so this contract has no schema file for it. The one other
+successful answer is a queued start, JSON carrying the run's `thread_id`, from a server that leaves
+a [detached](#what-rides-on-the-run-beyond-ag-ui-10) run to a worker and serves its log; any other
+JSON is reported as an error with its status and the start of its body. A bare
 `<ag-ui-chat endpoint>` sends no other request: every other surface returns early without its
 attribute, so a server that answers the run POST alone is a conforming level 0 server.
 

@@ -114,8 +114,10 @@ function replay(
 /**
  * Make a request, and exchange a queued start's JSON answer for its run's log.
  *
- * Anything else is handed back as it came, a refusal included, which the base
- * agent reports with its status and body as it always has.
+ * A successful JSON answer to the run POST that names no thread is no queued
+ * start, and is thrown with its status and the start of its body. Anything that
+ * is not a successful JSON answer is handed back as it came, a refusal
+ * included, which the base agent reports with its status and body.
  */
 async function start(
   agent: DetachedHttpAgent,
@@ -132,15 +134,34 @@ async function start(
   if (!response.ok || !type.includes("application/json")) {
     return response;
   }
-  const answer = (await response.json()) as { thread_id?: unknown };
-  const eventsUrl = agent.eventsUrl;
-  if (eventsUrl === undefined || answer.thread_id !== agent.threadId) {
+  const body = await response.text();
+  const threadId = queuedThread(body);
+  if (threadId === undefined) {
     throw new Error(
-      `The server queued the run on thread "${String(answer.thread_id)}" for a worker, ` +
+      `The run POST answered JSON (status ${response.status}) instead of an event stream: ` +
+        body.slice(0, 200),
+    );
+  }
+  const eventsUrl = agent.eventsUrl;
+  if (eventsUrl === undefined || threadId !== agent.threadId) {
+    throw new Error(
+      `The server queued the run on thread "${threadId}" for a worker, ` +
         "and this agent has no run log of that thread to follow it in: data-threads-url " +
         "is unset, or the answer names another thread.",
     );
   }
   agent.followed = true;
   return replay(agent, send, eventsUrl);
+}
+
+/** The thread a queued start's answer names, or `undefined` when the body is not one. */
+function queuedThread(body: string): string | undefined {
+  let answer: { thread_id?: unknown } | null;
+  try {
+    answer = JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+  const threadId = answer?.thread_id;
+  return typeof threadId === "string" && threadId !== "" ? threadId : undefined;
 }

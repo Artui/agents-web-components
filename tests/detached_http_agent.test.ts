@@ -157,6 +157,42 @@ describe("a queued start", () => {
     await expect(agent.runAgent()).rejects.toThrow(/queued/);
   });
 
+  it.each([
+    ["no thread_id", '{"error":"nope"}'],
+    ["an empty thread_id", '{"thread_id":""}'],
+    ["a thread_id that is not a string", '{"thread_id":42}'],
+    ["a body that is not an object", "null"],
+    ["a body that does not parse", "<html>Bad gateway</html>"],
+  ])("reports a JSON answer with %s as one, not as a queued run", async (_, body) => {
+    const agent = new DetachedHttpAgent({
+      url: "/agent/",
+      fetch: async () =>
+        new Response(body, { status: 200, headers: { "Content-Type": "application/json" } }),
+      threadId: "t1",
+      eventsUrl: "/agent/threads/t1/events/",
+    });
+
+    await expect(agent.runAgent()).rejects.toThrow(
+      `The run POST answered JSON (status 200) instead of an event stream: ${body}`,
+    );
+    expect(agent.followed).toBe(false);
+  });
+
+  it("quotes only the start of a long JSON answer", async () => {
+    const body = JSON.stringify({ error: "x".repeat(500) });
+    const agent = new DetachedHttpAgent({
+      url: "/agent/",
+      fetch: async () =>
+        new Response(body, { status: 200, headers: { "Content-Type": "application/json" } }),
+    });
+
+    await expect(agent.runAgent()).rejects.toThrow(
+      expect.objectContaining({
+        message: `The run POST answered JSON (status 200) instead of an event stream: ${body.slice(0, 200)}`,
+      }),
+    );
+  });
+
   it("leaves a streamed answer and a refusal to the base agent", async () => {
     const agent = new DetachedHttpAgent({
       url: "/agent/",
