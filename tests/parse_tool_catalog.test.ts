@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseToolCatalog } from "../src/tools/parse_tool_catalog.js";
 import fixture from "./fixtures/summary_template.json";
 import argumentsFixture from "./fixtures/tool_arguments.json";
+import recordedTools from "./fixtures/tools.json";
 
 describe("parseToolCatalog", () => {
   it("keeps the whole entry, description included", () => {
@@ -98,5 +99,20 @@ describe("parseToolCatalog", () => {
         { name: "ok", summary: "Good" },
       ]),
     ).toEqual({ ok: { name: "ok", summary: "Good" } });
+  });
+});
+
+describe("parseToolCatalog reads a spec entry's result roles", () => {
+  it("keeps the recorded result of a marked list spec", () => {
+    const parsed = parseToolCatalog(recordedTools.answers.catalog.body);
+    expect(parsed["list_invoices"]?.result).toEqual({
+      rows: "items",
+      fields: {
+        id: { role: "handle" },
+        number: { role: "label" },
+        due_at: { role: "content", kind: "moment" },
+      },
+    });
+    expect(parsed["list_open_orders"]).not.toHaveProperty("result");
   });
 });

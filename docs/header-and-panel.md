@@ -438,6 +438,13 @@ sections above describe. It is live, like `placement`.
   your button can toggle the list. With no anchor at all, `openThreads()` warns once per call
   and draws nothing. `embedded` hides the whole element while collapsed under `none`, so it has
   no popover.
+- **`peek`: the sheet's own strip.** Under `data-small-viewport="sheet"`, at or below the
+  breakpoint, a collapsed panel stays a [bottom sheet](theming.md#the-peek-strip) resting low
+  at the bottom edge: a strip with the title, the unread badge, the running mark and a history
+  button, over an undimmed page. A tap or a swipe up opens it at its lowest detent, and every
+  way of closing the sheet lands back on it, firing `ag-ui-toggle` as the launcher does. It
+  applies to every placement the sheet covers, `sidebar` and `side` included. Everywhere else,
+  above the breakpoint or without the sheet, `peek` is the launcher (the rail under `sidebar`).
 
 ```html
 <nav class="toolbar">

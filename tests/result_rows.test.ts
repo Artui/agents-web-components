@@ -1,0 +1,231 @@
+import { describe, expect, it, vi } from "vitest";
+import { parseResultDisplay, type ResultDisplay } from "../src/tools/parse_result_display.js";
+import { renderResultRows } from "../src/ui/progress/result_rows.js";
+import { ToolCallCard } from "../src/ui/progress/tool_call_card.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+
+const INVOICES: ResultDisplay = {
+  rows: "items",
+  fields: {
+    id: { role: "handle" },
+    number: { role: "label" },
+    due_at: { role: "content", kind: "moment" },
+  },
+};
+
+const draw = (value: unknown, display: ResultDisplay = INVOICES) =>
+  renderResultRows(value, display, DEFAULT_UI_STRINGS);
+
+const titles = (region: HTMLElement | null) =>
+  [...(region?.querySelectorAll(".tool-call-row") ?? [])].map(
+    (row) => row.querySelector(".tool-call-row-title")?.textContent ?? null,
+  );
+
+const keys = (row: Element | null | undefined) =>
+  [...(row?.querySelectorAll(".tool-call-field") ?? [])].map((f) => f.getAttribute("data-key"));
+
+describe("renderResultRows", () => {
+  it("titles each row by its label, hides handles, and puts kinded fields first", () => {
+    const region = draw({
+      items: [
+        { id: 7, note: "n", due_at: "2026-03-01T09:30:00Z", number: "INV-1" },
+        { id: 8, note: "m", due_at: "2026-04-01T09:30:00Z", number: "INV-2" },
+      ],
+    });
+    expect(titles(region)).toEqual(["INV-1", "INV-2"]);
+    const first = region?.querySelector(".tool-call-row");
+    expect(keys(first)).toEqual(["due_at", "note"]);
+    expect(first?.querySelector('[data-key="due_at"]')?.getAttribute("data-kind")).toBe("moment");
+    expect(first?.querySelector('[data-key="note"]')?.hasAttribute("data-kind")).toBe(false);
+    expect(region?.textContent).not.toContain("7");
+    expect(region?.textContent).toContain("2026-03-01T09:30:00Z");
+  });
+
+  it("draws the payload's other keys as the readable list after the rows", () => {
+    const region = draw({ items: [{ number: "INV-1" }], page: 2, hasNext: true });
+    const tail = region?.lastElementChild;
+    expect(tail?.classList.contains("tool-call-fields")).toBe(true);
+    expect(keys(tail)).toEqual(["page", "hasNext"]);
+  });
+
+  it("draws a single row when the display names no rows key", () => {
+    const region = draw({ id: 1, number: "INV-9", note: "x" }, { fields: INVOICES.fields });
+    expect(titles(region)).toEqual(["INV-9"]);
+    expect(keys(region?.querySelector(".tool-call-row"))).toEqual(["note"]);
+  });
+
+  it("leaves a row untitled when its label is missing, empty or null", () => {
+    expect(titles(draw({ items: [{ note: "a" }, { number: "" }, { number: null }] }))).toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("draws a row of only a label and handles as its title alone", () => {
+    const row = draw({ items: [{ id: 1, number: "INV-1" }] })?.querySelector(".tool-call-row");
+    expect(row?.querySelector(".tool-call-fields")).toBeNull();
+  });
+
+  it("titles by the first label field only", () => {
+    const display: ResultDisplay = {
+      fields: { a: { role: "label" }, b: { role: "label" } },
+    };
+    const region = draw({ a: "first", b: "second" }, display);
+    expect(titles(region)).toEqual(["first"]);
+    expect(keys(region?.querySelector(".tool-call-row"))).toEqual(["b"]);
+  });
+
+  it("never reads a role off the field map's prototype", () => {
+    const region = draw({ constructor: "c", toString: "t" }, { fields: { x: { role: "label" } } });
+    expect(keys(region?.querySelector(".tool-call-row"))).toEqual(["constructor", "toString"]);
+  });
+
+  it.each([
+    ["a payload that is not a record", [1, 2]],
+    ["a rows key that is not a list", { items: 3 }],
+    ["an empty list", { items: [] }],
+    ["a row that is not a record", { items: [{ number: "a" }, "b"] }],
+  ])("declines %s", (_name, value) => {
+    expect(draw(value)).toBeNull();
+  });
+});
+
+describe("parseResultDisplay", () => {
+  it("keeps rows and each well-formed field", () => {
+    expect(
+      parseResultDisplay({
+        rows: "items",
+        fields: { a: { role: "label" }, b: { role: "content", kind: "moment" }, c: 3, d: {} },
+      }),
+    ).toEqual({
+      rows: "items",
+      fields: { a: { role: "label" }, b: { role: "content", kind: "moment" } },
+    });
+  });
+
+  it("drops a kind that is not a string", () => {
+    expect(parseResultDisplay({ fields: { a: { role: "label", kind: 1 } } })).toEqual({
+      fields: { a: { role: "label" } },
+    });
+  });
+
+  it.each([
+    ["not a record", "x"],
+    ["fields not a record", { fields: [] }],
+    ["rows not a string", { rows: 1, fields: { a: { role: "label" } } }],
+    ["no usable field", { fields: { a: 1 } }],
+    ["fields absent", { rows: "items" }],
+  ])("is undefined when %s", (_name, value) => {
+    expect(parseResultDisplay(value)).toBeUndefined();
+  });
+});
+
+describe("ToolCallCard with resultDisplay", () => {
+  it("asks for the display when the call settles, not when the card is drawn", () => {
+    let display: ResultDisplay | undefined;
+    const card = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      resultDisplay: () => display,
+    });
+    display = INVOICES;
+    card.settle("done", JSON.stringify({ items: [{ id: 1, number: "INV-1" }] }));
+    expect(card.element.querySelector(".tool-call-row-title")?.textContent).toBe("INV-1");
+  });
+
+  it("falls back to the readable list when the payload is not the described shape", () => {
+    const card = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      resultDisplay: () => INVOICES,
+    });
+    card.settle("done", JSON.stringify({ count: 3 }));
+    expect(card.element.querySelector(".tool-call-rows")).toBeNull();
+    expect(card.element.querySelector(".tool-call-result .tool-call-field")).not.toBeNull();
+  });
+});
+
+describe("ToolCallCard.refreshResult", () => {
+  const PAYLOAD = JSON.stringify({ items: [{ id: 1, number: "INV-1" }] });
+  const titles = (card: ToolCallCard) =>
+    [...card.element.querySelectorAll(".tool-call-row-title")].map((t) => t.textContent);
+  const toggles = (card: ToolCallCard) =>
+    card.element.querySelectorAll<HTMLButtonElement>(".tool-call-raw-toggle");
+
+  function late(options: { formatPayload?: () => string | null } = {}) {
+    let display: ResultDisplay | undefined;
+    const card = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      ...options,
+      resultDisplay: () => display,
+    });
+    return { card, land: () => (display = INVOICES) };
+  }
+
+  it("redraws a settled result as rows once the display lands, with one View raw control", () => {
+    const { card, land } = late();
+    card.settle("done", PAYLOAD);
+    expect(titles(card)).toEqual([]);
+    land();
+    card.refreshResult();
+    expect(titles(card)).toEqual(["INV-1"]);
+    expect(toggles(card)).toHaveLength(1);
+    expect(card.element.querySelector(".tool-call-result")?.hasAttribute("data-formatted")).toBe(
+      true,
+    );
+  });
+
+  it("is a no-op before a settle, on a blank result, or while the display is unchanged", () => {
+    const { card, land } = late();
+    land();
+    card.refreshResult();
+    expect(card.element.querySelector(".tool-call-result")?.childNodes).toHaveLength(0);
+    const blank = late();
+    blank.card.settle("done", " ");
+    blank.land();
+    blank.card.refreshResult();
+    expect(blank.card.element.querySelector(".tool-call-result")?.childNodes).toHaveLength(0);
+    const same = late();
+    same.card.settle("done", PAYLOAD);
+    const drawn = same.card.element.querySelector(".tool-call-fields");
+    same.card.refreshResult();
+    expect(same.card.element.querySelector(".tool-call-fields")).toBe(drawn);
+  });
+
+  it("keeps the raw text a reader is viewing, its toggle returning to the rows", () => {
+    const { card, land } = late();
+    card.settle("done", PAYLOAD);
+    toggles(card)[0]?.click();
+    land();
+    card.refreshResult();
+    const [toggle] = toggles(card);
+    expect(toggles(card)).toHaveLength(1);
+    expect(toggle?.getAttribute("aria-pressed")).toBe("true");
+    expect(card.element.querySelector(".tool-call-result")?.textContent).toContain('"id": 1');
+    toggle?.click();
+    expect(titles(card)).toEqual(["INV-1"]);
+  });
+
+  it("leaves a region the host's formatter drew to the host, never asking it again", () => {
+    const formatPayload = vi.fn(() => "host");
+    const { card, land } = late({ formatPayload });
+    card.settle("done", PAYLOAD);
+    land();
+    card.refreshResult();
+    expect(formatPayload).toHaveBeenCalledTimes(2);
+    expect(card.element.querySelector(".tool-call-result")?.textContent).toBe("host");
+  });
+
+  it("redraws when the host's formatter declined the result", () => {
+    const { card, land } = late({ formatPayload: () => null });
+    card.settle("done", PAYLOAD);
+    land();
+    card.refreshResult();
+    expect(titles(card)).toEqual(["INV-1"]);
+  });
+
+  it("redraws raw text as raw text, with no toggle to keep", () => {
+    const { card, land } = late();
+    card.settle("done", "not json");
+    land();
+    card.refreshResult();
+    expect(card.element.querySelector(".tool-call-result")?.textContent).toBe("not json");
+    expect(toggles(card)).toHaveLength(0);
+  });
+});

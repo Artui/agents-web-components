@@ -5,6 +5,7 @@ const BASIS = 1000;
 
 interface Harness {
   readonly handle: HTMLButtonElement;
+  readonly strip: HTMLDivElement;
   readonly header: HTMLDivElement;
   readonly control: HTMLButtonElement;
   readonly list: HTMLDivElement;
@@ -21,8 +22,9 @@ function mount(over: Partial<SheetGestureOptions> = {}, height = 600): Harness {
   const header = document.createElement("div");
   const control = document.createElement("button");
   const list = document.createElement("div");
+  const strip = document.createElement("div");
   header.appendChild(control);
-  panel.append(handle, header, list);
+  panel.append(handle, strip, header, list);
   document.body.appendChild(panel);
   let current = height;
   Object.defineProperty(panel, "offsetHeight", { get: () => current });
@@ -31,6 +33,9 @@ function mount(over: Partial<SheetGestureOptions> = {}, height = 600): Harness {
   enableSheetGesture({
     handle,
     header,
+    strip,
+    peeking: () => false,
+    open: () => calls.push("open"),
     list,
     panel,
     detents: () => [0.6, 1],
@@ -44,6 +49,7 @@ function mount(over: Partial<SheetGestureOptions> = {}, height = 600): Harness {
   });
   return {
     handle,
+    strip,
     header,
     control,
     list,
@@ -97,6 +103,29 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("enableSheetGesture: the strip", () => {
+  it("opens on a swipe up from the strip or the handle, with no drag and its click swallowed", () => {
+    const { strip, handle, calls } = mount({ peeking: () => true });
+    const clicks = vi.fn();
+    strip.addEventListener("click", clicks);
+    drag(strip, [
+      [97, 100],
+      [40, 200],
+    ]);
+    strip.click();
+    drag(handle, [[60, 100]]);
+    expect(calls).toEqual(["open", "open"]);
+    expect(clicks).not.toHaveBeenCalled();
+  });
+
+  it("ignores a swipe down and a press that does not travel up past the threshold", () => {
+    const { strip, calls } = mount({ peeking: () => true });
+    drag(strip, [[300, 100]]);
+    drag(strip, [[97, 100]]);
+    expect(calls).toEqual([]);
+  });
 });
 
 describe("enableSheetGesture: the handle and header", () => {

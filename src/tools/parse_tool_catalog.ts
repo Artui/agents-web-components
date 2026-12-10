@@ -1,4 +1,5 @@
 import { type ArgumentDisplays, parseArgumentDisplays } from "./parse_argument_displays.js";
+import { parseResultDisplay, type ResultDisplay } from "./parse_result_display.js";
 
 /**
  * One entry in the server-tool catalog served by django-ag-ui's `tools/`
@@ -22,6 +23,11 @@ export interface ToolCatalogEntry {
    * its title, format, enum labels and hidden flag.
    */
   readonly arguments?: ArgumentDisplays;
+  /**
+   * How the tool's result reads (the wire's `result`): the payload key its rows
+   * sit under and each field's role, so the card draws a list as titled rows.
+   */
+  readonly result?: ResultDisplay;
 }
 
 /**
@@ -30,8 +36,8 @@ export interface ToolCatalogEntry {
  * a malformed payload yields an empty map rather than throwing, and an
  * optional field of the wrong type costs that field rather than the entry.
  * Whole entries are kept, so a consumer can reach `description`,
- * `summaryTemplate` (read off the wire's `summary_template`) and `arguments`,
- * whose malformed properties cost only themselves.
+ * `summaryTemplate` (read off the wire's `summary_template`), `arguments` and
+ * `result`, whose malformed properties cost only themselves.
  */
 export function parseToolCatalog(data: unknown): Record<string, ToolCatalogEntry> {
   const out: Record<string, ToolCatalogEntry> = {};
@@ -48,6 +54,7 @@ export function parseToolCatalog(data: unknown): Record<string, ToolCatalogEntry
     const description = record["description"];
     const template = record["summary_template"];
     const argumentDisplays = parseArgumentDisplays(record["arguments"]);
+    const result = parseResultDisplay(record["result"]);
     if (typeof name === "string" && typeof summary === "string") {
       // `exactOptionalPropertyTypes`: absent is not the same type as present-as-undefined.
       out[name] = {
@@ -56,6 +63,7 @@ export function parseToolCatalog(data: unknown): Record<string, ToolCatalogEntry
         ...(typeof template === "string" ? { summaryTemplate: template } : {}),
         ...(typeof description === "string" ? { description } : {}),
         ...(argumentDisplays === undefined ? {} : { arguments: argumentDisplays }),
+        ...(result === undefined ? {} : { result }),
       };
     }
   }

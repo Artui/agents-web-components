@@ -121,7 +121,7 @@ describe("the bottom sheet controller (real browser)", () => {
   });
 
   it("opens at the first detent in the connecting task, with the page undimmed above it", () => {
-    const el = mount();
+    const el = mount({ "data-sheet-undimmed": "0.6" });
     expect(el.getAttribute("data-sheet")).toBe("partial");
     const box = el.getBoundingClientRect();
     expect(box.height).toBeCloseTo(0.6 * BASIS, 0);
@@ -165,8 +165,8 @@ describe("the bottom sheet controller (real browser)", () => {
     expect(seen).toEqual([0.5, 0.3]);
   });
 
-  it("steps with the handle's arrows and is modal only at the full detent", () => {
-    const el = mount();
+  it("steps with the handle's arrows and is modal only above the undimmed detent", () => {
+    const el = mount({ "data-sheet-undimmed": "0.6" });
     const seen = detents(el);
     const panel = part(el, "panel");
     arrow(el, "ArrowUp");
@@ -182,9 +182,9 @@ describe("the bottom sheet controller (real browser)", () => {
     expect(seen).toEqual([1, 0.6]);
   });
 
-  it("wraps Tab at the full detent and lets it leave at a partial one", async () => {
+  it("wraps Tab at the full detent and lets it leave at an undimmed one", async () => {
     const before = pageButton();
-    const el = mount();
+    const el = mount({ "data-sheet-undimmed": "0.6" });
     const handle = part(el, "sheet-handle");
     handle.focus();
     await userEvent.keyboard(SHIFT_TAB);

@@ -199,6 +199,7 @@ export type {
   ArgumentDisplay,
   ArgumentDisplays,
 } from "./tools/parse_argument_displays.js";
+export type { ResultDisplay, ResultField } from "./tools/parse_result_display.js";
 export { parseToolCatalog, type ToolCatalogEntry } from "./tools/parse_tool_catalog.js";
 export { resolvePageMapHandle } from "./tools/resolve_page_map_handle.js";
 export {

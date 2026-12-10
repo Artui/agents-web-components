@@ -200,13 +200,9 @@ thread on its agent instead.
 
 ## Findings
 
-- **go-services' inbox golden does not conform.** Its interrupts are `{"id": "int-r-s"}`, with no
-  `reason`, which AG-UI's `Interrupt` and the threads row both require. The golden's interrupts
-  are seeded by `aguistore/directory_test.go` (`FinishRun` with `{"id": "int-<run>"}`), not
-  parked by a run; go-services' own approval interrupt (`aguiadk/approval.go`) carries
-  `"reason": "tool_call"`, so the seed is at fault, not the encoder. The schema test pins the two
-  failing pointers (`/threads/0/interrupts/0` and `/threads/1/interrupts/0`, at go-services
-  `1d412c8`) and fails once a fixed golden is copied in.
+- **go-services' inbox golden conforms.** Its seeded interrupts carry `"reason": "tool_call"`,
+  as its own approval interrupt (`aguiadk/approval.go`) does; the schema test validates the golden
+  copied in from go-services `d8aee13`.
 - **Every directory entry may carry a connectors URL.** `connectors_url` is in django-ag-ui's
   entries since 0.101.0 and maps to `data-connectors-url`; go-services' entries do not carry it
   yet.

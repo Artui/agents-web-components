@@ -15,8 +15,12 @@ interface Rig {
   readonly detents: number[];
   readonly events: number[];
   readonly requestClose: ReturnType<typeof vi.fn>;
+  readonly requestOpen: ReturnType<typeof vi.fn>;
+  readonly strip: { readonly row: HTMLElement; readonly control: HTMLButtonElement };
   readonly controller: AbortController;
   dismissible: boolean;
+  undimmed: number | null;
+  peek: boolean;
 }
 
 function rig(detents: number[] = [0.5, 1], titleId = ""): Rig {
@@ -40,7 +44,16 @@ function rig(detents: number[] = [0.5, 1], titleId = ""): Rig {
   });
   const controller = new AbortController();
   const requestClose = vi.fn();
-  const state = { dismissible: true };
+  const requestOpen = vi.fn();
+  const strip = { row: document.createElement("div"), control: document.createElement("button") };
+  strip.row.append(strip.control);
+  // 0.33.0's shape unless a test says otherwise: every detent below 1 undimmed.
+  const below = detents.filter((d) => d < 1);
+  const state = {
+    dismissible: true,
+    undimmed: below.length > 0 ? (below[below.length - 1] as number) : null,
+    peek: false,
+  };
   const sheet = new BottomSheet({
     host,
     panel,
@@ -48,7 +61,12 @@ function rig(detents: number[] = [0.5, 1], titleId = ""): Rig {
     strings: DEFAULT_UI_STRINGS,
     detents: () => detents,
     dismissible: () => state.dismissible,
+    undimmed: () => state.undimmed,
+    basis: () => 1000,
+    strip,
+    peek: () => state.peek,
     requestClose,
+    requestOpen,
     signal: controller.signal,
   });
   return Object.assign(state, {
@@ -62,6 +80,8 @@ function rig(detents: number[] = [0.5, 1], titleId = ""): Rig {
     detents,
     events,
     requestClose,
+    requestOpen,
+    strip,
     controller,
   });
 }
@@ -356,5 +376,101 @@ describe("BottomSheet refresh", () => {
     expect(r.sheet.detent).toBe(0.9);
     expect(r.host.getAttribute("data-sheet")).toBe("partial");
     expect(r.events).toEqual([0.5, 1, 0.9]);
+  });
+
+  it("dims every detent with no undimmed one, and re-reads it on refresh without an event", () => {
+    const r = rig([0.5, 1]);
+    r.undimmed = null;
+    r.sheet.activate();
+    r.sheet.open();
+    expect(r.host.hasAttribute("data-sheet-dimmed")).toBe(true);
+    expect(r.panel.getAttribute("aria-modal")).toBe("true");
+    expect(backdrop(r).hidden).toBe(false);
+    r.undimmed = 0.5;
+    r.sheet.refresh();
+    expect(r.host.hasAttribute("data-sheet-dimmed")).toBe(false);
+    expect(backdrop(r).hidden).toBe(true);
+    expect(r.events).toEqual([0.5]);
+  });
+
+  it("follows a drag with the backdrop's opacity up to the next detent, and drops it on settle", () => {
+    const r = opened([0.5, 1]);
+    r.sheet.drag(750);
+    expect(backdrop(r).hidden).toBe(false);
+    expect(backdrop(r).style.opacity).toBe("0.5");
+    r.sheet.drag(400);
+    expect(backdrop(r).hidden).toBe(true);
+    r.sheet.drag(2000);
+    expect(backdrop(r).style.opacity).toBe("1");
+    r.sheet.settle(1);
+    expect(backdrop(r).style.opacity).toBe("");
+    expect(backdrop(r).hidden).toBe(false);
+  });
+
+  it("never shows the backdrop in a drag when every detent is undimmed", () => {
+    const r = opened([0.5, 1]);
+    r.undimmed = 1;
+    r.sheet.drag(900);
+    expect(backdrop(r).hidden).toBe(true);
+  });
+
+  it("rests on the strip when closed with peek, focus on its control, and fires nothing", () => {
+    const r = rig([0.5, 1]);
+    r.peek = true;
+    r.sheet.activate();
+    expect(r.panel.firstElementChild).toBe(r.sheet.handle);
+    expect(r.sheet.handle.nextElementSibling).toBe(r.strip.row);
+    r.sheet.close();
+    expect(r.sheet.peeking).toBe(true);
+    expect(r.host.hasAttribute("data-sheet-peek")).toBe(true);
+    expect(r.sheet.handle.getAttribute("aria-expanded")).toBe("false");
+    r.sheet.open();
+    expect(r.sheet.peeking).toBe(false);
+    expect(r.sheet.handle.hasAttribute("aria-expanded")).toBe(false);
+    r.composer.focus();
+    r.sheet.close();
+    expect(r.root.activeElement).toBe(r.strip.control);
+    expect(r.events).toEqual([0.5]);
+  });
+
+  it("opens from the strip with focus on the handle, never the composer", () => {
+    const r = rig([0.5, 1]);
+    r.peek = true;
+    r.sheet.activate();
+    r.sheet.close();
+    r.strip.control.focus();
+    r.sheet.open();
+    expect(r.root.activeElement).toBe(r.sheet.handle);
+    r.composer.focus();
+    r.sheet.close();
+    expect(r.root.activeElement).toBe(r.strip.control);
+  });
+
+  it("asks to open from the handle on the strip, by click and by Arrow Up", () => {
+    const r = rig([0.5, 1]);
+    r.peek = true;
+    r.sheet.activate();
+    r.sheet.close();
+    r.sheet.handle.click();
+    key(r.sheet.handle, "ArrowUp");
+    expect(r.requestOpen).toHaveBeenCalledTimes(2);
+    expect(r.sheet.detent).toBeNull();
+  });
+
+  it("leaves the strip when peek is dropped while closed, and on deactivate", () => {
+    const r = rig([0.5, 1]);
+    r.peek = true;
+    r.sheet.activate();
+    r.sheet.close();
+    r.peek = false;
+    r.sheet.close();
+    expect(r.host.hasAttribute("data-sheet-peek")).toBe(false);
+    r.peek = true;
+    r.sheet.close();
+    r.sheet.deactivate();
+    expect(r.host.hasAttribute("data-sheet-peek")).toBe(false);
+    expect(r.strip.row.isConnected).toBe(false);
+    r.sheet.close();
+    expect(r.host.hasAttribute("data-sheet-peek")).toBe(false);
   });
 });

@@ -14,6 +14,7 @@ import { createPageActionTools, PAGE_ACTIONS } from "./page_action_tools.js";
 import type { PageMap } from "./page_map.js";
 import { createPageStateTools, type PageState } from "./page_state.js";
 import { type ArgumentDisplays, parseArgumentDisplays } from "./parse_argument_displays.js";
+import type { ResultDisplay } from "./parse_result_display.js";
 import { parseToolCatalog, type ToolCatalogEntry } from "./parse_tool_catalog.js";
 import { createRouteTools, type RouteMap } from "./route_map.js";
 
@@ -58,6 +59,8 @@ export interface ToolCatalogHost {
   readonly follow: () => void;
   /** A GET as the element authenticates, through its `request()`. */
   readonly request: (url: string) => Promise<Response>;
+  /** The catalog landed: redraw what was drawn before it, such as a restored thread's results. */
+  readonly catalogLoaded: () => void;
 }
 
 /**
@@ -163,6 +166,11 @@ export class ToolCatalog {
     return parseArgumentDisplays(properties) ?? this.#toolCatalog[name]?.arguments;
   }
 
+  /** How the server catalog says a tool's result reads, if it sent a `result`. */
+  resultDisplay(name: string): ResultDisplay | undefined {
+    return this.#toolCatalog[name]?.result;
+  }
+
   /** Fetch the server tool-label catalog from `data-tools-url`, if set. */
   async fetchCatalog(): Promise<void> {
     const url = this.#host.surfaceUrl();
@@ -174,7 +182,9 @@ export class ToolCatalog {
       this.#toolCatalog = parseToolCatalog(await response.json());
     } catch {
       // Network/parse failure: cards fall back to toolSummaries / raw names.
+      return;
     }
+    this.#host.catalogLoaded();
   }
 
   /** The built-in `route.*` tools, present only when a route map is set. */

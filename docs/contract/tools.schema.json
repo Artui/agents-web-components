@@ -10,7 +10,7 @@
       "items": { "$ref": "#/$defs/entry" }
     },
     "entry": {
-      "description": "How one server-side tool's card reads. The chat drops an entry without a string name and summary, and an optional key of the wrong type costs only that key.",
+      "description": "How one server-side tool's card reads. The chat drops an entry without a string name and summary, and an optional key of the wrong type costs only that key. The optional result key ({rows?: string, fields: {name: {role, kind?}}}) says how the tool's records read as titled rows, and tools.md describes it. It is optional and deliberately not stated as a property here, so the contract hash and contractVersion are unchanged by it; a malformed result costs only that key.",
       "type": "object",
       "required": ["name", "summary"],
       "properties": {
