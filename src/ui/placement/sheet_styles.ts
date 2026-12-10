@@ -60,14 +60,16 @@ export const SHEET_STYLES: string = `
   transition: none;
 }
 
-/* The handle is the panel's first child. Hidden unless the sheet is open, so
-   a desktop width never shows a grip with nothing to resize. The header and
-   the handle take the drag, so neither scrolls the page behind. */
+/* The handle is the panel's first child. Hidden unless the sheet is open or
+   resting on its strip, so a desktop width never shows a grip with nothing to
+   resize. The header and the handle take the drag, so neither scrolls the
+   page behind. */
 [part~="sheet-handle"] {
   display: none;
 }
 
-:host([data-narrow][data-small-viewport="sheet"][data-sheet]) [part~="sheet-handle"]:not([hidden]) {
+:host([data-narrow][data-small-viewport="sheet"][data-sheet]) [part~="sheet-handle"]:not([hidden]),
+:host([data-narrow][data-small-viewport="sheet"][data-sheet-peek]) [part~="sheet-handle"]:not([hidden]) {
   display: flex;
   flex: none;
   align-items: center;
@@ -82,7 +84,8 @@ export const SHEET_STYLES: string = `
   touch-action: none;
 }
 
-:host([data-narrow][data-small-viewport="sheet"][data-sheet]) [part~="sheet-handle"]::before {
+:host([data-narrow][data-small-viewport="sheet"][data-sheet]) [part~="sheet-handle"]::before,
+:host([data-narrow][data-small-viewport="sheet"][data-sheet-peek]) [part~="sheet-handle"]::before {
   content: "";
   width: 36px;
   height: 4px;
@@ -90,7 +93,8 @@ export const SHEET_STYLES: string = `
   background: var(--_line-strong);
 }
 
-:host([data-narrow][data-small-viewport="sheet"][data-sheet]) [part~="sheet-handle"]:focus-visible {
+:host([data-narrow][data-small-viewport="sheet"][data-sheet]) [part~="sheet-handle"]:focus-visible,
+:host([data-narrow][data-small-viewport="sheet"][data-sheet-peek]) [part~="sheet-handle"]:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
 }
@@ -99,19 +103,161 @@ export const SHEET_STYLES: string = `
   touch-action: none;
 }
 
-/* The backdrop is the panel's sibling, shown only at detent 1, where the
-   sheet is modal: fixed to the screen and behind the panel inside the
-   host's own stacking context, so the top gap shows the dim and a tap there
-   lands on it rather than on the page. */
+/* The backdrop is the panel's sibling, shown at every dimmed detent, where
+   the sheet is modal, and during a drag toward one: fixed to the screen and
+   behind the panel inside the host's own stacking context, so the page
+   above shows the dim and a tap there lands on it rather than on the page.
+   The controller hides it, and writes its opacity inline while a drag runs;
+   letting go eases that opacity to the detent's. */
 [part~="backdrop"] {
   display: none;
 }
 
-:host([data-narrow][data-small-viewport="sheet"][data-sheet="full"]) [part~="backdrop"]:not([hidden]) {
+:host([data-narrow][data-small-viewport="sheet"][data-sheet]) [part~="backdrop"]:not([hidden]) {
   display: block;
   position: fixed;
   inset: 0;
   z-index: -1;
   background: var(--_sheet-backdrop);
+  transition: opacity var(--_motion) var(--_ease);
+}
+
+:host([data-narrow][data-small-viewport="sheet"][data-sheet-dragging]) [part~="backdrop"] {
+  transition: none;
+}
+
+/* The strip (collapse-to="peek"): the closed sheet resting at the bottom edge
+   as its handle and one row, the title, the unread badge, the running mark
+   and the history button. The panel stays drawn, so the collapse rules that
+   hide it, the launcher that would replace it and the host's dropped pointer
+   events are each restated here; the collapsed attribute is in the selector
+   for weight over the sidebar's rail, not for scope. 68px is the handle's 20
+   and the row's 48, so strip to detent is one height transition. Nothing
+   dims: the backdrop only shows at an open detent. */
+.sheet-strip {
+  display: none;
+}
+
+:host([data-collapsed-to="peek"]) .launcher {
+  display: none;
+}
+
+:host([data-narrow][data-small-viewport="sheet"][data-sheet-peek][collapsed]) {
+  width: var(--_width);
+  height: 68px;
+  max-height: none;
+  pointer-events: auto;
+}
+
+:host([data-narrow][data-small-viewport="sheet"][data-sheet-peek][collapsed]) .chat {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+
+:host([data-narrow][data-small-viewport="sheet"][data-sheet-peek][collapsed]) .chat > :not(.sheet-handle, .sheet-strip) {
+  display: none;
+}
+
+:host([data-narrow][data-small-viewport="sheet"][data-sheet-peek][collapsed]) .sheet-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 8px 4px;
+  background: var(--_header-bg);
+  touch-action: none;
+}
+
+.sheet-strip-title {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--_fg);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sheet-strip-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sheet-strip-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--_badge-size);
+  height: var(--_badge-size);
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--_badge-bg);
+  color: var(--_badge-fg);
+  font-size: var(--_badge-font-size);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.sheet-strip-badge[hidden] {
+  display: none;
+}
+
+/* The running mark, as on the bar: the element reflects a run as data-running. */
+:host([data-running]) .sheet-strip-title::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--_accent);
+  animation: ag-ui-dock-running 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host([data-running]) .sheet-strip-title::after {
+    animation: none;
+  }
+}
+
+.sheet-strip-history {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--_muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sheet-strip-title:hover,
+.sheet-strip-history:hover {
+  background: var(--_wash);
+}
+
+.sheet-strip-title:focus-visible,
+.sheet-strip-history:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: -2px;
 }
 `;

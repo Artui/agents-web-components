@@ -76,6 +76,7 @@ import { type Place } from "../ui/place/place.js";
 import { PlaceChip } from "../ui/place/place_chip.js";
 import { placeFromRoute } from "../ui/place/place_from_route.js";
 import { BottomSheet } from "../ui/placement/bottom_sheet.js";
+import { buildSheetStrip, type SheetStrip } from "../ui/placement/build_sheet_strip.js";
 import { PanelPlacement } from "../ui/placement/panel_placement.js";
 import { parseSheetDetents } from "../ui/placement/parse_sheet_detents.js";
 import { enableSheetGesture } from "../ui/placement/sheet_gesture.js";
@@ -862,10 +863,16 @@ export class AgUiChat extends HTMLElement {
   /** Whether the width is at or below the phone breakpoint, stamped as `data-narrow`. */
   readonly #smallViewport = new SmallViewport(this, () => {
     this.#syncMaximizeControl();
+    this.#stampCollapseTarget();
     this.#syncSheet();
+    this.#syncLauncher();
   });
   /** The phone panel as a bottom sheet, rebuilt with the chrome on every connect. */
-  #sheet: { readonly sheet: BottomSheet; readonly header: HTMLElement } | null = null;
+  #sheet: {
+    readonly sheet: BottomSheet;
+    readonly header: HTMLElement;
+    readonly strip: SheetStrip;
+  } | null = null;
   /** The sheet's drag listeners, live only while the sheet is drawn. */
   #sheetGesture: AbortController | null = null;
   /** The maximized state as applied, which the reflected attribute may run ahead of. */
@@ -1575,6 +1582,7 @@ export class AgUiChat extends HTMLElement {
       "data-small-viewport-breakpoint",
       "data-sheet-detents",
       "data-sheet-dismissible",
+      "data-sheet-undimmed",
       "data-threads-search",
       "data-thread-status",
       "data-poll-runs",
@@ -1629,7 +1637,7 @@ export class AgUiChat extends HTMLElement {
       this.#smallViewport.refresh();
       return;
     }
-    if (name === "data-sheet-detents") {
+    if (name === "data-sheet-detents" || name === "data-sheet-undimmed") {
       this.#sheet?.sheet.refresh();
       return;
     }
@@ -1652,8 +1660,10 @@ export class AgUiChat extends HTMLElement {
     }
     if (name === "anchor-side" || name === "data-side" || name === "data-small-viewport") {
       this.#paintCollapseControl();
+      this.#stampCollapseTarget();
       this.#syncDock();
       this.#syncSheet();
+      this.#syncLauncher();
       return;
     }
     // collapse-to changes the surface the way placement does -- a docked panel
@@ -3075,9 +3085,18 @@ export class AgUiChat extends HTMLElement {
     this.#syncDock();
   }
 
-  /** The surface the live placement and collapse-to attributes describe. */
+  /**
+   * The surface the live placement and collapse-to attributes describe, with
+   * collapse-to="peek" resolved here, where the viewport is known: the strip
+   * while the panel is a sheet, the placement's own target everywhere else.
+   */
   #surface(): Surface {
-    return surfaceFor(this.getAttribute("placement"), this.getAttribute("collapse-to"));
+    const collapseTo = this.getAttribute("collapse-to");
+    const surface = surfaceFor(this.getAttribute("placement"), collapseTo);
+    if (collapseTo === "peek" && this.#sheetShape()) {
+      return { ...surface, collapseTo: "peek", launcherDraggable: false };
+    }
+    return surface;
   }
 
   /**
@@ -3369,6 +3388,12 @@ export class AgUiChat extends HTMLElement {
     return this.getAttribute("data-sheet-dismissible") !== "false";
   }
 
+  /** The largest detent left undimmed: data-sheet-undimmed when it names a detent, else none. */
+  #sheetUndimmed(): number | null {
+    const value = Number.parseFloat(this.getAttribute("data-sheet-undimmed") ?? "");
+    return this.#sheetDetents().includes(value) ? value : null;
+  }
+
   /**
    * The sheet's height at detent 1, measured rather than derived from the drawn
    * height, which a drag, the keyboard's cap or a transition may be changing.
@@ -3386,6 +3411,16 @@ export class AgUiChat extends HTMLElement {
 
   /** A sheet for this connection's panel, drawn by {@link #syncSheet}. */
   #buildSheet(header: HTMLElement, signal: AbortSignal): void {
+    const strip = buildSheetStrip({
+      titleText: this.#title.textContent,
+      strings: this.#strings,
+      signal,
+      onOpen: () => this.setCollapsed(false),
+      onHistory: () => {
+        this.setCollapsed(false);
+        this.openThreads();
+      },
+    });
     const sheet = new BottomSheet({
       host: this,
       panel: this.#chat,
@@ -3393,10 +3428,15 @@ export class AgUiChat extends HTMLElement {
       strings: this.#strings,
       detents: () => this.#sheetDetents(),
       dismissible: () => this.#sheetDismissible(),
+      undimmed: () => this.#sheetUndimmed(),
+      basis: () => this.#sheetBasis(),
+      strip,
+      peek: () => this.#surface().collapseTo === "peek",
       requestClose: () => this.setCollapsed(true),
+      requestOpen: () => this.setCollapsed(false),
       signal,
     });
-    this.#sheet = { sheet, header };
+    this.#sheet = { sheet, header, strip };
     signal.addEventListener("abort", () => this.#sheetGesture?.abort(), { once: true });
     // Esc, one step per press: the palette and the composer's own keys come first,
     // then a run in flight stops, then the drawer or popover closes, then the sheet.
@@ -3434,7 +3474,7 @@ export class AgUiChat extends HTMLElement {
     if (this.#sheet === null) {
       return;
     }
-    const { sheet, header } = this.#sheet;
+    const { sheet, header, strip } = this.#sheet;
     if (!this.#sheetShape()) {
       this.#sheetGesture?.abort();
       this.#sheetGesture = null;
@@ -3447,6 +3487,9 @@ export class AgUiChat extends HTMLElement {
       enableSheetGesture({
         handle: sheet.handle,
         header,
+        strip: strip.row,
+        peeking: () => sheet.peeking,
+        open: () => this.setCollapsed(false),
         list: this.#messages,
         panel: this.#chat,
         detents: () => this.#sheetDetents(),
@@ -4372,6 +4415,13 @@ export class AgUiChat extends HTMLElement {
           : fillUiString(this.#strings.expandUnread, { count: unread });
     this.#launcher.setAttribute("aria-label", label);
     this.#launcher.title = label;
+    // The strip says what the launcher says: the count, and the label that carries it.
+    const strip = this.#sheet?.strip;
+    if (strip !== undefined) {
+      strip.badge.textContent = this.#badge.textContent;
+      strip.badge.hidden = this.#badge.hidden;
+      strip.control.setAttribute("aria-label", label);
+    }
   }
 
   /** Dispatch a bubbling, composed event for the host to hear. */
@@ -4681,6 +4731,9 @@ export class AgUiChat extends HTMLElement {
   #paintTitle(): void {
     this.#title.textContent = this.#titleText();
     this.#railLabel.textContent = this.#title.textContent;
+    if (this.#sheet !== null) {
+      this.#sheet.strip.label.textContent = this.#title.textContent;
+    }
   }
 
   /**

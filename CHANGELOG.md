@@ -18,7 +18,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tool-card-row-title` parts style it. Nothing to do: an entry without `result` draws as
   before.
 
+- **`collapse-to="peek"` rests a closed bottom sheet as a strip at the bottom edge** instead of
+  the launcher: the title, the unread badge, the running mark and a history button, over an
+  undimmed page. A tap or a swipe up opens it at the lowest detent; every way of closing lands
+  back on it, with `ag-ui-toggle` as before. It applies only with `data-small-viewport="sheet"`
+  at or below the breakpoint, and is the launcher elsewhere. Style it through the
+  `sheet-strip`, `sheet-strip-title`, `sheet-strip-badge` and `sheet-strip-history` parts and
+  the `data-sheet-peek` stamp. Opt-in.
+- **`data-sheet-undimmed`** names the largest sheet detent left undimmed: at it and below the
+  page stays usable and the sheet is not modal. Its value must be one of
+  `data-sheet-detents`. The element stamps `data-sheet-dimmed` while the open sheet is
+  dimmed. Opt-in.
+
 ### Changed
+
+- **Every open bottom-sheet detent now dims the page and is modal by default**: backdrop,
+  `aria-modal`, the Tab trap and focus restore together. In 0.33.0 only the detent `1` did,
+  so the user could watch and use the page while the agent's visible actions ran at `0.6`.
+  A host that set `data-small-viewport="sheet"` and wants that back sets
+  `data-sheet-undimmed` to its largest detent below `1` (`"0.6"` with the default detents).
+  A drag toward a dimmed detent fades the backdrop in. Hosts without the sheet see no
+  change.
 
 - **go-services' inbox golden now conforms to the agents schema.** Its seeded interrupts carry
   a `reason`; the new golden is copied in and a test validates it. Test data only; nothing owed.
