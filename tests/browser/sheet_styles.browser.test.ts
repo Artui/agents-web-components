@@ -194,6 +194,8 @@ describe("bottom sheet styles (real browser)", () => {
   it("shows the handle only while the sheet is open, and never while hidden", () => {
     const el = sheet();
     const handle = addHandle(el);
+    // The controller opens a start-open sheet on connect; take it back to closed.
+    el.removeAttribute("data-sheet");
     expect(getComputedStyle(handle).display).toBe("none");
     el.setAttribute("data-sheet", "partial");
     expect(getComputedStyle(handle).display).toBe("flex");

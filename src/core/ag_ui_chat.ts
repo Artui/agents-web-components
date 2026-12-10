@@ -75,7 +75,10 @@ import { type QuestionRenderer } from "../ui/interrupts/question_card.js";
 import { type Place } from "../ui/place/place.js";
 import { PlaceChip } from "../ui/place/place_chip.js";
 import { placeFromRoute } from "../ui/place/place_from_route.js";
+import { BottomSheet } from "../ui/placement/bottom_sheet.js";
 import { PanelPlacement } from "../ui/placement/panel_placement.js";
+import { parseSheetDetents } from "../ui/placement/parse_sheet_detents.js";
+import { enableSheetGesture } from "../ui/placement/sheet_gesture.js";
 import { SmallViewport } from "../ui/placement/small_viewport.js";
 import { type Surface, surfaceFor } from "../ui/placement/surface_for.js";
 import { ChildSessions } from "../ui/progress/child_sessions.js";
@@ -172,6 +175,15 @@ import { type MaybeAsync, whenReady } from "./when_ready.js";
  * `data-text-animation`, `data-tool-display`, `endpoint`, and the CSS-reactive
  * `theme` / `collapsed` / `data-tool-group-display`.
  */
+/** The placements the phone shape applies to; `page` and `embedded` keep their own. */
+const SHEET_PLACEMENTS: ReadonlySet<string> = new Set([
+  "",
+  "floating",
+  "bottom-left",
+  "sidebar",
+  "side",
+]);
+
 const CONNECT_TIME_ATTRIBUTES = [
   "data-capabilities-url",
   "data-attachments-url",
@@ -848,7 +860,14 @@ export class AgUiChat extends HTMLElement {
    */
   readonly #placement: PanelPlacement;
   /** Whether the width is at or below the phone breakpoint, stamped as `data-narrow`. */
-  readonly #smallViewport = new SmallViewport(this, () => this.#syncMaximizeControl());
+  readonly #smallViewport = new SmallViewport(this, () => {
+    this.#syncMaximizeControl();
+    this.#syncSheet();
+  });
+  /** The phone panel as a bottom sheet, rebuilt with the chrome on every connect. */
+  #sheet: { readonly sheet: BottomSheet; readonly header: HTMLElement } | null = null;
+  /** The sheet's drag listeners, live only while the sheet is drawn. */
+  #sheetGesture: AbortController | null = null;
   /** The maximized state as applied, which the reflected attribute may run ahead of. */
   #maximized = false;
   /** The maximized state listeners were last told, which a mount settles once. */
@@ -1553,6 +1572,8 @@ export class AgUiChat extends HTMLElement {
       "data-side",
       "data-small-viewport",
       "data-small-viewport-breakpoint",
+      "data-sheet-detents",
+      "data-sheet-dismissible",
       "data-threads-search",
       "data-thread-status",
       "data-poll-runs",
@@ -1607,6 +1628,14 @@ export class AgUiChat extends HTMLElement {
       this.#smallViewport.refresh();
       return;
     }
+    if (name === "data-sheet-detents") {
+      this.#sheet?.sheet.refresh();
+      return;
+    }
+    // Read at each backdrop tap and each release, so there is nothing to redo.
+    if (name === "data-sheet-dismissible") {
+      return;
+    }
     if (name === "data-collapse-icon") {
       this.#paintCollapseControl();
       return;
@@ -1623,6 +1652,7 @@ export class AgUiChat extends HTMLElement {
     if (name === "anchor-side" || name === "data-side" || name === "data-small-viewport") {
       this.#paintCollapseControl();
       this.#syncDock();
+      this.#syncSheet();
       return;
     }
     // collapse-to changes the surface the way placement does -- a docked panel
@@ -1659,6 +1689,7 @@ export class AgUiChat extends HTMLElement {
         this.#homeDrawer(this.#surface().collapseTo === "bar" ? this.#dockBar : null);
       }
       this.#syncDock();
+      this.#syncSheet();
       // Placement also moves the panel, so the edges its layout holds still
       // change with it. Deferred a frame so the new rules have applied.
       requestAnimationFrame(() => this.#placement.syncResizeAnchor());
@@ -2134,6 +2165,8 @@ export class AgUiChat extends HTMLElement {
     }
     this.#syncLauncher();
     this.#stampCollapseTarget();
+    // In this task, so a sheet with its own detents never paints at the default first.
+    this.#syncSheet();
     // The bar's height follows its content (the font, a long title), so it is
     // measured rather than known; the observer reports a change of size, and
     // the strip going from drawn to not drawn is one.
@@ -2896,6 +2929,8 @@ export class AgUiChat extends HTMLElement {
       this.#homeDrawer();
       this.removeAttribute("collapsed");
     }
+    // Opening remembers the launcher, which still has focus; closing hands focus back to it.
+    this.#syncSheet();
     this.#syncDock();
     this.#storage.writeSession(COLLAPSED_KEY, collapsed ? "1" : "0");
     // Expanding reads the thread on screen; other threads keep their marks.
@@ -3314,6 +3349,119 @@ export class AgUiChat extends HTMLElement {
       this.getAttribute("data-side"),
     );
     fillSlotFallback(button, glyph);
+  }
+
+  /** Whether the phone panel is drawn as a sheet: the same population the sheet rules select. */
+  #sheetShape(): boolean {
+    return (
+      this.getAttribute("data-small-viewport") === "sheet" &&
+      this.#smallViewport.matches() &&
+      SHEET_PLACEMENTS.has(this.getAttribute("placement") ?? "")
+    );
+  }
+
+  #sheetDetents(): number[] {
+    return parseSheetDetents(this.getAttribute("data-sheet-detents"));
+  }
+
+  #sheetDismissible(): boolean {
+    return this.getAttribute("data-sheet-dismissible") !== "false";
+  }
+
+  /**
+   * The sheet's height at detent 1, measured rather than derived from the drawn
+   * height, which a drag, the keyboard's cap or a transition may be changing.
+   */
+  #sheetBasis(): number {
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:absolute;visibility:hidden;height:calc(100dvh - var(--_viewport-inset-top) - " +
+      "var(--_viewport-inset-bottom) - var(--_sheet-top-gap))";
+    this.#root.append(probe);
+    const height = probe.offsetHeight;
+    probe.remove();
+    return height;
+  }
+
+  /** A sheet for this connection's panel, drawn by {@link #syncSheet}. */
+  #buildSheet(header: HTMLElement, signal: AbortSignal): void {
+    const sheet = new BottomSheet({
+      host: this,
+      panel: this.#chat,
+      title: this.#title,
+      strings: this.#strings,
+      detents: () => this.#sheetDetents(),
+      dismissible: () => this.#sheetDismissible(),
+      requestClose: () => this.setCollapsed(true),
+      signal,
+    });
+    this.#sheet = { sheet, header };
+    signal.addEventListener("abort", () => this.#sheetGesture?.abort(), { once: true });
+    // Esc, one step per press: the palette and the composer's own keys come first,
+    // then a run in flight stops, then the drawer or popover closes, then the sheet.
+    this.#chat.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape" || sheet.detent === null) {
+          return;
+        }
+        if (this.#running && !this.#skillsMenu.isOpen()) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.#stopRun();
+        }
+      },
+      { capture: true, signal },
+    );
+    this.#chat.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "Escape" && sheet.detent !== null && !event.defaultPrevented) {
+          event.preventDefault();
+          this.setCollapsed(true);
+        }
+      },
+      { signal },
+    );
+  }
+
+  /**
+   * Draw the panel as a sheet while the phone shape asks for one, and keep it
+   * open exactly while the panel is expanded. Idempotent; every input calls it.
+   */
+  #syncSheet(): void {
+    if (this.#sheet === null) {
+      return;
+    }
+    const { sheet, header } = this.#sheet;
+    if (!this.#sheetShape()) {
+      this.#sheetGesture?.abort();
+      this.#sheetGesture = null;
+      sheet.deactivate();
+      return;
+    }
+    if (!sheet.active) {
+      sheet.activate();
+      this.#sheetGesture = new AbortController();
+      enableSheetGesture({
+        handle: sheet.handle,
+        header,
+        list: this.#messages,
+        panel: this.#chat,
+        detents: () => this.#sheetDetents(),
+        dismissible: () => this.#sheetDismissible(),
+        basis: () => this.#sheetBasis(),
+        drag: (height) => sheet.drag(height),
+        settle: (detent) => sheet.settle(detent),
+        close: () => this.setCollapsed(true),
+        signal: this.#sheetGesture.signal,
+      });
+    }
+    if (this.collapsed) {
+      sheet.close();
+    } else {
+      sheet.open();
+    }
   }
 
   /** Flip the collapsed state. Bound to the built-in header toggle. */
@@ -3992,8 +4140,9 @@ export class AgUiChat extends HTMLElement {
         .addEventListener("change", () => this.#syncThemeGlyph(), { signal });
     }
 
-    // A panel is a window and a header is its title bar.
-    this.#placement.enablePanelDrag(header);
+    // A panel is a window and a header is its title bar, except on a sheet, which the header pulls.
+    this.#placement.enablePanelDrag(header, () => this.#sheet?.sheet.active === true);
+    this.#buildSheet(header, signal);
     this.#headerOverflow = overflow;
     this.#syncMakeRoutine();
     this.#maximizeControl = { button: maximize, before: collapse };

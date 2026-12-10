@@ -40,6 +40,7 @@ export {
   PAGE_MAP_IGNORE_ATTRIBUTE,
   PAGE_MAP_LIMITS,
   RUN_FINISHED_EVENT,
+  SHEET_DETENT_EVENT,
   STATE_EVENT,
   SUBMIT_EVENT,
   SUGGESTIONS_ACTIVITY_TYPE,
@@ -106,6 +107,7 @@ export type { MaximizeDetail } from "./core/events/maximize_detail.js";
 export type { OpenEditorDetail } from "./core/events/open_editor_detail.js";
 export type { OpenThreadDetail } from "./core/events/open_thread_detail.js";
 export type { RunFinishedDetail } from "./core/events/run_finished_detail.js";
+export type { SheetDetentDetail } from "./core/events/sheet_detent_detail.js";
 export type { StateDetail } from "./core/events/state_detail.js";
 export type { SubmitDetail } from "./core/events/submit_detail.js";
 export type { TabsDetail } from "./core/events/tabs_detail.js";
