@@ -1,0 +1,10 @@
+{
+  "recordedBy": "record_result_fixture.py",
+  "djangoSpecAgents": "0.42.0",
+  "djangoServiceSpecs": "0.43.0",
+  "results": {
+    "list_invoices": "{\"items\":[{\"id\":41,\"number\":\"INV-1\",\"due_at\":\"01 Mar 2026 03:30\",\"note\":\"first\"},{\"id\":42,\"number\":\"INV-2\",\"due_at\":\"01 Apr 2026 04:30\",\"note\":\"second\"}],\"page\":1,\"totalPages\":1,\"hasNext\":false}",
+    "list_later_invoices": "{\"items\":[{\"id\":43,\"number\":\"INV-3\",\"due_at\":\"01 May 2026 04:30\",\"note\":\"third\"}],\"page\":1,\"totalPages\":1,\"hasNext\":false}",
+    "list_payable_invoices": "{\"items\":[{\"id\":41,\"number\":\"INV-1\",\"due_at\":\"01 Mar 2026 03:30\",\"note\":\"first\",\"affordances\":{\"pay\":{\"available\":true}}},{\"id\":42,\"number\":\"INV-2\",\"due_at\":\"01 Apr 2026 04:30\",\"note\":\"second\",\"affordances\":{\"pay\":{\"available\":true}}}],\"page\":1,\"totalPages\":1,\"hasNext\":false}"
+  }
+}
