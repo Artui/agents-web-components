@@ -3,7 +3,8 @@
 
 Every body is written by the released ``ToolsView`` over a ``@tool`` registry and two marked
 LIST specs (each entry carries the catalog's ``result`` roles); the second links each row to a
-service, so its rows carry ``affordances``, which the kernel's roles mark a handle. Run it from the repository root::
+service, so its rows carry ``affordances``, which the kernel's roles mark a handle. Run it from
+the repository root::
 
     uv run --no-project --with 'django-ag-ui==0.103.1' \
         --with 'django-spec-agents[specs]==0.42.0' --with 'django-service-specs==0.43.0' \
