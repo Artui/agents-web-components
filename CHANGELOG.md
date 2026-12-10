@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **go-services' inbox golden now conforms to the agents schema.** Its seeded interrupts carry
+  a `reason`; the new golden is copied in and a test validates it. Test data only; nothing owed.
+
 ## [0.33.0] — 2026-12-10
 
 ### Added
