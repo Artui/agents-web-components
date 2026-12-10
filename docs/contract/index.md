@@ -50,11 +50,16 @@ never a level. Each level adds surfaces to the one below.
 The current contract version is **1**. It is an integer, the same as `CONTRACT_VERSION` in the
 source and the `contractVersion` a [capabilities document](capabilities.md) declares. The release
 of this package that changes a required part of the contract raises it by one; a release that
-adds a surface's schema, or changes only wording, does not.
+adds a surface's schema or an optional key, or changes only wording, does not. Retyping or
+removing an optional key does not raise it either.
 
-`docs/contract/versions.json` records the version and a hash of each schema, taken over the
-schema with its titles and descriptions left out. `scripts/check-contract` runs in CI and fails
-when a schema recorded on `main` changed or went away and the version did not rise.
+`docs/contract/versions.json` records the version and a hash of each schema, taken over its
+required part: titles, descriptions and every property its object does not require are left out.
+A key required only under a condition (`then`, `oneOf` and the like) counts as required, and so
+does everything in the condition itself. A new `$defs` entry changes the hash, so an optional
+key's shape is stated where the key is. `scripts/check-contract` runs in CI and fails when the
+required part of a schema recorded on `main` changed, or the schema went away, and the version did
+not rise.
 
 ## Schemas
 

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **An optional key no longer counts as a contract change.** `check-contract` hashes each
+  schema's required part: a property its object does not require is left out, so adding,
+  retyping or removing one needs no `contractVersion` bump, while a change to a required key
+  still does. `contractVersion` stays 1. **`tools.schema.json` now states the catalog entry's
+  optional `result`** (`fields`, each with a `role` and an optional `kind`, and an optional
+  `rows`), so a server that validates its catalog against the schema now fails a malformed
+  `result`. Nothing to opt in to.
+
 ## [0.35.0] — 2026-12-10
 
 ### Added
