@@ -28,11 +28,11 @@ const RUNNING_SUBAGENT = `.tool-call-subagent > .subagent:is(${[
   .map((phase) => `[data-phase="${phase}"]`)
   .join(", ")})`;
 
-/** One step of the group: its card, and its label as the row names it. */
+/** One step of the group: its card, the label it was named by, and that label as the row names it. */
 interface Step {
   readonly element: HTMLElement;
-  readonly name: string;
-  readonly label: string;
+  name: string;
+  label: string;
 }
 
 /**
@@ -84,7 +84,7 @@ function hasDetails(card: HTMLElement, display: ToolGroupDisplayMode): boolean {
  * of calls when the element's `toolDisplay` is `grouped`.
  *
  * The group owns no state of its own beyond its nodes and two facts: each
- * step's label, and whether it has already opened itself for the current wait.
+ * step's label (read again from its card by {@link relabel}), and whether it has already opened itself for the current wait.
  * Everything else is read back off the cards each time one changes.
  *
  * It opens itself while a step waits on the user, because a deferred step
@@ -174,19 +174,48 @@ export class ToolStepGroup {
    * with, and the CSS hides the ordinal there.
    */
   add(card: HTMLElement, name: string): void {
-    const seen = this.#steps.filter((step) => step.name === name).length + 1;
-    let label = name;
-    if (seen > 1) {
-      const repeat = document.createElement("span");
-      repeat.className = "tool-call-repeat";
-      repeat.setAttribute("part", "tool-card-repeat");
-      repeat.textContent = fillUiString(this.#strings.toolStepRepeat, { n: seen });
-      card.querySelector(".tool-call-name")?.after(repeat);
-      label = `${name} ${repeat.textContent}`;
-    }
-    this.#steps.push({ element: card, name, label });
+    this.#steps.push({ element: card, name, label: name });
+    this.#number();
     this.#list.append(card);
     this.refresh();
+  }
+
+  /**
+   * Read each step's label again from its card's name, and recount the repeat
+   * ordinals and the row, for a card relabelled after it joined (a catalog that
+   * landed late). Labels that now differ lose their ordinal, and labels that
+   * now agree gain one.
+   */
+  relabel(): void {
+    for (const step of this.#steps) {
+      const name = step.element.querySelector(".tool-call-name");
+      step.name = name === null ? step.name : (name.textContent as string);
+    }
+    this.#number();
+    this.refresh();
+  }
+
+  /** Give each step whose label an earlier step already has its repeat ordinal, and drop a stale one. */
+  #number(): void {
+    this.#steps.forEach((step, index) => {
+      const seen = this.#steps.slice(0, index).filter((s) => s.name === step.name).length + 1;
+      const name = step.element.querySelector(".tool-call-name");
+      const sibling = name?.nextElementSibling;
+      let repeat = sibling?.classList.contains("tool-call-repeat") ? sibling : undefined;
+      step.label = step.name;
+      if (seen === 1) {
+        repeat?.remove();
+        return;
+      }
+      if (repeat === undefined) {
+        repeat = document.createElement("span");
+        repeat.className = "tool-call-repeat";
+        repeat.setAttribute("part", "tool-card-repeat");
+        name?.after(repeat);
+      }
+      repeat.textContent = fillUiString(this.#strings.toolStepRepeat, { n: seen });
+      step.label = `${step.name} ${repeat.textContent}`;
+    });
   }
 
   /** Show or hide the per-step cards. */

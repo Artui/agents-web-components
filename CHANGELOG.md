@@ -18,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does what the jump-to-latest button does. The built-in controls call these methods. Host
   opt-in: nothing changes for a host that calls none of them.
 
+### Fixed
+
+- **A tool card drawn before the `data-tools-url` catalog lands takes the catalog's label
+  and argument displays once it does.** A restored thread's cards, and any card drawn while
+  the catalog was still in flight, kept the prettified tool name ("File ticket" for the
+  catalog's "File a ticket") and drew their arguments without the catalog's titles, enum
+  labels, date formats and hidden keys; only a settled result was redrawn. The card's label,
+  its step group's row and repeat ordinals, and its arguments region now follow the catalog
+  as well. A region the host's `formatToolPayload` drew stays the host's. No host opt-in.
+
 ## [0.36.0] — 2026-12-10
 
 ### Added

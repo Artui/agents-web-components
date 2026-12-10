@@ -227,3 +227,50 @@ describe("ToolStepGroup's record of who let a call through", () => {
     expect(text(group, ".tool-group-meta")).toBe("1 vorab genehmigt");
   });
 });
+
+describe("ToolStepGroup.relabel", () => {
+  function named(label: string): HTMLElement {
+    const card = step("done");
+    const name = document.createElement("span");
+    name.className = "tool-call-name";
+    name.textContent = label;
+    card.append(name);
+    return card;
+  }
+
+  const repeats = (group: ToolStepGroup) =>
+    [...group.element.querySelectorAll(".tool-call-repeat")].map((repeat) => repeat.textContent);
+
+  it("takes each card's new label into the row of a lone step", () => {
+    const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+    const card = named("File ticket");
+    group.add(card, "File ticket");
+    (card.querySelector(".tool-call-name") as HTMLElement).textContent = "File a ticket";
+    group.relabel();
+    expect(text(group, ".tool-group-label")).toBe("File a ticket");
+  });
+
+  it("drops the ordinal of labels that now differ, and adds one to labels that now agree", () => {
+    const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+    const cards = [named("Look up"), named("Look up"), named("Find")];
+    for (const card of cards) {
+      group.add(card, card.textContent as string);
+    }
+    expect(repeats(group)).toEqual(["(2)"]);
+    const rename = (card: HTMLElement | undefined, label: string) => {
+      (card?.querySelector(".tool-call-name") as HTMLElement).textContent = label;
+    };
+    rename(cards[1], "Look up order");
+    rename(cards[2], "Look up");
+    group.relabel();
+    expect(cards[1]?.querySelector(".tool-call-repeat")).toBeNull();
+    expect(cards[2]?.querySelector(".tool-call-repeat")?.textContent).toBe("(2)");
+  });
+
+  it("keeps the label a step without a name element joined under", () => {
+    const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+    group.add(step("done"), "Look up");
+    group.relabel();
+    expect(text(group, ".tool-group-label")).toBe("Look up");
+  });
+});

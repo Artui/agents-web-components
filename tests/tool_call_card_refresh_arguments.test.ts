@@ -1,0 +1,134 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ArgumentDisplays } from "../src/tools/parse_argument_displays.js";
+import { ToolCallCard, type ToolPayloadFormatter } from "../src/ui/progress/tool_call_card.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+
+const ARGS = { customer_ref: "C-9", trace_id: "t-1" };
+const CATALOG: ArgumentDisplays = new Map([
+  ["customer_ref", { title: "Customer" }],
+  ["trace_id", { hidden: true }],
+]);
+
+const labels = (card: ToolCallCard) =>
+  [...card.element.querySelectorAll(".tool-call-args .tool-call-field-label")].map(
+    (label) => label.textContent,
+  );
+const argsToggle = (card: ToolCallCard) =>
+  card.element.querySelector<HTMLButtonElement>(".tool-call-section--args .tool-call-raw-toggle");
+
+function card(formatPayload?: ToolPayloadFormatter, args: Record<string, unknown> = ARGS) {
+  return new ToolCallCard(
+    "file_ticket",
+    args,
+    "File ticket",
+    DEFAULT_UI_STRINGS,
+    formatPayload === undefined ? {} : { formatPayload },
+  );
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("ToolCallCard.relabel", () => {
+  it("replaces the head's label and leaves the ordinal beside it", () => {
+    const drawn = card();
+    const repeat = document.createElement("span");
+    repeat.className = "tool-call-repeat";
+    drawn.element.querySelector(".tool-call-name")?.after(repeat);
+    drawn.relabel("File a ticket");
+    expect(drawn.element.querySelector(".tool-call-name")?.textContent).toBe("File a ticket");
+    expect(drawn.element.querySelector(".tool-call-repeat")).toBe(repeat);
+  });
+});
+
+describe("ToolCallCard.refreshArguments", () => {
+  it("redraws the arguments under displays that landed after the card", () => {
+    const drawn = card();
+    expect(labels(drawn)).toEqual(["Customer ref", "Trace id"]);
+    drawn.refreshArguments(CATALOG);
+    expect(labels(drawn)).toEqual(["Customer"]);
+    expect(
+      drawn.element.querySelectorAll(".tool-call-section--args .tool-call-raw-toggle"),
+    ).toHaveLength(1);
+  });
+
+  it("keeps a reader on the raw view there, with the toggle back to the new list", () => {
+    const drawn = card();
+    argsToggle(drawn)?.click();
+    drawn.refreshArguments(CATALOG);
+    expect(argsToggle(drawn)?.getAttribute("aria-pressed")).toBe("true");
+    expect(drawn.element.querySelector(".tool-call-args")?.textContent).toContain('"trace_id"');
+    argsToggle(drawn)?.click();
+    expect(labels(drawn)).toEqual(["Customer"]);
+  });
+
+  it("draws the plain list again when the displays go away", () => {
+    const drawn = card();
+    drawn.refreshArguments(CATALOG);
+    drawn.refreshArguments(undefined);
+    expect(labels(drawn)).toEqual(["Customer ref", "Trace id"]);
+  });
+
+  it("leaves equal displays alone, even as a fresh map", () => {
+    const drawn = card();
+    drawn.refreshArguments(CATALOG);
+    const list = drawn.element.querySelector(".tool-call-args > *");
+    drawn.refreshArguments(new Map(CATALOG));
+    expect(drawn.element.querySelector(".tool-call-args > *")).toBe(list);
+  });
+
+  it("compares displays JSON cannot write by identity, and draws them", () => {
+    const big: ArgumentDisplays = new Map([["n", { choices: [{ const: 1n, title: "One" }] }]]);
+    const drawn = new ToolCallCard("count", { n: 1 }, undefined, DEFAULT_UI_STRINGS, {
+      display: { arguments: big },
+    });
+    const list = drawn.element.querySelector(".tool-call-args > *");
+    drawn.refreshArguments(big);
+    expect(drawn.element.querySelector(".tool-call-args > *")).toBe(list);
+    drawn.refreshArguments(new Map(big));
+    expect(drawn.element.querySelector(".tool-call-args > *")).not.toBe(list);
+  });
+
+  it("leaves a card with no arguments alone", () => {
+    const drawn = card(undefined, {});
+    drawn.refreshArguments(CATALOG);
+    expect(drawn.element.querySelector(".tool-call-args")?.textContent).toBe("{}");
+  });
+
+  it("leaves a region the host's formatter drew to the host", () => {
+    const format = vi.fn<ToolPayloadFormatter>(() => "host");
+    const drawn = card(format);
+    drawn.refreshArguments(CATALOG);
+    expect(format).toHaveBeenCalledTimes(1);
+    expect(drawn.element.querySelector(".tool-call-args")?.textContent).toBe("host");
+  });
+
+  it("hands the region to a formatter that starts drawing it, and asks it no more", () => {
+    let host = false;
+    const format = vi.fn<ToolPayloadFormatter>(() => (host ? "host" : null));
+    const drawn = card(format);
+    host = true;
+    drawn.refreshArguments(CATALOG);
+    expect(drawn.element.querySelector(".tool-call-args")?.textContent).toBe("host");
+    drawn.refreshArguments(undefined);
+    expect(format).toHaveBeenCalledTimes(2);
+  });
+
+  it("logs a formatter that throws on the redraw rather than throwing", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = false;
+    const drawn = card(() => {
+      if (fail) {
+        throw new Error("boom");
+      }
+      return null;
+    });
+    fail = true;
+    expect(() => drawn.refreshArguments(CATALOG)).not.toThrow();
+    expect(error).toHaveBeenCalledWith(
+      "ag-ui-chat: a tool card's arguments could not be redrawn",
+      expect.any(Error),
+    );
+  });
+});
