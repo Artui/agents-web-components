@@ -148,6 +148,7 @@ import type { ThreadTitleDetail } from "./events/thread_title_detail.js";
 import type { ThreadsChangeDetail } from "./events/threads_change_detail.js";
 import type { ToggleDetail } from "./events/toggle_detail.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
+import type { MessageActionsProvider } from "./message_actions_provider.js";
 import type { MessageFooterRenderer } from "./message_footer_renderer.js";
 import type { MessageRole } from "./message_role.js";
 import { readFlag } from "./read_flag.js";
@@ -609,6 +610,15 @@ export class AgUiChat extends HTMLElement {
   disposeMessageFooter: ((node: Node) => void) | null = null;
 
   /**
+   * The host's own buttons for each finished answer's action row, after copy,
+   * retry and feedback; a press fires `ag-ui-message-action`. Pure, like
+   * {@link renderMessageFooter}, and read per answer; `null` (the default) adds
+   * none. User messages and failed runs are never asked. See
+   * {@link MessageActionsProvider}.
+   */
+  messageActions: MessageActionsProvider | null = null;
+
+  /**
    * Localizable UI strings — a partial override merged over the English
    * {@link DEFAULT_UI_STRINGS}. Resolved once on connect (so set it before the
    * element is appended); the `data-strings` JSON attribute is the markup
@@ -749,6 +759,7 @@ export class AgUiChat extends HTMLElement {
     // Late-bound: the history is built in the constructor, after this field.
     threadId: () => this.#history.threadId,
     follow: () => this.#transcript.follow(),
+    messageActions: () => this.messageActions,
   });
 
   readonly #root: ShadowRoot;
@@ -1207,6 +1218,7 @@ export class AgUiChat extends HTMLElement {
     this.#title = document.createElement("span");
     this.#composerHint = document.createElement("div");
     this.#composerCounter = document.createElement("span");
+    this.#composerCounter.setAttribute("part", "composer-counter");
     this.#attachButton = document.createElement("button");
     this.#fileInput = document.createElement("input");
     this.#attachSlot = document.createElement("div");

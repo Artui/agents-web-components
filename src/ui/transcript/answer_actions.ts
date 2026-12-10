@@ -1,10 +1,32 @@
-import { FEEDBACK_EVENT, ICON_RETRY, MESSAGE_ACTIONS } from "../../constants.js";
+import {
+  FEEDBACK_EVENT,
+  ICON_RETRY,
+  MESSAGE_ACTION_EVENT,
+  MESSAGE_ACTIONS,
+} from "../../constants.js";
 import type { AgUiMessageIds } from "../../core/agui_client.js";
 import type { FeedbackDetail } from "../../core/events/feedback_detail.js";
+import type { MessageActionDetail } from "../../core/events/message_action_detail.js";
+import type { MessageAction } from "../../core/message_action.js";
+import type { MessageActionsProvider } from "../../core/message_actions_provider.js";
 import { commaTokens } from "../../core/utils.js";
 import { copyPayload } from "../excerpts/copy_payload.js";
 import type { UiStrings } from "../ui_strings.js";
-import { attachMessageActions, messageActionBar, messageActionButton } from "./message_actions.js";
+import {
+  attachMessageActions,
+  hostActionButton,
+  messageActionBar,
+  messageActionButton,
+} from "./message_actions.js";
+
+/** What a host action id may be: it becomes a class and a part name. */
+const ACTION_ID = /^[A-Za-z0-9_-]+$/;
+
+/** The built-in actions' modifiers, which a host id would collide with. */
+const BUILT_IN_IDS: ReadonlySet<string> = new Set(["copy", "retry", "up", "down"]);
+
+/** Ids whose part, message-action-<id>, would be the icon or label holder's part. */
+const HOLDER_PART = /^(icon|label)(-|$)/;
 
 /** What the answer actions need from the element that owns them. */
 export interface AnswerActionsHost {
@@ -20,6 +42,8 @@ export interface AnswerActionsHost {
   readonly threadId: () => string;
   /** Follow the transcript's foot, as every site that adds to it does. */
   readonly follow: () => void;
+  /** The element's `messageActions`, read per answer so a hook set late applies from the next. */
+  readonly messageActions: () => MessageActionsProvider | null;
 }
 
 /** A finished bubble that is not an answer, and so carries no rating. */
@@ -119,11 +143,68 @@ export class AnswerActions {
           : {}),
       });
     }
+    if (answer !== null) {
+      this.#attachHostActions(bubble, answer.messageId, threadId);
+    }
     if (enabled.has(MESSAGE_ACTIONS.RETRY) && this.#host.retryable()) {
       this.#moveRetryTo(messageActionBar(bubble, this.#host.strings()));
     }
     // The row is insertion too: without this a pinned transcript rests one row short of its foot.
     this.#host.follow();
+  }
+
+  /**
+   * Append the host's own buttons for this answer, after the built-in ones.
+   *
+   * Independent of `data-message-actions`, which selects among the built-in
+   * actions: setting the hook is the host's opt-in. Only an answer with an id
+   * is asked, since the event names the message it was pressed on.
+   */
+  #attachHostActions(bubble: HTMLDivElement, messageId: string, threadId: string): void {
+    const provider = this.#host.messageActions();
+    if (provider === null) {
+      return;
+    }
+    let actions: unknown;
+    try {
+      actions = provider({ id: messageId, content: copyPayload(bubble).text });
+    } catch (error) {
+      console.warn("<ag-ui-chat>: messageActions failed", error);
+      return;
+    }
+    if (!Array.isArray(actions)) {
+      return;
+    }
+    const seen = new Set<string>();
+    const buttons: HTMLButtonElement[] = [];
+    for (const action of actions as readonly unknown[]) {
+      if (!isUsable(action, seen)) {
+        console.warn("<ag-ui-chat>: message action dropped", action);
+        continue;
+      }
+      seen.add(action.id);
+      const button = hostActionButton(action);
+      button.addEventListener("click", () => {
+        this.#host.element.dispatchEvent(
+          new CustomEvent<MessageActionDetail>(MESSAGE_ACTION_EVENT, {
+            detail: {
+              id: action.id,
+              messageId,
+              threadId,
+              // Read at click time, as Copy does: the DOM holds what the user sees.
+              content: copyPayload(bubble).text,
+            },
+            bubbles: true,
+            composed: true,
+          }),
+        );
+      });
+      buttons.push(button);
+    }
+    // Built only when something survives, for the reason an empty built-in row is not.
+    if (buttons.length > 0) {
+      messageActionBar(bubble, this.#host.strings()).append(...buttons);
+    }
   }
 
   /** Take Retry off whichever row holds it, leaving it on none. */
@@ -170,4 +251,22 @@ export class AnswerActions {
     }
     return new Set(commaTokens(attr));
   }
+}
+
+/** Whether `action` is a well-formed host action whose id is free in this row. */
+function isUsable(action: unknown, seen: ReadonlySet<string>): action is MessageAction {
+  if (typeof action !== "object" || action === null) {
+    return false;
+  }
+  const { id, label, icon } = action as Record<string, unknown>;
+  return (
+    typeof id === "string" &&
+    ACTION_ID.test(id) &&
+    !BUILT_IN_IDS.has(id) &&
+    !HOLDER_PART.test(id) &&
+    !seen.has(id) &&
+    typeof label === "string" &&
+    label.trim() !== "" &&
+    (icon === undefined || typeof icon === "string")
+  );
 }

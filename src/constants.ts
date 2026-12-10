@@ -175,6 +175,16 @@ export const INVALIDATE_EVENT = "ag-ui-invalidate";
 export const FEEDBACK_EVENT = "ag-ui-feedback";
 
 /**
+ * Fired when the user presses one of the host's own buttons in an answer's
+ * action row, the ones `messageActions` returned for it.
+ *
+ * `detail` is a {@link MessageActionDetail}: the action's `id`, the answer's
+ * `messageId`, its `threadId` and its text. Bubbles and is composed, like
+ * {@link FEEDBACK_EVENT}; the component does nothing else with the press.
+ */
+export const MESSAGE_ACTION_EVENT = "ag-ui-message-action";
+
+/**
  * The `activity_type` carrying server-pushed follow-up prompts.
  *
  * A WC contract name, as django-ag-ui's `SUGGESTIONS_ACTIVITY_TYPE` implements it. A convention inside the

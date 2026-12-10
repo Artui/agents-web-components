@@ -214,7 +214,7 @@ element after the fact.
 `autoConfirm`, `confirmPredicate`, `askUser`, `askUserRenderer`, `approvalRenderer`,
 `approveWithEdits`, `agentFactory`, `getTools`, `getContext`, `routeMap`, `navigate`, `getPageMap`,
 `autoInjectPageMap`, `getPlace`, `conversationStore`, `uploadHandler`, `transcribeHandler`, `navigationResult`,
-`skillContext`, `toolSummaries`, `formatToolPayload`, `renderMessageFooter`, `disposeMessageFooter`,
+`skillContext`, `toolSummaries`, `formatToolPayload`, `renderMessageFooter`, `disposeMessageFooter`, `messageActions`,
 `formatRelativeTime`, `strings`, `draft`, `starters`, `maxLength`,
 `resolvePageTarget`, `sharedState`, `anchor` (an element, which wins over the attribute's selector), `extraStyles` ([unstable](theming.md#d-extrastyles-the-last-mile)), plus the read-only `unread`, `unhandledActivityTypes`, `threadId`, `threadTitle`, `tabs`, `running`, `barHeight`, `dockWidth`, `uiStrings`, `colorScheme` and `locale`, and
 the attribute mirrors `endpoint` / `userKey` / `userName` / `toolDisplay` / `toolGroupDisplay` / `collapsed` /

@@ -66,7 +66,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
   message_avatar: ["avatar", "avatar-user", "avatar-assistant"],
   approval_card: ["approval-button", "approval-approve", "approval-deny"],
   confirmation_card: ["confirm-button", "confirm-confirm", "confirm-cancel", "confirm-always"],
-  // message_actions messageActionButton(modifier, …) — retry / copy / thumbs,
+  // message_actions messageActionButton(modifier, …) — retry / copy / thumbs — and
+  // hostActionButton (message-action-<id>, its label holder when it has no icon),
   // and the icon holder inside each, which a host restyles to swap the mark.
   message_actions: [
     "message-action",
@@ -79,6 +80,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "message-action-icon-copy",
     "message-action-icon-up",
     "message-action-icon-down",
+    "message-action-label",
   ],
   // tool_step_group #refresh -- the group's state, beside its base part.
   tool_step_group: [
@@ -135,7 +137,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 18, variable: 1 };
+const RUNTIME_ASSEMBLED = { template: 20, variable: 1 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

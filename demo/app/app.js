@@ -217,6 +217,21 @@ function mount(pathname, restart) {
         return line;
       };
     }],
+    ["hc-actions", () => {
+      chat.messageActions = () => [
+        {
+          id: "ticket",
+          label: "Create a ticket from this answer",
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/></svg>',
+        },
+        { id: "insert", label: "Insert" },
+      ];
+      chat.addEventListener("ag-ui-message-action", (event) => {
+        const { id, messageId, threadId, content } = event.detail;
+        $("hc-actions-out").textContent =
+          `${id} msg ${tail(messageId)} thread ${tail(threadId)}: ${content.slice(0, 40)}`;
+      }, { signal });
+    }],
   ];
   for (const [id, apply] of HOST_CONTENT) {
     const key = `demo:${id}`;

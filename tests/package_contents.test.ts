@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Measured 9,325,498 bytes unpacked, plus 3% rounded up to the next 1,000; the cap is 10 MB. */
-const UNPACKED_CEILING = 9_606_000;
+/** Measured 9,614,265 bytes unpacked, plus 3% rounded up to the next 1,000; the cap is 10 MB. */
+const UNPACKED_CEILING = 9_903_000;
 
 interface Packed {
   unpackedSize: number;

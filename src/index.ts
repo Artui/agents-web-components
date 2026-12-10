@@ -32,6 +32,7 @@ export {
   LOAD_CAPABILITY_TOOL,
   MAX_TOOL_ROUNDS,
   MAXIMIZE_EVENT,
+  MESSAGE_ACTION_EVENT,
   MESSAGE_ACTIONS,
   MESSAGE_ROLE,
   OPEN_EDITOR_EVENT,
@@ -62,6 +63,7 @@ export {
   X_SUMMARY_KEY,
   X_SUMMARY_TEMPLATE_KEY,
 } from "./constants.js";
+export type { ActionMessage } from "./core/action_message.js";
 export type { ActivityRegistration } from "./core/activity_registration.js";
 export type { ActivityRenderContext } from "./core/activity_render_context.js";
 export type { ActivityRenderer } from "./core/activity_renderer.js";
@@ -104,6 +106,7 @@ export type { DockWidthDetail } from "./core/events/dock_width_detail.js";
 export type { FeedbackDetail } from "./core/events/feedback_detail.js";
 export type { InvalidateDetail } from "./core/events/invalidate_detail.js";
 export type { MaximizeDetail } from "./core/events/maximize_detail.js";
+export type { MessageActionDetail } from "./core/events/message_action_detail.js";
 export type { OpenEditorDetail } from "./core/events/open_editor_detail.js";
 export type { OpenThreadDetail } from "./core/events/open_thread_detail.js";
 export type { RunFinishedDetail } from "./core/events/run_finished_detail.js";
@@ -119,6 +122,8 @@ export type { ToolRun } from "./core/events/tool_run.js";
 export type { UnreadDetail } from "./core/events/unread_detail.js";
 export type { FooterMessage } from "./core/footer_message.js";
 export { MemoryStore } from "./core/memory_store.js";
+export type { MessageAction } from "./core/message_action.js";
+export type { MessageActionsProvider } from "./core/message_actions_provider.js";
 export type { MessageFooterRenderer } from "./core/message_footer_renderer.js";
 export type { MessageRole } from "./core/message_role.js";
 export { RemoteConversationStore } from "./core/remote_conversation_store.js";
