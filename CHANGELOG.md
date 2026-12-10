@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A tool card's readable list draws a number with a fraction rounded, in the chat's
+  locale.** A non-integer value in the arguments, a result, or a result's titled rows now
+  draws through `Intl.NumberFormat` with at most two fraction digits and no grouping
+  (`1234.5678901` reads `1234.57`, `0.004` reads `0`; in `de`, `1,5`); integers draw as sent,
+  and View raw keeps the exact value. The locale is the chat's (its nearest `lang` attribute,
+  else the browser's), which `date` and `date-time` arguments now draw in too. A host that
+  wants another rule formats the value in `formatToolPayload`.
+
 ### Fixed
 
 - **A tool catalog that lands late no longer stops redrawing tool cards partway.** When a

@@ -141,6 +141,8 @@ export interface ToolCallCardOptions {
   readonly resultDisplay?: () => ResultDisplay | undefined;
   /** The call's `TOOL_CALL_START` metadata: a connector's call shows the connector it came from. */
   readonly metadata?: unknown;
+  /** The `Intl` locale both regions draw dates and non-integers in; the browser's own when absent. */
+  readonly locale?: string;
 }
 
 /**
@@ -226,6 +228,7 @@ export class ToolCallCard {
   readonly #name: string;
   readonly #formatPayload: ToolPayloadFormatter | null;
   readonly #resultDisplay: () => ResultDisplay | undefined;
+  readonly #locale: PayloadDisplay;
   #settled = false;
   /**
    * The settled result as last drawn, kept so a late catalog can redraw it:
@@ -245,6 +248,7 @@ export class ToolCallCard {
     this.#name = name;
     this.#formatPayload = options.formatPayload ?? null;
     this.#resultDisplay = options.resultDisplay ?? (() => undefined);
+    this.#locale = options.locale === undefined ? {} : { locale: options.locale };
 
     this.element = document.createElement("div");
     this.element.className = "tool-call";
@@ -285,7 +289,7 @@ export class ToolCallCard {
       { kind: "arguments", toolName: name, args },
       args,
       JSON.stringify(args, null, 2),
-      options.display,
+      { ...options.display, ...this.#locale },
     );
     // Drop the region rather than frame an empty object. The marker is what
     // the shadow CSS reads to tell whether the toggle has anything to open:
@@ -481,7 +485,7 @@ export class ToolCallCard {
       { kind: "result", toolName: this.#name, status, text },
       parseJson(text),
       prettyPrint(text),
-      {},
+      this.#locale,
       rows,
     );
     this.#result = hostDrawn ? null : { status, text, rows };
@@ -541,7 +545,7 @@ export class ToolCallCard {
       return true;
     }
     const list =
-      (rows === undefined ? null : renderResultRows(value, rows, this.#strings)) ??
+      (rows === undefined ? null : renderResultRows(value, rows, this.#strings, display.locale)) ??
       renderReadablePayload(value, this.#strings, display);
     if (list === null) {
       body.textContent = raw;

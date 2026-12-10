@@ -243,3 +243,39 @@ describe("ToolCallCard.refreshResult", () => {
     expect(toggles(card)).toHaveLength(0);
   });
 });
+
+describe("a tool card's numbers in its locale", () => {
+  const cell = (card: ToolCallCard, region: string, key: string) =>
+    card.element.querySelector(`.tool-call-${region} [data-key="${key}"] dd`)?.textContent;
+
+  it("rounds a result's non-integer in the card's locale, View raw keeping the exact value", () => {
+    const card = new ToolCallCard("measure", { ratio: 0.125 }, undefined, DEFAULT_UI_STRINGS, {
+      locale: "de",
+    });
+    card.settle("done", JSON.stringify({ execution_time_ms: 1234.5678901, runs: 3 }));
+    expect(cell(card, "args", "ratio")).toBe("0,13");
+    expect(cell(card, "result", "execution_time_ms")).toBe("1234,57");
+    expect(cell(card, "result", "runs")).toBe("3");
+    card.element
+      .querySelector<HTMLButtonElement>(".tool-call-section--result .tool-call-raw-toggle")
+      ?.click();
+    expect(card.element.querySelector(".tool-call-result")?.textContent).toContain("1234.5678901");
+  });
+
+  it("draws rows and their envelope in the card's locale", () => {
+    const card = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      locale: "de",
+      resultDisplay: () => INVOICES,
+    });
+    card.settle(
+      "done",
+      JSON.stringify({ items: [{ id: 1, number: "INV-1", total: 9.999 }], ratio: 0.5 }),
+    );
+    expect(card.element.querySelector('.tool-call-row [data-key="total"] dd')?.textContent).toBe(
+      "10",
+    );
+    expect(
+      card.element.querySelector('.tool-call-rows > dl [data-key="ratio"] dd')?.textContent,
+    ).toBe("0,5");
+  });
+});

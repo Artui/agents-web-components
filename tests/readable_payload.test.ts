@@ -137,3 +137,30 @@ describe("renderReadablePayload with argument displays", () => {
     expect(rows(bare)[0]).toEqual(["Due date", "2026-12-02"]);
   });
 });
+
+describe("renderReadablePayload's numbers", () => {
+  const draw = (value: Record<string, unknown>, locale?: string) =>
+    rows(renderReadablePayload(value, DEFAULT_UI_STRINGS, locale === undefined ? {} : { locale }));
+
+  it("rounds a non-integer to two fraction digits in the given locale", () => {
+    expect(draw({ execution_time_ms: 1234.5678901 }, "en")).toEqual([
+      ["Execution time ms", "1234.57"],
+    ]);
+    expect(draw({ ratio: 1.5 }, "de")).toEqual([["Ratio", "1,5"]]);
+  });
+
+  it("draws a value under a hundredth as zero, as the two-digit rule says", () => {
+    expect(draw({ share: 0.004 }, "en")).toEqual([["Share", "0"]]);
+  });
+
+  it("leaves integers as sent, ungrouped in any locale", () => {
+    expect(draw({ count: 1234567, offset: -3 }, "de")).toEqual([
+      ["Count", "1234567"],
+      ["Offset", "-3"],
+    ]);
+  });
+
+  it("falls back to the value when the locale is not one Intl accepts", () => {
+    expect(draw({ ratio: 1.23456 }, "not a locale!")).toEqual([["Ratio", "1.23456"]]);
+  });
+});

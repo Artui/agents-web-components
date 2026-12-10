@@ -123,7 +123,11 @@ as a label/value list rather than as JSON. Only the top level is listed:
 
 - each key is labelled by the rule the card head uses for a tool name (`invoice_id` reads
   "Invoice id");
-- a string or number is shown as written, keeping its line breaks;
+- a string or an integer is shown as written, keeping its line breaks;
+- a number with a fraction draws through `Intl.NumberFormat` in the chat's locale (its nearest
+  `lang` attribute, else the browser's) with at most two fraction digits and no grouping, so
+  `1234.5678901` reads `1234.57` and `0.004` reads `0`; View raw keeps the exact value, and a
+  host that wants another rule formats it in `formatToolPayload`;
 - `true` and `false` read as `toolPayloadYes` / `toolPayloadNo`, and `null` or an empty string
   as `toolPayloadEmpty`;
 - a nested array is drawn as its length (`toolPayloadItems`, "Items ({count})") and a nested
@@ -151,7 +155,7 @@ Per argument:
 - `oneOf: [{const, title}]` draws a value equal to a `const` as its `title` (the View raw JSON
   keeps the constant);
 - `format: "date"` and `"date-time"` draw a string through `Intl.DateTimeFormat` in the
-  browser's locale (a date as its calendar day), and fall back to the text if it does not parse;
+  chat's locale (a date as its calendar day), and fall back to the text if it does not parse;
 - `x-hidden: true` leaves the argument out of the list; View raw still shows it.
 
 A malformed `arguments` costs only itself: the entry keeps its label. The result region never
