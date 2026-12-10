@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`UiStrings` has a new required key, `sheetHandle`** (the sheet handle's label). A host
   that types a full strings object must add it, with or without the sheet.
 
+### Fixed
+
+- **Tab in the thread drawer and the checkpoints popover wraps at the real first and last
+  stops.** It skips controls that cannot take focus: CSS-hidden, disabled or
+  `tabindex="-1"`. Before, it could stall on one. Nothing to do.
+
 ## [0.32.0] — 2026-12-09
 
 ### Added
