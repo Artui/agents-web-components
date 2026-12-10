@@ -7,36 +7,34 @@ export const SHEET_STYLES: string = `
    the width, the side insets and the keyboard handling are the full-bleed
    shape's, and only the height, the top and the corners change.
 
-   The height is a fraction of a basis rather than of --_viewport-height,
-   which shrinks with the on-screen keyboard: a sheet at a detent keeps its
-   size while the keyboard lifts it, and the cap below is what clips its top.
-   The basis is the layout viewport less the host's reserved edges and the
-   top gap, the room a sheet at detent 1 fills. The detent and a drag in
-   progress arrive as host-style privates the controller writes: the drag
+   The height is a fraction of the layout viewport, less the host's reserved
+   edges and the top gap, rather than of --_viewport-height, which shrinks
+   with the on-screen keyboard: a sheet at a detent keeps its size while the
+   keyboard lifts it, and the cap is what clips its top. The detent and a
+   drag in progress are host privates the controller writes inline: the drag
    height wins over the detent, and with neither the sheet opens at 0.6.
 
    The cap is the visible height less the gap, so with the keyboard up the
    sheet never runs above the screen; the bottom keeps --_keyboard-inset,
-   which is the lift. The host's size tokens are not read: the detent is the
-   size. */
+   which is the lift. Box properties rather than the size aliases, so the
+   host's size and inset tokens, which every alias reads first, do not
+   override the detent. */
 :host([data-narrow][data-small-viewport="sheet"][placement="floating"]),
 :host([data-narrow][data-small-viewport="sheet"][placement="bottom-left"]),
 :host([data-narrow][data-small-viewport="sheet"][placement="sidebar"]),
 :host([data-narrow][data-small-viewport="sheet"][placement="side"]),
 :host([data-narrow][data-small-viewport="sheet"]:not([placement])),
 :host([data-narrow][data-small-viewport="sheet"][placement=""]) {
-  /* Written inline by the controller, which outranks these; declared initial
-     so a chat nested in another never inherits its parent's detent. */
-  --_sheet-detent: initial;
-  --_sheet-drag-height: initial;
-  --_sheet-top-gap: var(--ag-ui-sheet-top-gap, 24px);
-  --_sheet-basis: calc(
-    100dvh - var(--_viewport-inset-top) - var(--_viewport-inset-bottom) - var(--_sheet-top-gap)
-  );
-  --_inset: auto var(--_viewport-inset-right) calc(var(--_viewport-inset-bottom) + var(--_keyboard-inset))
+  inset: auto var(--_viewport-inset-right) calc(var(--_viewport-inset-bottom) + var(--_keyboard-inset))
     var(--_viewport-inset-left);
-  --_height: var(--_sheet-drag-height, calc(var(--_sheet-detent, 0.6) * var(--_sheet-basis)));
-  --_max-height: calc(var(--_viewport-height) - var(--_sheet-top-gap));
+  height: var(
+    --_sheet-drag-height,
+    calc(
+      var(--_sheet-detent, 0.6) *
+        (100dvh - var(--_viewport-inset-top) - var(--_viewport-inset-bottom) - var(--_sheet-top-gap))
+    )
+  );
+  max-height: calc(var(--_viewport-height) - var(--_sheet-top-gap));
   --_panel-radius: var(--ag-ui-panel-radius, 16px);
   --_shadow: var(--ag-ui-shadow, 0 -4px 24px rgb(0 0 0 / 0.12));
   /* The side column contains its layout, which would make the host the box
@@ -114,6 +112,6 @@ export const SHEET_STYLES: string = `
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ag-ui-sheet-backdrop, rgb(0 0 0 / 0.4));
+  background: var(--_sheet-backdrop);
 }
 `;
