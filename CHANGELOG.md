@@ -41,8 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opt-in, and nothing to change unless a host relied on a click in the transcript leaving focus
   where it was.
 
-### Changed
-
 - **A camelCase key reads as words.** `prettifyToolName` now splits camelCase as well as
   `_`, `-` and `.`, so a list result's page envelope reads *Total pages* and *Has next*
   rather than *TotalPages* and *HasNext*. An acronym keeps its capitals (`invoiceID` reads
