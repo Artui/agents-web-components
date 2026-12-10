@@ -613,6 +613,20 @@ const TOOL_CATALOG = [
   },
   { name: "tag_record", summary: "Tag a record", summary_template: "Tag {record} with {tags}" },
   {
+    // A list spec's entry: its records are titled by their label, the handle is
+    // never read out, and the moment is listed first, as django-spec-agents marks them.
+    name: "list_invoices",
+    summary: "List invoices",
+    result: {
+      rows: "items",
+      fields: {
+        id: { role: "handle" },
+        number: { role: "label" },
+        due_at: { role: "content", kind: "moment" },
+      },
+    },
+  },
+  {
     // The gated call the approvals scenario edits: its titles label the form's
     // fields, its choices fill a select, and the hidden key gets no field.
     name: "create_event",
@@ -1587,6 +1601,27 @@ async function handleAgent(res, body) {
       emitToolResult(res, call, JSON.stringify({ ok: true }));
     }
     await streamText(res, id("msg"), ["Done."]);
+  } else if (/\blist invoices\b/i.test(prompt)) {
+    // A list result the catalog's result roles draw as titled rows; View raw keeps the JSON.
+    const parent = id("msg");
+    await streamText(res, parent, ["Fetching the open invoices…"]);
+    const call = id("call");
+    emitToolCall(res, call, "list_invoices", {}, parent);
+    await sleep(400);
+    emitToolResult(
+      res,
+      call,
+      JSON.stringify({
+        items: [
+          { id: 4101, number: "INV-1042", due_at: "2026-12-15T09:00:00+00:00", customer: "Acme", total: "1,250.00 EUR" },
+          { id: 4102, number: "INV-1043", due_at: "2026-12-20T09:00:00+00:00", customer: "Globex", total: "480.00 EUR" },
+          { id: 4103, number: "INV-1044", due_at: "2027-01-05T09:00:00+00:00", customer: "Initech", total: "92.10 EUR" },
+        ],
+        page: 1,
+        hasNext: false,
+      }),
+    );
+    await streamText(res, id("msg"), ["Three are open."]);
   } else if (/\bthink silently\b/i.test(prompt)) {
     // Reasoning that carries no text, the way a provider sends redacted
     // thinking or reasoning with its summaries off: a start and an end and
