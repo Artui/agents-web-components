@@ -1,5 +1,7 @@
 // Messages: the answer well, incoming-text animations, rendered markdown,
-// code blocks and their copy button, tables, and the pending dots.
+// code blocks and their copy button, tables, the pending dots, the avatars and
+// the footer under an answer. Guest: the header's subtitle, which the frame's
+// module would hold had it been written with it.
 export const MESSAGE_STYLES: string = `
 /* ── Answer group / well ─────────────────────────────────────────
    One .answer per assistant turn wraps the streamed text, its tool cards,
@@ -280,5 +282,105 @@ export const MESSAGE_STYLES: string = `
     animation: none;
     opacity: 0.6;
   }
+}
+
+/* -- Avatars (user-avatar / assistant-avatar slots) ------------------------
+   A copy of the host's node stands before each bubble as its sibling. The
+   bubble is pulled up beside it by a negative top margin of the avatar plus
+   the column gap, and in by the same, so no wrapper changes the list's
+   structure; its min-height keeps the next row clear of the avatar. With no
+   avatar slotted none of this matches. */
+.message-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--_avatar-size);
+  height: var(--_avatar-size);
+  overflow: hidden;
+  border-radius: var(--_avatar-radius);
+}
+
+.message-avatar > * {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.message-avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.message-avatar--assistant {
+  align-self: flex-start;
+}
+
+.message-avatar--user {
+  align-self: flex-end;
+}
+
+.message-avatar + .message {
+  margin-top: calc(-1 * (var(--_avatar-size) + var(--_space)));
+  min-height: var(--_avatar-size);
+  box-sizing: border-box;
+}
+
+.message-avatar--assistant + .message--assistant {
+  margin-inline-start: calc(var(--_avatar-size) + var(--_space));
+}
+
+.message-avatar--user + .message--user {
+  margin-inline-end: calc(var(--_avatar-size) + var(--_space));
+}
+
+/* The answer's own row and footer line up under its text, not its avatar. */
+.message-avatar--assistant + .message--assistant + :is(.message-actions, .message-footer),
+.message-avatar--assistant + .message--assistant + .message-actions + .message-footer {
+  margin-inline-start: calc(var(--_avatar-size) + var(--_space));
+}
+
+/* -- The footer under a finished answer: data-answer-note, then the host's
+   renderMessageFooter node. */
+.message-footer {
+  align-self: flex-start;
+  max-width: 80%;
+  min-width: 0;
+}
+
+.answer-note {
+  margin: 0;
+  font-size: 0.8em;
+  color: var(--_muted);
+  overflow-wrap: anywhere;
+}
+
+/* -- Guest: the header subtitle. The heading lays out as nothing until a
+   node is slotted, so the title stays the header's own flex item; with one,
+   it is a column that takes the title's place and keeps its shrink rules. */
+.header-heading {
+  display: contents;
+}
+
+.header-subtitle {
+  display: none;
+}
+
+.header-heading[data-subtitle] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.header-heading[data-subtitle] .header-subtitle {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--_text-sm);
+  font-weight: 400;
+  opacity: 0.8;
 }
 `;

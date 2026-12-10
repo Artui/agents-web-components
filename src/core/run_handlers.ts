@@ -332,6 +332,13 @@ export class RunHandlers {
         if (model !== null) {
           bubble.append(model);
         }
+        // A sibling, placed after the action row the attach below inserts.
+        this.#host.transcript.appendFooter(bubble, {
+          id: message.messageId,
+          content: buffer,
+          metadata,
+          restored: false,
+        });
         // Read against this message's own text: its offsets index what this
         // message streamed, not the copy the server may store joined to another.
         const sources = renderCitations(citations, buffer, this.#host.strings());

@@ -172,6 +172,8 @@ export const TOKEN_STYLES: string = `
   /* Header / launcher icon box. */
   --_icon-size: var(--ag-ui-icon-size, 22px);
   --_icon-radius: var(--ag-ui-icon-radius, 4px);
+  --_avatar-size: var(--ag-ui-avatar-size, 28px);
+  --_avatar-radius: var(--ag-ui-avatar-radius, 50%);
 
   /* Composer — one bordered surface holding the field and its tool row. */
   --_composer-radius: var(--ag-ui-composer-radius, 12px);
