@@ -270,6 +270,23 @@ describe("<ag-ui-chat> retryUnauthorizedRun", () => {
     expect(el.shadowRoot?.textContent).toContain("queued answer");
   });
 
+  it("hands the agent factory a live retryUnauthorizedRun", async () => {
+    let options: HttpAgentOptions | null = null;
+    const el = chat(false);
+    el.retryUnauthorizedRun = true;
+    el.agentFactory = (given) => {
+      options = given;
+      return makeFakeAgent({ script: () => undefined }).agent;
+    };
+    document.body.appendChild(el);
+    await el.sendMessage("hello");
+
+    const live = (options as HttpAgentOptions | null)?.retryUnauthorizedRun;
+    expect(live?.()).toBe(true);
+    el.retryUnauthorizedRun = false;
+    expect(live?.()).toBe(false);
+  });
+
   it("sends the run POST once under data-retry-unauthorized alone", async () => {
     fetchMock.mockImplementation(async () => unauthorized());
     const el = chat(true);

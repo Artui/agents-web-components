@@ -3254,10 +3254,10 @@ export class AgUiChat extends HTMLElement {
    * thread list and its watch (poll and stream), the run-log replay and probe,
    * a `GET` or `HEAD` through {@link request}, and a thread's rename, delete
    * and read mark. The run `POST` (unless {@link retryUnauthorizedRun}),
-   * uploads, transcription, Stop's `cancel/`
-   * and a task's steer, answer and cancel are sent once. A second `401` is the
-   * answer, handled as one is today. A host's own {@link agentFactory} decides
-   * for its agent's requests itself.
+   * uploads, transcription, Stop's `cancel/` and a task's steer, answer and
+   * cancel are sent once. A second `401` is the answer, handled as one is
+   * today. A host's own {@link agentFactory} decides for its agent's requests
+   * itself.
    */
   get retryUnauthorized(): boolean {
     return readFlag(this, "data-retry-unauthorized");
