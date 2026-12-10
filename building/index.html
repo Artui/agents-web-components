@@ -1440,6 +1440,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The conformance kit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1981,6 +2009,10 @@
   bundler: see <a href="../install/#bundling-the-npm-package">Bundling the npm package</a>.</li>
 <li><code>index.d.ts</code> (+ source maps) — type declarations; emitted <code>.js</code> import specifiers are preserved
   so consumers resolve types without extra flags.</li>
+<li><code>conformance.js</code> and <code>agui-conformance.js</code> — the <a href="../contract/conformance/">conformance kit</a>,
+  built for Node 22 from one shared chunk with its validator inlined: the
+  <code>@artooi/agents-web-components/conformance</code> entry (<code>validateBody</code>, <code>probe</code>) and the
+  <code>agui-conformance</code> command (the package's <code>bin</code>).</li>
 </ul>
 <p>There is <strong>no CSS file to load</strong>. The styles are string constants adopted into
 the shadow root at construction, so they ship inside the JS and cannot leak into
@@ -2024,7 +2056,7 @@ the host page. Restyle through the <a href="../theming/#theming-density-and-plac
 </thead>
 <tbody>
 <tr>
-<td>Node (tooling/tests only)</td>
+<td>Node (tooling, tests and the conformance kit)</td>
 <td>22</td>
 <td>22, 24</td>
 </tr>
@@ -2047,8 +2079,8 @@ the host page. Restyle through the <a href="../theming/#theming-density-and-plac
 </table>
 <p>The shipped artefact targets evergreen browsers (Shadow DOM, Custom Elements v1, ES2022). The
 browser floor is set by <code>light-dark()</code>, which every theme declares its colours with: below Chrome
-123, Firefox 120 or Safari 17.5 those colours do not resolve. Node is only the build/test runtime,
-not a runtime target.</p>
+123, Firefox 120 or Safari 17.5 those colours do not resolve. The element never runs in Node: Node runs
+the build, the tests and the conformance kit, which needs Node 22 or later (<code>engines</code>).</p>
 <p>The server floor is a wire contract rather than a dependency. A tool call's outcome and a user
 message's attachment refs travel in <code>metadata</code>, since <code>@ag-ui/client</code> 1.0 strips every key its
 schemas do not declare. Against an older server the chat still runs, but the agent is never

@@ -1544,6 +1544,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The conformance kit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2175,6 +2203,15 @@ schemas. This package does so for django-ag-ui: <code>scripts/record_*.py</code>
 release on PyPI into <code>tests/fixtures/</code>, and a test validates each body against its schema and
 feeds it to the component's parser. A fixture change is regenerated and diffed, never edited by
 hand.</p>
+<p>A server's author checks a running server with the <a href="conformance/">conformance kit</a>:
+<code>agui-conformance</code>, a command in this package, takes the server's URLs under the element's
+attribute names, sends each configured surface's requests (writes only with <code>--writes</code>),
+validates every answer against this release's schemas and the run's stream against AG-UI's, and
+reports each surface and the level reached. Which route answers which <code>$defs</code> is in the route map,
+<a href="surfaces.json"><code>surfaces.json</code></a>, shipped beside the schemas and hashed with them in
+<code>versions.json</code>, so a newly required route raises the version as a schema change does. The same
+checks are a library, <code>validateBody</code> and <code>probe</code> from
+<code>@artooi/agents-web-components/conformance</code>, for a server's own tests in Node.</p>
 
 
 
