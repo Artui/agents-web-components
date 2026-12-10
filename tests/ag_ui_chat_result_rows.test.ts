@@ -269,3 +269,20 @@ describe("a late catalog's redraw across several settled cards", () => {
     expect(secondTitles(root)).toEqual(["INV-3"]);
   });
 });
+
+describe("a tool card's numbers in the chat's language", () => {
+  it("draws the arguments' and the result's fractions in the chat's lang", async () => {
+    const root = await run(
+      (emit) => {
+        emit.toolCall("tc1", "list_open_orders", { ratio: 1.5 });
+        emit.toolResult("tc1", JSON.stringify({ elapsed_ms: 1234.5678, count: 3 }));
+      },
+      (el) => el.setAttribute("lang", "de"),
+    );
+    const value = (region: string, key: string) =>
+      root.querySelector(`.tool-call-${region} [data-key="${key}"] dd`)?.textContent;
+    expect(value("args", "ratio")).toBe("1,5");
+    expect(value("result", "elapsed_ms")).toBe("1234,57");
+    expect(value("result", "count")).toBe("3");
+  });
+});

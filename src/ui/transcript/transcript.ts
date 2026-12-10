@@ -55,6 +55,8 @@ export interface TranscriptHost {
   readonly argumentDisplays: (name: string) => ArgumentDisplays | undefined;
   /** How the server catalog says a tool's result reads, asked when its call settles. */
   readonly resultDisplay: (name: string) => ResultDisplay | undefined;
+  /** The element's `locale`, read per card: its readable lists draw dates and fractions in it. */
+  readonly locale: () => string;
   /** The element's `formatToolPayload`, asked per region of a card. */
   readonly formatToolPayload: (payload: ToolPayload) => Node | string | null;
   /** The element's `toolDisplay`, read per card: it decides whether calls fold into a step group. */
@@ -612,6 +614,7 @@ export class Transcript {
       // A thunk too; a catalog landing after the settle redraws it through refreshResults.
       resultDisplay: () => this.#host.resultDisplay(call.name),
       metadata: call.metadata,
+      locale: this.#host.locale(),
     });
     this.#toolCards.set(call.id, card);
     this.#cardsByElement.set(card.element, card);
