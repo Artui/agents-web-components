@@ -216,7 +216,7 @@ describe("a host's own buttons in an answer's action row", () => {
     expect(hostButtons(odd)).toEqual([]);
   });
 
-  it("drops an action with a bad id, a built-in id, a repeated id or no label", async () => {
+  it("drops an action with a bad id, a reserved id, a repeated id or no label", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const el = await restored(
       hosted([
@@ -224,6 +224,8 @@ describe("a host's own buttons in an answer's action row", () => {
         { id: "has space", label: "Spaced" },
         { id: "retry", label: "Mine" },
         { id: "copy", label: "Mine" },
+        { id: "icon", label: "Holder" },
+        { id: "label-copy", label: "Holder" },
         { id: "", label: "Empty" },
         { id: "ticket", label: "Again" },
         { id: "blank", label: "  " },
@@ -232,7 +234,7 @@ describe("a host's own buttons in an answer's action row", () => {
       ]),
     );
     expect(hostButtons(el).map((button) => button.textContent)).toEqual(["Create a ticket"]);
-    expect(warn).toHaveBeenCalledTimes(8);
+    expect(warn).toHaveBeenCalledTimes(10);
   });
 
   it("reads the hook per answer, so a hook set late applies from the next one", async () => {

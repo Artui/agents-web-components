@@ -25,6 +25,9 @@ const ACTION_ID = /^[A-Za-z0-9_-]+$/;
 /** The built-in actions' modifiers, which a host id would collide with. */
 const BUILT_IN_IDS: ReadonlySet<string> = new Set(["copy", "retry", "up", "down"]);
 
+/** Ids whose part, message-action-<id>, would be the icon or label holder's part. */
+const HOLDER_PART = /^(icon|label)(-|$)/;
+
 /** What the answer actions need from the element that owns them. */
 export interface AnswerActionsHost {
   /** The custom element: its `data-message-actions`, and where feedback is dispatched. */
@@ -260,6 +263,7 @@ function isUsable(action: unknown, seen: ReadonlySet<string>): action is Message
     typeof id === "string" &&
     ACTION_ID.test(id) &&
     !BUILT_IN_IDS.has(id) &&
+    !HOLDER_PART.test(id) &&
     !seen.has(id) &&
     typeof label === "string" &&
     label.trim() !== "" &&

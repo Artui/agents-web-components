@@ -247,7 +247,7 @@ and is logged, and the rest of the row still draws.
 
 | `MessageAction` field | Type | What it is |
 | --- | --- | --- |
-| `id` | `string` | Names the action in the event and in its part, `message-action-<id>`. Letters, digits, `-` and `_`; not `copy`, `retry`, `up` or `down`. An action with a bad or repeated id, or an empty label, is dropped with a console warning. |
+| `id` | `string` | Names the action in the event and in its part, `message-action-<id>`. Letters, digits, `-` and `_`; not `copy`, `retry`, `up` or `down`, and not starting with `icon` or `label` (as a whole word), which would take the icon or label holder's part. An action with a bad or repeated id, or an empty label, is dropped with a console warning. |
 | `label` | `string` | The accessible name and tooltip; drawn as the button's text when there is no icon. |
 | `icon` | `string`, optional | An SVG string. It is sanitised with DOMPurify's SVG profile before it is drawn, so scripts, event handlers and foreign content are removed; markup that leaves no `<svg>` behind draws the label instead. |
 
