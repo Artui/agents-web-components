@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { main } from "../src/conformance/cli.js";
 import { formatReport } from "../src/conformance/report.js";
-import { probe } from "../src/conformance/run_probe.js";
+import { probe, UNDECLARED } from "../src/conformance/run_probe.js";
 import type { ProbeConfig, ProbeReport, Route, RouteResult } from "../src/conformance/types.js";
 import {
   djangoAgUiRecordings,
@@ -172,13 +172,47 @@ describe("probe over django-ag-ui's recordings", () => {
     const map = routeMap();
     const report = await probe(config({ urls }), undefined, { ...map, contractVersion: 2 });
     expect(report.errors).toEqual(["the capabilities document declares tools, which fails"]);
-    expect(report.warnings).toContain(
+    const omits = (name: string) =>
+      `${name} is configured, but the capabilities document omits it: a chat with data-capabilities-url would not use it`;
+    expect(report.warnings).toEqual([
       "the capabilities document declares contractVersion 1, below 2",
-    );
-    expect(report.warnings).toContain(
+      ...["thread-runs", "threads", "runs", "attachments", "transcribe", "skills"].map(omits),
+      omits("skill-editor"),
       "the capabilities document declares routines, but no data-routines-url was given",
-    );
+      omits("connectors"),
+    ]);
     expect(surface(report, "routines").state).toBe("unconfigured");
+  });
+
+  it("warns of nothing when the document declares exactly what is configured", async () => {
+    const urls = { ...replay.urls };
+    delete urls["data-routines-url"];
+    const configured = routeMap().surfaces;
+    const declared = Object.keys(configured).filter((name) => {
+      const each = configured[name];
+      return (each?.level ?? 0) > 0 && urls[each?.gate ?? ""] !== undefined;
+    });
+    replay.set("capabilities GET ", {
+      status: 200,
+      body: { contractVersion: 1, surfaces: declared },
+    });
+    const report = await probe(config({ urls }));
+    expect(declared).toContain("mcp-apps");
+    expect(surface(report, "agents").state).toBe("pass");
+    expect(report.warnings).toEqual([]);
+    expect(report.errors).toEqual([]);
+  });
+
+  it("asks no declaration of a surface the chat uses whatever its document says", () => {
+    const chat = readFileSync("src/core/ag_ui_chat.ts", "utf8");
+    const named = chat.slice(
+      chat.indexOf("type SurfaceName ="),
+      chat.indexOf(";", chat.indexOf("type SurfaceName =")),
+    );
+    const leveled = Object.entries(routeMap().surfaces).filter(([, each]) => (each.level ?? 0) > 0);
+    for (const [name] of leveled) {
+      expect(named.includes(`"${name}"`), name).toBe(!UNDECLARED.has(name));
+    }
   });
 
   it("fails the capabilities document itself, and then checks nothing against it", async () => {

@@ -38,6 +38,9 @@ const PLACEHOLDER = /\{([a-z]+)\}/g;
 
 const RUN_IDS = ["thread", "run"] as const;
 
+/** Surfaces the chat reaches whatever its capabilities document declares, so omitting one hides nothing. */
+export const UNDECLARED: ReadonlySet<string> = new Set(["mcp-apps"]);
+
 /** The run's stream: every frame through AG-UI's schemas unchanged, then the client's own order check. */
 async function checkStream(text: string): Promise<{ events: BaseEvent[]; errors: string[] }> {
   const events: BaseEvent[] = [];
@@ -404,7 +407,11 @@ function crossCheck(
       warnings.push(
         `the capabilities document declares ${each.name}, but no ${(map.surfaces[each.name] as Surface).gate} was given`,
       );
-    } else if (!declared.has(each.name) && each.state !== "unconfigured") {
+    } else if (
+      !declared.has(each.name) &&
+      each.state !== "unconfigured" &&
+      !UNDECLARED.has(each.name)
+    ) {
       warnings.push(
         `${each.name} is configured, but the capabilities document omits it: a chat with data-capabilities-url would not use it`,
       );
