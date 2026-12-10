@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Conformance probes for the composer's surfaces, the agents directory and answers.** They
+  send transcribe a short silent WAV and read a refusal of it as `skipped`, read an answer's
+  `404` as nothing stored, and under writes change only the skill and routine they created.
+  No host opt-in.
+
 ## [0.33.0] — 2026-12-10
 
 ### Added
