@@ -76,6 +76,7 @@ import { type Place } from "../ui/place/place.js";
 import { PlaceChip } from "../ui/place/place_chip.js";
 import { placeFromRoute } from "../ui/place/place_from_route.js";
 import { PanelPlacement } from "../ui/placement/panel_placement.js";
+import { SmallViewport } from "../ui/placement/small_viewport.js";
 import { type Surface, surfaceFor } from "../ui/placement/surface_for.js";
 import { ChildSessions } from "../ui/progress/child_sessions.js";
 import { RunAnnouncer } from "../ui/progress/run_announcer.js";
@@ -243,9 +244,6 @@ function isCredentialsMode(value: string): value is RequestCredentials {
 
 /** The `title-text` value that makes the header follow the thread on screen. */
 const TITLE_TEXT_AUTO = "auto";
-
-/** The width at and below which every placement but two is the screen. */
-const PHONE_QUERY = "(max-width: 600px)";
 
 /** The anchored conversation list's widest, and its distance from its button and the window. */
 const THREADS_POPOVER_WIDTH = 320;
@@ -849,6 +847,8 @@ export class AgUiChat extends HTMLElement {
    * once the launcher and the shadow root it reaches into exist.
    */
   readonly #placement: PanelPlacement;
+  /** Whether the width is at or below the phone breakpoint, stamped as `data-narrow`. */
+  readonly #smallViewport = new SmallViewport(this, () => this.#syncMaximizeControl());
   /** The maximized state as applied, which the reflected attribute may run ahead of. */
   #maximized = false;
   /** The maximized state listeners were last told, which a mount settles once. */
@@ -1552,6 +1552,7 @@ export class AgUiChat extends HTMLElement {
       "maximized",
       "data-side",
       "data-small-viewport",
+      "data-small-viewport-breakpoint",
       "data-threads-search",
       "data-thread-status",
       "data-poll-runs",
@@ -1600,6 +1601,10 @@ export class AgUiChat extends HTMLElement {
     }
     if (name === "maximized") {
       this.#applyMaximized(value !== null);
+      return;
+    }
+    if (name === "data-small-viewport-breakpoint") {
+      this.#smallViewport.refresh();
       return;
     }
     if (name === "data-collapse-icon") {
@@ -2069,6 +2074,8 @@ export class AgUiChat extends HTMLElement {
     // A fresh signal per connection: disconnecting aborted the last one, and
     // with it every listener the last connection added.
     this.#connection = new AbortController();
+    // Stamped first, in this task, so no placement paints its desktop shape on a phone.
+    this.#smallViewport.connect(this.#connection.signal);
     // Coming back is a reload, not a merge, for the reason `reload()` is: the
     // run was cancelled on the way out, and the transcript is rebuilt below
     // from persisted history -- which could only be appended to what is still
@@ -3067,7 +3074,7 @@ export class AgUiChat extends HTMLElement {
       return this.#surface().collapseTo === "rail" ? this.#launcher.offsetWidth : 0;
     }
     const phone =
-      this.getAttribute("data-small-viewport") !== "off" && window.matchMedia(PHONE_QUERY).matches;
+      this.getAttribute("data-small-viewport") !== "off" && this.#smallViewport.matches();
     return phone ? 0 : this.#chat.offsetWidth;
   }
 
@@ -3213,7 +3220,7 @@ export class AgUiChat extends HTMLElement {
    * Grow the open panel to `--ag-ui-maximized-width` / `--ag-ui-maximized-height`,
    * or restore it to the size it had, and emit a {@link MAXIMIZE_EVENT}. Refused
    * where the header offers no control: `page`, `full`, `embedded`, an unknown
-   * placement, and a viewport of 600px or less.
+   * placement, and a viewport at or below `data-small-viewport-breakpoint` (600px).
    */
   setMaximized(maximized: boolean): void {
     if (maximized) {
@@ -3230,7 +3237,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Whether the header offers the maximize control here, now. */
   #maximizable(): boolean {
-    return this.#surface().maximizes !== null && !window.matchMedia(PHONE_QUERY).matches;
+    return this.#surface().maximizes !== null && !this.#smallViewport.matches();
   }
 
   /** The one path into and out of the state: the attribute's. */
@@ -3994,9 +4001,6 @@ export class AgUiChat extends HTMLElement {
     this.#paintCollapseControl();
     this.#syncMaximizeControl();
     this.#paintMaximizeControl();
-    window
-      .matchMedia(PHONE_QUERY)
-      .addEventListener("change", () => this.#syncMaximizeControl(), { signal });
 
     buildTranscript({
       messages: this.#messages,

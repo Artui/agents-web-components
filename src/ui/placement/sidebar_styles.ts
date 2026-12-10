@@ -25,18 +25,16 @@ export const SIDEBAR_STYLES: string = `
    its width came from: a drag, the token or maximize. Unset, the host keeps its
    own cap (the fallback makes the second term endless) and the panel reads no
    cap at all. Above the phone width only, where the column is the screen. */
-@media (min-width: 601px) {
-  :host([placement="sidebar"]),
-  :host([placement="side"]) {
-    max-width: min(
-      var(--_max-width),
-      calc(var(--_viewport-width) - var(--_min-page-width-set, calc(-1px * infinity)))
-    );
-  }
+:host([placement="sidebar"]:not([data-narrow])),
+:host([placement="side"]:not([data-narrow])) {
+  max-width: min(
+    var(--_max-width),
+    calc(var(--_viewport-width) - var(--_min-page-width-set, calc(-1px * infinity)))
+  );
+}
 
-  :host([placement="sidebar"]) .chat {
-    max-width: calc(var(--_viewport-width) - var(--_min-page-width-set));
-  }
+:host([placement="sidebar"]:not([data-narrow])) .chat {
+  max-width: calc(var(--_viewport-width) - var(--_min-page-width-set));
 }
 
 :host([placement="sidebar"][data-side="left"]) {
