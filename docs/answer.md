@@ -223,7 +223,8 @@ the chat's contract asks: the element draws it again when it is moved in the doc
 what it mounts in `disposeMessageFooter(node)`, called once for each node that leaves: when
 a new answer is asked for, on a change of `src`, `skill`, `subject` or `version`, and when
 the element leaves the document. A hook or dispose that throws is logged and the answer still
-draws.
+draws. An answer that arrives while the element is out of the document gets its footer, with
+`restored` true, when the element is connected again, not before.
 
 The note and the footer sit in a `message-footer` part after the Regenerate control, the note
 as `answer-note`; a failure or an empty answer gets neither. The avatar is the `avatar` and

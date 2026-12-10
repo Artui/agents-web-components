@@ -254,7 +254,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#syncLabel();
     this.#syncSubtitle();
     this.#draw();
-    if (this.#state === "done" && this.#footer === null) {
+    if (this.#state === "done") {
       this.#putFooter(true);
     }
     this.#setOpen(this.hasAttribute("open"), false);
@@ -458,8 +458,9 @@ export class AgUiAnswer extends HTMLElement {
       this.#text = text;
       this.#body.innerHTML = renderMarkdown(text);
       this.#draw();
-      this.#dropFooter();
-      this.#putFooter(!streamed);
+      if (this.#ready) {
+        this.#putFooter(!streamed);
+      }
       this.#emit(
         attempt.regenerate
           ? ANSWER_REGENERATED_EVENT

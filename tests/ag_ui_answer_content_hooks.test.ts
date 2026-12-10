@@ -32,6 +32,26 @@ function storedAnswer(): void {
   serve(() => reply(recorded.getDone));
 }
 
+function hold(method: string, held: Recorded, rest: Recorded): { release: () => void } {
+  let release = (): void => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.method !== method) {
+        return reply(rest);
+      }
+      await gate;
+      return reply(held);
+    }),
+  );
+  return { release };
+}
+
+const AVATAR = '<span slot="assistant-avatar">A</span>';
+
 function mount(attributes: Record<string, string> = {}, inner = ""): AgUiAnswer {
   defineAnswer();
   const element = document.createElement(ANSWER_TAG) as AgUiAnswer;
@@ -278,6 +298,69 @@ describe("<ag-ui-answer> renderMessageFooter", () => {
     expect(part(element, "message-footer")?.textContent).toBe("2");
   });
 
+  it("draws no footer for an answer that arrives while detached, and one on reconnect", async () => {
+    const gate = hold("GET", recorded.getDone, recorded.getDone);
+    const element = mount();
+    const seen: FooterMessage[] = [];
+    element.renderMessageFooter = (message) => {
+      seen.push(message);
+      return marker(String(seen.length));
+    };
+    const disposed: Node[] = [];
+    element.disposeMessageFooter = (node) => disposed.push(node);
+    element.open = true;
+    element.remove();
+    gate.release();
+    await vi.waitFor(() => expect(element.state).toBe("done"));
+    expect(seen).toHaveLength(0);
+    expect(part(element, "message-footer")).toBeNull();
+    document.body.append(element);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.restored).toBe(true);
+    expect(seen[0]?.content).toBe(STORED.text);
+    expect(part(element, "message-footer")?.textContent).toBe("1");
+    expect(disposed).toHaveLength(0);
+    element.remove();
+    expect(disposed).toHaveLength(1);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("disposes the footer drawn on reconnect when the answer is replaced", async () => {
+    const gate = hold("GET", recorded.getDone, recorded.getDone);
+    const element = mount({ "data-answer-note": NOTE });
+    const drawn = [marker("one"), marker("two")];
+    let next = 0;
+    element.renderMessageFooter = () => drawn[next++] ?? null;
+    const disposed: Node[] = [];
+    element.disposeMessageFooter = (node) => disposed.push(node);
+    element.open = true;
+    element.remove();
+    gate.release();
+    await vi.waitFor(() => expect(element.state).toBe("done"));
+    document.body.append(element);
+    element.setAttribute("subject", "43");
+    expect(disposed).toEqual([drawn[0]]);
+    expect(element.shadowRoot?.querySelectorAll('[part~="message-footer"]')).toHaveLength(0);
+  });
+
+  it("draws no footer on reconnect after a regenerate failed", async () => {
+    serve((_url, init) =>
+      init.method === "POST" ? new Response("down", { status: 500 }) : reply(recorded.getDone),
+    );
+    const element = mount({ "data-answer-note": NOTE });
+    const render = vi.fn(() => marker("x"));
+    element.renderMessageFooter = render;
+    await opened(element);
+    expect(render).toHaveBeenCalledTimes(1);
+    element.generate();
+    await vi.waitFor(() => expect(element.state).toBe("failed"));
+    element.remove();
+    document.body.append(element);
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(part(element, "message-footer")).toBeNull();
+    expect(part(element, "answer-note")).toBeNull();
+  });
+
   it("logs a throwing dispose and still clears the footer", async () => {
     storedAnswer();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -324,6 +407,32 @@ describe("<ag-ui-answer> assistant-avatar slot", () => {
     expect(copy.hasAttribute("slot")).toBe(false);
     expect(copy.hasAttribute("id")).toBe(false);
     expect(element.querySelector("#bot")?.getAttribute("slot")).toBe("assistant-avatar");
+    expect(shadow(element, ".answer-row")?.hasAttribute("data-avatar")).toBe(true);
+  });
+
+  it("shows the avatar while a regenerate is written, and after", async () => {
+    const gate = hold("POST", recorded.postCurrent, recorded.getDone);
+    const element = mount({}, AVATAR);
+    await opened(element);
+    element.generate();
+    expect(element.state).toBe("generating");
+    expect(part(element, "avatar-assistant")?.textContent).toBe("A");
+    expect(shadow(element, ".answer-row")?.hasAttribute("data-avatar")).toBe(true);
+    gate.release();
+    await vi.waitFor(() => expect(element.state).toBe("done"));
+    expect(part(element, "avatar-assistant")?.textContent).toBe("A");
+  });
+
+  it("shows the avatar on reconnect for an answer that arrived while detached", async () => {
+    const gate = hold("GET", recorded.getDone, recorded.getDone);
+    const element = mount({}, AVATAR);
+    element.open = true;
+    element.remove();
+    gate.release();
+    await vi.waitFor(() => expect(element.state).toBe("done"));
+    expect(part(element, "avatar")).toBeNull();
+    document.body.append(element);
+    expect(part(element, "avatar-assistant")?.textContent).toBe("A");
     expect(shadow(element, ".answer-row")?.hasAttribute("data-avatar")).toBe(true);
   });
 
