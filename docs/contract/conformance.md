@@ -45,8 +45,9 @@ message), then each configured surface's routes, in the route map's order. The r
 that later routes use for `{thread}` and `{run}`. Every other placeholder is captured from an
 earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit created) or taken
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
-answers, `{server}` and `{uri}` for the MCP Apps bridge. A route with a placeholder nobody filled
-reads `skipped`, naming it.
+answers, `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
+each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. A
+route with a placeholder nobody filled reads `skipped`, naming it.
 
 By default the kit sends only reads and the one run, which is a real model call on the server. A
 route that writes runs only under `--writes`.
@@ -105,10 +106,11 @@ below this release's is a warning, as it is in the chat.
 
 Which method and path answers which `$defs` is in
 [`surfaces.json`](surfaces.json), shipped beside the schemas: per surface its level, gate
-attribute, schema and routes, each with its `method`, `path` (relative to the gate's URL), `def`
-and whether it `writes`. Its test pins each route to the request the component sends, and
-`scripts/check-contract` hashes it with the schemas, so a newly required route raises the
-[contract version](index.md#version) as a schema change does.
+attribute, schema and routes, each with its `method`, `path` (relative to the gate's URL), `def`,
+whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). Its test pins each
+route and body to the request the component sends, and `scripts/check-contract` hashes it with
+the schemas, so a newly required route raises the [contract version](index.md#version) as a
+schema change does.
 
 ## From a server's own tests
 
