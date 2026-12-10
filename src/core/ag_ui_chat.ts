@@ -1056,6 +1056,8 @@ export class AgUiChat extends HTMLElement {
   // the Send⇄Stop button: `agent.isRunning` is false between frontend-tool
   // rounds, but the user must still be able to stop there.
   #running = false;
+  /** Who called {@link stop} and waits for the run to settle; resolved by `#setRunning`. */
+  #stopWaiters: (() => void)[] = [];
   /** The capabilities document, read once per URL and kept across remounts. */
   #capabilities: HeldCapabilities | null = null;
   /** The surfaces this connection was built with, to tell whether a document changes them. */
@@ -1465,10 +1467,7 @@ export class AgUiChat extends HTMLElement {
         void this.#history.refreshDrawer();
       },
       onRename: (threadId, title) => {
-        this.#retitleTab(threadId, title);
-        this.#givenTitles.set(threadId, title);
-        this.#retitle();
-        this.#history.renameThread(threadId, title);
+        this.renameThread(threadId, title);
       },
       onDelete: (threadId) => {
         this.#deleteThread(threadId);
@@ -1614,6 +1613,7 @@ export class AgUiChat extends HTMLElement {
       "data-tool-group-display",
       "data-collapse-icon",
       "theme",
+      "data-starters",
       ...CONNECT_TIME_ATTRIBUTES,
     ];
   }
@@ -1635,6 +1635,10 @@ export class AgUiChat extends HTMLElement {
     }
     if (name === "data-tool-group-display") {
       this.#transcript.refreshStepGroups();
+      return;
+    }
+    if (name === "data-starters") {
+      this.#redrawStarters();
       return;
     }
     if (name === "data-thread-status" || name === "data-poll-runs") {
@@ -2424,6 +2428,93 @@ export class AgUiChat extends HTMLElement {
    */
   quote(text: string): void {
     this.#excerpts.insert(text);
+  }
+
+  /**
+   * Stop the run in flight, as the Stop button does. The Promise resolves once
+   * the run has settled, after `ag-ui-run-finished`, and at once when idle.
+   */
+  stop(): Promise<void> {
+    // As the Stop button, which shows only while a run is going.
+    if (!this.#running) {
+      return Promise.resolve();
+    }
+    const settled = new Promise<void>((resolve) => {
+      this.#stopWaiters.push(resolve);
+    });
+    this.#stopRun();
+    return settled;
+  }
+
+  /**
+   * Retitle a thread, as the drawer's rename does: the header, its tab and the
+   * conversation store, which a host calling the store directly would leave stale.
+   */
+  renameThread(threadId: string, title: string): void {
+    this.#retitleTab(threadId, title);
+    this.#givenTitles.set(threadId, title);
+    this.#retitle();
+    this.#history.renameThread(threadId, title);
+  }
+
+  /**
+   * The composer's text, as typed and not yet sent. Setting it replaces the
+   * text and grows the box to fit; append with `el.draft += text`.
+   */
+  get draft(): string {
+    return this.#input.value;
+  }
+
+  set draft(text: string) {
+    this.#input.value = text;
+    autoGrow(this.#input);
+    // As typing does: the next ArrowUp walks history from the newest turn again.
+    this.#recallIndex = null;
+  }
+
+  /**
+   * The prompts offered on an empty transcript, reflected as `data-starters`.
+   * Setting either redraws the empty state; an empty list or `null` offers none.
+   */
+  get starters(): readonly string[] {
+    const raw = this.getAttribute("data-starters");
+    if (raw === null) {
+      return [];
+    }
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  set starters(prompts: readonly string[] | null) {
+    if (prompts === null || prompts.length === 0) {
+      this.removeAttribute("data-starters");
+      return;
+    }
+    this.setAttribute("data-starters", JSON.stringify(prompts));
+  }
+
+  /** Scroll the transcript to its latest message and follow it, as the jump button does. */
+  scrollToLatest(): void {
+    this.#transcript.jump();
+  }
+
+  /** Replace the starter chips in the empty state, once it has been drawn. */
+  #redrawStarters(): void {
+    const slot = this.#emptyWrap.querySelector<HTMLSlotElement>('slot[name="empty"]');
+    if (slot === null) {
+      return;
+    }
+    const chips = renderStarterChips(this, this.#strings, (prompt) => {
+      void this.sendMessage(prompt);
+    });
+    slot.replaceChildren(...(chips === null ? [] : [chips]));
+    this.#transcript.updateEmptyState();
   }
 
   /**
@@ -3472,7 +3563,7 @@ export class AgUiChat extends HTMLElement {
         if (this.#running && !this.#skillsMenu.isOpen()) {
           event.preventDefault();
           event.stopPropagation();
-          this.#stopRun();
+          void this.stop();
         }
       },
       { capture: true, signal },
@@ -4251,7 +4342,7 @@ export class AgUiChat extends HTMLElement {
 
     // Built here rather than at field initialisation: the viewport has to exist
     // and the observer has to have something to observe.
-    this.#transcript.mountScroller(this.#jumpButton, signal);
+    this.#transcript.mountScroller(this.#jumpButton, signal, () => this.scrollToLatest());
 
     this.#announcer.mount();
 
@@ -4278,7 +4369,7 @@ export class AgUiChat extends HTMLElement {
         // One button, two states: Send while idle, Stop while a run is in
         // flight (no layout change).
         if (this.#running) {
-          this.#stopRun();
+          void this.stop();
           return;
         }
         void this.#submit();
@@ -4577,7 +4668,7 @@ export class AgUiChat extends HTMLElement {
     // consumed the key above otherwise), so the two Escapes don't clash.
     if (event.key === "Escape" && this.#running) {
       event.preventDefault();
-      this.#stopRun();
+      void this.stop();
       return;
     }
     if (event.key === "Enter" && !event.shiftKey) {
@@ -4953,6 +5044,11 @@ export class AgUiChat extends HTMLElement {
     // For a host's CSS, as `data-empty` is: the same state, on the element.
     this.toggleAttribute("data-running", running);
     if (settled) {
+      // Resolved here, so a waiter's continuation runs after the run-finished
+      // event the same settle dispatches.
+      for (const resolve of this.#stopWaiters.splice(0)) {
+        resolve();
+      }
       this.#flushQueued();
       this.#applyDeferredCapabilities();
     }

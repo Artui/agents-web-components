@@ -47,7 +47,7 @@ export const SCENARIOS = [
     title: "Greeting and the full page",
     since: "0.1.0",
     summary:
-      "The empty conversation greets the user by name with the composer centred. The full page route is the same chat as a host's own /chat page, in the page placement.",
+      "The empty conversation greets the user by name with the composer centred. The full page route is the same chat as a host's own /chat page, in the page placement. Since 0.37.0 the host's own buttons swap the starters, put a draft in the composer, stop a run and wait for it to settle, rename the thread and scroll to the latest message, through the methods the built-in controls call.",
     prompts: [["Send something", "echo hello"]],
     link: ["Open the full page", "/page/"],
   },

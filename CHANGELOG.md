@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`<ag-ui-chat>` exposes what its own controls do.** `stop()` stops the run in flight, as the
+  Stop button and Esc do, and returns a Promise that resolves once the run has settled (after
+  `ag-ui-run-finished`), at once when idle. `renameThread(threadId, title)` retitles the header,
+  the open tab and the store, as the drawer's rename does. A `draft` property gets and sets the
+  composer's plain text, growing the box to fit. A `starters` property, and a `data-starters`
+  attribute that is now observed, redraw the empty state's starter prompts. `scrollToLatest()`
+  does what the jump-to-latest button does. The built-in controls call these methods. Host
+  opt-in: nothing changes for a host that calls none of them.
+
 ## [0.36.0] — 2026-12-10
 
 ### Added

@@ -157,14 +157,8 @@ export class Transcript {
    * exist and the observer has to have something to observe. The button
    * outlives a connection, so its listener goes under `signal`.
    */
-  mountScroller(jumpButton: HTMLButtonElement, signal: AbortSignal): void {
-    jumpButton.addEventListener(
-      "click",
-      () => {
-        this.jump();
-      },
-      { signal },
-    );
+  mountScroller(jumpButton: HTMLButtonElement, signal: AbortSignal, onJump: () => void): void {
+    jumpButton.addEventListener("click", onJump, { signal });
     this.#scroller = createStickToBottom({
       viewport: this.#host.messages,
       onMissedContent: (missed) => {

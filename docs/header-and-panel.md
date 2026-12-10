@@ -133,6 +133,10 @@ one on screen with the drawer's own paths:
   the thread on screen cancels its run and puts a fresh thread in its place; deleting another
   leaves the screen alone. Prefer it to `conversationStore.clear()`, which deletes the record and
   nothing else: the run, the transcript and the drawer are left pointing at it.
+- `renameThread(threadId, title)` — retitle a thread, as the drawer row's rename does: the
+  header (`threadTitle`, one `ag-ui-thread-title` event), its open tab and the store. Prefer it to
+  `conversationStore.renameThread()`, which renames the record and leaves the header and tabs
+  showing the old title.
 - `threadId` *(read-only)* — the thread on screen, `null` before the element first connects.
   It only reads. `conversationStore.threadId()` mints and stores a thread when the store points
   at none, so asking it which conversation is showing can start one.
@@ -148,6 +152,21 @@ one on screen with the drawer's own paths:
   one it shows Stop for, across every tool round, a Retry and a checkpoint continuation as well
   as a send. Reflected on the element as the `data-running` attribute, written by the element
   rather than by you, as `data-empty` is, so the chrome around the chat can style on it.
+- `stop()` — stop the run in flight, as the Stop button and Esc do: the run ends with outcome
+  `stopped`. Returns a `Promise<void>` that resolves once the run has settled, after its
+  `ag-ui-run-finished` event, so `await chat.stop()` leaves the composer idle. When nothing is in
+  flight it does nothing and resolves at once.
+- `draft` — the composer's text, typed and not yet sent. Setting it replaces the text and grows
+  the box to fit; append with `chat.draft += text`. Unlike `sendMessage()`, nothing is sent, and
+  unlike `quote()`, the text is plain rather than a quotation.
+- `scrollToLatest()` — scroll the transcript to its latest message and follow it again, as the
+  jump-to-latest button does.
+
+```js
+await chat.stop();
+chat.draft = "Summarise the selected rows";
+chat.renameThread(chat.threadId, "Quarterly report");
+```
 
 Every change of conversation fires one **`ag-ui-thread`** event (the `THREAD_EVENT` constant),
 after the transcript has been replaced, so a listener reads the conversation it is told about.

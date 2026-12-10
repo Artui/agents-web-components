@@ -281,6 +281,13 @@
               ><span>User name</span> <input type="text" id="cfg-user-name" value="Ada" size="10"
             /></label>
           </div>
+          <div class="controls">
+            <button type="button" class="ghost" id="cfg-starters">Swap starters</button>
+            <button type="button" class="ghost" id="cfg-draft">Put a draft</button>
+            <button type="button" class="ghost" id="cfg-stop">Stop</button>
+            <button type="button" class="ghost" id="cfg-rename">Rename thread</button>
+            <button type="button" class="ghost" id="cfg-latest">Scroll to latest</button>
+          </div>
         </div>
         <div class="notes">
           <h2>What to look at</h2>
@@ -293,6 +300,14 @@
             <li>
               <strong>The name.</strong> Edit it on the empty page and the greeting follows as you
               type; clear it for the nameless greeting. <em>off</em> is the layout from before.
+            </li>
+            <li>
+              <strong>Driving it from the host.</strong> <em>Swap starters</em> sets
+              <code>starters</code> and the empty page redraws its chips; <em>Put a draft</em>
+              appends to <code>draft</code> and the composer grows; <em>Stop</em> awaits
+              <code>stop()</code> during a run and logs when it settled; <em>Rename thread</em>
+              calls <code>renameThread()</code> and the header follows; <em>Scroll to latest</em>
+              is the jump button's <code>scrollToLatest()</code>.
             </li>
             <li>
               <strong>The full page.</strong> <a href="/page/">The full page route</a> is the chat

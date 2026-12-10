@@ -654,6 +654,30 @@ function mount(pathname, restart) {
     }
   }, { signal });
 
+  // What the built-in controls do, called from the host's own buttons.
+  const STARTER_SETS = [
+    ["Summarise this page", "What can you do?"],
+    ["Find an invoice", "Draft a reply", "Plan my week"],
+  ];
+  let starterSet = 0;
+  $("cfg-starters").addEventListener("click", () => {
+    starterSet = (starterSet + 1) % STARTER_SETS.length;
+    chat.starters = STARTER_SETS[starterSet];
+  }, { signal });
+  $("cfg-draft").addEventListener("click", () => {
+    chat.draft += chat.draft === "" ? "Summarise the selected rows" : "\nand list what changed";
+  }, { signal });
+  $("cfg-stop").addEventListener("click", async () => {
+    await chat.stop();
+    console.info("[demo] stop() settled; running:", chat.running);
+  }, { signal });
+  $("cfg-rename").addEventListener("click", () => {
+    if (chat.threadId !== null) {
+      chat.renameThread(chat.threadId, `Renamed at ${new Date().toLocaleTimeString()}`);
+    }
+  }, { signal });
+  $("cfg-latest").addEventListener("click", () => chat.scrollToLatest(), { signal });
+
   // ── Themes ───────────────────────────────────────────────────────────────────
 
   // The theme attribute is two words, a name and a scheme, so the two pickers
