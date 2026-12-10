@@ -17,6 +17,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   attribute that is now observed, redraw the empty state's starter prompts. `scrollToLatest()`
   does what the jump-to-latest button does. The built-in controls call these methods. Host
   opt-in: nothing changes for a host that calls none of them.
+- **The composer takes a length limit.** A `maxlength` attribute and `maxLength` property cap one
+  message from the composer, as on a textarea: typing and paste stop at it, and from four fifths
+  of it a counter beside Send shows the count (the `composerCount` string). Text a script places
+  past it (a `draft`, a quotation, a skill's prompt, dictation) stays in the box, and Send
+  refuses it with the `composerTooLong` hint until it fits; the limit applies to the trimmed
+  message as sent, queued or not. `sendMessage()` is not limited. Host opt-in: off unless
+  `maxlength` is set.
+- **A host can move focus into the composer.** `focusComposer()` focuses it now, or, called
+  before the element connects or while the panel is collapsed, once it can take focus (on
+  connect, or when the panel next opens). A `data-autofocus` attribute focuses it whenever the
+  panel opens, and on connect when the panel mounts open, which also covers a host that opens
+  the panel before the element is upgraded. Host opt-in: without either, opening leaves focus
+  where it was.
+
+### Changed
+
+- **`<ag-ui-chat>`'s shadow root delegates focus, to the composer.** The element's own `focus()`
+  now lands in the composer (it did nothing before), and a
+  click on the panel's plain surface, such as transcript text, moves focus into the composer
+  rather than leaving it on the page; a selection made there is kept, and the panel's controls
+  keep focus when clicked. Mounting the element still takes no focus. Visible to every host; no
+  opt-in, and nothing to change unless a host relied on a click in the transcript leaving focus
+  where it was.
 
 ## [0.36.0] — 2026-12-10
 

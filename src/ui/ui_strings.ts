@@ -174,6 +174,10 @@ export interface UiStrings extends ConnectorsStrings {
   send: string;
   /** Stop button (composer while a run is in flight). */
   stop: string;
+  /** Length counter shown near the composer's `maxlength`. Tokens: `{count}`, `{max}`. */
+  composerCount: string;
+  /** Composer hint when a message over `maxlength` was sent. Token: `{max}`. */
+  composerTooLong: string;
   /** Attach-files button. */
   attachFiles: string;
   /** Mic button while idle (start recording). */
@@ -797,6 +801,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   inputPlaceholder: "Ask anything…",
   send: "Send",
   stop: "Stop",
+  composerCount: "{count} / {max}",
+  composerTooLong: "Shorten the message to {max} characters to send it.",
   attachFiles: "Attach files",
   recordVoice: "Record voice",
   stopRecording: "Stop recording",

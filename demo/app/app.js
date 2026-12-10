@@ -640,6 +640,15 @@ function mount(pathname, restart) {
     void chat.sendMessage("/ping");
   }, { signal });
 
+  // Focus into the composer: on every open, or once from a call made while collapsed.
+  $("cfg-autofocus").addEventListener("change", (event) => {
+    chat.toggleAttribute("data-autofocus", event.target.checked);
+  }, { signal });
+  $("cfg-focus-later").addEventListener("click", () => {
+    chat.setCollapsed(true);
+    chat.focusComposer();
+  }, { signal });
+
   // ── Greeting ─────────────────────────────────────────────────────────────────
 
   bindOptional("cfg-greeting", "data-greeting");
@@ -677,6 +686,7 @@ function mount(pathname, restart) {
     }
   }, { signal });
   $("cfg-latest").addEventListener("click", () => chat.scrollToLatest(), { signal });
+  bindOptional("cfg-maxlength", "maxlength");
 
   // ── Themes ───────────────────────────────────────────────────────────────────
 

@@ -118,7 +118,7 @@ afterEach(() => {
 });
 
 describe("the place from getPlace", () => {
-  it("is drawn in the composer tool row, between the voice slot and Send", () => {
+  it("is drawn in the composer tool row, between the voice slot and the length counter before Send", () => {
     const { el } = mount((chat) => {
       chat.getPlace = () => ORDER;
     });
@@ -129,7 +129,8 @@ describe("the place from getPlace", () => {
     const row = [...(shadow(el).querySelector(".composer-tools")?.children ?? [])];
     const names = row.map((child) => child.className);
     expect(names.indexOf("place")).toBe(names.indexOf("voice-slot") + 1);
-    expect(names.indexOf("send")).toBe(names.indexOf("place") + 1);
+    expect(names.indexOf("composer-counter")).toBe(names.indexOf("place") + 1);
+    expect(names.indexOf("send")).toBe(names.indexOf("composer-counter") + 1);
     expect(text(el, ".place-label")).toBe("Order #4821");
     expect(text(el, ".place-detail")).toBe("Orders");
   });
