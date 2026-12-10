@@ -15,5 +15,6 @@
     "threads.schema.json": "sha256:af4a3027df0065228b47d9565af1f934fab6c7ada2f61d592bb66ee49f408f9c",
     "tools.schema.json": "sha256:801dcdd9d5a16ad0c7f655a47bde434f438631c44ae008d289be476aeeda6898",
     "transcribe.schema.json": "sha256:d99d512d34f0cb82668552e63c3e74662ddfc63ce681450559fd3567dbe9b62d"
-  }
+  },
+  "routeMap": "sha256:9e247133bc32a6eeac9c6b3ceb3253a213988b1184c3e4a047da65c4faf129ce"
 }

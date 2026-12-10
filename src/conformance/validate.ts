@@ -30,8 +30,7 @@ export function validateBody(
   if (validate(body)) {
     return { ok: true, pointer, errors: [] };
   }
-  const errors = (validate.errors ?? []).map(
-    (error) => `${error.instancePath || "/"} ${error.message ?? "is invalid"}`,
-  );
+  const raised = validate.errors as readonly { instancePath: string; message?: string }[];
+  const errors = raised.map((error) => `${error.instancePath || "/"} ${String(error.message)}`);
   return { ok: false, pointer, errors };
 }

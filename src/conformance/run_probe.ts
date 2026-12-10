@@ -130,7 +130,7 @@ function result(
   name: string,
   route: Route,
   state: RouteResult["state"],
-  extra: Partial<RouteResult> = {},
+  extra: Partial<RouteResult>,
 ): RouteResult {
   return {
     surface: name,
@@ -234,19 +234,19 @@ function context(
         return result(name, route, "absent", base);
       }
       const accepted = route.status ?? [];
-      if (
+      const fine =
         accepted.length > 0
-          ? !accepted.includes(answer.status)
-          : answer.status >= 300 || answer.status < 200
-      ) {
+          ? accepted.includes(answer.status)
+          : Math.floor(answer.status / 100) === 2;
+      if (!fine) {
         return result(name, route, "fail", { ...base, reason: `answered ${answer.status}` });
       }
       if (route.stream === true) {
         const stream = await checkStream(answer.text);
         const started = stream.events.find((event) => event.type === "RUN_STARTED") as
-          | { threadId?: string; runId?: string }
+          | { threadId: string; runId: string }
           | undefined;
-        if (name === "run" && started?.threadId !== undefined && started.runId !== undefined) {
+        if (name === "run" && started !== undefined) {
           vars.set("thread", started.threadId);
           vars.set("run", started.runId);
         }
@@ -274,8 +274,8 @@ function context(
       }
       for (const [placeholder, pointer] of Object.entries(route.capture ?? {})) {
         const value = pointerGet(answer.body, pointer);
-        if (!vars.has(placeholder) && (typeof value === "string" || typeof value === "number")) {
-          vars.set(placeholder, String(value));
+        if (!vars.has(placeholder) && typeof value === "string") {
+          vars.set(placeholder, value);
         }
       }
       const rows = route.rows === undefined ? undefined : pointerGet(answer.body, route.rows);
@@ -330,7 +330,7 @@ function crossCheck(
       errors.push(`the capabilities document declares ${each.name}, which fails`);
     } else if (declared.has(each.name) && each.state === "unconfigured") {
       warnings.push(
-        `the capabilities document declares ${each.name}, but no ${map.surfaces[each.name]?.gate} was given`,
+        `the capabilities document declares ${each.name}, but no ${(map.surfaces[each.name] as Surface).gate} was given`,
       );
     } else if (!declared.has(each.name) && each.state !== "unconfigured") {
       warnings.push(
@@ -362,8 +362,8 @@ function reachedLevel(surfaces: readonly SurfaceResult[]): number | null {
 export async function probe(
   config: ProbeConfig,
   registry: ProbeRegistry = PROBES,
+  map: RouteMap = readContract("surfaces.json") as RouteMap,
 ): Promise<ProbeReport> {
-  const map = readContract("surfaces.json") as RouteMap;
   const vars = new Map(Object.entries(config.params ?? {}));
   const surfaces: SurfaceResult[] = [];
   let document: unknown;

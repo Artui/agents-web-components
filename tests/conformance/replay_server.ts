@@ -28,7 +28,7 @@ export interface Replay {
   readonly url: string;
   /** Every gate attribute with a recorded route, mapped to its URL on this server. */
   readonly urls: Record<string, string>;
-  /** Placeholder values the recordings need (`skill`, `subject`, `server`, `uri`). */
+  /** Placeholder values the recordings need (`answer`, `subject`, `server`, `uri`). */
   readonly params: Record<string, string>;
   /** Every request received, in order. */
   readonly requests: ReceivedRequest[];
@@ -127,9 +127,9 @@ export function djangoAgUiRecordings(): Map<RouteKey, Recorded> {
     ["mcp-apps POST ", answer(answers("mcp_apps_route.json")["resourcesRead"])],
     ["agents GET ", answer(directory["agents"])],
     ["inbox GET ", answer(directory["inbox"])],
-    ["answers GET answers/{skill}/?subject={subject}", answer(answer_["getDone"])],
+    ["answers GET answers/{answer}/?subject={subject}", answer(answer_["getDone"])],
     [
-      "answers GET answers/{skill}/events/?subject={subject}&after=0",
+      "answers GET answers/{answer}/events/?subject={subject}&after=0",
       answer(answer_["eventsReplay"]),
     ],
   ]);
@@ -228,7 +228,7 @@ export async function startReplay(
     url: origin,
     urls,
     params: {
-      skill: "summary",
+      answer: "summary",
       subject: "event-42",
       server: "charts",
       uri: "ui://charts/bar.html",

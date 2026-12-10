@@ -486,13 +486,13 @@
       "routes": [
         {
           "method": "GET",
-          "path": "answers/{skill}/?subject={subject}",
+          "path": "answers/{answer}/?subject={subject}",
           "def": "answer",
           "writes": false
         },
         {
           "method": "GET",
-          "path": "answers/{skill}/events/?subject={subject}&after=0",
+          "path": "answers/{answer}/events/?subject={subject}&after=0",
           "def": null,
           "writes": false,
           "stream": true
