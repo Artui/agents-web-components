@@ -159,6 +159,27 @@ describe("stop()", () => {
     expect(handle.runParams).toHaveLength(1);
   });
 
+  it("leaves Retry offered when idle, since nothing was stopped", async () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    const handle = makeFakeAgent({
+      script: async (emit) => {
+        emit.runStart();
+        throw new Error("the model is down");
+      },
+    });
+    el.agentFactory = () => handle.agent;
+    document.body.append(el);
+    await flush();
+    await el.run({ forwardedProps: { action: "approve" }, message: { id: "t1", content: "Go" } });
+    await flush();
+    const retry = (): number => shadow(el).querySelectorAll(".message-action--retry").length;
+    expect(retry()).toBe(1);
+
+    await el.stop();
+    expect(retry()).toBe(1);
+  });
+
   it("is what Escape in the composer calls", async () => {
     const { el } = mountHeld();
     const stop = vi.spyOn(el, "stop");

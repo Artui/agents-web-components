@@ -5,6 +5,7 @@
  */
 
 import type { Message } from "@ag-ui/core";
+import DOMPurify from "dompurify";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
@@ -74,6 +75,21 @@ describe("a host action's icon and place in the row", () => {
     expect(button.dataset["tooltip"]).toBe("Create a ticket");
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect((window as { __pwned?: boolean }).__pwned).toBeUndefined();
+  });
+
+  it("sanitises on an instance of its own, so a hook on the shared DOMPurify never reaches an icon", async () => {
+    DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+      node.setAttribute("data-hooked", "1");
+    });
+    try {
+      const root = await mount([{ id: "ticket", label: "Create a ticket", icon: HOSTILE_ICON }]);
+      const svg = root.querySelector(".message-action--ticket svg") as SVGSVGElement;
+      expect(svg).not.toBeNull();
+      expect(svg.hasAttribute("data-hooked")).toBe(false);
+      expect(svg.querySelector("path")?.hasAttribute("data-hooked")).toBe(false);
+    } finally {
+      DOMPurify.removeHooks("afterSanitizeAttributes");
+    }
   });
 
   it("sizes an icon like the built-in glyphs", async () => {

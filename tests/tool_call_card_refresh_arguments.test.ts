@@ -96,6 +96,14 @@ describe("ToolCallCard.refreshArguments", () => {
     expect(drawn.element.querySelector(".tool-call-args")?.textContent).toBe("{}");
   });
 
+  it("does not redraw, nor ask the formatter again, for a card whose arguments region is hidden", () => {
+    const format = vi.fn<ToolPayloadFormatter>(() => null);
+    const drawn = card(format, {});
+    expect(format).toHaveBeenCalledTimes(1);
+    drawn.refreshArguments(CATALOG);
+    expect(format).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves a region the host's formatter drew to the host", () => {
     const format = vi.fn<ToolPayloadFormatter>(() => "host");
     const drawn = card(format);

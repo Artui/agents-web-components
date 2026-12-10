@@ -237,6 +237,37 @@ describe("a host's own buttons in an answer's action row", () => {
     expect(warn).toHaveBeenCalledTimes(10);
   });
 
+  it("drops an action whose label or icon is not a string, keeping the others", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const el = await restored(
+      hosted([
+        { id: "numbered", label: 7 } as unknown as MessageAction,
+        { id: "pictured", label: "Pictured", icon: 5 } as unknown as MessageAction,
+        TICKET,
+      ]),
+    );
+    expect(hostButtons(el).map((button) => button.textContent)).toEqual(["Create a ticket"]);
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("draws nothing for a hook that returns nothing, a lone action or a Set instead of a list", async () => {
+    const el = await restored((host) => {
+      host.messageActions = () => undefined as unknown as readonly MessageAction[];
+    });
+    expect(hostButtons(el)).toEqual([]);
+    document.body.innerHTML = "";
+    const lone = await restored((host) => {
+      host.messageActions = () => TICKET as unknown as readonly MessageAction[];
+    });
+    expect(hostButtons(lone)).toEqual([]);
+    expect(row(lone).querySelector(".message-action--copy")).not.toBeNull();
+    document.body.innerHTML = "";
+    const set = await restored((host) => {
+      host.messageActions = () => new Set([TICKET]) as unknown as readonly MessageAction[];
+    });
+    expect(hostButtons(set)).toEqual([]);
+  });
+
   it("reads the hook per answer, so a hook set late applies from the next one", async () => {
     const el = await restored(() => {});
     expect(hostButtons(el)).toEqual([]);

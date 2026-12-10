@@ -276,6 +276,21 @@ describe("composer history recall", () => {
     arrow(el, "ArrowUp");
     expect(input.value).toBe("second");
   });
+
+  it("ends the walk when a script sets the draft to the very text the walk showed", async () => {
+    const el = mount();
+    await send(el, "first");
+    await send(el, "second");
+
+    arrow(el, "ArrowUp");
+    arrow(el, "ArrowUp");
+    expect(composer(el).value).toBe("first");
+
+    // The same text, so only the walk's own index can tell it from the walk's write.
+    el.draft = "first";
+    arrow(el, "ArrowDown");
+    expect(composer(el).value).toBe("first");
+  });
 });
 
 /**
