@@ -44,14 +44,10 @@ describe("validateBody", () => {
     });
   });
 
-  it("passes go-services' recorded directory, and fails its inbox until the pin flip", () => {
+  it("passes go-services' recorded directory and inbox", () => {
     const [agents, inbox] = jsonRoutes(goServicesRecordings());
     expect(agents && validateBody(agents.schema, agents.def, agents.body).ok).toBe(true);
-    // Release 0.34.0 re-records this inbox with each interrupt's reason; then it passes.
-    expect(inbox && validateBody(inbox.schema, inbox.def, inbox.body).errors).toEqual([
-      "/threads/0/interrupts/0 must have required property 'reason'",
-      "/threads/1/interrupts/0 must have required property 'reason'",
-    ]);
+    expect(inbox && validateBody(inbox.schema, inbox.def, inbox.body).errors).toEqual([]);
   });
 
   it("fails a recorded row without a key the schema requires, naming the pointer", () => {

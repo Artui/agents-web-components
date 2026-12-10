@@ -429,12 +429,12 @@ describe("probe over django-ag-ui's recordings", () => {
     expect(surface(report, "tools").state).toBe("pass");
   });
 
-  it("passes go-services' directory and fails its inbox until the pin flip", async () => {
+  it("passes go-services' directory and inbox", async () => {
     const go = await startReplay(goServicesRecordings());
     try {
       const report = await probe({ urls: go.urls });
       expect(surface(report, "agents").state).toBe("pass");
-      expect(surface(report, "inbox").state).toBe("fail");
+      expect(surface(report, "inbox").state).toBe("pass");
       expect(surface(report, "run").state).toBe("unconfigured");
       expect(report.level).toBeNull();
     } finally {
