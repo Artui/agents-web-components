@@ -55,16 +55,25 @@ function mount(over: Partial<SheetGestureOptions> = {}, height = 600): Harness {
   };
 }
 
-function pointer(type: string, y: number, button = 0): Event {
+function pointer(type: string, y: number, button = 0, pointerId = 1): Event {
   const event = new Event(type, { bubbles: true, cancelable: true, composed: true });
-  Object.assign(event, { clientX: 10, clientY: y, button });
+  Object.assign(event, { clientX: 10, clientY: y, button, pointerId });
   return event;
 }
 
-function touch(type: string, ys: number[], cancelable = true): Event {
+/** A touch event whose fingers are numbered from `first`; `changed` defaults to all of them. */
+function touch(
+  type: string,
+  ys: number[],
+  cancelable = true,
+  first = 0,
+  changed?: number[],
+): Event {
   const event = new Event(type, { bubbles: true, cancelable });
-  const points = ys.map((clientY) => ({ clientX: 10, clientY }));
-  Object.assign(event, { touches: type === "touchend" ? [] : points, changedTouches: points });
+  const points = ys.map((clientY, index) => ({ clientX: 10, clientY, identifier: first + index }));
+  const lifted =
+    changed === undefined ? points : points.filter((p) => changed.includes(p.identifier));
+  Object.assign(event, { touches: type === "touchend" ? [] : points, changedTouches: lifted });
   return event;
 }
 
@@ -238,6 +247,20 @@ describe("enableSheetGesture: the handle and header", () => {
     expect(clicks).toHaveBeenCalledOnce();
   });
 
+  it("lets one pointer own a drag", () => {
+    const { handle, header, calls } = mount();
+    now = 0;
+    handle.dispatchEvent(pointer("pointerdown", 100, 0, 1));
+    window.dispatchEvent(pointer("pointermove", 200, 0, 1));
+    header.dispatchEvent(pointer("pointerdown", 100, 0, 2));
+    window.dispatchEvent(pointer("pointermove", 400, 0, 2));
+    window.dispatchEvent(pointer("pointerup", 400, 0, 2));
+    window.dispatchEvent(pointer("pointerup", 200, 0, 1));
+    expect(calls).toEqual(["drag 500", "settle 0.6"]);
+    drag(handle, [[200, 500]]);
+    expect(calls).toHaveLength(4);
+  });
+
   it("calls nothing once aborted, mid-drag included", () => {
     const { handle, calls, controller } = mount();
     now = 0;
@@ -297,6 +320,34 @@ describe("enableSheetGesture: the messages list", () => {
     const { list, calls } = mount();
     list.dispatchEvent(touch("touchstart", [100, 120]));
     list.dispatchEvent(touch("touchmove", [300, 320]));
+    expect(calls).toEqual([]);
+  });
+
+  it("calls nothing for a pull under the threshold, but keeps the gesture", () => {
+    const { list, calls } = mount();
+    const moves = pull(list, [100, 102]);
+    expect(moves[0]?.defaultPrevented).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  it("keeps the first finger's drag when a second lands and lifts", () => {
+    const { list, calls } = mount();
+    now = 0;
+    list.dispatchEvent(touch("touchstart", [100]));
+    list.dispatchEvent(touch("touchmove", [200]));
+    list.dispatchEvent(touch("touchstart", [200, 300]));
+    list.dispatchEvent(touch("touchmove", [250, 300]));
+    list.dispatchEvent(touch("touchend", [250, 300], true, 0, [1]));
+    list.dispatchEvent(touch("touchend", [250], true, 0, [0]));
+    expect(calls).toEqual(["drag 500", "drag 450", "settle 0.6"]);
+  });
+
+  it("ignores another finger once the first has lifted", () => {
+    const { list, calls } = mount();
+    list.dispatchEvent(touch("touchstart", [100]));
+    list.dispatchEvent(touch("touchend", [100]));
+    list.dispatchEvent(touch("touchmove", [300], true, 5));
+    list.dispatchEvent(touch("touchend", [300], true, 5));
     expect(calls).toEqual([]);
   });
 

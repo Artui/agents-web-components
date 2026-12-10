@@ -96,10 +96,14 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
     setTimeout(() => handle.removeEventListener("click", swallow, { capture: true }), 0);
   };
 
+  // One pointer owns a drag: a second press, or another pointer's up, must not end it twice.
+  let pressed = false;
   const onPointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0 || onControl(event, header)) {
+    if (pressed || event.button !== 0 || onControl(event, header)) {
       return;
     }
+    pressed = true;
+    const id = event.pointerId;
     const pressY = event.clientY;
     let dragging = false;
     const done = new AbortController();
@@ -109,6 +113,9 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
     window.addEventListener(
       "pointermove",
       (next: PointerEvent) => {
+        if (next.pointerId !== id) {
+          return;
+        }
         if (dragging || Math.abs(next.clientY - pressY) >= DRAG_THRESHOLD) {
           dragging = true;
           move(next.clientY);
@@ -117,6 +124,10 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
       scoped,
     );
     const end = (up: PointerEvent): void => {
+      if (up.pointerId !== id) {
+        return;
+      }
+      pressed = false;
       done.abort();
       if (dragging) {
         suppressClick();
@@ -132,35 +143,55 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
   header.addEventListener("pointerdown", onPointerDown, { signal });
 
   // A pan on the list sends pointercancel, so the handoff is touch events, decided on the first
-  // move: once a scroll has begun, later moves are not cancelable.
+  // move: once a scroll has begun, later moves are not cancelable. The first finger owns it.
   let touch: "pending" | "sheet" | "list" = "list";
+  let finger = 0;
   let lastY = 0;
+  let pulled = false;
+  const ours = (touches: TouchList): Touch | undefined =>
+    Array.from(touches).find((point) => point.identifier === finger);
   list.addEventListener(
     "touchstart",
     (event: TouchEvent) => {
+      if (touch === "sheet") {
+        return;
+      }
+      const point = event.touches[0] as Touch;
       touch = event.touches.length === 1 && list.scrollTop <= 0 ? "pending" : "list";
-      lastY = (event.touches[0] as Touch).clientY;
+      finger = point.identifier;
+      lastY = point.clientY;
     },
     { signal, passive: true },
   );
   list.addEventListener(
     "touchmove",
     (event: TouchEvent) => {
-      const y = (event.touches[0] as Touch).clientY;
+      if (touch === "list") {
+        return;
+      }
+      const y = (ours(event.touches) as Touch).clientY;
       if (touch === "pending") {
         touch = y > lastY && event.cancelable ? "sheet" : "list";
+        pulled = false;
         begin(lastY, true);
       }
       if (touch === "sheet") {
         event.preventDefault();
-        move(y);
+        if (pulled || y - originY >= DRAG_THRESHOLD) {
+          pulled = true;
+          move(y);
+        }
       }
     },
     { signal, passive: false },
   );
   const touchEnd = (event: TouchEvent): void => {
-    if (touch === "sheet") {
-      release((event.changedTouches[0] as Touch).clientY);
+    const point = ours(event.changedTouches);
+    if (point === undefined) {
+      return;
+    }
+    if (touch === "sheet" && pulled) {
+      release(point.clientY);
     }
     touch = "list";
   };
