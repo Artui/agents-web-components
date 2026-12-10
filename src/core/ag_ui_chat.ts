@@ -3253,7 +3253,8 @@ export class AgUiChat extends HTMLElement {
    * Only requests safe to repeat retry: the catalog and run-index reads, the
    * thread list and its watch (poll and stream), the run-log replay and probe,
    * a `GET` or `HEAD` through {@link request}, and a thread's rename, delete
-   * and read mark. The run `POST`, uploads, transcription, Stop's `cancel/`
+   * and read mark. The run `POST` (unless {@link retryUnauthorizedRun}),
+   * uploads, transcription, Stop's `cancel/`
    * and a task's steer, answer and cancel are sent once. A second `401` is the
    * answer, handled as one is today. A host's own {@link agentFactory} decides
    * for its agent's requests itself.
@@ -3264,6 +3265,23 @@ export class AgUiChat extends HTMLElement {
 
   set retryUnauthorized(value: boolean) {
     this.toggleAttribute("data-retry-unauthorized", value);
+  }
+
+  /**
+   * Whether a run `POST` refused with `401`, a queued start's included, goes
+   * once more with the same body after awaiting {@link getHeaders} again,
+   * reflected as the `data-retry-unauthorized-run` attribute and read at each
+   * request. Off by default, and apart from {@link retryUnauthorized}. Set it
+   * only for a server that refuses with `401` before it starts anything. A
+   * second `401` fails the run. A host's own {@link agentFactory} decides for
+   * its agent's requests itself.
+   */
+  get retryUnauthorizedRun(): boolean {
+    return readFlag(this, "data-retry-unauthorized-run");
+  }
+
+  set retryUnauthorizedRun(value: boolean) {
+    this.toggleAttribute("data-retry-unauthorized-run", value);
   }
 
   /**
@@ -5596,6 +5614,7 @@ export class AgUiChat extends HTMLElement {
       // re-reads this on each call.
       getHeaders: () => this.#requestHeaders(),
       retryUnauthorized: () => this.retryUnauthorized,
+      retryUnauthorizedRun: () => this.retryUnauthorizedRun,
       trustedOrigins: this.trustedOrigins,
       ...this.#credentialsOption(),
       threadId,
