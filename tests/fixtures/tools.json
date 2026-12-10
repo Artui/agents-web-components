@@ -1,8 +1,8 @@
 {
   "recordedBy": "record_tools_fixture.py",
-  "djangoAgUi": "0.103.0",
-  "djangoSpecAgents": "0.41.0",
-  "djangoServiceSpecs": "0.42.0",
+  "djangoAgUi": "0.103.1",
+  "djangoSpecAgents": "0.42.0",
+  "djangoServiceSpecs": "0.43.0",
   "answers": {
     "catalog": {
       "status": 200,
@@ -55,6 +55,28 @@
               "due_at": {
                 "role": "content",
                 "kind": "moment"
+              }
+            }
+          }
+        },
+        {
+          "name": "list_payable_invoices",
+          "summary": "List payable invoices",
+          "result": {
+            "rows": "items",
+            "fields": {
+              "id": {
+                "role": "handle"
+              },
+              "number": {
+                "role": "label"
+              },
+              "due_at": {
+                "role": "content",
+                "kind": "moment"
+              },
+              "affordances": {
+                "role": "handle"
               }
             }
           }

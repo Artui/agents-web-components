@@ -68,6 +68,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with 200, a proxy's reply, a misrouted endpoint) failed as a run queued on thread
   `"undefined"`. The error now says the run POST answered JSON instead of an event stream,
   with the status and the first 200 characters of the body. Nothing to opt into.
+- **A linked spec's rows no longer show an "Affordances" field.** A spec whose rows link to
+  other operations adds an `affordances` object to each row; from django-service-specs 0.43.0
+  the catalog's result roles mark it a handle, so a titled row leaves it out. The tools
+  fixture is recorded on django-ag-ui 0.103.1, django-spec-agents 0.42.0 and
+  django-service-specs 0.43.0. Nothing to opt into: a server on those versions gets it.
 - **Thread history previews draw plain text instead of raw markdown**, whichever store sent
   them: the drawer strips `preview` as it draws it, and its filter matches that text. The
   built-in stores now save plain previews too. The threads contract says `preview` is plain

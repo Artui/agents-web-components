@@ -286,3 +286,39 @@ describe("a tool card's numbers in the chat's language", () => {
     expect(value("result", "count")).toBe("3");
   });
 });
+
+describe("a linked spec's rows", () => {
+  it("draw titled rows with no affordances field, which the catalog marks a handle", async () => {
+    const root = await run((emit) => {
+      emit.toolCall("tc1", "list_payable_invoices", {});
+      emit.toolResult(
+        "tc1",
+        JSON.stringify({
+          items: [
+            {
+              id: 41,
+              number: "INV-1",
+              due_at: "2026-03-01T09:30:00+00:00",
+              affordances: { pay: { available: true } },
+            },
+            {
+              id: 42,
+              number: "INV-2",
+              due_at: "2026-04-01T09:30:00+00:00",
+              affordances: { pay: { available: false, code: "paid", reason: "Already paid." } },
+            },
+          ],
+        }),
+      );
+    });
+    const rows = [...root.querySelectorAll(".tool-call-result .tool-call-row")];
+    expect(rows.map((row) => row.querySelector(".tool-call-row-title")?.textContent)).toEqual([
+      "INV-1",
+      "INV-2",
+    ]);
+    for (const row of rows) {
+      expect(row.querySelector('[data-key="affordances"]')).toBeNull();
+      expect(row.textContent).not.toContain("Affordances");
+    }
+  });
+});
