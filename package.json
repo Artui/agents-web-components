@@ -163,6 +163,7 @@
     "esbuild": "^0.28.1",
     "happy-dom": "^21.0.1",
     "playwright": "^1.65.0",
+    "rxjs": "7.8.1",
     "typescript": "^7.0.2",
     "vitest": "^5.0.0"
   },

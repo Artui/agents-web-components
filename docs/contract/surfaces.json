@@ -1,0 +1,503 @@
+{
+  "contractVersion": 1,
+  "surfaces": {
+    "capabilities": {
+      "level": null,
+      "gate": "data-capabilities-url",
+      "schema": "capabilities.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "",
+          "writes": false
+        }
+      ]
+    },
+    "run": {
+      "level": 0,
+      "gate": "endpoint",
+      "schema": null,
+      "routes": [
+        {
+          "method": "POST",
+          "path": "",
+          "def": null,
+          "writes": false,
+          "stream": true
+        }
+      ]
+    },
+    "thread-runs": {
+      "level": 2,
+      "gate": "data-threads-url",
+      "schema": "thread-runs.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "{thread}/events/?after=0&limit=1",
+          "def": "eventsPage",
+          "writes": false,
+          "request": {
+            "headers": {
+              "Accept": "application/json"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "{thread}/cancel/",
+          "def": null,
+          "writes": true,
+          "status": [
+            202,
+            404
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "{thread}/tasks/{task}/steer/",
+          "def": null,
+          "writes": true,
+          "status": [
+            202
+          ],
+          "request": {
+            "json": {
+              "message": "agui-conformance"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "{thread}/tasks/{task}/answer/",
+          "def": null,
+          "writes": true,
+          "status": [
+            202
+          ],
+          "request": {
+            "json": {
+              "questionId": "{question}",
+              "answer": "agui-conformance"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "{thread}/tasks/{task}/cancel/",
+          "def": null,
+          "writes": true,
+          "status": [
+            202
+          ]
+        }
+      ]
+    },
+    "threads": {
+      "level": 1,
+      "gate": "data-threads-url",
+      "schema": "threads.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "list",
+          "writes": false,
+          "rows": "/threads",
+          "capture": {
+            "thread": "/threads/0/thread_id"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "{thread}/",
+          "def": "detail",
+          "writes": false
+        },
+        {
+          "method": "PATCH",
+          "path": "{thread}/",
+          "def": "renamed",
+          "writes": true,
+          "request": {
+            "json": {
+              "title": "agui-conformance"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "{thread}/read/",
+          "def": null,
+          "writes": true,
+          "optional": true,
+          "status": [
+            204
+          ]
+        },
+        {
+          "method": "DELETE",
+          "path": "{thread}/",
+          "def": null,
+          "writes": true,
+          "status": [
+            204
+          ]
+        }
+      ]
+    },
+    "runs": {
+      "level": 2,
+      "gate": "data-runs-url",
+      "schema": "runs.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "index",
+          "writes": false,
+          "rows": "/runs",
+          "capture": {
+            "run": "/runs/0/run_id"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "../resume/{run}/",
+          "def": null,
+          "writes": true,
+          "stream": true
+        },
+        {
+          "method": "POST",
+          "path": "../fork/{run}/",
+          "def": null,
+          "writes": true,
+          "stream": true
+        }
+      ]
+    },
+    "attachments": {
+      "level": 3,
+      "gate": "data-attachments-url",
+      "schema": "attachments.schema.json",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "",
+          "def": "ref",
+          "writes": true,
+          "status": [
+            201
+          ],
+          "request": {
+            "multipart": {
+              "field": "file",
+              "filename": "agui-conformance.txt",
+              "type": "text/plain",
+              "content": "agui-conformance"
+            }
+          },
+          "capture": {
+            "attachment": "/id"
+          }
+        }
+      ]
+    },
+    "transcribe": {
+      "level": 3,
+      "gate": "data-transcribe-url",
+      "schema": "transcribe.schema.json",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "",
+          "def": "transcript",
+          "writes": true,
+          "request": {
+            "multipart": {
+              "field": "audio",
+              "filename": "agui-conformance.webm",
+              "type": "audio/webm",
+              "content": ""
+            }
+          }
+        }
+      ]
+    },
+    "tools": {
+      "level": 3,
+      "gate": "data-tools-url",
+      "schema": "tools.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "catalog",
+          "writes": false,
+          "rows": ""
+        }
+      ]
+    },
+    "skills": {
+      "level": 3,
+      "gate": "data-skills-url",
+      "schema": "skills.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "catalog",
+          "writes": false,
+          "rows": ""
+        }
+      ]
+    },
+    "skill-editor": {
+      "level": 4,
+      "gate": "data-skill-editor-url",
+      "schema": "skill-editor.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "list",
+          "writes": false,
+          "rows": "/skills"
+        },
+        {
+          "method": "POST",
+          "path": "",
+          "def": "skill",
+          "writes": true,
+          "status": [
+            201
+          ],
+          "capture": {
+            "skill": "/id"
+          },
+          "request": {
+            "json": {
+              "name": "agui-conformance",
+              "description": "Written by agui-conformance.",
+              "body": "agui-conformance",
+              "userInvocable": false,
+              "modelInvocable": false
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "{skill}/",
+          "def": "skill",
+          "writes": true,
+          "request": {
+            "json": {
+              "name": "agui-conformance",
+              "description": "Written by agui-conformance.",
+              "body": "agui-conformance, replaced",
+              "userInvocable": false,
+              "modelInvocable": false
+            }
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "{skill}/",
+          "def": "skill",
+          "writes": true,
+          "request": {
+            "json": {
+              "enabled": false
+            }
+          }
+        }
+      ]
+    },
+    "routines": {
+      "level": 4,
+      "gate": "data-routines-url",
+      "schema": "routines.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "list",
+          "writes": false,
+          "rows": "/routines"
+        },
+        {
+          "method": "POST",
+          "path": "",
+          "def": "routine",
+          "writes": true,
+          "status": [
+            201
+          ],
+          "capture": {
+            "routine": "/id"
+          },
+          "request": {
+            "json": {
+              "name": "agui-conformance",
+              "prompt": "agui-conformance",
+              "schedule": {
+                "kind": "weekly",
+                "weekdays": [
+                  0
+                ],
+                "at": "08:00"
+              },
+              "timezone": "UTC",
+              "enabled": false,
+              "preapprovedTools": [],
+              "confirmDestructive": false
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "{routine}/",
+          "def": "routine",
+          "writes": true,
+          "request": {
+            "json": {
+              "name": "agui-conformance",
+              "prompt": "agui-conformance, replaced",
+              "schedule": {
+                "kind": "weekly",
+                "weekdays": [
+                  0
+                ],
+                "at": "08:00"
+              },
+              "timezone": "UTC",
+              "enabled": false,
+              "preapprovedTools": [],
+              "confirmDestructive": false
+            }
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "{routine}/",
+          "def": "routine",
+          "writes": true,
+          "request": {
+            "json": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "{routine}/run/",
+          "def": "ran",
+          "writes": true,
+          "status": [
+            202
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "{routine}/runs/",
+          "def": "runs",
+          "writes": false,
+          "rows": "/runs"
+        }
+      ]
+    },
+    "connectors": {
+      "level": 4,
+      "gate": "data-connectors-url",
+      "schema": "connectors.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "list",
+          "writes": false,
+          "rows": "/connectors"
+        },
+        {
+          "method": "GET",
+          "path": "available/",
+          "def": "available",
+          "writes": false,
+          "rows": "/connectors"
+        }
+      ]
+    },
+    "mcp-apps": {
+      "level": 4,
+      "gate": "data-mcp-apps-url",
+      "schema": "mcp-apps.schema.json",
+      "routes": [
+        {
+          "method": "POST",
+          "path": "",
+          "def": "result",
+          "writes": false,
+          "request": {
+            "json": {
+              "method": "resources/read",
+              "serverId": "{server}",
+              "params": {
+                "uri": "{uri}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "agents": {
+      "level": null,
+      "gate": "data-agents-url",
+      "schema": "agents.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "directory",
+          "writes": false,
+          "rows": "/agents"
+        }
+      ]
+    },
+    "inbox": {
+      "level": null,
+      "gate": "data-inbox-url",
+      "schema": "agents.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "inbox",
+          "writes": false,
+          "rows": "/threads"
+        }
+      ]
+    },
+    "answers": {
+      "level": null,
+      "gate": "src",
+      "schema": "answers.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "answers/{skill}/?subject={subject}",
+          "def": "answer",
+          "writes": false
+        },
+        {
+          "method": "GET",
+          "path": "answers/{skill}/events/?subject={subject}&after=0",
+          "def": null,
+          "writes": false,
+          "stream": true
+        }
+      ]
+    }
+  }
+}
