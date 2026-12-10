@@ -2,9 +2,13 @@
 """Refuse a contract schema changed without a contractVersion bump.
 
 docs/contract/versions.json records the contract version and a hash of each
-docs/contract/*.schema.json. The hash is over the schema's canonical form with
-its annotations (title, description, $comment) left out, so a wording or
-formatting edit is not a contract change. Checked here:
+docs/contract/*.schema.json. The hash is over the schema's required part: its
+canonical form with the annotations (title, description, $comment) left out, so
+a wording or formatting edit is not a contract change, and with every property
+its object does not require left out, so an optional key is not one either. A
+key required only under a branch (allOf, anyOf, oneOf, then, else,
+dependentRequired) counts as required, and an ``if`` or ``not`` is hashed whole.
+Checked here:
 
 1. versions.json matches the schemas and the route map docs/contract/surfaces.json
    on disk (``--write`` rewrites it), the map hashed whole under ``routeMap``;
@@ -14,6 +18,7 @@ formatting edit is not a contract change. Checked here:
 4. against a base (``--base-ref`` or ``--base-file``): a schema the base
    recorded that changed or went away, or a route map that changed, needs a
    higher contractVersion than the base's. A schema new since the base needs none.
+   A base ref's schemas are hashed here by today's rule, whatever it recorded.
 
 Exit 0 when all hold, 1 with every failure listed otherwise.
 """
@@ -35,18 +40,47 @@ INDEX = "docs/contract/index.md"
 ROUTE_MAP = "docs/contract/surfaces.json"
 ANNOTATIONS = frozenset({"title", "description", "$comment"})
 SCHEMA_MAPS = frozenset({"properties", "patternProperties", "$defs", "dependentSchemas"})
+# Keywords whose subschemas describe the same value as the node holding them.
+BRANCHES = frozenset({"allOf", "anyOf", "oneOf", "then", "else"})
+# A condition: leaving a property out of one would change what it matches.
+CONDITIONS = frozenset({"if", "not"})
 
 
-def canonical(node: object, is_map: bool = False) -> object:
+def required_names(node: object) -> set[str]:
     if isinstance(node, list):
-        return [canonical(item) for item in node]
+        return set().union(*map(required_names, node))
+    if not isinstance(node, dict):
+        return set()
+    names = set(node.get("required", []))
+    names.update(*node.get("dependentRequired", {}).values())
+    for key in BRANCHES & node.keys():
+        names |= required_names(node[key])
+    return names
+
+
+def canonical(node: object, inherited: frozenset[str] = frozenset(), whole: bool = False) -> object:
+    if isinstance(node, list):
+        return [canonical(item, inherited, whole) for item in node]
     if not isinstance(node, dict):
         return node
-    return {
-        key: canonical(value, not is_map and key in SCHEMA_MAPS)
-        for key, value in sorted(node.items())
-        if is_map or key not in ANNOTATIONS
-    }
+    required = inherited | required_names(node)
+    result: dict = {}
+    for key, value in sorted(node.items()):
+        if key in ANNOTATIONS:
+            continue
+        if key in SCHEMA_MAPS:
+            kept = {
+                name: canonical(schema, whole=whole)
+                for name, schema in sorted(value.items())
+                if whole or key != "properties" or name in required
+            }
+            # An object that states only optional keys hashes as one that states none.
+            if kept or key != "properties":
+                result[key] = kept
+        else:
+            passed = required if key in BRANCHES else frozenset()
+            result[key] = canonical(value, passed, whole or key in CONDITIONS)
+    return result
 
 
 def schema_hash(schema: object) -> str:
@@ -85,10 +119,23 @@ def load_base(root: Path, ref: str | None, file: str | None) -> dict | None:
     )
     if resolved.returncode != 0:
         raise SystemExit(f"check-contract: base ref {ref} does not resolve; fetch it first")
+    recorded = show(root, ref, VERSIONS)
+    if recorded is None:
+        return None
+    base = json.loads(recorded)
+    # Hashed afresh, so a base recorded under an older hashing rule still compares.
+    for name in base.get("schemas", {}):
+        schema = show(root, ref, f"docs/contract/{name}")
+        if schema is not None:
+            base["schemas"][name] = schema_hash(json.loads(schema))
+    return base
+
+
+def show(root: Path, ref: str, relative: str) -> str | None:
     shown = subprocess.run(
-        ["git", "show", f"{ref}:{VERSIONS}"], cwd=root, capture_output=True, text=True
+        ["git", "show", f"{ref}:{relative}"], cwd=root, capture_output=True, text=True
     )
-    return json.loads(shown.stdout) if shown.returncode == 0 else None
+    return shown.stdout if shown.returncode == 0 else None
 
 
 def check(root: Path, base: dict | None, write: bool) -> list[str]:

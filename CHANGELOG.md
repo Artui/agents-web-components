@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and View raw keeps the exact value. The locale is the chat's (its nearest `lang` attribute,
   else the browser's), which `date` and `date-time` arguments now draw in too. A host that
   wants another rule formats the value in `formatToolPayload`.
+- **An optional key no longer counts as a contract change.** `check-contract` hashes each
+  schema's required part: a property its object does not require is left out, so adding,
+  retyping or removing one needs no `contractVersion` bump, while a change to a required key
+  still does. `contractVersion` stays 1. **`tools.schema.json` now states the catalog entry's
+  optional `result`** (`fields`, each with a `role` and an optional `kind`, and an optional
+  `rows`), so a server that validates its catalog against the schema now fails a malformed
+  `result`. Nothing to opt in to.
 
 ### Fixed
 
