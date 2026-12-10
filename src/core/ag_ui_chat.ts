@@ -2466,8 +2466,12 @@ export class AgUiChat extends HTMLElement {
    * the run has settled, after `ag-ui-run-finished`, and at once when idle.
    */
   stop(): Promise<void> {
-    // As the Stop button, which shows only while a run is going.
+    // As the Stop button; a send held before its run starts is ended too, but
+    // not the restore's own hold, which a Stop there would cut short.
     if (!this.#running) {
+      if (this.#sending !== null && this.#sending !== this.#restoreHold?.hold) {
+        this.#stopRun();
+      }
       return Promise.resolve();
     }
     const settled = new Promise<void>((resolve) => {
@@ -2498,6 +2502,7 @@ export class AgUiChat extends HTMLElement {
 
   set draft(text: string) {
     this.#input.value = text;
+    this.#composerHint.hidden = true;
     this.#fitComposer();
     // As typing does: the next ArrowUp walks history from the newest turn again.
     this.#recallIndex = null;
