@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { RunAgentInputSchema } from "@ag-ui/core/schemas";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { main } from "../src/conformance/cli.js";
 import { formatReport } from "../src/conformance/report.js";
@@ -15,6 +16,7 @@ import {
   mutated,
   type Recorded,
   type Replay,
+  recordedRun,
   routeMap,
   startReplay,
 } from "./conformance/replay_server.js";
@@ -125,8 +127,15 @@ describe("probe over django-ag-ui's recordings", () => {
     const upload = replay.requests.find((request) => request.path === "/attachments/");
     expect(upload?.headers["content-type"]).toMatch(/^multipart\/form-data/);
     expect(upload?.body).toContain('filename="agui-conformance.txt"');
-    const read = replay.requests.find((request) => request.path.endsWith("/read/"));
-    expect(read?.body).toBe("{}");
+    for (const ending of ["/read/", "/cancel/"]) {
+      const bare = replay.requests.find(
+        (request) => request.path === `/agent/threads/thread-recorded${ending}`,
+      );
+      expect(bare?.body, ending).toBe("");
+      expect(bare?.headers["content-type"], ending).toBeUndefined();
+    }
+    const fired = replay.requests.find((request) => request.path.endsWith("/run/"));
+    expect([fired?.body, fired?.headers["content-type"]]).toEqual(["{}", "application/json"]);
     expect(replay.requests.find((request) => request.method === "DELETE")?.body).toBe("");
   });
 
@@ -176,7 +185,7 @@ describe("probe over django-ag-ui's recordings", () => {
       `${name} is configured, but the capabilities document omits it: a chat with data-capabilities-url would not use it`;
     expect(report.warnings).toEqual([
       "the capabilities document declares contractVersion 1, below 2",
-      ...["thread-runs", "threads", "runs", "attachments", "transcribe", "skills"].map(omits),
+      ...["thread-runs", "runs", "threads", "attachments", "transcribe", "skills"].map(omits),
       omits("skill-editor"),
       "the capabilities document declares routines, but no data-routines-url was given",
       omits("connectors"),
@@ -282,7 +291,7 @@ describe("probe over django-ag-ui's recordings", () => {
     }
     expect(routeOf(report, "runs", "POST", "../fork/{run}/")).toMatchObject({
       state: "skipped",
-      reason: "a write to {run}, which the kit's own run did not start",
+      reason: "a write to {thread}, {run}, which the kit's own run did not start",
     });
     const sent = replay.requests.filter((request) => request.method !== "GET");
     expect(sent.filter((request) => request.path.startsWith("/agent/"))).toEqual([]);
@@ -434,6 +443,66 @@ describe("probe over django-ag-ui's recordings", () => {
   });
 });
 
+describe("resume and fork under writes", () => {
+  const RESUME = "runs POST ../resume/{run}/";
+  const FORK = "runs POST ../fork/{run}/";
+
+  function sent(prefix: string) {
+    const found = replay.requests.find((request) => request.path.startsWith(prefix));
+    if (found === undefined) {
+      throw new Error(`nothing sent to ${prefix}`);
+    }
+    return found;
+  }
+
+  it("sends each a RunAgentInput on the run's thread, with its own run id and one turn", async () => {
+    replay.set(RESUME, recordedRun("ordinary"));
+    replay.set(FORK, recordedRun("ordinary"));
+    await probe(config({ writes: true }));
+    const bodies = ["/agent/resume/run-ordinary/", "/agent/fork/run-ordinary/"].map((path) => {
+      const request = sent(path);
+      expect(request.headers["content-type"], path).toBe("application/json");
+      expect(request.headers["accept"], path).toBe("text/event-stream");
+      const body = JSON.parse(request.body) as Record<string, unknown>;
+      expect(RunAgentInputSchema.parse(body), path).toEqual(body);
+      expect(body, path).toMatchObject({
+        threadId: "thread-recorded",
+        messages: [{ role: "user" }],
+        tools: [],
+        context: [],
+        state: {},
+        forwardedProps: {},
+      });
+      return body as { runId: string; messages: { id: string }[] };
+    });
+    const ids = bodies.flatMap((body) => [body.runId, body.messages[0]?.id]);
+    expect(new Set(ids).size).toBe(4);
+    expect(ids).not.toContain("run-ordinary");
+  });
+
+  it("deletes the run's thread only after resuming and forking it", async () => {
+    await probe(config({ writes: true }));
+    const at = (method: string, prefix: string) =>
+      replay.requests.findIndex(
+        (request) => request.method === method && request.path.startsWith(prefix),
+      );
+    const deleted = at("DELETE", "/agent/threads/thread-recorded/");
+    expect(deleted).toBeGreaterThan(at("POST", "/agent/resume/"));
+    expect(deleted).toBeGreaterThan(at("POST", "/agent/fork/"));
+    expect(at("POST", "/agent/fork/")).toBeGreaterThan(-1);
+  });
+
+  it("keeps the run's own ids when a resume's stream starts another run", async () => {
+    replay.set(RESUME, recordedRun("usage"));
+    replay.set(FORK, recordedRun("ordinary"));
+    const report = await probe(config({ writes: true }));
+    expect(routeOf(report, "runs", "POST", "../fork/{run}/")).toMatchObject({
+      state: "pass",
+      url: `${replay.url}/agent/fork/run-ordinary/`,
+    });
+  });
+});
+
 describe("formatReport", () => {
   it("lists each surface and route, the level, warnings and errors", async () => {
     replay.set("threads GET ", { status: 200, body: { threads: [{}] } });
@@ -505,6 +574,20 @@ describe("agui-conformance", () => {
   it("exits 1 below the level required, and on any failure", async () => {
     expect(await main([...flags(), ...params(), "--level", "3"], io)).toBe(1);
     expect(await main([...flags(), "--writes"], io)).toBe(1);
+  });
+
+  it("passes runs under --writes when resume and fork answer as the recorded runs do", async () => {
+    replay.set("runs POST ../resume/{run}/", recordedRun("deferred"));
+    replay.set("runs POST ../fork/{run}/", recordedRun("usage"));
+    await main([...flags(), ...params(), "--writes", "--json"], io);
+    const report = JSON.parse(out.join("")) as ProbeReport;
+    const runs = report.surfaces.find((each) => each.name === "runs");
+    expect(runs?.routes.map((route) => [route.path, route.state])).toEqual([
+      ["", "pass"],
+      ["../resume/{run}/", "pass"],
+      ["../fork/{run}/", "pass"],
+    ]);
+    expect(runs?.state).toBe("pass");
   });
 
   it("takes a config of the element's attributes, the flags winning, and prints JSON", async () => {

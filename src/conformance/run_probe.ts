@@ -38,6 +38,9 @@ const PLACEHOLDER = /\{([a-z]+)\}/g;
 
 const RUN_IDS = ["thread", "run"] as const;
 
+/** The placeholder filled with a fresh UUID at each use, never from a value. */
+const FRESH = "uuid";
+
 /** Surfaces the chat reaches whatever its capabilities document declares, so omitting one hides nothing. */
 export const UNDECLARED: ReadonlySet<string> = new Set(["mcp-apps"]);
 
@@ -100,7 +103,7 @@ function unfilled(route: Route, vars: ReadonlyMap<string, string>): string[] {
   const text = `${route.path} ${JSON.stringify(route.request?.json ?? null)}`;
   return [...text.matchAll(PLACEHOLDER)]
     .map((match) => match[1] as string)
-    .filter((name) => !vars.has(name));
+    .filter((name) => name !== FRESH && !vars.has(name));
 }
 
 /** The ids a write names that are not what the run started: the kit writes only to what it created. */
@@ -127,7 +130,7 @@ function theirs(names: readonly string[]): string {
 
 function fill(text: string, vars: ReadonlyMap<string, string>, encode: boolean): string {
   return text.replace(PLACEHOLDER, (whole, name: string) => {
-    const value = vars.get(name);
+    const value = name === FRESH ? randomUUID() : vars.get(name);
     if (value === undefined) {
       throw new Error(`no value for ${whole}`);
     }
@@ -285,9 +288,9 @@ function context(
         const form = new FormData();
         form.append(part.field, new Blob([part.content], { type: part.type }), part.filename);
         init.body = form;
-      } else if (route.method !== "GET" && route.method !== "DELETE") {
+      } else if (request?.json !== undefined && route.method !== "GET") {
         sent["Content-Type"] = "application/json";
-        init.body = JSON.stringify(fillJson(request?.json ?? {}, vars));
+        init.body = JSON.stringify(fillJson(request.json, vars));
       }
       const response = await fetcher(url, init);
       const text = await response.text();

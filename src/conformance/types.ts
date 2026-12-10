@@ -10,7 +10,7 @@ export interface MultipartPart {
 
 /**
  * What a route sends. `json` is sent as the body, its strings' `{name}` placeholders
- * filled like the path's; `multipart` sends one file. A write without either sends `{}`.
+ * filled like the path's; `multipart` sends one file. A write without either sends no body.
  */
 export interface RouteRequest {
   readonly json?: unknown;
@@ -23,8 +23,8 @@ export interface RouteRequest {
  *
  * - `path` is resolved against the gate URL (`new URL(path, gate)`), so `""` is the gate
  *   itself and `../resume/{run}/` its sibling; each `{name}` is filled from the run
- *   (`thread`, `run`), an earlier route's `capture`, or the config's `params`. A route
- *   with a placeholder nothing filled is `skipped`.
+ *   (`thread`, `run`), an earlier route's `capture`, or the config's `params`; `{uuid}`
+ *   is a fresh UUID at each use. A route with a placeholder nothing filled is `skipped`.
  * - `def` is the `$defs` key in the surface's schema the answer must match; `null` checks
  *   the status alone (`""` validates against the whole schema).
  * - `writes` routes run only under `--writes`; `stream` routes answer an AG-UI event

@@ -74,10 +74,18 @@ function answers(name: string): Record<string, unknown> {
   return fixture(name)["answers"] as Record<string, unknown>;
 }
 
+/** One of django-ag-ui's recorded run streams (`recorded_ag_ui_runs.json`), as it answered. */
+export function recordedRun(name: string): Recorded {
+  const runs = fixture("recorded_ag_ui_runs.json");
+  const frames = (runs["runs"] as Record<string, readonly string[]>)[name];
+  if (frames === undefined) {
+    throw new Error(`no recorded run ${name}`);
+  }
+  return { status: 200, contentType: String(runs["contentType"]), body: frames.join("") };
+}
+
 /** django-ag-ui's recordings (`scripts/record_*.py`), each at the route it answers. */
 export function djangoAgUiRecordings(): Map<RouteKey, Recorded> {
-  const runs = fixture("recorded_ag_ui_runs.json");
-  const ordinary = (runs["runs"] as Record<string, Record<string, string>>)["ordinary"];
   const threads = fixture("thread_status.json");
   const detached = fixture("detached_runs.json");
   const tasks = fixture("task_routes.json");
@@ -90,14 +98,7 @@ export function djangoAgUiRecordings(): Map<RouteKey, Recorded> {
   const connectors = answers("connectors.json");
   return new Map<RouteKey, Recorded>([
     ["capabilities GET ", answer(capabilities["members"])],
-    [
-      "run POST ",
-      {
-        status: 200,
-        contentType: String(runs["contentType"]),
-        body: Object.values(ordinary as Record<string, string>).join(""),
-      },
-    ],
+    ["run POST ", recordedRun("ordinary")],
     ["thread-runs GET {thread}/events/?after=0&limit=1", answer(detached["probeIdle"])],
     ["thread-runs POST {thread}/cancel/", answer(detached["cancelAccepted"])],
     ["thread-runs POST {thread}/tasks/{task}/steer/", answer(tasks["steered"])],

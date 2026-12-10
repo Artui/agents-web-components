@@ -99,6 +99,71 @@
         }
       ]
     },
+    "runs": {
+      "level": 2,
+      "gate": "data-runs-url",
+      "schema": "runs.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "index",
+          "writes": false,
+          "rows": "/runs",
+          "capture": {
+            "run": "/runs/0/run_id"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "../resume/{run}/",
+          "def": null,
+          "writes": true,
+          "stream": true,
+          "request": {
+            "json": {
+              "threadId": "{thread}",
+              "runId": "{uuid}",
+              "messages": [
+                {
+                  "id": "{uuid}",
+                  "role": "user",
+                  "content": "agui-conformance: go on."
+                }
+              ],
+              "tools": [],
+              "context": [],
+              "state": {},
+              "forwardedProps": {}
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "../fork/{run}/",
+          "def": null,
+          "writes": true,
+          "stream": true,
+          "request": {
+            "json": {
+              "threadId": "{thread}",
+              "runId": "{uuid}",
+              "messages": [
+                {
+                  "id": "{uuid}",
+                  "role": "user",
+                  "content": "agui-conformance: try another way."
+                }
+              ],
+              "tools": [],
+              "context": [],
+              "state": {},
+              "forwardedProps": {}
+            }
+          }
+        }
+      ]
+    },
     "threads": {
       "level": 1,
       "gate": "data-threads-url",
@@ -149,37 +214,6 @@
           "status": [
             204
           ]
-        }
-      ]
-    },
-    "runs": {
-      "level": 2,
-      "gate": "data-runs-url",
-      "schema": "runs.schema.json",
-      "routes": [
-        {
-          "method": "GET",
-          "path": "",
-          "def": "index",
-          "writes": false,
-          "rows": "/runs",
-          "capture": {
-            "run": "/runs/0/run_id"
-          }
-        },
-        {
-          "method": "POST",
-          "path": "../resume/{run}/",
-          "def": null,
-          "writes": true,
-          "stream": true
-        },
-        {
-          "method": "POST",
-          "path": "../fork/{run}/",
-          "def": null,
-          "writes": true,
-          "stream": true
         }
       ]
     },
@@ -357,7 +391,7 @@
               "timezone": "UTC",
               "enabled": false,
               "preapprovedTools": [],
-              "confirmDestructive": false
+              "confirmDestructive": []
             }
           }
         },
@@ -380,7 +414,7 @@
               "timezone": "UTC",
               "enabled": false,
               "preapprovedTools": [],
-              "confirmDestructive": false
+              "confirmDestructive": []
             }
           }
         },
@@ -402,7 +436,10 @@
           "writes": true,
           "status": [
             202
-          ]
+          ],
+          "request": {
+            "json": {}
+          }
         },
         {
           "method": "GET",

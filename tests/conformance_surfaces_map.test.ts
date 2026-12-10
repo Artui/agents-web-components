@@ -3,8 +3,14 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { RunAgentInput } from "@ag-ui/core";
+import { RunAgentInputSchema } from "@ag-ui/core/schemas";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Route } from "../src/conformance/types.js";
+import { validateBody } from "../src/conformance/validate.js";
+import type { McpAppsRouteRequest } from "../src/mcp_apps/types.js";
+import type { EditorSkillDraft } from "../src/skills/editor_skill.js";
+import type { RoutineDraft } from "../src/ui/routines/routines_client.js";
 import {
   djangoAgUiRecordings,
   goServicesRecordings,
@@ -80,6 +86,7 @@ const GATES: Record<string, readonly [string, string]> = {
   src: [ANSWER, 'const src = this.getAttribute("src") ?? "";'],
 };
 
+// biome-ignore-start lint/suspicious/noTemplateCurlyInString: source text found in src, not a template
 const ROUTES: Record<string, readonly [string, ...string[]]> = {
   "capabilities GET ": [
     "src/core/capabilities_document.ts",
@@ -184,14 +191,108 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
 };
 
 const TASKS = "src/core/task_controls.ts";
+const HISTORY = "src/ui/history/conversation_history.ts";
 
-const BODIES: Record<string, readonly [string, string]> = {
+/** The keys of a type the component sends, held to that type by tsc. */
+function keysOf<T>(keys: Record<keyof T, true>): readonly string[] {
+  return Object.keys(keys);
+}
+
+/** The keys of the last object literal in a line of source, shorthand included. */
+function literalKeys(line: string): readonly string[] {
+  const inner = [...line.matchAll(/\{([^{}]*)\}/g)].at(-1)?.[1] ?? "";
+  return inner.split(",").flatMap((part) => /^\s*(\w+)/.exec(part)?.[1] ?? []);
+}
+
+const SKILL_DRAFT = keysOf<EditorSkillDraft>({
+  name: true,
+  description: true,
+  body: true,
+  userInvocable: true,
+  modelInvocable: true,
+});
+const ROUTINE_DRAFT = keysOf<RoutineDraft>({
+  name: true,
+  prompt: true,
+  schedule: true,
+  timezone: true,
+  enabled: true,
+  preapprovedTools: true,
+  confirmDestructive: true,
+});
+// What @ag-ui/client posts for a checkpoint's resume or fork: the input less its optional keys.
+const RUN_INPUT = keysOf<Omit<RunAgentInput, "protocolVersion" | "parentRunId" | "resume">>({
+  threadId: true,
+  runId: true,
+  state: true,
+  messages: true,
+  tools: true,
+  context: true,
+  forwardedProps: true,
+});
+const CONTINUED = 'endpoint: verb === "resume" ? index.resumeUrl(runId) : index.forkUrl(runId),';
+
+// Each JSON body: where the component sends it, and its keys, read off that line when not given.
+const BODIES: Record<string, readonly [string, string, (readonly string[])?]> = {
   "thread-runs POST {thread}/tasks/{task}/steer/": [TASKS, "return { message: action.message };"],
   "thread-runs POST {thread}/tasks/{task}/answer/": [
     TASKS,
     "return { question_id: action.questionId, answer: action.answer };",
   ],
   "thread-runs POST {thread}/tasks/{task}/cancel/": [TASKS, "return { force: action.force };"],
+  "runs POST ../resume/{run}/": [HISTORY, CONTINUED, RUN_INPUT],
+  "runs POST ../fork/{run}/": [HISTORY, CONTINUED, RUN_INPUT],
+  "threads PATCH {thread}/": [STORE, 'this.#mutate(threadId, "PATCH", { title })'],
+  "skill-editor POST ": [SKILL_EDITOR, 'this.#write(this.#url, "POST", draft)', SKILL_DRAFT],
+  "skill-editor PUT {skill}/": [
+    SKILL_EDITOR,
+    'this.#write(this.#item(id), "PUT", draft)',
+    SKILL_DRAFT,
+  ],
+  "skill-editor PATCH {skill}/": [
+    SKILL_EDITOR,
+    'this.#write(this.#item(id), "PATCH", { enabled })',
+  ],
+  "routines POST ": [
+    ROUTINES,
+    'this.#write(this.#url, "POST", draft, parseRoutine)',
+    ROUTINE_DRAFT,
+  ],
+  "routines PUT {routine}/": [
+    ROUTINES,
+    'this.#write(this.#item(id), "PUT", draft, parseRoutine)',
+    ROUTINE_DRAFT,
+  ],
+  "routines PATCH {routine}/": [
+    ROUTINES,
+    'this.#write(this.#item(id), "PATCH", { enabled }, parseRoutine)',
+  ],
+  "routines POST {routine}/run/": [ROUTINES, 'this.#write(`${this.#item(id)}run/`, "POST", {}'],
+  "mcp-apps POST ": [
+    "src/mcp_apps/server_route.ts",
+    "body: JSON.stringify(request),",
+    keysOf<McpAppsRouteRequest>({ serverId: true, method: true, params: true }),
+  ],
+};
+
+// biome-ignore-end lint/suspicious/noTemplateCurlyInString: the source text ends here
+
+// Each write the component sends with no body, where it sends it.
+const BARE: Record<string, readonly [string, string]> = {
+  "thread-runs POST {thread}/cancel/": [
+    "src/core/detached_runs.ts",
+    'fetch(url, withCredentials({ method: "POST", headers }, this.#credentials()))',
+  ],
+  "threads POST {thread}/read/": [STORE, 'this.#mutate(threadId, "POST", undefined, "read/")'],
+  "threads DELETE {thread}/": [STORE, 'this.#mutate(threadId, "DELETE")'],
+};
+
+// The drafts' values, held to the schema's draft as the keys are held to the component.
+const DRAFTS: Record<string, string> = {
+  "skill-editor POST ": "skill-editor.schema.json",
+  "skill-editor PUT {skill}/": "skill-editor.schema.json",
+  "routines POST ": "routines.schema.json",
+  "routines PUT {routine}/": "routines.schema.json",
 };
 
 describe("the route map", () => {
@@ -239,19 +340,40 @@ describe("the route map", () => {
     }
   });
 
-  it("sends each task control the body keys the component sends", () => {
-    const routes = new Map<string, Route>(
-      surfaces.flatMap(([name, surface]) =>
-        surface.routes.map((route) => [`${name} ${route.method} ${route.path}`, route] as const),
-      ),
-    );
-    expect(Object.keys(BODIES).sort()).toEqual(
-      keys.filter((key) => key.includes("/tasks/")).sort(),
-    );
-    for (const [key, [file, line]] of Object.entries(BODIES)) {
+  const routes = new Map<string, Route>(
+    surfaces.flatMap(([name, surface]) =>
+      surface.routes.map((route) => [`${name} ${route.method} ${route.path}`, route] as const),
+    ),
+  );
+
+  it("sends each JSON body the keys the component sends", () => {
+    const withJson = [...routes].filter(([, route]) => route.request?.json !== undefined);
+    expect(Object.keys(BODIES).sort()).toEqual(withJson.map(([key]) => key).sort());
+    for (const [key, [file, line, keys = literalKeys(line)]] of Object.entries(BODIES)) {
       expect(readFileSync(file, "utf8"), key).toContain(line);
-      const sent = [...line.matchAll(/(\w+):/g)].map((match) => match[1]);
-      expect(Object.keys(routes.get(key)?.request?.json ?? {}), key).toEqual(sent);
+      const sent = Object.keys(routes.get(key)?.request?.json as object);
+      expect([...sent].sort(), key).toEqual([...keys].sort());
+    }
+  });
+
+  it("sends no body where the component sends none", () => {
+    const bare = [...routes].filter(
+      ([, route]) => route.writes && route.request?.json === undefined && !route.request?.multipart,
+    );
+    expect(Object.keys(BARE).sort()).toEqual(bare.map(([key]) => key).sort());
+    for (const [key, [file, line]] of Object.entries(BARE)) {
+      expect(readFileSync(file, "utf8"), key).toContain(line);
+    }
+  });
+
+  it("sends drafts the schema's draft takes, and continuations AG-UI's run input", () => {
+    for (const [key, schema] of Object.entries(DRAFTS)) {
+      expect(validateBody(schema, "draft", routes.get(key)?.request?.json).errors, key).toEqual([]);
+    }
+    for (const key of ["runs POST ../resume/{run}/", "runs POST ../fork/{run}/"]) {
+      const json = routes.get(key)?.request?.json;
+      expect(RunAgentInputSchema.parse(json), key).toEqual(json);
+      expect(routes.get(key)?.stream, key).toBe(true);
     }
   });
 
