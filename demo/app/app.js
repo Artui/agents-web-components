@@ -501,6 +501,8 @@ function mount(pathname, restart) {
   }, { signal });
   bindOptional("cfg-small-viewport", "data-small-viewport");
   bindOptional("cfg-detents", "data-sheet-detents");
+  bindOptional("cfg-sheet-collapse", "collapse-to");
+  bindOptional("cfg-undimmed", "data-sheet-undimmed");
   bindOptional("cfg-breakpoint", "data-small-viewport-breakpoint");
   chat.addEventListener("ag-ui-sheet-detent", (event) => {
     $("cfg-sheet-detent").textContent = `detent: ${event.detail.detent}`;

@@ -94,14 +94,14 @@ describe("bottom sheet styles (real browser)", () => {
     },
   );
 
-  it("leaves the page above a partial sheet clickable and shows no backdrop", () => {
+  it("leaves the page above an undimmed sheet clickable and shows no backdrop", () => {
     const behind = document.createElement("button");
     behind.textContent = "page";
     behind.style.cssText = "position: fixed; inset: 0; width: 100%; height: 100%;";
     document.body.appendChild(behind);
-    const el = sheet();
-    el.setAttribute("data-sheet", "partial");
-    const backdrop = addBackdrop(el);
+    const el = mount({ "data-small-viewport": "sheet", "data-sheet-undimmed": "0.6" });
+    expect(el.getAttribute("data-sheet")).toBe("partial");
+    const backdrop = el.shadowRoot?.querySelector('[part~="backdrop"]') as HTMLElement;
     const top = el.getBoundingClientRect().top;
     expect(top).toBeGreaterThan(300);
     expect(getComputedStyle(backdrop).display).toBe("none");
@@ -139,6 +139,8 @@ describe("bottom sheet styles (real browser)", () => {
     (placement) => {
       const el = sheet(placement);
       still(el);
+      // Hides the controller's own backdrop, so the one added here is the one drawn.
+      el.setAttribute("data-sheet-undimmed", "0.6");
       el.style.setProperty("--_sheet-detent", "1");
       el.setAttribute("data-sheet", "full");
       const backdrop = addBackdrop(el);

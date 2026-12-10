@@ -111,6 +111,22 @@
               ><span>Sheet detents</span>
               <input type="text" id="cfg-detents" placeholder="0.6 1" size="10"
             /></label>
+            <!-- auto removes collapse-to; peek rests the closed sheet as a strip. -->
+            <label class="ctl"
+              ><span>Sheet closes to</span>
+              <select id="cfg-sheet-collapse">
+                <option value="" selected>auto (launcher)</option>
+                <option value="peek">peek (strip)</option>
+              </select></label
+            >
+            <!-- Default dims every open detent; 0.6 leaves the lowest undimmed, as 0.33.0 did. -->
+            <label class="ctl"
+              ><span>Undimmed detent</span>
+              <select id="cfg-undimmed">
+                <option value="" selected>none (all dim)</option>
+                <option value="0.6">0.6</option>
+              </select></label
+            >
             <label class="ctl"
               ><span>Breakpoint (px)</span>
               <input type="text" id="cfg-breakpoint" placeholder="600" size="5" inputmode="numeric"
@@ -144,8 +160,17 @@
             <li>
               <strong>Bottom sheet.</strong> Set <em>Phone shape: sheet</em> and open the chat on
               a phone, or in a window no wider than the breakpoint. Drag the handle between the
-              detents, swipe down to close, and at detent 1 tap the dimmed page above the sheet.
-              The readout shows each <code>ag-ui-sheet-detent</code>.
+              detents, swipe down to close, and tap the dimmed page above the sheet. The readout
+              shows each <code>ag-ui-sheet-detent</code>.
+            </li>
+            <li>
+              <strong>Peek strip.</strong> With the sheet, set <em>Sheet closes to: peek</em>: closing
+              leaves the sheet as a strip at the bottom edge, with the page above usable. Tap it or
+              swipe it up to open; swipe down from the lowest detent to return to it.
+            </li>
+            <li>
+              <strong>Dimming.</strong> Every open detent dims by default. <em>Undimmed detent: 0.6</em>
+              leaves the lowest one undimmed and the page usable; drag up to 1 and the dim fades in.
             </li>
             <li>
               <strong>Embedded.</strong> The panel drops into the dashed slot below these notes,

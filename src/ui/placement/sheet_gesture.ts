@@ -4,6 +4,12 @@ export interface SheetGestureOptions {
   readonly handle: HTMLElement;
   /** The panel's header; a press on one of its controls stays that control's. */
   readonly header: HTMLElement;
+  /** The strip the closed sheet rests as; a swipe up on it, or on the handle, opens. */
+  readonly strip: HTMLElement;
+  /** Whether the sheet rests on its strip, read at each press. */
+  readonly peeking: () => boolean;
+  /** A swipe up from the strip ended: open at the first detent. */
+  readonly open: () => void;
   /** The scrolling messages list, which hands a downward pan at its top to the sheet. */
   readonly list: HTMLElement;
   /** The sheet itself, measured at the press so a drag starts from the height on screen. */
@@ -51,10 +57,11 @@ interface Sample {
  * JS animates nothing: each move hands the host a height, and the release
  * hands it a detent (or a close) for the CSS transition to settle on. A tap
  * that never crosses the threshold calls nothing; a drag calls drag() one or
- * more times, then exactly one of settle() or close().
+ * more times, then exactly one of settle() or close(). On the strip there is
+ * no height to drag: a press that travels up past the threshold calls open().
  */
 export function enableSheetGesture(options: SheetGestureOptions): void {
-  const { handle, header, list, signal } = options;
+  const { handle, header, strip, list, signal } = options;
   let start = 0;
   let originY = 0;
   let floor = Number.NEGATIVE_INFINITY;
@@ -102,9 +109,9 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
     click.stopImmediatePropagation();
     click.preventDefault();
   };
-  const suppressClick = (): void => {
-    handle.addEventListener("click", swallow, { capture: true, once: true, signal });
-    setTimeout(() => handle.removeEventListener("click", swallow, { capture: true }), 0);
+  const suppressClick = (target: EventTarget): void => {
+    target.addEventListener("click", swallow, { capture: true, once: true, signal });
+    setTimeout(() => target.removeEventListener("click", swallow, { capture: true }), 0);
   };
 
   // One pointer owns a drag: a second press, or another pointer's up, must not end it twice.
@@ -116,6 +123,8 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
     pressed = true;
     const id = event.pointerId;
     const pressY = event.clientY;
+    const pressedOn = event.currentTarget as EventTarget;
+    const peeking = options.peeking();
     let dragging = false;
     const done = new AbortController();
     const scoped = { signal: done.signal };
@@ -127,7 +136,9 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
         if (next.pointerId !== id) {
           return;
         }
-        if (dragging || Math.abs(next.clientY - pressY) >= DRAG_THRESHOLD) {
+        if (peeking) {
+          dragging ||= pressY - next.clientY >= DRAG_THRESHOLD;
+        } else if (dragging || Math.abs(next.clientY - pressY) >= DRAG_THRESHOLD) {
           dragging = true;
           move(next.clientY, next.timeStamp);
         }
@@ -141,8 +152,12 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
       pressed = false;
       done.abort();
       if (dragging) {
-        suppressClick();
-        release(up.clientY, up.timeStamp);
+        suppressClick(pressedOn);
+        if (peeking) {
+          options.open();
+        } else {
+          release(up.clientY, up.timeStamp);
+        }
       }
     };
     // On window: a fast drag outruns the handle. pointercancel is routine on touch (a system gesture).
@@ -152,6 +167,7 @@ export function enableSheetGesture(options: SheetGestureOptions): void {
   };
   handle.addEventListener("pointerdown", onPointerDown, { signal });
   header.addEventListener("pointerdown", onPointerDown, { signal });
+  strip.addEventListener("pointerdown", onPointerDown, { signal });
 
   // A pan on the list sends pointercancel, so the handoff is touch events, decided on the first
   // move: once a scroll has begun, later moves are not cancelable. The first finger owns it.
