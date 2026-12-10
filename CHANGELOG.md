@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reported a change. The default agent now hands `@ag-ui/client` LF line endings, the run
   log's replay included; a host's own `agentFactory` is unaffected. Nothing to do: LF
   servers see no change.
+- **A JSON reply to the run POST that is not a queued start is reported as one.** A
+  successful `application/json` answer with no `thread_id` string (an error envelope sent
+  with 200, a proxy's reply, a misrouted endpoint) failed as a run queued on thread
+  `"undefined"`. The error now says the run POST answered JSON instead of an event stream,
+  with the status and the first 200 characters of the body. Nothing to opt into.
 
 ## [0.35.0] — 2026-12-10
 
