@@ -400,6 +400,8 @@ describe("STYLES token indirection", () => {
             "--_threads-bottom: initial",
             "--_threads-right: initial",
             "--_threads-room: initial",
+            "--_sheet-detent: initial",
+            "--_sheet-drag-height: initial",
           ].includes(declaration)
         ) {
           return false;

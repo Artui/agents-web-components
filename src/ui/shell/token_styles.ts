@@ -350,6 +350,13 @@ export const TOKEN_STYLES: string = `
   --_threads-bottom: initial;
   --_threads-right: initial;
   --_threads-room: initial;
+  /* The bottom sheet's detent and in-progress drag height, written inline by
+     the element; initial for the same reason. The gap above a sheet at
+     detent 1 and the dim behind it are its two theming points. */
+  --_sheet-detent: initial;
+  --_sheet-drag-height: initial;
+  --_sheet-top-gap: var(--ag-ui-sheet-top-gap, 24px);
+  --_sheet-backdrop: var(--ag-ui-sheet-backdrop, rgb(0 0 0 / 0.4));
   /* The gap between a panel and the host's own button it rises from under
      collapse-to="none". The button usually sits inside a taller toolbar, so a
      host sets this to the button's distance from the toolbar's top plus the
