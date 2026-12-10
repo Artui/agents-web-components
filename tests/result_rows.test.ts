@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseResultDisplay, type ResultDisplay } from "../src/tools/parse_result_display.js";
 import { renderResultRows } from "../src/ui/progress/result_rows.js";
 import { ToolCallCard } from "../src/ui/progress/tool_call_card.js";
@@ -115,6 +115,7 @@ describe("parseResultDisplay", () => {
     ["fields not a record", { fields: [] }],
     ["rows not a string", { rows: 1, fields: { a: { role: "label" } } }],
     ["no usable field", { fields: { a: 1 } }],
+    ["fields absent", { rows: "items" }],
   ])("is undefined when %s", (_name, value) => {
     expect(parseResultDisplay(value)).toBeUndefined();
   });
@@ -138,5 +139,93 @@ describe("ToolCallCard with resultDisplay", () => {
     card.settle("done", JSON.stringify({ count: 3 }));
     expect(card.element.querySelector(".tool-call-rows")).toBeNull();
     expect(card.element.querySelector(".tool-call-result .tool-call-field")).not.toBeNull();
+  });
+});
+
+describe("ToolCallCard.refreshResult", () => {
+  const PAYLOAD = JSON.stringify({ items: [{ id: 1, number: "INV-1" }] });
+  const titles = (card: ToolCallCard) =>
+    [...card.element.querySelectorAll(".tool-call-row-title")].map((t) => t.textContent);
+  const toggles = (card: ToolCallCard) =>
+    card.element.querySelectorAll<HTMLButtonElement>(".tool-call-raw-toggle");
+
+  function late(options: { formatPayload?: () => string | null } = {}) {
+    let display: ResultDisplay | undefined;
+    const card = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      ...options,
+      resultDisplay: () => display,
+    });
+    return { card, land: () => (display = INVOICES) };
+  }
+
+  it("redraws a settled result as rows once the display lands, with one View raw control", () => {
+    const { card, land } = late();
+    card.settle("done", PAYLOAD);
+    expect(titles(card)).toEqual([]);
+    land();
+    card.refreshResult();
+    expect(titles(card)).toEqual(["INV-1"]);
+    expect(toggles(card)).toHaveLength(1);
+    expect(card.element.querySelector(".tool-call-result")?.hasAttribute("data-formatted")).toBe(
+      true,
+    );
+  });
+
+  it("does nothing before a result settles, for a blank one, or while the display is unchanged", () => {
+    const { card, land } = late();
+    land();
+    card.refreshResult();
+    expect(card.element.querySelector(".tool-call-result")?.childNodes).toHaveLength(0);
+    const blank = late();
+    blank.card.settle("done", " ");
+    blank.land();
+    blank.card.refreshResult();
+    expect(blank.card.element.querySelector(".tool-call-result")?.childNodes).toHaveLength(0);
+    const same = late();
+    same.card.settle("done", PAYLOAD);
+    const drawn = same.card.element.querySelector(".tool-call-fields");
+    same.card.refreshResult();
+    expect(same.card.element.querySelector(".tool-call-fields")).toBe(drawn);
+  });
+
+  it("keeps the raw text a reader is viewing, its toggle returning to the rows", () => {
+    const { card, land } = late();
+    card.settle("done", PAYLOAD);
+    toggles(card)[0]?.click();
+    land();
+    card.refreshResult();
+    const [toggle] = toggles(card);
+    expect(toggles(card)).toHaveLength(1);
+    expect(toggle?.getAttribute("aria-pressed")).toBe("true");
+    expect(card.element.querySelector(".tool-call-result")?.textContent).toContain('"id": 1');
+    toggle?.click();
+    expect(titles(card)).toEqual(["INV-1"]);
+  });
+
+  it("leaves a region the host's formatter drew to the host, never asking it again", () => {
+    const formatPayload = vi.fn(() => "host");
+    const { card, land } = late({ formatPayload });
+    card.settle("done", PAYLOAD);
+    land();
+    card.refreshResult();
+    expect(formatPayload).toHaveBeenCalledTimes(2);
+    expect(card.element.querySelector(".tool-call-result")?.textContent).toBe("host");
+  });
+
+  it("redraws when the host's formatter declined the result", () => {
+    const { card, land } = late({ formatPayload: () => null });
+    card.settle("done", PAYLOAD);
+    land();
+    card.refreshResult();
+    expect(titles(card)).toEqual(["INV-1"]);
+  });
+
+  it("redraws raw text as raw text, with no toggle to keep", () => {
+    const { card, land } = late();
+    card.settle("done", "not json");
+    land();
+    card.refreshResult();
+    expect(card.element.querySelector(".tool-call-result")?.textContent).toBe("not json");
+    expect(toggles(card)).toHaveLength(0);
   });
 });

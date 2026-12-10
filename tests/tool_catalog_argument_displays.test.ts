@@ -14,6 +14,7 @@ function catalog(body: unknown): ToolCatalog {
     pageWithheld: () => false,
     askUser: () => false,
     request: () => Promise.resolve(new Response(JSON.stringify(body))),
+    catalogLoaded: () => {},
   } as unknown as ToolCatalogHost;
   return new ToolCatalog(host);
 }

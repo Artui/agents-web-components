@@ -135,7 +135,8 @@ export interface ToolCallCardOptions {
   readonly display?: PayloadDisplay;
   /**
    * How the result's rows read (the server catalog's `result`), asked when the
-   * call settles, so a catalog that loaded after the card was drawn still counts.
+   * call settles and again by {@link ToolCallCard.refreshResult}, so a catalog
+   * that loaded after the card was drawn, or after it settled, still counts.
    */
   readonly resultDisplay?: () => ResultDisplay | undefined;
   /** The call's `TOOL_CALL_START` metadata: a connector's call shows the connector it came from. */
@@ -226,6 +227,11 @@ export class ToolCallCard {
   readonly #formatPayload: ToolPayloadFormatter | null;
   readonly #resultDisplay: () => ResultDisplay | undefined;
   #settled = false;
+  /**
+   * The settled result as last drawn, kept so a late catalog can redraw it:
+   * null until a non-blank result settles, and once the host's formatter drew it.
+   */
+  #result: { status: SettledStatus; text: string; rows: ResultDisplay | undefined } | null = null;
 
   constructor(
     name: string,
@@ -422,18 +428,50 @@ export class ToolCallCard {
       return;
     }
     this.#resultLabel.textContent = resultLabels(this.#strings)[status];
-    this.#renderPayload(
+    this.#drawResult(status, text);
+    this.#resultSection.root.hidden = false;
+    // Read by the shadow CSS, which offers the toggle only over something, and
+    // by a step group, which offers its row on the same terms.
+    this.element.setAttribute("data-has-result", "");
+  }
+
+  /**
+   * Redraw the settled result if the catalog now describes it differently, as
+   * when it loaded after the call settled (a restored thread, a fast tool).
+   *
+   * A no-op before a result settles, when the description is unchanged, and
+   * over a region the host's formatter drew, which stays the host's. A reader
+   * viewing the raw text keeps it, with the toggle now returning to the rows.
+   */
+  refreshResult(): void {
+    const result = this.#result;
+    if (result === null || this.#resultDisplay() === result.rows) {
+      return;
+    }
+    const { head, body } = this.#resultSection;
+    const toggle = head.querySelector(".tool-call-raw-toggle");
+    const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
+    toggle?.remove();
+    body.removeAttribute("data-formatted");
+    this.#drawResult(result.status, result.text);
+    if (viewingRaw) {
+      // The redraw offers the toggle again: the same payload drew a list before.
+      (head.querySelector(".tool-call-raw-toggle") as HTMLButtonElement).click();
+    }
+  }
+
+  /** Fill the result region from the outcome and text, and remember what drew it. */
+  #drawResult(status: SettledStatus, text: string): void {
+    const rows = this.#resultDisplay();
+    const hostDrawn = this.#renderPayload(
       this.#resultSection,
       { kind: "result", toolName: this.#name, status, text },
       parseJson(text),
       prettyPrint(text),
       {},
-      this.#resultDisplay(),
+      rows,
     );
-    this.#resultSection.root.hidden = false;
-    // Read by the shadow CSS, which offers the toggle only over something, and
-    // by a step group, which offers its row on the same terms.
-    this.element.setAttribute("data-has-result", "");
+    this.#result = hostDrawn ? null : { status, text, rows };
   }
 
   /**
@@ -452,8 +490,9 @@ export class ToolCallCard {
   }
 
   /**
-   * Fill one body region: the host formatter first, then the result's titled
-   * rows when `rows` describes the payload, then the built-in readable list, then `raw`, the pretty-printed text the card has always shown.
+   * Fill one body region, `true` when the host drew it: the host formatter
+   * first, then titled rows when the catalog's `rows` display fits the payload,
+   * then the built-in readable list, then `raw`, the pretty-printed text.
    *
    * The caller parses and prints because the two regions differ -- arguments are
    * already a record, a result is a string that may or may not be JSON. `value`
@@ -476,24 +515,24 @@ export class ToolCallCard {
     raw: string,
     display: PayloadDisplay = {},
     rows?: ResultDisplay,
-  ): void {
+  ): boolean {
     const { body } = section;
     const rendered = this.#formatPayload === null ? null : this.#formatPayload(payload);
     if (rendered !== null) {
       body.setAttribute("data-formatted", "true");
       if (typeof rendered === "string") {
         body.textContent = rendered;
-        return;
+      } else {
+        body.replaceChildren(rendered);
       }
-      body.replaceChildren(rendered);
-      return;
+      return true;
     }
     const list =
       (rows === undefined ? null : renderResultRows(value, rows, this.#strings)) ??
       renderReadablePayload(value, this.#strings, display);
     if (list === null) {
       body.textContent = raw;
-      return;
+      return false;
     }
     const showList = (): void => {
       body.setAttribute("data-formatted", "true");
@@ -520,6 +559,7 @@ export class ToolCallCard {
       showList();
     });
     section.head.append(toggle);
+    return false;
   }
 
   /**

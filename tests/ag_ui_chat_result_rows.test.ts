@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import { SessionStorageStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import recorded from "./fixtures/tools.json";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
@@ -67,6 +68,33 @@ async function run(
   return root;
 }
 
+/** Stub the catalog fetch to answer only when the returned function is called. */
+function deferCatalog(): () => void {
+  let land: () => void = () => {};
+  const body = new Promise<unknown>((resolve) => {
+    land = () => resolve(recorded.answers.catalog.body);
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation(() => body.then((json) => ({ json: () => Promise.resolve(json) }))),
+  );
+  return land;
+}
+
+function mount(configure: (el: AgUiChat) => void = () => {}): AgUiChat {
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("endpoint", "/agent/");
+  el.setAttribute("data-start-open", "");
+  el.setAttribute("data-tool-display", "full");
+  el.setAttribute("data-tools-url", "/agent/tools/");
+  configure(el);
+  document.body.appendChild(el);
+  return el;
+}
+
+const titles = (root: ShadowRoot) =>
+  [...root.querySelectorAll(".tool-call-result .tool-call-row-title")].map((t) => t.textContent);
+
 const result = (root: ShadowRoot) => root.querySelector<HTMLElement>(".tool-call-result");
 
 describe("a server tool's list result under the catalog's result roles", () => {
@@ -110,5 +138,62 @@ describe("a server tool's list result under the catalog's result roles", () => {
       },
     );
     expect(result(root)?.textContent).toBe("host");
+  });
+});
+
+describe("a catalog that lands after the card settled", () => {
+  it("redraws a restored thread's result as titled rows", async () => {
+    const land = deferCatalog();
+    const store = new SessionStorageStore("/agent/");
+    store.saveMessages(store.threadId(), [
+      { id: "u-1", role: "user", content: "list" },
+      {
+        id: "a-1",
+        role: "assistant",
+        toolCalls: [
+          { id: "tc1", type: "function", function: { name: "list_invoices", arguments: "{}" } },
+        ],
+      },
+      { id: "t-1", role: "tool", toolCallId: "tc1", content: RESULT },
+    ] as never);
+    const el = mount((element) => {
+      element.conversationStore = store;
+    });
+    await flush();
+    const root = el.shadowRoot as ShadowRoot;
+    expect(root.querySelector(".tool-call-result .tool-call-field")).not.toBeNull();
+    expect(titles(root)).toEqual([]);
+
+    land();
+    await flush();
+    expect(titles(root)).toEqual(["INV-1", "INV-2"]);
+    expect(root.querySelectorAll(".tool-call-section--result .tool-call-raw-toggle")).toHaveLength(
+      1,
+    );
+  });
+
+  it("redraws a card settled live before the catalog landed", async () => {
+    const land = deferCatalog();
+    const el = mount((element) => {
+      element.agentFactory = () =>
+        makeFakeAgent({
+          script: (emit) => {
+            emit.runStart();
+            emit.toolCall("tc1", "list_invoices", {});
+            emit.toolResult("tc1", RESULT);
+            emit.runEnd();
+          },
+        }).agent;
+    });
+    await flush();
+    const root = el.shadowRoot as ShadowRoot;
+    await el.sendMessage("go");
+    await flush();
+    expect(result(root)).not.toBeNull();
+    expect(titles(root)).toEqual([]);
+
+    land();
+    await flush();
+    expect(titles(root)).toEqual(["INV-1", "INV-2"]);
   });
 });

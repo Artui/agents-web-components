@@ -116,6 +116,8 @@ export class Transcript {
   #thoughts: ThoughtsBlock | null = null;
   /** The step group behind each group element, so a new card can find its run. */
   readonly #stepGroups = new WeakMap<Element, ToolStepGroup>();
+  /** Every card by its element, settled or not, for {@link refreshResults}. */
+  readonly #cardsByElement = new WeakMap<Element, ToolCallCard>();
   /**
    * An empty comment after each step group that has rendered output, which
    * every later output is placed before, so a group's outputs come out in call
@@ -546,11 +548,12 @@ export class Transcript {
       // this for the life of the call, and the result region is filled when the
       // tool settles -- which can be long after a host set the hook.
       formatPayload: (payload) => this.#host.formatToolPayload(payload),
-      // A thunk for the same reason: a catalog loaded late, or a replayed thread, still gets rows.
+      // A thunk for the same reason; a catalog that lands after the settle redraws via refreshResults.
       resultDisplay: () => this.#host.resultDisplay(call.name),
       metadata: call.metadata,
     });
     this.#toolCards.set(call.id, card);
+    this.#cardsByElement.set(card.element, card);
     if (groupsToolSteps(this.#host.toolDisplay())) {
       this.#stepGroup().add(card.element, summary);
     } else {
@@ -588,6 +591,13 @@ export class Transcript {
       : (this.#host.toolSummaries()[call.name] ??
           this.#host.serverSummary(call.name) ??
           prettifyToolName(call.name));
+  }
+
+  /** Redraw every settled card's result under the catalog as it now stands, once it landed. */
+  refreshResults(): void {
+    for (const element of this.#host.messages.querySelectorAll(".tool-call")) {
+      this.#cardsByElement.get(element)?.refreshResult();
+    }
   }
 
   /** Redraw every step group's row, for a change of the inner display, which no card announces. */

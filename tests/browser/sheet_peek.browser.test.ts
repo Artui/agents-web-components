@@ -163,6 +163,41 @@ describe("the bottom sheet's peek strip (real browser)", () => {
     expect(active(el)).toBe(part(el, "sheet-strip-title"));
   });
 
+  it("follows a live retitle on the strip", () => {
+    const { el } = peek({ "title-text": "Helper" }, false);
+    el.setAttribute("title-text", "Billing");
+    expect(part(el, "sheet-strip-title").textContent).toContain("Billing");
+    expect(part(el, "sheet-strip-title").textContent).not.toContain("Helper");
+  });
+
+  it("draws no badge at zero unread", () => {
+    const { el } = peek({}, false);
+    const badge = part(el, "sheet-strip-badge");
+    expect(el.unread).toBe(0);
+    expect(badge.hidden).toBe(true);
+    expect(badge.offsetWidth).toBe(0);
+    expect(shown(badge)).toBe(false);
+  });
+
+  it("opens from a host call without taking focus off the page to the handle", () => {
+    const { el } = peek({}, false);
+    const button = pageButton();
+    button.focus();
+    el.setCollapsed(false);
+    expect(el.collapsed).toBe(false);
+    expect(active(el)).not.toBe(part(el, "sheet-handle"));
+  });
+
+  it("leaves focus on the page when a re-sync finds it already on the strip", () => {
+    const { el } = peek({}, false);
+    const button = pageButton();
+    button.focus();
+    el.setAttribute("collapse-to", "bar");
+    el.setAttribute("collapse-to", "peek");
+    onStrip(el);
+    expect(document.activeElement).toBe(button);
+  });
+
   it("mounts on the strip when it starts collapsed, with no launcher or bar drawn", () => {
     const { el } = peek({}, false);
     onStrip(el);
@@ -428,6 +463,13 @@ describe("dimming at the sheet's detents (real browser)", () => {
     );
     expect(el.hasAttribute("data-sheet-dimmed")).toBe(true);
     expect(panel.getAttribute("aria-modal")).toBe("true");
+  });
+
+  it("ignores a data-sheet-undimmed above the first detent that is not itself a detent", () => {
+    const { el } = mount({ "data-sheet-undimmed": "0.8" });
+    expect(el.getAttribute("data-sheet")).toBe("partial");
+    expect(el.hasAttribute("data-sheet-dimmed")).toBe(true);
+    expect(shown(part(el, "backdrop"))).toBe(true);
   });
 
   it("follows data-sheet-undimmed live, and ignores a value that is not a detent", () => {

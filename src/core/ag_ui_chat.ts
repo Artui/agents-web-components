@@ -1121,6 +1121,7 @@ export class AgUiChat extends HTMLElement {
     updateEmptyState: () => this.#transcript.updateEmptyState(),
     follow: () => this.#transcript.follow(),
     request: (url) => this.request(url),
+    catalogLoaded: () => this.#transcript.refreshResults(),
   });
   /** The assistant answer currently streaming into the transcript. */
   readonly #stream = new AnswerStream({

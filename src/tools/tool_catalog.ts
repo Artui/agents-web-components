@@ -59,6 +59,8 @@ export interface ToolCatalogHost {
   readonly follow: () => void;
   /** A GET as the element authenticates, through its `request()`. */
   readonly request: (url: string) => Promise<Response>;
+  /** The catalog landed: redraw what was drawn before it, such as a restored thread's results. */
+  readonly catalogLoaded: () => void;
 }
 
 /**
@@ -180,7 +182,9 @@ export class ToolCatalog {
       this.#toolCatalog = parseToolCatalog(await response.json());
     } catch {
       // Network/parse failure: cards fall back to toolSummaries / raw names.
+      return;
     }
+    this.#host.catalogLoaded();
   }
 
   /** The built-in `route.*` tools, present only when a route map is set. */
