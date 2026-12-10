@@ -1,7 +1,9 @@
 import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
+import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
 import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
+import { renderResultRows } from "./result_rows.js";
 
 /** Any state a tool-call card can be in. */
 export type ToolCallStatus = (typeof TOOL_CALL_STATUS)[keyof typeof TOOL_CALL_STATUS];
@@ -131,6 +133,11 @@ export interface ToolCallCardOptions {
   readonly formatPayload?: ToolPayloadFormatter;
   /** How the arguments read: their titles, formats, enum labels and hidden keys. Never the result. */
   readonly display?: PayloadDisplay;
+  /**
+   * How the result's rows read (the server catalog's `result`), asked when the
+   * call settles, so a catalog that loaded after the card was drawn still counts.
+   */
+  readonly resultDisplay?: () => ResultDisplay | undefined;
   /** The call's `TOOL_CALL_START` metadata: a connector's call shows the connector it came from. */
   readonly metadata?: unknown;
 }
@@ -217,6 +224,7 @@ export class ToolCallCard {
   /** The raw tool name, kept for the payloads handed to {@link ToolPayloadFormatter}. */
   readonly #name: string;
   readonly #formatPayload: ToolPayloadFormatter | null;
+  readonly #resultDisplay: () => ResultDisplay | undefined;
   #settled = false;
 
   constructor(
@@ -230,6 +238,7 @@ export class ToolCallCard {
     this.args = args;
     this.#name = name;
     this.#formatPayload = options.formatPayload ?? null;
+    this.#resultDisplay = options.resultDisplay ?? (() => undefined);
 
     this.element = document.createElement("div");
     this.element.className = "tool-call";
@@ -418,6 +427,8 @@ export class ToolCallCard {
       { kind: "result", toolName: this.#name, status, text },
       parseJson(text),
       prettyPrint(text),
+      {},
+      this.#resultDisplay(),
     );
     this.#resultSection.root.hidden = false;
     // Read by the shadow CSS, which offers the toggle only over something, and
@@ -441,8 +452,8 @@ export class ToolCallCard {
   }
 
   /**
-   * Fill one body region: the host formatter first, then the built-in readable
-   * list, then `raw`, the pretty-printed text the card has always shown.
+   * Fill one body region: the host formatter first, then the result's titled
+   * rows when `rows` describes the payload, then the built-in readable list, then `raw`, the pretty-printed text the card has always shown.
    *
    * The caller parses and prints because the two regions differ -- arguments are
    * already a record, a result is a string that may or may not be JSON. `value`
@@ -464,6 +475,7 @@ export class ToolCallCard {
     value: unknown,
     raw: string,
     display: PayloadDisplay = {},
+    rows?: ResultDisplay,
   ): void {
     const { body } = section;
     const rendered = this.#formatPayload === null ? null : this.#formatPayload(payload);
@@ -476,7 +488,9 @@ export class ToolCallCard {
       body.replaceChildren(rendered);
       return;
     }
-    const list = renderReadablePayload(value, this.#strings, display);
+    const list =
+      (rows === undefined ? null : renderResultRows(value, rows, this.#strings)) ??
+      renderReadablePayload(value, this.#strings, display);
     if (list === null) {
       body.textContent = raw;
       return;

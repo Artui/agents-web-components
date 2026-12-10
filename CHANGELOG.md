@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A server tool's list result draws as titled rows.** When the `data-tools-url` catalog's
+  entry carries a `result` key (django-spec-agents 0.41.0 sends one for a spec that marks a
+  label or a handle), the result region draws one row per record, titled by its label field,
+  with handles left out and the other fields as label/value pairs. View raw and
+  `formatToolPayload` work as before. `ToolCatalogEntry.result`, `ResultDisplay` and
+  `ResultField` are exported, and the `tool-card-rows`, `tool-card-row` and
+  `tool-card-row-title` parts style it. Nothing to do: an entry without `result` draws as
+  before.
+
 ## [0.33.0] — 2026-12-10
 
 ### Added

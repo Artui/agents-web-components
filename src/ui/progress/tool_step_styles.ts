@@ -285,8 +285,27 @@ export const TOOL_STEP_STYLES: string = `
   font-style: italic;
 }
 
+/* A list result drawn as titled rows (the catalog's result roles): one block per
+   row, its label as the title over the readable list, rules between rows. */
+.tool-call-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tool-call-row + .tool-call-row {
+  padding-top: 6px;
+  border-top: 1px solid var(--_border);
+}
+
+.tool-call-row-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 /* Each class above that declares a display keeps the hidden attribute working. */
 .tool-call-section-head[hidden],
+.tool-call-rows[hidden],
 .tool-call-fields[hidden],
 .tool-call-field[hidden] {
   display: none;

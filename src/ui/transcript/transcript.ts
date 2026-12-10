@@ -9,6 +9,7 @@ import type { MessageRole } from "../../core/message_role.js";
 import { skillNameFrom } from "../../skills/skill_name_from.js";
 import type { ChartRenderer, ClientTool } from "../../tools/client_tool_registry.js";
 import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
+import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { attachCopyButtons } from "../excerpts/attach_copy_buttons.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { fillSummaryTemplate } from "../progress/fill_summary_template.js";
@@ -50,6 +51,8 @@ export interface TranscriptHost {
   readonly serverSummaryTemplate: (name: string) => string | undefined;
   /** How a tool's arguments read: its own schema's, else the server catalog's. */
   readonly argumentDisplays: (name: string) => ArgumentDisplays | undefined;
+  /** How the server catalog says a tool's result reads, asked when its call settles. */
+  readonly resultDisplay: (name: string) => ResultDisplay | undefined;
   /** The element's `formatToolPayload`, asked per region of a card. */
   readonly formatToolPayload: (payload: ToolPayload) => Node | string | null;
   /** The element's `toolDisplay`, read per card: it decides whether calls fold into a step group. */
@@ -543,6 +546,8 @@ export class Transcript {
       // this for the life of the call, and the result region is filled when the
       // tool settles -- which can be long after a host set the hook.
       formatPayload: (payload) => this.#host.formatToolPayload(payload),
+      // A thunk for the same reason: a catalog loaded late, or a replayed thread, still gets rows.
+      resultDisplay: () => this.#host.resultDisplay(call.name),
       metadata: call.metadata,
     });
     this.#toolCards.set(call.id, card);

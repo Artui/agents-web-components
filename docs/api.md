@@ -78,6 +78,8 @@ paths.
 | `ToolCatalogEntry` | type | One row of that catalog. |
 | `ArgumentDisplays` | type | A catalog entry's `arguments` projection, read: argument name to its `ArgumentDisplay` (a `Map`). |
 | `ArgumentDisplay` | type | How one argument reads: `{ title?, format?, choices?, hidden? }`. |
+| `ResultDisplay` | type | A catalog entry's `result`, read: `{ rows?, fields }`, the payload key a list's records sit under and field name to its `ResultField`. See [titled rows](tool-calls.md#a-list-result-drawn-as-titled-rows). |
+| `ResultField` | type | How one result field reads: `{ role, kind? }` (`role` is `label`, `handle` or `content`). |
 | `ArgumentChoice` | type | One choice of an enumerated argument: `{ const, title? }`. |
 | `prettifyToolName(name)` | function | Last fallback of the tool-card label chain (`delete_record` reads as *Delete record*). |
 

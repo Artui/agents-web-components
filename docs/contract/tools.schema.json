@@ -10,7 +10,7 @@
       "items": { "$ref": "#/$defs/entry" }
     },
     "entry": {
-      "description": "How one server-side tool's card reads. The chat drops an entry without a string name and summary, and an optional key of the wrong type costs only that key.",
+      "description": "How one server-side tool's card reads. The chat drops an entry without a string name and summary, and an optional key of the wrong type costs only that key. An optional result ({rows?: string, fields: {name: {role, kind?}}}) says how the tool's records read; tools.md describes it, and it is not stated here since the card needs none of it.",
       "type": "object",
       "required": ["name", "summary"],
       "properties": {

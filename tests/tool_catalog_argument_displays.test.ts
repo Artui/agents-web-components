@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ToolCatalog, type ToolCatalogHost } from "../src/tools/tool_catalog.js";
 import fixture from "./fixtures/tool_arguments.json";
+import recordedTools from "./fixtures/tools.json";
 
 /** A catalog over a bare element: no built-in tools, and `data-tools-url` answered by `body`. */
 function catalog(body: unknown): ToolCatalog {
@@ -53,5 +54,15 @@ describe("ToolCatalog.argumentDisplays", () => {
     expect(tools.argumentDisplays("file_ticket")?.get("customer_ref")).toEqual({
       title: "Customer",
     });
+  });
+});
+
+describe("ToolCatalog.resultDisplay", () => {
+  it("serves the recorded catalog's result roles once fetched", async () => {
+    const tools = catalog(recordedTools.answers.catalog.body);
+    expect(tools.resultDisplay("list_invoices")).toBeUndefined();
+    await tools.fetchCatalog();
+    expect(tools.resultDisplay("list_invoices")?.rows).toBe("items");
+    expect(tools.resultDisplay("list_open_orders")).toBeUndefined();
   });
 });

@@ -33,10 +33,14 @@ the prettified name, and the run is unaffected.
 | `summary_template` | string, optional | A label with `{name}` placeholders filled from the call's top-level arguments; the card shows `summary` when one cannot be filled. |
 | `description` | string, optional | A longer line about the tool. |
 | `arguments` | object, optional | Argument name to how it reads to a person: `title`, `format` (`date` and `date-time` are drawn through `Intl`), `oneOf: [{"const", "title"?}]` choices, and `x-hidden: true` to leave it out of the readable list. |
+| `result` | object, optional | How the result's records read: `fields`, field name to `{"role", "kind"?}` (`role` is `label`, `handle` or `content`; `kind` names a value such as `moment`), and `rows`, the payload key the records sit under when the result is a list or a page. The card [titles each record by its label and leaves handles out](../tool-calls.md#a-list-result-drawn-as-titled-rows). |
 
 An entry without a string `name` and `summary` is dropped. An optional key of the wrong type costs
-only that key, and a malformed argument only that argument. As recorded, a tool with every key and
-one with only the two required:
+only that key, a malformed argument only that argument, and a malformed `result` field only that
+field (a `result` with no well-formed field, or a `rows` that is not a string, costs `result`).
+`fields` need not name every key of a record: plain content with no kind is left out, and the
+card draws it all the same. As recorded, a tool with every argument key, one with only the two
+required, and a list spec's entry whose records are titled by `number`:
 
 ```json
 {
@@ -74,6 +78,25 @@ one with only the two required:
     {
       "name": "list_open_orders",
       "summary": "List open orders"
+    },
+    {
+      "name": "list_invoices",
+      "summary": "List invoices",
+      "result": {
+        "rows": "items",
+        "fields": {
+          "id": {
+            "role": "handle"
+          },
+          "number": {
+            "role": "label"
+          },
+          "due_at": {
+            "role": "content",
+            "kind": "moment"
+          }
+        }
+      }
     }
   ]
 }

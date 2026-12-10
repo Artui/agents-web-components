@@ -14,6 +14,7 @@ import { createPageActionTools, PAGE_ACTIONS } from "./page_action_tools.js";
 import type { PageMap } from "./page_map.js";
 import { createPageStateTools, type PageState } from "./page_state.js";
 import { type ArgumentDisplays, parseArgumentDisplays } from "./parse_argument_displays.js";
+import type { ResultDisplay } from "./parse_result_display.js";
 import { parseToolCatalog, type ToolCatalogEntry } from "./parse_tool_catalog.js";
 import { createRouteTools, type RouteMap } from "./route_map.js";
 
@@ -161,6 +162,11 @@ export class ToolCatalog {
   argumentDisplays(name: string): ArgumentDisplays | undefined {
     const properties = this.resolve(name)?.parameters["properties"];
     return parseArgumentDisplays(properties) ?? this.#toolCatalog[name]?.arguments;
+  }
+
+  /** How the server catalog says a tool's result reads, if it sent a `result`. */
+  resultDisplay(name: string): ResultDisplay | undefined {
+    return this.#toolCatalog[name]?.result;
   }
 
   /** Fetch the server tool-label catalog from `data-tools-url`, if set. */
