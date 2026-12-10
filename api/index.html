@@ -2658,6 +2658,16 @@ paths.</p>
 <td>Draws one activity from its <code>content</code> and an <code>ActivityRenderContext</code>. Pure: it runs again on every restore.</td>
 </tr>
 <tr>
+<td><code>FooterMessage</code></td>
+<td>type</td>
+<td>The finished answer <code>renderMessageFooter</code> is handed: <code>id</code>, <code>content</code>, <code>metadata</code>, <code>restored</code>.</td>
+</tr>
+<tr>
+<td><code>MessageFooterRenderer</code></td>
+<td>type</td>
+<td>Draws the footer under one finished answer (<code>AgUiChat.renderMessageFooter</code>), or <code>null</code> for none. Pure: it runs again on every restore.</td>
+</tr>
+<tr>
 <td><code>ActivityRenderContext</code></td>
 <td>type</td>
 <td>What a renderer is told besides the content (<code>{ messageId, previous, live }</code>): the node it drew last for that id, and whether the draw is live.</td>

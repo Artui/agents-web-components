@@ -2446,7 +2446,11 @@ as a label/value list rather than as JSON. Only the top level is listed:</p>
 <ul>
 <li>each key is labelled by the rule the card head uses for a tool name (<code>invoice_id</code> reads
   "Invoice id");</li>
-<li>a string or number is shown as written, keeping its line breaks;</li>
+<li>a string or an integer is shown as written, keeping its line breaks;</li>
+<li>a number with a fraction draws through <code>Intl.NumberFormat</code> in the chat's locale (its nearest
+  <code>lang</code> attribute, else the browser's) with at most two fraction digits and no grouping, so
+  <code>1234.5678901</code> reads <code>1234.57</code> and <code>0.004</code> reads <code>0</code>; View raw keeps the exact value, and a
+  host that wants another rule formats it in <code>formatToolPayload</code>;</li>
 <li><code>true</code> and <code>false</code> read as <code>toolPayloadYes</code> / <code>toolPayloadNo</code>, and <code>null</code> or an empty string
   as <code>toolPayloadEmpty</code>;</li>
 <li>a nested array is drawn as its length (<code>toolPayloadItems</code>, "Items ({count})") and a nested
@@ -2471,7 +2475,7 @@ Per argument:</p>
 <li><code>oneOf: [{const, title}]</code> draws a value equal to a <code>const</code> as its <code>title</code> (the View raw JSON
   keeps the constant);</li>
 <li><code>format: "date"</code> and <code>"date-time"</code> draw a string through <code>Intl.DateTimeFormat</code> in the
-  browser's locale (a date as its calendar day), and fall back to the text if it does not parse;</li>
+  chat's locale (a date as its calendar day), and fall back to the text if it does not parse;</li>
 <li><code>x-hidden: true</code> leaves the argument out of the list; View raw still shows it.</li>
 </ul>
 <p>A malformed <code>arguments</code> costs only itself: the entry keeps its label. The result region never

@@ -1988,6 +1988,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#avatars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Avatars
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-subtitle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The subtitle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#header-and-launcher-icon" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2587,6 +2609,28 @@
     <span class="md-ellipsis">
       
         Parts and slots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#avatars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Avatars
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-subtitle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The subtitle
       
     </span>
   </a>
@@ -3362,7 +3406,7 @@ component sets, so a new one cannot ship undocumented.</p>
 <tbody>
 <tr>
 <td>Shell</td>
-<td><code>panel</code>, <code>header</code>, <code>title</code>, <code>icon</code>, <code>header-controls</code>, <code>messages</code>, <code>empty</code>, <code>greeting</code>, <code>pending</code>, <code>stopped</code>, <code>usage-line</code>, <code>jump-latest</code>, and one per resize grip: <code>resize-handle</code> plus <code>resize-handle-top</code>, <code>resize-handle-bottom</code>, <code>resize-handle-left</code>, <code>resize-handle-right</code>, <code>resize-handle-top-left</code>, <code>resize-handle-top-right</code>, <code>resize-handle-bottom-left</code>, <code>resize-handle-bottom-right</code></td>
+<td><code>panel</code>, <code>header</code>, <code>heading</code> (the title and the subtitle under it), <code>title</code>, <code>subtitle</code> (around the <code>subtitle</code> slot), <code>icon</code>, <code>header-controls</code>, <code>messages</code>, <code>empty</code>, <code>greeting</code>, <code>pending</code>, <code>stopped</code>, <code>usage-line</code>, <code>jump-latest</code>, and one per resize grip: <code>resize-handle</code> plus <code>resize-handle-top</code>, <code>resize-handle-bottom</code>, <code>resize-handle-left</code>, <code>resize-handle-right</code>, <code>resize-handle-top-left</code>, <code>resize-handle-top-right</code>, <code>resize-handle-bottom-left</code>, <code>resize-handle-bottom-right</code></td>
 </tr>
 <tr>
 <td>Header buttons</td>
@@ -3378,7 +3422,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Answers</td>
-<td><code>answer</code> (the per-turn group), <code>message</code> (plus <code>message-user</code>, <code>message-assistant</code>), <code>code-copy</code>, <code>enqueued-messages</code> and <code>enqueued-messages-note</code> (user messages a run took in mid-turn), <code>citations</code> (the collapsed sources list under an answer that cites them), <code>answered-by-model</code> (the line naming the model a fallback answer came from)</td>
+<td><code>answer</code> (the per-turn group), <code>message</code> (plus <code>message-user</code>, <code>message-assistant</code>), <code>code-copy</code>, <code>enqueued-messages</code> and <code>enqueued-messages-note</code> (user messages a run took in mid-turn), <code>citations</code> (the collapsed sources list under an answer that cites them), <code>answered-by-model</code> (the line naming the model a fallback answer came from), <code>avatar</code> (plus <code>avatar-user</code>, <code>avatar-assistant</code>; the copy of a slotted avatar before each message), <code>message-footer</code> (under a finished answer, after its action row, holding the two below), <code>answer-note</code> (the <code>data-answer-note</code> line)</td>
 </tr>
 <tr>
 <td>Reasoning</td>
@@ -3540,6 +3584,10 @@ with a matching <code>slot=</code>):</p>
 <td>A header brand icon, before the title.</td>
 </tr>
 <tr>
+<td><code>subtitle</code></td>
+<td>A line under the title, clipped with an ellipsis rather than widening the header. Takes no space when empty.</td>
+</tr>
+<tr>
 <td><code>header-actions</code></td>
 <td>Extra controls between the title and the built-in buttons.</td>
 </tr>
@@ -3558,6 +3606,10 @@ with a matching <code>slot=</code>):</p>
 <tr>
 <td><code>footer</code></td>
 <td>Below the composer.</td>
+</tr>
+<tr>
+<td><code>user-avatar</code> / <code>assistant-avatar</code></td>
+<td>An avatar beside each message of that role. <a href="#avatars">Cloned per message</a>, never drawn itself.</td>
 </tr>
 <tr>
 <td><code>launcher</code></td>
@@ -3582,12 +3634,58 @@ with a matching <code>slot=</code>):</p>
 <a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">slot</span><span class="o">=</span><span class="s">"header-actions"</span> <span class="na">onclick</span><span class="o">=</span><span class="s">"openHelp()"</span><span class="p">&gt;</span>?<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
 <a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
+<h2 id="avatars">Avatars<a class="headerlink" href="#avatars" title="Permanent link">&para;</a></h2>
+<p>Slot an avatar for either role and a copy of it stands beside each message of that role, the
+assistant's at the left of its answers and the user's at the right of theirs:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span><span class="p">&gt;</span>
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"assistant-avatar"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/bot.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span> <span class="p">/&gt;</span>
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"user-avatar"</span> <span class="na">class</span><span class="o">=</span><span class="s">"initials"</span><span class="p">&gt;</span>AV<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The node you slot is never drawn itself; each message gets a deep copy, with its <code>slot</code> and every
+<code>id</code> removed (an <code>id</code> would repeat once per message). A copy lives in the shadow root, so your
+page's stylesheet does not reach it: style it inline, or through <code>::part(avatar)</code>,
+<code>::part(avatar-user)</code> and <code>::part(avatar-assistant)</code> on its wrapper. The wrapper is hidden from
+screen readers, since the same picture beside every message says nothing new.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ag-ui-avatar-size</code></td>
+<td><code>28px</code></td>
+<td>The wrapper's width and height; an <code>&lt;img&gt;</code> covers it.</td>
+</tr>
+<tr>
+<td><code>--ag-ui-avatar-radius</code></td>
+<td><code>50%</code></td>
+<td>Its corner radius.</td>
+</tr>
+</tbody>
+</table>
+<p>The avatar is read when a message is drawn, so changing it later changes the next message, and a
+thread you reopen redraws with the current one. With neither slot set nothing is added and no
+message moves. Messages a run took in mid-turn (the <code>enqueued-messages</code> group) carry none.</p>
+<h2 id="the-subtitle">The subtitle<a class="headerlink" href="#the-subtitle" title="Permanent link">&para;</a></h2>
+<p><code>slot="subtitle"</code> puts a line under the title, for example the scope the assistant answers in:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">title-text</span><span class="o">=</span><span class="s">"Copilot"</span><span class="p">&gt;</span>
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"subtitle"</span><span class="p">&gt;</span>Answers scoped to Example Co<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>It is clipped with an ellipsis rather than widening the header, so it never pushes a control into
+the More menu, and it takes no space while the slot is empty, including one a framework fills
+after the element connected. Style it through <code>::part(subtitle)</code>.</p>
 <h2 id="header-and-launcher-icon">Header and launcher icon<a class="headerlink" href="#header-and-launcher-icon" title="Permanent link">&para;</a></h2>
 <p>Give the header a brand icon with either the <code>icon</code> slot (any markup) or the <code>data-icon-url</code>
 convenience attribute (an <code>&lt;img&gt;</code>); the slot wins when both are set, and with neither the header
 stays icon-less. The same icon seam feeds the collapsed sidebar rail. Size it via
 <code>--ag-ui-icon-size</code> (default <code>22px</code>) and round it with <code>--ag-ui-icon-radius</code> (default <code>4px</code>).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-icon-url</span><span class="o">=</span><span class="s">"/logo.png"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-icon-url</span><span class="o">=</span><span class="s">"/logo.png"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="sidebar-placement">Sidebar placement<a class="headerlink" href="#sidebar-placement" title="Permanent link">&para;</a></h2>
 <p><code>placement="sidebar"</code> is a full-height <strong>docked</strong> panel that slides open/closed and collapses to a
@@ -3596,7 +3694,7 @@ element, shaped by the placement. It docks right by default; <code>data-side="le
 panel slides out through the edge it docks against. Collapse state reuses the <code>collapsed</code> attribute
 (persisted per-tab), and the rail carries <code>aria-expanded</code>. The slide honours
 <code>prefers-reduced-motion</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"sidebar"</span> <span class="na">data-side</span><span class="o">=</span><span class="s">"left"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"sidebar"</span> <span class="na">data-side</span><span class="o">=</span><span class="s">"left"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>It overlays the page by default (no host-layout coupling). To make the host content reflow around
 it instead, set <code>--ag-ui-position: static</code> and place the element in your own grid/flex layout.</p>
@@ -3606,13 +3704,13 @@ the conversation in a centred reading column (default ~820px, set via <code>--ag
 The assistant turn spans the column width while the user message stays a right-aligned pill. Unlike
 <code>full</code> (edge-to-edge, left-aligned), it's the layout you want for a dedicated <code>/chat</code> route. Pairs
 naturally with the <a href="#the-answer-well">answer well</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">data-answer-well</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">data-answer-well</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h3 id="the-greeting-on-an-empty-page">The greeting on an empty page<a class="headerlink" href="#the-greeting-on-an-empty-page" title="Permanent link">&para;</a></h3>
 <p>Until the first message is sent, a page shows a greeting with the composer centred beneath it,
 and the composer moves to the foot of the page once the conversation has something in it. On a
 phone it starts at the foot, for the reason below.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">user-name</span><span class="o">=</span><span class="s">"Ada"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">user-name</span><span class="o">=</span><span class="s">"Ada"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
 <li><strong>The text</strong> is <code>Hello, {name}</code>, filled from <code>user-name</code>, or <code>Hello there</code> when there is no
@@ -3659,7 +3757,7 @@ and <code>--ag-ui-well-radius</code> (and <code>::part(answer)</code>).</p>
 panel's own frame is different: <code>page</code> and <code>sidebar</code> draw it square because it meets the edge of
 the window, but nothing inside the panel does, so the well stays round there too. Set
 <code>--ag-ui-well-radius</code> to round the well differently from the rest of the panel.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-answer-well</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-answer-well</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="model-reasoning-thoughts">Model reasoning (thoughts)<a class="headerlink" href="#model-reasoning-thoughts" title="Permanent link">&para;</a></h2>
 <p>When a reasoning model streams its chain-of-thought (a server forwards it as AG-UI reasoning
@@ -3683,25 +3781,25 @@ and a tool row (part <code>composer-tools</code>) sits underneath with the paper
 buttons on the left and a circular <strong>Send</strong> on the right. Send is icon-only — its accessible name
 still comes from the <code>send</code> / <code>stop</code> <a href="../i18n/#internationalization-i18n">strings</a> — and it becomes the
 Stop control mid-run by swapping its glyph, so nothing moves when a run starts.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="w">  </span><span class="nv">--ag-ui-composer-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="kt">px</span><span class="p">;</span>
-<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a><span class="w">  </span><span class="nv">--ag-ui-composer-max-height</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="kt">vh</span><span class="p">;</span><span class="w">  </span><span class="c">/* where the growing field starts scrolling */</span>
-<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a><span class="w">  </span><span class="nv">--ag-ui-tool-btn-size</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="kt">px</span><span class="p">;</span><span class="w">        </span><span class="c">/* the paperclip / mic hit targets */</span>
-<a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a><span class="w">  </span><span class="nv">--ag-ui-send-size</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="kt">px</span><span class="p">;</span><span class="w">            </span><span class="c">/* the send circle */</span>
-<a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a><span class="w">  </span><span class="nv">--ag-ui-glyph-size</span><span class="p">:</span><span class="w"> </span><span class="mi">18</span><span class="kt">px</span><span class="p">;</span>
-<a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a><span class="w">  </span><span class="nv">--ag-ui-glyph-stroke</span><span class="p">:</span><span class="w"> </span><span class="mf">1.75</span><span class="p">;</span>
-<a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a><span class="w">  </span><span class="nv">--ag-ui-composer-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="kt">px</span><span class="p">;</span>
+<a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a><span class="w">  </span><span class="nv">--ag-ui-composer-max-height</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="kt">vh</span><span class="p">;</span><span class="w">  </span><span class="c">/* where the growing field starts scrolling */</span>
+<a id="__codelineno-37-4" name="__codelineno-37-4" href="#__codelineno-37-4"></a><span class="w">  </span><span class="nv">--ag-ui-tool-btn-size</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="kt">px</span><span class="p">;</span><span class="w">        </span><span class="c">/* the paperclip / mic hit targets */</span>
+<a id="__codelineno-37-5" name="__codelineno-37-5" href="#__codelineno-37-5"></a><span class="w">  </span><span class="nv">--ag-ui-send-size</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="kt">px</span><span class="p">;</span><span class="w">            </span><span class="c">/* the send circle */</span>
+<a id="__codelineno-37-6" name="__codelineno-37-6" href="#__codelineno-37-6"></a><span class="w">  </span><span class="nv">--ag-ui-glyph-size</span><span class="p">:</span><span class="w"> </span><span class="mi">18</span><span class="kt">px</span><span class="p">;</span>
+<a id="__codelineno-37-7" name="__codelineno-37-7" href="#__codelineno-37-7"></a><span class="w">  </span><span class="nv">--ag-ui-glyph-stroke</span><span class="p">:</span><span class="w"> </span><span class="mf">1.75</span><span class="p">;</span>
+<a id="__codelineno-37-8" name="__codelineno-37-8" href="#__codelineno-37-8"></a><span class="p">}</span>
 </code></pre></div>
 <p>Every glyph is a slot with the built-in mark as its fallback (<code>icon-send</code>, <code>icon-stop</code>,
 <code>icon-attach</code>, <code>icon-voice</code>), so projecting your own icon set never means restyling a character.</p>
 <h2 id="motion">Motion<a class="headerlink" href="#motion" title="Permanent link">&para;</a></h2>
 <p>One duration and two curves drive every collapse, expand and slide-over, so the whole widget
 settles as one thing:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a><span class="w">  </span><span class="nv">--ag-ui-motion</span><span class="p">:</span><span class="w"> </span><span class="mf">0.28</span><span class="kt">s</span><span class="p">;</span>
-<a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a><span class="w">  </span><span class="nv">--ag-ui-ease</span><span class="p">:</span><span class="w"> </span><span class="nb">cubic-bezier</span><span class="p">(</span><span class="mf">0.32</span><span class="p">,</span><span class="w"> </span><span class="mf">0.72</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">      </span><span class="c">/* the settle */</span>
-<a id="__codelineno-36-4" name="__codelineno-36-4" href="#__codelineno-36-4"></a><span class="w">  </span><span class="nv">--ag-ui-ease-pop</span><span class="p">:</span><span class="w"> </span><span class="nb">cubic-bezier</span><span class="p">(</span><span class="mf">0.34</span><span class="p">,</span><span class="w"> </span><span class="mf">1.36</span><span class="p">,</span><span class="w"> </span><span class="mf">0.64</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="c">/* the arrival, with overshoot */</span>
-<a id="__codelineno-36-5" name="__codelineno-36-5" href="#__codelineno-36-5"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a><span class="w">  </span><span class="nv">--ag-ui-motion</span><span class="p">:</span><span class="w"> </span><span class="mf">0.28</span><span class="kt">s</span><span class="p">;</span>
+<a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a><span class="w">  </span><span class="nv">--ag-ui-ease</span><span class="p">:</span><span class="w"> </span><span class="nb">cubic-bezier</span><span class="p">(</span><span class="mf">0.32</span><span class="p">,</span><span class="w"> </span><span class="mf">0.72</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">      </span><span class="c">/* the settle */</span>
+<a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a><span class="w">  </span><span class="nv">--ag-ui-ease-pop</span><span class="p">:</span><span class="w"> </span><span class="nb">cubic-bezier</span><span class="p">(</span><span class="mf">0.34</span><span class="p">,</span><span class="w"> </span><span class="mf">1.36</span><span class="p">,</span><span class="w"> </span><span class="mf">0.64</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="c">/* the arrival, with overshoot */</span>
+<a id="__codelineno-38-5" name="__codelineno-38-5" href="#__codelineno-38-5"></a><span class="p">}</span>
 </code></pre></div>
 <p>Under <code>prefers-reduced-motion: reduce</code> the duration collapses to a single frame: states still
 change, nothing travels. Set <code>--ag-ui-motion: 0s</code> to switch the animation off outright.</p>
@@ -3714,7 +3812,7 @@ clip is POSTed to the endpoint and the returned transcript is dropped into the t
 transport with a custom <code>transcribeHandler</code> — <code>(audio: Blob) =&gt; Promise&lt;string&gt;</code> — to use a
 different STT endpoint or a browser Web Speech adapter without touching the button; when set, the
 mic appears even with no <code>data-transcribe-url</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-transcribe-url</span><span class="o">=</span><span class="s">"/agent/transcribe/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-transcribe-url</span><span class="o">=</span><span class="s">"/agent/transcribe/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="theme-toggle">Theme toggle<a class="headerlink" href="#theme-toggle" title="Permanent link">&para;</a></h2>
 <p><code>theme</code> is a plain attribute you can set yourself, and a host can always drop its own switch into
@@ -3734,7 +3832,7 @@ is saved, too:
 on the next load it is put beside whatever theme name the markup carries, so <code>dark</code> chosen on a
 <code>soft</code> page restores as <code>classic dark</code> on a <code>classic</code> one. Off by default so it never competes with
 a host-supplied control.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 
 

@@ -1999,7 +1999,10 @@ each extra links the row that owns it in <a href="../../extensions/">Wire extens
 <h2 id="level-0-the-ag-ui-run-post">Level 0: the AG-UI run POST<a class="headerlink" href="#level-0-the-ag-ui-run-post" title="Permanent link">&para;</a></h2>
 <p><code>endpoint</code> is the attribute (or option) that points the chat at the server. The component posts an
 AG-UI <code>RunAgentInput</code> there and reads the event stream back, through <code>@ag-ui/client</code>'s <code>HttpAgent</code>;
-AG-UI's own schemas define both bodies, so this contract has no schema file for it. A bare
+AG-UI's own schemas define both bodies, so this contract has no schema file for it. The one other
+successful answer is a queued start, JSON carrying the run's <code>thread_id</code>, from a server that leaves
+a <a href="#what-rides-on-the-run-beyond-ag-ui-10">detached</a> run to a worker and serves its log; any other
+JSON is reported as an error with its status and the start of its body. A bare
 <code>&lt;ag-ui-chat endpoint&gt;</code> sends no other request: every other surface returns early without its
 attribute, so a server that answers the run POST alone is a conforming level 0 server.</p>
 <h2 id="what-rides-on-the-run-beyond-ag-ui-10">What rides on the run beyond AG-UI 1.0<a class="headerlink" href="#what-rides-on-the-run-beyond-ag-ui-10" title="Permanent link">&para;</a></h2>

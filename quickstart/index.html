@@ -2346,6 +2346,11 @@ another origin, add <code>credentials="include"</code> too; see
 <td><strong>Copy and retry by default; feedback is opt-in.</strong> A comma list of the actions a finished answer keeps: <code>copy</code> / <code>retry</code> / <code>feedback</code> (e.g. <code>"copy,retry,feedback"</code> to add the rating pair, which needs an <code>ag-ui-feedback</code> listener). <code>="false"</code> removes the row entirely. See <a href="../messages/#message-actions-copy-retry-feedback">Message actions</a>.</td>
 </tr>
 <tr>
+<td><code>data-answer-note</code></td>
+<td>—</td>
+<td>One muted line under every finished answer, this text unless a non-empty <code>strings.answerNote</code> replaces it. Read per answer. See <a href="../messages/#a-note-and-a-footer-under-each-answer">A note and a footer under each answer</a>.</td>
+</tr>
+<tr>
 <td><code>data-max-tool-rounds</code></td>
 <td>—</td>
 <td>Upper bound on frontend tool-call → re-run rounds within one send (default 10; a value below 1 is ignored). Raise it for a page-driving agent whose turn takes many small steps. See <a href="../concepts/#the-run-loop-and-the-ag-ui-client">The run loop</a>.</td>
@@ -2551,7 +2556,8 @@ element after the fact.</p>
 <code>autoConfirm</code>, <code>confirmPredicate</code>, <code>askUser</code>, <code>askUserRenderer</code>, <code>approvalRenderer</code>,
 <code>approveWithEdits</code>, <code>agentFactory</code>, <code>getTools</code>, <code>getContext</code>, <code>routeMap</code>, <code>navigate</code>, <code>getPageMap</code>,
 <code>autoInjectPageMap</code>, <code>getPlace</code>, <code>conversationStore</code>, <code>uploadHandler</code>, <code>transcribeHandler</code>, <code>navigationResult</code>,
-<code>skillContext</code>, <code>toolSummaries</code>, <code>formatToolPayload</code>, <code>formatRelativeTime</code>, <code>strings</code>,
+<code>skillContext</code>, <code>toolSummaries</code>, <code>formatToolPayload</code>, <code>renderMessageFooter</code>, <code>disposeMessageFooter</code>,
+<code>formatRelativeTime</code>, <code>strings</code>,
 <code>resolvePageTarget</code>, <code>sharedState</code>, <code>anchor</code> (an element, which wins over the attribute's selector), <code>extraStyles</code> (<a href="../theming/#d-extrastyles-the-last-mile">unstable</a>), plus the read-only <code>unread</code>, <code>unhandledActivityTypes</code>, <code>threadId</code>, <code>threadTitle</code>, <code>tabs</code>, <code>running</code>, <code>barHeight</code>, <code>dockWidth</code>, <code>uiStrings</code>, <code>colorScheme</code> and <code>locale</code>, and
 the attribute mirrors <code>endpoint</code> / <code>userKey</code> / <code>userName</code> / <code>toolDisplay</code> / <code>toolGroupDisplay</code> / <code>collapsed</code> /
 <code>maximized</code> / <code>credentials</code> / <code>detachRuns</code> / <code>retryUnauthorized</code>.</p>

@@ -978,6 +978,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#your-own-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own content
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#installing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2111,6 +2122,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#your-own-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own content
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#installing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2187,6 +2209,10 @@ those releases have no <code>answers/&lt;skill&gt;/events/</code>.</p>
 <tr>
 <td><code>version</code></td>
 <td>Your subject's version. <strong>Never sent</strong>: a change resets the answer shown (see below).</td>
+</tr>
+<tr>
+<td><code>data-answer-note</code></td>
+<td>A note drawn under the finished answer, such as where it was answered from. Unset draws none. See <a href="#your-own-content">Your own content</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -2410,16 +2436,69 @@ the state is <code>done</code>, and an open only GETs from <code>idle</code>, <c
 <p>See <a href="../authentication/">Authenticating requests</a> for the cross-origin case.</p>
 <h2 id="text-and-styling">Text and styling<a class="headerlink" href="#text-and-styling" title="Permanent link">&para;</a></h2>
 <p><code>strings</code> overrides the English text (<code>open</code>, <code>loading</code>, <code>generating</code>, <code>regenerate</code>,
-<code>failed</code>, <code>empty</code>, <code>generate</code>); anything slotted into the element replaces the button's
+<code>failed</code>, <code>empty</code>, <code>generate</code>, <code>answerNote</code>); anything slotted into the element replaces the button's
 label. It reads the same <code>--ag-ui-*</code> tokens as the other elements, and exposes the parts
-<code>trigger</code>, <code>panel</code>, <code>body</code>, <code>status</code>, <code>regenerate</code> and <code>generate</code>. <code>state</code> reads <code>idle</code>,
+<code>trigger</code>, <code>panel</code>, <code>body</code>, <code>status</code>, <code>regenerate</code> and <code>generate</code>, and for the content hooks
+<code>subtitle</code>, <code>avatar</code>, <code>avatar-assistant</code>, <code>message-footer</code> and <code>answer-note</code>. <code>state</code> reads <code>idle</code>,
 <code>loading</code>, <code>generating</code>, <code>done</code>, <code>failed</code> or <code>empty</code>, and <code>open</code> whether the panel shows.</p>
+<h2 id="your-own-content">Your own content<a class="headerlink" href="#your-own-content" title="Permanent link">&para;</a></h2>
+<p>The element takes the same content hooks as <code>&lt;ag-ui-chat&gt;</code>, under the same names, so one
+renderer serves either. Each is off until you set it, and an element with none set looks
+and lays out as before.</p>
+<table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>What it draws</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>subtitle</code> slot</td>
+<td>A line at the top of the panel, above the answer, such as what the answers are scoped to. Its box shows only while a node is slotted.</td>
+</tr>
+<tr>
+<td><code>assistant-avatar</code> slot</td>
+<td>A copy of the slotted node beside the answer, while it is written and once it is shown. The node itself is never drawn; the copy loses its <code>slot</code> and every <code>id</code>.</td>
+</tr>
+<tr>
+<td><code>data-answer-note</code></td>
+<td>One muted line under the finished answer. A non-empty <code>strings.answerNote</code> replaces the attribute's text, so a translated page can keep one attribute.</td>
+</tr>
+<tr>
+<td><code>renderMessageFooter</code></td>
+<td>Your node under the finished answer, after the note.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>              <span class="na">data-answer-note</span><span class="o">=</span><span class="s">"Answered from your records"</span><span class="p">&gt;</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"subtitle"</span><span class="p">&gt;</span>Answers about this account<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"assistant-avatar"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/static/assistant.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span><span class="p">&gt;</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
+</code></pre></div>
+<p><code>renderMessageFooter(message)</code> gets a <code>FooterMessage</code>: <code>id</code> (the body's <code>message_id</code>, or
+<code>undefined</code> after a stream), <code>content</code> (the answer's markdown), <code>metadata</code> (always
+<code>undefined</code> here) and <code>restored</code> (<code>true</code> for a stored answer, and for a footer drawn again on
+reconnect; <code>false</code> for one streamed just now). It returns a node or <code>null</code>. Keep it pure, as
+the chat's contract asks: the element draws it again when it is moved in the document. Undo
+what it mounts in <code>disposeMessageFooter(node)</code>, called once for each node that leaves: when
+a new answer is asked for, on a change of <code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code>, and when
+the element leaves the document. A hook or dispose that throws is logged and the answer still
+draws. An answer that arrives while the element is out of the document gets its footer, with
+<code>restored</code> true, when the element is connected again, not before.</p>
+<p>The note and the footer sit in a <code>message-footer</code> part after the Regenerate control, the note
+as <code>answer-note</code>; a failure or an empty answer gets neither. The avatar is the <code>avatar</code> and
+<code>avatar-assistant</code> part, sized by <code>--ag-ui-avatar-size</code> (28px) and rounded by
+<code>--ag-ui-avatar-radius</code> (50%); the Regenerate control and the footer line up with the text,
+not the avatar. A <code>user-avatar</code> slot draws nothing here, since the element shows no user
+message, and there is no <code>heading</code> part, since it has no title.</p>
 <h2 id="installing">Installing<a class="headerlink" href="#installing" title="Permanent link">&para;</a></h2>
 <p><code>@artooi/agents-web-components/answer</code> is its own entry, and
 <code>@artooi/agents-web-components/answer/bundle</code> the same as a vendored file. The main bundle
 does not carry it, so nothing changes for a host that does not import it. The element reads
 its run's stream with a small SSE reader of its own, so neither route carries the protocol
-packages or any of the chat: the vendored file is under 100 KB minified (about 33 KB
+packages or any of the chat: the vendored file is about 102 KB minified (about 34 KB
 gzipped), and a host bundling the npm entry ships about the same.</p>
 
 

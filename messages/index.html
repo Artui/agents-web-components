@@ -729,6 +729,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-note-and-a-footer-under-each-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A note and a footer under each answer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#quoting-a-selection" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2196,6 +2207,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-note-and-a-footer-under-each-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A note and a footer under each answer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#quoting-a-selection" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2506,6 +2528,62 @@ and it names <code>model_id</code> as the server sent it (the id the model was c
 <p>Copy and a rating's <code>content</code> leave the line out. Style it through the
 <code>answered-by-model</code> part, or reword it with the string <code>answeredByModel</code> (token
 <code>{model}</code>).</p>
+<h2 id="a-note-and-a-footer-under-each-answer">A note and a footer under each answer<a class="headerlink" href="#a-note-and-a-footer-under-each-answer" title="Permanent link">&para;</a></h2>
+<p><code>data-answer-note</code> draws one muted line under every finished answer, the same text
+under each, for example where the answers come from:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-answer-note</span><span class="o">=</span><span class="s">"Answered from your workspace data"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The attribute turns the note on and gives its text. A non-empty <code>strings.answerNote</code>
+replaces that text, so a translated chat keeps one attribute and sets the note per
+locale with the rest of its <a href="../i18n/">strings</a>. Read per answer: setting it later
+changes the next answer, and a reopened thread redraws with the current value.</p>
+<p>For content that differs per answer, set <code>renderMessageFooter</code>. It is handed a
+<code>FooterMessage</code> and returns a node, or <code>null</code> for none:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">renderMessageFooter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">message</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">message</span><span class="p">.</span><span class="nx">metadata</span><span class="o">?</span><span class="p">.</span><span class="nx">citations</span><span class="o">?</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">sources</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s2">"small"</span><span class="p">);</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="nx">line</span><span class="p">.</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">sources</span><span class="si">}</span><span class="sb"> sources`</span><span class="p">;</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">line</span><span class="p">;</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="p">};</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th><code>FooterMessage</code> field</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>The message id, when the stream or the store named one; else <code>undefined</code>.</td>
+</tr>
+<tr>
+<td><code>content</code></td>
+<td>The answer's text as the model wrote it (markdown, not the rendered HTML).</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>The message's metadata as it arrived, unread: narrow it before use.</td>
+</tr>
+<tr>
+<td><code>restored</code></td>
+<td><code>true</code> when the answer was redrawn from history rather than streamed just now.</td>
+</tr>
+</tbody>
+</table>
+<p>The renderer follows the <a href="../server-pushed-ui/">activity renderer's</a> contract, for the
+same reason: a restored answer is redrawn on every thread load, so it is a pure,
+deterministic function of the message with no effect outside the node it returns. A
+throw draws nothing for that answer and is logged; the rest of the transcript draws.
+A framework that mounts into the node unmounts in <code>disposeMessageFooter(node)</code>, called
+once for each node the component takes out of the transcript: a new chat, a thread
+switch, a retry's redraw, or the element leaving the document.</p>
+<p>Both sit in one <code>message-footer</code> part, after the answer's action row: the note as the
+<code>answer-note</code> part, then your node. A failed run's message gets neither. Copy and a
+rating's <code>content</code> leave both out, since neither is inside the answer's bubble.
+Nothing changes for a host that sets neither.</p>
 <h2 id="quoting-a-selection">Quoting a selection<a class="headerlink" href="#quoting-a-selection" title="Permanent link">&para;</a></h2>
 <p>Select any text in the transcript and a small <strong>Quote</strong> offer floats beside it.
 Taking it drops the selection into the composer as a markdown blockquote and
@@ -2525,15 +2603,15 @@ report is sitting in the surface the user actually works in — and <em>that</em
 selection is one no hosted chat can reach.</p>
 <p><code>offerQuoteInPage()</code> extends the same select-then-offer gesture to the whole
 page. It is opt-in, because it listens on your document:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">stop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">offerQuoteInPage</span><span class="p">();</span><span class="w">       </span><span class="c1">// the whole page</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">offerQuoteInPage</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"#report"</span><span class="p">));</span><span class="w"> </span><span class="c1">// or one region</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">stop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">offerQuoteInPage</span><span class="p">();</span><span class="w">       </span><span class="c1">// the whole page</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">offerQuoteInPage</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"#report"</span><span class="p">));</span><span class="w"> </span><span class="c1">// or one region</span>
 </code></pre></div>
 <p>For a deliberate trigger instead of a selection, <code>quote(text)</code> is the seam
 underneath:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1">// "Ask about this row" — a button on each row of your own table.</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nx">row</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">".ask"</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"click"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">quote</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">innerText</span><span class="p">);</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1">// "Ask about this row" — a button on each row of your own table.</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nx">row</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">".ask"</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"click"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">quote</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">innerText</span><span class="p">);</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">});</span>
 </code></pre></div>
 <p><code>quote()</code> never sends — pair it with <a href="../quickstart/#sending-from-your-own-ui"><code>sendMessage()</code></a>
 if you want a one-click "explain this" that skips the composer entirely.</p>

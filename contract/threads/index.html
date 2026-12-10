@@ -2321,7 +2321,7 @@ cap, so a client cannot ask for more than the server allows.</p>
 <tr>
 <td><code>preview</code></td>
 <td>string</td>
-<td>A line of the latest message with text, from any role.</td>
+<td>A line of the latest message with text, from any role. Plain text is best; markdown is accepted. The web component removes markdown from it once, as it draws the row and as it filters, so plain text that looks like markdown (<code>__init__</code>, <code>*args</code>) is read as markdown.</td>
 </tr>
 </tbody>
 </table>
