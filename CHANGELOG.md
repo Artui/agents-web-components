@@ -74,9 +74,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fixture is recorded on django-ag-ui 0.103.1, django-spec-agents 0.42.0 and
   django-service-specs 0.43.0. Nothing to opt into: a server on those versions gets it.
 - **Thread history previews draw plain text instead of raw markdown**, whichever store sent
-  them: the drawer strips `preview` as it draws it, and its filter matches that text. The
-  built-in stores now save plain previews too. The threads contract says `preview` is plain
-  text; a server that sends markdown still reads correctly. Nothing to opt into.
+  them: the drawer strips `preview` once, as it draws the row (cut to 100 characters after
+  the strip) and as it filters, so the filter matches what the row reads. The built-in
+  stores save the answer's raw text (up to 1000 characters) for the drawer to strip, so
+  stripping never runs twice. The threads contract says `preview` may be markdown or plain
+  text; plain text that looks like markdown (`__init__`) is still read as markdown. Nothing
+  to opt into.
 
 ## [0.35.0] — 2026-12-10
 

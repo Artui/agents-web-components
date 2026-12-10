@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ThreadMeta } from "../src/core/conversation_store.js";
+import { MemoryStore } from "../src/core/memory_store.js";
 import { FILTER_FROM, ThreadDrawer } from "../src/ui/history/thread_drawer.js";
 
 /**
@@ -79,6 +80,30 @@ describe("conversation list filter", () => {
 
     type(root, "zebra");
     expect(rows(root)).toEqual([]);
+  });
+
+  it("finds an answer's code span by what it says, after the store and the drawer", async () => {
+    const store = new MemoryStore();
+    store.saveMessages("t1", [
+      { id: "m1", role: "assistant", content: "Call `__init__` first" },
+    ] as never);
+    const { drawer, root } = build();
+    drawer.setThreads(withFilterShown(...(await store.listThreads())), "t1");
+
+    expect(root.querySelector(".drawer-row-preview")?.textContent).toBe("Call __init__ first");
+    type(root, "__init__");
+    expect(rows(root)).toEqual(["New conversation"]);
+  });
+
+  it("keeps markdown typed inside a code span, once stripped", async () => {
+    const store = new MemoryStore();
+    store.saveMessages("t1", [
+      { id: "m1", role: "assistant", content: "Write `[a](b)` here" },
+    ] as never);
+    const { drawer, root } = build();
+    drawer.setThreads(withFilterShown(...(await store.listThreads())), "t1");
+
+    expect(root.querySelector(".drawer-row-preview")?.textContent).toBe("Write [a](b) here");
   });
 
   it("stays out of the way until there is a list worth narrowing", () => {

@@ -105,6 +105,13 @@ describe("MemoryStore", () => {
     expect(row?.preview).toBe("changed");
   });
 
+  it("saves the answer's raw text as the preview, markup unstripped", async () => {
+    const store = new MemoryStore();
+    store.saveMessages("t1", [msg("m1", "Call `__init__` first")]);
+    const [row] = await store.listThreads();
+    expect(row?.preview).toBe("Call `__init__` first");
+  });
+
   it("starts a new thread without dropping the old one, and orders newest first", async () => {
     vi.spyOn(Date, "now").mockReturnValueOnce(1).mockReturnValueOnce(2);
     const store = new MemoryStore();

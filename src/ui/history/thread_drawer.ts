@@ -13,6 +13,9 @@ import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
  */
 export const FILTER_FROM = 8;
 
+// Characters of a preview the row draws, counted after the markdown is gone.
+const PREVIEW_DRAWN = 100;
+
 /**
  * When the search box shows: from {@link FILTER_FROM} conversations (`auto`),
  * over any list (`always`), or not at all (`never`).
@@ -426,8 +429,10 @@ export class ThreadDrawer {
     const preview = document.createElement("span");
     preview.className = "drawer-row-preview";
     preview.setAttribute("part", "drawer-row-preview");
-    // A server's preview may be the raw message, markdown and all.
-    preview.textContent = markdownToText(meta.preview);
+    // The one place markdown is removed: a preview may be the raw message.
+    const drawn = markdownToText(meta.preview);
+    preview.textContent =
+      drawn.length <= PREVIEW_DRAWN ? drawn : `${drawn.slice(0, PREVIEW_DRAWN - 1).trimEnd()}…`;
     select.append(title);
     if (meta.routine !== undefined) {
       const badge = document.createElement("span");

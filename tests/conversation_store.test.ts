@@ -156,14 +156,14 @@ describe("SessionStorageStore", () => {
     });
   });
 
-  it("derives a plain-text preview from a markdown reply", async () => {
+  it("keeps the reply's raw text as the preview, for the drawer to strip once", async () => {
     const store = new SessionStorageStore();
     store.saveMessages("t1", [
       { id: "m1", role: "user", content: "What is the total?" },
       { id: "m2", role: "assistant", content: "## Summary\n\n- **Total** is `42`" },
     ] as never);
     const [meta] = await store.listThreads();
-    expect(meta?.preview).toBe("Summary Total is 42");
+    expect(meta?.preview).toBe("## Summary\n\n- **Total** is `42`");
   });
 
   it("previews the earlier message when the latest one is only an image", async () => {
@@ -182,7 +182,14 @@ describe("SessionStorageStore", () => {
     const [meta] = await store.listThreads();
     expect(meta?.title).toHaveLength(60);
     expect(meta?.title.endsWith("…")).toBe(true);
-    expect(meta?.preview).toHaveLength(100);
+    expect(meta?.preview).toBe("x".repeat(150));
+  });
+
+  it("cuts a very long preview source with an ellipsis", async () => {
+    const store = new SessionStorageStore();
+    store.saveMessages("t1", [{ role: "user", content: "x".repeat(1500) }] as never);
+    const [meta] = await store.listThreads();
+    expect(meta?.preview).toHaveLength(1000);
     expect(meta?.preview.endsWith("…")).toBe(true);
   });
 
