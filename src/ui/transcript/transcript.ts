@@ -548,7 +548,7 @@ export class Transcript {
       // this for the life of the call, and the result region is filled when the
       // tool settles -- which can be long after a host set the hook.
       formatPayload: (payload) => this.#host.formatToolPayload(payload),
-      // A thunk for the same reason; a catalog that lands after the settle redraws via refreshResults.
+      // A thunk too; a catalog landing after the settle redraws it through refreshResults.
       resultDisplay: () => this.#host.resultDisplay(call.name),
       metadata: call.metadata,
     });

@@ -491,8 +491,8 @@ export class ToolCallCard {
 
   /**
    * Fill one body region, `true` when the host drew it: the host formatter
-   * first, then titled rows when the catalog's `rows` display fits the payload,
-   * then the built-in readable list, then `raw`, the pretty-printed text.
+   * first, then titled rows when `rows`, the catalog's result display, fits the
+   * payload, then the built-in readable list, then `raw`, the pretty-printed text.
    *
    * The caller parses and prints because the two regions differ -- arguments are
    * already a record, a result is a string that may or may not be JSON. `value`

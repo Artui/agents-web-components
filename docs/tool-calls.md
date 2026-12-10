@@ -176,7 +176,8 @@ Roles drive layout only: a value is shown as the server sent it, so an ISO times
 and a readable moment is the server's own formatting. View raw still swaps in the JSON, and a
 host's `formatToolPayload` still wins. A payload that is not the shape the roles describe (no
 list under `rows`, an empty list, a record that is not an object) draws as the readable list,
-and an entry without `result` draws as before. Parts: `tool-card-rows` (the region),
+and an entry without `result` draws as before. A catalog that loads after a card settled, as on
+a restored thread, redraws that card's result as rows when it lands. Parts: `tool-card-rows` (the region),
 `tool-card-row` (one record), `tool-card-row-title`, then the readable list's own parts.
 
 ### Drawing a card's body yourself

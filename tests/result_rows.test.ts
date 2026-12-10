@@ -171,7 +171,7 @@ describe("ToolCallCard.refreshResult", () => {
     );
   });
 
-  it("does nothing before a result settles, for a blank one, or while the display is unchanged", () => {
+  it("is a no-op before a settle, on a blank result, or while the display is unchanged", () => {
     const { card, land } = late();
     land();
     card.refreshResult();
