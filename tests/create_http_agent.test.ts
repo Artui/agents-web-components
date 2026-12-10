@@ -48,6 +48,38 @@ describe("createHttpAgent", () => {
     }
   });
 
+  it("hands back an event stream that has no body as it came", async () => {
+    const agent = createHttpAgent({ endpoint: "/agent/" }) as HttpAgent;
+    const empty = new Response(null, { headers: { "Content-Type": "text/event-stream" } });
+    const original = globalThis.fetch;
+    globalThis.fetch = (() => Promise.resolve(empty)) as typeof fetch;
+    try {
+      expect(await agent.fetch("/agent/", { method: "POST" })).toBe(empty);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("keeps the status and headers of an event stream it rewrites", async () => {
+    const agent = createHttpAgent({ endpoint: "/agent/" }) as HttpAgent;
+    const original = globalThis.fetch;
+    globalThis.fetch = (() =>
+      Promise.resolve(
+        new Response("data: {}\r\n\r\n", {
+          status: 201,
+          headers: { "Content-Type": "text/event-stream; charset=utf-8", "X-Run": "r1" },
+        }),
+      )) as typeof fetch;
+    try {
+      const response = await agent.fetch("/agent/", { method: "POST" });
+      expect(response.status).toBe(201);
+      expect(response.headers.get("X-Run")).toBe("r1");
+      expect(await response.text()).toBe("data: {}\n\n");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it("overlays getHeaders() on every request so rotated tokens reach the stream", async () => {
     let token = "token-1";
     const agent = createHttpAgent({
