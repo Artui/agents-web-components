@@ -187,6 +187,34 @@ describe("probe over django-ag-ui's recordings", () => {
     expect(replay.requests.some((request) => request.path === "/agent/")).toBe(false);
   });
 
+  it("reads a write its own probe sent to a given thread as skipped, though the probe failed it", async () => {
+    const report = await probe(config({ writes: true, run: false, params: { thread: "t1" } }), {
+      "thread-runs": async (ctx) =>
+        Promise.all(
+          ctx.surface.routes.slice(0, 2).map(async (route) => {
+            const answer = await ctx.send(route).catch((error: Error) => error);
+            const { method, path } = route;
+            const failed = { surface: ctx.name, method, path, errors: [], warnings: [] };
+            return answer instanceof Error
+              ? { ...failed, state: "fail" as const, reason: answer.message }
+              : ctx.check(route, answer);
+          }),
+        ),
+    });
+    const [events, cancel] = surface(report, "thread-runs").routes;
+    expect(events?.state).toBe("pass");
+    expect(cancel).toEqual({
+      surface: "thread-runs",
+      method: "POST",
+      path: "{thread}/cancel/",
+      state: "skipped",
+      reason: "a write to {thread}, which the kit's own run did not start",
+      errors: [],
+      warnings: [],
+    });
+    expect(replay.requests.some((request) => request.path.endsWith("/cancel/"))).toBe(false);
+  });
+
   it("writes to no thread or run its own run did not start, read from a list or given", async () => {
     const theirs = "a write to {thread}, which the kit's own run did not start";
     const report = await probe(

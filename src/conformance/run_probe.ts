@@ -99,6 +99,12 @@ function foreign(
   return route.writes ? RUN_IDS.filter((name) => named.includes(name) && theirs(name)) : [];
 }
 
+/** A write `send` refused, whatever the probe made of the refusal: it was never sent. */
+function notSent(each: RouteResult, reason: string): RouteResult {
+  const { surface, method, path } = each;
+  return { surface, method, path, state: "skipped", reason, errors: [], warnings: [] };
+}
+
 function theirs(names: readonly string[]): string {
   return `a write to ${names.map((name) => `{${name}}`).join(", ")}, which the kit's own run did not start`;
 }
@@ -205,6 +211,7 @@ function context(
   config: ProbeConfig,
   vars: Map<string, string>,
   owned: Map<string, string>,
+  refused: Map<string, string>,
 ): ProbeContext {
   const headers = config.headers ?? {};
   const csrf = csrfToken(headers);
@@ -219,6 +226,7 @@ function context(
     async send(route, request = route.request) {
       const others = foreign(route, vars, owned);
       if (others.length > 0) {
+        refused.set(`${route.method} ${route.path}`, theirs(others));
         throw new Error(theirs(others));
       }
       const url = new URL(fill(route.path, vars, true), gate).href;
@@ -407,7 +415,8 @@ export async function probe(
       surfaces.push({ ...base, state: "untested", routes: [] });
       continue;
     }
-    const ctx = context(name, surface, gate, config, vars, owned);
+    const refused = new Map<string, string>();
+    const ctx = context(name, surface, gate, config, vars, owned, refused);
     let routes: readonly RouteResult[];
     if (name === "capabilities") {
       const answer = await ctx.send(surface.routes[0] as Route).catch((error: Error) => error);
@@ -418,7 +427,10 @@ export async function probe(
       document = checked.state === "pass" ? (answer as Answer).body : undefined;
       routes = [checked];
     } else {
-      routes = await (registry[name] ?? defaultProbe)(ctx);
+      routes = (await (registry[name] ?? defaultProbe)(ctx)).map((each) => {
+        const reason = refused.get(`${each.method} ${each.path}`);
+        return reason === undefined ? each : notSent(each, reason);
+      });
     }
     surfaces.push({ ...base, state: surfaceState(routes), routes });
   }
