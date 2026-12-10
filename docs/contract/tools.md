@@ -4,7 +4,8 @@
 JSON Schema never reaches the browser, so without it a server-side tool's card shows a prettified
 name. This page is the contract that catalog answers: what `ToolCatalog` asks for, and what it
 reads. It is written from one conforming server, django-ag-ui ([its profile](django-ag-ui-profile.md)).
-Its schema is [`tools.schema.json`](tools.schema.json), and it states only the required part.
+Its schema is [`tools.schema.json`](tools.schema.json): the required part, and the entry's optional
+`result` the card reads. Only the required part counts toward the [version](index.md#version).
 
 Every example below is quoted from `tests/fixtures/tools.json`, recorded by
 `scripts/record_tools_fixture.py` against django-ag-ui installed from PyPI, through its tools view
