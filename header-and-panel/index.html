@@ -2711,6 +2711,13 @@ sections above describe. It is live, like <code>placement</code>.</p>
   your button can toggle the list. With no anchor at all, <code>openThreads()</code> warns once per call
   and draws nothing. <code>embedded</code> hides the whole element while collapsed under <code>none</code>, so it has
   no popover.</li>
+<li><strong><code>peek</code>: the sheet's own strip.</strong> Under <code>data-small-viewport="sheet"</code>, at or below the
+  breakpoint, a collapsed panel stays a <a href="../theming/#the-peek-strip">bottom sheet</a> resting low
+  at the bottom edge: a strip with the title, the unread badge, the running mark and a history
+  button, over an undimmed page. A tap or a swipe up opens it at its lowest detent, and every
+  way of closing the sheet lands back on it, firing <code>ag-ui-toggle</code> as the launcher does. It
+  applies to every placement the sheet covers, <code>sidebar</code> and <code>side</code> included. Everywhere else,
+  above the breakpoint or without the sheet, <code>peek</code> is the launcher (the rail under <code>sidebar</code>).</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">&lt;</span><span class="nt">nav</span> <span class="na">class</span><span class="o">=</span><span class="s">"toolbar"</span><span class="p">&gt;</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  <span class="cm">&lt;!-- ... --&gt;</span>

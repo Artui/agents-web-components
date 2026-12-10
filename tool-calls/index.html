@@ -691,6 +691,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-list-result-drawn-as-titled-rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A list result drawn as titled rows
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2125,6 +2136,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-list-result-drawn-as-titled-rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A list result drawn as titled rows
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2425,7 +2447,28 @@ Per argument:</p>
 <li><code>x-hidden: true</code> leaves the argument out of the list; View raw still shows it.</li>
 </ul>
 <p>A malformed <code>arguments</code> costs only itself: the entry keeps its label. The result region never
-reads them, since a result's keys are not arguments.</p>
+reads them, since a result's keys are not arguments; it reads the entry's <code>result</code> instead.</p>
+<h4 id="a-list-result-drawn-as-titled-rows">A list result drawn as titled rows<a class="headerlink" href="#a-list-result-drawn-as-titled-rows" title="Permanent link">&para;</a></h4>
+<p>A server tool's result reads better as the records it holds than as <code>Items (12 items)</code>. When the
+<code>data-tools-url</code> catalog's entry carries a <code>result</code> key (django-spec-agents sends one for a
+spec whose output marks a label or a handle; see <a href="../contract/tools/#an-entry">the tools contract</a>),
+the result region draws one row per record:</p>
+<ul>
+<li><code>result.rows</code> names the payload key the records sit under (<code>"items"</code> for a list or a page);
+  without it the payload is itself the one record;</li>
+<li>a field whose role is <code>label</code> titles the row (a row without one is untitled);</li>
+<li>a field whose role is <code>handle</code> is left out: it is an identifier for other tools, never read out;</li>
+<li>every other field is a label/value pair as the readable list draws it, those with a <code>kind</code>
+  (<code>moment</code>, <code>duration</code>, <code>amount</code>, ...) first, their row stamped <code>data-kind</code>;</li>
+<li>the payload's other keys (a page's <code>page</code>, <code>hasNext</code>) follow as the readable list.</li>
+</ul>
+<p>Roles drive layout only: a value is shown as the server sent it, so an ISO timestamp stays one,
+and a readable moment is the server's own formatting. View raw still swaps in the JSON, and a
+host's <code>formatToolPayload</code> still wins. A payload that is not the shape the roles describe (no
+list under <code>rows</code>, an empty list, a record that is not an object) draws as the readable list,
+and an entry without <code>result</code> draws as before. A catalog that loads after a card settled, as on
+a restored thread, redraws that card's result as rows when it lands. Parts: <code>tool-card-rows</code> (the region),
+<code>tool-card-row</code> (one record), <code>tool-card-row-title</code>, then the readable list's own parts.</p>
 <h3 id="drawing-a-cards-body-yourself">Drawing a card's body yourself<a class="headerlink" href="#drawing-a-cards-body-yourself" title="Permanent link">&para;</a></h3>
 <p>A thirty-field result is a wall of JSON where a host wanted a table, or a
 sentence. <code>formatToolPayload</code> is the seam: it is asked about each region of each

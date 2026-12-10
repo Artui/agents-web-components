@@ -2350,7 +2350,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>collapse-to</code></td>
 <td>—</td>
-<td>What the panel collapses to: <code>auto</code> (the default; absent or any other value reads the same) leaves every placement as it is, <code>bar</code> draws a strip along the bottom edge in place of the round launcher, <code>none</code> hides the collapsed widget so the host's own control brings it back. Under either, a corner panel still moves by its header and <code>moveTo</code> on a wide viewport, and remembers where it was dragged. Live. See <a href="../header-and-panel/#collapsing-to-a-bottom-bar">Collapsing to a bottom bar</a>.</td>
+<td>What the panel collapses to: <code>auto</code> (the default; absent or any other value reads the same) leaves every placement as it is, <code>bar</code> draws a strip along the bottom edge in place of the round launcher, <code>none</code> hides the collapsed widget so the host's own control brings it back, <code>peek</code> rests a <a href="../theming/#the-peek-strip">bottom sheet</a> as a strip at the bottom edge (the launcher wherever the panel is not a sheet). Under <code>bar</code> or <code>none</code>, a corner panel still moves by its header and <code>moveTo</code> on a wide viewport, and remembers where it was dragged. Live. See <a href="../header-and-panel/#collapsing-to-a-bottom-bar">Collapsing to a bottom bar</a>.</td>
 </tr>
 <tr>
 <td><code>anchor</code></td>
@@ -2415,12 +2415,17 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-sheet-detents</code></td>
 <td><code>0.6 1</code></td>
-<td>The heights a <a href="../theming/#bottom-sheet">bottom sheet</a> rests at, as fractions of the screen height less the safe areas: each in (0, 1], split on spaces or commas. Anything else uses <code>0.6 1</code>. Only <code>1</code> is modal. Live.</td>
+<td>The heights a <a href="../theming/#bottom-sheet">bottom sheet</a> rests at, as fractions of the screen height less the safe areas: each in (0, 1], split on spaces or commas. Anything else uses <code>0.6 1</code>. Every one dims the page and is modal unless <code>data-sheet-undimmed</code> says otherwise. Live.</td>
 </tr>
 <tr>
 <td><code>data-sheet-dismissible</code></td>
 <td>—</td>
 <td><code>false</code> stops a swipe down and a backdrop tap from closing the sheet; Esc and the close button still close it. Live.</td>
+</tr>
+<tr>
+<td><code>data-sheet-undimmed</code></td>
+<td>—</td>
+<td>The largest sheet detent left <a href="../theming/#dimming">undimmed</a> and not modal, so the page stays usable at it and below; one of <code>data-sheet-detents</code>, anything else ignored. Absent, every open detent dims; the largest detent below <code>1</code> (<code>0.6</code> with the default detents) restores the behaviour before 0.34.0. Live.</td>
 </tr>
 <tr>
 <td><code>data-narrow</code></td>
@@ -2497,7 +2502,7 @@ Nothing outside those groups is observed: a CSS-only attribute (<code>theme</cod
 neither camp is <code>data-launcher-icon-url</code>: it is read while the element connects, like the group
 below, but is not observed, so a late write is inert and says nothing.</p>
 <p><strong>Live attributes.</strong> Written at any time, before or after the element connects, and acted on
-either way: <code>title-text</code>, <code>placement</code>, <code>collapse-to</code>, <code>anchor</code>, <code>anchor-side</code>, <code>maximized</code>, <code>data-side</code>, <code>data-small-viewport</code>, <code>data-small-viewport-breakpoint</code>, <code>data-sheet-detents</code>, <code>data-sheet-dismissible</code>, <code>data-threads-search</code>, <code>data-thread-status</code>, <code>data-poll-runs</code>, <code>credentials</code>, <code>user-key</code>,
+either way: <code>title-text</code>, <code>placement</code>, <code>collapse-to</code>, <code>anchor</code>, <code>anchor-side</code>, <code>maximized</code>, <code>data-side</code>, <code>data-small-viewport</code>, <code>data-small-viewport-breakpoint</code>, <code>data-sheet-detents</code>, <code>data-sheet-dismissible</code>, <code>data-sheet-undimmed</code>, <code>data-threads-search</code>, <code>data-thread-status</code>, <code>data-poll-runs</code>, <code>credentials</code>, <code>user-key</code>,
 <code>user-name</code>, <code>data-tool-group-display</code>, <code>data-collapse-icon</code>, <code>theme</code>.</p>
 <p><strong>Connect-time attributes.</strong> Read once, while the element connects, to decide what chrome exists at
 all — the tray, the mic, the skills menu, the header mark. Writing one afterwards has <strong>no effect</strong>;

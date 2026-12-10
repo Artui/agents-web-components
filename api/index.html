@@ -2453,6 +2453,16 @@ paths.</p>
 <td>How one argument reads: <code>{ title?, format?, choices?, hidden? }</code>.</td>
 </tr>
 <tr>
+<td><code>ResultDisplay</code></td>
+<td>type</td>
+<td>A catalog entry's <code>result</code>, read: <code>{ rows?, fields }</code>, the payload key a list's records sit under and field name to its <code>ResultField</code>. See <a href="../tool-calls/#a-list-result-drawn-as-titled-rows">titled rows</a>.</td>
+</tr>
+<tr>
+<td><code>ResultField</code></td>
+<td>type</td>
+<td>How one result field reads: <code>{ role, kind? }</code> (<code>role</code> is <code>label</code>, <code>handle</code> or <code>content</code>).</td>
+</tr>
+<tr>
 <td><code>ArgumentChoice</code></td>
 <td>type</td>
 <td>One choice of an enumerated argument: <code>{ const, title? }</code>.</td>
