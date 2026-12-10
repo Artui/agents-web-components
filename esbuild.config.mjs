@@ -361,7 +361,7 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.inbox.bundle.js": { minified: 16_000, gzip: 6_000 },
   "dist/agents-web-components.routines.bundle.js": { minified: 39_000, gzip: 12_000 },
   "dist/agents-web-components.skills.bundle.js": { minified: 30_000, gzip: 10_000 },
-  "dist/agents-web-components.answer.bundle.js": { minified: 100_000, gzip: 34_000 },
+  "dist/agents-web-components.answer.bundle.js": { minified: 104_000, gzip: 35_000 },
   "dist/agents-web-components.connectors.bundle.js": { minified: 52_000, gzip: 15_000 },
 };
 

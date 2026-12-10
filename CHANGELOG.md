@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `subtitle`, `avatar`, `avatar-assistant`, `message-footer`, `answer-note`; tokens
   `--ag-ui-avatar-size`, `--ag-ui-avatar-radius`. A failure or an empty answer gets neither
   note nor footer; `user-avatar` draws nothing, since the element shows no user message.
+  The `./answer` entry exports `FooterMessage` and `MessageFooterRenderer` as types too.
   Host opt-in: each surface is off until a host sets it; a host that sets none sees no change.
 
 ### Changed

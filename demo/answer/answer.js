@@ -1,6 +1,6 @@
 // The answer demo: two subjects, one with no answer yet and one being written
 // elsewhere, a version bump that resets what is shown, one opened from code,
-// and a log of every lifecycle event.
+// one with a host's own content, and a log of every lifecycle event.
 import { defineAnswer } from "/answer.bundle.js";
 
 defineAnswer();
@@ -15,6 +15,16 @@ document.getElementById("toggle-open").addEventListener("click", () => {
   coded.open = !coded.open;
 });
 document.getElementById("generate").addEventListener("click", () => coded.generate());
+
+const hooked = document.getElementById("hooked");
+hooked.renderMessageFooter = (message) => {
+  const footer = document.createElement("small");
+  footer.textContent = `Message ${message.id ?? "(streamed)"}, ${message.restored ? "restored" : "live"}`;
+  return footer;
+};
+hooked.disposeMessageFooter = (node) => {
+  log.textContent = `footer disposed: ${node.textContent}\n${log.textContent}`;
+};
 
 const log = document.getElementById("log");
 for (const type of ["loaded", "streaming", "done", "regenerated", "error"]) {
