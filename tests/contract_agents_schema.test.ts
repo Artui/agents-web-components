@@ -125,28 +125,8 @@ describe("agents.schema.json against go-services' golden bodies", () => {
     },
   );
 
-  // Known non-conforming at go-services 1d412c8 (aguistore/v0.4.0): directory_test.go seeds
-  // interrupts without reason. This pin fails once the golden is fixed and copied in again.
-  it("refuses the inbox at exactly its reason-less interrupts, until go-services fixes the seed", () => {
-    expect(golden.source.commit).toBe("1d412c8fa63e552616fb4e048b495bee3b6fc1d1");
-    const ajv = new Ajv2020({ allErrors: true });
-    ajv.addSchema(threads);
-    ajv.addSchema(schema);
-    const validate = ajv.getSchema(`${schema.$id}#/$defs/inbox`);
-    expect(validate?.(golden.inbox.body)).toBe(false);
-    expect(
-      validate?.errors?.map((error) => [error.instancePath, error.params["missingProperty"]]),
-    ).toEqual([
-      ["/threads/0/interrupts/0", "reason"],
-      ["/threads/1/interrupts/0", "reason"],
-    ]);
-    const conforming = structuredClone(golden.inbox.body);
-    for (const row of conforming.threads) {
-      for (const interrupt of row.interrupts) {
-        Object.assign(interrupt, { reason: "tool_call" });
-      }
-    }
-    expect(validator(schema)("inbox", conforming)).toBeNull();
+  it("validates the inbox, interrupts included", () => {
+    expect(validator(schema)("inbox", golden.inbox.body)).toBeNull();
   });
 });
 

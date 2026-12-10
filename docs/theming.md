@@ -368,16 +368,64 @@ past the lowest detent, and on a tap on the backdrop.
 lowest detent and a tap on the backdrop does nothing. Esc and the close button still
 close the sheet.
 
-#### Modal only at the full detent
+#### The peek strip
 
-At the detent `1` the sheet is a modal dialog: the page behind it is dimmed by a
-backdrop, the panel carries `aria-modal`, Tab stays inside it, and closing it returns
-focus to what had it before the sheet opened.
+With `collapse-to="peek"`, closing the sheet does not swap it for the round launcher or
+the bar: the sheet stays at the bottom edge as a strip, its collapsed state. The strip
+shows what the [bar](header-and-panel.md#collapsing-to-a-bottom-bar) shows: the title,
+the unread badge, a running mark while an interaction is in flight, and a history button.
 
-At every lower detent it is not modal: nothing is dimmed, and the page behind can be
-read, scrolled, tapped and tabbed to while the sheet is open. This differs from sheet
-designs that dim the page at partial heights, such as at 60%. If your detents do not
-include `1`, the sheet is never modal and has no backdrop.
+```html
+<ag-ui-chat endpoint="/agent/" data-small-viewport="sheet" collapse-to="peek"></ag-ui-chat>
+```
+
+- **Opening.** A tap on the strip, a swipe up from it, or the handle (a click, or the
+  up arrow with it focused) opens the sheet at its lowest detent. Focus moves to the
+  handle, never the composer, so opening from the strip does not raise the on-screen
+  keyboard. The history button opens the sheet with the conversation list over it.
+- **Closing onto it.** Everything that closes the sheet (the close button, Esc, a swipe
+  down, a tap on the backdrop) leaves it on the strip, with focus on the strip's title.
+  Under `data-sheet-dismissible="false"` a swipe and the backdrop still cannot close it,
+  so only Esc and the close button reach the strip.
+- **Events.** Reaching the strip fires `ag-ui-toggle` with `{ collapsed: true }`, and
+  leaving it `{ collapsed: false }`, as the launcher does. The strip is not a detent and
+  fires no `ag-ui-sheet-detent`.
+- **The page.** While the sheet rests on the strip nothing is dimmed and the page above
+  can be used. The strip stands on the bottom safe-area inset
+  (`--ag-ui-viewport-inset-bottom`), above the home indicator; the page is not padded,
+  so leave room under your own content if the strip would cover it.
+
+`peek` takes effect only where the sheet does: with `data-small-viewport="sheet"`, at or
+below the [breakpoint](#the-breakpoint). Everywhere else it falls back to the launcher
+(or `sidebar`'s rail), and a width change across the breakpoint swaps the two.
+
+#### Dimming
+
+Every open detent dims the page by default. Dimmed means modal, as one state: the page
+behind is dimmed by a backdrop, the panel carries `aria-modal`, Tab stays inside it, and
+closing it returns focus to what had it before the sheet opened (the strip's title under
+`peek`). The strip is never dimmed.
+
+`data-sheet-undimmed` names the largest detent left undimmed. Every detent up to and
+including it leaves the page undimmed and usable: no backdrop, no `aria-modal`, and the
+page behind can be read, scrolled, tapped and tabbed to. The detents above it dim. Its
+value must be one of `data-sheet-detents`; any other value is ignored, so every detent
+dims. It is live.
+
+```html
+<!-- 0.6 leaves the page usable; 1 dims it. -->
+<ag-ui-chat endpoint="/agent/" data-small-viewport="sheet" data-sheet-undimmed="0.6"></ag-ui-chat>
+```
+
+The trade-off: an undimmed detent lets the user watch and use the page while the agent's
+visible actions on it run, such as scrolling an element into view and flashing it. A dimmed
+one keeps the user's attention, and their taps, on the conversation. Before 0.34.0 only
+the detent `1` dimmed; setting `data-sheet-undimmed` to your largest detent below `1`
+restores that, `0.6` with the default detents.
+
+While a drag crosses from an undimmed height to a dimmed detent, the backdrop's opacity
+follows the sheet's height, so the dim fades in under the finger, and out toward the
+strip or closed.
 
 #### The on-screen keyboard
 
@@ -401,15 +449,20 @@ chat.addEventListener("ag-ui-sheet-detent", (event) => {
 #### Styling hooks
 
 While the sheet is open the element carries `data-sheet="partial"`, or
-`data-sheet="full"` at the detent `1`, and `data-sheet-dragging` while a drag is in
-progress. The parts are `panel`, `sheet-handle` and `backdrop`
+`data-sheet="full"` at the detent `1`, `data-sheet-dimmed` while the open sheet is
+dimmed and modal, and `data-sheet-dragging` while a drag is in progress. `data-sheet`
+says how tall the sheet is, not whether it dims. While it rests on the
+[peek strip](#the-peek-strip) the element carries `data-sheet-peek` instead of
+`data-sheet`. The parts are `panel`, `sheet-handle`, `backdrop` and, on the strip,
+`sheet-strip` (the row), `sheet-strip-title` (its open button, with the title),
+`sheet-strip-badge` (the unread count) and `sheet-strip-history` (the history button)
 (see [Parts and slots](#parts-and-slots)).
 
 #### Sheet tokens
 
 | Token | What it sets |
 | --- | --- |
-| `--ag-ui-sheet-backdrop` | The colour of the backdrop behind the full-height sheet. |
+| `--ag-ui-sheet-backdrop` | The colour of the backdrop behind the sheet at a dimmed detent. |
 | `--ag-ui-sheet-top-gap` | The room left above the sheet at the detent `1`. Default `24px`, where the backdrop shows and a tap closes the sheet. |
 | `--ag-ui-panel-radius` | The radius of the sheet's top corners. Default `16px` here. |
 
@@ -633,7 +686,7 @@ component sets, so a new one cannot ship undocumented.
 | --- | --- |
 | Shell | `panel`, `header`, `title`, `icon`, `header-controls`, `messages`, `empty`, `greeting`, `pending`, `stopped`, `usage-line`, `jump-latest`, and one per resize grip: `resize-handle` plus `resize-handle-top`, `resize-handle-bottom`, `resize-handle-left`, `resize-handle-right`, `resize-handle-top-left`, `resize-handle-top-right`, `resize-handle-bottom-left`, `resize-handle-bottom-right` |
 | Header buttons | `header-button` on each, plus `skills-button` (with `data-skill-editor-button`), `routines-button` (with `data-routines-url`), `connectors-button` (with `data-connectors-url`; in the More menu unless `data-connectors-button`), `history-button`, `checkpoints-button`, `new-button`, `maximize-button`, `collapse-button`, `theme-toggle`, `more-button` (only while the row has moved a control into its menu, or the menu holds Make this a routine), `make-routine-button` (in the menu, with `data-routines-url` and a prompt on screen); `header-menu` on the [More menu](header-and-panel.md#the-header-row-and-its-more-menu) |
-| [Bottom sheet](#bottom-sheet) | `sheet-handle` (the drag handle, the panel's first child, above the header), `backdrop` (behind the sheet at the full detent) |
+| [Bottom sheet](#bottom-sheet) | `sheet-handle` (the drag handle, the panel's first child, above the header), `backdrop` (behind the sheet at a dimmed detent), `sheet-strip`, `sheet-strip-title`, `sheet-strip-badge`, `sheet-strip-history` (the [peek strip](#the-peek-strip)) |
 | Collapsed widget | `launcher`, `launcher-icon`, `launcher-badge`, `rail-label`, `bar` (the [bottom bar](header-and-panel.md#collapsing-to-a-bottom-bar)'s wrapper, around the launcher), `bar-place` (the place beside the bar's title; its text carries `place-label` and `place-detail`), `bar-history` |
 | Answers | `answer` (the per-turn group), `message` (plus `message-user`, `message-assistant`), `code-copy`, `enqueued-messages` and `enqueued-messages-note` (user messages a run took in mid-turn), `citations` (the collapsed sources list under an answer that cites them), `answered-by-model` (the line naming the model a fallback answer came from) |
 | Reasoning | `thoughts`, `thoughts-toggle`, `thoughts-body`, `thoughts-label` |
@@ -641,7 +694,7 @@ component sets, so a new one cannot ship undocumented.
 | Message actions | `run-error-offer` (the new-conversation offer under a failed run), `message-actions`, `message-action` (plus `message-action-retry`, `message-action-copy`, `message-action-up`, `message-action-down`), and the icon holder inside each: `message-action-icon` (plus `message-action-icon-retry`, `message-action-icon-copy`, `message-action-icon-up`, `message-action-icon-down`) |
 | Queued messages | `queued`, `queued-chip` |
 | Run notices | `run-notice` (plus `run-notice-interrupted`, `run-notice-attachment-pending`, `run-notice-compaction`, `run-notice-skill`, `run-notice-guide`, `run-notice-history-replaced`, `run-notice-chart-undrawable`, `run-notice-surface`, `run-notice-not-connected`, `run-notice-mcp-app`), `run-notice-icon`, `run-notice-text`, `run-notice-undo` |
-| Tool cards | `tool-card` (plus one status modifier: `tool-card-pending`, `tool-card-deferred`, `tool-card-done`, `tool-card-error`, `tool-card-declined`, `tool-card-interrupted`), `tool-card-head`, `tool-card-icon`, `tool-card-name`, `tool-card-status` (plus `tool-card-status-pending`, `tool-card-status-deferred`, `tool-card-status-done`, `tool-card-status-error`, `tool-card-status-declined`, `tool-card-status-interrupted`), `tool-card-decision`, `tool-card-answered-by`, `tool-card-toggle`, `tool-card-body`, `tool-card-section` (plus `tool-card-args-section`, `tool-card-result-section`), `tool-card-section-head` (a region's heading row), `tool-card-section-label` (plus `tool-card-args-label`, `tool-card-result-label`), `tool-card-args`, `tool-card-result`, `tool-card-raw-toggle` (View raw), `tool-card-fields`, `tool-card-field`, `tool-card-field-label`, `tool-card-field-value` (the [readable list](tool-calls.md#readable-arguments-and-results)), `tool-card-approval`, `tool-card-subagent`, `tool-card-repeat` |
+| Tool cards | `tool-card` (plus one status modifier: `tool-card-pending`, `tool-card-deferred`, `tool-card-done`, `tool-card-error`, `tool-card-declined`, `tool-card-interrupted`), `tool-card-head`, `tool-card-icon`, `tool-card-name`, `tool-card-status` (plus `tool-card-status-pending`, `tool-card-status-deferred`, `tool-card-status-done`, `tool-card-status-error`, `tool-card-status-declined`, `tool-card-status-interrupted`), `tool-card-decision`, `tool-card-answered-by`, `tool-card-toggle`, `tool-card-body`, `tool-card-section` (plus `tool-card-args-section`, `tool-card-result-section`), `tool-card-section-head` (a region's heading row), `tool-card-section-label` (plus `tool-card-args-label`, `tool-card-result-label`), `tool-card-args`, `tool-card-result`, `tool-card-raw-toggle` (View raw), `tool-card-fields`, `tool-card-field`, `tool-card-field-label`, `tool-card-field-value` (the [readable list](tool-calls.md#readable-arguments-and-results)), `tool-card-rows`, `tool-card-row`, `tool-card-row-title` (a list result's [titled rows](tool-calls.md#a-list-result-drawn-as-titled-rows)), `tool-card-approval`, `tool-card-subagent`, `tool-card-repeat` |
 | Tool-step group | `tool-group` (plus one state modifier: `tool-group-waiting`, `tool-group-running`, `tool-group-done`, `tool-group-error`), `tool-group-head`, `tool-group-icon`, `tool-group-label`, `tool-group-meta`, `tool-group-list` |
 | Delegated sub-agents | `subagent`, `subagent-row`, `subagent-icon`, `subagent-status`, `subagent-steps`, `subagent-step`, `subagent-step-icon`, `subagent-step-name`, `subagent-controls`, `subagent-question`, `subagent-actions`, `subagent-steer`, `subagent-answer`, `subagent-cancel`, `subagent-reply`, `subagent-reply-input`, `subagent-reply-send`, `subagent-control-error` |
 | Child sessions | `child-session-link`, `parent-breadcrumb`, `parent-breadcrumb-link`, `child-report` (a child's report or question in its parent's transcript, with `data-origin` and `data-outcome`), `child-report-link` |

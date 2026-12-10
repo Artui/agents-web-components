@@ -155,7 +155,30 @@ Per argument:
 - `x-hidden: true` leaves the argument out of the list; View raw still shows it.
 
 A malformed `arguments` costs only itself: the entry keeps its label. The result region never
-reads them, since a result's keys are not arguments.
+reads them, since a result's keys are not arguments; it reads the entry's `result` instead.
+
+#### A list result drawn as titled rows
+
+A server tool's result reads better as the records it holds than as `Items (12 items)`. When the
+`data-tools-url` catalog's entry carries a `result` key (django-spec-agents sends one for a
+spec whose output marks a label or a handle; see [the tools contract](contract/tools.md#an-entry)),
+the result region draws one row per record:
+
+- `result.rows` names the payload key the records sit under (`"items"` for a list or a page);
+  without it the payload is itself the one record;
+- a field whose role is `label` titles the row (a row without one is untitled);
+- a field whose role is `handle` is left out: it is an identifier for other tools, never read out;
+- every other field is a label/value pair as the readable list draws it, those with a `kind`
+  (`moment`, `duration`, `amount`, ...) first, their row stamped `data-kind`;
+- the payload's other keys (a page's `page`, `hasNext`) follow as the readable list.
+
+Roles drive layout only: a value is shown as the server sent it, so an ISO timestamp stays one,
+and a readable moment is the server's own formatting. View raw still swaps in the JSON, and a
+host's `formatToolPayload` still wins. A payload that is not the shape the roles describe (no
+list under `rows`, an empty list, a record that is not an object) draws as the readable list,
+and an entry without `result` draws as before. A catalog that loads after a card settled, as on
+a restored thread, redraws that card's result as rows when it lands. Parts: `tool-card-rows` (the region),
+`tool-card-row` (one record), `tool-card-row-title`, then the readable list's own parts.
 
 ### Drawing a card's body yourself
 

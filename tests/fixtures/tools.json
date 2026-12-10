@@ -1,6 +1,8 @@
 {
   "recordedBy": "record_tools_fixture.py",
-  "djangoAgUi": "0.102.0",
+  "djangoAgUi": "0.103.0",
+  "djangoSpecAgents": "0.41.0",
+  "djangoServiceSpecs": "0.42.0",
   "answers": {
     "catalog": {
       "status": 200,
@@ -37,6 +39,25 @@
         {
           "name": "list_open_orders",
           "summary": "List open orders"
+        },
+        {
+          "name": "list_invoices",
+          "summary": "List invoices",
+          "result": {
+            "rows": "items",
+            "fields": {
+              "id": {
+                "role": "handle"
+              },
+              "number": {
+                "role": "label"
+              },
+              "due_at": {
+                "role": "content",
+                "kind": "moment"
+              }
+            }
+          }
         }
       ]
     },

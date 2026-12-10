@@ -9,6 +9,7 @@ import type { MessageRole } from "../../core/message_role.js";
 import { skillNameFrom } from "../../skills/skill_name_from.js";
 import type { ChartRenderer, ClientTool } from "../../tools/client_tool_registry.js";
 import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
+import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { attachCopyButtons } from "../excerpts/attach_copy_buttons.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { fillSummaryTemplate } from "../progress/fill_summary_template.js";
@@ -50,6 +51,8 @@ export interface TranscriptHost {
   readonly serverSummaryTemplate: (name: string) => string | undefined;
   /** How a tool's arguments read: its own schema's, else the server catalog's. */
   readonly argumentDisplays: (name: string) => ArgumentDisplays | undefined;
+  /** How the server catalog says a tool's result reads, asked when its call settles. */
+  readonly resultDisplay: (name: string) => ResultDisplay | undefined;
   /** The element's `formatToolPayload`, asked per region of a card. */
   readonly formatToolPayload: (payload: ToolPayload) => Node | string | null;
   /** The element's `toolDisplay`, read per card: it decides whether calls fold into a step group. */
@@ -113,6 +116,8 @@ export class Transcript {
   #thoughts: ThoughtsBlock | null = null;
   /** The step group behind each group element, so a new card can find its run. */
   readonly #stepGroups = new WeakMap<Element, ToolStepGroup>();
+  /** Every card by its element, settled or not, for {@link refreshResults}. */
+  readonly #cardsByElement = new WeakMap<Element, ToolCallCard>();
   /**
    * An empty comment after each step group that has rendered output, which
    * every later output is placed before, so a group's outputs come out in call
@@ -543,9 +548,12 @@ export class Transcript {
       // this for the life of the call, and the result region is filled when the
       // tool settles -- which can be long after a host set the hook.
       formatPayload: (payload) => this.#host.formatToolPayload(payload),
+      // A thunk too; a catalog landing after the settle redraws it through refreshResults.
+      resultDisplay: () => this.#host.resultDisplay(call.name),
       metadata: call.metadata,
     });
     this.#toolCards.set(call.id, card);
+    this.#cardsByElement.set(card.element, card);
     if (groupsToolSteps(this.#host.toolDisplay())) {
       this.#stepGroup().add(card.element, summary);
     } else {
@@ -583,6 +591,13 @@ export class Transcript {
       : (this.#host.toolSummaries()[call.name] ??
           this.#host.serverSummary(call.name) ??
           prettifyToolName(call.name));
+  }
+
+  /** Redraw every settled card's result under the catalog as it now stands, once it landed. */
+  refreshResults(): void {
+    for (const element of this.#host.messages.querySelectorAll(".tool-call")) {
+      this.#cardsByElement.get(element)?.refreshResult();
+    }
   }
 
   /** Redraw every step group's row, for a change of the inner display, which no card announces. */

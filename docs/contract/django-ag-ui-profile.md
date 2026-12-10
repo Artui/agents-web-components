@@ -72,6 +72,7 @@ says what a server must serve; this is where the release lives.
 | `ag_ui.connectors_need_connect` | 0.99.0 |
 | `ag_ui.guides_offered`, `guides_offered` on a thread | 0.100.0 |
 | `run_id` and `message_id` on a stored answer | 0.102.0 |
+| A tools catalog entry's `result`, from django-spec-agents 0.41.0 | 0.103.0 |
 
 ## Where its own docs are
 

@@ -14,6 +14,9 @@ import type { ResizeAxis } from "./resize_handle.js";
  *   from its right end.
  * - `none` -- `collapse-to="none"` over any collapsible placement: collapsed
  *   is hidden, and the host's own control brings the panel back.
+ * - `peek` -- `collapse-to="peek"` while the panel is a bottom sheet: the sheet
+ *   rests as a strip at the bottom edge. The element resolves it, since only it
+ *   knows the viewport; here `peek` leaves the placement's own target.
  * - `null` -- no collapsed state. `page` is a dedicated route rather than a
  *   panel on someone else's page, so there is no "away" for it to go to:
  *   collapsing it left a strip of application chrome fixed over a route with
@@ -24,7 +27,7 @@ import type { ResizeAxis } from "./resize_handle.js";
  *   those paths asks this record; the stylesheet covers the one path that
  *   never does, an attribute written straight onto the element.
  */
-export type CollapseTarget = "launcher" | "rail" | "header" | "bar" | "none" | null;
+export type CollapseTarget = "launcher" | "rail" | "header" | "bar" | "none" | "peek" | null;
 
 /**
  * Everything the script needs to know about one display surface, in one

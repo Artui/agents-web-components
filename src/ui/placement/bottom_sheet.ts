@@ -8,6 +8,10 @@ const DETENT = "--_sheet-detent";
 /** The height a drag holds the sheet at, in px, while `data-sheet-dragging` is stamped. */
 const DRAG_HEIGHT = "--_sheet-drag-height";
 const TITLE_ID = "sheet-title";
+/** Stamped on the host while the closed sheet rests on its strip. */
+const PEEK = "data-sheet-peek";
+/** Stamped on the host while the open sheet is dimmed, which is modal. */
+const DIMMED = "data-sheet-dimmed";
 
 export interface BottomSheetOptions {
   /** The element the stamps, host-style privates and the detent event go on. */
@@ -21,16 +25,26 @@ export interface BottomSheetOptions {
   readonly detents: () => readonly number[];
   /** Whether a backdrop tap may close the sheet; read live. */
   readonly dismissible: () => boolean;
+  /** The largest detent left undimmed, one of the detents, or null when every one dims. */
+  readonly undimmed: () => number | null;
+  /** The height of detent 1, in CSS px, to read a drag's height as a fraction. */
+  readonly basis: () => number;
+  /** The strip the closed sheet rests as, mounted under the handle; read live. */
+  readonly strip: { readonly row: HTMLElement; readonly control: HTMLElement };
+  /** Whether the closed sheet rests on its strip rather than leaving the screen. */
+  readonly peek: () => boolean;
   /** Ask the owner to collapse; the owner then calls {@link BottomSheet.close}. */
   readonly requestClose: () => void;
+  /** Ask the owner to expand from the strip; the owner then calls {@link BottomSheet.open}. */
+  readonly requestOpen: () => void;
   /** Aborting removes the listeners and deactivates the sheet. */
   readonly signal: AbortSignal;
 }
 
 /**
- * The phone panel as a bottom sheet: its handle, backdrop, detent and the
- * modality of the full detent. It reads no attributes; the owner passes the
- * detents and decides when the sheet is active, open and closed.
+ * The phone panel as a bottom sheet: its handle, backdrop, detent, strip, and
+ * which detents dim, which is modal. It reads no attributes; the owner passes
+ * the detents and decides when the sheet is active, open and closed.
  */
 export class BottomSheet {
   /** The grab handle, `part="sheet-handle"`; Arrow Up/Down step, a click cycles. */
@@ -41,6 +55,8 @@ export class BottomSheet {
   #active = false;
   #ownsTitleId = false;
   #detent: number | null = null;
+  #modal = false;
+  #peeking = false;
 
   constructor(options: BottomSheetOptions) {
     this.#options = options;
@@ -53,7 +69,9 @@ export class BottomSheet {
     handle.setAttribute("part", "sheet-handle");
     handle.setAttribute("aria-label", options.strings.sheetHandle);
     // A button: Enter and Space arrive as this click, so keydown takes only the arrows.
-    handle.addEventListener("click", () => this.cycle(), { signal });
+    handle.addEventListener("click", () => (this.#peeking ? options.requestOpen() : this.cycle()), {
+      signal,
+    });
     handle.addEventListener("keydown", (event) => this.#onHandleKey(event), { signal });
     this.handle = handle;
 
@@ -75,7 +93,7 @@ export class BottomSheet {
     options.panel.addEventListener(
       "keydown",
       (event) => {
-        if (this.#detent === 1) {
+        if (this.#modal) {
           this.#trap.onKeydown(event);
         }
       },
@@ -87,6 +105,11 @@ export class BottomSheet {
   /** The detent the open sheet rests at, or null while closed or inactive. */
   get detent(): number | null {
     return this.#detent;
+  }
+
+  /** Whether the closed sheet rests on its strip. */
+  get peeking(): boolean {
+    return this.#peeking;
   }
 
   /** Whether the panel is drawn as a sheet: the handle and the dialog role are in place. */
@@ -101,7 +124,7 @@ export class BottomSheet {
     }
     this.#active = true;
     const { panel, title } = this.#options;
-    panel.prepend(this.handle);
+    panel.prepend(this.handle, this.#options.strip.row);
     panel.after(this.#backdrop);
     if (title.id === "") {
       title.id = TITLE_ID;
@@ -118,8 +141,10 @@ export class BottomSheet {
     }
     this.#active = false;
     this.#clear();
+    this.#setPeek(false);
     const { panel, title } = this.#options;
     this.handle.remove();
+    this.#options.strip.row.remove();
     this.#backdrop.remove();
     panel.removeAttribute("role");
     panel.removeAttribute("aria-labelledby");
@@ -129,23 +154,44 @@ export class BottomSheet {
     }
   }
 
-  /** The panel opened from collapsed: remember the opener, rest at the first detent. */
+  /**
+   * The panel opened from collapsed: remember the opener, rest at the first
+   * detent. From the strip, focus on it moves to the handle, never the
+   * composer, so opening the strip never raises the on-screen keyboard.
+   */
   open(): void {
     if (!this.#active || this.#detent !== null) {
       return;
     }
+    const fromStrip = this.#peeking && this.#focusInside();
+    this.#setPeek(false);
     // Before the owner moves focus into the panel, so the opener is the launcher.
-    this.#trap.capture();
+    if (!fromStrip) {
+      this.#trap.capture();
+    }
     this.#rest(this.#options.detents()[0] ?? 1, true);
+    if (fromStrip) {
+      this.handle.focus();
+    }
   }
 
-  /** The panel collapsed: drop the sheet state and give focus back to the opener. */
+  /**
+   * The panel collapsed: drop the sheet state, then rest on the strip with
+   * focus on its control, or give focus back to the opener. Also run while
+   * already closed, so a change of collapse target moves on or off the strip.
+   */
   close(): void {
-    if (this.#detent === null) {
-      return;
+    const wasOpen = this.#detent !== null;
+    if (wasOpen) {
+      this.#clear();
     }
-    this.#clear();
-    this.#trap.restore();
+    const peek = this.#active && this.#options.peek();
+    this.#setPeek(peek);
+    if (wasOpen && peek) {
+      this.#options.strip.control.focus();
+    } else if (wasOpen) {
+      this.#trap.restore();
+    }
   }
 
   /** Rest at the next detent up (1) or down (-1); nothing past either end. */
@@ -174,14 +220,25 @@ export class BottomSheet {
     this.#rest(detents.find((d) => d > current) ?? detents[0] ?? current);
   }
 
-  /** Hold the sheet at `height` px while a drag is in progress. */
+  /**
+   * Hold the sheet at `height` px while a drag is in progress, the backdrop's
+   * opacity following it from the largest undimmed stop (closed counts, at 0)
+   * up to the next detent, so dimming fades in under the finger.
+   */
   drag(height: number): void {
     if (this.#detent === null) {
       return;
     }
-    const { host } = this.#options;
+    const { host, detents, undimmed, basis } = this.#options;
     host.setAttribute("data-sheet-dragging", "");
     host.style.setProperty(DRAG_HEIGHT, `${height}px`);
+    const low = undimmed() ?? 0;
+    const high = detents().find((d) => d > low);
+    const fraction = height / basis();
+    const opacity =
+      high === undefined ? 0 : Math.min(Math.max((fraction - low) / (high - low), 0), 1);
+    this.#backdrop.hidden = opacity === 0;
+    this.#backdrop.style.opacity = String(opacity);
   }
 
   /** End a drag at `detent`, which may be the one it started from. */
@@ -193,11 +250,18 @@ export class BottomSheet {
     this.#rest(detent);
   }
 
-  /** The detents changed: an open sheet off the new list rests at the nearest one. */
+  /**
+   * The detents or the undimmed one changed: an open sheet off the new list
+   * rests at the nearest one, and one still on it re-reads whether it dims.
+   */
   refresh(): void {
     const current = this.#detent;
     const detents = this.#options.detents();
-    if (current === null || detents.length === 0 || detents.includes(current)) {
+    if (current === null || detents.length === 0) {
+      return;
+    }
+    if (detents.includes(current)) {
+      this.#rest(current);
       return;
     }
     const nearest = detents.reduce((best, d) =>
@@ -209,14 +273,17 @@ export class BottomSheet {
   #rest(detent: number, opening = false): void {
     const changed = detent !== this.#detent;
     this.#detent = detent;
-    const { host, panel } = this.#options;
-    const modal = detent === 1;
-    host.setAttribute("data-sheet", modal ? "full" : "partial");
+    const { host, panel, undimmed } = this.#options;
+    const floor = undimmed();
+    const modal = floor === null || detent > floor;
+    this.#modal = modal;
+    host.setAttribute("data-sheet", detent === 1 ? "full" : "partial");
+    host.toggleAttribute(DIMMED, modal);
     host.style.setProperty(DETENT, String(detent));
     this.#backdrop.hidden = !modal;
     if (modal) {
       panel.setAttribute("aria-modal", "true");
-      // A drag can reach full with focus on the page, where Tab would never wrap.
+      // A drag can reach a dimmed detent with focus on the page, where Tab would never wrap.
       if (!opening && !this.#focusInside()) {
         this.#trap.focusables()[0]?.focus();
       }
@@ -237,8 +304,10 @@ export class BottomSheet {
   #clear(): void {
     const { host, panel } = this.#options;
     this.#detent = null;
+    this.#modal = false;
     this.#endDrag();
     host.removeAttribute("data-sheet");
+    host.removeAttribute(DIMMED);
     host.style.removeProperty(DETENT);
     panel.removeAttribute("aria-modal");
     this.#backdrop.hidden = true;
@@ -248,6 +317,17 @@ export class BottomSheet {
     const { host } = this.#options;
     host.removeAttribute("data-sheet-dragging");
     host.style.removeProperty(DRAG_HEIGHT);
+    this.#backdrop.style.removeProperty("opacity");
+  }
+
+  #setPeek(peek: boolean): void {
+    this.#peeking = peek;
+    this.#options.host.toggleAttribute(PEEK, peek);
+    if (peek) {
+      this.handle.setAttribute("aria-expanded", "false");
+    } else {
+      this.handle.removeAttribute("aria-expanded");
+    }
   }
 
   #focusInside(): boolean {
@@ -259,7 +339,11 @@ export class BottomSheet {
   #onHandleKey(event: KeyboardEvent): void {
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      this.step(1);
+      if (this.#peeking) {
+        this.#options.requestOpen();
+      } else {
+        this.step(1);
+      }
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
       this.step(-1);

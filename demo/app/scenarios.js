@@ -213,7 +213,7 @@ export const SCENARIOS = [
     title: "Tool cards and step groups",
     since: "0.1.0",
     summary:
-      "The five tool display modes, the step group a run's calls fold into, a failed tool, a call with nothing to open, records drawn as a readable list with View raw, and the status parts a host styles.",
+      "The five tool display modes, the step group a run's calls fold into, a failed tool, a call with nothing to open, records drawn as a readable list with View raw, a server tool's list result drawn as rows titled by the catalog's result roles (0.34.0), and the status parts a host styles.",
     prompts: [
       ["A group of approvals", "import three rows"],
       ["A failing tool", "break something"],
@@ -221,6 +221,7 @@ export const SCENARIOS = [
       ["Readable arguments", "look up an invoice"],
       ["Sub-agents", "delegate this"],
       ["Labels from arguments", "search orders"],
+      ["A list result as titled rows", "list invoices"],
     ],
     attrs: { "data-tools-url": "/tools/" },
   },

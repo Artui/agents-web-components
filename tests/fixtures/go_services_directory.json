@@ -1,8 +1,8 @@
 {
   "source": {
     "repo": "Artui/go-services",
-    "module": "aguistore/v0.4.0",
-    "commit": "1d412c8fa63e552616fb4e048b495bee3b6fc1d1",
+    "module": "aguistore, unreleased after v0.5.1",
+    "commit": "d8aee131f6bb8724c23887f382a52187b06a5696",
     "recorder": "aguistore/directory_test.go, AGUISTORE_UPDATE_DIRECTORY=1"
   },
   "agents": {
@@ -68,7 +68,28 @@
           "last_read_at": null,
           "interrupts": [
             {
-              "id": "int-r-s"
+              "id": "int-tc-r-s",
+              "reason": "tool_call",
+              "message": "Approve refund({})?",
+              "toolCallId": "tc-r-s",
+              "responseSchema": {
+                "properties": {
+                  "approved": {
+                    "type": "boolean"
+                  },
+                  "editedArgs": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "approved"
+                ],
+                "type": "object"
+              },
+              "metadata": {
+                "destructive": false,
+                "kind": "approval"
+              }
             }
           ],
           "run_id": "r-s",
@@ -84,7 +105,28 @@
           "last_read_at": null,
           "interrupts": [
             {
-              "id": "int-r-b"
+              "id": "int-tc-r-b",
+              "reason": "tool_call",
+              "message": "Approve refund({})?",
+              "toolCallId": "tc-r-b",
+              "responseSchema": {
+                "properties": {
+                  "approved": {
+                    "type": "boolean"
+                  },
+                  "editedArgs": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "approved"
+                ],
+                "type": "object"
+              },
+              "metadata": {
+                "destructive": false,
+                "kind": "approval"
+              }
             }
           ],
           "agent_id": "billing"

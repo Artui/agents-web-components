@@ -1,7 +1,9 @@
 import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
+import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
 import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
+import { renderResultRows } from "./result_rows.js";
 
 /** Any state a tool-call card can be in. */
 export type ToolCallStatus = (typeof TOOL_CALL_STATUS)[keyof typeof TOOL_CALL_STATUS];
@@ -131,6 +133,12 @@ export interface ToolCallCardOptions {
   readonly formatPayload?: ToolPayloadFormatter;
   /** How the arguments read: their titles, formats, enum labels and hidden keys. Never the result. */
   readonly display?: PayloadDisplay;
+  /**
+   * How the result's rows read (the server catalog's `result`), asked when the
+   * call settles and again by {@link ToolCallCard.refreshResult}, so a catalog
+   * that loaded after the card was drawn, or after it settled, still counts.
+   */
+  readonly resultDisplay?: () => ResultDisplay | undefined;
   /** The call's `TOOL_CALL_START` metadata: a connector's call shows the connector it came from. */
   readonly metadata?: unknown;
 }
@@ -217,7 +225,13 @@ export class ToolCallCard {
   /** The raw tool name, kept for the payloads handed to {@link ToolPayloadFormatter}. */
   readonly #name: string;
   readonly #formatPayload: ToolPayloadFormatter | null;
+  readonly #resultDisplay: () => ResultDisplay | undefined;
   #settled = false;
+  /**
+   * The settled result as last drawn, kept so a late catalog can redraw it:
+   * null until a non-blank result settles, and once the host's formatter drew it.
+   */
+  #result: { status: SettledStatus; text: string; rows: ResultDisplay | undefined } | null = null;
 
   constructor(
     name: string,
@@ -230,6 +244,7 @@ export class ToolCallCard {
     this.args = args;
     this.#name = name;
     this.#formatPayload = options.formatPayload ?? null;
+    this.#resultDisplay = options.resultDisplay ?? (() => undefined);
 
     this.element = document.createElement("div");
     this.element.className = "tool-call";
@@ -413,16 +428,50 @@ export class ToolCallCard {
       return;
     }
     this.#resultLabel.textContent = resultLabels(this.#strings)[status];
-    this.#renderPayload(
-      this.#resultSection,
-      { kind: "result", toolName: this.#name, status, text },
-      parseJson(text),
-      prettyPrint(text),
-    );
+    this.#drawResult(status, text);
     this.#resultSection.root.hidden = false;
     // Read by the shadow CSS, which offers the toggle only over something, and
     // by a step group, which offers its row on the same terms.
     this.element.setAttribute("data-has-result", "");
+  }
+
+  /**
+   * Redraw the settled result if the catalog now describes it differently, as
+   * when it loaded after the call settled (a restored thread, a fast tool).
+   *
+   * A no-op before a result settles, when the description is unchanged, and
+   * over a region the host's formatter drew, which stays the host's. A reader
+   * viewing the raw text keeps it, with the toggle now returning to the rows.
+   */
+  refreshResult(): void {
+    const result = this.#result;
+    if (result === null || this.#resultDisplay() === result.rows) {
+      return;
+    }
+    const { head, body } = this.#resultSection;
+    const toggle = head.querySelector(".tool-call-raw-toggle");
+    const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
+    toggle?.remove();
+    body.removeAttribute("data-formatted");
+    this.#drawResult(result.status, result.text);
+    if (viewingRaw) {
+      // The redraw offers the toggle again: the same payload drew a list before.
+      (head.querySelector(".tool-call-raw-toggle") as HTMLButtonElement).click();
+    }
+  }
+
+  /** Fill the result region from the outcome and text, and remember what drew it. */
+  #drawResult(status: SettledStatus, text: string): void {
+    const rows = this.#resultDisplay();
+    const hostDrawn = this.#renderPayload(
+      this.#resultSection,
+      { kind: "result", toolName: this.#name, status, text },
+      parseJson(text),
+      prettyPrint(text),
+      {},
+      rows,
+    );
+    this.#result = hostDrawn ? null : { status, text, rows };
   }
 
   /**
@@ -441,8 +490,9 @@ export class ToolCallCard {
   }
 
   /**
-   * Fill one body region: the host formatter first, then the built-in readable
-   * list, then `raw`, the pretty-printed text the card has always shown.
+   * Fill one body region, `true` when the host drew it: the host formatter
+   * first, then titled rows when `rows`, the catalog's result display, fits the
+   * payload, then the built-in readable list, then `raw`, the pretty-printed text.
    *
    * The caller parses and prints because the two regions differ -- arguments are
    * already a record, a result is a string that may or may not be JSON. `value`
@@ -464,22 +514,25 @@ export class ToolCallCard {
     value: unknown,
     raw: string,
     display: PayloadDisplay = {},
-  ): void {
+    rows?: ResultDisplay,
+  ): boolean {
     const { body } = section;
     const rendered = this.#formatPayload === null ? null : this.#formatPayload(payload);
     if (rendered !== null) {
       body.setAttribute("data-formatted", "true");
       if (typeof rendered === "string") {
         body.textContent = rendered;
-        return;
+      } else {
+        body.replaceChildren(rendered);
       }
-      body.replaceChildren(rendered);
-      return;
+      return true;
     }
-    const list = renderReadablePayload(value, this.#strings, display);
+    const list =
+      (rows === undefined ? null : renderResultRows(value, rows, this.#strings)) ??
+      renderReadablePayload(value, this.#strings, display);
     if (list === null) {
       body.textContent = raw;
-      return;
+      return false;
     }
     const showList = (): void => {
       body.setAttribute("data-formatted", "true");
@@ -506,6 +559,7 @@ export class ToolCallCard {
       showList();
     });
     section.head.append(toggle);
+    return false;
   }
 
   /**
