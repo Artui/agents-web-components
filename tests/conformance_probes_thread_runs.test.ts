@@ -1,0 +1,113 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { threadRunsProbe } from "../src/conformance/probes/thread_runs.js";
+import { probe } from "../src/conformance/run_probe.js";
+import type { ProbeConfig } from "../src/conformance/types.js";
+import {
+  djangoAgUiRecordings,
+  mutated,
+  type Recorded,
+  type Replay,
+  startReplay,
+} from "./conformance/replay_server.js";
+import detached from "./fixtures/detached_runs.json";
+
+const EVENTS = "thread-runs GET {thread}/events/?after=0&limit=1";
+const CANCEL = "thread-runs POST {thread}/cancel/";
+const neverRan: Recorded = detached.probeNeverRan;
+const gone: Recorded = detached.cancelGone;
+const recordings = djangoAgUiRecordings();
+let replay: Replay;
+
+beforeEach(async () => {
+  replay = await startReplay(recordings);
+});
+
+afterEach(async () => {
+  await replay.close();
+});
+
+async function threadRuns(extra: Partial<ProbeConfig> = {}) {
+  const urls = { "data-threads-url": replay.urls["data-threads-url"] as string };
+  const report = await probe(
+    { urls, params: { thread: "t1" }, ...extra },
+    { "thread-runs": threadRunsProbe },
+  );
+  const surface = report.surfaces.find((each) => each.name === "thread-runs");
+  return { surface, events: surface?.routes[0], cancel: surface?.routes[1] };
+}
+
+function withoutError(recorded: Recorded): Recorded {
+  return mutated(recorded, (body: Record<string, unknown>) => {
+    delete body["error"];
+  });
+}
+
+describe("the thread-runs probe", () => {
+  it("passes the recorded page and leaves cancel to --writes", async () => {
+    const { surface, events, cancel } = await threadRuns();
+    expect(surface?.state).toBe("pass");
+    expect(events?.pointer).toBe("thread-runs.schema.json#/$defs/eventsPage");
+    expect(cancel?.state).toBe("skipped");
+  });
+
+  it("fails a page that lost its run_id", async () => {
+    replay.set(
+      EVENTS,
+      mutated(recordings.get(EVENTS), (body: Record<string, unknown>) => {
+        delete body["run_id"];
+      }),
+    );
+    const { events } = await threadRuns();
+    expect(events?.state).toBe("fail");
+    expect(events?.pointer).toBe("thread-runs.schema.json#/$defs/eventsPage");
+  });
+
+  it("reads the recorded 404 of a thread that never ran as absent", async () => {
+    replay.set(EVENTS, neverRan);
+    const { surface, events } = await threadRuns();
+    expect(events?.state).toBe("absent");
+    expect(surface?.state).toBe("skipped");
+  });
+
+  it("fails a 404 of events/ that carries no error", async () => {
+    replay.set(EVENTS, withoutError(neverRan));
+    const { events } = await threadRuns();
+    expect(events?.state).toBe("fail");
+    expect(events?.pointer).toBe("thread-runs.schema.json#/$defs/error");
+  });
+
+  it.each([
+    ["accepted", recordings.get(CANCEL) as Recorded],
+    ["with nothing to cancel", gone],
+  ])("passes a cancel %s", async (_, recorded) => {
+    replay.set(CANCEL, recorded);
+    const { cancel } = await threadRuns({ writes: true });
+    expect(cancel?.state).toBe("pass");
+  });
+
+  it("fails a 404 of cancel/ that carries no error", async () => {
+    replay.set(CANCEL, withoutError(gone));
+    const { cancel } = await threadRuns({ writes: true });
+    expect(cancel?.state).toBe("fail");
+    expect(cancel?.pointer).toBe("thread-runs.schema.json#/$defs/error");
+  });
+
+  it("reads a bare 404, a server without the routes, as absent", async () => {
+    replay.set(EVENTS, { status: 404 });
+    replay.set(CANCEL, { status: 404 });
+    const { events, cancel } = await threadRuns({ writes: true });
+    expect([events?.state, cancel?.state]).toEqual(["absent", "absent"]);
+  });
+
+  it("skips every route while no thread is known", async () => {
+    const { surface } = await threadRuns({ params: {} });
+    expect(surface?.routes.map((route) => route.state)).toEqual(Array(5).fill("skipped"));
+  });
+
+  it("fails a server that cannot be reached", async () => {
+    const { events } = await threadRuns({ fetch: () => Promise.reject(new Error("refused")) });
+    expect(events?.state).toBe("fail");
+    expect(events?.reason).toBe("refused");
+  });
+});

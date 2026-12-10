@@ -16,7 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the level reached; `--level N` exits 1 below N. It sends reads and one run POST
   (`--no-run` skips it); writes only with `--writes`, and then only to what it created: the
   thread and run its run started, and a skill and routine it makes, which stay behind
-  disabled, its routine fired once. See the conformance kit page.
+  disabled, its routine fired once. A bad row of a list is named by its position under
+  `#/$defs/row`; a route a page lets a server omit reads `absent`. See the conformance kit
+  page.
 - **The route map, `docs/contract/surfaces.json`**, shipped beside the schemas: which method
   and path answers which `$defs`, per surface with its level and gate. `check-contract`
   hashes it with the schemas, so a newly required route raises `contractVersion`.
