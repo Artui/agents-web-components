@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,6 +68,15 @@ function stream(frames: readonly object[]): Recorded {
     contentType: "text/event-stream",
     body: frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(""),
   };
+}
+
+/** A local URL nothing listens on: a port bound, then let go. */
+async function closedUrl(): Promise<string> {
+  const server = createServer();
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((done) => server.close(() => done()));
+  return `http://127.0.0.1:${port}/agent/`;
 }
 
 const STARTED = { type: "RUN_STARTED", threadId: "t-1", runId: "r-1" };
@@ -333,6 +344,17 @@ describe("probe over django-ag-ui's recordings", () => {
     expect(surface(report, "tools").state).toBe("unconfigured");
   });
 
+  it("fails a run whose endpoint does not answer, with the reason, and goes on", async () => {
+    const report = await probe(config({ urls: { ...replay.urls, endpoint: await closedUrl() } }));
+    expect(routeOf(report, "run", "POST", "")).toMatchObject({
+      state: "fail",
+      reason: "fetch failed",
+    });
+    expect(surface(report, "tools").state).toBe("pass");
+    expect(report.ok).toBe(false);
+    expect(report.level).toBeNull();
+  });
+
   it("fails a route whose request throws, with the reason, and the capabilities read too", async () => {
     const failing = (thrown: unknown): typeof fetch =>
       (async (input: string | URL | Request, init?: RequestInit) => {
@@ -500,6 +522,14 @@ describe("agui-conformance", () => {
         run: true,
         writes: true,
       },
+    ]);
+  });
+
+  it("prints a report for an endpoint that does not answer, and exits 1", async () => {
+    expect(await main(["--endpoint", await closedUrl(), "--json"], io)).toBe(1);
+    const report = JSON.parse(out.join("")) as ProbeReport;
+    expect(report.surfaces.find((each) => each.name === "run")?.routes).toMatchObject([
+      { state: "fail", reason: "fetch failed" },
     ]);
   });
 

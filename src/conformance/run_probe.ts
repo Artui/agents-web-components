@@ -180,23 +180,33 @@ function result(
   };
 }
 
+/** A request that threw before any answer: the route fails with what it threw. */
+function thrown(name: string, route: Route, error: unknown): RouteResult {
+  return result(name, route, "fail", {
+    reason: error instanceof Error ? error.message : String(error),
+  });
+}
+
 /** The run: one user message on a fresh thread, its stream checked, its ids kept for later routes. */
 const runProbe: Probe = async (ctx) => {
   const route = ctx.surface.routes[0] as Route;
   const threadId = randomUUID();
-  const answer = await ctx.send(route, {
-    json: {
-      threadId,
-      runId: randomUUID(),
-      messages: [{ id: randomUUID(), role: "user", content: "agui-conformance: say hello." }],
-      tools: [],
-      context: [],
-      state: {},
-      forwardedProps: {},
-    },
-  });
-  const checked = await ctx.check(route, answer);
-  return [checked];
+  try {
+    const answer = await ctx.send(route, {
+      json: {
+        threadId,
+        runId: randomUUID(),
+        messages: [{ id: randomUUID(), role: "user", content: "agui-conformance: say hello." }],
+        tools: [],
+        context: [],
+        state: {},
+        forwardedProps: {},
+      },
+    });
+    return [await ctx.check(route, answer)];
+  } catch (error) {
+    return [thrown(ctx.name, route, error)];
+  }
 };
 
 const defaultProbe: Probe = async (ctx) => {
@@ -362,9 +372,7 @@ function context(
       try {
         return await ctx.check(route, await ctx.send(route));
       } catch (error) {
-        return result(name, route, "fail", {
-          reason: error instanceof Error ? error.message : String(error),
-        });
+        return thrown(name, route, error);
       }
     },
   };
