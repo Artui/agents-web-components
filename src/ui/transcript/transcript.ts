@@ -126,8 +126,8 @@ export class Transcript {
   #thoughts: ThoughtsBlock | null = null;
   /** The step group behind each group element, so a new card can find its run. */
   readonly #stepGroups = new WeakMap<Element, ToolStepGroup>();
-  /** Every card by its element, settled or not, for {@link refreshResults}. */
-  readonly #cardsByElement = new WeakMap<Element, ToolCallCard>();
+  /** Each card's redraw under the catalog as it stands, by its element, for {@link refreshResults}. */
+  readonly #cardsByElement = new WeakMap<Element, () => void>();
   /**
    * An empty comment after each step group that has rendered output, which
    * every later output is placed before, so a group's outputs come out in call
@@ -617,7 +617,11 @@ export class Transcript {
       locale: this.#host.locale(),
     });
     this.#toolCards.set(call.id, card);
-    this.#cardsByElement.set(card.element, card);
+    this.#cardsByElement.set(card.element, () => {
+      card.relabel(this.#labelFor(call));
+      card.refreshArguments(this.#host.argumentDisplays(call.name));
+      card.refreshResult();
+    });
     if (groupsToolSteps(this.#host.toolDisplay())) {
       this.#stepGroup().add(card.element, summary);
     } else {
@@ -657,10 +661,17 @@ export class Transcript {
           prettifyToolName(call.name));
   }
 
-  /** Redraw every settled card's result under the catalog as it now stands, once it landed. */
+  /**
+   * Redraw every card under the catalog as it now stands, once it landed: its
+   * label, its arguments and a settled result, then each step group's row and
+   * repeat ordinals, which are counted from the labels.
+   */
   refreshResults(): void {
     for (const element of this.#host.messages.querySelectorAll(".tool-call")) {
-      this.#cardsByElement.get(element)?.refreshResult();
+      this.#cardsByElement.get(element)?.();
+    }
+    for (const element of this.#host.messages.querySelectorAll(".tool-group")) {
+      this.#stepGroups.get(element)?.relabel();
     }
   }
 
