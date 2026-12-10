@@ -105,6 +105,19 @@ describe("answersProbe", () => {
     expect(surface?.routes.map((route) => route.state)).toEqual(["fail", "fail"]);
   });
 
+  it("requires the stream of a done answer whose read fails", async () => {
+    const served = new Map([
+      [
+        READ,
+        mutated(parsed(recordings().get(READ) as Recorded), (body: { thread_id?: string }) => {
+          delete body.thread_id;
+        }),
+      ],
+    ]);
+
+    expect(states(await run(served))).toEqual(["fail", "fail"]);
+  });
+
   it("fails a recorded body without thread_id", async () => {
     const served = recordings();
     served.set(
