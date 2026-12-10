@@ -60,6 +60,7 @@ import { buildComposer } from "../ui/composer/build_composer.js";
 import { ComposerAttachments } from "../ui/composer/composer_attachments.js";
 import { ComposerVoice } from "../ui/composer/composer_voice.js";
 import { SkillsMenu } from "../ui/composer/skills_menu.js";
+import { syncComposerCounter } from "../ui/composer/sync_composer_counter.js";
 import { TranscriptQuoteOffer } from "../ui/excerpts/transcript_quote_offer.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { CheckpointMenu } from "../ui/history/checkpoint_menu.js";
@@ -185,6 +186,9 @@ const SHEET_PLACEMENTS: ReadonlySet<string> = new Set([
   "sidebar",
   "side",
 ]);
+
+/** How many frames an opening panel is given to become focusable. */
+const FOCUS_RETRY_FRAMES = 10;
 
 const CONNECT_TIME_ATTRIBUTES = [
   "data-capabilities-url",
@@ -800,6 +804,10 @@ export class AgUiChat extends HTMLElement {
    * would be worse than one whose name is a release older than its job.
    */
   readonly #composerHint: HTMLDivElement;
+  /** The length counter beside Send, shown only near `maxlength`. */
+  readonly #composerCounter: HTMLSpanElement;
+  /** A {@link focusComposer} call the composer could not take yet, honoured once it can. */
+  #focusPending = false;
   /** File-picker button + hidden input + tray slot; the tray mounts on connect. */
   readonly #attachButton: HTMLButtonElement;
   readonly #fileInput: HTMLInputElement;
@@ -1191,13 +1199,14 @@ export class AgUiChat extends HTMLElement {
 
   constructor() {
     super();
-    this.#root = this.attachShadow({ mode: "open" });
+    this.#root = this.attachShadow({ mode: "open", delegatesFocus: true });
     this.#chat = document.createElement("div");
     this.#messages = document.createElement("div");
     this.#input = document.createElement("textarea");
     this.#send = document.createElement("button");
     this.#title = document.createElement("span");
     this.#composerHint = document.createElement("div");
+    this.#composerCounter = document.createElement("span");
     this.#attachButton = document.createElement("button");
     this.#fileInput = document.createElement("input");
     this.#attachSlot = document.createElement("div");
@@ -1319,7 +1328,7 @@ export class AgUiChat extends HTMLElement {
       messagesWrap: this.#messagesWrap,
       input: this.#input,
       strings: () => this.#strings,
-      autoGrow: () => autoGrow(this.#input),
+      autoGrow: () => this.#fitComposer(),
       quote: (text) => this.quote(text),
     });
     this.#attachments = new ComposerAttachments({
@@ -1393,7 +1402,7 @@ export class AgUiChat extends HTMLElement {
       submit: () => {
         void this.#submit();
       },
-      autoGrow: () => autoGrow(this.#input),
+      autoGrow: () => this.#fitComposer(),
     });
     this.#panelView = new PanelView(
       () => this.#strings.backToConversation,
@@ -1505,7 +1514,7 @@ export class AgUiChat extends HTMLElement {
       // read, so nothing rides along to be drawn or announced.
       announceTurn: (content) => this.#announceTurn(content, []),
       recordTurn: (content) => this.#recordTurn(content),
-      autoGrow: () => autoGrow(this.#input),
+      autoGrow: () => this.#fitComposer(),
       continuationEnded: () => this.#flushQueued(),
       client: () => this.#client,
       ensureClient: () => this.#ensureClient(),
@@ -1614,11 +1623,16 @@ export class AgUiChat extends HTMLElement {
       "data-collapse-icon",
       "theme",
       "data-starters",
+      "maxlength",
       ...CONNECT_TIME_ATTRIBUTES,
     ];
   }
 
   attributeChangedCallback(name: string, previous: string | null, value: string | null): void {
+    if (name === "maxlength") {
+      this.#applyMaxLength();
+      return;
+    }
     if (name === "credentials") {
       // Reported the moment the attribute is written — before connect, and
       // whether it came from markup or the property setter. An unrecognised
@@ -2301,7 +2315,11 @@ export class AgUiChat extends HTMLElement {
     // Last: everything above reads (and some of it sets) attributes, and none
     // of that should trip the connect-time warning.
     this.#connected = true;
+    // Set only now, so the field is never an autofocus candidate on insertion:
+    // it marks the composer as the focus delegate for chat.focus() and clicks.
+    this.#input.autofocus = true;
     this.#reportMaximized();
+    this.#focusOnOpen();
     if (this.#newChatOnConnect) {
       this.#newChatOnConnect = false;
       // After the restore above has started: starting the chat stops it, so
@@ -2378,6 +2396,7 @@ export class AgUiChat extends HTMLElement {
    */
   disconnectedCallback(): void {
     this.#connected = false;
+    this.#input.autofocus = false;
     this.#connection.abort();
     window.removeEventListener("resize", this.#onViewportResize);
     window.visualViewport?.removeEventListener("resize", this.#onViewportResize);
@@ -2467,9 +2486,81 @@ export class AgUiChat extends HTMLElement {
 
   set draft(text: string) {
     this.#input.value = text;
-    autoGrow(this.#input);
+    this.#fitComposer();
     // As typing does: the next ArrowUp walks history from the newest turn again.
     this.#recallIndex = null;
+  }
+
+  /**
+   * The most characters one message from the composer may hold, reflected as
+   * `maxlength`; -1, the default, is no limit. As on a textarea, typing and
+   * paste stop at it. Text a script places past it (through {@link draft}, a
+   * quote or a skill's prompt) stays in the box and is not sent until it fits.
+   * Setting a negative or non-integer number removes the limit.
+   * {@link sendMessage} is the host's own call and is not limited.
+   */
+  get maxLength(): number {
+    const raw = this.getAttribute("maxlength")?.trim() ?? "";
+    return /^\d+$/.test(raw) ? Number.parseInt(raw, 10) : -1;
+  }
+
+  set maxLength(limit: number) {
+    if (Number.isInteger(limit) && limit >= 0) {
+      this.setAttribute("maxlength", String(limit));
+    } else {
+      this.removeAttribute("maxlength");
+    }
+  }
+
+  /**
+   * Move focus into the composer. Called before the element is connected, or
+   * while the panel is collapsed, it focuses the composer the next time the
+   * composer can take focus: on connect, or when the panel opens.
+   */
+  focusComposer(): void {
+    this.#focusPending = !this.#tryFocusComposer();
+  }
+
+  /** Focus the composer if it is drawn and focusable now; true when it took focus. */
+  #tryFocusComposer(): boolean {
+    if (!this.#connected || this.collapsed) {
+      return false;
+    }
+    this.#input.focus({ preventScroll: true });
+    return this.#root.activeElement === this.#input;
+  }
+
+  /**
+   * On connect or open: honour a pending {@link focusComposer}, or `data-autofocus`.
+   * An opening panel's visibility transition starts from hidden and turns
+   * visible a frame or two on, so a refused focus is tried again each frame,
+   * for at most {@link FOCUS_RETRY_FRAMES}, while the panel stays open.
+   */
+  #focusOnOpen(framesLeft = FOCUS_RETRY_FRAMES): void {
+    if (!this.#focusPending && !this.hasAttribute("data-autofocus")) {
+      return;
+    }
+    this.#focusPending = !this.#tryFocusComposer();
+    if (this.#focusPending && framesLeft > 0 && this.#connected && !this.collapsed) {
+      requestAnimationFrame(() => this.#focusOnOpen(framesLeft - 1));
+    }
+  }
+
+  /** Mirror `maxlength` onto the field, whose own cap stops typing and paste. */
+  #applyMaxLength(): void {
+    const limit = this.maxLength;
+    if (limit >= 0) {
+      this.#input.maxLength = limit;
+    } else {
+      this.#input.removeAttribute("maxlength");
+    }
+    this.#fitComposer();
+  }
+
+  /** Grow the field to its text and redraw the length counter beside Send. */
+  #fitComposer(): void {
+    autoGrow(this.#input);
+    syncComposerCounter(this.#composerCounter, this.#input, this.maxLength, this.#strings);
   }
 
   /**
@@ -3027,6 +3118,7 @@ export class AgUiChat extends HTMLElement {
     if (collapsed && this.#surface().collapseTo === null) {
       return;
     }
+    const opening = !collapsed && this.collapsed;
     // Collapsing leaves the maximized state, so the panel reopens at its own size.
     if (collapsed) {
       this.setMaximized(false);
@@ -3062,6 +3154,9 @@ export class AgUiChat extends HTMLElement {
     // Reported on every toggle, as before, with the threads it cleared.
     this.#unreadChanged(this.#markSeen());
     this.#emit<ToggleDetail>(TOGGLE_EVENT, { collapsed });
+    if (opening) {
+      this.#focusOnOpen();
+    }
   }
 
   /**
@@ -4359,6 +4454,7 @@ export class AgUiChat extends HTMLElement {
       voiceSlot: this.#voiceSlot,
       place: this.#place.element,
       hint: this.#composerHint,
+      counter: this.#composerCounter,
       queuedRow: this.#queuedRow,
       attachSlot: this.#attachSlot,
       strings: this.#strings,
@@ -4649,7 +4745,7 @@ export class AgUiChat extends HTMLElement {
   #onInput(): void {
     this.#skillsMenu.onInput(this.#input.value);
     this.#composerHint.hidden = true;
-    autoGrow(this.#input);
+    this.#fitComposer();
     // Typing puts the composer back in the user's hands: the next ArrowUp
     // starts from the newest turn again rather than continuing a walk through
     // history the user has since edited. Needed beside the walk's own check
@@ -4727,7 +4823,7 @@ export class AgUiChat extends HTMLElement {
     // walk's own on the next step instead of ending it.
     this.#recalled = this.#input.value;
     this.#input.setSelectionRange(this.#input.value.length, this.#input.value.length);
-    autoGrow(this.#input);
+    this.#fitComposer();
   }
 
   /**
@@ -5152,6 +5248,16 @@ export class AgUiChat extends HTMLElement {
     if (content === "" && attachments.length === 0) {
       return;
     }
+    // Measured as sent, trimmed, so whitespace a script left around the text
+    // does not refuse it. Typing and paste cannot pass the field's own cap;
+    // text placed by script (a draft, a quote, a skill's prompt) can, and stays
+    // in the box to be shortened.
+    const limit = this.maxLength;
+    if (limit >= 0 && content.length > limit) {
+      this.#composerHint.textContent = fillUiString(this.#strings.composerTooLong, { max: limit });
+      this.#composerHint.hidden = false;
+      return;
+    }
     // The single choke point for Enter and Send. A second run cannot start
     // while a run, a held send or a picked checkpoint is in flight: it would
     // orphan the first, which is unabortable, and corrupt its pending tool
@@ -5165,12 +5271,12 @@ export class AgUiChat extends HTMLElement {
         this.#queued.push({ content, attachments: [] });
         this.#renderQueued();
         this.#input.value = "";
-        autoGrow(this.#input);
+        this.#fitComposer();
       }
       return;
     }
     this.#input.value = "";
-    autoGrow(this.#input);
+    this.#fitComposer();
     // A file still uploading does not ride along (`readyRefs()` returns only
     // settled ones), so say so while `hasPending()` still describes this send.
     if (this.#attachments.tray?.hasPending() === true) {

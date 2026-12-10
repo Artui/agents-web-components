@@ -276,6 +276,42 @@ these that applies:
 So Esc during a run never closes the sheet, nor the drawer, popover, menu or view over it:
 it stops the answer, and a later press closes.
 
+### Limiting and focusing the composer
+
+**A length limit.** `maxlength` (the `maxLength` property) caps one message from the
+composer, for a host whose agent refuses longer input. It is off by default and live:
+
+```html
+<ag-ui-chat endpoint="/agent/" maxlength="500"></ag-ui-chat>
+```
+
+The limit is the textarea's own, so typing and paste stop at it, and a paste past it is cut
+there. From four fifths of the limit a counter beside Send shows the count against it
+(`480 / 500`, the `composerCount` [string](i18n.md#internationalization-i18n)); while shown
+it describes the field, so a screen reader hears it on focus rather than on every key.
+Text a script puts in the box is not cut: a `draft`, a quotation, a skill's prompt or
+dictation can run past the limit. The counter then reads over it in the danger colour, and
+Send refuses with the `composerTooLong` hint, leaving the text in place to shorten. The rule
+is one message as sent: the trimmed text that leaves the composer, whether it goes at once,
+queues behind a run, or is a skill's filled prompt sent on pick. A message the host sends
+itself with `sendMessage()` is the host's call and is not limited.
+
+**Moving focus into the composer.** Three ways, for three kinds of host:
+
+- The element's own `focus()` lands in the composer, as for any focusable control: the shadow root
+  delegates focus, with the composer as its target. A click on the panel's plain surface,
+  such as transcript text, moves focus into the composer too; a selection made there is kept,
+  and the controls in the panel keep focus when clicked.
+- `focusComposer()` focuses the composer now when it can. Called before the element has
+  connected, or while the panel is collapsed, it focuses the composer once the composer can
+  take focus: on connect, or when the panel next opens.
+- `data-autofocus` focuses the composer whenever the panel opens, and on connect when the
+  panel mounts open. Being an attribute, it works for a host that opens the panel before the
+  element is upgraded, when no method exists yet to call.
+
+Without one of these, opening the panel leaves focus where it was, on the launcher or in
+your page.
+
 ### Collapsing to the launcher
 
 A collapsed widget shrinks to a **floating launcher** in the corner it already occupies: the

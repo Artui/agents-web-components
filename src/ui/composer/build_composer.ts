@@ -11,6 +11,8 @@ export interface ComposerOptions {
   readonly voiceSlot: HTMLElement;
   /** The place chip; sits in the tool row between the voice slot and Send. */
   readonly place: HTMLElement;
+  /** The length counter shown near `maxlength`; sits in the tool row before Send. */
+  readonly counter: HTMLElement;
   /** The line saying what the composer still needs; sits above the input. */
   readonly hint: HTMLElement;
   /** The queued-message row; sits above the input beside the tray. */
@@ -79,6 +81,11 @@ export function buildComposer(options: ComposerOptions): HTMLElement {
   send.dataset["state"] = "idle";
   send.addEventListener("click", options.onSend, { signal });
 
+  const counter = options.counter;
+  counter.className = "composer-counter";
+  counter.id = "composer-counter";
+  counter.hidden = true;
+
   const hint = options.hint;
   hint.className = "skill-hint";
   hint.setAttribute("part", "skill-hint");
@@ -107,7 +114,7 @@ export function buildComposer(options: ComposerOptions): HTMLElement {
   // Mic button mount point (kept empty until ComposerVoice mounts the control).
   options.voiceSlot.className = "voice-slot";
 
-  tools.append(attachButton, options.voiceSlot, options.place, send);
+  tools.append(attachButton, options.voiceSlot, options.place, counter, send);
   composer.append(input, tools);
   inputRow.append(composer, fileInput);
   return inputRow;

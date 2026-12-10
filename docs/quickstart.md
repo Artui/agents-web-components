@@ -141,6 +141,8 @@ another origin, add `credentials="include"` too; see
 | `data-narrow` | — | **Written by the element, not by you.** Present while the width is at or below `data-small-viewport-breakpoint`, whatever `data-small-viewport` says. Width only: a styling hook for your own phone rules, e.g. `ag-ui-chat:not([data-narrow]) ~ main { margin-right: 420px }`. |
 | `data-paste-attach` | — | When to turn a long text paste into an attachment instead of composer text: absent for the 5000-character default, `off` to never, or a positive number of characters. Only acts where `data-attachments-url` (or a custom `uploadHandler`) gives it somewhere to go. |
 | `data-starters` | — | JSON array of prompts offered on an empty transcript, e.g. `'["Summarise this page"]'`. Fallback content for `slot="empty"`, so slotting your own replaces them. Shares the four-prompt and 120-character limits with the suggestion chips a run pushes. Observed: a change, or setting the `starters` property (`chat.starters = ["…"]`, `null` for none), redraws the empty state. |
+| `maxlength` | `maxLength` | The most characters one message from the composer may hold; unset (`-1`), the default, is no limit. As on a textarea, typing and paste stop at it, and a counter beside Send appears from four fifths of it. Text a script places past it stays in the box and is not sent until it fits. `sendMessage()` is not limited. Live. See [Limiting and focusing the composer](header-and-panel.md#limiting-and-focusing-the-composer). |
+| `data-autofocus` | — | Present to move focus into the composer whenever the panel opens, and on connect when it mounts open. Without it, opening leaves focus where it was. Read at each open. See [Limiting and focusing the composer](header-and-panel.md#limiting-and-focusing-the-composer). |
 | `data-start-open` | — | Mount the panel open on a first visit. The corner placements otherwise rest at their launcher, the way every corner chat does; a stored choice wins over both. The placements that place themselves are unaffected. |
 | `show-usage` | — | Present (bare, or any value but `"false"`) to draw a muted token-usage line under each finished turn, from the usage `RUN_FINISHED` carries (when the server includes it). Read when the turn settles. See [When a run fails, and what it cost](concepts.md#when-a-run-fails-and-what-it-cost). |
 | `theme` | — | Styling: an optional theme name (`quiet` (default) / `soft` / `ledger` / `classic`, or a word of your own) and an optional scheme (`light` (default) / `dark` / `auto`), in any order, e.g. `soft dark`. Live: the [header theme toggle](theming.md#theme-toggle)'s glyph follows a scheme written after connect. See [Themes](theming.md#themes). |
@@ -182,14 +184,14 @@ The element observes two groups of attributes, and they behave differently once 
 Nothing outside those groups is observed: a CSS-only attribute (`theme`, `density`,
 `data-answer-well`, `data-tool-group-display`) is read by the stylesheet rather than by script, and `endpoint`,
 `data-tool-display`, `data-text-animation`, `data-runs-url`, `data-page-actions`,
-`data-message-actions`, `data-max-tool-rounds`, `data-unread-badge`, `data-launcher-drag` and
+`data-message-actions`, `data-max-tool-rounds`, `data-unread-badge`, `data-launcher-drag`, `data-autofocus` and
 `data-quote-selection` are re-read at each use, so a late write to any of those simply takes effect. The one attribute in
 neither camp is `data-launcher-icon-url`: it is read while the element connects, like the group
 below, but is not observed, so a late write is inert and says nothing.
 
 **Live attributes.** Written at any time, before or after the element connects, and acted on
 either way: `title-text`, `placement`, `collapse-to`, `anchor`, `anchor-side`, `maximized`, `data-side`, `data-small-viewport`, `data-small-viewport-breakpoint`, `data-sheet-detents`, `data-sheet-dismissible`, `data-sheet-undimmed`, `data-threads-search`, `data-thread-status`, `data-poll-runs`, `credentials`, `user-key`,
-`user-name`, `data-tool-group-display`, `data-collapse-icon`, `theme`, `data-starters`.
+`user-name`, `data-tool-group-display`, `data-collapse-icon`, `theme`, `data-starters`, `maxlength`.
 
 **Connect-time attributes.** Read once, while the element connects, to decide what chrome exists at
 all — the tray, the mic, the skills menu, the header mark. Writing one afterwards has **no effect**;
@@ -213,7 +215,7 @@ element after the fact.
 `approveWithEdits`, `agentFactory`, `getTools`, `getContext`, `routeMap`, `navigate`, `getPageMap`,
 `autoInjectPageMap`, `getPlace`, `conversationStore`, `uploadHandler`, `transcribeHandler`, `navigationResult`,
 `skillContext`, `toolSummaries`, `formatToolPayload`, `renderMessageFooter`, `disposeMessageFooter`,
-`formatRelativeTime`, `strings`, `draft`, `starters`,
+`formatRelativeTime`, `strings`, `draft`, `starters`, `maxLength`,
 `resolvePageTarget`, `sharedState`, `anchor` (an element, which wins over the attribute's selector), `extraStyles` ([unstable](theming.md#d-extrastyles-the-last-mile)), plus the read-only `unread`, `unhandledActivityTypes`, `threadId`, `threadTitle`, `tabs`, `running`, `barHeight`, `dockWidth`, `uiStrings`, `colorScheme` and `locale`, and
 the attribute mirrors `endpoint` / `userKey` / `userName` / `toolDisplay` / `toolGroupDisplay` / `collapsed` /
 `maximized` / `credentials` / `detachRuns` / `retryUnauthorized`.
@@ -251,7 +253,7 @@ the `copyCode` / `copied` / `copyFailed` strings.
 **Methods**: `registerTool`, `registerPageState`, `registerActivityRenderer`, `registerContext`,
 `setSkills`, `refreshSkills`, `openSkillEditor`, `closeSkillEditor`, `openRoutines`, `makeRoutine`, `routineSeed`, `closeRoutines`, `openConnectors`, `closeConnectors`, `sendMessage`, `run`, `attachFile`, `appendMessage`, `retryLastTurn`, `quote`, `offerQuoteInPage`,
 `enableCharts`, `newChat`, `setCollapsed`, `toggleCollapsed`, `setMaximized`, `toggleMaximized`,
-`describeSurface`, `moveTo`, `resetSize`, `toggleTheme`, `openThreads`, `closeThreads`, `switchThread`, `deleteThread`, `renameThread`, `stop`, `scrollToLatest`, `openTab`, `closeTab`,
+`describeSurface`, `moveTo`, `resetSize`, `toggleTheme`, `openThreads`, `closeThreads`, `switchThread`, `deleteThread`, `renameThread`, `stop`, `scrollToLatest`, `focusComposer`, `openTab`, `closeTab`,
 `openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `request`, `getCapabilities`, `tokenValues` and `reload`.
 
 `request(url, init?)` is `fetch` as the element authenticates: `headers` and `getHeaders()` under
