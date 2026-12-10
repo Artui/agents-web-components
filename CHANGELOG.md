@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Thread history previews draw plain text instead of raw markdown**, whichever store sent
+  them: the drawer strips `preview` as it draws it, and its filter matches that text. The
+  built-in stores now save plain previews too. The threads contract says `preview` is plain
+  text; a server that sends markdown still reads correctly. Nothing to opt into.
+
 ## [0.35.0] — 2026-12-10
 
 ### Added

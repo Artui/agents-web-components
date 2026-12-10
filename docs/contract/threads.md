@@ -38,7 +38,7 @@ cap, so a client cannot ask for more than the server allows.
 | `thread_id` | string | The id the detail and mutation routes take. |
 | `title` | string | Shown in the list. |
 | `updated_at` | ISO 8601 string or `null` | Sorts and dates the row. |
-| `preview` | string | A line of the latest message with text, from any role. |
+| `preview` | string | A line of the latest message with text, from any role, as plain text rather than markdown. A client strips markdown from it all the same. |
 
 ### Thread status keys
 

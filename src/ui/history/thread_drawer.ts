@@ -2,6 +2,7 @@ import type { ThreadMeta } from "../../core/conversation_store.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { FocusTrap } from "../shell/focus_trap.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { markdownToText } from "./markdown_to_text.js";
 import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
 
 /**
@@ -394,7 +395,7 @@ export class ThreadDrawer {
     return this.#threads.filter(
       (meta) =>
         meta.title.toLowerCase().includes(this.#query) ||
-        meta.preview.toLowerCase().includes(this.#query),
+        markdownToText(meta.preview).toLowerCase().includes(this.#query),
     );
   }
 
@@ -425,7 +426,8 @@ export class ThreadDrawer {
     const preview = document.createElement("span");
     preview.className = "drawer-row-preview";
     preview.setAttribute("part", "drawer-row-preview");
-    preview.textContent = meta.preview;
+    // A server's preview may be the raw message, markdown and all.
+    preview.textContent = markdownToText(meta.preview);
     select.append(title);
     if (meta.routine !== undefined) {
       const badge = document.createElement("span");
