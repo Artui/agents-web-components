@@ -118,6 +118,7 @@ describe("the bottom sheet's dim fades with the sheet's motion (real browser)", 
     const backdrop = part(el, "backdrop");
     expect(backdrop.hidden).toBe(true);
     expect(getComputedStyle(backdrop).display).not.toBe("none");
+    expect(getComputedStyle(backdrop).visibility).toBe("visible");
     expect(opacity(el)).toBeGreaterThan(0);
     expect(opacity(el)).toBeLessThan(1);
     // Fading out, it no longer takes a tap: the page under it is reachable at once.
@@ -143,6 +144,7 @@ describe("the bottom sheet's dim fades with the sheet's motion (real browser)", 
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     await pause(100);
     expect(getComputedStyle(part(el, "backdrop")).display).not.toBe("none");
+    expect(getComputedStyle(part(el, "backdrop")).visibility).toBe("visible");
     expect(opacity(el)).toBeGreaterThan(0);
     expect(opacity(el)).toBeLessThan(1);
     await settled(el, 0);
@@ -187,6 +189,21 @@ describe("the bottom sheet's dim fades with the sheet's motion (real browser)", 
     expect(opacity(el)).toBeGreaterThan(0);
     expect(opacity(el)).toBeLessThan(1);
     pointer(handle, "pointerup", x, y - 0.2 * BASIS);
+  });
+
+  it("keeps a drag's transition off once the dim under the finger is hidden", async () => {
+    const el = mount({ "data-sheet-undimmed": "0.6" }, true);
+    const handle = part(el, "sheet-handle");
+    const box = handle.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    pointer(handle, "pointerdown", x, y);
+    pointer(handle, "pointermove", x, y - 0.2 * BASIS);
+    pointer(handle, "pointermove", x, y + 0.1 * BASIS);
+    const backdrop = part(el, "backdrop");
+    expect(backdrop.hidden).toBe(true);
+    expect(getComputedStyle(backdrop).transitionDuration).toBe("0s");
+    pointer(handle, "pointerup", x, y + 0.1 * BASIS);
   });
 
   it("does not fade under reduced motion", async () => {
