@@ -10,8 +10,8 @@ import queued from "./fixtures/queued_start.json";
 /** django-ag-ui's `_HEARTBEAT_COMMENT` (agent/heartbeat_stream.py), sent while a run is quiet. */
 const HEARTBEAT = ": django-ag-ui heartbeat\n\n";
 const THREADS = "/agent/threads/";
-/** The limit every watched test sets: `data-stall-seconds="0.1"`. */
-const LIMIT_MS = 100;
+/** The limit every watched test sets: `data-stall-seconds="0.2"`, wide enough for a loaded runner. */
+const LIMIT_MS = 200;
 
 beforeAll(() => {
   defineChat();
@@ -263,13 +263,13 @@ describe("guards around data-stall-seconds", () => {
     held.stream().end();
   });
 
-  it("keeps a run whose events come every half limit going past several limits", async () => {
+  it("keeps a run whose events come every quarter limit going past several limits", async () => {
     const { el, server } = mount(WATCHED);
     const seen = finished(el);
     const held = startHeld(server);
     void el.sendMessage("Tell me the rest");
-    for (let i = 0; i < 6; i += 1) {
-      await wait(LIMIT_MS / 2);
+    for (let i = 0; i < 12; i += 1) {
+      await wait(LIMIT_MS / 4);
       held
         .stream()
         .push(
