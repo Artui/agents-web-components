@@ -54,6 +54,23 @@ export const SHEET_STYLES: string = `
   border-bottom-right-radius: 0;
 }
 
+/* Closed, the sheet waits below the bottom edge, so opening rises from it
+   instead of playing the desktop placement's slide or scale. The collapsed
+   attribute is in the selector for weight over the sidebar's rail transforms
+   (host rules of five attributes at most), not for scope; the strip is left
+   out so its own rule, which keeps the panel in place, never has to win.
+   The fade the collapse sets stays: opacity is not what travels, and the
+   panel is off screen for most of it. Reduced motion needs nothing here:
+   the transition is the one the whole sheet shortens to a frame. */
+:host([data-narrow][data-small-viewport="sheet"][placement="floating"][collapsed]:not([data-sheet-peek])) .chat,
+:host([data-narrow][data-small-viewport="sheet"][placement="bottom-left"][collapsed]:not([data-sheet-peek])) .chat,
+:host([data-narrow][data-small-viewport="sheet"][placement="sidebar"][collapsed]:not([data-sheet-peek])) .chat,
+:host([data-narrow][data-small-viewport="sheet"][placement="side"][collapsed]:not([data-sheet-peek])) .chat,
+:host([data-narrow][data-small-viewport="sheet"]:not([placement])[collapsed]:not([data-sheet-peek])) .chat,
+:host([data-narrow][data-small-viewport="sheet"][placement=""][collapsed]:not([data-sheet-peek])) .chat {
+  transform: translateY(100%);
+}
+
 /* A drag sets the height every frame; easing toward each write would make
    the sheet trail the finger. Same weight as the shape and after it. */
 :host([data-narrow][data-small-viewport="sheet"][data-sheet-dragging]) {
