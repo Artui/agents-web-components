@@ -46,11 +46,16 @@ describe("the skill editor's full-panel view (real browser)", () => {
 
     el.openSkillEditor();
     await settle();
+    const shown = () => root.querySelector<HTMLElement>(".panel-view");
+    // The view stays hidden until its list has loaded, after the attribute is set.
     await expect
-      .poll(() => (root.querySelector(".chat") as HTMLElement).hasAttribute("data-panel-view"))
-      .toBe(true);
-    const view = root.querySelector(".panel-view") as HTMLElement;
-    expect(getComputedStyle(view).display).toBe("flex");
+      .poll(() => {
+        const view = shown();
+        return view === null ? "absent" : getComputedStyle(view).display;
+      })
+      .toBe("flex");
+    const view = shown() as HTMLElement;
+    expect(chat.hasAttribute("data-panel-view")).toBe(true);
     expect(getComputedStyle(root.querySelector(".header") as HTMLElement).display).not.toBe("none");
     expect(getComputedStyle(transcript).display).toBe("none");
     expect(hidden()).toEqual(expect.arrayContaining(["messages-wrap", "input-row"]));
@@ -125,9 +130,8 @@ describe("the scope badge after a skill's name (real browser)", () => {
       await settle();
       el.openSkillEditor();
       await settle();
-      await expect
-        .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
-        .toBe(true);
+      // The rows are drawn once the list has loaded, after the view's attribute is set.
+      await expect.poll(() => el.shadowRoot?.querySelector(".skill-row-open")).not.toBeNull();
       await settle();
       const root = el.shadowRoot as ShadowRoot;
       const open = (root.querySelector(".skill-row-open") as HTMLElement).getBoundingClientRect();

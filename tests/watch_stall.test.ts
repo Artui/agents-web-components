@@ -91,6 +91,16 @@ describe("watchStall", () => {
     expect(text).toBe('data: {"type":"RUN_STARTED"}\n\nevent: x\ndata: {"type":"TEXT"}\n\n');
   });
 
+  it("still errors with StalledStreamError when cancelling the body rejects", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      cancel: () => Promise.reject(new Error("cancel refused")),
+    });
+    const ended = drain(watchStall(body, 1000));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect((await ended).error).toBeInstanceOf(StalledStreamError);
+  });
+
   it("does not count a comment that holds data:, nor a frame not yet ended", async () => {
     const up = source();
     const ended = drain(watchStall(up.body, 1000));
