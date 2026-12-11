@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   readers) stands beside them, so Copy and a screen reader take the words alone. The bubble gains
   part `message-failed`. Visible change, no opt-in: a host that matched the emoji in a failed
   bubble's text should match `.message--failed` or `::part(message-failed)` instead.
+- **`AgUiClientHandlers.onError` gets a second argument for every refused run `POST`.** A
+  non-2xx `POST` whose body carries no `code` used to call `onError(message)` alone; it now passes
+  `{ status }` too. Only a host driving `AgUiClient` with its own handlers sees it, and only one
+  that branched on whether the second argument was present.
 
 ## [0.37.0] — 2026-12-11
 

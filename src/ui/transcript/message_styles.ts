@@ -358,6 +358,10 @@ export const MESSAGE_STYLES: string = `
   color: var(--_danger);
 }
 
+.message-failed-icon[hidden] {
+  display: none;
+}
+
 .message-failed-text {
   flex: 1;
   min-width: 0;
