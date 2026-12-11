@@ -132,8 +132,11 @@ and each file still names its map, so `collectstatic` fails on the first one it 
 Strip the comment from every file in the set (`sed -e '/sourceMappingURL/d'`) when you vendor
 it. With the default storage the hashed entries keep importing the chunks by their own names,
 which `collectstatic` copies as well, and esbuild's chunk names already carry a content hash.
-With `support_js_module_import_aggregation = True` the hashed entries import the hashed chunks.
-Either way the chat and root entries reach the same chunk, so they stay one module instance.
+With `support_js_module_import_aggregation = True` the hashed entries import the hashed chunks
+while the unhashed copies still import the unhashed ones, so load both entries through
+`{% static %}`: a page that names one entry's hashed path and the other's plain path loads the
+shared chunk twice, as two module instances. Loaded the same way, the chat and root entries
+reach the same chunk in either mode.
 
 ### Types for a vendoring TypeScript host
 
