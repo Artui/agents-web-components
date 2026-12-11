@@ -76,7 +76,9 @@ The package declares `sideEffects: false`, so an entry has to call what it impor
 (`defineChat()`); a bare `import "@artooi/agents-web-components/chat"` bundles to nothing.
 
 What it buys, measured on `./chat` with `defineChat()` called, minified, gzip level 9. For
-comparison, the vendored chat's file set is 772,932 bytes (213,036 gzipped) in 0.39.0:
+comparison, what a page loads for the vendored chat in 0.39.0 (the entry and the chunks it
+imports statically, each file gzipped on its own) is 716,857 bytes (198,786 gzipped), with three
+panels left to load on first open:
 
 | Build | zod | Without the plugins | With the plugins |
 | --- | --- | --- | --- |
@@ -111,6 +113,14 @@ one directory, keeping their names:
   path, and the chunk names carry a content hash that changes with each release, so a re-vendor
   replaces the folder rather than adding to it.
 
+Not every chunk loads with the page. The skill editor, the routines and the connectors panel
+are each a chunk the chat imports with `import()` the first time it opens that panel (or, for
+the connectors, when an approval card's Always allow is pressed), so a chat that never opens
+one never fetches it. The folder therefore has to stay reachable after the page has loaded: a
+missing chunk leaves the conversation on screen, logs `<ag-ui-chat>: loading a panel failed`,
+and the next open tries again. A Content-Security-Policy that admits the entry's directory
+admits its chunks, which sit under it.
+
 The other vendored files (`agents-web-components.threads.bundle.js` and the rest in the table
 above) are each one file, as before.
 
@@ -136,7 +146,10 @@ With `support_js_module_import_aggregation = True` the hashed entries import the
 while the unhashed copies still import the unhashed ones, so load both entries through
 `{% static %}`: a page that names one entry's hashed path and the other's plain path loads the
 shared chunk twice, as two module instances. Loaded the same way, the chat and root entries
-reach the same chunk in either mode.
+reach the same chunk in either mode. The panels' `import("./agents-web-components.chunks/…")`
+calls behave the same way, checked on real output with Django 6.1: the default storage leaves
+them naming the unhashed chunks, which `collectstatic` copies too, and the aggregation setting
+rewrites them to the hashed ones.
 
 ### Types for a vendoring TypeScript host
 

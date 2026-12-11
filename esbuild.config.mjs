@@ -374,16 +374,18 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  * row instead, so it cannot grow unseen. Each ceiling is the size the file
  * landed at in a release plus 3%, rounded up to the next 1,000 bytes, so a
  * feature fits and a regression the size of a dependency does not. The main
- * row was lowered by what moving the root to its own file took out of it; the
- * lazy row is the largest feature the split measured (the editors) plus 3%.
+ * row was lowered by what moving the root to its own file took out of it, and
+ * again by the panels the chat loads on first open (the skill editor, the
+ * routines, the connectors); the lazy row is the largest of those chunks, the
+ * connectors panel, plus 3%.
  * Raising one is a one-line diff a reviewer sees (tests/bundle_budget.test.ts).
  *
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 774_000, gzip: 215_000 },
+  "dist/agents-web-components.bundle.js": { minified: 739_000, gzip: 205_000 },
   "dist/agents-web-components.root.bundle.js": { minified: 426_000, gzip: 129_000 },
-  [LAZY_CHUNK]: { minified: 32_000, gzip: 9_000 },
+  [LAZY_CHUNK]: { minified: 28_000, gzip: 9_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 156_000, gzip: 52_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 20_000, gzip: 8_000 },
   "dist/agents-web-components.threads.bundle.js": { minified: 72_000, gzip: 22_000 },
@@ -443,7 +445,8 @@ export function staticClosure(metafile, entry) {
  */
 export function vendoredWeights(metafile, contentsOf) {
   const outputs = Object.keys(metafile.outputs).filter(isVendoredOutput);
-  const entries = outputs.filter((path) => metafile.outputs[path]?.entryPoint !== undefined);
+  // Not the metafile's entryPoint, which esbuild sets on an import() target's chunk too.
+  const entries = outputs.filter((path) => path.endsWith(".bundle.js"));
   const closures = entries.map((entry) => ({ row: entry, files: staticClosure(metafile, entry) }));
   const eager = new Set(closures.flatMap(({ files }) => files));
   const lazy = outputs.filter((path) => !eager.has(path));

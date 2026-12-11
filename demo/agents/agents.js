@@ -5,13 +5,13 @@
 // <ag-ui-threads> bound through the provider, and the chat as placement="page".
 // alone.html?piece=inbox|threads|chat imports each piece by itself. /agents/?stream watches the
 // inbox by SSE instead of polling.
+import { defineChat } from "/bundle.js";
 import {
   AGENT_CHANGE_EVENT,
   AGENTS_CHANGE_EVENT,
   defineAgents,
-  defineChat,
   INBOX_CHANGE_EVENT,
-} from "/bundle.js";
+} from "/root.bundle.js";
 import { defineInbox, INBOX_ANSWER_EVENT, INBOX_SELECT_EVENT } from "/inbox.bundle.js";
 import { defineThreads } from "/threads.bundle.js";
 

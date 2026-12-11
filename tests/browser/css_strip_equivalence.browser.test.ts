@@ -1,10 +1,11 @@
-import { beforeAll, describe, expect, inject, it } from "vitest";
+import { beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { stripCssLiteral } from "../../scripts/strip_css_literal.mjs";
 import type * as Bundle from "../../src/bundle.js";
 import { CONNECT_ROW_STYLES } from "../../src/connectors/connect_row_styles.js";
-import { CONNECTORS_STYLES } from "../../src/connectors/connectors_styles.js";
 import { ELEMENT_TAG } from "../../src/constants.js";
-import { STYLES } from "../../src/ui/styles.js";
+import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
+import { composeStyles } from "../../src/ui/styles.js";
+import { STYLES } from "../helpers/full_styles.js";
 
 declare global {
   interface ImportMeta {
@@ -99,13 +100,28 @@ describe("the vendored bundle's sheet", () => {
     expect(shipped.length).toBeLessThan(comments.length / 10);
   });
 
-  it("is the source's sheet rule for rule", () => {
-    const el = document.createElement(ELEMENT_TAG);
+  it("is the source's sheet rule for rule, before a panel loads and with every panel loaded", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ routines: [], skills: [], connectors: [] })),
+    );
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("data-routines-url", "/agent/routines/");
+    el.setAttribute("data-skill-editor-url", "/agent/skills/editor/");
+    el.setAttribute("data-connectors-url", "/agent/connectors/");
     document.body.appendChild(el);
     const [built] = el.shadowRoot?.adoptedStyleSheets ?? [];
-    const source = `${STYLES}${CONNECTORS_STYLES}${CONNECT_ROW_STYLES}`;
+    const parsed = () => [...(built?.cssRules ?? [])].flatMap(describeRule);
     expect(built).toBeDefined();
-    expect([...(built?.cssRules ?? [])].flatMap(describeRule)).toEqual(rules(source));
+    expect(parsed()).toEqual(rules(`${composeStyles()}${CONNECT_ROW_STYLES}`));
+    el.openRoutines();
+    el.openSkillEditor();
+    el.openConnectors();
+    // The shipped panels' rules, each in its slot, as the source composes them.
+    const full = rules(`${STYLES}${CONNECT_ROW_STYLES}`);
+    await expect.poll(() => parsed().length).toBe(full.length);
+    expect(parsed()).toEqual(full);
     el.remove();
+    vi.unstubAllGlobals();
   });
 });

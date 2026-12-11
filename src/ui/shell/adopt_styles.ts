@@ -1,5 +1,3 @@
-import { STYLES } from "../styles.js";
-
 /**
  * Attach the stylesheet to `root` without an inline `<style>` element.
  *
@@ -20,9 +18,9 @@ import { STYLES } from "../styles.js";
  * a host's rules win at equal specificity. They are constructed sheets too, so
  * they inherit the same CSP immunity.
  *
- * `more` is appended to the built-in sheet: the chat's connectors panel rules,
- * which `<ag-ui-connectors>` adopts on its own, ride in it so the root keeps
- * one built-in sheet before the host's.
+ * `css` is the built-in sheet as the element composes it (ui/styles.ts), with
+ * the panels it has loaded so far; the returned sheet is the one it rewrites
+ * when another arrives, so the root keeps one built-in sheet before the host's.
  *
  * No fallback: constructible `CSSStyleSheet` is Chrome 73, Firefox 101 and
  * Safari 16.4, all below this package's browser floor (Chrome 123, Firefox
@@ -32,11 +30,11 @@ import { STYLES } from "../styles.js";
  */
 export function adoptStyles(
   root: ShadowRoot,
-  extra: readonly CSSStyleSheet[] = [],
-  more = "",
+  extra: readonly CSSStyleSheet[],
+  css: string,
 ): CSSStyleSheet {
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(`${STYLES}${more}`);
+  sheet.replaceSync(css);
   root.adoptedStyleSheets = [sheet, ...extra];
   return sheet;
 }

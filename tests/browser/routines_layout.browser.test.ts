@@ -6,6 +6,12 @@ import type { ClientConversationStore, ThreadMeta } from "../../src/core/convers
 import { defineChat } from "../../src/core/define_chat.js";
 import recorded from "../fixtures/routines.json";
 
+// The chat loads this panel's chunk on first open; loaded here once, so each
+// open below lands within the settle it waits, as when the panel was eager.
+beforeAll(async () => {
+  await import("../../src/ui/routines/routines_panel.js");
+});
+
 const LONG = "A routine whose name runs well past the width of a narrow panel, twice over";
 
 const THREADS: readonly ThreadMeta[] = [
@@ -115,6 +121,7 @@ describe("routines (real browser)", () => {
       await settle();
       part(el, ".header-btn--routines").click();
       await settle();
+      await expect.poll(() => part(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
       expect(getComputedStyle(part(el, ".messages-wrap")).display).toBe("none");
       const chat = part(el, ".chat").getBoundingClientRect();
       const rows = all(el, ".routine-row");
@@ -146,6 +153,7 @@ describe("routines (real browser)", () => {
     await settle();
     part(el, ".header-btn--routines").click();
     await settle();
+    await expect.poll(() => part(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
     part(el, ".header-btn--new-routine").click();
     await settle();
     const box = part(el, ".routine-tool:has(input[name='drop_table']) input");
@@ -174,6 +182,7 @@ describe("routines (real browser)", () => {
       await settle();
       part(el, ".header-btn--routines").click();
       await settle();
+      await expect.poll(() => part(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
       part(el, ".header-btn--new-routine").click();
       await settle();
       const [monday, , , , , saturday] = all(el, "[part=routine-day]");
@@ -195,6 +204,7 @@ describe("routines (real browser)", () => {
     await settle();
     part(el, ".header-btn--routines").click();
     await settle();
+    await expect.poll(() => part(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
     part(el, existing ? ".routine-row .skill-row-open" : ".header-btn--new-routine").click();
     await settle();
   }

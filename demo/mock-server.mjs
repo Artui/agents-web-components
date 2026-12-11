@@ -65,6 +65,7 @@ const PAGE_ASSETS = new Map([
 // The vendored bundles the pages import, each under a short name.
 const BUNDLES = new Map([
   ["/bundle.js", "agents-web-components.bundle.js"],
+  ["/root.bundle.js", "agents-web-components.root.bundle.js"],
   ["/a2ui.bundle.js", "agents-web-components.a2ui.bundle.js"],
   ["/mcp-apps.bundle.js", "agents-web-components.mcp-apps.bundle.js"],
   ["/threads.bundle.js", "agents-web-components.threads.bundle.js"],
@@ -767,6 +768,17 @@ async function handleAgent(res, body) {
   emit(res, { type: "RUN_STARTED", threadId, runId });
 
   // Four seconds of nothing before the first token, so the pending indicator can be looked at.
+  // One link on this site and one off it, for the page's ag-ui-link listener.
+  if (/\blinks, please\b/i.test(prompt)) {
+    await streamText(res, id("msg"), [
+      "Your order is [order 42](/orders/42), ",
+      "and the protocol is in [the AG-UI docs](https://docs.ag-ui.com/).",
+    ]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
   if (/\bslow start\b/i.test(prompt)) {
     await sleep(4000);
     await streamText(res, id("msg"), ["That took a moment. ", "Here is the answer."]);
@@ -2530,6 +2542,13 @@ const server = createServer((req, res) => {
   const bundle = req.method === "GET" && BUNDLES.get(path);
   if (bundle) {
     serveFile(res, join(ROOT, "dist", bundle), "text/javascript");
+    return;
+  }
+  // The chunks the two entries above import, beside them as a host vendors them; a
+  // plain file name only, so the path never leaves the folder.
+  const chunk = req.method === "GET" && /^\/agents-web-components\.chunks\/([A-Za-z0-9_-]+\.js)$/.exec(path);
+  if (chunk) {
+    serveFile(res, join(ROOT, "dist", "agents-web-components.chunks", chunk[1]), "text/javascript");
     return;
   }
   const asset = req.method === "GET" && pageAsset(path);

@@ -120,7 +120,11 @@ describe("vendoredWeights", () => {
     },
     [`${CHUNKS}/shared.js`]: { imports: [["import-statement", `${CHUNKS}/deep.js`]] },
     [`${CHUNKS}/deep.js`]: {},
-    [`${CHUNKS}/feature.js`]: { imports: [["import-statement", `${CHUNKS}/shared.js`]] },
+    // esbuild names an import() target as an entry point, as it does a declared entry.
+    [`${CHUNKS}/feature.js`]: {
+      entry: "src/feature.ts",
+      imports: [["import-statement", `${CHUNKS}/shared.js`]],
+    },
     [`${CHUNKS}/feature.js.map`]: {},
   });
   const bytes: Record<string, number> = {

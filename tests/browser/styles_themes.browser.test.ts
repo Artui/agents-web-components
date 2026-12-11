@@ -4,8 +4,8 @@ import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { ToolCallCard } from "../../src/ui/progress/tool_call_card.js";
-import { STYLES } from "../../src/ui/styles.js";
 import { makeFakeAgent } from "../helpers/fake_agent.js";
+import { STYLES } from "../helpers/full_styles.js";
 
 /**
  * The theme attribute, resolved against a real cascade.
