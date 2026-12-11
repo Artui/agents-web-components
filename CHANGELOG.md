@@ -51,8 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   213,036 gzipped), by a further 56,904 and 14,477 with the panels below loading on first
   open (773,761 to 716,857 bytes, 213,263 to 198,786 gzipped, measured on one tree), and by
   23,606 and 4,885 more with the upload tray, the mic, the sub-agent progress and the chart
-  renderer loading on first use (716,857 to 693,251 bytes, 198,784 to 193,899 gzipped, measured
-  on one tree). Its size ceiling falls to 715,000 bytes and 200,000 gzipped, and each chunk
+  renderer loading on first use (716,857 to 693,251 bytes, 198,784 to 193,899 gzipped, both
+  ends re-measured with one build). Its size ceiling falls to 715,000 bytes and 200,000 gzipped, and each chunk
   loaded on first use is held to 28,000 and 9,000.
   `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
   `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, the `X_*_KEY` constants, the DOM driver helpers,
@@ -93,7 +93,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   loads mounts nothing extra, and a chunk that fails logs `<ag-ui-chat>: loading the upload
   tray failed` (or the mic, the sub-agent progress, the chart renderer) and is fetched again on
   the next connect, delegation or chart. Host action: none for a host using the element's own
-  controls; code that reads the tray or the mic right after connecting waits for it.
+  controls; code that reads the tray or the mic right after connecting waits for it. The chart
+  rules now arrive with the renderer, so a host drawing `renderChart()` into the chat from its
+  own activity renderer calls `enableCharts()` first, or the chart is unstyled.
 
 ### Fixed
 
