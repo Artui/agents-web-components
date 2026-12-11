@@ -2261,6 +2261,11 @@ another origin, add <code>credentials="include"</code> too; see
 <td>Opt-in, read at each request. With <code>data-threads-url</code>, a run outlives its connection: a thread switch, New chat or the element leaving the page lets go of it instead of stopping it, opening a thread whose run is still going joins it, and Stop posts the thread's <code>cancel/</code>. Needs a server that keeps runs on the thread; see <a href="../concepts/#runs-that-outlive-their-connection">Runs that outlive their connection</a>. Without <code>data-threads-url</code> it does nothing.</td>
 </tr>
 <tr>
+<td><code>data-stall-seconds</code></td>
+<td>—</td>
+<td>Opt-in, read as each run stream's response arrives. Fail a run whose stream (the run's own, a queued start's followed log, or a joined run's replay) sends no event for this many seconds; heartbeat comments do not count. The run ends failed with the code <code>stalled</code> (<code>runErrorStalled</code>); the server is sent no cancel, so a run kept under <code>data-detach-runs</code> goes on there. Unset, or not a positive number, watches nothing. The watch belongs to the default agent (<code>createHttpAgent</code>): a host's own <code>agentFactory</code> watches nothing unless it delegates to <code>createHttpAgent</code>. A server-side tool call that streams nothing for longer than the limit trips it: set it above your longest. See <a href="../concepts/#when-a-run-fails-and-what-it-cost">When a run fails</a>.</td>
+</tr>
+<tr>
 <td><code>data-poll-runs</code></td>
 <td>—</td>
 <td>Opt-in, live. With <code>data-detach-runs</code> and <code>data-threads-url</code>, the chat asks the open thread's run log every five seconds while idle and joins a run the server started there by itself (a child's report waking its parent, say), or restores the thread when that run parked on an approval, with no thread watch. Under <code>data-thread-status</code> the watch already does this; see <a href="../concepts/#runs-that-outlive-their-connection">Runs that outlive their connection</a>.</td>

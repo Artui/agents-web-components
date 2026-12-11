@@ -2293,12 +2293,12 @@ response stream per run and no channel to anybody else's browser.</p>
 <p>When a run fails, the chat draws a bubble with part <code>message-failed</code>: an icon (part
 <code>message-failed-icon</code>, hidden from screen readers and left out of Copy), then its words. The
 words are the chat's own string for a known <code>RUN_ERROR</code> code (<code>runErrorTimedOut</code>,
-<code>runErrorInterrupted</code>, <code>runErrorFailed</code>) or the failure's message, and Retry sits in the action
+<code>runErrorInterrupted</code>, <code>runErrorStalled</code>, <code>runErrorFailed</code>) or the failure's message, and Retry sits in the action
 row under it.</p>
 <p><strong><code>ag-ui-run-finished</code></strong> tells a host why. On a failed run its detail carries
 <code>error: { message, code?, status? }</code> (typed <code>RunErrorDetail</code>), with each key present only when the
-failure carried it: <code>code</code> is the <code>RUN_ERROR</code> event's code, or the JSON <code>code</code> of a run <code>POST</code> the
-server refused, and <code>status</code> is that refused <code>POST</code>'s HTTP status. <code>message</code> is the failure's own
+failure carried it: <code>code</code> is the <code>RUN_ERROR</code> event's code, the JSON <code>code</code> of a run <code>POST</code> the
+server refused, or <code>stalled</code> when the run's stream sent no event for <code>data-stall-seconds</code>, and <code>status</code> is that refused <code>POST</code>'s HTTP status. <code>message</code> is the failure's own
 words, not the string the bubble shows. So a host can tell a refused sign-in from a timeout and
 show its own prompt:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-run-finished"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>

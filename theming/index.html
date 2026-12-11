@@ -3225,21 +3225,23 @@ content there:</p>
   fills, so the dim covers only that box. Keep the element out of such an ancestor: a child of
   <code>&lt;body&gt;</code>, or of a wrapper that styles none of these.</li>
 </ul>
-<p>To keep your fixed or sticky bars under the dim, lift the element while the sheet dims. Both
-attributes are on the element, and <code>data-sheet-dragging</code> is in the selector because a drag
-toward a dimmed detent fades the dim in before <code>data-sheet-dimmed</code> is set:</p>
+<p>To keep your fixed or sticky bars under the dim, lift the element while the dim shows. The
+element carries <code>data-sheet-backdrop</code> from the moment any of the dim shows (a drag fading it
+in, or a dimmed detent) until it has faded out, so the bars stay under it for the whole fade.
+Lifting on <code>data-sheet-dimmed</code> instead drops the element the moment the sheet stops dimming,
+and the bars pop bright above a dim that is still fading:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nv">--ag-ui-z-index</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="c">/* under the page's own bars the rest of the time */</span>
 <a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="p">}</span>
 <a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>
-<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="nt">ag-ui-chat</span><span class="p">:</span><span class="nd">is</span><span class="o">([</span><span class="nt">data-sheet-dimmed</span><span class="o">],</span><span class="w"> </span><span class="o">[</span><span class="nt">data-sheet-dragging</span><span class="o">])</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">  </span><span class="nv">--ag-ui-z-index</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">;</span><span class="w"> </span><span class="c">/* above every fixed or sticky bar while the page is dimmed */</span>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="nt">ag-ui-chat</span><span class="o">[</span><span class="nt">data-sheet-backdrop</span><span class="o">]</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">  </span><span class="nv">--ag-ui-z-index</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">;</span><span class="w"> </span><span class="c">/* above every fixed or sticky bar while any of the dim shows */</span>
 <a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="p">}</span>
 </code></pre></div>
 <p>The lifting rule has to win over the rule that lowered the z-index: if you lowered it with an
-<code>id</code> or a longer selector (<code>#assistant { --ag-ui-z-index: 5 }</code>), add the attributes to that same
-selector (<code>#assistant:is([data-sheet-dimmed], [data-sheet-dragging])</code>), or the lower value holds
-and the bar stays bright with no error.</p>
+<code>id</code> or a longer selector (<code>#assistant { --ag-ui-z-index: 5 }</code>), add the attribute to that same
+selector (<code>#assistant[data-sheet-backdrop]</code>), or the lower value holds and the bar stays
+bright with no error.</p>
 <p>The sheet's height already leaves <code>--ag-ui-viewport-inset-top</code> free, so a bar you reserve
 there stays where it is: it is dimmed, not covered, and a tap on it closes the sheet like any
 other tap on the dim. The demo's page does this with its phone bar (a sticky bar at
@@ -3260,7 +3262,8 @@ not fire during a drag or when the sheet closes.</p>
 <h4 id="styling-hooks">Styling hooks<a class="headerlink" href="#styling-hooks" title="Permanent link">&para;</a></h4>
 <p>While the sheet is open the element carries <code>data-sheet="partial"</code>, or
 <code>data-sheet="full"</code> at the detent <code>1</code>, <code>data-sheet-dimmed</code> while the open sheet is
-dimmed and modal, and <code>data-sheet-dragging</code> while a drag is in progress. <code>data-sheet</code>
+dimmed and modal, <code>data-sheet-backdrop</code> while any of the dim shows, through its fade-out,
+and <code>data-sheet-dragging</code> while a drag is in progress. <code>data-sheet</code>
 says how tall the sheet is, not whether it dims. While it rests on the
 <a href="#the-peek-strip">peek strip</a> the element carries <code>data-sheet-peek</code> instead of
 <code>data-sheet</code>. The parts are <code>panel</code>, <code>sheet-handle</code>, <code>backdrop</code> and, on the strip,
