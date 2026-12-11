@@ -185,6 +185,18 @@ export const FEEDBACK_EVENT = "ag-ui-feedback";
 export const MESSAGE_ACTION_EVENT = "ag-ui-message-action";
 
 /**
+ * Fired when the user clicks a link in an answer: an `<ag-ui-chat>` answer's
+ * bubble, or an `<ag-ui-answer>` body. Bubbles, is composed and is cancelable.
+ *
+ * `detail` is a {@link LinkDetail}: the link's resolved `href` and the answer's
+ * `messageId`. Calling `preventDefault()` keeps the browser from following the
+ * link, so a host can route its own pages in place; without that the link opens
+ * in a new tab as it always did. A click with a modifier key held, or with any
+ * button but the main one, fires nothing and is the browser's.
+ */
+export const LINK_EVENT = "ag-ui-link";
+
+/**
  * The `activity_type` carrying server-pushed follow-up prompts.
  *
  * A WC contract name, as django-ag-ui's `SUGGESTIONS_ACTIVITY_TYPE` implements it. A convention inside the

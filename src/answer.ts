@@ -18,5 +18,6 @@ export {
   ANSWER_TAG,
 } from "./constants.js";
 export type { FeedbackDetail } from "./core/events/feedback_detail.js";
+export type { LinkDetail } from "./core/events/link_detail.js";
 export type { FooterMessage } from "./core/footer_message.js";
 export type { MessageFooterRenderer } from "./core/message_footer_renderer.js";
