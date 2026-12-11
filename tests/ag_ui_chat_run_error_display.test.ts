@@ -91,7 +91,7 @@ describe("a RUN_ERROR's bubble", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe(`⚠️ ${text}`);
+    expect(failedText(el)).toBe(`${text}`);
     expect(offer(el)).toBeNull();
   });
 
@@ -102,7 +102,7 @@ describe("a RUN_ERROR's bubble", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe("⚠️ The upstream model is overloaded");
+    expect(failedText(el)).toBe("The upstream model is overloaded");
     expect(offer(el)).toBeNull();
   });
 
@@ -113,7 +113,7 @@ describe("a RUN_ERROR's bubble", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe("⚠️ Zu langsam.");
+    expect(failedText(el)).toBe("Zu langsam.");
   });
 
   it("shows identifier_too_long's own message, with an offer under the action row", async () => {
@@ -123,7 +123,7 @@ describe("a RUN_ERROR's bubble", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe(`⚠️ ${TOO_LONG}`);
+    expect(failedText(el)).toBe(`${TOO_LONG}`);
     const button = offer(el);
     expect(button?.textContent).toBe(DEFAULT_UI_STRINGS.runErrorNewChat);
     expect(button?.type).toBe("button");
@@ -188,7 +188,7 @@ describe("a run POST the server refuses", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe('⚠️ HTTP 400: {"detail":"thread_id is too long"}');
+    expect(failedText(el)).toBe('HTTP 400: {"detail":"thread_id is too long"}');
     expect(offer(el)).toBeNull();
   });
 
@@ -206,7 +206,7 @@ describe("a run POST the server refuses", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe(`⚠️ ${TOO_LONG}`);
+    expect(failedText(el)).toBe(`${TOO_LONG}`);
     expect(offer(el)?.textContent).toBe(DEFAULT_UI_STRINGS.runErrorNewChat);
   });
 
@@ -217,7 +217,7 @@ describe("a run POST the server refuses", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe(`⚠️ ${DEFAULT_UI_STRINGS.runErrorTimedOut}`);
+    expect(failedText(el)).toBe(`${DEFAULT_UI_STRINGS.runErrorTimedOut}`);
     expect(offer(el)).toBeNull();
   });
 
@@ -228,7 +228,7 @@ describe("a run POST the server refuses", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe('⚠️ HTTP 400: {"code":"identifier_too_long"}');
+    expect(failedText(el)).toBe('HTTP 400: {"code":"identifier_too_long"}');
     expect(offer(el)).not.toBeNull();
   });
 
@@ -248,7 +248,7 @@ describe("a run POST the server refuses", () => {
     await el.sendMessage("go");
     await settle();
 
-    expect(failedText(el)).toBe(`⚠️ ${text}`);
+    expect(failedText(el)).toBe(`${text}`);
     expect(offer(el)).toBeNull();
   });
 });

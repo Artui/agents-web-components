@@ -63,10 +63,12 @@ export function copyPayload(root: Element): CopyPayload {
   for (const control of Array.from(clone.querySelectorAll("button"))) {
     control.remove();
   }
-  // The sources list and the answering model are drawn by the element too, beside
-  // the markdown rather than inside it.
+  // The sources list, the answering model and a failed run's icon are drawn by the
+  // element too, beside the markdown rather than inside it.
   for (const sources of Array.from(
-    clone.querySelectorAll(":scope > .citations, :scope > .answered-by-model"),
+    clone.querySelectorAll(
+      ":scope > .citations, :scope > .answered-by-model, :scope > .message-failed-icon",
+    ),
   )) {
     sources.remove();
   }

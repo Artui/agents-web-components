@@ -197,13 +197,14 @@ export const SCENARIOS = [
     title: "Failures, stops and usage",
     since: "0.2.0",
     summary:
-      "A failed run's bubble by RUN_ERROR code (0.2.0), a refused POST (0.2.1), a run the server cancels ending as a stop (0.2.1), and the opt-in token-usage line (0.2.0).",
+      "A failed run's bubble by RUN_ERROR code (0.2.0), a refused POST (0.2.1), a run the server cancels ending as a stop (0.2.1), the opt-in token-usage line (0.2.0), and the run-finished error with a host's own words from formatRunError.",
     prompts: [
       ["Time out", "time out"],
       ["Interrupted", "interrupted"],
       ["Crash", "crash"],
       ["Id too long", "too long"],
       ["Refused POST", "refuse"],
+      ["Signed out", "signed out"],
       ["Server cancels", "cancel"],
       ["Usage line", "echo hello"],
     ],

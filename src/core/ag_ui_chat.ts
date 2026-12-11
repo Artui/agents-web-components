@@ -155,6 +155,7 @@ import { readFlag } from "./read_flag.js";
 import { readJsonAttribute } from "./read_json_attribute.js";
 import { readMaxToolRounds } from "./read_max_tool_rounds.js";
 import { RemoteConversationStore } from "./remote_conversation_store.js";
+import type { RunErrorFormatter } from "./run_error_formatter.js";
 import { type FollowedStatus, RunFollower } from "./run_follower.js";
 import { RunHandlers } from "./run_handlers.js";
 import { StorageScope } from "./storage_scope.js";
@@ -592,6 +593,16 @@ export class AgUiChat extends HTMLElement {
    * afterwards. See {@link ToolPayloadFormatter}.
    */
   formatToolPayload: ToolPayloadFormatter | null = null;
+
+  /**
+   * The words of the bubble a failed run draws, from the failure: its message,
+   * and its code and HTTP status when it carried them. A string renders as
+   * sanitised markdown, a node is inserted as it is, and `null` (or leaving it
+   * unset) keeps the chat's own words. The icon and Retry stay either way. Read
+   * per failure, so a host that sets it late is asked from the next one on.
+   * See {@link RunErrorFormatter}.
+   */
+  formatRunError: RunErrorFormatter | null = null;
 
   /**
    * Draw a footer under each finished answer, from that answer: per-answer
@@ -1299,6 +1310,7 @@ export class AgUiChat extends HTMLElement {
       },
       newChat: () => this.newChat(),
       showUsage: () => readFlag(this, "show-usage"),
+      formatRunError: () => this.formatRunError,
       needsConnect: (value) => this.#connectRow.draw(value),
       skillsChanged: () => {
         void this.#skills.fetch();

@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`ag-ui-run-finished` says why a run failed.** On a failed run its detail carries
+  `error: { message, code?, status? }` (`RunErrorDetail`): the failure's own message, the
+  `RUN_ERROR` code or a refused run `POST`'s JSON `code`, and that refused `POST`'s HTTP status,
+  each key present only when the failure carried it. A host can tell a refused sign-in from a
+  timeout and show its own prompt. `RunErrorInfo` gains `status` for the same refusal. No opt-in:
+  a listener that ignores `error` sees nothing new.
+- **`formatRunError(info)` words a failed run's bubble.** Handed the same `RunErrorDetail`, it
+  returns a string (rendered as sanitised markdown, as the default words are), a node (inserted as
+  the host's own DOM) or `null` (the chat's own words), as `formatToolPayload` does; read per
+  failure (`RunErrorFormatter`). The icon, Retry and the new-conversation offer stay. Host opt-in:
+  nothing changes until a host sets it.
+
+### Changed
+
+- **A failed run's warning sign is an icon, no longer part of its text.** The bubble's words no
+  longer start with an emoji: an SVG icon (part `message-failed-icon`, hidden from screen
+  readers) stands beside them, so Copy and a screen reader take the words alone. The bubble gains
+  part `message-failed`. Visible change, no opt-in: a host that matched the emoji in a failed
+  bubble's text should match `.message--failed` or `::part(message-failed)` instead.
+
 ## [0.37.0] — 2026-12-11
 
 ### Added

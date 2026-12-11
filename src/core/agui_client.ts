@@ -249,10 +249,10 @@ export interface AgUiClientHandlers {
   onSubAgentError(subagentRunId: string, message: string, code: string | null): void;
   /**
    * The run failed. `runError` is present when the failure was a `RUN_ERROR`
-   * event, carrying its `code` if the server sent one, and when a non-2xx run
-   * POST's JSON body carries a string `code`; `message` is then the body's
-   * `error` when that is a string. Any other thrown error (a dropped stream, an
-   * uncoded non-2xx POST) passes only the message.
+   * event, carrying its `code` if the server sent one, and when a run POST was
+   * refused (non-2xx), carrying its `status` and a JSON body's string `code`;
+   * `message` is then the body's `error` when that is a string. Any other thrown
+   * error (a dropped stream) passes only the message.
    */
   onError(message: string, runError?: RunErrorInfo): void;
   /**
@@ -278,11 +278,13 @@ export interface AgUiClientHandlers {
 
 /**
  * What {@link AgUiClientHandlers.onError} is told about a `RUN_ERROR` event, or
- * about a non-2xx run POST whose JSON body carries a string `code`.
+ * about a non-2xx run POST.
  */
 export interface RunErrorInfo {
   /** The event's or the body's machine-readable code; the protocol defines no vocabulary. */
   readonly code?: string;
+  /** The HTTP status of a run POST the server refused, coded body or not. */
+  readonly status?: number;
 }
 
 /**
@@ -741,10 +743,15 @@ export class AgUiClient {
       } else {
         const message = error instanceof Error ? error.message : String(error);
         const refusal = codedRefusal(error);
-        if (refusal === null) {
+        const status = refusedStatus(error);
+        const info = {
+          ...(refusal === null ? {} : { code: refusal.code }),
+          ...(status === null ? {} : { status }),
+        };
+        if (refusal === null && status === null) {
           this.#handlers.onError(message);
         } else {
-          this.#handlers.onError(refusal.message ?? message, { code: refusal.code });
+          this.#handlers.onError(refusal?.message ?? message, info);
         }
       }
     } finally {
@@ -1361,6 +1368,12 @@ function codedRefusal(error: unknown): { code: string; message?: string } | null
   }
   const message: unknown = Reflect.get(payload, "error");
   return typeof message === "string" ? { code, message } : { code };
+}
+
+/** The HTTP status `@ag-ui/client` puts on the error of a non-2xx run POST, or `null`. */
+function refusedStatus(error: unknown): number | null {
+  const status: unknown = error instanceof Error ? Reflect.get(error, "status") : undefined;
+  return typeof status === "number" ? status : null;
 }
 
 /**

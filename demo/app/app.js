@@ -186,6 +186,31 @@ function mount(pathname, restart) {
       { signal },
     );
   }
+  if (on("failures")) {
+    chat.addEventListener(
+      "ag-ui-run-finished",
+      (event) => {
+        const { error } = event.detail;
+        $("fl-error-out").textContent = error === undefined ? "-" : JSON.stringify(error);
+      },
+      { signal },
+    );
+    const format = () => {
+      chat.formatRunError = $("fl-format").checked
+        ? (info) => {
+            if (info.status !== 401 && info.status !== 403) {
+              return null;
+            }
+            const link = document.createElement("a");
+            link.href = "#";
+            link.textContent = "Your session ended. Sign in again.";
+            return link;
+          }
+        : null;
+    };
+    format();
+    $("fl-format").addEventListener("change", format, { signal });
+  }
   // Host content: each box remounts, so the stored thread redraws under it.
   const HOST_CONTENT = [
     ["hc-subtitle", () => {
