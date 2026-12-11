@@ -242,6 +242,17 @@ describe("<ag-ui-answer>", () => {
     }
   });
 
+  it("draws no Generate on a done answer that cannot regenerate", async () => {
+    serve(() => reply(recorded.sharedGetDone));
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(element.state).toBe("done");
+    expect(element.canRegenerate).toBe(false);
+    expect(part(element, "regenerate").hidden).toBe(true);
+    expect(part(element, "generate").hidden).toBe(true);
+  });
+
   it("shows the failed state, over the kept answer, when the server refuses Regenerate with a 403", async () => {
     serve((_url, init) =>
       init.method === "POST" ? reply(recorded.sharedPost403) : reply(recorded.getDone),

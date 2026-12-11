@@ -6,18 +6,13 @@ export type ThreadRow = ThreadMeta;
 
 /**
  * The part of `<ag-ui-chat>` the list drives: its public thread API and the
- * store it lists from. Typed from the element itself so the two cannot drift.
+ * store it lists from. Typed from the element itself so the two cannot drift;
+ * `renameThread` and `formatRelativeTime` are optional, so a host's own object
+ * with the first four still fits.
  */
 export type ThreadsChat = HTMLElement &
-  Pick<
-    AgUiChat,
-    | "threadId"
-    | "conversationStore"
-    | "switchThread"
-    | "deleteThread"
-    | "renameThread"
-    | "formatRelativeTime"
-  >;
+  Pick<AgUiChat, "threadId" | "conversationStore" | "switchThread" | "deleteThread"> &
+  Partial<Pick<AgUiChat, "renameThread" | "formatRelativeTime">>;
 
 /**
  * A host's own content for a row: the node goes inside the row's select

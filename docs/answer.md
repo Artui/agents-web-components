@@ -205,6 +205,7 @@ its attempt with `stopped` in place of the others, and fires nothing more for it
 | A refusal, a cut or quiet stream or a `RUN_ERROR` | `error`, after `streaming` if the stream had opened |
 | A failed Regenerate | `error`, after `streaming` if the stream had opened, once the kept answer is drawn |
 | Stop while it is written | `streaming`, `stopped` |
+| Stop before the POST answers | `stopped` alone |
 
 ```js
 document.addEventListener("ag-ui-answer-done", (event) => {

@@ -292,7 +292,7 @@ chat.addEventListener("ag-ui-run-finished", (e) => {
 ```
 
 **`formatRunError(info)`** *(property)* rewords the bubble. It is handed the same `RunErrorDetail`
-and returns a string, a node or `null`, as `formatToolPayload` does:
+and returns a string, a node or `null`, the shapes `formatToolPayload` returns:
 
 - **a string** renders as the bubble's default words do, as markdown through the chat's
   sanitiser, so markup the host builds from server text cannot run script;
@@ -302,7 +302,8 @@ and returns a string, a node or `null`, as `formatToolPayload` does:
 
 The icon, Retry, and the new-conversation offer for an over-long identifier stay whatever it
 returns; hide the icon with `::part(message-failed-icon)` if your words carry their own. It is
-read per failure, so a host that sets it late is asked from the next failure on.
+read per failure, so a host that sets it late is asked from the next failure on. A hook that
+throws is logged with `console.warn` and the chat's own words are drawn, Retry included.
 
 ```js
 chat.formatRunError = (info) => {

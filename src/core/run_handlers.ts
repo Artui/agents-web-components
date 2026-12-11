@@ -593,6 +593,16 @@ export class RunHandlers {
     }
   }
 
+  /** The host's words for a failure, or `null` when it has none or its hook throws. */
+  #formatted(detail: RunErrorDetail): string | Node | null {
+    try {
+      return this.#host.formatRunError()?.(detail) ?? null;
+    } catch (error) {
+      console.warn("ag-ui-chat: formatRunError threw", error);
+      return null;
+    }
+  }
+
   /**
    * The failed bubble: an icon, then the host's words from `formatRunError` or
    * the default ones. The icon is an element rather than a glyph in the text, so
@@ -600,7 +610,7 @@ export class RunHandlers {
    * bubble's own markdown path and its sanitiser; a node is the host's DOM.
    */
   #failedBubble(message: string, runError: RunErrorInfo | undefined): HTMLDivElement {
-    const drawn = this.#host.formatRunError()?.(errorDetail(message, runError)) ?? null;
+    const drawn = this.#formatted(errorDetail(message, runError));
     const words = drawn ?? this.#errorText(message, runError);
     const bubble = this.#host.appendMessage(
       MESSAGE_ROLE.ASSISTANT,

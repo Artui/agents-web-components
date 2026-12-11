@@ -62,7 +62,7 @@ export class AgUiThreads extends HTMLElement {
   ];
 
   readonly #list: HTMLUListElement;
-  readonly #empty: HTMLDivElement;
+  readonly #empty: HTMLParagraphElement;
   readonly #emptyText: HTMLSlotElement;
   #chat: ThreadsChat | null = null;
   /** The chat set by property, which wins over `for`. */
@@ -92,7 +92,7 @@ export class AgUiThreads extends HTMLElement {
     this.#list = document.createElement("ul");
     this.#list.className = "list";
     this.#list.setAttribute("part", "list");
-    this.#empty = document.createElement("div");
+    this.#empty = document.createElement("p");
     this.#empty.className = "empty";
     this.#empty.setAttribute("part", "empty");
     this.#empty.hidden = true;
@@ -316,10 +316,15 @@ export class AgUiThreads extends HTMLElement {
     this.#list.setAttribute("aria-label", this.#strings.label);
   }
 
+  /** Rename needs the attribute and a chat that has `renameThread`. */
+  get #canRename(): boolean {
+    return this.rename && typeof this.#chat?.renameThread === "function";
+  }
+
   #render(): void {
     const pills = this.variant === "pills";
     const activeId = this.#chat?.threadId ?? null;
-    if (!this.rename || !this.#rows.some((row) => row.threadId === this.#renaming)) {
+    if (!this.#canRename || !this.#rows.some((row) => row.threadId === this.#renaming)) {
       this.#renaming = null;
     }
     const items = this.#rows.map((row) => this.#row(row, row.threadId === activeId));
@@ -380,7 +385,7 @@ export class AgUiThreads extends HTMLElement {
       item.append(this.#renameField(row));
       return item;
     }
-    if (this.rename) {
+    if (this.#canRename) {
       item.append(this.#renameButton(row, title));
     }
     this.#addDelete(item, main, row.threadId, title);
@@ -509,8 +514,7 @@ export class AgUiThreads extends HTMLElement {
       this.#rows = this.#rows.map((each) =>
         each.threadId === row.threadId ? { ...each, title } : each,
       );
-      // A rename is open only on a row listed from a bound chat; unbinding closes it.
-      (this.#chat as ThreadsChat).renameThread(row.threadId, title);
+      this.#chat?.renameThread?.(row.threadId, title);
     }
     this.#render();
     if (refocus) {

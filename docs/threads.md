@@ -50,7 +50,8 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
 - **Rename.** Under **`data-rename`** (`rename`) each row carries a rename button beside its
   delete. It swaps the row for a field holding the title; Enter or leaving the field renames
   through `chat.renameThread`, which retitles the chat's header and tab and the store, and Escape,
-  an empty title or an unchanged one leaves it. A redraw while you type keeps the text.
+  an empty title or an unchanged one leaves it. A redraw while you type keeps the text. A chat
+  object without `renameThread` (it is optional on `ThreadsChat`) gets no rename button.
 - **The empty slot.** A child with `slot="empty"` replaces the list mode's empty text, such as
   a first-run prompt; the text is the slot's fallback. Pills draw neither.
 - **`refresh()`** reads the store again. The list does so after every thread, title and

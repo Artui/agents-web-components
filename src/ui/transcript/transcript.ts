@@ -409,7 +409,7 @@ export class Transcript {
     this.#host.changed();
   }
 
-  /** A muted "⏹ Stopped" line in the transcript (distinct from the ⚠️ error bubble). */
+  /** A muted "⏹ Stopped" line in the transcript (distinct from the failed bubble). */
   appendStoppedNote(): void {
     const note = document.createElement("div");
     note.className = "stopped-note";
@@ -460,7 +460,6 @@ export class Transcript {
     // column the way a bare child of it would be, and one that asks for the
     // full width still gets it.
     slot.style.display = "flex";
-    slot.style.alignItems = "flex-start";
     slot.appendChild(pending);
     this.#pending = slot;
     this.ensureGroup().appendChild(slot);

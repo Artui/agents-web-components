@@ -102,6 +102,15 @@ describe("row detail", () => {
     expect(item.querySelector('[part~="mark-unread"]')).toBeNull();
   });
 
+  it("gives an unread row under detail its dot and no text mark", async () => {
+    const { list } = await mount([rowOf("t1", { unread: true })], ["data-row-detail"]);
+    const item = row(list, "t1");
+    expect(item.querySelector('[part~="row-unread"]')?.textContent).toBe("Unread");
+    expect(item.querySelector('[part~="mark-unread"]')).toBeNull();
+    expect(item.querySelector(".mark")).toBeNull();
+    expect(item.dataset["status"]).toBeUndefined();
+  });
+
   it("draws none of it without the attribute, and redraws when it is set", async () => {
     const listed = [rowOf("t1", { preview: "hello", unread: true })];
     const { list } = await mount(listed);
@@ -299,6 +308,37 @@ describe("rename", () => {
     listed = [rowOf("t1", { title: "Old" }), rowOf("t2")];
     await list.refresh();
     expect(row(list, "t1").querySelector(".rename-input")).toBeNull();
+  });
+
+  it("closes the open field when data-rename is turned off", async () => {
+    const { list } = await mount([rowOf("t1", { title: "Old" })], ["data-rename"]);
+    row(list, "t1").querySelector<HTMLButtonElement>(".rename")?.click();
+    expect(row(list, "t1").querySelector(".rename-input")).not.toBeNull();
+    list.rename = false;
+    expect(row(list, "t1").querySelector(".rename-input")).toBeNull();
+    expect(row(list, "t1").querySelector(".row-main")?.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("draws no rename control for a chat without renameThread, and closes an open field", async () => {
+    const { chat, list } = await mount([rowOf("t1", { title: "Old" })], ["data-rename"]);
+    row(list, "t1").querySelector<HTMLButtonElement>(".rename")?.click();
+    const input = row(list, "t1").querySelector<HTMLInputElement>(".rename-input");
+    expect(input).not.toBeNull();
+    Object.defineProperty(chat, "renameThread", { value: undefined, configurable: true });
+    (input as HTMLInputElement).value = "New";
+    input?.dispatchEvent(new Event("blur"));
+    expect(row(list, "t1").querySelector(".rename-input")).toBeNull();
+    expect(row(list, "t1").querySelector(".rename")).toBeNull();
+    expect(row(list, "t1").querySelector(".delete")).not.toBeNull();
+  });
+
+  it("closes an open field when the chat loses renameThread before the next draw", async () => {
+    const { chat, list } = await mount([rowOf("t1", { title: "Old" })], ["data-rename"]);
+    row(list, "t1").querySelector<HTMLButtonElement>(".rename")?.click();
+    Object.defineProperty(chat, "renameThread", { value: undefined, configurable: true });
+    await list.refresh();
+    expect(row(list, "t1").querySelector(".rename-input")).toBeNull();
+    expect(row(list, "t1").querySelector(".rename")).toBeNull();
   });
 
   it("puts a rename control on a pill too, and names it from the strings", async () => {

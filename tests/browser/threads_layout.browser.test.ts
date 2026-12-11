@@ -162,6 +162,14 @@ describe("rows in a narrow rail", () => {
     expect(getComputedStyle(all(empty, ".list")[0] as HTMLElement).display).toBe("none");
     expect((all(empty, ".empty")[0] as HTMLElement).offsetHeight).toBeGreaterThan(0);
   });
+
+  it("keeps the empty text's one em above and below, as a paragraph had", async () => {
+    const empty = await mount("list", 220, []);
+    const style = getComputedStyle(all(empty, ".empty")[0] as HTMLElement);
+    expect(style.marginTop).toBe(style.fontSize);
+    expect(style.marginBottom).toBe(style.fontSize);
+    expect(style.marginTop).not.toBe("0px");
+  });
 });
 
 describe("a pill's delete", () => {

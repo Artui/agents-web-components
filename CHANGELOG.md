@@ -34,7 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rename`, `rename-input`) renames inline through the chat's `renameThread`, header and tab
   included. A child in the new `empty` slot replaces the empty text. New `strings`: `rename`,
   `renameInput`, `justNow`, `minutesAgo`, `hoursAgo`, `daysAgo`, `weeksAgo`; new type
-  `ThreadsRowRenderer`; `ThreadsChat` now also picks `renameThread` and `formatRelativeTime`.
+  `ThreadsRowRenderer`; `ThreadsChat` now also picks `renameThread` and `formatRelativeTime`, both
+  optional, so a host's own object with the four it had still fits (no rename button is drawn
+  for a chat without `renameThread`).
   Host opt-in: each attribute, the hook and the slot are off until set, and a list without them
   draws as before. The threads bundle now carries the chat drawer's markdown parser its previews
   are stripped with, so its size ceiling rises to 72,000 bytes minified and 22,000 gzipped.
@@ -46,10 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a listener that ignores `error` sees nothing new.
 - **`formatRunError(info)` words a failed run's bubble.** Handed the same `RunErrorDetail`, it
   returns a string (rendered as sanitised markdown, as the default words are), a node (inserted as
-  the host's own DOM) or `null` (the chat's own words), as `formatToolPayload` does; read per
-  failure (`RunErrorFormatter`). The icon, Retry and the new-conversation offer stay. Host opt-in:
-  nothing changes until a host sets it.
-
+  the host's own DOM) or `null` (the chat's own words), the shapes `formatToolPayload` returns;
+  read per failure (`RunErrorFormatter`). A hook that throws is warned about and the chat's own
+  words are drawn. The icon, Retry and the new-conversation offer stay. Host opt-in: nothing
+  changes until a host sets it.
 - **`<ag-ui-answer>` can fail a run that goes quiet.** Under a `data-stall-seconds` attribute, an
   answer whose stream (a POST's, a regenerate's or a followed run's) sends no AG-UI event for
   that many seconds is closed and fails: the `failed` state and `ag-ui-answer-error`, as a cut
@@ -69,7 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   non-2xx `POST` whose body carries no `code` used to call `onError(message)` alone; it now passes
   `{ status }` too. Only a host driving `AgUiClient` with its own handlers sees it, and only one
   that branched on whether the second argument was present.
-
 - **A failed regenerate of `<ag-ui-answer>` shows the answer the server kept.** After a
   regenerate fails (a refusal, a cut or quiet stream, a `RUN_ERROR`), the element GETs the
   answer again and, when the server still keeps it (django-ag-ui 0.104.0 and later), draws it

@@ -216,6 +216,23 @@ describe("formatRunError", () => {
     expect(failedText(el)).toBe(DEFAULT_UI_STRINGS.runErrorTimedOut);
   });
 
+  it("keeps the default words and Retry when the hook throws, and warns", async () => {
+    stubRuns(failingRun("boom", { code: "timed_out" }));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const el = mount();
+    el.formatRunError = () => {
+      throw new Error("hook broke");
+    };
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe(DEFAULT_UI_STRINGS.runErrorTimedOut);
+    expect(shadow(el).querySelectorAll(".message-action--retry")).toHaveLength(1);
+    expect(warn).toHaveBeenCalledWith("ag-ui-chat: formatRunError threw", expect.any(Error));
+    warn.mockRestore();
+  });
+
   it("is read per failure, so a host that sets it late is asked from then on", async () => {
     stubRuns(failingRun("boom", { code: "timed_out" }));
     const el = mount();
