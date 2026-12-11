@@ -7,6 +7,7 @@ export type {
   ThreadRow,
   ThreadsChat,
   ThreadsMark,
+  ThreadsRowRenderer,
   ThreadsSelectDetail,
   ThreadsStrings,
   ThreadsStringsInput,

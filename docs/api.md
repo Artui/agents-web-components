@@ -105,6 +105,7 @@ paths.
 | `EditorSkill` | type | A stored skill as the skill editor endpoint serves it. |
 | `EditorSkillDraft` | type | What the skill editor sends to create or replace one. |
 | `RunFinishedDetail` / `ToolRun` | type | `ag-ui-run-finished` detail: the tools an interaction ran, which side ran them, and how it ended. |
+| `RunErrorDetail` | type | Why a run failed: `{ message, code?, status? }`, the `error` of a failed run-finished detail and what `formatRunError` is handed. |
 | `CustomAgentDetail` | type | `ag-ui-custom` detail: an AG-UI `CUSTOM` event's `name` and `value`, verbatim. |
 | `InvalidateDetail` | type | `ag-ui-invalidate` detail: the resource `keys` that moved, and the `reason`. |
 | `FeedbackDetail` | type | `ag-ui-feedback` detail: the rated message's `messageId`, its `threadId`, the `runId` that streamed it (live only), its `content` and the `rating`. See [Storing a rating](messages.md#storing-a-rating). |
@@ -171,6 +172,7 @@ paths.
 | `ToolCallCard` | class | A live tool-call card for the transcript. |
 | `ToolCallStatus` / `SettledStatus` / `ToolDisplayMode` | type | Card lifecycle states + display mode. |
 | `ToolGroupDisplayMode` | type | How an opened step group draws its calls (`TOOL_GROUP_DISPLAY`'s values). |
+| `RunErrorFormatter` | type | Words for a failed run's bubble (`AgUiChat.formatRunError`); a string is sanitised markdown, a node is inserted, `null` keeps the default. |
 | `ToolPayloadFormatter` | type | Draws one region of a card's body (`AgUiChat.formatToolPayload`); `null` falls through to the built-in pretty-print. |
 | `ToolPayload` | type | The region being drawn: `arguments` (the parsed record) or `result` (the raw string and its outcome). |
 | `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings: `formatPayload` and `display` (a `PayloadDisplay`, read by the arguments region only). |

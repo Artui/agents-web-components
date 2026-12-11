@@ -86,13 +86,14 @@ export const SCENARIOS = [
   {
     slug: "host-content",
     group: "Look",
-    title: "Subtitle, avatars, answer footers and buttons",
+    title: "Subtitle, avatars, loader, answer footers and buttons",
     since: "0.36.0",
     summary:
-      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, a footer drawn per answer by renderMessageFooter, and the host's own buttons in each answer's action row from messageActions (0.37.0).",
+      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, a footer drawn per answer by renderMessageFooter, the host's own buttons in each answer's action row from messageActions (0.37.0), and a host's loader in the pending slot (0.38.0).",
     prompts: [
       ["A plain echo", "echo hello there"],
       ["An answer that cites", "cite the release notes"],
+      ["A slow first token", "slow start, please"],
     ],
   },
   // Conversation
@@ -164,7 +165,7 @@ export const SCENARIOS = [
     title: "One-click answers",
     since: "0.19.0",
     summary:
-      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown.",
+      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown. Stop keeps the text so far, and data-message-actions adds copy and rating (0.38.0).",
     prompts: [],
     link: ["Open the answers page", "/answer/"],
   },
@@ -197,13 +198,14 @@ export const SCENARIOS = [
     title: "Failures, stops and usage",
     since: "0.2.0",
     summary:
-      "A failed run's bubble by RUN_ERROR code (0.2.0), a refused POST (0.2.1), a run the server cancels ending as a stop (0.2.1), and the opt-in token-usage line (0.2.0).",
+      "A failed run's bubble by RUN_ERROR code (0.2.0), a refused POST (0.2.1), a run the server cancels ending as a stop (0.2.1), the opt-in token-usage line (0.2.0), and the run-finished error with a host's own words from formatRunError.",
     prompts: [
       ["Time out", "time out"],
       ["Interrupted", "interrupted"],
       ["Crash", "crash"],
       ["Id too long", "too long"],
       ["Refused POST", "refuse"],
+      ["Signed out", "signed out"],
       ["Server cancels", "cancel"],
       ["Usage line", "echo hello"],
     ],

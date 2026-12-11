@@ -126,13 +126,15 @@ chat.navigate = (path) => router.push(path); // SPA: in-page, no reload
 Route map + `navigate()` and the reload model are the same feature seen from two ends.
 
 **`ag-ui-run-finished`** *(event)* — an interaction has ended, and here is what ran in it.
-`detail: { threadId, tools: readonly ToolRun[], invalidated, outcome }` (typed `RunFinishedDetail`),
+`detail: { threadId, tools: readonly ToolRun[], invalidated, outcome, error? }` (typed `RunFinishedDetail`),
 where each `ToolRun` is `{ name, side: "server" | "client" }` in settle order. `threadId` is the
 thread the run belonged to, which is not always the one on screen: a run that a new chat or a
 thread switch stopped still reports once its request closes. `outcome` is how the interaction
 ended: `"completed"`, `"stopped"` (Stop, a new chat or a thread switch cut it off, or the server
 cancelled it; see [A run the server stops](concepts.md#a-run-the-server-stops)) or `"failed"`
 (the agent reported an error). Ignore an `outcome` you do not know: more may be added.
+A failed run also carries `error: { message, code?, status? }` (typed `RunErrorDetail`); see
+[A failed run](#a-failed-run).
 
 **This is the seam for a host that renders data the agent can change.** A server-side tool writes
 without your page's knowledge: nothing else the element dispatches implies "something may have moved
@@ -262,6 +264,58 @@ across repos with independent release cadences.
 
 **Note:** it reaches **the page that started the run**, during the run. There is one
 response stream per run and no channel to anybody else's browser.
+
+## A failed run
+
+When a run fails, the chat draws a bubble with part `message-failed`: an icon (part
+`message-failed-icon`, hidden from screen readers and left out of Copy), then its words. The
+words are the chat's own string for a known `RUN_ERROR` code (`runErrorTimedOut`,
+`runErrorInterrupted`, `runErrorFailed`) or the failure's message, and Retry sits in the action
+row under it.
+
+**`ag-ui-run-finished`** tells a host why. On a failed run its detail carries
+`error: { message, code?, status? }` (typed `RunErrorDetail`), with each key present only when the
+failure carried it: `code` is the `RUN_ERROR` event's code, or the JSON `code` of a run `POST` the
+server refused, and `status` is that refused `POST`'s HTTP status. `message` is the failure's own
+words, not the string the bubble shows. So a host can tell a refused sign-in from a timeout and
+show its own prompt:
+
+```js
+chat.addEventListener("ag-ui-run-finished", (e) => {
+  const error = e.detail.error;
+  if (error?.status === 401 || error?.status === 403) {
+    showSignIn();
+  } else if (error?.code === "timed_out") {
+    suggestShorterQuestion();
+  }
+});
+```
+
+**`formatRunError(info)`** *(property)* rewords the bubble. It is handed the same `RunErrorDetail`
+and returns a string, a node or `null`, the shapes `formatToolPayload` returns:
+
+- **a string** renders as the bubble's default words do, as markdown through the chat's
+  sanitiser, so markup the host builds from server text cannot run script;
+- **a node** is inserted as it is: it is the host's own DOM, listeners included, like a
+  `renderMessageFooter` node;
+- **`null`** keeps the chat's own words.
+
+The icon, Retry, and the new-conversation offer for an over-long identifier stay whatever it
+returns; hide the icon with `::part(message-failed-icon)` if your words carry their own. It is
+read per failure, so a host that sets it late is asked from the next failure on. A hook that
+throws is logged with `console.warn` and the chat's own words are drawn, Retry included.
+
+```js
+chat.formatRunError = (info) => {
+  if (info.status === 401 || info.status === 403) {
+    const link = document.createElement("a");
+    link.href = "/login/";
+    link.textContent = "Your session ended. Sign in again.";
+    return link;
+  }
+  return null;
+};
+```
 
 ## Reading the page: `pageMapFrom`
 

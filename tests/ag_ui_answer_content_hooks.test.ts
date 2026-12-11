@@ -343,10 +343,15 @@ describe("<ag-ui-answer> renderMessageFooter", () => {
     expect(element.shadowRoot?.querySelectorAll('[part~="message-footer"]')).toHaveLength(0);
   });
 
-  it("draws no footer on reconnect after a regenerate failed", async () => {
-    serve((_url, init) =>
-      init.method === "POST" ? new Response("down", { status: 500 }) : reply(recorded.getDone),
-    );
+  it("draws no footer on reconnect after a regenerate failed with no answer kept", async () => {
+    let gets = 0;
+    serve((_url, init) => {
+      if (init.method === "POST") {
+        return new Response("down", { status: 500 });
+      }
+      gets += 1;
+      return reply(gets === 1 ? recorded.getDone : recorded.get404);
+    });
     const element = mount({ "data-answer-note": NOTE });
     const render = vi.fn(() => marker("x"));
     element.renderMessageFooter = render;

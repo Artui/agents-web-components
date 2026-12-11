@@ -102,11 +102,22 @@
     <main>
       <aside>
         <h2>Conversations</h2>
-        <ag-ui-threads for="chat"></ag-ui-threads>
+        <ag-ui-threads id="rail" for="chat" data-row-detail data-rename>
+          <p slot="empty">Nothing here yet. Ask the agent something, or seed a few.</p>
+        </ag-ui-threads>
+        <label class="try">
+          <input type="checkbox" id="render-row" /> Draw the rail's rows with a
+          <code>renderRow</code> hook
+        </label>
         <p class="try">
           The rail is bound by <code>for="chat"</code>, the pills in the bar by setting their
           <code>chat</code> property. Pick a row or a pill to switch; hover one for its delete,
           which asks first. "Seed conversations" adds a few to pick from.
+        </p>
+        <p class="try">
+          The rail sets <code>data-row-detail</code> (each row's time, preview and an unread
+          dot) and <code>data-rename</code> (the pencil renames inline through the chat, header
+          included), and fills the <code>empty</code> slot with its own first-run text.
         </p>
         <p class="try">
           <a href="/threads/?status">Run marks</a> lists threads from a server that reports run

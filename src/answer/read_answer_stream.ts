@@ -15,20 +15,30 @@ export interface AnswerRunIds {
   readonly runId: string | undefined;
 }
 
+/** How long a stream may go without an event, and the signal whose abort ends the watch. */
+export interface AnswerStreamOptions {
+  /** Fail when no event arrives for this many milliseconds; unset watches nothing. */
+  readonly stallMs?: number | undefined;
+  readonly signal?: AbortSignal | undefined;
+}
+
 /**
  * Read an AG-UI event stream for the answer it writes: the text of the last
- * assistant message, reported as it grows and resolved when the run finishes.
+ * assistant message, reported with its id as it grows and resolved when the run finishes.
  *
  * A small SSE line reader, so the answer carries none of the protocol
  * packages. It is lenient where the client's verifier is strict: content
  * before its start draws, and nothing after the run finished is read. An HTTP
  * error, a `RUN_ERROR`, a broken stream, or one that ends before
  * `RUN_FINISHED` rejects, so a cut connection never passes for an answer.
+ * With `stallMs`, so does one that sends no event for that long: SSE comments,
+ * a server's heartbeat among them, never count as one.
  */
 export async function readAnswerStream(
   response: () => Promise<Response>,
-  onText: (text: string) => void,
+  onText: (text: string, messageId: string) => void,
   onRun: (ids: AnswerRunIds) => void = () => undefined,
+  { stallMs, signal }: AnswerStreamOptions = {},
 ): Promise<string> {
   const reply = await response();
   if (!reply.ok) {
@@ -43,19 +53,34 @@ export async function readAnswerStream(
   let last = "";
   let buffer = "";
   let data: string[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stalled = false;
+  const watch = (): void => {
+    clearTimeout(timer);
+    if (stallMs !== undefined) {
+      timer = setTimeout(() => {
+        stalled = true;
+        void reader.cancel();
+      }, stallMs);
+    }
+  };
+  const unwatch = (): void => clearTimeout(timer);
+  signal?.addEventListener("abort", unwatch);
+  watch();
   const dispatch = (): boolean => {
     if (data.length === 0) {
       return false;
     }
     const event = JSON.parse(data.join("\n")) as WireEvent;
     data = [];
+    watch();
     const id = String(event.messageId);
     if (event.type === "TEXT_MESSAGE_START" && event.role !== "assistant") {
       others.add(id);
     } else if (event.type === "TEXT_MESSAGE_CONTENT" && !others.has(id)) {
       last = (texts.get(id) ?? "") + event.delta;
       texts.set(id, last);
-      onText(last);
+      onText(last, id);
     } else if (event.type === "RUN_STARTED") {
       onRun({ threadId: asString(event.threadId), runId: asString(event.runId) });
     } else if (event.type === "RUN_ERROR") {
@@ -66,6 +91,9 @@ export async function readAnswerStream(
   try {
     for (let done = false; !done; ) {
       const chunk = await reader.read();
+      if (stalled) {
+        throw new Error(`the answer's stream sent no event for ${stallMs} ms`);
+      }
       done = chunk.done;
       buffer += chunk.value ?? "";
       // A trailing CR waits for the next chunk, which may open with its LF.
@@ -86,6 +114,8 @@ export async function readAnswerStream(
     }
     throw new Error("the answer's stream ended before its run finished");
   } finally {
+    unwatch();
+    signal?.removeEventListener("abort", unwatch);
     await reader.cancel();
   }
 }

@@ -242,7 +242,18 @@ describe("<ag-ui-answer>", () => {
     }
   });
 
-  it("shows the failed state when the server refuses Regenerate with a 403", async () => {
+  it("draws no Generate on a done answer that cannot regenerate", async () => {
+    serve(() => reply(recorded.sharedGetDone));
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(element.state).toBe("done");
+    expect(element.canRegenerate).toBe(false);
+    expect(part(element, "regenerate").hidden).toBe(true);
+    expect(part(element, "generate").hidden).toBe(true);
+  });
+
+  it("shows the failed state, over the kept answer, when the server refuses Regenerate with a 403", async () => {
     serve((_url, init) =>
       init.method === "POST" ? reply(recorded.sharedPost403) : reply(recorded.getDone),
     );
@@ -252,8 +263,10 @@ describe("<ag-ui-answer>", () => {
     part(element, "regenerate").click();
     await vi.waitFor(() => expect(element.state).toBe("failed"));
     expect(posts()).toEqual([{ subject: "42", regenerate: true }]);
-    expect(part(element, "status").textContent).toBe("Could not load the answer.");
-    expect(part(element, "regenerate").hidden).toBe(true);
+    await vi.waitFor(() =>
+      expect(part(element, "status").textContent).toBe("Could not regenerate the answer."),
+    );
+    expect(part(element, "body").textContent).toContain("was created by the importer.");
   });
 
   it("asks afresh whether the next subject may regenerate", async () => {
@@ -537,8 +550,15 @@ describe("<ag-ui-answer>", () => {
     expect(part(element, "body").textContent).toBe("");
   });
 
-  it("leaves no half answer behind a failed Regenerate", async () => {
-    serve((_url, init) => (init.method === "POST" ? cutStream(5) : reply(recorded.getDone)));
+  it("leaves no half answer behind a failed Regenerate when the server kept no answer", async () => {
+    let gets = 0;
+    serve((_url, init) => {
+      if (init.method === "POST") {
+        return cutStream(5);
+      }
+      gets += 1;
+      return reply(gets === 1 ? recorded.getDone : recorded.get404);
+    });
     const element = mount();
     part(element, "trigger").click();
     await settled(element);

@@ -484,6 +484,9 @@
               ><span>Note (data-answer-note)</span> <input type="checkbox" id="hc-note"
             /></label>
             <label class="ctl check" title="Remounts the chat"
+              ><span>Own loader (pending slot)</span> <input type="checkbox" id="hc-pending"
+            /></label>
+            <label class="ctl check" title="Remounts the chat"
               ><span>Footer (renderMessageFooter)</span> <input type="checkbox" id="hc-footer"
             /></label>
             <label class="ctl check" title="Remounts the chat"
@@ -516,6 +519,11 @@
               end of every finished answer's action row, live and after a reload, never under your
               messages. Hover or tab to the icon for its label; pressing either fills the
               <em>ag-ui-message-action</em> line.
+            </li>
+            <li>
+              <strong>Own loader.</strong> Try <em>A slow first token</em>: for four seconds a
+              spinning ring and a line of text stand where the three dots were, with no bubble
+              around them, and go when the answer starts. Untick it and the dots are back.
             </li>
           </ul>
         </div>
@@ -678,6 +686,18 @@
       </section>
 
       <section data-scenario="failures" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="Read at the next failure, no remount"
+              ><span>Own words (formatRunError)</span> <input type="checkbox" id="fl-format"
+            /></label>
+            <div class="ctl wide">
+              <span>ag-ui-run-finished error</span>
+              <output id="fl-error-out">-</output>
+            </div>
+          </div>
+        </div>
         <div class="notes">
           <h2>What to look at</h2>
           <ul>
@@ -694,6 +714,14 @@
             <li>
               <strong>Refused POST.</strong> The run POST is answered with a 400 before streaming:
               the bubble shows <code>HTTP 400</code> and its body.
+            </li>
+            <li>
+              <strong>Signed out.</strong> The run POST is answered with a 403: the bubble (part
+              <code>message-failed</code>) draws its icon (part <code>message-failed-icon</code>)
+              apart from the words, so Copy takes the words alone, and the output above shows the
+              run-finished <code>error</code> with <code>status</code> 403. Tick
+              <em>Own words</em> and send it again: the host's <code>formatRunError</code> draws
+              a sign-in link instead, and the other failures keep their own words.
             </li>
             <li>
               <strong>Server cancels.</strong> The server ends the run with a cancelled outcome: the

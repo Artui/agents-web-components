@@ -3,17 +3,29 @@ import {
   ANSWER_ERROR_EVENT,
   ANSWER_LOADED_EVENT,
   ANSWER_REGENERATED_EVENT,
+  ANSWER_STOPPED_EVENT,
   ANSWER_STREAMING_EVENT,
+  FEEDBACK_EVENT,
 } from "../constants.js";
+import type { FeedbackDetail } from "../core/events/feedback_detail.js";
 import type { MessageFooterRenderer } from "../core/message_footer_renderer.js";
 import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
+import { copyPayload } from "../ui/excerpts/copy_payload.js";
+import { attachMessageActions } from "../ui/transcript/message_actions.js";
 import { messageAvatar } from "../ui/transcript/message_avatar.js";
 import { renderMarkdown } from "../ui/transcript/render_markdown.js";
+import type { UiStrings } from "../ui/ui_strings.js";
 import { DEFAULT_ANSWER_STRINGS } from "./answer_strings.js";
 import { ANSWER_STYLES } from "./answer_styles.js";
 import { readAnswerStream } from "./read_answer_stream.js";
 import type { AnswerEventDetail, AnswerState, AnswerStrings, AnswerStringsInput } from "./types.js";
+
+/** The chat strings the shared action row reads; the answer carries its own, not the chat's table. */
+type ActionStrings = Pick<
+  UiStrings,
+  "messageActions" | "copyMessage" | "copied" | "copyFailed" | "feedbackUp" | "feedbackDown"
+>;
 
 /** One fetch of an answer: its place in line, the signal that cancels it, and whether it regenerates. */
 interface Attempt {
@@ -36,6 +48,9 @@ interface AnswerBody {
   readonly run_id?: unknown;
   readonly message_id?: unknown;
 }
+
+/** A stored answer's body, its text read. */
+type KeptAnswer = AnswerBody & { readonly text: string };
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
@@ -66,6 +81,11 @@ function stringOrNull(value: unknown): string | null {
  * The host's content hooks are `<ag-ui-chat>`'s: a `subtitle` slot at the top
  * of the panel, an `assistant-avatar` slot copied beside the answer,
  * `data-answer-note` and {@link renderMessageFooter} under a finished answer.
+ *
+ * {@link stop} or the Stop control ends an answer while it is written: the
+ * partial text stays drawn, the state is `stopped`, and Regenerate is offered.
+ * `data-message-actions="copy,feedback"` gives a finished or stopped answer the
+ * chat's copy and rating row; a rating fires `ag-ui-feedback`.
  */
 export class AgUiAnswer extends HTMLElement {
   static readonly observedAttributes = ["src", "skill", "subject", "version", "open"];
@@ -103,15 +123,22 @@ export class AgUiAnswer extends HTMLElement {
   readonly #status: HTMLParagraphElement;
   readonly #regenerate: HTMLButtonElement;
   readonly #generate: HTMLButtonElement;
+  readonly #stop: HTMLButtonElement;
+  /** The copy and rating row under the answer, while `data-message-actions` asks for one. */
+  #actions: HTMLElement | null = null;
   readonly #warned = new Set<string>();
   #strings: AnswerStrings = DEFAULT_ANSWER_STRINGS;
   #state: AnswerState = "idle";
   #threadId: string | null = null;
   #runId: string | null = null;
   #messageId: string | null = null;
+  /** The streamed assistant message's id, which a rating is filed under; {@link messageId} stays the body's. */
+  #streamedId: string | null = null;
   #generatedAt: string | null = null;
   #degraded = false;
   #canRegenerate = true;
+  /** Set while a failed regenerate shows the answer the server kept. */
+  #kept = false;
   /** The shown answer's markdown, which a reconnect draws the footer from again. */
   #text: string | null = null;
   #footer: HTMLDivElement | null = null;
@@ -170,11 +197,23 @@ export class AgUiAnswer extends HTMLElement {
     this.#generate.className = "generate";
     this.#generate.setAttribute("part", "generate");
     this.#generate.addEventListener("click", () => this.generate());
+    this.#stop = document.createElement("button");
+    this.#stop.type = "button";
+    this.#stop.className = "stop";
+    this.#stop.setAttribute("part", "stop");
+    this.#stop.addEventListener("click", () => this.stop());
     // Lays out as nothing until an avatar stands in it, so a host that slots none sees no change.
     this.#row = document.createElement("div");
     this.#row.className = "answer-row";
     this.#row.append(this.#body);
-    this.#panel.append(this.#subtitle, this.#row, this.#status, this.#regenerate, this.#generate);
+    this.#panel.append(
+      this.#subtitle,
+      this.#row,
+      this.#status,
+      this.#stop,
+      this.#regenerate,
+      this.#generate,
+    );
     root.append(this.#trigger, this.#panel);
     this.#draw();
   }
@@ -225,8 +264,8 @@ export class AgUiAnswer extends HTMLElement {
   }
 
   /**
-   * Write the answer: POST `{subject}`, or regenerate a shown answer where
-   * {@link canRegenerate}, and open the panel. Nothing while a POST or a
+   * Write the answer: POST `{subject}`, or regenerate a shown or stopped answer
+   * where {@link canRegenerate}, and open the panel. Nothing while a POST or a
    * followed run is in flight, or on a shown answer this reader may not regenerate.
    */
   generate(): void {
@@ -234,9 +273,28 @@ export class AgUiAnswer extends HTMLElement {
     if (!this.#ready || state === "generating" || (state === "done" && !this.#canRegenerate)) {
       return;
     }
-    const regenerate = state === "done";
+    const regenerate =
+      (state === "done" || state === "stopped" || this.#kept) && this.#canRegenerate;
     void this.#post(regenerate, this.#begin("generating", regenerate));
     this.#setOpen(true, false);
+  }
+
+  /**
+   * Stop an answer while it is written: abort its request, keep the text drawn
+   * so far, and offer Regenerate. Client-side only: the server's run is not
+   * cancelled and may still finish and store its answer. Nothing in any other state.
+   */
+  stop(): void {
+    if (this.#state !== "generating") {
+      return;
+    }
+    this.#abort?.abort();
+    this.#abort = null;
+    this.#attempt += 1;
+    this.#state = "stopped";
+    this.#draw();
+    this.#putActions();
+    this.#emit(ANSWER_STOPPED_EVENT);
   }
 
   /** The element's text: the English default with a host's overrides merged over it. */
@@ -254,7 +312,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#syncLabel();
     this.#syncSubtitle();
     this.#draw();
-    if (this.#state === "done") {
+    if (this.#state === "done" || this.#kept) {
       this.#putFooter(true);
     }
     this.#setOpen(this.hasAttribute("open"), false);
@@ -300,10 +358,13 @@ export class AgUiAnswer extends HTMLElement {
     this.#threadId = null;
     this.#runId = null;
     this.#messageId = null;
+    this.#streamedId = null;
     this.#generatedAt = null;
     this.#degraded = false;
     this.#canRegenerate = true;
+    this.#kept = false;
     this.#dropFooter();
+    this.#dropActions();
     this.#text = null;
     this.#body.replaceChildren();
     this.#panel.hidden = true;
@@ -317,7 +378,9 @@ export class AgUiAnswer extends HTMLElement {
     this.#abort = new AbortController();
     this.#attempt += 1;
     this.#state = state;
+    this.#kept = false;
     this.#dropFooter();
+    this.#dropActions();
     this.#draw();
     return { id: this.#attempt, signal: this.#abort.signal, regenerate };
   }
@@ -340,11 +403,7 @@ export class AgUiAnswer extends HTMLElement {
   async #load(attempt: Attempt, post: boolean): Promise<void> {
     this.#canRegenerate = true;
     try {
-      const subject = encodeURIComponent(this.#subject());
-      const response = await this.#request(`${this.#answerUrl()}?subject=${subject}`, attempt, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-      });
+      const response = await this.#get(attempt);
       if (response.status === 404 && post) {
         await this.#post(false, attempt);
       } else if (response.status === 404) {
@@ -353,7 +412,7 @@ export class AgUiAnswer extends HTMLElement {
         await this.#settle(response, attempt);
       }
     } catch {
-      this.#fail(attempt);
+      await this.#fail(attempt);
     }
   }
 
@@ -379,7 +438,7 @@ export class AgUiAnswer extends HTMLElement {
         await this.#settle(response, attempt);
       }
     } catch {
-      this.#fail(attempt);
+      await this.#fail(attempt);
     }
   }
 
@@ -421,6 +480,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#threadId = stringOrNull(body.thread_id);
     this.#runId = stringOrNull(body.run_id);
     this.#messageId = stringOrNull(body.message_id);
+    this.#streamedId = null;
     this.#generatedAt = stringOrNull(body.generated_at);
     this.#degraded = body.degraded === true;
     this.#canRegenerate = body.can_regenerate !== false;
@@ -431,14 +491,16 @@ export class AgUiAnswer extends HTMLElement {
     if (response.ok && this.#current(attempt)) {
       this.#runId = null;
       this.#messageId = null;
+      this.#streamedId = null;
       this.#generatedAt = null;
       this.#degraded = false;
       this.#emit(ANSWER_STREAMING_EVENT);
     }
     const text = await readAnswerStream(
       () => Promise.resolve(response),
-      (partial) => {
+      (partial, messageId) => {
         if (this.#current(attempt)) {
+          this.#streamedId = messageId;
           this.#body.innerHTML = renderMarkdown(partial);
         }
       },
@@ -448,6 +510,7 @@ export class AgUiAnswer extends HTMLElement {
           this.#runId = ids.runId ?? null;
         }
       },
+      { stallMs: this.#stallMs(), signal: attempt.signal },
     );
     this.#show(text, attempt, true);
   }
@@ -458,6 +521,7 @@ export class AgUiAnswer extends HTMLElement {
       this.#text = text;
       this.#body.innerHTML = renderMarkdown(text);
       this.#draw();
+      this.#putActions();
       if (this.#ready) {
         this.#putFooter(!streamed);
       }
@@ -481,22 +545,57 @@ export class AgUiAnswer extends HTMLElement {
     }
   }
 
-  #fail(attempt: Attempt): void {
-    if (this.#current(attempt)) {
-      this.#state = "failed";
-      this.#body.replaceChildren();
+  /** Show the failure; a failed regenerate first asks for the answer the server kept, and shows it. */
+  async #fail(attempt: Attempt): Promise<void> {
+    if (!this.#current(attempt)) {
+      return;
+    }
+    this.#state = "failed";
+    this.#body.replaceChildren();
+    this.#draw();
+    const kept = attempt.regenerate ? await this.#keptAnswer(attempt) : null;
+    if (!this.#current(attempt)) {
+      return;
+    }
+    if (kept !== null) {
+      this.#read(kept);
+      this.#kept = true;
+      this.#text = kept.text;
+      this.#body.innerHTML = renderMarkdown(kept.text);
       this.#draw();
-      this.#emit(ANSWER_ERROR_EVENT);
+      this.#putActions();
+      if (this.#ready) {
+        this.#putFooter(true);
+      }
+    }
+    this.#emit(ANSWER_ERROR_EVENT);
+  }
+
+  /**
+   * The stored answer after a failed regenerate, which django-ag-ui 0.104.0+
+   * keeps; null for an older server's 404, a running run, or a failed GET.
+   */
+  async #keptAnswer(attempt: Attempt): Promise<KeptAnswer | null> {
+    try {
+      const response = await this.#get(attempt);
+      const body = (response.ok ? await response.json() : {}) as AnswerBody;
+      return body.status === "done" && typeof body.text === "string" ? (body as KeptAnswer) : null;
+    } catch {
+      return null;
     }
   }
 
   #draw(): void {
     const state = this.#state;
     this.#label.textContent = this.#strings.open;
+    const finished = state === "done" || state === "stopped" || this.#kept;
     this.#regenerate.textContent = this.#strings.regenerate;
-    this.#regenerate.hidden = state !== "done" || !this.#canRegenerate;
+    this.#regenerate.hidden = !finished || !this.#canRegenerate;
     this.#generate.textContent = this.#strings.generate;
-    this.#generate.hidden = state !== "empty";
+    // A stopped answer this reader may not regenerate is written again, which follows the server's run.
+    this.#generate.hidden = state !== "empty" && !(state === "stopped" && !this.#canRegenerate);
+    this.#stop.textContent = this.#strings.stop;
+    this.#stop.hidden = state !== "generating";
     this.#panel.dataset["state"] = state;
     this.#panel.setAttribute("aria-busy", String(state === "loading" || state === "generating"));
     const status =
@@ -505,16 +604,18 @@ export class AgUiAnswer extends HTMLElement {
         : state === "generating"
           ? this.#strings.generating
           : state === "failed"
-            ? this.#strings.failed
+            ? this.#kept
+              ? this.#strings.regenerateFailed
+              : this.#strings.failed
             : state === "empty"
               ? this.#strings.empty
-              : "";
+              : state === "stopped"
+                ? this.#strings.stopped
+                : "";
     this.#status.textContent = status;
     this.#status.hidden = status === "";
     const avatar =
-      this.#ready && (state === "done" || state === "generating")
-        ? messageAvatar(this, "assistant")
-        : null;
+      this.#ready && (finished || state === "generating") ? messageAvatar(this, "assistant") : null;
     this.#row.replaceChildren(...(avatar === null ? [] : [avatar]), this.#body);
     this.#row.toggleAttribute("data-avatar", avatar !== null);
   }
@@ -552,6 +653,68 @@ export class AgUiAnswer extends HTMLElement {
     this.#drawn = drawn;
     this.#footer = footer;
     this.#regenerate.after(footer);
+  }
+
+  /**
+   * The copy and rating row under a done or stopped answer, from
+   * `data-message-actions` (`copy`, `feedback`); none without the attribute, as
+   * the chat's rating, or when nothing is drawn. Rating needs the answer's
+   * thread and message, so an answer without both is not rateable.
+   */
+  #putActions(): void {
+    const enabled = new Set(
+      (this.getAttribute("data-message-actions") ?? "").split(",").map((token) => token.trim()),
+    );
+    const threadId = this.#threadId;
+    const messageId = this.#messageId ?? this.#streamedId;
+    const runId = this.#runId;
+    const copyable = enabled.has("copy");
+    const rateable = enabled.has("feedback") && threadId !== null && messageId !== null;
+    if ((!copyable && !rateable) || this.#body.childNodes.length === 0) {
+      return;
+    }
+    const body = this.#body;
+    const strings: ActionStrings = {
+      messageActions: this.#strings.messageActions,
+      copyMessage: this.#strings.copy,
+      copied: this.#strings.copied,
+      copyFailed: this.#strings.copyFailed,
+      feedbackUp: this.#strings.feedbackUp,
+      feedbackDown: this.#strings.feedbackDown,
+    };
+    // The row reads only these keys; the answer bundle must not carry the chat's string table.
+    attachMessageActions(this.#row, {
+      strings: strings as UiStrings,
+      ...(copyable
+        ? { text: () => copyPayload(body).text, html: () => copyPayload(body).html }
+        : {}),
+      ...(rateable
+        ? {
+            onFeedback: (rating: "up" | "down") => {
+              const detail: FeedbackDetail = {
+                content: copyPayload(body).text,
+                rating,
+                messageId,
+                threadId,
+                ...(runId === null ? {} : { runId }),
+              };
+              this.dispatchEvent(
+                new CustomEvent<FeedbackDetail>(FEEDBACK_EVENT, {
+                  detail,
+                  bubbles: true,
+                  composed: true,
+                }),
+              );
+            },
+          }
+        : {}),
+    });
+    this.#actions = this.#row.nextElementSibling as HTMLElement;
+  }
+
+  #dropActions(): void {
+    this.#actions?.remove();
+    this.#actions = null;
   }
 
   /** Take the footer away, handing what the host's hook drew to its dispose hook. */
@@ -598,6 +761,21 @@ export class AgUiAnswer extends HTMLElement {
           node.nodeType === Node.ELEMENT_NODE ||
           (node.nodeType === Node.TEXT_NODE && (node as Text).data.trim() !== ""),
       );
+  }
+
+  /** `data-stall-seconds` in milliseconds, capped at the longest timer; unset unless a positive number. */
+  #stallMs(): number | undefined {
+    const seconds = Number(this.getAttribute("data-stall-seconds"));
+    return seconds > 0 ? Math.min(seconds * 1000, 2 ** 31 - 1) : undefined;
+  }
+
+  /** GET the stored answer as JSON. */
+  #get(attempt: Attempt): Promise<Response> {
+    const subject = encodeURIComponent(this.#subject());
+    return this.#request(`${this.#answerUrl()}?subject=${subject}`, attempt, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
   }
 
   #subject(): string {

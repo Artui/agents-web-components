@@ -2604,7 +2604,7 @@ describe("AgUiChat", () => {
       // The partial bubble survives; the affordance is a muted note, not an error.
       expect(shadow(el).querySelector(".message--assistant")?.textContent).toContain("partial ans");
       expect(shadow(el).querySelector(".stopped-note")?.textContent).toBe("⏹ Stopped");
-      expect(shadow(el).textContent).not.toContain("⚠️");
+      expect(shadow(el).querySelector(".message--failed")).toBeNull();
       // Back to rest: the button returned to Send.
       expect(shadow(el).querySelector<HTMLButtonElement>(".send")?.title).toBe("Send");
     });
@@ -2631,7 +2631,7 @@ describe("AgUiChat", () => {
       await flush();
 
       expect(shadow(el).querySelector(".stopped-note")?.textContent).toBe("⏹ Stopped");
-      expect(shadow(el).textContent).not.toContain("⚠️");
+      expect(shadow(el).querySelector(".message--failed")).toBeNull();
       expect(shadow(el).textContent).not.toContain("BodyStreamBuffer");
     });
 

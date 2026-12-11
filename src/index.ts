@@ -109,6 +109,7 @@ export type { MaximizeDetail } from "./core/events/maximize_detail.js";
 export type { MessageActionDetail } from "./core/events/message_action_detail.js";
 export type { OpenEditorDetail } from "./core/events/open_editor_detail.js";
 export type { OpenThreadDetail } from "./core/events/open_thread_detail.js";
+export type { RunErrorDetail } from "./core/events/run_error_detail.js";
 export type { RunFinishedDetail } from "./core/events/run_finished_detail.js";
 export type { SheetDetentDetail } from "./core/events/sheet_detent_detail.js";
 export type { StateDetail } from "./core/events/state_detail.js";
@@ -127,6 +128,7 @@ export type { MessageActionsProvider } from "./core/message_actions_provider.js"
 export type { MessageFooterRenderer } from "./core/message_footer_renderer.js";
 export type { MessageRole } from "./core/message_role.js";
 export { RemoteConversationStore } from "./core/remote_conversation_store.js";
+export type { RunErrorFormatter } from "./core/run_error_formatter.js";
 export { RunIndex, type RunRow } from "./core/run_index.js";
 export type { ThreadTab } from "./core/thread_tabs.js";
 export { type ToolOutcome, toolStatusFromOutcome } from "./core/tool_outcome.js";

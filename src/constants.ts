@@ -975,3 +975,6 @@ export const ANSWER_ERROR_EVENT = "ag-ui-answer-error";
 
 /** A regenerated answer finished and is drawn, in place of done. */
 export const ANSWER_REGENERATED_EVENT = "ag-ui-answer-regenerated";
+
+/** A written answer was stopped by `stop()` or its Stop control; its partial text stays drawn. */
+export const ANSWER_STOPPED_EVENT = "ag-ui-answer-stopped";

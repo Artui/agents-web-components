@@ -8,12 +8,15 @@ import {
   THREADS_SELECT_EVENT,
 } from "../constants.js";
 import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.js";
+import { markdownToText } from "../ui/history/markdown_to_text.js";
+import { threadsRelativeTime } from "./relative_time.js";
 import { DEFAULT_THREADS_STRINGS } from "./threads_strings.js";
 import { THREADS_STYLES } from "./threads_styles.js";
 import type {
   ThreadRow,
   ThreadsChat,
   ThreadsMark,
+  ThreadsRowRenderer,
   ThreadsSelectDetail,
   ThreadsStrings,
   ThreadsStringsInput,
@@ -26,6 +29,9 @@ type ThreadsProvider = HTMLElement & { readonly chat: HTMLElement | null };
 /** The chat events the list re-lists on: a switch, a new title, a run that moved a thread up. */
 const LISTEN_TO = [THREAD_EVENT, THREAD_TITLE_EVENT, RUN_FINISHED_EVENT] as const;
 
+/** Characters of a preview a row draws, after the markdown is gone, as the chat's drawer cuts it. */
+const PREVIEW_DRAWN = 100;
+
 /**
  * `<ag-ui-threads>`: the conversations of one `<ag-ui-chat>`, as a list or as
  * a strip of pills, for a host that draws its own bar or rail.
@@ -34,7 +40,10 @@ const LISTEN_TO = [THREAD_EVENT, THREAD_TITLE_EVENT, RUN_FINISHED_EVENT] as cons
  * `conversationStore`, marks the thread on screen, and drives the chat's public
  * thread API: a row picked calls `switchThread` (which cancels a run in flight,
  * as the chat's own list does), a delete (behind an inline confirm, in both
- * variants) calls `deleteThread`.
+ * variants) calls `deleteThread`, and under `data-rename` an inline rename
+ * calls `renameThread`. Under `data-row-detail` a list row adds its time, its
+ * preview and an unread mark; {@link renderRow} replaces a row's content, and
+ * a child in the `empty` slot replaces the empty text.
  *
  * Bound by `for="<chat id>"`, looked up in the list's own root (the document,
  * or the shadow root it sits in), or by setting {@link chat}. Without either,
@@ -44,16 +53,29 @@ const LISTEN_TO = [THREAD_EVENT, THREAD_TITLE_EVENT, RUN_FINISHED_EVENT] as cons
  * A chat that is not there yet is picked up when it first reports its thread.
  */
 export class AgUiThreads extends HTMLElement {
-  static readonly observedAttributes = ["for", "agents", "variant"];
+  static readonly observedAttributes = [
+    "for",
+    "agents",
+    "variant",
+    "data-row-detail",
+    "data-rename",
+  ];
 
   readonly #list: HTMLUListElement;
   readonly #empty: HTMLParagraphElement;
+  readonly #emptyText: HTMLSlotElement;
   #chat: ThreadsChat | null = null;
   /** The chat set by property, which wins over `for`. */
   #explicit: ThreadsChat | null = null;
   #rows: readonly ThreadRow[] = [];
   #strings: ThreadsStrings = DEFAULT_THREADS_STRINGS;
   #confirming: string | null = null;
+  #renaming: string | null = null;
+  /** The rename field's text, kept so a redraw mid-edit hands it to the new field. */
+  #renameDraft = "";
+  #renderRow: ThreadsRowRenderer | null = null;
+  /** Set while rows are swapped: Chromium blurs a removed field, which is no commit. */
+  #swapping = false;
   /** Bumped per listing, so a slow response that lands after a newer one is dropped. */
   #listing = 0;
   #pending: Promise<void> | null = null;
@@ -74,6 +96,9 @@ export class AgUiThreads extends HTMLElement {
     this.#empty.className = "empty";
     this.#empty.setAttribute("part", "empty");
     this.#empty.hidden = true;
+    this.#emptyText = document.createElement("slot");
+    this.#emptyText.name = "empty";
+    this.#empty.append(this.#emptyText);
     root.append(this.#list, this.#empty);
     this.#label();
   }
@@ -98,6 +123,34 @@ export class AgUiThreads extends HTMLElement {
 
   set variant(variant: ThreadsVariant) {
     this.setAttribute("variant", variant);
+  }
+
+  /** Whether list rows draw their time, preview and unread mark (`data-row-detail`). */
+  get rowDetail(): boolean {
+    return this.hasAttribute("data-row-detail");
+  }
+
+  set rowDetail(on: boolean) {
+    this.toggleAttribute("data-row-detail", on);
+  }
+
+  /** Whether rows carry a rename control that calls the chat's `renameThread` (`data-rename`). */
+  get rename(): boolean {
+    return this.hasAttribute("data-rename");
+  }
+
+  set rename(on: boolean) {
+    this.toggleAttribute("data-rename", on);
+  }
+
+  /** A host's content for each row, inside its select button; `null` (the default) draws the built-in. */
+  get renderRow(): ThreadsRowRenderer | null {
+    return this.#renderRow;
+  }
+
+  set renderRow(render: ThreadsRowRenderer | null) {
+    this.#renderRow = render;
+    this.#render();
   }
 
   /** The text the list draws, merged over the English defaults. */
@@ -263,23 +316,29 @@ export class AgUiThreads extends HTMLElement {
     this.#list.setAttribute("aria-label", this.#strings.label);
   }
 
+  /** Rename needs the attribute and a chat that has `renameThread`. */
+  get #canRename(): boolean {
+    return this.rename && typeof this.#chat?.renameThread === "function";
+  }
+
   #render(): void {
     const pills = this.variant === "pills";
     const activeId = this.#chat?.threadId ?? null;
+    if (!this.#canRename || !this.#rows.some((row) => row.threadId === this.#renaming)) {
+      this.#renaming = null;
+    }
     const items = this.#rows.map((row) => this.#row(row, row.threadId === activeId));
     const focused = this.#focused();
+    this.#swapping = true;
     this.#list.replaceChildren(...items);
+    this.#swapping = false;
     if (focused !== null) {
-      this.#list
-        .querySelector<HTMLElement>(
-          `.row[data-thread-id="${CSS.escape(focused.threadId)}"] .${focused.control}`,
-        )
-        ?.focus();
+      this.#control(focused.threadId, focused.control)?.focus();
     }
     const empty = this.#chat !== null && this.#rows.length === 0;
     this.#list.hidden = empty;
     this.#empty.hidden = !empty || pills;
-    this.#empty.textContent = this.#strings.empty;
+    this.#emptyText.textContent = this.#strings.empty;
     this.toggleAttribute("data-empty", empty);
   }
 
@@ -308,23 +367,165 @@ export class AgUiThreads extends HTMLElement {
     if (active) {
       main.setAttribute("aria-current", "true");
     }
-    const text = document.createElement("span");
-    text.className = "title";
-    text.textContent = title;
-    main.append(text);
-    const mark = markOf(row);
+    const detail = this.rowDetail && this.variant === "list";
+    const mark = markOf(row, detail);
     if (mark !== null) {
       item.dataset["status"] = mark;
-      const dot = document.createElement("span");
-      dot.className = "mark";
-      dot.setAttribute("part", `mark mark-${mark}`);
-      dot.textContent = this.#strings[mark];
-      main.append(dot);
+    }
+    const custom = this.#renderRow?.(row) ?? null;
+    if (custom !== null) {
+      main.append(custom);
+    } else {
+      this.#drawContent(main, row, title, mark, detail);
     }
     main.addEventListener("click", () => this.#select(row.threadId));
     item.append(main);
+    if (this.#renaming === row.threadId) {
+      main.hidden = true;
+      item.append(this.#renameField(row));
+      return item;
+    }
+    if (this.#canRename) {
+      item.append(this.#renameButton(row, title));
+    }
     this.#addDelete(item, main, row.threadId, title);
     return item;
+  }
+
+  /** The built-in content: the title and mark, and under detail a line of time and preview below. */
+  #drawContent(
+    main: HTMLButtonElement,
+    row: ThreadRow,
+    title: string,
+    mark: ThreadsMark | null,
+    detail: boolean,
+  ): void {
+    const text = document.createElement("span");
+    text.className = "title";
+    text.textContent = title;
+    const head: HTMLElement[] = [text];
+    if (mark !== null) {
+      const dot = this.#dot("mark", this.#strings[mark]);
+      dot.setAttribute("part", `mark mark-${mark}`);
+      head.push(dot);
+    }
+    if (!detail) {
+      main.append(...head);
+      return;
+    }
+    if (row.unread === true) {
+      const dot = this.#dot("unread", this.#strings.unread);
+      dot.setAttribute("part", "row-unread");
+      head.push(dot);
+    }
+    const line = document.createElement("span");
+    line.className = "head";
+    line.append(...head);
+    const time = document.createElement("span");
+    time.className = "time";
+    time.setAttribute("part", "row-time");
+    const format = this.#chat?.formatRelativeTime ?? null;
+    time.textContent =
+      format === null ? threadsRelativeTime(row.updatedAt, this.#strings) : format(row.updatedAt);
+    const sub = document.createElement("span");
+    sub.className = "sub";
+    sub.append(time);
+    const drawn = markdownToText(row.preview);
+    if (drawn !== "") {
+      const preview = document.createElement("span");
+      preview.className = "preview";
+      preview.setAttribute("part", "row-preview");
+      preview.textContent =
+        drawn.length <= PREVIEW_DRAWN ? drawn : `${drawn.slice(0, PREVIEW_DRAWN - 1).trimEnd()}…`;
+      sub.append(preview);
+    }
+    main.toggleAttribute("data-detail", true);
+    main.append(line, sub);
+  }
+
+  #dot(className: string, label: string): HTMLSpanElement {
+    const dot = document.createElement("span");
+    dot.className = className;
+    dot.textContent = label;
+    return dot;
+  }
+
+  #renameButton(row: ThreadRow, title: string): HTMLButtonElement {
+    const threadId = row.threadId;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "rename";
+    button.setAttribute("part", "rename");
+    button.setAttribute(
+      "aria-label",
+      this.#strings.rename.replace(/\{title\}/g, () => title),
+    );
+    button.textContent = "✎";
+    button.addEventListener("click", () => {
+      this.#renaming = threadId;
+      this.#renameDraft = row.title;
+      this.#confirming = null;
+      this.#render();
+      const field = this.#control(threadId, "rename-input") as HTMLInputElement | null;
+      field?.focus();
+      field?.select();
+    });
+    return button;
+  }
+
+  /** The inline rename: Enter or leaving the field commits, Escape cancels; either ends it once. */
+  #renameField(row: ThreadRow): HTMLInputElement {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "rename-input";
+    input.setAttribute("part", "rename-input");
+    input.setAttribute("aria-label", this.#strings.renameInput);
+    input.value = this.#renameDraft;
+    input.addEventListener("input", () => {
+      this.#renameDraft = input.value;
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        this.#endRename(row, input.value, true);
+      } else if (event.key === "Escape") {
+        // The list may sit in a host's dialog, which Escape would also close.
+        event.preventDefault();
+        event.stopPropagation();
+        this.#endRename(row, null, true);
+      }
+    });
+    input.addEventListener("blur", () => {
+      if (!this.#swapping) {
+        this.#endRename(row, input.value, false);
+      }
+    });
+    return input;
+  }
+
+  /** Close the rename on `row`, renaming through the chat unless `value` is null, empty or unchanged. */
+  #endRename(row: ThreadRow, value: string | null, refocus: boolean): void {
+    if (this.#renaming !== row.threadId) {
+      return;
+    }
+    this.#renaming = null;
+    const title = value?.trim() ?? "";
+    if (title !== "" && title !== row.title) {
+      this.#rows = this.#rows.map((each) =>
+        each.threadId === row.threadId ? { ...each, title } : each,
+      );
+      this.#chat?.renameThread?.(row.threadId, title);
+    }
+    this.#render();
+    if (refocus) {
+      this.#control(row.threadId, "rename")?.focus();
+    }
+  }
+
+  #control(threadId: string, control: string): HTMLElement | null {
+    return this.#list.querySelector<HTMLElement>(
+      `.row[data-thread-id="${CSS.escape(threadId)}"] .${control}`,
+    );
   }
 
   #addDelete(item: HTMLLIElement, main: HTMLButtonElement, threadId: string, title: string): void {
@@ -337,9 +538,7 @@ export class AgUiThreads extends HTMLElement {
     remove.addEventListener("click", () => {
       this.#confirming = threadId;
       this.#render();
-      this.#list
-        .querySelector<HTMLButtonElement>(`.row[data-thread-id="${CSS.escape(threadId)}"] .no`)
-        ?.focus();
+      this.#control(threadId, "no")?.focus();
     });
     item.append(remove);
     if (this.#confirming !== threadId) {
@@ -395,10 +594,10 @@ export class AgUiThreads extends HTMLElement {
   }
 }
 
-/** The one mark a row carries, or `null` for an idle, read row. */
-function markOf(row: ThreadRow): ThreadsMark | null {
+/** The one mark a row carries, or `null` for an idle, read row; under detail unread has its own. */
+function markOf(row: ThreadRow, detail: boolean): ThreadsMark | null {
   if (row.status === "waiting" || row.status === "failed" || row.status === "running") {
     return row.status;
   }
-  return row.unread === true ? "unread" : null;
+  return row.unread === true && !detail ? "unread" : null;
 }

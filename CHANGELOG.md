@@ -7,6 +7,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0] — 2026-12-11
+
+### Added
+
+- **`<ag-ui-answer>` can be stopped while it writes, and copied and rated.** A Stop control (the
+  `stop` part, the `stop` string) shows while an answer is written, and `stop()` does the same
+  from code: the request is aborted, the text drawn so far stays, the state is `stopped` (status
+  "Stopped.", the `stopped` string), `ag-ui-answer-stopped` (`ANSWER_STOPPED_EVENT`) fires, and
+  Regenerate is offered. The stop is the client's alone: the server's run is not cancelled and
+  may still store its answer. Under `data-message-actions="copy,feedback"` a finished or stopped
+  answer gets the chat's copy and rating row; a rating fires `ag-ui-feedback` with the answer's
+  `messageId`, `threadId` and `runId` (`FeedbackDetail`, now also a type of the `./answer`
+  entry). The Stop control is the one visible change: it shows on every answer while it is
+  written. The row is host opt-in: nothing changes without `data-message-actions`. The answer
+  bundle's size ceiling rises to 113,000 bytes minified and 38,000 gzipped for the row it now
+  carries.
+- **A host can show its own loader while a run is awaited.** A `pending` slot replaces the whole
+  built-in indicator, the three dots and the bubble around them, wherever that indicator would
+  show. What a screen reader is told is unchanged. Host opt-in: nothing changes until a host
+  slots a node (`slot="pending"`).
+- **`<ag-ui-threads>` draws more of a row, takes a host's own, renames, and takes a first-run
+  prompt.** Under `data-row-detail` (`rowDetail`) a list row adds its time (through the chat's
+  `formatRelativeTime`, else the list's own strings), its preview as plain text and an unread
+  dot (part `row-unread`) beside its status mark; parts `row-time` and `row-preview`. A
+  `renderRow(row)` property returns a node that replaces a row's content inside its button,
+  keeping selection, rename and delete. Under `data-rename` (`rename`) a rename button (parts
+  `rename`, `rename-input`) renames inline through the chat's `renameThread`, header and tab
+  included. A child in the new `empty` slot replaces the empty text. New `strings`: `rename`,
+  `renameInput`, `justNow`, `minutesAgo`, `hoursAgo`, `daysAgo`, `weeksAgo`; new type
+  `ThreadsRowRenderer`; `ThreadsChat` now also picks `renameThread` and `formatRelativeTime`, both
+  optional, so a host's own object with the four it had still fits (no rename button is drawn
+  for a chat without `renameThread`).
+  Host opt-in: each attribute, the hook and the slot are off until set, and a list without them
+  draws as before. The threads bundle now carries the chat drawer's markdown parser its previews
+  are stripped with, so its size ceiling rises to 72,000 bytes minified and 22,000 gzipped.
+- **`ag-ui-run-finished` says why a run failed.** On a failed run its detail carries
+  `error: { message, code?, status? }` (`RunErrorDetail`): the failure's own message, the
+  `RUN_ERROR` code or a refused run `POST`'s JSON `code`, and that refused `POST`'s HTTP status,
+  each key present only when the failure carried it. A host can tell a refused sign-in from a
+  timeout and show its own prompt. `RunErrorInfo` gains `status` for the same refusal. No opt-in:
+  a listener that ignores `error` sees nothing new.
+- **`formatRunError(info)` words a failed run's bubble.** Handed the same `RunErrorDetail`, it
+  returns a string (rendered as sanitised markdown, as the default words are), a node (inserted as
+  the host's own DOM) or `null` (the chat's own words), the shapes `formatToolPayload` returns;
+  read per failure (`RunErrorFormatter`). A hook that throws is warned about and the chat's own
+  words are drawn. The icon, Retry and the new-conversation offer stay. Host opt-in: nothing
+  changes until a host sets it.
+- **`<ag-ui-answer>` can fail a run that goes quiet.** Under a `data-stall-seconds` attribute, an
+  answer whose stream (a POST's, a regenerate's or a followed run's) sends no AG-UI event for
+  that many seconds is closed and fails: the `failed` state and `ag-ui-answer-error`, as a cut
+  stream does. SSE comments, django-ag-ui's `: django-ag-ui heartbeat` among them, do not count,
+  so a dead run behind a live connection no longer shows "Writing the answer..." for as long as
+  the connection lasts. Host opt-in: off by default; choose a limit longer than the longest quiet
+  stretch of a healthy run, such as a slow tool call.
+
+### Changed
+
+- **A failed run's warning sign is an icon, no longer part of its text.** The bubble's words no
+  longer start with an emoji: an SVG icon (part `message-failed-icon`, hidden from screen
+  readers) stands beside them, so Copy and a screen reader take the words alone. The bubble gains
+  part `message-failed`. Visible change, no opt-in: a host that matched the emoji in a failed
+  bubble's text should match `.message--failed` or `::part(message-failed)` instead.
+- **`AgUiClientHandlers.onError` gets a second argument for every refused run `POST`.** A
+  non-2xx `POST` whose body carries no `code` used to call `onError(message)` alone; it now passes
+  `{ status }` too. Only a host driving `AgUiClient` with its own handlers sees it, and only one
+  that branched on whether the second argument was present.
+- **A failed regenerate of `<ag-ui-answer>` shows the answer the server kept.** After a
+  regenerate fails (a refusal, a cut or quiet stream, a `RUN_ERROR`), the element GETs the
+  answer again and, when the server still keeps it (django-ag-ui 0.104.0 and later), draws it
+  in the `failed` state under "Could not regenerate the answer." (a new `regenerateFailed`
+  string) with its copy and rating row, its footer and Regenerate where the body allows it;
+  `ag-ui-answer-error` fires once that GET has answered. Against an older server the GET answers
+  `404` and the body stays empty, as before. No opt-in: every regenerate that fails now sends one
+  more GET.
+
 ## [0.37.0] — 2026-12-11
 
 ### Added
@@ -1878,7 +1953,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/Artui/agents-web-components/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/Artui/agents-web-components/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/Artui/agents-web-components/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/Artui/agents-web-components/compare/v0.34.0...v0.35.0

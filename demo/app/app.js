@@ -186,6 +186,31 @@ function mount(pathname, restart) {
       { signal },
     );
   }
+  if (on("failures")) {
+    chat.addEventListener(
+      "ag-ui-run-finished",
+      (event) => {
+        const { error } = event.detail;
+        $("fl-error-out").textContent = error === undefined ? "-" : JSON.stringify(error);
+      },
+      { signal },
+    );
+    const format = () => {
+      chat.formatRunError = $("fl-format").checked
+        ? (info) => {
+            if (info.status !== 401 && info.status !== 403) {
+              return null;
+            }
+            const link = document.createElement("a");
+            link.href = "#";
+            link.textContent = "Your session ended. Sign in again.";
+            return link;
+          }
+        : null;
+    };
+    format();
+    $("fl-format").addEventListener("change", format, { signal });
+  }
   // Host content: each box remounts, so the stored thread redraws under it.
   const HOST_CONTENT = [
     ["hc-subtitle", () => {
@@ -206,6 +231,16 @@ function mount(pathname, restart) {
       chat.append(bot, user);
     }],
     ["hc-note", () => chat.setAttribute("data-answer-note", "Answered from Example Co's records")],
+    ["hc-pending", () => {
+      const loader = document.createElement("span");
+      loader.slot = "pending";
+      loader.style.cssText = "display:flex;align-items:center;gap:8px;font:13px system-ui;color:#3d5afe";
+      const ring = document.createElement("span");
+      ring.style.cssText = "width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%";
+      ring.animate([{ transform: "rotate(0turn)" }, { transform: "rotate(1turn)" }], { duration: 800, iterations: Infinity });
+      loader.append(ring, "Example Co is looking that up");
+      chat.append(loader);
+    }],
     ["hc-footer", () => {
       chat.renderMessageFooter = (message) => {
         const sources = message.metadata?.citations;

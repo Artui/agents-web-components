@@ -736,6 +736,13 @@ async function handleAgent(res, body) {
   const { threadId, runId, messages } = input;
   const prompt = lastUserText(messages);
 
+  // A run POST refused as a lapsed session is, with a 403 and no code.
+  if (/\bsigned out\b/i.test(prompt)) {
+    res.writeHead(403, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ detail: "Authentication credentials were not provided." }));
+    return;
+  }
+
   // A run POST the server refuses before streaming, as a 400 with a JSON body.
   if (/\brefuse\b/i.test(prompt)) {
     res.writeHead(400, { "Content-Type": "application/json" });
@@ -758,6 +765,15 @@ async function handleAgent(res, body) {
     Connection: "keep-alive",
   });
   emit(res, { type: "RUN_STARTED", threadId, runId });
+
+  // Four seconds of nothing before the first token, so the pending indicator can be looked at.
+  if (/\bslow start\b/i.test(prompt)) {
+    await sleep(4000);
+    await streamText(res, id("msg"), ["That took a moment. ", "Here is the answer."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
 
   // A run the server cancels: RUN_FINISHED with a cancelled outcome, as
   // an agent's adapter sends when the agent cancels its own run or a deadline

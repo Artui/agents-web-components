@@ -19,6 +19,24 @@ defineChat();
 defineThreads();
 document.getElementById("pills").chat = chat;
 
+// A host's own row: the title over a muted id, in place of the built-in content.
+const rail = document.getElementById("rail");
+document.getElementById("render-row").addEventListener("change", (event) => {
+  rail.renderRow = event.target.checked
+    ? (row) => {
+        const node = document.createElement("span");
+        node.style.display = "grid";
+        const title = document.createElement("strong");
+        title.textContent = row.title || "Untitled";
+        const id = document.createElement("small");
+        id.textContent = row.threadId;
+        id.style.opacity = "0.6";
+        node.append(title, id);
+        return node;
+      }
+    : null;
+});
+
 document.getElementById("new-chat").addEventListener("click", () => chat.newChat());
 
 const SEEDED = [
