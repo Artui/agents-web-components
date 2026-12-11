@@ -13,4 +13,11 @@ export const DEFAULT_THREADS_STRINGS: ThreadsStrings = {
   waiting: "Waiting",
   failed: "Failed",
   unread: "Unread",
+  rename: "Rename {title}",
+  renameInput: "Conversation title",
+  justNow: "just now",
+  minutesAgo: "{n}m ago",
+  hoursAgo: "{n}h ago",
+  daysAgo: "{n}d ago",
+  weeksAgo: "{n}w ago",
 };

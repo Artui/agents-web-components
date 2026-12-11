@@ -25,6 +25,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   built-in indicator, the three dots and the bubble around them, wherever that indicator would
   show. What a screen reader is told is unchanged. Host opt-in: nothing changes until a host
   slots a node (`slot="pending"`).
+- **`<ag-ui-threads>` draws more of a row, takes a host's own, renames, and takes a first-run
+  prompt.** Under `data-row-detail` (`rowDetail`) a list row adds its time (through the chat's
+  `formatRelativeTime`, else the list's own strings), its preview as plain text and an unread
+  dot (part `row-unread`) beside its status mark; parts `row-time` and `row-preview`. A
+  `renderRow(row)` property returns a node that replaces a row's content inside its button,
+  keeping selection, rename and delete. Under `data-rename` (`rename`) a rename button (parts
+  `rename`, `rename-input`) renames inline through the chat's `renameThread`, header and tab
+  included. A child in the new `empty` slot replaces the empty text. New `strings`: `rename`,
+  `renameInput`, `justNow`, `minutesAgo`, `hoursAgo`, `daysAgo`, `weeksAgo`; new type
+  `ThreadsRowRenderer`; `ThreadsChat` now also picks `renameThread` and `formatRelativeTime`.
+  Host opt-in: each attribute, the hook and the slot are off until set, and a list without them
+  draws as before. The threads bundle now carries the chat drawer's markdown parser its previews
+  are stripped with, so its size ceiling rises to 72,000 bytes minified and 22,000 gzipped.
 
 ## [0.37.0] — 2026-12-11
 

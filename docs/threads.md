@@ -36,17 +36,36 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
 - **Run marks.** A row whose store reports [thread status](#thread-status) carries one mark:
   `waiting`, `failed`, `running` or `unread`, in that order of precedence, as `data-status` on
   the row and a dot with its word for a screen reader inside the row's button.
+- **Row detail.** Under **`data-row-detail`** (`rowDetail`) a list row adds a line under its
+  title: the time it last changed, through the chat's `formatRelativeTime` when it sets one (else
+  the list's own `justNow` ... `weeksAgo` strings), and its preview as plain text, cut to 100
+  characters as the chat's drawer cuts it. An unread row also carries its own dot, part
+  `row-unread`, beside the status mark rather than in its place. Pills draw no detail. Setting
+  `formatRelativeTime` on the chat fires nothing: call `refresh()` after it.
+- **`renderRow(row)`**, a property, draws a row's content yourself: the node it returns goes
+  inside the row's button in place of the title, mark and detail, so the row still selects on a
+  click and keeps its rename and delete. Return `null` to draw the built-in row; set the property
+  to `null` to stop. Since the node sits inside a button, give it no controls of its own.
+  `data-status` stays on the row for your styles.
+- **Rename.** Under **`data-rename`** (`rename`) each row carries a rename button beside its
+  delete. It swaps the row for a field holding the title; Enter or leaving the field renames
+  through `chat.renameThread`, which retitles the chat's header and tab and the store, and Escape,
+  an empty title or an unchanged one leaves it. A redraw while you type keeps the text.
+- **The empty slot.** A child with `slot="empty"` replaces the list mode's empty text, such as
+  a first-run prompt; the text is the slot's fallback. Pills draw neither.
 - **`refresh()`** reads the store again. The list does so after every thread, title and
   run-finished event, and takes the rows of every `ag-ui-threads-change`; call it when something else
   changed the store, such as another tab. **`threads`** *(read-only)* is the rows on screen, as the
   store last listed them. A redraw keeps keyboard focus on the row, delete or confirm it was on.
 - **`strings`** translates every piece of text (`label`, `untitled`, `empty`, `delete`,
-  `deleteConfirm`, `deleteYes`, `deleteNo`, and the marks' `running`, `waiting`, `failed`,
-  `unread`), merged over the English, so `{ deleteNo: "Abbrechen" }`
+  `deleteConfirm`, `deleteYes`, `deleteNo`, the marks' `running`, `waiting`, `failed`,
+  `unread`, the rename's `rename` and `renameInput`, and the times' `justNow`, `minutesAgo`,
+  `hoursAgo`, `daysAgo`, `weeksAgo`, where `{n}` is the count), merged over the English, so `{ deleteNo: "Abbrechen" }`
   changes that one string.
 - **Styling.** Parts `list`, `row` (plus `row-active` on the thread on screen), `row-button`,
-  `mark` (plus `mark-running`, `mark-waiting`, `mark-failed` or `mark-unread`), `delete`,
-  `confirm`, `empty`. The chat's colour tokens apply, plus `--ag-ui-danger` (the delete
+  `mark` (plus `mark-running`, `mark-waiting`, `mark-failed` or `mark-unread`), `row-time`,
+  `row-preview`, `row-unread`, `rename`, `rename-input`, `delete`, `confirm`, `empty`; slot
+  `empty`. The chat's colour tokens apply, plus `--ag-ui-danger` (the delete
   confirmation and the failed mark) and `--ag-ui-waiting` (the waiting mark). The list takes the
   light or dark half of each from the page's own `color-scheme`, since it sits in your chrome
   rather than in the chat's. The host carries `data-empty` when the chat has no conversations.
