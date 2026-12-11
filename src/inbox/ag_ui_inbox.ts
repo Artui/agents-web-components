@@ -360,7 +360,9 @@ export class AgUiInbox extends HTMLElement {
     const buttons = [...this.#list.querySelectorAll<HTMLButtonElement>(".row-main")];
     const at = buttons.indexOf((this.shadowRoot as ShadowRoot).activeElement as HTMLButtonElement);
     const step = event.key === "ArrowDown" ? 1 : -1;
-    const next = buttons[(at + step + buttons.length) % buttons.length];
+    // Off the rows (the footer link) ArrowDown starts before the first row and ArrowUp at it.
+    const from = at < 0 ? (step > 0 ? -1 : 0) : at;
+    const next = buttons[(from + step + buttons.length) % buttons.length];
     if (next !== undefined) {
       event.preventDefault();
       next.focus();

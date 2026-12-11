@@ -1,6 +1,7 @@
 // The agents home demo: one <ag-ui-agents> provider over two agents, a button
 // per directory entry switching its chat, an <ag-ui-inbox> badge in the header
-// and its list in the rail (what waits on the user, every agent), and an
+// (its own icon and a "See all" footer) and its list in the rail (what waits on the
+// user, every agent, with each row's time and a toggle for a host-drawn row), and an
 // <ag-ui-threads> bound through the provider, and the chat as placement="page".
 // alone.html?piece=inbox|threads|chat imports each piece by itself. /agents/?stream watches the
 // inbox by SSE instead of polling.
@@ -62,6 +63,25 @@ home.addEventListener(INBOX_ANSWER_EVENT, (event) => {
   log(
     `ag-ui-inbox-answer: ${agentId}/${threadId} ${approved ? "approved" : "denied"} -> ${outcome} (${status})`,
   );
+});
+
+// A host's own row: the title over a muted agent id, in place of the built-in
+// content. Approve and Deny stay, since the row still carries its actions.
+const railInbox = document.getElementById("rail-inbox");
+document.getElementById("render-row").addEventListener("change", (event) => {
+  railInbox.renderRow = event.target.checked
+    ? (row) => {
+        const node = document.createElement("span");
+        node.style.display = "grid";
+        const title = document.createElement("strong");
+        title.textContent = row.title || "Untitled";
+        const agent = document.createElement("small");
+        agent.textContent = row.agentId;
+        agent.style.opacity = "0.6";
+        node.append(title, agent);
+        return node;
+      }
+    : null;
 });
 
 defineAgents();
