@@ -75,6 +75,10 @@ describe("stop()", () => {
     document.body.innerHTML = "";
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("ends a running run, reported stopped, and resolves after run-finished", async () => {
     const { el, open, order } = mountHeld();
     void el.sendMessage("book it");
@@ -114,6 +118,54 @@ describe("stop()", () => {
 
     await expect(el.stop()).resolves.toBeUndefined();
     expect(seen).not.toHaveBeenCalled();
+  });
+
+  it("ends a checkpoint continuation not yet streaming, as the Stop button would", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          runs: [
+            {
+              run_id: "r1",
+              thread_id: "t1",
+              parent_run_id: null,
+              started_at: "2026-07-27T12:00:00+00:00",
+              continuable: true,
+            },
+          ],
+        }),
+      })),
+    );
+    let open: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-runs-url", "/agent/runs/");
+    const handle = makeFakeAgent({
+      script: async (emit) => {
+        await held;
+        emit.runStart();
+      },
+    });
+    el.agentFactory = () => handle.agent;
+    document.body.append(el);
+    (shadow(el).querySelector(".header-btn--checkpoints") as HTMLButtonElement).click();
+    await flush();
+    input(el).value = "go on";
+    (shadow(el).querySelector(".checkpoint-resume") as HTMLButtonElement).click();
+    await flush();
+    // The continuation is held, and the composer's own flag is not yet on.
+    expect(el.running).toBe(false);
+
+    await expect(el.stop()).resolves.toBeUndefined();
+    open();
+    await flush();
+
+    expect(handle.abortRuns).toBe(1);
   });
 
   it("stops a send held behind the connect-time restore, and runs nothing", async () => {

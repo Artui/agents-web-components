@@ -2466,10 +2466,12 @@ export class AgUiChat extends HTMLElement {
    * the run has settled, after `ag-ui-run-finished`, and at once when idle.
    */
   stop(): Promise<void> {
-    // As the Stop button; a send held before its run starts is ended too, but
-    // not the restore's own hold, which a Stop there would cut short.
+    // As the Stop button; a send held before its run starts, or a checkpoint
+    // continuation not yet streaming, is ended too, but not the restore's own
+    // hold, which a Stop there would cut short.
     if (!this.#running) {
-      if (this.#sending !== null && this.#sending !== this.#restoreHold?.hold) {
+      const held = this.#sending !== null && this.#sending !== this.#restoreHold?.hold;
+      if (held || this.#history.continuation !== null) {
         this.#stopRun();
       }
       return Promise.resolve();

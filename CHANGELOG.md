@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `message-action-<id>`.
   Host opt-in: nothing changes until a host sets `messageActions`.
 - **`<ag-ui-chat>` exposes what its own controls do.** `stop()` stops the run in flight, as the
-  Stop button and Esc do, and returns a Promise that resolves once the run has settled (after
+  Stop button and Esc do (a send held before its run starts, and a checkpoint continuation, are
+  ended too), and returns a Promise that resolves once the run has settled (after
   `ag-ui-run-finished`), at once when idle. `renameThread(threadId, title)` retitles the header,
   the open tab and the store, as the drawer's rename does. A `draft` property gets and sets the
   composer's plain text, growing the box to fit. A `starters` property, and a `data-starters`
