@@ -17,7 +17,9 @@ This produces, into `dist/`:
   `agents-web-components.root.bundle.js`, the package root, beside it. One split build writes
   both, with the chunks they import under `agents-web-components.chunks/`; a host vendors the
   set ([The vendored file set](install.md#the-vendored-file-set)). The size budget
-  (`BUNDLE_BUDGET`) weighs each entry with every chunk it imports statically. It
+  (`BUNDLE_BUDGET`) weighs each entry with every chunk it imports statically; a chunk only
+  `import()` reaches (the skill editor, routines and connectors panels, which the chat loads on
+  first open) is held to its own ceiling, one chunk at a time. It
   reads AG-UI over SSE only: a response typed `application/vnd.ag-ui.event+proto` fails the run
   with "this bundle reads AG-UI over SSE only". The npm library build is unaffected. The two
   plugins that keep it small (`build-plugins/esbuild.mjs`) are exported for a host's own
