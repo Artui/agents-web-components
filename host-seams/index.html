@@ -2055,6 +2055,9 @@ context up front so it explores less. All are framework-free and admin-agnostic.
 Navigation API, the chat follows such a move by itself; elsewhere, call <strong><code>refreshPlace()</code></strong> after
 each move so the place chip names the new page between runs. The chip's freshness rules are in
 <a href="#where-the-user-is-the-place-chip">Where the user is</a>.</p>
+<p>A link the agent writes opens in a new tab by default. To route it in place instead, cancel its
+<code>ag-ui-link</code> event and hand the <code>href</code> to your router; see
+<a href="../messages/#links-in-an-answer">Links in an answer</a>.</p>
 <p><strong><code>routeMap: RouteMap</code></strong> — a manifest of navigable routes (<code>{ id, path, title?, group?,
 description? }</code>). When set, the element exposes two built-in tools so the agent navigates by intent
 rather than by exploring:</p>

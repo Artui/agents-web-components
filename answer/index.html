@@ -978,6 +978,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#links-in-the-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Links in the answer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#answer-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2166,6 +2177,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#links-in-the-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Links in the answer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#answer-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2520,6 +2542,22 @@ its attempt with <code>stopped</code> in place of the others, and fires nothing 
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">getAttribute</span><span class="p">(</span><span class="s2">"subject"</span><span class="p">),</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">});</span>
 </code></pre></div>
+<h2 id="links-in-the-answer">Links in the answer<a class="headerlink" href="#links-in-the-answer" title="Permanent link">&para;</a></h2>
+<p>A plain click on a link in the answer's body fires <code>ag-ui-link</code> on the element, bubbling,
+composed and cancelable, as the chat does (<a href="../messages/#links-in-an-answer">Links in an answer</a>).
+The detail is a <code>LinkDetail</code>: the resolved <code>href</code> and the answer's <code>messageId</code> (the body's
+<code>message_id</code>, else the streamed message's, else <code>null</code>). <code>preventDefault()</code> keeps the browser
+from following the link; without a listener it opens in a new tab as before. A click with a
+modifier key or another button fires nothing. <code>LinkDetail</code> is a type of the <code>./answer</code> entry
+too; the name is <code>LINK_EVENT</code> in the root entry.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-link"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">href</span><span class="p">);</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">url</span><span class="p">.</span><span class="nx">origin</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">location</span><span class="p">.</span><span class="nx">origin</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nx">router</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="nx">url</span><span class="p">.</span><span class="nx">pathname</span><span class="p">);</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">});</span>
+</code></pre></div>
 <h2 id="answer-fields">Answer fields<a class="headerlink" href="#answer-fields" title="Permanent link">&para;</a></h2>
 <p>Read-only properties; each reads the latest JSON body, and a change of <code>src</code>, <code>skill</code>,
 <code>subject</code> or <code>version</code> resets them.</p>
@@ -2592,8 +2630,8 @@ answer's body sets them again.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-answer"</span><span class="p">);</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">answer</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">readCookie</span><span class="p">(</span><span class="s2">"csrftoken"</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// the header and cookie names are the server's</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-answer"</span><span class="p">);</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nx">answer</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">readCookie</span><span class="p">(</span><span class="s2">"csrftoken"</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// the header and cookie names are the server's</span>
 </code></pre></div>
 <p>See <a href="../authentication/">Authenticating requests</a> for the cross-origin case.</p>
 <h2 id="text-and-styling">Text and styling<a class="headerlink" href="#text-and-styling" title="Permanent link">&para;</a></h2>
@@ -2622,14 +2660,14 @@ for a streamed answer the id of the message the stream wrote; <code>runId</code>
 the rating where your product keeps its signal. An answer with no thread or message id to file
 a rating under (a server older than django-ag-ui 0.102.0 sends no <code>message_id</code> on a stored
 answer) gets copy and no rating pair, and a stop before any text gets no row.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>              <span class="na">data-message-actions</span><span class="o">=</span><span class="s">"copy,feedback"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-feedback"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">;</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="nx">fetch</span><span class="p">(</span><span class="s2">"/ratings/"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s2">"POST"</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">});</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="p">});</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>              <span class="na">data-message-actions</span><span class="o">=</span><span class="s">"copy,feedback"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-feedback"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">;</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nx">fetch</span><span class="p">(</span><span class="s2">"/ratings/"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s2">"POST"</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">});</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="p">});</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="your-own-content">Your own content<a class="headerlink" href="#your-own-content" title="Permanent link">&para;</a></h2>
 <p>The element takes the same content hooks as <code>&lt;ag-ui-chat&gt;</code>, under the same names, so one
@@ -2661,11 +2699,11 @@ and lays out as before.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>              <span class="na">data-answer-note</span><span class="o">=</span><span class="s">"Answered from your records"</span><span class="p">&gt;</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"subtitle"</span><span class="p">&gt;</span>Answers about this account<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"assistant-avatar"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/static/assistant.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span><span class="p">&gt;</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>              <span class="na">data-answer-note</span><span class="o">=</span><span class="s">"Answered from your records"</span><span class="p">&gt;</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"subtitle"</span><span class="p">&gt;</span>Answers about this account<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"assistant-avatar"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/static/assistant.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span><span class="p">&gt;</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
 </code></pre></div>
 <p><code>renderMessageFooter(message)</code> gets a <code>FooterMessage</code>: <code>id</code> (the body's <code>message_id</code>, or
 <code>undefined</code> after a stream), <code>content</code> (the answer's markdown), <code>metadata</code> (always

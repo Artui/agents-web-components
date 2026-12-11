@@ -2001,8 +2001,14 @@
 <ul>
 <li><code>index.js</code> — the ESM library build; <code>@ag-ui/*</code> are left <strong>external</strong> so npm consumers dedupe
   them.</li>
-<li><code>agents-web-components.bundle.js</code> — the <strong>vendored</strong> ESM bundle, minified and suitable for
-  direct <code>&lt;script type="module"&gt;</code> embedding, with the runtime dependencies it needs inlined. It
+<li><code>agents-web-components.bundle.js</code> — the <strong>vendored</strong> chat, minified and suitable for
+  direct <code>&lt;script type="module"&gt;</code> embedding, with the runtime dependencies it needs inlined, and
+  <code>agents-web-components.root.bundle.js</code>, the package root, beside it. One split build writes
+  both, with the chunks they import under <code>agents-web-components.chunks/</code>; a host vendors the
+  set (<a href="../install/#the-vendored-file-set">The vendored file set</a>). The size budget
+  (<code>BUNDLE_BUDGET</code>) weighs each entry with every chunk it imports statically; a chunk only
+  <code>import()</code> reaches (the panels, the upload tray, the mic, the sub-agent progress, the chart
+  renderer and the skills menu, which the chat loads on first use) is held to its own ceiling, one chunk at a time. It
   reads AG-UI over SSE only: a response typed <code>application/vnd.ag-ui.event+proto</code> fails the run
   with "this bundle reads AG-UI over SSE only". The npm library build is unaffected. The two
   plugins that keep it small (<code>build-plugins/esbuild.mjs</code>) are exported for a host's own

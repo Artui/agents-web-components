@@ -419,15 +419,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-vendored-bundle-story" class="md-nav__link">
+  <a href="#the-vendored-file-set" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The vendored-bundle story
+        The vendored file set
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The vendored-bundle story">
+    <nav class="md-nav" aria-label="The vendored file set">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1974,15 +1974,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-vendored-bundle-story" class="md-nav__link">
+  <a href="#the-vendored-file-set" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The vendored-bundle story
+        The vendored file set
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The vendored-bundle story">
+    <nav class="md-nav" aria-label="The vendored file set">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2101,8 +2101,13 @@
 </tr>
 <tr>
 <td><code>@artooi/agents-web-components/bundle</code></td>
-<td>ESM bundle with <code>@ag-ui/client</code> and <code>@ag-ui/core</code> <strong>inlined</strong>, minified; it reads AG-UI over SSE only</td>
-<td>Drop in via a single <code>&lt;script type="module"&gt;</code> with no build step.</td>
+<td>The chat (<code>AgUiChat</code>, <code>defineChat</code>) as a vendored ESM file with <code>@ag-ui/client</code> and <code>@ag-ui/core</code> <strong>inlined</strong>, minified, importing its chunks from <code>agents-web-components.chunks/</code> beside it; it reads AG-UI over SSE only</td>
+<td>With no build step: copy the file set (<a href="#the-vendored-file-set">below</a>) and load it with one <code>&lt;script type="module"&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>@artooi/agents-web-components/root/bundle</code></td>
+<td>The package root as a vendored file: <code>&lt;ag-ui-agents&gt;</code> and <code>defineAgents</code>, the DOM driver, the tool keys, <code>createChatSurfaceTools</code>, <code>BAR_HEIGHT_EVENT</code> and every other root export. It shares the chunk folder with <code>/bundle</code>, so the two are one module instance</td>
+<td>Beside <code>/bundle</code>, when the page uses a root export.</td>
 </tr>
 <tr>
 <td><code>@artooi/agents-web-components/build-plugins/esbuild</code></td>
@@ -2143,10 +2148,13 @@ two plugins that drop that code, and the package exports both for your own build
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="nx">bundle</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="nx">minify</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="nx">format</span><span class="o">:</span><span class="w"> </span><span class="s2">"esm"</span><span class="p">,</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="nx">outdir</span><span class="o">:</span><span class="w"> </span><span class="s2">"dist"</span><span class="p">,</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">zodNamespaceImport</span><span class="p">,</span><span class="w"> </span><span class="nx">protoStub</span><span class="p">],</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="p">});</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="nx">splitting</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="nx">outdir</span><span class="o">:</span><span class="w"> </span><span class="s2">"dist"</span><span class="p">,</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">zodNamespaceImport</span><span class="p">,</span><span class="w"> </span><span class="nx">protoStub</span><span class="p">],</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">});</span>
 </code></pre></div>
+<p><code>splitting: true</code> keeps the features the chat loads on first use in chunks of their own; without
+it esbuild inlines every <code>import()</code> into the one file, about 92 KB more on every page.</p>
 <p>With Vite (the plugins act on the production build; the dev server is unaffected):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// vite.config.js</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"vite"</span><span class="p">;</span>
@@ -2158,8 +2166,10 @@ two plugins that drop that code, and the package exports both for your own build
 </code></pre></div>
 <p>The package declares <code>sideEffects: false</code>, so an entry has to call what it imports
 (<code>defineChat()</code>); a bare <code>import "@artooi/agents-web-components/chat"</code> bundles to nothing.</p>
-<p>What it buys, measured on <code>./chat</code> with <code>defineChat()</code> called, minified, gzip level 9, against
-the vendored bundle's 748,904 bytes (206,599 gzipped), which carries the root entry too:</p>
+<p>What it buys, measured on <code>./chat</code> with <code>defineChat()</code> called, as the two snippets above
+build it: what a page loads, the entry and the chunks it imports statically, minified, each file
+gzipped at level 9 on its own. The off-by-default features are left to load on first use. For
+comparison, the vendored chat in 0.39.0 is 690,987 bytes (193,619 gzipped) by the same measure:</p>
 <table>
 <thead>
 <tr>
@@ -2173,26 +2183,26 @@ the vendored bundle's 748,904 bytes (206,599 gzipped), which carries the root en
 <tr>
 <td>esbuild 0.28</td>
 <td>4.6</td>
-<td>1,227,877 B (291,758 gz)</td>
-<td>768,840 B (210,990 gz)</td>
+<td>1,182,482 B (282,481 gz)</td>
+<td>723,617 B (202,005 gz)</td>
 </tr>
 <tr>
 <td>Vite 8.4</td>
 <td>4.6</td>
-<td>854,294 B (219,226 gz)</td>
-<td>754,552 B (203,529 gz)</td>
+<td>811,734 B (211,202 gz)</td>
+<td>712,068 B (195,483 gz)</td>
 </tr>
 <tr>
 <td>esbuild 0.28</td>
 <td>3.25</td>
-<td>1,016,212 B (245,993 gz)</td>
-<td>726,948 B (198,641 gz)</td>
+<td>970,912 B (236,528 gz)</td>
+<td>681,754 B (189,471 gz)</td>
 </tr>
 <tr>
 <td>Vite 8.4</td>
 <td>3.25</td>
-<td>811,473 B (206,646 gz)</td>
-<td>714,309 B (191,741 gz)</td>
+<td>768,924 B (198,616 gz)</td>
+<td>671,850 B (183,765 gz)</td>
 </tr>
 </tbody>
 </table>
@@ -2203,31 +2213,77 @@ bundler does. The vendored bundle is built from zod 3.25, where none of it is re
 app has no other use for zod 4, holding it at 3 closes the rest of the gap: an <code>overrides</code> entry
 <code>"zod": "^3.25.18"</code> in <code>package.json</code> (npm), or the same under <code>pnpm.overrides</code> or
 <code>pnpm-workspace.yaml</code>'s <code>overrides</code> (pnpm).</p>
-<h2 id="the-vendored-bundle-story">The vendored-bundle story<a class="headerlink" href="#the-vendored-bundle-story" title="Permanent link">&para;</a></h2>
-<p>The <code>/bundle</code> entry inlines every dependency into one self-contained ESM file
-(<code>dist/agents-web-components.bundle.js</code>). This is the artefact intended for <strong>vendoring</strong>: a host
-that can't (or won't) run a JS build — for example a server-rendered app — copies the built bundle into its
-<code>static/</code> directory and serves it directly. a host that vendors does so as a pinned built bundle
-on every release. For SPA hosts that already have a bundler, import the bare package name instead
-so <code>@ag-ui/client</code> / <code>@ag-ui/core</code> are deduped against the rest of your app.</p>
+<h2 id="the-vendored-file-set">The vendored file set<a class="headerlink" href="#the-vendored-file-set" title="Permanent link">&para;</a></h2>
+<p>The <code>/bundle</code> entry inlines every dependency, so a host that can't (or won't) run a JS build,
+for example a server-rendered app, copies the built files into its <code>static/</code> directory and
+serves them directly, pinned to a release. For SPA hosts that already have a bundler, import the
+bare package name instead so <code>@ag-ui/client</code> / <code>@ag-ui/core</code> are deduped against the rest of
+your app.</p>
+<p>The vendored build is a set of files, not one file. Copy these from the package's <code>dist/</code> into
+one directory, keeping their names:</p>
+<ul>
+<li><code>agents-web-components.bundle.js</code>, the chat;</li>
+<li><code>agents-web-components.root.bundle.js</code>, if the page imports a root export (the provider, the
+  DOM driver, the tool keys, <code>createChatSurfaceTools</code>, <code>BAR_HEIGHT_EVENT</code>, <code>VERSION</code>...);</li>
+<li>the whole <code>agents-web-components.chunks/</code> folder. The entries import their chunks by relative
+  path, and the chunk names carry a content hash that changes with each release, so a re-vendor
+  replaces the folder rather than adding to it.</li>
+</ul>
+<p>Not every chunk loads with the page. The skill editor, the routines and the connectors panel
+are each a chunk the chat imports with <code>import()</code> the first time it opens that panel (or, for
+the connectors, when an approval card's Always allow is pressed), so a chat that never opens
+one never fetches it. The upload tray and the mic load when a connect finds uploads or
+transcription configured, the skills menu when it finds prompt chips or slash commands on, the
+chart renderer when <code>enableCharts()</code> is called, and the sub-agent progress on a run's first
+delegation. The folder therefore has to stay reachable
+after the page has loaded: a missing chunk leaves the chat working without that feature and
+logs a warning (<code>&lt;ag-ui-chat&gt;: loading a panel failed</code>, or the tray, mic, skills menu, chart
+renderer or sub-agent progress), and the next use tries again. A Content-Security-Policy that admits the entry's directory
+admits its chunks, which sit under it.</p>
+<p>The other vendored files (<code>agents-web-components.threads.bundle.js</code> and the rest in the table
+above) are each one file, as before.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"/static/vendor/agents-web-components.bundle.js"</span><span class="p">;</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fillField</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"/static/vendor/agents-web-components.root.bundle.js"</span><span class="p">;</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nx">defineChat</span><span class="p">();</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Load both entries from the same directory: the two share their chunks, and through them the
+module-level registries, such as the chats connected on the page. A copy of either entry loaded
+from somewhere else is a second module instance.</p>
+<p><strong>Django's <code>ManifestStaticFilesStorage</code>.</strong> Both modes work once the files carry no
+<code>sourceMappingURL</code> comment. The package does not ship the source maps of the vendored files,
+and each file still names its map, so <code>collectstatic</code> fails on the first one it cannot find.
+Strip the comment from every file in the set (<code>sed -e '/sourceMappingURL/d'</code>) when you vendor
+it. With the default storage the hashed entries keep importing the chunks by their own names,
+which <code>collectstatic</code> copies as well, and esbuild's chunk names already carry a content hash.
+With <code>support_js_module_import_aggregation = True</code> the hashed entries import the hashed chunks
+while the unhashed copies still import the unhashed ones, so load both entries through
+<code>{% static %}</code>: a page that names one entry's hashed path and the other's plain path loads the
+shared chunk twice, as two module instances. Loaded the same way, the chat and root entries
+reach the same chunk in either mode. The panels' <code>import("./agents-web-components.chunks/…")</code>
+calls behave the same way, checked on real output with Django 6.1: the default storage leaves
+them naming the unhashed chunks, which <code>collectstatic</code> copies too, and the aggregation setting
+rewrites them to the hashed ones.</p>
 <h3 id="types-for-a-vendoring-typescript-host">Types for a vendoring TypeScript host<a class="headerlink" href="#types-for-a-vendoring-typescript-host" title="Permanent link">&para;</a></h3>
-<p>Beside the bundle the package ships <code>dist/agents-web-components.bundle.d.ts</code>, one
-self-contained declaration file for everything the bundle exports. The <code>@ag-ui/core</code>,
-<code>@ag-ui/client</code>, <code>dompurify</code> and <code>rxjs</code> types it needs are inlined into it, as their code is
-inlined into the bundle, so a TypeScript host that vendors needs nothing else: copy both
-files into the same directory and import the <code>.js</code> path.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// static/vendor/ holds agents-web-components.bundle.js and agents-web-components.bundle.d.ts</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">AgUiChat</span><span class="p">,</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./static/vendor/agents-web-components.bundle.js"</span><span class="p">;</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nx">defineChat</span><span class="p">();</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">)</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">AgUiChat</span><span class="p">;</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">routeMap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"home"</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s2">"/"</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Home"</span><span class="w"> </span><span class="p">}];</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">navigate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">path</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">history</span><span class="p">.</span><span class="nx">pushState</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="p">);</span>
+<p>Beside each entry the package ships a self-contained declaration file:
+<code>dist/agents-web-components.bundle.d.ts</code> for the chat, <code>dist/agents-web-components.root.bundle.d.ts</code>
+for the root. The <code>@ag-ui/core</code>, <code>@ag-ui/client</code>, <code>dompurify</code> and <code>rxjs</code> types they need are
+inlined into them, as their code is inlined into the bundle, so a TypeScript host that vendors
+needs nothing else: copy each <code>.d.ts</code> beside its <code>.js</code> and import the <code>.js</code> path.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// static/vendor/ holds the file set and the two .d.ts files</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">AgUiChat</span><span class="p">,</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./static/vendor/agents-web-components.bundle.js"</span><span class="p">;</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createChatSurfaceTools</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./static/vendor/agents-web-components.root.bundle.js"</span><span class="p">;</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nx">defineChat</span><span class="p">();</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">)</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">AgUiChat</span><span class="p">;</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">routeMap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"home"</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s2">"/"</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Home"</span><span class="w"> </span><span class="p">}];</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">navigate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">path</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">history</span><span class="p">.</span><span class="nx">pushState</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="p">);</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="kd">const</span><span class="w"> </span><span class="nx">tools</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createChatSurfaceTools</span><span class="p">(</span><span class="nx">chat</span><span class="p">);</span>
 </code></pre></div>
 <p>No <code>node_modules</code> and no <code>@types</code> package are involved; <code>pnpm build</code> type-checks exactly
-this kind of host (<code>scripts/bundle-types.mjs</code>) and fails if the file ever reaches for a package.
-A host that copies only the <code>.bundle.js</code> (for templates with no
-TypeScript) is unaffected.</p>
+this kind of host (<code>scripts/bundle-types.mjs</code>) and fails if either file ever reaches for a
+package. A host with no TypeScript (templates only) copies no <code>.d.ts</code>.</p>
 
 
 

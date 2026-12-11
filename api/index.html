@@ -2148,8 +2148,10 @@
 
 <h1 id="public-api-surface">Public API surface<a class="headerlink" href="#public-api-surface" title="Permanent link">&para;</a></h1>
 <p>Everything below is re-exported from the package root (<a href="https://github.com/Artui/agents-web-components/blob/main/src/index.ts"><code>src/index.ts</code></a>), except
-<code>AgUiChat</code> and <code>defineChat</code>, which are the <code>./chat</code> entry. The
-vendored bundle (<a href="https://github.com/Artui/agents-web-components/blob/main/src/bundle.ts"><code>src/bundle.ts</code></a>) carries both. Internal modules import from leaf
+<code>AgUiChat</code> and <code>defineChat</code>, which are the <code>./chat</code> entry. The vendored build splits the same
+way: <code>agents-web-components.bundle.js</code> (<a href="https://github.com/Artui/agents-web-components/blob/main/src/bundle.ts"><code>src/bundle.ts</code></a>) carries the <code>./chat</code> entry alone,
+and <code>agents-web-components.root.bundle.js</code> (<a href="https://github.com/Artui/agents-web-components/blob/main/src/bundle_root.ts"><code>src/bundle_root.ts</code></a>) everything below
+(<a href="../install/#the-vendored-file-set">the vendored file set</a>). Internal modules import from leaf
 paths.</p>
 <h2 id="element--registration">Element &amp; registration<a class="headerlink" href="#element--registration" title="Permanent link">&para;</a></h2>
 <table>
@@ -2683,6 +2685,11 @@ paths.</p>
 <td><code>ag-ui-message-action</code> detail: <code>{id, messageId, threadId, content}</code>.</td>
 </tr>
 <tr>
+<td><code>LinkDetail</code></td>
+<td>type</td>
+<td><code>ag-ui-link</code> detail: <code>{href, messageId}</code>, the clicked link's resolved target and the answer it is in (<code>null</code> when it has no id). See <a href="../messages/#links-in-an-answer">Links in an answer</a>.</td>
+</tr>
+<tr>
 <td><code>MessageActionsProvider</code></td>
 <td>type</td>
 <td>The host's buttons for one finished answer (<code>AgUiChat.messageActions</code>), after the built-in ones. Pure: it runs again on every restore.</td>
@@ -3171,6 +3178,10 @@ paths.</p>
 <tr>
 <td><code>MESSAGE_ACTION_EVENT</code></td>
 <td>The CustomEvent a host message action fires on press (<code>ag-ui-message-action</code>).</td>
+</tr>
+<tr>
+<td><code>LINK_EVENT</code></td>
+<td>The CustomEvent a plain click on a link in an answer fires, cancelable (<code>ag-ui-link</code>); <code>preventDefault()</code> keeps the browser off the link.</td>
 </tr>
 <tr>
 <td><code>SUGGESTIONS_ACTIVITY_TYPE</code></td>

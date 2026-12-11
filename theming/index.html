@@ -1890,6 +1890,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fixed-and-sticky-bars-under-the-dim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed and sticky bars under the dim
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-on-screen-keyboard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2511,6 +2522,17 @@
     <span class="md-ellipsis">
       
         Dimming
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed-and-sticky-bars-under-the-dim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed and sticky bars under the dim
       
     </span>
   </a>
@@ -3182,6 +3204,46 @@ restores that, <code>0.6</code> with the default detents.</p>
 <p>While a drag crosses from an undimmed height to a dimmed detent, the backdrop's opacity
 follows the sheet's height, so the dim fades in under the finger, and out toward the
 strip or closed.</p>
+<h4 id="fixed-and-sticky-bars-under-the-dim">Fixed and sticky bars under the dim<a class="headerlink" href="#fixed-and-sticky-bars-under-the-dim" title="Permanent link">&para;</a></h4>
+<p>The dim covers what the element covers, and no more. The backdrop is the panel's sibling in
+the element's shadow root, <code>position: fixed</code> with <code>inset: 0</code>, at <code>z-index: -1</code> inside the
+element's own stacking context, so it sits behind the panel and in front of everything the
+element is in front of. It does not use the top layer (no <code>&lt;dialog&gt;</code>, no popover). The element
+itself is <code>position: fixed</code> at <code>z-index: var(--ag-ui-z-index)</code>, <code>2147483000</code> by default.</p>
+<p>So with the default, the dim covers the whole page except what the host has in the top layer:
+an open modal <code>&lt;dialog&gt;</code> or a popover stays above it whatever the z-index. <strong>It cannot cover
+host content stacked above the element without a change on the host's side.</strong> Two things put
+content there:</p>
+<ul>
+<li><strong>A lower <code>--ag-ui-z-index</code>.</strong> A host that sets one to keep the panel under its own header
+  or nav keeps that bar bright above the dim at every dimmed detent, and a tap on it reaches
+  the bar rather than the backdrop, so it does not close the sheet.</li>
+<li><strong>An ancestor that makes a stacking context</strong> (a <code>z-index</code> on a positioned ancestor, a
+  <code>transform</code>, <code>filter</code>, <code>opacity</code> below 1, <code>isolation: isolate</code>, <code>will-change</code>). The element
+  then stacks at that ancestor's level, whatever its own z-index. A <code>transform</code>, <code>filter</code>,
+  <code>will-change: transform</code> or <code>contain: paint</code> ancestor also becomes the box the fixed backdrop
+  fills, so the dim covers only that box. Keep the element out of such an ancestor: a child of
+  <code>&lt;body&gt;</code>, or of a wrapper that styles none of these.</li>
+</ul>
+<p>To keep your fixed or sticky bars under the dim, lift the element while the sheet dims. Both
+attributes are on the element, and <code>data-sheet-dragging</code> is in the selector because a drag
+toward a dimmed detent fades the dim in before <code>data-sheet-dimmed</code> is set:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nv">--ag-ui-z-index</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="c">/* under the page's own bars the rest of the time */</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="p">}</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="nt">ag-ui-chat</span><span class="p">:</span><span class="nd">is</span><span class="o">([</span><span class="nt">data-sheet-dimmed</span><span class="o">],</span><span class="w"> </span><span class="o">[</span><span class="nt">data-sheet-dragging</span><span class="o">])</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">  </span><span class="nv">--ag-ui-z-index</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">;</span><span class="w"> </span><span class="c">/* above every fixed or sticky bar while the page is dimmed */</span>
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="p">}</span>
+</code></pre></div>
+<p>The lifting rule has to win over the rule that lowered the z-index: if you lowered it with an
+<code>id</code> or a longer selector (<code>#assistant { --ag-ui-z-index: 5 }</code>), add the attributes to that same
+selector (<code>#assistant:is([data-sheet-dimmed], [data-sheet-dragging])</code>), or the lower value holds
+and the bar stays bright with no error.</p>
+<p>The sheet's height already leaves <code>--ag-ui-viewport-inset-top</code> free, so a bar you reserve
+there stays where it is: it is dimmed, not covered, and a tap on it closes the sheet like any
+other tap on the dim. The demo's page does this with its phone bar (a sticky bar at
+<code>z-index: 21</code> over an element at <code>5</code>).</p>
 <h4 id="the-on-screen-keyboard">The on-screen keyboard<a class="headerlink" href="#the-on-screen-keyboard" title="Permanent link">&para;</a></h4>
 <p>The keyboard lifts the sheet so the composer stays above it. If the sheet is then
 taller than the room left in the visual viewport, its top is clipped to that room
@@ -3191,9 +3253,9 @@ rather than pushed off the screen.</p>
 <code>SheetDetentDetail</code>) carries <code>{ detent }</code>, the fraction the sheet rests at. It fires
 each time the sheet opens, and each time it comes to rest at another detent. It does
 not fire during a drag or when the sheet closes.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-sheet-detent"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">detent</span><span class="p">);</span><span class="w"> </span><span class="c1">// 0.6, then 1 after a drag up</span>
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-sheet-detent"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">detent</span><span class="p">);</span><span class="w"> </span><span class="c1">// 0.6, then 1 after a drag up</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="p">});</span>
 </code></pre></div>
 <h4 id="styling-hooks">Styling hooks<a class="headerlink" href="#styling-hooks" title="Permanent link">&para;</a></h4>
 <p>While the sheet is open the element carries <code>data-sheet="partial"</code>, or
@@ -3258,9 +3320,9 @@ beside your own button.</p>
 <p>A fixed placement covers the viewport it is given, and it does not know about
 your sticky header. Tell it which edges are already spent and every placement
 does its own arithmetic:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nv">--ag-ui-viewport-inset-top</span><span class="p">:</span><span class="w"> </span><span class="mi">64</span><span class="kt">px</span><span class="p">;</span><span class="w">    </span><span class="c">/* your nav bar */</span>
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span><span class="nv">--ag-ui-viewport-inset-top</span><span class="p">:</span><span class="w"> </span><span class="mi">64</span><span class="kt">px</span><span class="p">;</span><span class="w">    </span><span class="c">/* your nav bar */</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>page</code> and <code>full</code> inset by all four edges; <code>sidebar</code> and <code>side</code> by three, leaving
 the docked edge free; <code>floating</code> adds them to its own margins.
@@ -3273,18 +3335,18 @@ stream and CSS cannot index one; the height arithmetic needs the vertical pair o
 its own. Any CSS length works — <code>px</code>, <code>rem</code>, <code>env(safe-area-inset-*)</code>, or a
 <code>calc()</code> combining them; the widget reads the resolved value rather than the text
 you wrote, so the number it clamps against is the one the stylesheet uses:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span><span class="nv">--ag-ui-viewport-inset-top</span><span class="p">:</span><span class="w"> </span><span class="nf">env</span><span class="p">(</span><span class="n">safe</span><span class="nv">-area-inset-top</span><span class="p">);</span>
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">  </span><span class="nv">--ag-ui-viewport-inset-bottom</span><span class="p">:</span><span class="w"> </span><span class="nf">env</span><span class="p">(</span><span class="n">safe</span><span class="nv">-area-inset-bottom</span><span class="p">);</span>
-<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">  </span><span class="nv">--ag-ui-viewport-inset-top</span><span class="p">:</span><span class="w"> </span><span class="nf">env</span><span class="p">(</span><span class="n">safe</span><span class="nv">-area-inset-top</span><span class="p">);</span>
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="w">  </span><span class="nv">--ag-ui-viewport-inset-bottom</span><span class="p">:</span><span class="w"> </span><span class="nf">env</span><span class="p">(</span><span class="n">safe</span><span class="nv">-area-inset-bottom</span><span class="p">);</span>
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="p">}</span>
 </code></pre></div>
 <p>If your chrome changes height — a bar that wraps at narrow widths — measure it
 and publish the value, since no CSS length tracks it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="ow">new</span><span class="w"> </span><span class="nx">ResizeObserver</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">documentElement</span><span class="p">.</span><span class="nx">style</span><span class="p">.</span><span class="nx">setProperty</span><span class="p">(</span><span class="s2">"--bar-h"</span><span class="p">,</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">bar</span><span class="p">.</span><span class="nx">offsetHeight</span><span class="si">}</span><span class="sb">px`</span><span class="p">);</span>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="p">}).</span><span class="nx">observe</span><span class="p">(</span><span class="nx">bar</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="ow">new</span><span class="w"> </span><span class="nx">ResizeObserver</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">documentElement</span><span class="p">.</span><span class="nx">style</span><span class="p">.</span><span class="nx">setProperty</span><span class="p">(</span><span class="s2">"--bar-h"</span><span class="p">,</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">bar</span><span class="p">.</span><span class="nx">offsetHeight</span><span class="si">}</span><span class="sb">px`</span><span class="p">);</span>
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="p">}).</span><span class="nx">observe</span><span class="p">(</span><span class="nx">bar</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-viewport-inset-top</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--bar-h</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="kt">px</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-viewport-inset-top</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--bar-h</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="kt">px</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p><code>--ag-ui-edge-gutter</code> (default <code>24px</code>) is the gap a resting <code>floating</code> panel
 keeps between itself and that box. The size cap subtracts the same one, so a
@@ -3319,33 +3381,33 @@ and a panel sized from it runs under them.</p>
 leaving half the transcript in the built-in set: <code>--ag-ui-tool-icon-done</code> /
 <code>-error</code> / <code>-declined</code> for tool status, and <code>--ag-ui-disclosure-collapsed</code> /
 <code>--ag-ui-disclosure-expanded</code> for every expandable row.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w">  </span><span class="nv">--ag-ui-disclosure-collapsed</span><span class="p">:</span><span class="w"> </span><span class="s2">"+"</span><span class="p">;</span>
-<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="w">  </span><span class="nv">--ag-ui-disclosure-expanded</span><span class="p">:</span><span class="w"> </span><span class="s2">"-"</span><span class="p">;</span>
-<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="w">  </span><span class="nv">--ag-ui-disclosure-collapsed</span><span class="p">:</span><span class="w"> </span><span class="s2">"+"</span><span class="p">;</span>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="w">  </span><span class="nv">--ag-ui-disclosure-expanded</span><span class="p">:</span><span class="w"> </span><span class="s2">"-"</span><span class="p">;</span>
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a><span class="p">}</span>
 </code></pre></div>
 <h2 id="where-to-put-the-variables">Where to put the variables<a class="headerlink" href="#where-to-put-the-variables" title="Permanent link">&para;</a></h2>
 <p>There is one vocabulary — the <code>--ag-ui-*</code> names above — and it works from any ancestor. What
 differs is only <em>which</em> declaration wins, and that is ordinary CSS inheritance:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c">/* A whole page or design-system scope. */</span>
-<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-accent</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--brand-</span><span class="mi">600</span><span class="p">);</span><span class="w"> </span><span class="nv">--ag-ui-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>
-<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a><span class="c">/* One region — the widget picks this up through the wrapper. */</span>
-<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="nt">aside</span><span class="p">.</span><span class="nc">support-dock</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#0f766e</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>
-<a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="c">/* One widget. Beats both of the above, because it targets the element. */</span>
-<a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a><span class="nt">ag-ui-chat</span><span class="p">#</span><span class="nn">support</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#b91c1c</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a>
-<a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a><span class="c">/* Set at runtime with el.style.setProperty(...) — an inline style beats all of the above. */</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c">/* A whole page or design-system scope. */</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-accent</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--brand-</span><span class="mi">600</span><span class="p">);</span><span class="w"> </span><span class="nv">--ag-ui-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="c">/* One region — the widget picks this up through the wrapper. */</span>
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="nt">aside</span><span class="p">.</span><span class="nc">support-dock</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#0f766e</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>
+<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="c">/* One widget. Beats both of the above, because it targets the element. */</span>
+<a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="nt">ag-ui-chat</span><span class="p">#</span><span class="nn">support</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#b91c1c</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a>
+<a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a><span class="c">/* Set at runtime with el.style.setProperty(...) — an inline style beats all of the above. */</span>
 </code></pre></div>
 <p>Two that do not work:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c">/* ::part() reaches structural elements, not variables — a custom property set</span>
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="c">   here applies to that part's own subtree, not to the whole shell. */</span>
-<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">panel</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#b91c1c</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>
-<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="c">/* The internal --_* aliases are private and unversioned; they are renamed</span>
-<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="c">   without notice. Always set the public --ag-ui-* name. */</span>
-<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--_accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#b91c1c</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="c">/* ::part() reaches structural elements, not variables — a custom property set</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="c">   here applies to that part's own subtree, not to the whole shell. */</span>
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">panel</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#b91c1c</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>
+<a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a><span class="c">/* The internal --_* aliases are private and unversioned; they are renamed</span>
+<a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a><span class="c">   without notice. Always set the public --ag-ui-* name. */</span>
+<a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--_accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#b91c1c</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>The preset attributes below sit <em>underneath</em> anything you declare: a <code>theme="dark"</code> widget still
 honours an explicit <code>--ag-ui-bg</code> from your CSS, so you can adopt a preset and correct one token
@@ -3374,9 +3436,9 @@ have to hand-tune the variables:</p>
 layouts reach for, and a grid or flex item defaults to <code>min-height: auto</code> — which lets a growing
 transcript push the composer off the bottom of the window instead of scrolling inside the panel. The
 fix belongs to the containing element, not to the widget:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="p">.</span><span class="nc">assistant-pane</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">min-height</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">overflow</span><span class="p">:</span><span class="w"> </span><span class="kc">hidden</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c">/* the box the element is given */</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="p">.</span><span class="nc">assistant-pane</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">min-height</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">overflow</span><span class="p">:</span><span class="w"> </span><span class="kc">hidden</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c">/* the box the element is given */</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">theme</span><span class="o">=</span><span class="s">"dark"</span> <span class="na">density</span><span class="o">=</span><span class="s">"compact"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"sidebar"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">theme</span><span class="o">=</span><span class="s">"dark"</span> <span class="na">density</span><span class="o">=</span><span class="s">"compact"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"sidebar"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>See <a href="https://github.com/Artui/agents-web-components/blob/main/src/ui/shell/token_styles.ts"><code>src/ui/shell/token_styles.ts</code></a> for the full variable list and
 <a href="https://github.com/Artui/agents-web-components/tree/main/src/ui/placement/"><code>src/ui/placement/</code></a> for the placement presets. The
@@ -3387,10 +3449,10 @@ reasoning, tool display, and the rest, each switched live on its own page.</p>
 <p>For styling beyond the <code>--ag-ui-*</code> variables, every structural element exposes a <code>part</code> so you can
 reach it from outside the Shadow DOM with <code>::part()</code> — no shadow piercing. The part names are
 <strong>public API</strong> (additions are non-breaking; renames are breaking):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">panel</span><span class="o">)</span><span class="w">   </span><span class="p">{</span><span class="w"> </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">header</span><span class="o">)</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="mh">#111</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">send</span><span class="o">)</span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="k">text-transform</span><span class="p">:</span><span class="w"> </span><span class="kc">uppercase</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-card</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">font-family</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--my-mono</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">panel</span><span class="o">)</span><span class="w">   </span><span class="p">{</span><span class="w"> </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">header</span><span class="o">)</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="mh">#111</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">send</span><span class="o">)</span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="k">text-transform</span><span class="p">:</span><span class="w"> </span><span class="kc">uppercase</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-card</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">font-family</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--my-mono</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>Every part, by the feature it belongs to. Spelled out rather than abbreviated: the list used to
 read <code>tool-card</code> <em>plus</em> <code>-icon</code> / <code>-name</code>, which is compact and is also how an entire feature went
@@ -3410,7 +3472,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Header buttons</td>
-<td><code>header-button</code> on each, plus <code>skills-button</code> (with <code>data-skill-editor-button</code>), <code>routines-button</code> (with <code>data-routines-url</code>), <code>connectors-button</code> (with <code>data-connectors-url</code>; in the More menu unless <code>data-connectors-button</code>), <code>history-button</code>, <code>checkpoints-button</code>, <code>new-button</code>, <code>maximize-button</code>, <code>collapse-button</code>, <code>theme-toggle</code>, <code>more-button</code> (only while the row has moved a control into its menu, or the menu holds Make this a routine), <code>make-routine-button</code> (in the menu, with <code>data-routines-url</code> and a prompt on screen); <code>header-menu</code> on the <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a></td>
+<td><code>header-button</code> on each, plus <code>skills-button</code> (with <code>data-skill-editor-button</code>), <code>routines-button</code> (with <code>data-routines-url</code>), <code>connectors-button</code> (with <code>data-connectors-url</code>; in the More menu unless <code>data-connectors-button</code>), <code>history-button</code>, <code>checkpoints-button</code>, <code>new-button</code>, <code>maximize-button</code>, <code>collapse-button</code>, <code>theme-toggle</code> (its mark's holder is <code>theme-icon</code>), <code>more-button</code> (only while the row has moved a control into its menu, or the menu holds Make this a routine), <code>make-routine-button</code> (in the menu, with <code>data-routines-url</code> and a prompt on screen); <code>header-menu</code> on the <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a></td>
 </tr>
 <tr>
 <td><a href="#bottom-sheet">Bottom sheet</a></td>
@@ -3561,7 +3623,7 @@ one of them has an imperative equivalent, so your own chrome can drive them:</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="nx">myHeaderButton</span><span class="p">.</span><span class="nx">onclick</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">openThreads</span><span class="p">();</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="nx">myHeaderButton</span><span class="p">.</span><span class="nx">onclick</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">openThreads</span><span class="p">();</span>
 </code></pre></div>
 <p>The built-in buttons call exactly these methods, so the two routes cannot drift. If you only want
 to restyle the header, prefer <code>::part(header)</code> styling or the <code>header-actions</code> slot over hiding it.</p>
@@ -3570,7 +3632,9 @@ to restyle the header, prefer <code>::part(header)</code> styling or the <code>h
 <code>display: none</code> removes them from the accessibility tree and the tab order as well.</p>
 </blockquote>
 <p>Coarse <strong>slots</strong> let you replace whole regions with your own markup (project light-DOM children
-with a matching <code>slot=</code>):</p>
+with a matching <code>slot=</code>). Slot names are <strong>public API</strong> like the parts: additions are
+non-breaking, renames are breaking. A test reads this table and compares it with the slots the
+chat creates, so a new one cannot ship undocumented.</p>
 <table>
 <thead>
 <tr>
@@ -3631,20 +3695,48 @@ with a matching <code>slot=</code>):</p>
 <td><code>icon-history</code> / <code>icon-checkpoints</code> / <code>icon-new</code> / <code>icon-maximize</code> / <code>icon-collapse</code></td>
 <td>The header controls' glyphs. A slotted <code>icon-collapse</code> wins over <code>data-collapse-icon</code>.</td>
 </tr>
+<tr>
+<td><code>icon-skills</code> / <code>icon-routines</code> / <code>icon-connectors</code></td>
+<td>The glyphs of the <a href="../skills/#the-skill-editor">skill editor's</a>, <a href="../skills/#routines">routines'</a> and <a href="../connectors/">connectors'</a> header buttons, in the row or in the More menu.</td>
+</tr>
+<tr>
+<td><code>icon-make-routine</code> / <code>icon-more</code></td>
+<td>Make this a routine, in the More menu, and the More button itself.</td>
+</tr>
+<tr>
+<td><code>icon-back</code></td>
+<td>The back button in a full-panel view's bar (skills, routines, connectors).</td>
+</tr>
+<tr>
+<td><code>icon-new-skill</code> / <code>icon-new-routine</code> / <code>icon-new-connector</code></td>
+<td>The add button in the skill editor's, routines' and connectors' view bars.</td>
+</tr>
+<tr>
+<td><code>icon-theme-light</code> / <code>icon-theme-dark</code></td>
+<td>The <a href="#theme-toggle">theme toggle's</a> mark while the panel is drawn light, and while it is drawn dark. The built-in mark shows where a click goes (a moon in light, a sun in dark); a mark you slot is yours to choose.</td>
+</tr>
+<tr>
+<td><code>theme</code></td>
+<td>The theme toggle's mark in both schemes, for a host with one mark. A scheme's own slot wins over it.</td>
+</tr>
+<tr>
+<td><code>routine-time</code> / <code>routine-timezone</code></td>
+<td>A control of your own for the routine form's time and timezone; see <a href="../skills/#the-time-and-timezone-fields">the time and timezone fields</a>.</td>
+</tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span><span class="p">&gt;</span>
-<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/logo.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span> <span class="p">/&gt;</span>
-<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">slot</span><span class="o">=</span><span class="s">"header-actions"</span> <span class="na">onclick</span><span class="o">=</span><span class="s">"openHelp()"</span><span class="p">&gt;</span>?<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
-<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span><span class="p">&gt;</span>
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/logo.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span> <span class="p">/&gt;</span>
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">slot</span><span class="o">=</span><span class="s">"header-actions"</span> <span class="na">onclick</span><span class="o">=</span><span class="s">"openHelp()"</span><span class="p">&gt;</span>?<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="avatars">Avatars<a class="headerlink" href="#avatars" title="Permanent link">&para;</a></h2>
 <p>Slot an avatar for either role and a copy of it stands beside each message of that role, the
 assistant's at the left of its answers and the user's at the right of theirs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span><span class="p">&gt;</span>
-<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"assistant-avatar"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/bot.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span> <span class="p">/&gt;</span>
-<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"user-avatar"</span> <span class="na">class</span><span class="o">=</span><span class="s">"initials"</span><span class="p">&gt;</span>AV<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
-<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span><span class="p">&gt;</span>
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"assistant-avatar"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/bot.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span> <span class="p">/&gt;</span>
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"user-avatar"</span> <span class="na">class</span><span class="o">=</span><span class="s">"initials"</span><span class="p">&gt;</span>AV<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The node you slot is never drawn itself; each message gets a deep copy, with its <code>slot</code> and every
 <code>id</code> removed (an <code>id</code> would repeat once per message). A copy lives in the shadow root, so your
@@ -3677,9 +3769,9 @@ thread you reopen redraws with the current one. With neither slot set nothing is
 message moves. Messages a run took in mid-turn (the <code>enqueued-messages</code> group) carry none.</p>
 <h2 id="the-subtitle">The subtitle<a class="headerlink" href="#the-subtitle" title="Permanent link">&para;</a></h2>
 <p><code>slot="subtitle"</code> puts a line under the title, for example the scope the assistant answers in:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">title-text</span><span class="o">=</span><span class="s">"Copilot"</span><span class="p">&gt;</span>
-<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"subtitle"</span><span class="p">&gt;</span>Answers scoped to Example Co<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
-<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">title-text</span><span class="o">=</span><span class="s">"Copilot"</span><span class="p">&gt;</span>
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"subtitle"</span><span class="p">&gt;</span>Answers scoped to Example Co<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>It is clipped with an ellipsis rather than widening the header, so it never pushes a control into
 the More menu, and it takes no space while the slot is empty, including one a framework fills
@@ -3689,7 +3781,7 @@ after the element connected. Style it through <code>::part(subtitle)</code>.</p>
 convenience attribute (an <code>&lt;img&gt;</code>); the slot wins when both are set, and with neither the header
 stays icon-less. The same icon seam feeds the collapsed sidebar rail. Size it via
 <code>--ag-ui-icon-size</code> (default <code>22px</code>) and round it with <code>--ag-ui-icon-radius</code> (default <code>4px</code>).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-icon-url</span><span class="o">=</span><span class="s">"/logo.png"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-icon-url</span><span class="o">=</span><span class="s">"/logo.png"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="sidebar-placement">Sidebar placement<a class="headerlink" href="#sidebar-placement" title="Permanent link">&para;</a></h2>
 <p><code>placement="sidebar"</code> is a full-height <strong>docked</strong> panel that slides open/closed and collapses to a
@@ -3698,7 +3790,7 @@ element, shaped by the placement. It docks right by default; <code>data-side="le
 panel slides out through the edge it docks against. Collapse state reuses the <code>collapsed</code> attribute
 (persisted per-tab), and the rail carries <code>aria-expanded</code>. The slide honours
 <code>prefers-reduced-motion</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"sidebar"</span> <span class="na">data-side</span><span class="o">=</span><span class="s">"left"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"sidebar"</span> <span class="na">data-side</span><span class="o">=</span><span class="s">"left"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>It overlays the page by default (no host-layout coupling). To make the host content reflow around
 it instead, set <code>--ag-ui-position: static</code> and place the element in your own grid/flex layout.</p>
@@ -3708,13 +3800,13 @@ the conversation in a centred reading column (default ~820px, set via <code>--ag
 The assistant turn spans the column width while the user message stays a right-aligned pill. Unlike
 <code>full</code> (edge-to-edge, left-aligned), it's the layout you want for a dedicated <code>/chat</code> route. Pairs
 naturally with the <a href="#the-answer-well">answer well</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">data-answer-well</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">data-answer-well</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h3 id="the-greeting-on-an-empty-page">The greeting on an empty page<a class="headerlink" href="#the-greeting-on-an-empty-page" title="Permanent link">&para;</a></h3>
 <p>Until the first message is sent, a page shows a greeting with the composer centred beneath it,
 and the composer moves to the foot of the page once the conversation has something in it. On a
 phone it starts at the foot, for the reason below.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">user-name</span><span class="o">=</span><span class="s">"Ada"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">user-name</span><span class="o">=</span><span class="s">"Ada"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
 <li><strong>The text</strong> is <code>Hello, {name}</code>, filled from <code>user-name</code>, or <code>Hello there</code> when there is no
@@ -3761,7 +3853,7 @@ and <code>--ag-ui-well-radius</code> (and <code>::part(answer)</code>).</p>
 panel's own frame is different: <code>page</code> and <code>sidebar</code> draw it square because it meets the edge of
 the window, but nothing inside the panel does, so the well stays round there too. Set
 <code>--ag-ui-well-radius</code> to round the well differently from the rest of the panel.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-answer-well</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-answer-well</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="model-reasoning-thoughts">Model reasoning (thoughts)<a class="headerlink" href="#model-reasoning-thoughts" title="Permanent link">&para;</a></h2>
 <p>When a reasoning model streams its chain-of-thought (a server forwards it as AG-UI reasoning
@@ -3785,25 +3877,25 @@ and a tool row (part <code>composer-tools</code>) sits underneath with the paper
 buttons on the left and a circular <strong>Send</strong> on the right. Send is icon-only — its accessible name
 still comes from the <code>send</code> / <code>stop</code> <a href="../i18n/#internationalization-i18n">strings</a> — and it becomes the
 Stop control mid-run by swapping its glyph, so nothing moves when a run starts.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a><span class="w">  </span><span class="nv">--ag-ui-composer-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="kt">px</span><span class="p">;</span>
-<a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a><span class="w">  </span><span class="nv">--ag-ui-composer-max-height</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="kt">vh</span><span class="p">;</span><span class="w">  </span><span class="c">/* where the growing field starts scrolling */</span>
-<a id="__codelineno-37-4" name="__codelineno-37-4" href="#__codelineno-37-4"></a><span class="w">  </span><span class="nv">--ag-ui-tool-btn-size</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="kt">px</span><span class="p">;</span><span class="w">        </span><span class="c">/* the paperclip / mic hit targets */</span>
-<a id="__codelineno-37-5" name="__codelineno-37-5" href="#__codelineno-37-5"></a><span class="w">  </span><span class="nv">--ag-ui-send-size</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="kt">px</span><span class="p">;</span><span class="w">            </span><span class="c">/* the send circle */</span>
-<a id="__codelineno-37-6" name="__codelineno-37-6" href="#__codelineno-37-6"></a><span class="w">  </span><span class="nv">--ag-ui-glyph-size</span><span class="p">:</span><span class="w"> </span><span class="mi">18</span><span class="kt">px</span><span class="p">;</span>
-<a id="__codelineno-37-7" name="__codelineno-37-7" href="#__codelineno-37-7"></a><span class="w">  </span><span class="nv">--ag-ui-glyph-stroke</span><span class="p">:</span><span class="w"> </span><span class="mf">1.75</span><span class="p">;</span>
-<a id="__codelineno-37-8" name="__codelineno-37-8" href="#__codelineno-37-8"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a><span class="w">  </span><span class="nv">--ag-ui-composer-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="kt">px</span><span class="p">;</span>
+<a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a><span class="w">  </span><span class="nv">--ag-ui-composer-max-height</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="kt">vh</span><span class="p">;</span><span class="w">  </span><span class="c">/* where the growing field starts scrolling */</span>
+<a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a><span class="w">  </span><span class="nv">--ag-ui-tool-btn-size</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="kt">px</span><span class="p">;</span><span class="w">        </span><span class="c">/* the paperclip / mic hit targets */</span>
+<a id="__codelineno-38-5" name="__codelineno-38-5" href="#__codelineno-38-5"></a><span class="w">  </span><span class="nv">--ag-ui-send-size</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="kt">px</span><span class="p">;</span><span class="w">            </span><span class="c">/* the send circle */</span>
+<a id="__codelineno-38-6" name="__codelineno-38-6" href="#__codelineno-38-6"></a><span class="w">  </span><span class="nv">--ag-ui-glyph-size</span><span class="p">:</span><span class="w"> </span><span class="mi">18</span><span class="kt">px</span><span class="p">;</span>
+<a id="__codelineno-38-7" name="__codelineno-38-7" href="#__codelineno-38-7"></a><span class="w">  </span><span class="nv">--ag-ui-glyph-stroke</span><span class="p">:</span><span class="w"> </span><span class="mf">1.75</span><span class="p">;</span>
+<a id="__codelineno-38-8" name="__codelineno-38-8" href="#__codelineno-38-8"></a><span class="p">}</span>
 </code></pre></div>
 <p>Every glyph is a slot with the built-in mark as its fallback (<code>icon-send</code>, <code>icon-stop</code>,
 <code>icon-attach</code>, <code>icon-voice</code>), so projecting your own icon set never means restyling a character.</p>
 <h2 id="motion">Motion<a class="headerlink" href="#motion" title="Permanent link">&para;</a></h2>
 <p>One duration and two curves drive every collapse, expand and slide-over, so the whole widget
 settles as one thing:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a><span class="w">  </span><span class="nv">--ag-ui-motion</span><span class="p">:</span><span class="w"> </span><span class="mf">0.28</span><span class="kt">s</span><span class="p">;</span>
-<a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a><span class="w">  </span><span class="nv">--ag-ui-ease</span><span class="p">:</span><span class="w"> </span><span class="nb">cubic-bezier</span><span class="p">(</span><span class="mf">0.32</span><span class="p">,</span><span class="w"> </span><span class="mf">0.72</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">      </span><span class="c">/* the settle */</span>
-<a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a><span class="w">  </span><span class="nv">--ag-ui-ease-pop</span><span class="p">:</span><span class="w"> </span><span class="nb">cubic-bezier</span><span class="p">(</span><span class="mf">0.34</span><span class="p">,</span><span class="w"> </span><span class="mf">1.36</span><span class="p">,</span><span class="w"> </span><span class="mf">0.64</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="c">/* the arrival, with overshoot */</span>
-<a id="__codelineno-38-5" name="__codelineno-38-5" href="#__codelineno-38-5"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-39-2" name="__codelineno-39-2" href="#__codelineno-39-2"></a><span class="w">  </span><span class="nv">--ag-ui-motion</span><span class="p">:</span><span class="w"> </span><span class="mf">0.28</span><span class="kt">s</span><span class="p">;</span>
+<a id="__codelineno-39-3" name="__codelineno-39-3" href="#__codelineno-39-3"></a><span class="w">  </span><span class="nv">--ag-ui-ease</span><span class="p">:</span><span class="w"> </span><span class="nb">cubic-bezier</span><span class="p">(</span><span class="mf">0.32</span><span class="p">,</span><span class="w"> </span><span class="mf">0.72</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">      </span><span class="c">/* the settle */</span>
+<a id="__codelineno-39-4" name="__codelineno-39-4" href="#__codelineno-39-4"></a><span class="w">  </span><span class="nv">--ag-ui-ease-pop</span><span class="p">:</span><span class="w"> </span><span class="nb">cubic-bezier</span><span class="p">(</span><span class="mf">0.34</span><span class="p">,</span><span class="w"> </span><span class="mf">1.36</span><span class="p">,</span><span class="w"> </span><span class="mf">0.64</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="c">/* the arrival, with overshoot */</span>
+<a id="__codelineno-39-5" name="__codelineno-39-5" href="#__codelineno-39-5"></a><span class="p">}</span>
 </code></pre></div>
 <p>Under <code>prefers-reduced-motion: reduce</code> the duration collapses to a single frame: states still
 change, nothing travels. Set <code>--ag-ui-motion: 0s</code> to switch the animation off outright.</p>
@@ -3816,7 +3908,7 @@ clip is POSTed to the endpoint and the returned transcript is dropped into the t
 transport with a custom <code>transcribeHandler</code> — <code>(audio: Blob) =&gt; Promise&lt;string&gt;</code> — to use a
 different STT endpoint or a browser Web Speech adapter without touching the button; when set, the
 mic appears even with no <code>data-transcribe-url</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-transcribe-url</span><span class="o">=</span><span class="s">"/agent/transcribe/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-transcribe-url</span><span class="o">=</span><span class="s">"/agent/transcribe/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="theme-toggle">Theme toggle<a class="headerlink" href="#theme-toggle" title="Permanent link">&para;</a></h2>
 <p><code>theme</code> is a plain attribute you can set yourself, and a host can always drop its own switch into
@@ -3836,7 +3928,17 @@ is saved, too:
 on the next load it is put beside whatever theme name the markup carries, so <code>dark</code> chosen on a
 <code>soft</code> page restores as <code>classic dark</code> on a <code>classic</code> one. Off by default so it never competes with
 a host-supplied control.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The built-in mark shows where a click goes: a moon while the panel is light, a sun while it is
+dark. Your own marks go in <code>slot="icon-theme-light"</code> (shown while the panel is drawn light) and
+<code>slot="icon-theme-dark"</code> (while dark), so what each shows is yours to choose. <code>slot="theme"</code> is one
+mark for both schemes, and a scheme's own slot wins over it. A scheme you give no mark keeps the
+built-in one.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;</span>
+<a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon-theme-light"</span> <span class="na">aria-hidden</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;</span><span class="cm">&lt;!-- a moon: click for dark --&gt;</span><span class="p">&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
+<a id="__codelineno-42-3" name="__codelineno-42-3" href="#__codelineno-42-3"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon-theme-dark"</span> <span class="na">aria-hidden</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;</span><span class="cm">&lt;!-- a sun: click for light --&gt;</span><span class="p">&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
+<a id="__codelineno-42-4" name="__codelineno-42-4" href="#__codelineno-42-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 
 
