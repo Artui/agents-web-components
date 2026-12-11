@@ -100,6 +100,8 @@ export interface UiStrings extends ConnectorsStrings {
   runErrorTimedOut: string;
   /** A failed run's bubble for the server's `interrupted` code. */
   runErrorInterrupted: string;
+  /** A failed run's bubble when its stream sent no event for `data-stall-seconds`: the code `stalled`. */
+  runErrorStalled: string;
   /** The offer on an `identifier_too_long` failure, which starts a new conversation. */
   runErrorNewChat: string;
   /** The usage line under a finished turn. Tokens: `{input}`, `{output}`. */
@@ -763,6 +765,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   runErrorFailed: "The response failed. Try again in a moment.",
   runErrorTimedOut: "The response took too long and was stopped.",
   runErrorInterrupted: "The response was interrupted before it finished.",
+  runErrorStalled: "The response stopped arriving.",
   runErrorNewChat: "Start a new conversation",
   usageBoth: "{input} in · {output} out tokens",
   usageInput: "{input} in tokens",

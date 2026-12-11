@@ -33,7 +33,11 @@ function part(el: AgUiChat, name: string): HTMLElement {
 }
 
 function shown(element: HTMLElement | null): boolean {
-  return element?.isConnected === true && getComputedStyle(element).display !== "none";
+  return (
+    element?.isConnected === true &&
+    getComputedStyle(element).display !== "none" &&
+    getComputedStyle(element).visibility !== "hidden"
+  );
 }
 
 function esc(target: HTMLElement): void {

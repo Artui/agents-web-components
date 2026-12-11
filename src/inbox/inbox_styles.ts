@@ -82,6 +82,7 @@ export const INBOX_STYLES: string = `
   inset-block-start: calc(100% + 6px);
   inset-inline-end: 0;
   width: min(22rem, calc(100vw - 16px));
+  transform: translateX(var(--_shift, 0px));
   max-height: min(28rem, 70vh);
   overflow-y: auto;
   padding: 6px;
@@ -93,6 +94,7 @@ export const INBOX_STYLES: string = `
 }
 :host([variant="list"]) .panel {
   position: static;
+  transform: none;
   width: auto;
   max-height: none;
   overflow: visible;

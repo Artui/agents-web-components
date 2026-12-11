@@ -8,6 +8,7 @@ import {
   warnOnCrossOriginCredentials,
   withCredentials,
 } from "./utils.js";
+import { watchStall } from "./watch_stall.js";
 import type { MaybeAsync } from "./when_ready.js";
 
 /** Config for {@link createHttpAgent}. */
@@ -81,6 +82,12 @@ export interface HttpAgentOptions {
    * replay goes.
    */
   getEventsUrl?: () => string | undefined;
+  /**
+   * Read when each event stream's response arrives: how many milliseconds it
+   * may go without an event (heartbeat comments do not count) before it fails
+   * with the code `stalled`. Unset, or `undefined`, watches nothing.
+   */
+  stallMs?: () => number | undefined;
 }
 
 /**
@@ -127,7 +134,7 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
         // The one write this fetch ever makes is the run `POST`.
         (isSafeMethod(init) ? options.retryUnauthorized : options.retryUnauthorizedRun)?.() ===
           true,
-      ).then(withLfLineEndings),
+      ).then((response) => asEventStream(response, options.stallMs?.(), init?.signal)),
     // Spread conditionally: under `exactOptionalPropertyTypes` an explicit
     // `undefined` is not assignable to an optional field.
     ...(options.threadId !== undefined ? { threadId: options.threadId } : {}),
@@ -143,16 +150,21 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
 }
 
 /**
- * An SSE answer with its line endings made LF: `@ag-ui/client` (1.0.5) splits
- * events on LF LF alone, so a CRLF stream reaches it as one unparseable event.
- * Remove once it reads CR and CRLF itself.
+ * An SSE answer with its line endings made LF, and watched for `stallMs` of
+ * silence when that is set: `@ag-ui/client` (1.0.5) splits events on LF LF
+ * alone, so a CRLF stream reaches it as one unparseable event.
  */
-function withLfLineEndings(response: Response): Response {
+function asEventStream(
+  response: Response,
+  stallMs: number | undefined,
+  signal: AbortSignal | null | undefined,
+): Response {
   const type = response.headers.get("Content-Type") ?? "";
   if (!type.startsWith("text/event-stream") || response.body === null) {
     return response;
   }
-  return new Response(response.body.pipeThrough(normalizeLineEndings()), response);
+  const body = response.body.pipeThrough(normalizeLineEndings());
+  return new Response(stallMs === undefined ? body : watchStall(body, stallMs, signal), response);
 }
 
 /** Signature of the agent factory the element calls to build its agent. */

@@ -155,6 +155,7 @@ import type { MessageRole } from "./message_role.js";
 import { readFlag } from "./read_flag.js";
 import { readJsonAttribute } from "./read_json_attribute.js";
 import { readMaxToolRounds } from "./read_max_tool_rounds.js";
+import { readStallMs } from "./read_stall_ms.js";
 import { RemoteConversationStore } from "./remote_conversation_store.js";
 import type { RunErrorFormatter } from "./run_error_formatter.js";
 import { type FollowedStatus, RunFollower } from "./run_follower.js";
@@ -5739,6 +5740,7 @@ export class AgUiChat extends HTMLElement {
       ...(runRoutes === null ? {} : { eventsUrl: runRoutes.eventsUrl(threadId) }),
       // Read per reattach, so a data-threads-url set after this build is followed.
       getEventsUrl: () => this.#runRoutes()?.eventsUrl(threadId),
+      stallMs: () => readStallMs(this),
     });
     // The run each round's stream declares is the chat's own, which the follower never joins.
     agent.subscribe({

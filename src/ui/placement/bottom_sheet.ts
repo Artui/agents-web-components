@@ -12,6 +12,8 @@ const TITLE_ID = "sheet-title";
 const PEEK = "data-sheet-peek";
 /** Stamped on the host while the open sheet is dimmed, which is modal. */
 const DIMMED = "data-sheet-dimmed";
+/** Stamped on the host while any of the dim shows, through its fade-out, for a host to stack by. */
+const BACKDROP = "data-sheet-backdrop";
 
 export interface BottomSheetOptions {
   /** The element the stamps, host-style privates and the detent event go on. */
@@ -237,8 +239,8 @@ export class BottomSheet {
     const fraction = height / basis();
     const opacity =
       high === undefined ? 0 : Math.min(Math.max((fraction - low) / (high - low), 0), 1);
-    this.#backdrop.hidden = opacity === 0;
     this.#backdrop.style.opacity = String(opacity);
+    this.#showBackdrop(opacity > 0);
   }
 
   /** End a drag at `detent`, which may be the one it started from. */
@@ -280,7 +282,7 @@ export class BottomSheet {
     host.setAttribute("data-sheet", detent === 1 ? "full" : "partial");
     host.toggleAttribute(DIMMED, modal);
     host.style.setProperty(DETENT, String(detent));
-    this.#backdrop.hidden = !modal;
+    this.#showBackdrop(modal);
     if (modal) {
       panel.setAttribute("aria-modal", "true");
       // A drag can reach a dimmed detent with focus on the page, where Tab would never wrap.
@@ -310,7 +312,33 @@ export class BottomSheet {
     host.removeAttribute(DIMMED);
     host.style.removeProperty(DETENT);
     panel.removeAttribute("aria-modal");
-    this.#backdrop.hidden = true;
+    this.#showBackdrop(false);
+  }
+
+  /** Show or hide the dim; the host keeps {@link BACKDROP} until a hidden dim's fade-out ends. */
+  #showBackdrop(shown: boolean): void {
+    this.#backdrop.hidden = !shown;
+    if (shown) {
+      this.#options.host.setAttribute(BACKDROP, "");
+    } else {
+      this.#fadedOut();
+    }
+  }
+
+  #fadedOut(): void {
+    if (!this.#backdrop.hidden) {
+      return;
+    }
+    const fade = this.#backdrop
+      .getAnimations?.()
+      .find((animation) => (animation as CSSTransition).transitionProperty === "opacity");
+    if (fade === undefined || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      this.#options.host.removeAttribute(BACKDROP);
+      return;
+    }
+    // A cancel (a removed backdrop, or a reversed fade) also re-checks, so the stamp never sticks.
+    const again = (): void => this.#fadedOut();
+    fade.finished.then(again, again);
   }
 
   #endDrag(): void {

@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] — 2026-12-11
+
+### Added
+
+- **`<ag-ui-chat>` gives up on a run stream that has gone silent, under `data-stall-seconds`.**
+  With the attribute set, a run whose stream sends no event for that many seconds ends failed
+  with the code `stalled`: `ag-ui-run-finished` carries `error.code` `"stalled"`,
+  `formatRunError` is handed it, and the bubble says the new string `runErrorStalled` ("The
+  response stopped arriving.") with Retry. Heartbeat comments do not count. It watches the run's
+  own stream, a queued start's followed run log and a joined run's replay alike, and sends the
+  server no cancel. The attribute reads as `<ag-ui-answer>`'s does. Host opt-in: nothing changes
+  until a host sets the attribute.
+- **`<ag-ui-chat>` carries `data-sheet-backdrop` while any of the bottom sheet's dim shows.** It
+  is set when a drag fades the dim in or the sheet rests at a dimmed detent, and held until the
+  dim has faded out (at once under reduced motion). The theming page's Dimming recipe now lifts
+  the element on it, `ag-ui-chat[data-sheet-backdrop] { --ag-ui-z-index: 30 }`. The 0.39.0
+  recipe lifted it on `data-sheet-dimmed` or `data-sheet-dragging`, both of which clear the
+  moment a sheet is let go toward closed or an undimmed detent, so a host's bars popped bright
+  above a dim still fading. Host opt-in: a host that copied the 0.39.0 recipe re-copies it;
+  the demo's page does.
+
+### Fixed
+
+- **`<ag-ui-inbox>`'s badge popover no longer draws past the viewport's edge.** The panel is
+  right-anchored to the badge and up to 22rem wide, so a badge a few pixels short of a narrow
+  viewport's right edge (a 360px phone) put its left side off-screen. On open the panel is
+  measured and slid back inside the viewport, and again on a window resize while it is open;
+  a panel that fits is not moved. Host opt-in: none.
+- **The bottom sheet's dim now fades in and out instead of blinking.** Opening to a dimmed detent
+  popped the backdrop in at full strength, and closing, or dropping to an undimmed detent,
+  removed it at once; it now fades over the sheet's own motion (`--ag-ui-motion`, a frame under
+  reduced motion). A fading-out dim takes no tap, so the page under it is reachable at once.
+  A drag also now writes the dim's opacity with no easing, as intended: the rule that was meant
+  to switch the transition off lost to the one that set it. The hidden backdrop stays laid out at
+  zero opacity rather than `display: none`. Host opt-in: none.
+
 ## [0.39.0] — 2026-12-11
 
 ### Added
@@ -2087,7 +2123,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/Artui/agents-web-components/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/Artui/agents-web-components/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/Artui/agents-web-components/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/Artui/agents-web-components/compare/v0.36.0...v0.37.0

@@ -16,9 +16,12 @@ import { defineChat } from "../../src/core/define_chat.js";
  */
 
 /** The selector the recipe and the demo share. */
-const RECIPE = "ag-ui-chat:is([data-sheet-dimmed], [data-sheet-dragging])";
+const RECIPE = "ag-ui-chat[data-sheet-backdrop]";
 
-function mount(attributes: Record<string, string> = {}): { el: AgUiChat; bar: HTMLElement } {
+function mount(
+  attributes: Record<string, string> = {},
+  motion = "0s",
+): { el: AgUiChat; bar: HTMLElement } {
   const style = document.createElement("style");
   style.id = "demo-css";
   style.textContent = demoCss;
@@ -32,7 +35,7 @@ function mount(attributes: Record<string, string> = {}): { el: AgUiChat; bar: HT
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("data-start-open", "");
   el.setAttribute("data-small-viewport", "sheet");
-  el.style.setProperty("--ag-ui-motion", "0s");
+  el.style.setProperty("--ag-ui-motion", motion);
   for (const [name, value] of Object.entries(attributes)) {
     el.setAttribute(name, value);
   }
@@ -82,5 +85,81 @@ describe("the demo's top bar under the sheet's dim", () => {
   it("is the recipe the theming page gives a host", () => {
     expect(demoCss).toContain(RECIPE);
     expect(theming).toContain(RECIPE);
+  });
+
+  describe("while the dim fades out", () => {
+    const MOTION_MS = 500;
+
+    function part(el: AgUiChat, name: string): HTMLElement {
+      return el.shadowRoot?.querySelector(`[part~="${name}"]`) as HTMLElement;
+    }
+
+    function z(el: AgUiChat): string {
+      return getComputedStyle(el).zIndex;
+    }
+
+    function pointer(target: EventTarget, type: string, y: number): void {
+      const box = (target as HTMLElement).getBoundingClientRect();
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          pointerType: "touch",
+          isPrimary: true,
+          button: 0,
+          clientX: box.left + box.width / 2,
+          clientY: y,
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+    }
+
+    async function lifted(el: AgUiChat): Promise<void> {
+      const backdrop = part(el, "backdrop");
+      await expect.poll(() => Number(getComputedStyle(backdrop).opacity)).toBe(1);
+      expect(z(el)).toBe("30");
+    }
+
+    // The fade is still on screen at a quarter of the motion: the bars stay under it.
+    async function heldThroughTheFade(el: AgUiChat): Promise<void> {
+      await new Promise((resolve) => setTimeout(resolve, MOTION_MS / 4));
+      const opacity = Number(getComputedStyle(part(el, "backdrop")).opacity);
+      expect(opacity).toBeGreaterThan(0);
+      expect(z(el)).toBe("30");
+      await expect.poll(() => z(el), { timeout: MOTION_MS * 4 }).toBe("5");
+    }
+
+    it("keeps the bar under the dim until a closing sheet's fade ends", async () => {
+      const { el } = mount({}, `${MOTION_MS / 1000}s`);
+      await lifted(el);
+      const collapse = el.shadowRoot?.querySelector(".header-btn--collapse") as HTMLElement;
+      collapse.click();
+      await heldThroughTheFade(el);
+    });
+
+    it("keeps it there when a drag lets go toward closed", async () => {
+      const { el } = mount({}, `${MOTION_MS / 1000}s`);
+      await lifted(el);
+      const handle = part(el, "sheet-handle");
+      const top = handle.getBoundingClientRect().top + 4;
+      pointer(handle, "pointerdown", top);
+      pointer(handle, "pointermove", top + 300);
+      pointer(handle, "pointermove", top + 400);
+      pointer(handle, "pointerup", top + 400);
+      expect(el.collapsed).toBe(true);
+      await heldThroughTheFade(el);
+    });
+
+    it("keeps it there when a step rests at the undimmed detent", async () => {
+      const { el } = mount({ "data-sheet-undimmed": "0.6" }, `${MOTION_MS / 1000}s`);
+      const handle = part(el, "sheet-handle");
+      await expect.poll(() => el.hasAttribute("data-sheet")).toBe(true);
+      handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+      await lifted(el);
+      handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      expect(el.hasAttribute("data-sheet-dimmed")).toBe(false);
+      await heldThroughTheFade(el);
+    });
   });
 });

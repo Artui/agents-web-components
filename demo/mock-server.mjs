@@ -787,6 +787,14 @@ async function handleAgent(res, body) {
     return;
   }
 
+  // A run that started and then went quiet: heartbeat comments until the page hangs up, which
+  // data-stall-seconds counts as silence.
+  if (/\bgo quiet\b/i.test(prompt)) {
+    const beat = setInterval(() => res.write(": heartbeat\n\n"), 1000);
+    res.on("close", () => clearInterval(beat));
+    return;
+  }
+
   // A run the server cancels: RUN_FINISHED with a cancelled outcome, as
   // an agent's adapter sends when the agent cancels its own run or a deadline
   // passes. The chat ends it as a stop, so the call it streamed never settles.

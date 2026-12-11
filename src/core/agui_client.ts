@@ -19,6 +19,7 @@ import type { AttachmentRef } from "./attachment.js";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
 import type { ToolOutcome } from "./tool_outcome.js";
 import { answerUnansweredCalls } from "./utils.js";
+import { StalledStreamError } from "./watch_stall.js";
 
 /**
  * How long a turn refused by the run it just joined waits before it is sent
@@ -748,7 +749,9 @@ export class AgUiClient {
           ...(refusal === null ? {} : { code: refusal.code }),
           ...(status === null ? {} : { status }),
         };
-        if (refusal === null && status === null) {
+        if (error instanceof StalledStreamError) {
+          this.#handlers.onError(message, { code: "stalled" });
+        } else if (refusal === null && status === null) {
           this.#handlers.onError(message);
         } else {
           this.#handlers.onError(refusal?.message ?? message, info);

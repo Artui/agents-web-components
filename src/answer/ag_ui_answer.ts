@@ -9,6 +9,7 @@ import {
 } from "../constants.js";
 import type { FeedbackDetail } from "../core/events/feedback_detail.js";
 import type { MessageFooterRenderer } from "../core/message_footer_renderer.js";
+import { readStallMs } from "../core/read_stall_ms.js";
 import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { copyPayload } from "../ui/excerpts/copy_payload.js";
@@ -516,7 +517,7 @@ export class AgUiAnswer extends HTMLElement {
           this.#runId = ids.runId ?? null;
         }
       },
-      { stallMs: this.#stallMs(), signal: attempt.signal },
+      { stallMs: readStallMs(this), signal: attempt.signal },
     );
     this.#show(text, attempt, true);
   }
@@ -773,12 +774,6 @@ export class AgUiAnswer extends HTMLElement {
           node.nodeType === Node.ELEMENT_NODE ||
           (node.nodeType === Node.TEXT_NODE && (node as Text).data.trim() !== ""),
       );
-  }
-
-  /** `data-stall-seconds` in milliseconds, capped at the longest timer; unset unless a positive number. */
-  #stallMs(): number | undefined {
-    const seconds = Number(this.getAttribute("data-stall-seconds"));
-    return seconds > 0 ? Math.min(seconds * 1000, 2 ** 31 - 1) : undefined;
   }
 
   /** GET the stored answer as JSON. */
