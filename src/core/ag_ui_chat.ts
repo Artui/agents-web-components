@@ -901,7 +901,6 @@ export class AgUiChat extends HTMLElement {
     this.#syncMaximizeControl();
     this.#stampCollapseTarget();
     this.#syncSheet();
-    this.#syncLauncher();
   });
   /** The phone panel as a bottom sheet, rebuilt with the chrome on every connect. */
   #sheet: {
@@ -1715,7 +1714,6 @@ export class AgUiChat extends HTMLElement {
       this.#stampCollapseTarget();
       this.#syncDock();
       this.#syncSheet();
-      this.#syncLauncher();
       return;
     }
     // collapse-to changes the surface the way placement does -- a docked panel
