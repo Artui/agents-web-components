@@ -12,12 +12,14 @@ import { whenReady } from "../core/when_ready.js";
 import { confirmPhrase } from "../tools/confirm_phrase.js";
 import { DEFAULT_INBOX_STRINGS } from "./inbox_strings.js";
 import { INBOX_STYLES } from "./inbox_styles.js";
+import { inboxRelativeTime } from "./relative_time.js";
 import type {
   InboxAnswerDetail,
   InboxAnswerOutcome,
   InboxItem,
   InboxKind,
   InboxProvider,
+  InboxRowRenderer,
   InboxSelectDetail,
   InboxStrings,
   InboxStringsInput,
@@ -58,9 +60,14 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  * `variant="list"` is the list alone, for a home page's "needs you" section.
  * Bound to the provider named by `agents="<provider id>"`, else the nearest one
  * around it, or to the one set as {@link provider}.
+ *
+ * A host's node in the `icon` slot replaces the badge's tray, one in `empty`
+ * the empty text, and one in `footer` sits under the list in both variants.
+ * Under `data-row-detail` a row adds its time; {@link renderRow} replaces a
+ * row's content.
  */
 export class AgUiInbox extends HTMLElement {
-  static readonly observedAttributes = ["agents", "variant"];
+  static readonly observedAttributes = ["agents", "variant", "data-row-detail"];
 
   readonly #badge: HTMLButtonElement;
   readonly #count: HTMLSpanElement;
@@ -68,6 +75,8 @@ export class AgUiInbox extends HTMLElement {
   readonly #heading: HTMLParagraphElement;
   readonly #list: HTMLUListElement;
   readonly #empty: HTMLParagraphElement;
+  readonly #emptyText: HTMLSlotElement;
+  #renderRow: InboxRowRenderer | null = null;
   #provider: InboxProvider | null = null;
   /** The provider set by property, which wins over `agents` and the nearest one. */
   #explicit: InboxProvider | null = null;
@@ -94,7 +103,10 @@ export class AgUiInbox extends HTMLElement {
     this.#badge.setAttribute("part", "badge");
     this.#badge.setAttribute("aria-haspopup", "dialog");
     this.#badge.setAttribute("aria-expanded", "false");
-    this.#badge.append(inboxIcon());
+    const icon = document.createElement("slot");
+    icon.name = "icon";
+    icon.append(inboxIcon());
+    this.#badge.append(icon);
     this.#count = document.createElement("span");
     this.#count.className = "count";
     this.#count.setAttribute("part", "count");
@@ -117,7 +129,16 @@ export class AgUiInbox extends HTMLElement {
     this.#empty = document.createElement("p");
     this.#empty.className = "empty";
     this.#empty.setAttribute("part", "empty");
-    this.#panel.append(this.#heading, this.#list, this.#empty);
+    this.#emptyText = document.createElement("slot");
+    this.#emptyText.name = "empty";
+    this.#empty.append(this.#emptyText);
+    const footer = document.createElement("div");
+    footer.className = "footer";
+    footer.setAttribute("part", "footer");
+    const footerSlot = document.createElement("slot");
+    footerSlot.name = "footer";
+    footer.append(footerSlot);
+    this.#panel.append(this.#heading, this.#list, this.#empty, footer);
     this.#panel.addEventListener("keydown", this.#onPanelKey);
     this.#panel.setAttribute("aria-labelledby", "heading");
     root.addEventListener("focusout", this.#onFocusOut);
@@ -145,6 +166,25 @@ export class AgUiInbox extends HTMLElement {
 
   set variant(variant: InboxVariant) {
     this.setAttribute("variant", variant);
+  }
+
+  /** Whether rows draw the time they last changed (`data-row-detail`). */
+  get rowDetail(): boolean {
+    return this.hasAttribute("data-row-detail");
+  }
+
+  set rowDetail(on: boolean) {
+    this.toggleAttribute("data-row-detail", on);
+  }
+
+  /** A host's content for each row, inside its button; `null` (the default) draws the built-in. */
+  get renderRow(): InboxRowRenderer | null {
+    return this.#renderRow;
+  }
+
+  set renderRow(render: InboxRowRenderer | null) {
+    this.#renderRow = render;
+    this.#render();
   }
 
   /** The text the inbox draws, merged over the English defaults. */
@@ -193,6 +233,8 @@ export class AgUiInbox extends HTMLElement {
   attributeChangedCallback(name: string): void {
     if (name === "agents") {
       this.#bind();
+    } else if (name === "data-row-detail") {
+      this.#render();
     } else {
       this.#toggle(false);
       this.#render();
@@ -298,7 +340,12 @@ export class AgUiInbox extends HTMLElement {
   /** Focus leaving for the page closes the popover where it went; a removed row moves it nowhere. */
   readonly #onFocusOut = (event: Event): void => {
     const next = (event as FocusEvent).relatedTarget;
-    if (next instanceof Node && !this.#badge.contains(next) && !this.#panel.contains(next)) {
+    if (
+      next instanceof Node &&
+      !this.contains(next) &&
+      !this.#badge.contains(next) &&
+      !this.#panel.contains(next)
+    ) {
       this.#toggle(false);
     }
   };
@@ -347,7 +394,7 @@ export class AgUiInbox extends HTMLElement {
     this.#list.replaceChildren(...this.#items.map((item) => this.#row(item)));
     this.#list.hidden = count === 0;
     this.#empty.hidden = count !== 0;
-    this.#empty.textContent = strings.empty;
+    this.#emptyText.textContent = strings.empty;
     if (held !== null) {
       this.#refocus(held);
     }
@@ -393,7 +440,6 @@ export class AgUiInbox extends HTMLElement {
   }
 
   #row(item: InboxItem): HTMLLIElement {
-    const strings = this.#strings;
     const row = document.createElement("li");
     row.className = "row";
     row.setAttribute("part", "row");
@@ -403,6 +449,25 @@ export class AgUiInbox extends HTMLElement {
     main.type = "button";
     main.className = "row-main";
     main.setAttribute("part", "row-button");
+    const agent = this.#provider?.agents.find((entry) => entry.id === item.agentId);
+    const custom = this.#renderRow?.(item) ?? null;
+    if (custom !== null) {
+      main.toggleAttribute("data-custom", true);
+      main.append(custom);
+    } else {
+      this.#drawContent(main, item, agent?.name ?? "");
+    }
+    main.addEventListener("click", () => this.#select(item));
+    row.append(main);
+    if (agent !== undefined && answerable(item)) {
+      row.append(this.#actions(item));
+    }
+    return row;
+  }
+
+  /** The built-in content: mark, title and agent, under detail the time, then the summary. */
+  #drawContent(main: HTMLButtonElement, item: InboxItem, agentName: string): void {
+    const strings = this.#strings;
     const mark = document.createElement("span");
     mark.className = "mark";
     mark.setAttribute("part", "mark");
@@ -410,21 +475,23 @@ export class AgUiInbox extends HTMLElement {
     const title = document.createElement("span");
     title.className = "title";
     title.textContent = item.title === "" ? strings.untitled : item.title;
-    const agent = this.#provider?.agents.find((entry) => entry.id === item.agentId);
-    if (agent !== undefined && agent.name !== "") {
+    if (agentName !== "") {
       const name = document.createElement("span");
       name.className = "agent";
       name.setAttribute("part", "agent");
-      name.textContent = ` · ${agent.name}`;
+      name.textContent = ` · ${agentName}`;
       title.append(name);
     }
-    main.append(mark, title, this.#summary(item.interrupts));
-    main.addEventListener("click", () => this.#select(item));
-    row.append(main);
-    if (agent !== undefined && answerable(item)) {
-      row.append(this.#actions(item));
+    main.append(mark, title);
+    if (this.rowDetail) {
+      const time = document.createElement("span");
+      time.className = "time";
+      time.setAttribute("part", "row-time");
+      time.textContent = inboxRelativeTime(item.updatedAt, strings);
+      main.toggleAttribute("data-detail", true);
+      main.append(time);
     }
-    return row;
+    main.append(this.#summary(item.interrupts));
   }
 
   /** Approve and Deny, and the line saying the last answer failed. */

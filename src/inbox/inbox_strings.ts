@@ -14,4 +14,9 @@ export const DEFAULT_INBOX_STRINGS: InboxStrings = {
   approve: "Approve",
   deny: "Deny",
   answerFailed: "Could not send the answer. Open the conversation to answer there.",
+  justNow: "just now",
+  minutesAgo: "{n}m ago",
+  hoursAgo: "{n}h ago",
+  daysAgo: "{n}d ago",
+  weeksAgo: "{n}w ago",
 };
