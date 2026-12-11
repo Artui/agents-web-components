@@ -274,13 +274,13 @@ response stream per run and no channel to anybody else's browser.
 When a run fails, the chat draws a bubble with part `message-failed`: an icon (part
 `message-failed-icon`, hidden from screen readers and left out of Copy), then its words. The
 words are the chat's own string for a known `RUN_ERROR` code (`runErrorTimedOut`,
-`runErrorInterrupted`, `runErrorFailed`) or the failure's message, and Retry sits in the action
+`runErrorInterrupted`, `runErrorStalled`, `runErrorFailed`) or the failure's message, and Retry sits in the action
 row under it.
 
 **`ag-ui-run-finished`** tells a host why. On a failed run its detail carries
 `error: { message, code?, status? }` (typed `RunErrorDetail`), with each key present only when the
-failure carried it: `code` is the `RUN_ERROR` event's code, or the JSON `code` of a run `POST` the
-server refused, and `status` is that refused `POST`'s HTTP status. `message` is the failure's own
+failure carried it: `code` is the `RUN_ERROR` event's code, the JSON `code` of a run `POST` the
+server refused, or `stalled` when the run's stream sent no event for `data-stall-seconds`, and `status` is that refused `POST`'s HTTP status. `message` is the failure's own
 words, not the string the bubble shows. So a host can tell a refused sign-in from a timeout and
 show its own prompt:
 

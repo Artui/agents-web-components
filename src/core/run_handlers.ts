@@ -588,6 +588,8 @@ export class RunHandlers {
         return strings.runErrorTimedOut;
       case "interrupted":
         return strings.runErrorInterrupted;
+      case "stalled":
+        return strings.runErrorStalled;
       default:
         return strings.runErrorFailed;
     }

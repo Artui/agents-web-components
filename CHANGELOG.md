@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`<ag-ui-chat>` gives up on a run stream that has gone silent, under `data-stall-seconds`.**
+  With the attribute set, a run whose stream sends no event for that many seconds ends failed
+  with the code `stalled`: `ag-ui-run-finished` carries `error.code` `"stalled"`,
+  `formatRunError` is handed it, and the bubble says the new string `runErrorStalled` ("The
+  response stopped arriving.") with Retry. Heartbeat comments do not count. It watches the run's
+  own stream, a queued start's followed run log and a joined run's replay alike, and sends the
+  server no cancel. The attribute reads as `<ag-ui-answer>`'s does. Host opt-in: nothing changes
+  until a host sets the attribute.
+
 ## [0.39.0] — 2026-12-11
 
 ### Added

@@ -233,6 +233,7 @@ the connection), each a key of the strings table:
 | --- | --- |
 | `timed_out` | `runErrorTimedOut` |
 | `interrupted` | `runErrorInterrupted` |
+| `stalled` | `runErrorStalled`: set by the chat, not the server, when the stream sent no event for `data-stall-seconds` |
 | `identifier_too_long` | The server's own message, which names the field and the limit, and an offer (`runErrorNewChat`, part `run-error-offer`) that starts a new conversation, as New chat does |
 | `error`, or any other code | `runErrorFailed` |
 | none | The server's message, as before codes existed |
