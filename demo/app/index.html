@@ -484,6 +484,9 @@
               ><span>Note (data-answer-note)</span> <input type="checkbox" id="hc-note"
             /></label>
             <label class="ctl check" title="Remounts the chat"
+              ><span>Own loader (pending slot)</span> <input type="checkbox" id="hc-pending"
+            /></label>
+            <label class="ctl check" title="Remounts the chat"
               ><span>Footer (renderMessageFooter)</span> <input type="checkbox" id="hc-footer"
             /></label>
             <label class="ctl check" title="Remounts the chat"
@@ -516,6 +519,11 @@
               end of every finished answer's action row, live and after a reload, never under your
               messages. Hover or tab to the icon for its label; pressing either fills the
               <em>ag-ui-message-action</em> line.
+            </li>
+            <li>
+              <strong>Own loader.</strong> Try <em>A slow first token</em>: for four seconds a
+              spinning ring and a line of text stand where the three dots were, with no bubble
+              around them, and go when the answer starts. Untick it and the dots are back.
             </li>
           </ul>
         </div>
