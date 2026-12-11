@@ -54,10 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   renderer loading on first use (716,857 to 693,251 bytes, 198,784 to 193,899 gzipped, both
   ends re-measured with one build), and by 2,264 and 283 more with the skills menu loading on
   first use, net of the chart rules returning to the built-in sheet (693,251 to 690,987 bytes,
-  193,902 to 193,619 gzipped, both ends re-measured with one build). The checkpoint panel stays
-  in it: loading it apart took 276 gzipped bytes out and added 740 to the root file. Its size
-  ceiling falls to 712,000 bytes and 200,000 gzipped, and each chunk loaded on first use is held
-  to 28,000 and 9,000.
+  193,902 to 193,619 gzipped, both ends re-measured with one build). Its size ceiling falls to
+  712,000 bytes and 200,000 gzipped, and each chunk loaded on first use is held to 28,000 and
+  9,000.
   `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
   `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, the `X_*_KEY` constants, the DOM driver helpers,
   `ELEMENT_TAG`, `createHttpAgent`, `VERSION` or any other root export from
@@ -77,14 +76,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   first Always allow), with its rules spliced into the built-in sheet in the place they held, so
   the panels look as before and a chat that never opens one never downloads it. In the vendored
   build they are `skill_editor_panel-*.js`, `routines_panel-*.js` and `connectors_panel-*.js`
-  under `agents-web-components.chunks/`; an npm host's bundler splits them the same way. So
+  under `agents-web-components.chunks/`. An npm host's Vite build splits them the same way by
+  default; esbuild does only with `splitting: true`, and without it inlines every one into the
+  page's file (about 92 KB). So
   `openSkillEditor()`, `openRoutines()`, `makeRoutine()` and `openConnectors()` open the panel
   once its chunk has arrived rather than before they return; an open superseded by a later open
   or a close, by its attribute going, or by the element leaving the page while the chunk loads
   opens nothing, and a chunk that fails to load logs `<ag-ui-chat>: loading a panel failed`
   and is fetched again on the next open. Host action: none for a host that opens panels through
   the element's own buttons; code that calls an open method and reads the panel in the same
-  task waits for it to appear. A vendoring host keeps the whole chunk folder served.
+  task waits for it to appear. A vendoring host keeps the whole chunk folder served. An npm host
+  bundling with esbuild opts in with `splitting: true`, as the install page's snippet now does
+  ([Install](https://artui.github.io/agents-web-components/install/#bundling-the-npm-package)).
   The upload tray and the mic load when a connect finds uploads or transcription configured
   (`upload_tray-*.js`, `voice_mic-*.js`), so the paperclip and the mic appear once their chunk
   lands; `attachFile()` still returns `true` at once and the file goes into the tray when it
