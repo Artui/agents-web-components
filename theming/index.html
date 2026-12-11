@@ -3422,7 +3422,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Answers</td>
-<td><code>answer</code> (the per-turn group), <code>message</code> (plus <code>message-user</code>, <code>message-assistant</code>), <code>code-copy</code>, <code>enqueued-messages</code> and <code>enqueued-messages-note</code> (user messages a run took in mid-turn), <code>citations</code> (the collapsed sources list under an answer that cites them), <code>answered-by-model</code> (the line naming the model a fallback answer came from), <code>avatar</code> (plus <code>avatar-user</code>, <code>avatar-assistant</code>; the copy of a slotted avatar before each message), <code>message-footer</code> (under a finished answer, after its action row, holding the two below), <code>answer-note</code> (the <code>data-answer-note</code> line)</td>
+<td><code>answer</code> (the per-turn group), <code>message</code> (plus <code>message-user</code>, <code>message-assistant</code>, and <code>message-failed</code> on the bubble of a failed run, whose icon is <code>message-failed-icon</code>), <code>code-copy</code>, <code>enqueued-messages</code> and <code>enqueued-messages-note</code> (user messages a run took in mid-turn), <code>citations</code> (the collapsed sources list under an answer that cites them), <code>answered-by-model</code> (the line naming the model a fallback answer came from), <code>avatar</code> (plus <code>avatar-user</code>, <code>avatar-assistant</code>; the copy of a slotted avatar before each message), <code>message-footer</code> (under a finished answer, after its action row, holding the two below), <code>answer-note</code> (the <code>data-answer-note</code> line)</td>
 </tr>
 <tr>
 <td>Reasoning</td>
@@ -3598,6 +3598,10 @@ with a matching <code>slot=</code>):</p>
 <tr>
 <td><code>empty</code></td>
 <td>The empty-state shown before any message.</td>
+</tr>
+<tr>
+<td><code>pending</code></td>
+<td>The indicator shown while a run is awaited, before the first token and between a tool result and the next round. Replaces the whole built-in indicator, bubble included, so <code>::part(pending)</code> no longer shows. The screen-reader announcement is unchanged, but the built-in indicator's own label goes with it, so give a loader that is only a graphic an <code>aria-label</code> or text of its own.</td>
 </tr>
 <tr>
 <td><code>above-composer</code></td>

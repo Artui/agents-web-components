@@ -2005,17 +2005,37 @@ on screen as current, and drives the chat through the <a href="../header-and-pan
 <li><strong>Run marks.</strong> A row whose store reports <a href="#thread-status">thread status</a> carries one mark:
   <code>waiting</code>, <code>failed</code>, <code>running</code> or <code>unread</code>, in that order of precedence, as <code>data-status</code> on
   the row and a dot with its word for a screen reader inside the row's button.</li>
+<li><strong>Row detail.</strong> Under <strong><code>data-row-detail</code></strong> (<code>rowDetail</code>) a list row adds a line under its
+  title: the time it last changed, through the chat's <code>formatRelativeTime</code> when it sets one (else
+  the list's own <code>justNow</code> ... <code>weeksAgo</code> strings), and its preview as plain text, cut to 100
+  characters as the chat's drawer cuts it. An unread row also carries its own dot, part
+  <code>row-unread</code>, beside the status mark rather than in its place. Pills draw no detail. Setting
+  <code>formatRelativeTime</code> on the chat fires nothing: call <code>refresh()</code> after it.</li>
+<li><strong><code>renderRow(row)</code></strong>, a property, draws a row's content yourself: the node it returns goes
+  inside the row's button in place of the title, mark and detail, so the row still selects on a
+  click and keeps its rename and delete. Return <code>null</code> to draw the built-in row; set the property
+  to <code>null</code> to stop. Since the node sits inside a button, give it no controls of its own.
+  <code>data-status</code> stays on the row for your styles.</li>
+<li><strong>Rename.</strong> Under <strong><code>data-rename</code></strong> (<code>rename</code>) each row carries a rename button beside its
+  delete. It swaps the row for a field holding the title; Enter or leaving the field renames
+  through <code>chat.renameThread</code>, which retitles the chat's header and tab and the store, and Escape,
+  an empty title or an unchanged one leaves it. A redraw while you type keeps the text. A chat
+  object without <code>renameThread</code> (it is optional on <code>ThreadsChat</code>) gets no rename button.</li>
+<li><strong>The empty slot.</strong> A child with <code>slot="empty"</code> replaces the list mode's empty text, such as
+  a first-run prompt; the text is the slot's fallback. Pills draw neither.</li>
 <li><strong><code>refresh()</code></strong> reads the store again. The list does so after every thread, title and
   run-finished event, and takes the rows of every <code>ag-ui-threads-change</code>; call it when something else
   changed the store, such as another tab. <strong><code>threads</code></strong> <em>(read-only)</em> is the rows on screen, as the
   store last listed them. A redraw keeps keyboard focus on the row, delete or confirm it was on.</li>
 <li><strong><code>strings</code></strong> translates every piece of text (<code>label</code>, <code>untitled</code>, <code>empty</code>, <code>delete</code>,
-  <code>deleteConfirm</code>, <code>deleteYes</code>, <code>deleteNo</code>, and the marks' <code>running</code>, <code>waiting</code>, <code>failed</code>,
-  <code>unread</code>), merged over the English, so <code>{ deleteNo: "Abbrechen" }</code>
+  <code>deleteConfirm</code>, <code>deleteYes</code>, <code>deleteNo</code>, the marks' <code>running</code>, <code>waiting</code>, <code>failed</code>,
+  <code>unread</code>, the rename's <code>rename</code> and <code>renameInput</code>, and the times' <code>justNow</code>, <code>minutesAgo</code>,
+  <code>hoursAgo</code>, <code>daysAgo</code>, <code>weeksAgo</code>, where <code>{n}</code> is the count), merged over the English, so <code>{ deleteNo: "Abbrechen" }</code>
   changes that one string.</li>
 <li><strong>Styling.</strong> Parts <code>list</code>, <code>row</code> (plus <code>row-active</code> on the thread on screen), <code>row-button</code>,
-  <code>mark</code> (plus <code>mark-running</code>, <code>mark-waiting</code>, <code>mark-failed</code> or <code>mark-unread</code>), <code>delete</code>,
-  <code>confirm</code>, <code>empty</code>. The chat's colour tokens apply, plus <code>--ag-ui-danger</code> (the delete
+  <code>mark</code> (plus <code>mark-running</code>, <code>mark-waiting</code>, <code>mark-failed</code> or <code>mark-unread</code>), <code>row-time</code>,
+  <code>row-preview</code>, <code>row-unread</code>, <code>rename</code>, <code>rename-input</code>, <code>delete</code>, <code>confirm</code>, <code>empty</code>; slot
+  <code>empty</code>. The chat's colour tokens apply, plus <code>--ag-ui-danger</code> (the delete
   confirmation and the failed mark) and <code>--ag-ui-waiting</code> (the waiting mark). The list takes the
   light or dark half of each from the page's own <code>color-scheme</code>, since it sits in your chrome
   rather than in the chat's. The host carries <code>data-empty</code> when the chat has no conversations.</li>

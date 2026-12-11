@@ -2603,6 +2603,11 @@ paths.</p>
 <td><code>ag-ui-run-finished</code> detail: the tools an interaction ran, which side ran them, and how it ended.</td>
 </tr>
 <tr>
+<td><code>RunErrorDetail</code></td>
+<td>type</td>
+<td>Why a run failed: <code>{ message, code?, status? }</code>, the <code>error</code> of a failed run-finished detail and what <code>formatRunError</code> is handed.</td>
+</tr>
+<tr>
 <td><code>CustomAgentDetail</code></td>
 <td>type</td>
 <td><code>ag-ui-custom</code> detail: an AG-UI <code>CUSTOM</code> event's <code>name</code> and <code>value</code>, verbatim.</td>
@@ -2879,6 +2884,11 @@ paths.</p>
 <td><code>ToolGroupDisplayMode</code></td>
 <td>type</td>
 <td>How an opened step group draws its calls (<code>TOOL_GROUP_DISPLAY</code>'s values).</td>
+</tr>
+<tr>
+<td><code>RunErrorFormatter</code></td>
+<td>type</td>
+<td>Words for a failed run's bubble (<code>AgUiChat.formatRunError</code>); a string is sanitised markdown, a node is inserted, <code>null</code> keeps the default.</td>
 </tr>
 <tr>
 <td><code>ToolPayloadFormatter</code></td>
