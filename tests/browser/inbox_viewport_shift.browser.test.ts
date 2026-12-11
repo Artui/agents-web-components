@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { InboxRow } from "../../src/agents/types.js";
 import { type AgUiInbox, defineInbox, INBOX_TAG, type InboxProvider } from "../../src/inbox.js";
@@ -60,6 +60,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.replaceChildren();
 });
 
@@ -107,5 +108,54 @@ describe("<ag-ui-inbox> popover against the viewport's edges", () => {
     await userEvent.click(badge);
     expect(panel.getBoundingClientRect().right).toBeCloseTo(badge.getBoundingClientRect().right, 0);
     expect(getComputedStyle(panel).transform).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  });
+
+  it("measures the panel unshifted again on each resize, not from the last shift", async () => {
+    await page.viewport(360, 640);
+    const inbox = await mount("justify-content:flex-end;padding-right:24px;");
+    const { badge, panel } = parts(inbox);
+    await userEvent.click(badge);
+    await page.viewport(350, 640);
+    await expect.poll(() => panel.getBoundingClientRect().right).toBeLessThanOrEqual(350);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+  });
+
+  it("stops listening for resizes when the inbox leaves the page while open", async () => {
+    await page.viewport(360, 640);
+    const inbox = await mount("justify-content:flex-end;padding-right:24px;");
+    const added: unknown[] = [];
+    const removed: unknown[] = [];
+    const add = window.addEventListener.bind(window);
+    const remove = window.removeEventListener.bind(window);
+    vi.spyOn(window, "addEventListener").mockImplementation((type, listener, options) => {
+      if (type === "resize") {
+        added.push(listener);
+      }
+      add(type, listener, options);
+    });
+    vi.spyOn(window, "removeEventListener").mockImplementation((type, listener, options) => {
+      if (type === "resize") {
+        removed.push(listener);
+      }
+      remove(type, listener, options);
+    });
+    await userEvent.click(parts(inbox).badge);
+    inbox.remove();
+
+    expect(added.length).toBeGreaterThan(0);
+    expect(removed).toEqual(added);
+  });
+
+  it("draws the list variant in flow, however far the badge's panel was shifted", async () => {
+    await page.viewport(360, 640);
+    const inbox = await mount("justify-content:flex-end;padding-right:24px;");
+    await userEvent.click(parts(inbox).badge);
+    expect(getComputedStyle(parts(inbox).panel).transform).not.toBe("none");
+    inbox.variant = "list";
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    expect(getComputedStyle(parts(inbox).panel).transform).toBe("none");
   });
 });

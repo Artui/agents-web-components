@@ -1,4 +1,6 @@
+import type { HttpAgent } from "@ag-ui/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHttpAgent } from "../src/core/create_http_agent.js";
 import { normalizeLineEndings } from "../src/core/normalize_line_endings.js";
 import { StalledStreamError, watchStall } from "../src/core/watch_stall.js";
 
@@ -178,5 +180,61 @@ describe("watchStall", () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(up.cancelled).not.toHaveBeenCalled();
+  });
+
+  it("leaves no timer pending once the body has ended", async () => {
+    const up = source();
+    const ended = drain(watchStall(up.body, 1000));
+    up.push('data: {"a":1}\n\n');
+    up.end();
+    await ended;
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("leaves no timer pending once the body has errored", async () => {
+    const up = source();
+    const ended = drain(watchStall(up.body, 1000));
+    up.fail(new Error("reset"));
+    await ended;
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("leaves no timer pending as soon as its reader cancels", async () => {
+    const up = source();
+    const stream = watchStall(up.body, 1000);
+    expect(vi.getTimerCount()).toBe(1);
+    await stream.cancel();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("lets go of its signal's abort listener when the limit passes", async () => {
+    const aborted = new AbortController();
+    const removed = vi.spyOn(aborted.signal, "removeEventListener");
+    const stalled = drain(watchStall(source().body, 1000, aborted.signal));
+    await vi.advanceTimersByTimeAsync(1000);
+    await stalled;
+
+    expect(removed).toHaveBeenCalledWith("abort", expect.any(Function));
+  });
+
+  it("is handed the run request's signal by the default agent, so an abort ends the watch", async () => {
+    const agent = createHttpAgent({ endpoint: "/agent/", stallMs: () => 1000 }) as HttpAgent;
+    const up = source();
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(new Response(up.body, { headers: { "Content-Type": "text/event-stream" } })),
+    );
+    const aborted = new AbortController();
+    try {
+      await agent.fetch("/agent/", { method: "POST", signal: aborted.signal });
+      expect(vi.getTimerCount()).toBe(1);
+      aborted.abort();
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

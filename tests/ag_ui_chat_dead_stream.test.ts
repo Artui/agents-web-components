@@ -282,6 +282,23 @@ describe("guards around data-stall-seconds", () => {
     held.stream().end();
   });
 
+  it("reads data-stall-seconds again for each run, an attribute set after the client was built", async () => {
+    const { el, server } = mount({});
+    const seen = finished(el);
+    startHeld(server);
+    void el.sendMessage("Tell me the rest");
+    await wait(LIMIT_MS / 2);
+    await el.stop();
+    el.setAttribute("data-stall-seconds", String(LIMIT_MS / 1000));
+    startHeld(server);
+    void el.sendMessage("And again");
+    await wait(LIMIT_MS * 3);
+
+    expect(el.running).toBe(false);
+    expect(seen.map((detail) => detail.outcome)).toEqual(["stopped", "failed"]);
+    expect(seen[1]).toEqual(expect.objectContaining(STALLED));
+  });
+
   it("reports a Stop as stopped, with no failed bubble once the limit passes", async () => {
     const { el, server } = mount(WATCHED);
     const seen = finished(el);

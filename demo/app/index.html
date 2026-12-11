@@ -749,6 +749,12 @@
               settled as not finished.
             </li>
             <li>
+              <strong>Goes quiet.</strong> The run starts and then only heartbeat comments arrive.
+              This chat sets <code>data-stall-seconds="5"</code>, so after five seconds the run
+              ends failed with the code <code>stalled</code>: the bubble reads &ldquo;The response
+              stopped arriving.&rdquo; with Retry, and the output above shows the code.
+            </li>
+            <li>
               <strong>Usage.</strong> This chat sets <code>show-usage</code>, so a finished turn ends
               with a muted token line; a failed or stopped one has none.
             </li>
