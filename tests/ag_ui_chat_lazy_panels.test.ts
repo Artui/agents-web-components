@@ -5,6 +5,7 @@ import { defineChat } from "../src/core/define_chat.js";
 
 const ROUTINES_URL = "/agent/routines/";
 const CONNECTORS_URL = "/agent/connectors/";
+const SKILLS_EDITOR_URL = "/agent/skills/editor/";
 
 let requests: string[] = [];
 
@@ -31,6 +32,7 @@ function mount(): AgUiChat {
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("data-routines-url", ROUTINES_URL);
   el.setAttribute("data-connectors-url", CONNECTORS_URL);
+  el.setAttribute("data-skill-editor-url", SKILLS_EDITOR_URL);
   document.body.appendChild(el);
   return el;
 }
@@ -113,4 +115,32 @@ describe("a panel <ag-ui-chat> loads on first open", () => {
     expect(title(el)).toBe("Routines");
     warn.mockRestore();
   });
+
+  const PANELS = [
+    ["skill editor", "openSkillEditor", "closeSkillEditor"],
+    ["routines", "openRoutines", "closeRoutines"],
+    ["connectors", "openConnectors", "closeConnectors"],
+  ] as const;
+
+  it.each(PANELS)(
+    "opens nothing when the %s is closed before its chunk lands",
+    async (_, open, close) => {
+      const el = mount();
+      el[open]();
+      el[close]();
+      await settle();
+      expect(panelOpen(el)).toBe(false);
+    },
+  );
+
+  it.each(PANELS)(
+    "opens nothing when a new chat starts before the %s chunk lands",
+    async (_, open) => {
+      const el = mount();
+      el[open]();
+      el.newChat();
+      await settle();
+      expect(panelOpen(el)).toBe(false);
+    },
+  );
 });

@@ -285,6 +285,40 @@ describe("the chart renderer <ag-ui-chat> loads once charts are enabled", () => 
     expect(shadow(el).querySelector(".chart-block")).not.toBeNull();
   });
 
+  it("keeps the one node for an id, so a later snapshot updates it and a bad one removes it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const snapshots: unknown[] = [
+      CHART,
+      { kind: "bar", labels: ["x", "y"], series: [{ label: "m", points: [7, 9] }] },
+      { kind: "nonsense" },
+    ];
+    let sent = 0;
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.agentFactory = () =>
+      makeFakeAgent({
+        script: (emit) => {
+          emit.activity(CHART_ACTIVITY_TYPE, snapshots[sent] as typeof CHART, "chart-1");
+          sent += 1;
+          emit.runEnd();
+        },
+      }).agent;
+    el.enableCharts();
+    document.body.appendChild(el);
+    await el.sendMessage("first");
+    expect(shadow(el).querySelectorAll(".chart-pending")).toHaveLength(1);
+    await settleChunks();
+    expect(shadow(el).querySelector(".chart-pending")).toBeNull();
+    expect(shadow(el).querySelector(".chart-block")?.textContent).toContain("a");
+    await el.sendMessage("second");
+    expect(shadow(el).querySelectorAll(".chart-block")).toHaveLength(1);
+    const text = shadow(el).querySelector(".chart-block")?.textContent ?? "";
+    expect(text).toContain("x");
+    expect(text).not.toContain("a");
+    await el.sendMessage("third");
+    expect(shadow(el).querySelector(".chart-block")).toBeNull();
+  });
+
   it("warns when it fails to load, and the next chart tries again", async () => {
     vi.doMock("../src/ui/charts/chart_drawer.js", () => {
       throw new Error("chunk missing");

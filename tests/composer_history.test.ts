@@ -676,6 +676,7 @@ describe("writes that end a walk", () => {
 
   it("keeps a skill prefilled with a field still to fill", async () => {
     const el = withSkills([{ name: "find", title: "Find", prompt: "Find {q}.", chip: true }]);
+    await settleChunks();
     await walkedToNewest(el);
 
     skillChip(el, "Find").click();
@@ -688,6 +689,7 @@ describe("writes that end a walk", () => {
     const el = withSkills([
       { name: "draft", title: "Draft", prompt: "Draft it.", chip: true, sendImmediately: false },
     ]);
+    await settleChunks();
     await walkedToNewest(el);
 
     skillChip(el, "Draft").click();

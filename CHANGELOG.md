@@ -46,17 +46,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The vendored chat is a file set, and carries the chat alone (breaking for a vendoring
   host).** `agents-web-components.bundle.js` now exports `AgUiChat` and `defineChat` only, and
   imports chunks from `agents-web-components.chunks/` beside it. What a page loads for the chat
-  (the entry and the chunks it imports statically, each file gzipped on its own) drops by 13,338
-  bytes minified and 4,031 gzipped with the root moved out (786,270 to 772,932 bytes, 217,067 to
-  213,036 gzipped), by a further 56,904 and 14,477 with the panels below loading on first
-  open (773,761 to 716,857 bytes, 213,263 to 198,786 gzipped, measured on one tree), and by
-  23,606 and 4,885 more with the upload tray, the mic, the sub-agent progress and the chart
-  renderer loading on first use (716,857 to 693,251 bytes, 198,784 to 193,899 gzipped, both
-  ends re-measured with one build), and by 2,264 and 283 more with the skills menu loading on
-  first use, net of the chart rules returning to the built-in sheet (693,251 to 690,987 bytes,
-  193,902 to 193,619 gzipped, both ends re-measured with one build). Its size ceiling falls to
-  712,000 bytes and 200,000 gzipped, and each chunk loaded on first use is held to 28,000 and
-  9,000.
+  (the entry and the chunks it imports statically, each file gzipped on its own) drops from
+  786,270 to 690,987 bytes minified and from 217,067 to 193,619 gzipped, with the root moved out
+  and the panels, the upload tray, the mic, the sub-agent progress, the chart renderer and the
+  skills menu loading on first use. Its size ceiling is 712,000 bytes and 200,000 gzipped, and
+  each chunk loaded on first use is held to 28,000 and 9,000.
   `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
   `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, the `X_*_KEY` constants, the DOM driver helpers,
   `ELEMENT_TAG`, `createHttpAgent`, `VERSION` or any other root export from
@@ -96,7 +90,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   events that arrive meanwhile are held and replayed in order, so no step is lost. The chart
   renderer (`chart_drawer-*.js`) loads when `enableCharts()` is called; the tool is still
   registered and offered at once, and a chart drawn before the renderer lands is an empty
-  `.chart-pending` block the chart replaces; the chart rules stay in the built-in sheet, so a
+  `.chart-pending` block that the chart is drawn inside (the block drops the class then and stays
+  the one node for that activity, so a later snapshot updates the chart and a retraction removes
+  it); the chart rules stay in the built-in sheet, so a
   chart a host draws with `renderChart()` from its own activity renderer is styled without
   `enableCharts()`. The skills menu (`skills_menu_view-*.js`) loads when a connect finds
   `data-prompt-chips` or `data-slash-commands` on: the chips row and the slash palette are

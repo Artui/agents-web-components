@@ -243,7 +243,9 @@ describe("the agent-called route", () => {
     await send(el, "chart it");
     const block = shadow(el).querySelector(".chart-block");
     expect(block).not.toBeNull();
-    expect(block?.previousElementSibling?.classList.contains("tool-call")).toBe(true);
+    // Drawn before its renderer loaded, the chart sits inside the node that took its place.
+    const placed = block?.parentElement?.style.display === "contents" ? block.parentElement : block;
+    expect(placed?.previousElementSibling?.classList.contains("tool-call")).toBe(true);
   });
 
   it("does not claim a chart rendered when nothing was drawn", async () => {

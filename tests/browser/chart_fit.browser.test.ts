@@ -14,10 +14,11 @@
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import { ELEMENT_TAG } from "../../src/constants.js";
+import { CHART_ACTIVITY_TYPE, ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { type ChartSpec, renderChart } from "../../src/ui/charts/chart_block.js";
+import { makeFakeAgent } from "../helpers/fake_agent.js";
 
 const SPEC: ChartSpec = {
   kind: "bar",
@@ -172,5 +173,31 @@ describe("a chart in a panel that has been widened", () => {
     // The band's floor is well under the ceiling it was resting on, so a chart
     // that had stopped listening would still report the old height.
     expect(svgBox(block).height).toBeLessThan(before);
+  });
+});
+
+describe("a chart drawn before its renderer has loaded", () => {
+  it("keeps its own width and frame inside the placeholder it was drawn into", async () => {
+    const el = mount("1100px");
+    el.enableCharts();
+    el.agentFactory = () =>
+      makeFakeAgent({
+        script: (emit) => {
+          emit.activity(CHART_ACTIVITY_TYPE, { ...SPEC });
+          emit.runEnd();
+        },
+      }).agent;
+    await el.sendMessage("draw it");
+    const root = el.shadowRoot as ShadowRoot;
+    expect(root.querySelector(".chart-pending")).not.toBeNull();
+    await expect.poll(() => root.querySelector(".chart-block")).toBeTruthy();
+    await settle();
+
+    const block = root.querySelector(".chart-block") as HTMLElement;
+    expect(root.querySelector(".chart-pending")).toBeNull();
+    expect(getComputedStyle(block.parentElement as HTMLElement).display).toBe("contents");
+    expect(svgBox(block).width).toBeCloseTo(480, 0);
+    expect(svgBox(block).height).toBeCloseTo(220, 0);
+    expect(scaleOf(block)).toBeCloseTo(1, 1);
   });
 });

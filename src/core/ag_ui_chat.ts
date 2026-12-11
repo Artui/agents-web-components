@@ -256,12 +256,12 @@ function serverTitleFrom(messages: readonly Message[]): string {
   return "";
 }
 
-/** Whether `value` is one of the three modes `fetch` understands. */
 /** Say a chart renderer failed to load; the next chart asks for it again. */
 function warnChartLoad(error: unknown): void {
   console.warn("<ag-ui-chat>: loading the chart renderer failed", error);
 }
 
+/** Whether `value` is one of the three modes `fetch` understands. */
 function isCredentialsMode(value: string): value is RequestCredentials {
   return CREDENTIALS_MODES.includes(value);
 }
@@ -2783,7 +2783,8 @@ export class AgUiChat extends HTMLElement {
    * Open the stored-skill editor in place of the conversation: the skills the
    * caller may write, from `data-skill-editor-url` (django-ag-ui's
    * `SkillEditorView`). Its header button and the "Manage skills" row at the
-   * foot of the `/` palette call this; without the attribute it does nothing.
+   * foot of the `/` palette call this; without the attribute it does nothing. The panel opens
+   * once its chunk has loaded, not before this returns.
    *
    * Every write sends {@link headers} and {@link getHeaders} as read at that
    * moment, so the CSRF token the view checks by default goes with each one.
@@ -2944,7 +2945,8 @@ export class AgUiChat extends HTMLElement {
    * Open the routines view in place of the conversation: the caller's
    * routines from `data-routines-url` (django-ag-ui's routines editor), each
    * with its schedule, next run and last result, Pause or Resume and Run now.
-   * Its header button calls this; without the attribute it does nothing.
+   * Its header button calls this; without the attribute it does nothing. The panel opens once
+   * its chunk has loaded, not before this returns.
    *
    * Every write sends {@link headers} and {@link getHeaders} as read at that
    * moment, so the CSRF token the editor checks by default goes with each one.
@@ -2956,7 +2958,8 @@ export class AgUiChat extends HTMLElement {
   /**
    * Open a new routine's form with its prompt taken from the conversation on
    * screen (its user messages, in order) and its name from the first. Without
-   * `data-routines-url`, or with nothing said yet, it opens the list.
+   * `data-routines-url`, or with nothing said yet, it opens the list. It opens once the
+   * panel's chunk has loaded, not before this returns.
    */
   makeRoutine(): void {
     this.#openRoutines(true);
@@ -2998,7 +3001,8 @@ export class AgUiChat extends HTMLElement {
    * with the add form, Connect and each one's tools; the same panel
    * `<ag-ui-connectors>` draws. With `id`, the panel opens on that connector's
    * screen once the list loads (the list, if it holds no such connector).
-   * Without the attribute it does nothing.
+   * Without the attribute it does nothing. The panel opens once its chunk has loaded, not
+   * before this returns.
    */
   openConnectors(id?: string): void {
     if (this.#connectorsUrl() === null) {
@@ -5856,8 +5860,9 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * A chart for a valid spec: drawn now once the renderer has loaded, or a
-   * placeholder that the chart replaces when it lands. A failed load warns and
-   * leaves the placeholder empty; the next chart tries again.
+   * placeholder (laid out as nothing) the chart is drawn into when it lands, so the
+   * activity registry's node stays the one on screen. A failed load warns and leaves the placeholder
+   * empty; the next chart tries again.
    */
   #drawChart(spec: ChartSpec): HTMLElement | null {
     const drawer = this.#charts.current;
@@ -5866,10 +5871,12 @@ export class AgUiChat extends HTMLElement {
     }
     const placeholder = document.createElement("div");
     placeholder.className = "chart-pending";
+    placeholder.style.display = "contents";
     this.#charts.get().then((loaded) => {
       const chart = loaded.draw(spec);
       if (chart !== null) {
-        placeholder.replaceWith(chart);
+        placeholder.classList.remove("chart-pending");
+        placeholder.replaceChildren(chart);
       }
     }, warnChartLoad);
     return placeholder;
