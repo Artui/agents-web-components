@@ -427,6 +427,46 @@ While a drag crosses from an undimmed height to a dimmed detent, the backdrop's 
 follows the sheet's height, so the dim fades in under the finger, and out toward the
 strip or closed.
 
+#### Fixed and sticky bars under the dim
+
+The dim covers what the element covers, and no more. The backdrop is the panel's sibling in
+the element's shadow root, `position: fixed` with `inset: 0`, at `z-index: -1` inside the
+element's own stacking context, so it sits behind the panel and in front of everything the
+element is in front of. It does not use the top layer (no `<dialog>`, no popover). The element
+itself is `position: fixed` at `z-index: var(--ag-ui-z-index)`, `2147483000` by default.
+
+So with the default, the dim covers the whole page. **It cannot cover host content stacked
+above the element without a change on the host's side.** Two things put content there:
+
+- **A lower `--ag-ui-z-index`.** A host that sets one to keep the panel under its own header
+  or nav keeps that bar bright above the dim at every dimmed detent, and a tap on it reaches
+  the bar rather than the backdrop, so it does not close the sheet.
+- **An ancestor that makes a stacking context** (a `z-index` on a positioned ancestor, a
+  `transform`, `filter`, `opacity` below 1, `isolation: isolate`, `will-change`). The element
+  then stacks at that ancestor's level, whatever its own z-index. A `transform`, `filter`,
+  `will-change: transform` or `contain: paint` ancestor also becomes the box the fixed backdrop
+  fills, so the dim covers only that box. Keep the element out of such an ancestor: a child of
+  `<body>`, or of a wrapper that styles none of these.
+
+To keep your fixed or sticky bars under the dim, lift the element while the sheet dims. Both
+attributes are on the element, and `data-sheet-dragging` is in the selector because a drag
+toward a dimmed detent fades the dim in before `data-sheet-dimmed` is set:
+
+```css
+ag-ui-chat {
+  --ag-ui-z-index: 5; /* under the page's own bars the rest of the time */
+}
+
+ag-ui-chat:is([data-sheet-dimmed], [data-sheet-dragging]) {
+  --ag-ui-z-index: 30; /* above every fixed or sticky bar while the page is dimmed */
+}
+```
+
+The sheet's height already leaves `--ag-ui-viewport-inset-top` free, so a bar you reserve
+there stays where it is: it is dimmed, not covered, and a tap on it closes the sheet like any
+other tap on the dim. The demo's page does this with its phone bar (a sticky bar at
+`z-index: 21` over an element at `5`).
+
 #### The on-screen keyboard
 
 The keyboard lifts the sheet so the composer stays above it. If the sheet is then

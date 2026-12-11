@@ -800,6 +800,22 @@ function mount(pathname, restart) {
     }
   }, { signal });
 
+  // The theme toggle's marks: a slot per scheme, or theme as one mark for both.
+  const THEME_MARKS = {
+    scheme: { "icon-theme-light": "\u263E", "icon-theme-dark": "\u2600" },
+    shared: { theme: "\u25D0" },
+  };
+  $("cfg-theme-marks").addEventListener("change", (event) => {
+    for (const marks of Object.values(THEME_MARKS)) {
+      for (const slot of Object.keys(marks)) {
+        chat.querySelector(`:scope > [slot="${slot}"]`)?.remove();
+      }
+    }
+    for (const [slot, glyph] of Object.entries(THEME_MARKS[event.target.value] ?? {})) {
+      chat.append(el("span", { slot, textContent: glyph }));
+    }
+  }, { signal });
+
   // The focus ring token, set on the element where a host sets it; the readout
   // says whether a group head is showing it.
   const applyRing = () => {

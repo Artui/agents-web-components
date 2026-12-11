@@ -94,6 +94,15 @@ ag-ui-chat {
   --ag-ui-anchor-gap: 15px;
 }
 
+/* The bottom sheet's dim stacks inside the element, so at the z-index above
+   it stays under the phone's bar (21) and the nav (20). While the sheet dims,
+   or a drag fades the dim in, the element rises above both: the bar dims with
+   the rest of the page, and a tap on it lands on the dim and closes the sheet.
+   The recipe docs/theming.md gives a host under Dimming. */
+ag-ui-chat:is([data-sheet-dimmed], [data-sheet-dragging]) {
+  --ag-ui-z-index: 30;
+}
+
 /* ── Navigation ─────────────────────────────────────────────────────────── */
 
 .nav {

@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The theme toggle takes a mark per scheme.** `slot="icon-theme-light"` fills the toggle while
+  the panel is drawn light and `slot="icon-theme-dark"` while it is drawn dark; `slot="theme"`
+  still fills both, and a scheme's own slot wins over it. A scheme with no mark keeps the
+  built-in one (the moon in light, the sun in dark, showing where a click goes). Host opt-in:
+  nothing changes until a host slots a node.
+
+### Documentation
+
+- **Every slot the chat creates is in the slot table** in the theming page, and slot names are
+  stated as public API like part names. Newly listed: `icon-skills`, `icon-routines`,
+  `icon-connectors`, `icon-make-routine`, `icon-more`, `icon-back`, `icon-new-skill`,
+  `icon-new-routine`, `icon-new-connector`, `routine-time`, `routine-timezone` and the theme
+  toggle's three, and the part `theme-icon` on the toggle's mark. A test compares the table with
+  the slots the source creates. Nothing for a host to change.
+- **The strings page lists every key**, with its English default and where it shows, generated
+  from the source by `node scripts/strings_table.mjs`; a test fails when the table is stale.
+  Nothing for a host to change.
+- **How a host keeps its fixed or sticky bars under the bottom sheet's dim.** The theming page's
+  Dimming section states the element's stacking (the backdrop is fixed inside the element's own
+  stacking context, under the panel, at `--ag-ui-z-index`, with no top layer) and that the dim
+  cannot cover host content stacked above the element without a host change. The recipe lifts
+  the element while it dims: `ag-ui-chat:is([data-sheet-dimmed], [data-sheet-dragging])` sets a
+  higher `--ag-ui-z-index`. Host action only for a host that lowered `--ag-ui-z-index` under its
+  own bars, or nests the element in an ancestor that makes a stacking context; the demo's page
+  now does it for its phone bar.
+
 ## [0.38.0] — 2026-12-11
 
 ### Added
