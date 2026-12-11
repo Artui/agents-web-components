@@ -1237,7 +1237,7 @@ export class AgUiChat extends HTMLElement {
   /** The chart renderer, loaded once charts are enabled; the tool and its schema stay here. */
   readonly #charts = new LazyFeature<ChartDrawer>(async () => {
     const { chartDrawer } = await import("../ui/charts/chart_drawer.js");
-    return this.#loaded(chartDrawer());
+    return chartDrawer();
   });
   /** The rules of each panel loaded so far, spliced into the built-in sheet in its slot. */
   #lazyStyles: LazyStyles = {};

@@ -12,14 +12,15 @@
 // neighbouring concern's module.
 //
 // The features the element loads on first use (the skill editor, routines and
-// connectors panels, the sub-agent progress, the chart drawing) bring their own module: composeStyles takes what has loaded
-// and puts each in the slot it held when the sheet was one string, so a
-// loaded panel cascades exactly as it did, and a sheet without it has none of
-// its rules.
+// connectors panels, the sub-agent progress, the skills menu) bring their own
+// module: composeStyles takes what has loaded and puts each in the slot it
+// held when the sheet was one string, so a loaded feature cascades exactly as
+// it did, and a sheet without it has none of its rules.
 //
 // Every module is a template literal: a backtick or a dollar-brace inside a
 // CSS comment ends it, and tsc reports the error far from the edit.
 
+import { CHART_STYLES } from "./charts/chart_styles.js";
 import { ATTACHMENT_STYLES } from "./composer/attachment_styles.js";
 import { COMPOSER_STYLES } from "./composer/composer_styles.js";
 import { SKILL_STYLES } from "./composer/skill_styles.js";
@@ -76,7 +77,6 @@ export interface LazyStyles {
   readonly routines?: string;
   readonly connectors?: string;
   readonly subagents?: string;
-  readonly charts?: string;
 }
 
 /** The element's built-in sheet, with the rules of each loaded feature in its slot. */
@@ -114,7 +114,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     COMPOSER_STYLES,
     PLACE_STYLES,
     ATTACHMENT_STYLES,
-    lazy.charts ?? "",
+    CHART_STYLES,
     RUN_NOTICE_STYLES,
     MCP_APP_VIEW_STYLES,
     ATTACHMENT_CHIP_STYLES,

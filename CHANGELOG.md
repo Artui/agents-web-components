@@ -93,9 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   loads mounts nothing extra, and a chunk that fails logs `<ag-ui-chat>: loading the upload
   tray failed` (or the mic, the sub-agent progress, the chart renderer) and is fetched again on
   the next connect, delegation or chart. Host action: none for a host using the element's own
-  controls; code that reads the tray or the mic right after connecting waits for it. The chart
-  rules now arrive with the renderer, so a host drawing `renderChart()` into the chat from its
-  own activity renderer calls `enableCharts()` first, or the chart is unstyled.
+  controls; code that reads the tray or the mic right after connecting waits for it.
 
 ### Fixed
 
