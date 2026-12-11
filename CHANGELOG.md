@@ -62,6 +62,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host action: a vendoring host must re-vendor the set and move its root imports; an npm host
   changes nothing.
 
+### Fixed
+
+- **`<ag-ui-answer>` no longer flashes the load error after a failed Regenerate.** While it
+  re-reads the answer the server kept, the status stays empty (so the live region announces
+  nothing) until the kept answer and its "Could not regenerate the answer." status replace it;
+  "Could not load the answer." now shows only when that re-read itself fails. Host opt-in:
+  none.
+
 ### Documentation
 
 - **Every slot the chat creates is in the slot table** in the theming page, and slot names are
