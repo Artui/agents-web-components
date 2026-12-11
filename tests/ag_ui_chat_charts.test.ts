@@ -15,6 +15,7 @@ import { SessionStorageStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { ClientTool } from "../src/tools/client_tool_registry.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 const CHART = {
   kind: "bar",
@@ -52,6 +53,7 @@ async function send(el: AgUiChat, text: string): Promise<void> {
   for (let i = 0; i < 8; i += 1) {
     await Promise.resolve();
   }
+  await settleChunks();
 }
 
 describe("the wire name both halves match on", () => {
@@ -339,6 +341,7 @@ describe("what a reload is allowed to run", () => {
     for (let i = 0; i < 8; i += 1) {
       await Promise.resolve();
     }
+    await settleChunks();
     return el;
   }
 
@@ -521,6 +524,7 @@ describe("fixes from the second review pass", () => {
     for (let i = 0; i < 8; i += 1) {
       await Promise.resolve();
     }
+    await settleChunks();
     expect(charts(el)).toHaveLength(1);
   });
 

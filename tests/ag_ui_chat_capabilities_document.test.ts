@@ -8,6 +8,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import { MemoryStore } from "../src/core/memory_store.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 import { taskStep } from "./helpers/task_control_fixture.js";
 
 defineChat();
@@ -72,6 +73,7 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 20; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
+  await settleChunks();
 }
 
 function shadow(el: AgUiChat): ShadowRoot {

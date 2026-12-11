@@ -11,8 +11,8 @@
 // only comments differ, which is also why a few small rules still sit in a
 // neighbouring concern's module.
 //
-// The panels the element loads on first use (the skill editor, the routines,
-// the connectors) bring their own module: composeStyles takes what has loaded
+// The features the element loads on first use (the skill editor, routines and
+// connectors panels, the sub-agent progress, the chart drawing) bring their own module: composeStyles takes what has loaded
 // and puts each in the slot it held when the sheet was one string, so a
 // loaded panel cascades exactly as it did, and a sheet without it has none of
 // its rules.
@@ -20,7 +20,6 @@
 // Every module is a template literal: a backtick or a dollar-brace inside a
 // CSS comment ends it, and tsc reports the error far from the edit.
 
-import { CHART_STYLES } from "./charts/chart_styles.js";
 import { ATTACHMENT_STYLES } from "./composer/attachment_styles.js";
 import { COMPOSER_STYLES } from "./composer/composer_styles.js";
 import { SKILL_STYLES } from "./composer/skill_styles.js";
@@ -44,7 +43,6 @@ import { CHILD_SESSION_REPORT_STYLES } from "./progress/child_session_report_sty
 import { CONNECTOR_PROVENANCE_STYLES } from "./progress/connector_provenance_styles.js";
 import { MCP_APP_VIEW_STYLES } from "./progress/mcp_app_view_styles.js";
 import { RUN_NOTICE_STYLES } from "./progress/run_notice_styles.js";
-import { SUBAGENT_CONTROL_STYLES } from "./progress/subagent_control_styles.js";
 import { THOUGHTS_STYLES } from "./progress/thoughts_styles.js";
 import { TOOL_GROUP_STYLES } from "./progress/tool_group_styles.js";
 import { TOOL_STEP_STYLES } from "./progress/tool_step_styles.js";
@@ -72,14 +70,16 @@ import { MESSAGE_ACTION_STYLES } from "./transcript/message_action_styles.js";
 import { MESSAGE_STYLES } from "./transcript/message_styles.js";
 import { TRANSCRIPT_STYLES } from "./transcript/transcript_styles.js";
 
-/** The rules of the panels loaded on first use, each once its chunk has arrived. */
+/** The rules of the features loaded on first use, each once its chunk has arrived. */
 export interface LazyStyles {
   readonly skillEditor?: string;
   readonly routines?: string;
   readonly connectors?: string;
+  readonly subagents?: string;
+  readonly charts?: string;
 }
 
-/** The element's built-in sheet, with the rules of each loaded panel in its slot. */
+/** The element's built-in sheet, with the rules of each loaded feature in its slot. */
 export function composeStyles(lazy: LazyStyles = {}): string {
   return [
     // Quiet's tokens are the defaults; each theme's tokens follow, then the
@@ -109,12 +109,12 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     MESSAGE_STYLES,
     THOUGHTS_STYLES,
     TOOL_STEP_STYLES,
-    SUBAGENT_CONTROL_STYLES,
+    lazy.subagents ?? "",
     RESIZE_STYLES,
     COMPOSER_STYLES,
     PLACE_STYLES,
     ATTACHMENT_STYLES,
-    CHART_STYLES,
+    lazy.charts ?? "",
     RUN_NOTICE_STYLES,
     MCP_APP_VIEW_STYLES,
     ATTACHMENT_CHIP_STYLES,

@@ -49,7 +49,8 @@ import { resolvePageMapHandle } from "../tools/resolve_page_map_handle.js";
 import { type RouteMap } from "../tools/route_map.js";
 import { ToolCatalog } from "../tools/tool_catalog.js";
 import { ToolDispatch } from "../tools/tool_dispatch.js";
-import { renderChart } from "../ui/charts/chart_block.js";
+import type { ChartSpec } from "../ui/charts/chart_block.js";
+import type { ChartDrawer } from "../ui/charts/chart_drawer.js";
 import { chartSpecFrom } from "../ui/charts/chart_spec_from.js";
 import { CHART_TOOL_NAME, createChartTool } from "../ui/charts/chart_tool.js";
 import { autoGrow } from "../ui/composer/auto_grow.js";
@@ -81,9 +82,9 @@ import { enableSheetGesture } from "../ui/placement/sheet_gesture.js";
 import { SmallViewport } from "../ui/placement/small_viewport.js";
 import { type Surface, surfaceFor } from "../ui/placement/surface_for.js";
 import { ChildSessions } from "../ui/progress/child_sessions.js";
+import { DeferredSubAgents } from "../ui/progress/deferred_subagents.js";
 import { RunAnnouncer } from "../ui/progress/run_announcer.js";
 import { renderRunNotice } from "../ui/progress/run_notice.js";
-import { SubAgentProgress } from "../ui/progress/subagent_progress.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ToolDisplayMode, type ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
 import type { RoutinesPanel } from "../ui/routines/routines_panel.js";
@@ -256,6 +257,11 @@ function serverTitleFrom(messages: readonly Message[]): string {
 }
 
 /** Whether `value` is one of the three modes `fetch` understands. */
+/** Say a chart renderer failed to load; the next chart asks for it again. */
+function warnChartLoad(error: unknown): void {
+  console.warn("<ag-ui-chat>: loading the chart renderer failed", error);
+}
+
 function isCredentialsMode(value: string): value is RequestCredentials {
   return CREDENTIALS_MODES.includes(value);
 }
@@ -717,8 +723,8 @@ export class AgUiChat extends HTMLElement {
   /** The resolved string table (defaults ← `data-strings` ← `strings`). */
   #strings: UiStrings = DEFAULT_UI_STRINGS;
 
-  /** A delegated sub-agent's progress, hung off the card that delegated. */
-  readonly #subagents = new SubAgentProgress({
+  /** A delegated sub-agent's progress, hung off the card that delegated; loads on the first delegation. */
+  readonly #subagents = new DeferredSubAgents({
     card: (callId) => this.#transcript.card(callId),
     strings: () => this.#strings,
     follow: () => this.#transcript.follow(),
@@ -729,6 +735,9 @@ export class AgUiChat extends HTMLElement {
         () => this.#requestCredentials(),
       ),
     threadId: () => this.#history.threadId,
+    loaded: (styles) => {
+      this.#loaded({ styles });
+    },
   });
   /** Child sessions: the link in a card that started one, the breadcrumb back to a parent. */
   readonly #childSessions = new ChildSessions({
@@ -1224,6 +1233,11 @@ export class AgUiChat extends HTMLElement {
   readonly #connectors = new LazyFeature<ConnectorsPanel>(async () => {
     const { connectorsPanel } = await import("../connectors/connectors_panel.js");
     return this.#loaded(connectorsPanel(this.#connectorsHost()));
+  });
+  /** The chart renderer, loaded once charts are enabled; the tool and its schema stay here. */
+  readonly #charts = new LazyFeature<ChartDrawer>(async () => {
+    const { chartDrawer } = await import("../ui/charts/chart_drawer.js");
+    return this.#loaded(chartDrawer());
   });
   /** The rules of each panel loaded so far, spliced into the built-in sheet in its slot. */
   #lazyStyles: LazyStyles = {};
@@ -5818,19 +5832,41 @@ export class AgUiChat extends HTMLElement {
         type: CHART_ACTIVITY_TYPE,
         render: (content) => {
           const spec = chartSpecFrom(content);
-          return spec === null ? null : renderChart(spec);
+          return spec === null ? null : this.#drawChart(spec);
         },
         removedNotice: this.#strings.chartUndrawable,
       });
     }
     if (routes.includes("tool")) {
-      this.registerTool(createChartTool());
+      this.registerTool(createChartTool((spec) => this.#drawChart(spec)));
     }
+    this.#charts.get().catch(warnChartLoad);
     // Called after connecting, the history already replayed with charts off,
     // so redraw rather than make the obvious call order wrong.
     if (first && this.isConnected) {
       this.reload();
     }
+  }
+
+  /**
+   * A chart for a valid spec: drawn now once the renderer has loaded, or a
+   * placeholder that the chart replaces when it lands. A failed load warns and
+   * leaves the placeholder empty; the next chart tries again.
+   */
+  #drawChart(spec: ChartSpec): HTMLElement | null {
+    const drawer = this.#charts.current;
+    if (drawer !== null) {
+      return drawer.draw(spec);
+    }
+    const placeholder = document.createElement("div");
+    placeholder.className = "chart-pending";
+    this.#charts.get().then((loaded) => {
+      const chart = loaded.draw(spec);
+      if (chart !== null) {
+        placeholder.replaceWith(chart);
+      }
+    }, warnChartLoad);
+    return placeholder;
   }
 
   /**

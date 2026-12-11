@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_TAG } from "../src/constants.js";
+import { CHART_ACTIVITY_TYPE, ELEMENT_TAG, SUBAGENT_CUSTOM_NAME } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
-import { makeFakeAgent } from "./helpers/fake_agent.js";
+import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { settleChunks } from "./helpers/settle_chunks.js";
 
 beforeEach(() => {
@@ -17,6 +17,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.doUnmock("../src/ui/composer/upload_tray.js");
   vi.doUnmock("../src/ui/composer/voice_mic.js");
+  vi.doUnmock("../src/ui/progress/subagent_feed.js");
+  vi.doUnmock("../src/ui/charts/chart_drawer.js");
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -100,6 +102,8 @@ describe("the upload tray <ag-ui-chat> loads once uploads are configured", () =>
     expect(shadow(el).querySelector(".attachment-tray")).toBeNull();
     vi.doUnmock("../src/ui/composer/upload_tray.js");
     vi.doUnmock("../src/ui/composer/voice_mic.js");
+    vi.doUnmock("../src/ui/progress/subagent_feed.js");
+    vi.doUnmock("../src/ui/charts/chart_drawer.js");
     expect(el.attachFile(file())).toBe(true);
     el.remove();
     document.body.appendChild(el);
@@ -154,9 +158,115 @@ describe("the mic <ag-ui-chat> loads once transcription is configured", () => {
     expect(warn).toHaveBeenCalledWith("<ag-ui-chat>: loading the mic failed", expect.any(Error));
     expect(mics(el)).toBe(0);
     vi.doUnmock("../src/ui/composer/voice_mic.js");
+    vi.doUnmock("../src/ui/progress/subagent_feed.js");
+    vi.doUnmock("../src/ui/charts/chart_drawer.js");
     el.remove();
     document.body.appendChild(el);
     await settleChunks();
     expect(mics(el)).toBe(1);
+  });
+});
+
+/** Mount a chat whose runs play `script`, and send one message. */
+async function run(script: (emit: Emit) => void, configure: (el: AgUiChat) => void = () => {}) {
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("endpoint", "/agent/");
+  el.agentFactory = () => makeFakeAgent({ script }).agent;
+  configure(el);
+  document.body.appendChild(el);
+  await settleChunks();
+  await el.sendMessage("go");
+  return el;
+}
+
+/** A whole delegation in one tick: opened, one child tool call and its result, closed. */
+function delegation(emit: Emit): void {
+  emit.toolCall("call-1", "delegate_task", { task: "look it up" });
+  emit.subAgentStarted("run-1", "researcher", "call-1");
+  const tool = { toolCallId: "t1", name: "search", ok: null };
+  const step = { delegationId: "call-1", agent: "researcher", status: "Searching", tool };
+  emit.custom(SUBAGENT_CUSTOM_NAME, { ...step, phase: "tool_call" });
+  emit.custom(SUBAGENT_CUSTOM_NAME, { ...step, phase: "tool_result", tool: { ...tool, ok: true } });
+  emit.subAgentFinished("run-1");
+  emit.runEnd();
+}
+
+describe("the sub-agent progress <ag-ui-chat> loads on a run's first delegation", () => {
+  it("draws nothing while its chunk loads", async () => {
+    vi.doMock("../src/ui/progress/subagent_feed.js", () => new Promise(() => {}));
+    const el = await run(delegation);
+    expect(shadow(el).querySelector(".subagent")).toBeNull();
+  });
+
+  it("replays every event the run sent before the chunk landed, its end included", async () => {
+    const el = await run(delegation);
+    await settleChunks();
+    const panel = shadow(el).querySelector<HTMLElement>(".subagent");
+    expect(panel?.closest(".tool-call")?.getAttribute("data-tool-name")).toBe("delegate_task");
+    expect(panel?.getAttribute("data-phase")).toBe("finished");
+    expect(panel?.querySelectorAll(".subagent-step")).toHaveLength(1);
+  });
+
+  it("warns when it fails to load, and the next delegation tries again", async () => {
+    vi.doMock("../src/ui/progress/subagent_feed.js", () => {
+      throw new Error("chunk missing");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const el = await run(delegation);
+    await settleChunks();
+    expect(warn).toHaveBeenCalledWith(
+      "<ag-ui-chat>: loading the sub-agent progress failed",
+      expect.any(Error),
+    );
+    vi.doUnmock("../src/ui/progress/subagent_feed.js");
+    await el.sendMessage("again");
+    await settleChunks();
+    expect(shadow(el).querySelector(".subagent")).not.toBeNull();
+  });
+});
+
+const CHART = { kind: "bar", labels: ["a", "b"], series: [{ label: "n", points: [1, 2] }] };
+
+describe("the chart renderer <ag-ui-chat> loads once charts are enabled", () => {
+  function pushChart(emit: Emit): void {
+    emit.activity(CHART_ACTIVITY_TYPE, CHART);
+    emit.runEnd();
+  }
+
+  it("advertises the tool and draws a placeholder before the renderer lands, then the chart", async () => {
+    vi.doMock("../src/ui/charts/chart_drawer.js", () => new Promise(() => {}));
+    const held = await run(pushChart, (el) => el.enableCharts());
+    expect(shadow(held).querySelector(".chart-pending")).not.toBeNull();
+    expect(shadow(held).querySelector(".chart-block")).toBeNull();
+    vi.doUnmock("../src/ui/charts/chart_drawer.js");
+    document.body.replaceChildren();
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.enableCharts();
+    expect(el.getTools().map(({ name }) => name)).toContain("render_chart");
+    el.setAttribute("endpoint", "/agent/");
+    el.agentFactory = () => makeFakeAgent({ script: pushChart }).agent;
+    document.body.appendChild(el);
+    await el.sendMessage("go");
+    expect(shadow(el).querySelector(".chart-pending")).not.toBeNull();
+    await settleChunks();
+    expect(shadow(el).querySelector(".chart-pending")).toBeNull();
+    expect(shadow(el).querySelector(".chart-block")).not.toBeNull();
+  });
+
+  it("warns when it fails to load, and the next chart tries again", async () => {
+    vi.doMock("../src/ui/charts/chart_drawer.js", () => {
+      throw new Error("chunk missing");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const el = await run(pushChart, (chat) => chat.enableCharts(["activity"]));
+    await settleChunks();
+    expect(warn).toHaveBeenCalledWith(
+      "<ag-ui-chat>: loading the chart renderer failed",
+      expect.any(Error),
+    );
+    vi.doUnmock("../src/ui/charts/chart_drawer.js");
+    await el.sendMessage("again");
+    await settleChunks();
+    expect(shadow(el).querySelector(".chart-block")).not.toBeNull();
   });
 });

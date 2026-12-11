@@ -41,7 +41,12 @@ function longRef(): AttachmentRef {
   return { ...REF, id: "a2", name: `${"very-long-segment-".repeat(12)}tail.pdf` };
 }
 
-function mount(attrs: Record<string, string> = {}): AgUiChat {
+/** Wait for the upload tray's chunk to land and the tray to mount. */
+async function trayMounted(el: AgUiChat): Promise<void> {
+  await expect.poll(() => el.shadowRoot?.querySelector(".attachment-tray")).toBeTruthy();
+}
+
+async function mount(attrs: Record<string, string> = {}): Promise<AgUiChat> {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("data-attachments-url", "/agent/attachments/");
@@ -49,6 +54,7 @@ function mount(attrs: Record<string, string> = {}): AgUiChat {
     el.setAttribute(name, value);
   }
   document.body.appendChild(el);
+  await trayMounted(el);
   return el;
 }
 
@@ -95,22 +101,22 @@ describe("attachment chips (real browser)", () => {
   // one theme whose user bubble is still white text on the accent; the
   // default theme draws the user's turn in the body colour, so there the two
   // colours this tells apart are the same one.
-  it("paints a chip on a user bubble with the body text colour, not the user one", () => {
-    const el = mount({ theme: "classic" });
+  it("paints a chip on a user bubble with the body text colour, not the user one", async () => {
+    const el = await mount({ theme: "classic" });
     const bubble = bubbleWithChips(el, [REF]);
     expect(getComputedStyle(bubble).color).toBe(USER_FOREGROUND);
     expect(getComputedStyle(part(bubble, ".attachment-chip")).color).toBe(BODY_TEXT);
     expect(getComputedStyle(part(bubble, ".attachment-chip-name")).color).toBe(BODY_TEXT);
   });
 
-  it("follows the consumer-overridable text token rather than a fixed colour", () => {
-    const el = mount();
+  it("follows the consumer-overridable text token rather than a fixed colour", async () => {
+    const el = await mount();
     el.style.setProperty("--ag-ui-text", TEAL);
     expect(getComputedStyle(part(bubbleWithChips(el, [REF]), ".attachment-chip")).color).toBe(TEAL);
   });
 
-  it("keeps an errored chip red, which sits after the rule that now sets a colour", () => {
-    const el = mount();
+  it("keeps an errored chip red, which sits after the rule that now sets a colour", async () => {
+    const el = await mount();
     const bubble = bubbleWithChips(el, [REF]);
     const chip = part(bubble, ".attachment-chip");
     chip.classList.remove("attachment-chip--ready");
@@ -132,8 +138,8 @@ describe("attachment chips (real browser)", () => {
     expect(button.offsetWidth).toBe(0);
   });
 
-  it("shows the clip once an attachments URL makes uploading possible", () => {
-    const el = mount(); // the shared helper wires `data-attachments-url`
+  it("shows the clip once an attachments URL makes uploading possible", async () => {
+    const el = await mount(); // the shared helper wires `data-attachments-url`
     const button = part(shadow(el), ".attach-btn");
 
     expect(button.hidden).toBe(false);
@@ -153,16 +159,16 @@ describe("attachment chips (real browser)", () => {
     expect(slot.getBoundingClientRect().height).toBe(0);
   });
 
-  it("collapses the empty tray instead of holding dead space above the composer", () => {
-    const el = mount();
+  it("collapses the empty tray instead of holding dead space above the composer", async () => {
+    const el = await mount();
     const tray = part(shadow(el), ".attachment-tray");
     expect(tray.hidden).toBe(true);
     expect(getComputedStyle(tray).display).toBe("none");
     expect(tray.offsetHeight).toBe(0);
   });
 
-  it("pads a populated tray on both sides so a chip clears the composer", () => {
-    const el = mount();
+  it("pads a populated tray on both sides so a chip clears the composer", async () => {
+    const el = await mount();
     const tray = part(shadow(el), ".attachment-tray");
     tray.hidden = false;
     const style = getComputedStyle(tray);
@@ -171,11 +177,11 @@ describe("attachment chips (real browser)", () => {
     expect(style.paddingBottom).toBe("8px");
   });
 
-  it("keeps the page placement's reading-column gutter on the tray", () => {
+  it("keeps the page placement's reading-column gutter on the tray", async () => {
     // The tray's padding is a shorthand and the placement rule overrides only
     // its inline axis; this is the assertion that a rewrite of the shorthand
     // has not taken the gutter with it.
-    const el = mount({ placement: "page" });
+    const el = await mount({ placement: "page" });
     el.style.setProperty("--ag-ui-content-max-width", "100px");
     const tray = part(shadow(el), ".attachment-tray");
     tray.hidden = false;
@@ -184,14 +190,14 @@ describe("attachment chips (real browser)", () => {
     expect(style.paddingLeft).toBe(style.paddingRight);
   });
 
-  it("shows a filename the chip has room for in full", () => {
-    const el = mount();
+  it("shows a filename the chip has room for in full", async () => {
+    const el = await mount();
     const name = part(bubbleWithChips(el, [REF]), ".attachment-chip-name");
     expect(name.scrollWidth).toBe(name.clientWidth);
   });
 
-  it("ellipsises a name too long for the bubble without overflowing it", () => {
-    const el = mount();
+  it("ellipsises a name too long for the bubble without overflowing it", async () => {
+    const el = await mount();
     const bubble = bubbleWithChips(el, [longRef()]);
     const name = part(bubble, ".attachment-chip-name");
     expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
@@ -202,13 +208,14 @@ describe("attachment chips (real browser)", () => {
     );
   });
 
-  it("applies the same name rules to a composer tray chip", () => {
+  it("applies the same name rules to a composer tray chip", async () => {
     const el = document.createElement(ELEMENT_TAG) as AgUiChat;
     el.setAttribute("endpoint", "/agent/");
     // An upload that never settles leaves the chip in its uploading state, so
     // the tray renders synchronously with no transport involved.
     el.uploadHandler = () => new Promise<AttachmentRef>(() => {});
     document.body.appendChild(el);
+    await trayMounted(el);
     expect(el.attachFile(new File(["x"], longRef().name, { type: "application/pdf" }))).toBe(true);
     const tray = part(shadow(el), ".attachment-tray");
     const name = part(tray, ".attachment-chip-name");

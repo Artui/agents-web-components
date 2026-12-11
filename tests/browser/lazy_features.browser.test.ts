@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import type * as Bundle from "../../src/bundle.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
+import { makeFakeAgent } from "../helpers/fake_agent.js";
 
 // Its own file, apart from the panels': the page keeps every module it loaded
 // for the rest of a file, so each case checks only its own feature's chunk.
@@ -63,5 +64,36 @@ describe("the vendored chat's off-by-default features", () => {
     const el = mount((chat) => chat.setAttribute("data-transcribe-url", "/agent/transcribe/"));
     await expect.poll(() => fetched("voice_mic")).toBe(true);
     await expect.poll(() => el.shadowRoot?.querySelector(".voice-btn")).toBeTruthy();
+  });
+
+  it("fetch the chart renderer only once charts are enabled", async () => {
+    const el = mount();
+    await idle();
+    expect(fetched("chart_drawer")).toBe(false);
+    el.enableCharts();
+    await expect.poll(() => fetched("chart_drawer")).toBe(true);
+  });
+
+  it("fetch the sub-agent progress only once a run delegates", async () => {
+    let delegate = false;
+    const el = mount((chat) => {
+      chat.agentFactory = () =>
+        makeFakeAgent({
+          script: (emit) => {
+            if (delegate) {
+              emit.toolCall("call-1", "delegate_task", {});
+              emit.subAgentStarted("run-1", "researcher", "call-1");
+            }
+            emit.runEnd();
+          },
+        }).agent;
+    });
+    await el.sendMessage("hello");
+    await idle();
+    expect(fetched("subagent_feed")).toBe(false);
+    delegate = true;
+    await el.sendMessage("delegate");
+    await expect.poll(() => fetched("subagent_feed")).toBe(true);
+    await expect.poll(() => el.shadowRoot?.querySelector(".subagent")).toBeTruthy();
   });
 });

@@ -15,7 +15,12 @@ import { defineChat } from "../../src/core/define_chat.js";
 
 const settle = (ms = 60): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-function mount(): AgUiChat {
+/** Wait for the upload tray's chunk to land and the tray to mount. */
+async function trayMounted(el: AgUiChat): Promise<void> {
+  await expect.poll(() => el.shadowRoot?.querySelector(".attachment-tray")).toBeTruthy();
+}
+
+async function mount(): Promise<AgUiChat> {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("data-attachments-url", "/agent/attachments/");
@@ -24,6 +29,7 @@ function mount(): AgUiChat {
   // chip, which is exactly the state a paste should produce.
   el.uploadHandler = () => new Promise(() => {});
   document.body.appendChild(el);
+  await trayMounted(el);
   return el;
 }
 
@@ -55,7 +61,7 @@ afterEach(() => {
 
 describe("pasting a file in a real browser", () => {
   it("puts a genuinely pasted file on the tray", async () => {
-    const el = mount();
+    const el = await mount();
     const chat = el.shadowRoot?.querySelector(".chat") as HTMLElement;
 
     const event = pasteEvent([new File(["png-bytes"], "screenshot.png", { type: "image/png" })]);
@@ -69,7 +75,7 @@ describe("pasting a file in a real browser", () => {
   });
 
   it("keeps the words when the clipboard carries both", async () => {
-    const el = mount();
+    const el = await mount();
     const chat = el.shadowRoot?.querySelector(".chat") as HTMLElement;
 
     const event = pasteEvent(
@@ -84,7 +90,7 @@ describe("pasting a file in a real browser", () => {
   });
 
   it("leaves a plain text paste to the composer", async () => {
-    const el = mount();
+    const el = await mount();
     const chat = el.shadowRoot?.querySelector(".chat") as HTMLElement;
 
     const event = pasteEvent([], "just some words");
@@ -96,7 +102,7 @@ describe("pasting a file in a real browser", () => {
   });
 
   it("takes several files from one paste", async () => {
-    const el = mount();
+    const el = await mount();
     const chat = el.shadowRoot?.querySelector(".chat") as HTMLElement;
 
     chat.dispatchEvent(

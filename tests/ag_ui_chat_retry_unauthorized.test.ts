@@ -7,6 +7,7 @@ import type { HttpAgentOptions } from "../src/core/create_http_agent.js";
 import { defineChat } from "../src/core/define_chat.js";
 import queued from "./fixtures/queued_start.json";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 import { taskStep } from "./helpers/task_control_fixture.js";
 
 defineChat();
@@ -36,6 +37,7 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 20; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
+  await settleChunks();
 }
 
 function chat(retry: boolean): AgUiChat {

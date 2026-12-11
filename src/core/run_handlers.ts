@@ -13,8 +13,8 @@ import {
 } from "../constants.js";
 import { attachCopyButtons } from "../ui/excerpts/attach_copy_buttons.js";
 import type { ChildSessions } from "../ui/progress/child_sessions.js";
+import type { DeferredSubAgents } from "../ui/progress/deferred_subagents.js";
 import type { RunAnnouncer } from "../ui/progress/run_announcer.js";
-import type { SubAgentProgress } from "../ui/progress/subagent_progress.js";
 import type { AnswerActions } from "../ui/transcript/answer_actions.js";
 import type { AnswerStream } from "../ui/transcript/answer_stream.js";
 import { renderAnsweredByModel } from "../ui/transcript/answered_by_model.js";
@@ -47,7 +47,7 @@ export interface RunHandlersHost {
   /** The activity renderers, and the blocks they drew. */
   readonly activities: ActivityRegistry;
   /** A delegated sub-agent's progress, on the card that delegated. */
-  readonly subagents: SubAgentProgress;
+  readonly subagents: DeferredSubAgents;
   /** Links a settled `start_session` card to the child session it started. */
   readonly childSessions: ChildSessions;
   /** The screen-reader status region. */
