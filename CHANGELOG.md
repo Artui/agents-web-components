@@ -15,9 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answer's `messageId` (`null` while it streams or when it has no id). `preventDefault()` keeps
   the browser off the link, so a single-page app can open its own page in place with the panel
   kept open. A click with Ctrl, Cmd, Shift or Alt held, or with another button, fires nothing and
-  stays the browser's. Links the host draws itself (a footer, a tool result) fire nothing.
-  `LinkDetail` is a type of the root and the `./answer` entries, `LINK_EVENT` of the root. Host
-  opt-in: without a listener, a link opens in a new tab as before, and sanitising is unchanged.
+  stays the browser's. A link elsewhere in the transcript (a footer, a tool card, a server-pushed
+  surface) fires nothing. `LinkDetail` is a type of the root and the `./answer` entries,
+  `LINK_EVENT` of the root. Host opt-in: without a listener, a link opens in a new tab as before,
+  and sanitising is unchanged.
 
 ## [0.38.0] — 2026-12-11
 

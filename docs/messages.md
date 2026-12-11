@@ -38,9 +38,9 @@ chat.addEventListener("ag-ui-link", (event) => {
 Nothing changes without a listener: a link opens in a new tab, as it always has. The component
 routes nothing by itself, through `routeMap` or otherwise. A click with Ctrl, Cmd, Shift or Alt
 held, or with any button but the main one, fires no event and stays the browser's (a new tab, a
-new window, a download). The event covers the links the markdown draws and the source links under
-an answer that cites them; a link the host draws itself, in a footer or a tool result, is the
-host's and fires nothing. `<ag-ui-answer>` fires the same event for a link in its body
+new window, a download). The event covers the links an answer's markdown draws and the source links
+under an answer that cites them; a link anywhere else in the transcript (a footer, a tool card, a
+server-pushed surface) fires nothing and behaves as before. `<ag-ui-answer>` fires the same event for a link in its body
 ([Links in the answer](answer.md#links-in-the-answer)). The name is exported as `LINK_EVENT`.
 
 ### Incoming-text animations
