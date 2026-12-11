@@ -77,6 +77,7 @@ export interface LazyStyles {
   readonly routines?: string;
   readonly connectors?: string;
   readonly subagents?: string;
+  readonly skillsMenu?: string;
 }
 
 /** The element's built-in sheet, with the rules of each loaded feature in its slot. */
@@ -122,6 +123,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     MESSAGE_ACTION_STYLES,
     APPROVAL_STYLES,
     QUESTION_STYLES,
+    lazy.skillsMenu ?? "",
     SKILL_STYLES,
     HISTORY_STYLES,
     // New modules with no rule restated elsewhere; ahead of the themes like the rest.

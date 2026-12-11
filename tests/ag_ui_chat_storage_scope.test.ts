@@ -754,6 +754,7 @@ describe("client state scoping", () => {
           { name: "find", title: "Find", prompt: "Find {q}.", chip: true },
         ]),
       });
+      await settleChunks();
       shadow(el).querySelector<HTMLButtonElement>(".skill-chip")?.click();
       const hint = shadow(el).querySelector<HTMLElement>(".skill-hint");
       expect(hint?.hidden).toBe(false);
@@ -773,6 +774,7 @@ describe("client state scoping", () => {
         "data-slash-commands": "true",
         "data-skills": JSON.stringify([{ name: "sum", title: "Sum", prompt: "Sum it." }]),
       });
+      await settleChunks();
       typeUnsent(el, "/");
       const palette = shadow(el).querySelector<HTMLElement>(".skill-palette");
       expect(palette?.hidden).toBe(false);

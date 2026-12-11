@@ -41,6 +41,8 @@ function mount(configure: (el: AgUiChat) => void = () => {}): AgUiChat {
   return el;
 }
 
+const SKILLS = JSON.stringify([{ name: "sum", title: "Sum", prompt: "Sum it.", chip: true }]);
+
 async function idle(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 50));
 }
@@ -72,6 +74,20 @@ describe("the vendored chat's off-by-default features", () => {
     expect(fetched("chart_drawer")).toBe(false);
     el.enableCharts();
     await expect.poll(() => fetched("chart_drawer")).toBe(true);
+  });
+
+  it("fetch the skills menu only once a skill surface is enabled", async () => {
+    mount((chat) => chat.setAttribute("data-skills", SKILLS));
+    await idle();
+    expect(fetched("skills_menu_view")).toBe(false);
+    const el = mount((chat) => {
+      chat.setAttribute("data-skills", SKILLS);
+      chat.setAttribute("data-prompt-chips", "");
+    });
+    await expect.poll(() => fetched("skills_menu_view")).toBe(true);
+    await expect.poll(() => el.shadowRoot?.querySelector(".skill-chip")).toBeTruthy();
+    const chips = el.shadowRoot?.querySelector(".skill-chips") as HTMLElement;
+    expect(getComputedStyle(chips).display).toBe("flex");
   });
 
   it("fetch the sub-agent progress only once a run delegates", async () => {

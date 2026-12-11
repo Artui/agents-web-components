@@ -19,6 +19,7 @@ afterEach(() => {
   vi.doUnmock("../src/ui/composer/voice_mic.js");
   vi.doUnmock("../src/ui/progress/subagent_feed.js");
   vi.doUnmock("../src/ui/charts/chart_drawer.js");
+  vi.doUnmock("../src/ui/composer/skills_menu_view.js");
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -299,5 +300,108 @@ describe("the chart renderer <ag-ui-chat> loads once charts are enabled", () => 
     await el.sendMessage("again");
     await settleChunks();
     expect(shadow(el).querySelector(".chart-block")).not.toBeNull();
+  });
+});
+
+describe("the skills menu <ag-ui-chat> loads once a skill surface is enabled", () => {
+  const SKILLS = JSON.stringify([{ name: "sum", title: "Sum", prompt: "Sum it.", chip: true }]);
+
+  function mount(attrs: Record<string, string>): AgUiChat {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-skills", SKILLS);
+    for (const [name, value] of Object.entries(attrs)) {
+      el.setAttribute(name, value);
+    }
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function chips(el: AgUiChat): number {
+    return shadow(el).querySelectorAll(".skill-chip").length;
+  }
+
+  function palette(el: AgUiChat): HTMLElement {
+    return shadow(el).querySelector(".skill-palette") as HTMLElement;
+  }
+
+  function type(el: AgUiChat, value: string): HTMLTextAreaElement {
+    const input = shadow(el).querySelector(".input") as HTMLTextAreaElement;
+    input.value = value;
+    input.dispatchEvent(new Event("input"));
+    return input;
+  }
+
+  it("draws nothing while it loads, then the chips once it lands", async () => {
+    const el = mount({ "data-prompt-chips": "" });
+    expect(chips(el)).toBe(0);
+    await settleChunks();
+    expect(chips(el)).toBe(1);
+  });
+
+  it("opens the palette on a slash typed while it loaded", async () => {
+    const el = mount({ "data-slash-commands": "" });
+    type(el, "/");
+    expect(palette(el).hidden).toBe(true);
+    await settleChunks();
+    expect(palette(el).hidden).toBe(false);
+  });
+
+  it("reads the composer when it lands, so a slash cleared meanwhile opens nothing", async () => {
+    const el = mount({ "data-slash-commands": "" });
+    type(el, "/").value = "";
+    await settleChunks();
+    expect(palette(el).hidden).toBe(true);
+  });
+
+  it("opens nothing on a slash a close took down while it loaded", async () => {
+    const el = mount({ "data-slash-commands": "", "user-key": "alice" });
+    type(el, "/");
+    el.setAttribute("user-key", "bob");
+    await settleChunks();
+    expect(palette(el).hidden).toBe(true);
+  });
+
+  it("draws no chips when they were turned off before it landed", async () => {
+    const el = mount({ "data-prompt-chips": "" });
+    el.remove();
+    el.removeAttribute("data-prompt-chips");
+    el.setAttribute("data-slash-commands", "");
+    document.body.appendChild(el);
+    await settleChunks();
+    expect(chips(el)).toBe(0);
+    type(el, "/");
+    expect(palette(el).hidden).toBe(false);
+  });
+
+  it("builds one menu for two surfaces and two connects before it lands", async () => {
+    const el = mount({ "data-prompt-chips": "", "data-slash-commands": "" });
+    el.remove();
+    document.body.appendChild(el);
+    await settleChunks();
+    expect(chips(el)).toBe(1);
+  });
+
+  it("warns once when it fails to load, and the next connect tries again", async () => {
+    vi.doMock("../src/ui/composer/skills_menu_view.js", () => {
+      throw new Error("chunk missing");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const el = mount({ "data-prompt-chips": "", "data-slash-commands": "" });
+    await settleChunks();
+    const failed = warn.mock.calls.filter(
+      ([message]) => message === "<ag-ui-chat>: loading the skills menu failed",
+    );
+    expect(failed).toHaveLength(1);
+    expect(chips(el)).toBe(0);
+    vi.doUnmock("../src/ui/composer/skills_menu_view.js");
+    vi.doUnmock("../src/ui/composer/upload_tray.js");
+    vi.doUnmock("../src/ui/composer/voice_mic.js");
+    vi.doUnmock("../src/ui/progress/subagent_feed.js");
+    vi.doUnmock("../src/ui/charts/chart_drawer.js");
+    el.remove();
+    document.body.appendChild(el);
+    await settleChunks();
+    expect(chips(el)).toBe(1);
   });
 });

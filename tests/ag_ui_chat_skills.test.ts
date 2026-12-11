@@ -4,13 +4,16 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { Skill } from "../src/skills/skill.js";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
-function mount(attrs: Record<string, string> = {}): AgUiChat {
+/** Mount a chat and wait for the skills menu, which loads once a surface is enabled. */
+async function mount(attrs: Record<string, string> = {}): Promise<AgUiChat> {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   for (const [key, value] of Object.entries(attrs)) {
     el.setAttribute(key, value);
   }
   document.body.appendChild(el);
+  await settleChunks();
   return el;
 }
 
@@ -64,28 +67,31 @@ describe("AgUiChat skills", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders only chip:true skills when chips are enabled", () => {
-    const el = mount({ "data-skills": embed([SUM, DRAFT, FIND]), "data-prompt-chips": "true" });
+  it("renders only chip:true skills when chips are enabled", async () => {
+    const el = await mount({
+      "data-skills": embed([SUM, DRAFT, FIND]),
+      "data-prompt-chips": "true",
+    });
     const chips = shadow(el).querySelectorAll(".skill-chip");
     expect([...chips].map((c) => c.textContent)).toEqual(["Summarize", "Find"]);
   });
 
-  it("ignores malformed data-skills", () => {
+  it("ignores malformed data-skills", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const el = mount({ "data-skills": "{not json", "data-prompt-chips": "true" });
+      const el = await mount({ "data-skills": "{not json", "data-prompt-chips": "true" });
       expect(shadow(el).querySelectorAll(".skill-chip")).toHaveLength(0);
     } finally {
       warn.mockRestore();
     }
   });
 
-  it("says which attribute would not parse, instead of an empty palette", () => {
+  it("says which attribute would not parse, instead of an empty palette", async () => {
     // An empty chip row is what a host that never opted in also gets, so
     // without this the typo is indistinguishable from the feature being off.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      mount({ "data-skills": "{not json", "data-prompt-chips": "true" });
+      await mount({ "data-skills": "{not json", "data-prompt-chips": "true" });
 
       const said = warn.mock.calls.map((c) => String(c[0])).join(" ");
       expect(said).toContain("data-skills");
@@ -95,8 +101,8 @@ describe("AgUiChat skills", () => {
     }
   });
 
-  it("opens the slash palette and picks with Enter, pre-filling when asked", () => {
-    const el = mount({
+  it("opens the slash palette and picks with Enter, pre-filling when asked", async () => {
+    const el = await mount({
       "data-skills": embed([{ ...SUM, sendImmediately: false }]),
       "data-slash-commands": "true",
     });
@@ -107,8 +113,8 @@ describe("AgUiChat skills", () => {
     expect(shadow(el).querySelector<HTMLElement>(".skill-palette")?.hidden).toBe(true);
   });
 
-  it("blocks the pick, and hands back the template to complete", () => {
-    const el = mount({ "data-skills": embed([FIND]), "data-prompt-chips": "true" });
+  it("blocks the pick, and hands back the template to complete", async () => {
+    const el = await mount({ "data-skills": embed([FIND]), "data-prompt-chips": "true" });
     shadow(el).querySelector<HTMLButtonElement>(".skill-chip")?.click();
     const hint = shadow(el).querySelector<HTMLElement>(".skill-hint");
     expect(hint?.hidden).toBe(false);
@@ -125,11 +131,11 @@ describe("AgUiChat skills", () => {
     expect(hint?.hidden).toBe(true);
   });
 
-  it("names the skill and its missing fields exactly as written", () => {
+  it("names the skill and its missing fields exactly as written", async () => {
     // The hint was two chained replacements. A title carrying `{fields}` was
     // filled by the second one, and `$&` in the title was read as "the matched
     // token" by the first.
-    const el = mount({
+    const el = await mount({
       "data-skills": embed([{ ...FIND, name: "odd", title: "Fill {fields} for $&" }]),
       "data-prompt-chips": "true",
     });
@@ -139,8 +145,8 @@ describe("AgUiChat skills", () => {
     );
   });
 
-  it("fills placeholders from skillContext", () => {
-    const el = mount({
+  it("fills placeholders from skillContext", async () => {
+    const el = await mount({
       "data-skills": embed([{ ...FIND, sendImmediately: false }]),
       "data-prompt-chips": "true",
     });
@@ -156,6 +162,7 @@ describe("AgUiChat skills", () => {
     el.setAttribute("data-skills", embed([{ ...SUM, sendImmediately: true }]));
     el.agentFactory = () => makeFakeAgent({ script: () => {} }).agent;
     document.body.appendChild(el);
+    await settleChunks();
 
     shadow(el).querySelector<HTMLButtonElement>(".skill-chip")?.click();
     await flush();
@@ -164,8 +171,8 @@ describe("AgUiChat skills", () => {
     expect(input(el).value).toBe("");
   });
 
-  it("merges client skills over embedded ones by name", () => {
-    const el = mount({
+  it("merges client skills over embedded ones by name", async () => {
+    const el = await mount({
       "data-skills": embed([{ name: "x", title: "Embed X", prompt: "e", chip: true }]),
       "data-prompt-chips": "true",
     });
@@ -180,36 +187,36 @@ describe("AgUiChat skills", () => {
         json: () => Promise.resolve([{ name: "b", title: "Backend", prompt: "p", chip: true }]),
       }),
     );
-    const el = mount({ "data-skills-url": "/skills/", "data-prompt-chips": "true" });
+    const el = await mount({ "data-skills-url": "/skills/", "data-prompt-chips": "true" });
     await flush();
     expect(shadow(el).querySelector(".skill-chip")?.textContent).toBe("Backend");
   });
 
   it("ignores a failed skills fetch", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    const el = mount({ "data-skills-url": "/skills/", "data-prompt-chips": "true" });
+    const el = await mount({ "data-skills-url": "/skills/", "data-prompt-chips": "true" });
     await flush();
     expect(shadow(el).querySelectorAll(".skill-chip")).toHaveLength(0);
   });
 });
 
 describe("opt-in flag attributes", () => {
-  it("treats a bare data-prompt-chips as on", () => {
+  it("treats a bare data-prompt-chips as on", async () => {
     // Written bare — the spelling every native boolean attribute uses — these
     // were compared against the string "true", so the attribute silently
     // disabled the feature it names, with nothing to say why.
-    const el = mount({ "data-skills": embed([SUM]), "data-prompt-chips": "" });
+    const el = await mount({ "data-skills": embed([SUM]), "data-prompt-chips": "" });
     expect(shadow(el).querySelectorAll(".skill-chip")).toHaveLength(1);
   });
 
-  it("treats a bare data-slash-commands as on", () => {
-    const el = mount({ "data-skills": embed([SUM]), "data-slash-commands": "" });
+  it("treats a bare data-slash-commands as on", async () => {
+    const el = await mount({ "data-skills": embed([SUM]), "data-slash-commands": "" });
     typeQuery(el, "/");
     expect(shadow(el).querySelectorAll(".skill-item")).toHaveLength(1);
   });
 
-  it("still honours an explicit false", () => {
-    const el = mount({ "data-skills": embed([SUM]), "data-prompt-chips": "false" });
+  it("still honours an explicit false", async () => {
+    const el = await mount({ "data-skills": embed([SUM]), "data-prompt-chips": "false" });
     expect(shadow(el).querySelectorAll(".skill-chip")).toHaveLength(0);
   });
 });
@@ -225,6 +232,7 @@ describe("server-resolved skills", () => {
     const fake = makeFakeAgent({ script: () => {} });
     el.agentFactory = () => fake.agent;
     document.body.appendChild(el);
+    await settleChunks();
 
     shadow(el).querySelector<HTMLButtonElement>(".skill-chip")?.click();
     await flush();
@@ -242,6 +250,7 @@ describe("server-resolved skills", () => {
     const fake = makeFakeAgent({ script: () => {} });
     el.agentFactory = () => fake.agent;
     document.body.appendChild(el);
+    await settleChunks();
 
     shadow(el).querySelector<HTMLButtonElement>(".skill-chip")?.click();
     await flush();
@@ -268,6 +277,7 @@ describe("a slash pick of a skill that ships no prompt", () => {
     const fake = makeFakeAgent({ script: () => {} });
     el.agentFactory = () => fake.agent;
     document.body.appendChild(el);
+    await settleChunks();
     typeQuery(el, "/tri");
     let content = 120;
     Object.defineProperty(input(el), "scrollHeight", { get: () => content });
@@ -295,7 +305,7 @@ describe("the typed trigger after a pick", () => {
   const STORED: Skill = { name: "stored", title: "Stored", chip: true };
   const LOCAL: Skill = { name: "local", title: "Local", prompt: "Do it." };
 
-  function mountSending(skill: Skill, attr: string) {
+  async function mountSending(skill: Skill, attr: string) {
     const el = document.createElement(ELEMENT_TAG) as AgUiChat;
     el.setAttribute("endpoint", "/agent/");
     el.setAttribute(attr, "true");
@@ -303,6 +313,7 @@ describe("the typed trigger after a pick", () => {
     const fake = makeFakeAgent({ script: () => {} });
     el.agentFactory = () => fake.agent;
     document.body.appendChild(el);
+    await settleChunks();
     return { el, fake };
   }
 
@@ -310,7 +321,7 @@ describe("the typed trigger after a pick", () => {
     ["server-resolved", STORED, "/stored"],
     ["prompt-carrying", LOCAL, "Do it."],
   ])("leaves an empty composer after sending a %s skill", async (_kind, skill, sent) => {
-    const { el, fake } = mountSending(skill, "data-slash-commands");
+    const { el, fake } = await mountSending(skill, "data-slash-commands");
     typeQuery(el, "/");
     shadow(el).querySelector<HTMLButtonElement>(".skill-item")?.click();
     await flush();
@@ -319,7 +330,7 @@ describe("the typed trigger after a pick", () => {
   });
 
   it("keeps a draft when a server-resolved chip is clicked", async () => {
-    const { el, fake } = mountSending(STORED, "data-prompt-chips");
+    const { el, fake } = await mountSending(STORED, "data-prompt-chips");
     typeQuery(el, "hello");
     shadow(el).querySelector<HTMLButtonElement>(".skill-chip")?.click();
     await flush();

@@ -1,10 +1,27 @@
 import type { Skill } from "../../skills/skill.js";
+import type { LazyStyles } from "../styles.js";
+import type { SkillsMenuView } from "./skills_menu_view.js";
+
+/** What the skills menu needs from the element that owns it. */
+export interface SkillsMenuHost {
+  /** Act on a picked skill. */
+  readonly pick: (skill: Skill) => void;
+  /** Splice the menu's rules into the built-in sheet, once its chunk is here. */
+  readonly loaded: (styles: LazyStyles) => void;
+  /** What the composer holds now. */
+  readonly value: () => string;
+}
 
 /**
  * The two skill surfaces over a single catalog: a chips row (the `chip: true`
  * subset) and a slash-command palette (all skills, filtered). Both opt-in.
- * Pure DOM; the host appends {@link chips} and {@link palette}, feeds input via
- * {@link onInput} / {@link onKeydown}, and acts on {@link onPick}.
+ * The host appends {@link chips} and {@link palette} at once, feeds input via
+ * {@link onInput} / {@link onKeydown}; the drawing is its own chunk, loaded
+ * the first time either surface is enabled, and until it lands both stay
+ * hidden and consume no key.
+ *
+ * Owned one-to-one by an `<ag-ui-chat>`, and holding no state outside the
+ * instance.
  */
 export class SkillsMenu {
   /** Chips row — append above the input. Hidden unless chips are enabled and present. */
@@ -12,16 +29,18 @@ export class SkillsMenu {
   /** The `/`-command dropdown — append in the input area. Hidden until opened. */
   readonly palette: HTMLDivElement;
 
-  readonly #onPick: (skill: Skill) => void;
+  readonly #host: SkillsMenuHost;
+  #view: SkillsMenuView | null = null;
+  #loading = false;
   #skills: readonly Skill[] = [];
   #chipsEnabled = false;
   #slashEnabled = false;
-  #filtered: Skill[] = [];
-  #activeIndex = 0;
-  #manage: { readonly label: string; readonly onManage: () => void } | null = null;
+  #manage: readonly [label: string | null, onManage: () => void] | null = null;
+  /** Whether the composer changed before the drawing landed, with no close since. */
+  #typed = false;
 
-  constructor(onPick: (skill: Skill) => void) {
-    this.#onPick = onPick;
+  constructor(host: SkillsMenuHost) {
+    this.#host = host;
     this.chips = document.createElement("div");
     this.chips.className = "skill-chips";
     this.chips.setAttribute("part", "skill-chips");
@@ -36,16 +55,19 @@ export class SkillsMenu {
   /** Replace the catalog (both surfaces re-derive from it). */
   setSkills(skills: readonly Skill[]): void {
     this.#skills = skills;
-    this.#renderChips();
+    this.#view?.setSkills(skills);
   }
 
   enableChips(enabled: boolean): void {
     this.#chipsEnabled = enabled;
-    this.#renderChips();
+    this.#view?.enableChips(enabled);
+    this.#loadIf(enabled);
   }
 
   enableSlash(enabled: boolean): void {
     this.#slashEnabled = enabled;
+    this.#view?.enableSlash(enabled);
+    this.#loadIf(enabled);
   }
 
   /**
@@ -54,24 +76,23 @@ export class SkillsMenu {
    * no skill matches, so a caller with none yet still finds where to add one.
    */
   setManage(label: string | null, onManage: () => void): void {
-    this.#manage = label === null ? null : { label, onManage };
+    this.#manage = [label, onManage];
+    this.#view?.setManage(label, onManage);
   }
 
   /** Whether the palette is currently open. */
   isOpen(): boolean {
-    return !this.palette.hidden;
+    return this.#view?.isOpen() ?? false;
   }
 
   /**
    * React to an input value change: open + filter the palette when slash mode
-   * is on and the value starts with `/`, otherwise close it.
+   * is on and the value starts with `/`, otherwise close it. Before the
+   * drawing lands, it reads what the composer holds then instead.
    */
   onInput(value: string): void {
-    if (this.#slashEnabled && value.startsWith("/")) {
-      this.#open(value.slice(1));
-    } else {
-      this.close();
-    }
+    this.#typed = this.#view === null;
+    this.#view?.onInput(value);
   }
 
   /**
@@ -79,143 +100,46 @@ export class SkillsMenu {
    * (the host should `preventDefault` and skip its own handling).
    */
   onKeydown(event: KeyboardEvent): boolean {
-    if (!this.isOpen()) {
-      return false;
-    }
-    if (event.key === "ArrowDown") {
-      this.#move(1);
-      return true;
-    }
-    if (event.key === "ArrowUp") {
-      this.#move(-1);
-      return true;
-    }
-    if (event.key === "Escape") {
-      this.close();
-      return true;
-    }
-    if (event.key === "Enter") {
-      if (this.#activeIndex === this.#filtered.length) {
-        this.#openManage();
-        return true;
-      }
-      // `slice(i, i+1)` yields a 0-or-1 element array; forEach gives a
-      // definite Skill (no indexed-access `| undefined`).
-      this.#filtered.slice(this.#activeIndex, this.#activeIndex + 1).forEach((skill) => {
-        this.#pick(skill);
-      });
-      return true;
-    }
-    return false;
+    return this.#view?.onKeydown(event) ?? false;
   }
 
-  /** Close the palette. */
+  /** Close the palette, or keep one still loading from opening. */
   close(): void {
-    this.palette.hidden = true;
-    this.palette.replaceChildren();
+    this.#typed = false;
+    this.#view?.close();
   }
 
-  #open(query: string): void {
-    const needle = query.trim().toLowerCase();
-    const matches = this.#skills.filter(
-      (skill) =>
-        skill.name.toLowerCase().includes(needle) || skill.title.toLowerCase().includes(needle),
-    );
-    // Unmatched text is a message to send, so the row stands alone only under a bare `/`.
-    if (matches.length === 0 && (this.#manage === null || needle !== "")) {
-      this.close();
+  /** Load the drawing the first time a surface is enabled; a failed load waits for the next. */
+  #loadIf(enabled: boolean): void {
+    if (!enabled || this.#view !== null || this.#loading) {
       return;
     }
-    this.#filtered = matches;
-    this.#activeIndex = 0;
-    this.#renderPalette();
-    this.palette.hidden = false;
+    this.#loading = true;
+    // The one import() here: the menu is off by default, so a chat without it never fetches it.
+    import("./skills_menu_view.js").then(
+      ({ SkillsMenuView }) => {
+        this.#land(new SkillsMenuView(this.#host.pick, this.chips, this.palette));
+      },
+      (error: unknown) => {
+        this.#loading = false;
+        console.warn("<ag-ui-chat>: loading the skills menu failed", error);
+      },
+    );
   }
 
-  #move(delta: number): void {
-    const count = this.#filtered.length + (this.#manage === null ? 0 : 1);
-    this.#activeIndex = (this.#activeIndex + delta + count) % count;
-    this.#renderPalette();
-  }
-
-  #pick(skill: Skill): void {
-    this.close();
-    this.#onPick(skill);
-  }
-
-  #openManage(): void {
-    const manage = this.#manage as { readonly onManage: () => void };
-    this.close();
-    manage.onManage();
-  }
-
-  #renderChips(): void {
-    this.chips.replaceChildren();
-    const chipSkills = this.#chipsEnabled
-      ? this.#skills.filter((skill) => skill.chip === true)
-      : [];
-    this.chips.hidden = chipSkills.length === 0;
-    for (const skill of chipSkills) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "skill-chip";
-      button.setAttribute("part", "skill-chip");
-      button.textContent = skill.title;
-      // The chip stays a label — it is a one-click affordance, not something to
-      // memorise — but naming the command it stands for makes the two
-      // discoverable as the same thing.
-      button.title = `/${skill.name}`;
-      button.addEventListener("click", () => this.#pick(skill));
-      this.chips.appendChild(button);
-    }
-  }
-
-  #renderPalette(): void {
-    this.palette.replaceChildren();
-    this.#filtered.forEach((skill, index) => {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "skill-item";
-      item.setAttribute("part", "skill-item");
-      item.setAttribute("role", "option");
-      item.setAttribute("aria-selected", index === this.#activeIndex ? "true" : "false");
-
-      const title = document.createElement("span");
-      title.className = "skill-item-title";
-      title.setAttribute("part", "skill-item-title");
-
-      // The token leads, because it is the thing the user has to type. A row
-      // showing only the label taught the label and not the command, so the
-      // palette could not be used to learn its own vocabulary.
-      const token = document.createElement("code");
-      token.className = "skill-item-token";
-      token.setAttribute("part", "skill-item-token");
-      token.textContent = `/${skill.name}`;
-      title.append(token, document.createTextNode(` ${skill.title}`));
-      item.appendChild(title);
-
-      if (skill.description !== undefined) {
-        const desc = document.createElement("span");
-        desc.className = "skill-item-desc";
-        desc.setAttribute("part", "skill-item-desc");
-        desc.textContent = skill.description;
-        item.appendChild(desc);
-      }
-
-      item.addEventListener("click", () => this.#pick(skill));
-      this.palette.appendChild(item);
-    });
+  /** Hand the landed drawing everything set while it loaded. */
+  #land(view: SkillsMenuView): void {
+    this.#view = view;
+    this.#host.loaded(view.styles);
     if (this.#manage !== null) {
-      const manage = document.createElement("button");
-      manage.type = "button";
-      manage.className = "skill-item skill-item--manage";
-      manage.setAttribute("part", "skill-item skill-manage");
-      manage.setAttribute("role", "option");
-      const active = this.#activeIndex === this.#filtered.length;
-      manage.setAttribute("aria-selected", active ? "true" : "false");
-      manage.textContent = this.#manage.label;
-      manage.addEventListener("click", () => this.#openManage());
-      this.palette.appendChild(manage);
+      view.setManage(...this.#manage);
+    }
+    view.enableSlash(this.#slashEnabled);
+    view.enableChips(this.#chipsEnabled);
+    view.setSkills(this.#skills);
+    if (this.#typed) {
+      this.#typed = false;
+      view.onInput(this.#host.value());
     }
   }
 }

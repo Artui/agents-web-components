@@ -111,6 +111,7 @@ describe("the vendored bundle's sheet", () => {
     el.setAttribute("data-skill-editor-url", "/agent/skills/editor/");
     el.setAttribute("data-connectors-url", "/agent/connectors/");
     el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-slash-commands", "");
     document.body.appendChild(el);
     const [built] = el.shadowRoot?.adoptedStyleSheets ?? [];
     const parsed = () => [...(built?.cssRules ?? [])].flatMap(describeRule);

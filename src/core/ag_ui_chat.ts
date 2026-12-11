@@ -1436,7 +1436,13 @@ export class AgUiChat extends HTMLElement {
     for (const registration of adapterActivities(() => this.#strings)) {
       this.registerActivityRenderer(registration);
     }
-    this.#skillsMenu = new SkillsMenu((skill) => this.#skills.apply(skill));
+    this.#skillsMenu = new SkillsMenu({
+      pick: (skill) => this.#skills.apply(skill),
+      loaded: (styles) => {
+        this.#loaded({ styles });
+      },
+      value: () => this.#input.value,
+    });
     this.#skills = new SkillCatalog({
       element: this,
       surfaceUrl: () => this.#surfaceUrl("skills"),
