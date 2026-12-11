@@ -311,14 +311,28 @@ export class AgUiInbox extends HTMLElement {
     this.#open = next;
     if (next) {
       document.addEventListener("pointerdown", this.#onOutside, true);
+      window.addEventListener("resize", this.#place);
     } else {
       document.removeEventListener("pointerdown", this.#onOutside, true);
+      window.removeEventListener("resize", this.#place);
     }
     this.#render();
     if (next) {
+      this.#place();
       this.#list.querySelector<HTMLButtonElement>(".row-main")?.focus();
     }
   }
+
+  /** Measures the open panel unshifted, then slides it back inside the viewport's edges. */
+  readonly #place = (): void => {
+    this.#panel.style.setProperty("--_shift", "0px");
+    const box = this.#panel.getBoundingClientRect();
+    const overRight = box.right - document.documentElement.clientWidth;
+    this.#panel.style.setProperty(
+      "--_shift",
+      `${Math.max(0, -box.left) - Math.max(0, overRight)}px`,
+    );
+  };
 
   readonly #onOutside = (event: Event): void => {
     if (!event.composedPath().includes(this)) {

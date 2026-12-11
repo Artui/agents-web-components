@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server no cancel. The attribute reads as `<ag-ui-answer>`'s does. Host opt-in: nothing changes
   until a host sets the attribute.
 
+### Fixed
+
+- **`<ag-ui-inbox>`'s badge popover no longer draws past the viewport's edge.** The panel is
+  right-anchored to the badge and up to 22rem wide, so a badge a few pixels short of a narrow
+  viewport's right edge (a 360px phone) put its left side off-screen. On open the panel is
+  measured and slid back inside the viewport, and again on a window resize while it is open;
+  a panel that fits is not moved. Host opt-in: none.
+
 ## [0.39.0] — 2026-12-11
 
 ### Added
