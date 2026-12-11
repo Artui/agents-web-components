@@ -377,14 +377,14 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  * row was lowered by what moving the root to its own file took out of it, and
  * again by the features the chat loads on first use (the skill editor,
  * routines and connectors panels, the upload tray, the mic, the sub-agent
- * progress, the chart renderer); the lazy row is the largest of those chunks,
+ * progress, the chart renderer, the skills menu); the lazy row is the largest of those chunks,
  * the connectors panel, plus 3%.
  * Raising one is a one-line diff a reviewer sees (tests/bundle_budget.test.ts).
  *
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 715_000, gzip: 200_000 },
+  "dist/agents-web-components.bundle.js": { minified: 712_000, gzip: 200_000 },
   "dist/agents-web-components.root.bundle.js": { minified: 426_000, gzip: 129_000 },
   [LAZY_CHUNK]: { minified: 28_000, gzip: 9_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 156_000, gzip: 52_000 },

@@ -55,10 +55,14 @@ await build({
   bundle: true,
   minify: true,
   format: "esm",
+  splitting: true,
   outdir: "dist",
   plugins: [zodNamespaceImport, protoStub],
 });
 ```
+
+`splitting: true` keeps the features the chat loads on first use in chunks of their own; without
+it esbuild inlines every `import()` into the one file, about 92 KB more on every page.
 
 With Vite (the plugins act on the production build; the dev server is unaffected):
 
@@ -75,17 +79,17 @@ export default defineConfig({
 The package declares `sideEffects: false`, so an entry has to call what it imports
 (`defineChat()`); a bare `import "@artooi/agents-web-components/chat"` bundles to nothing.
 
-What it buys, measured on `./chat` with `defineChat()` called, minified, gzip level 9. For
-comparison, what a page loads for the vendored chat in 0.39.0 (the entry and the chunks it
-imports statically, each file gzipped on its own) is 693,251 bytes (193,899 gzipped), with the
-off-by-default features left to load on first use:
+What it buys, measured on `./chat` with `defineChat()` called, as the two snippets above
+build it: what a page loads, the entry and the chunks it imports statically, minified, each file
+gzipped at level 9 on its own. The off-by-default features are left to load on first use. For
+comparison, the vendored chat in 0.39.0 is 690,987 bytes (193,619 gzipped) by the same measure:
 
 | Build | zod | Without the plugins | With the plugins |
 | --- | --- | --- | --- |
-| esbuild 0.28 | 4.6 | 1,227,877 B (291,758 gz) | 768,840 B (210,990 gz) |
-| Vite 8.4 | 4.6 | 854,294 B (219,226 gz) | 754,552 B (203,529 gz) |
-| esbuild 0.28 | 3.25 | 1,016,212 B (245,993 gz) | 726,948 B (198,641 gz) |
-| Vite 8.4 | 3.25 | 811,473 B (206,646 gz) | 714,309 B (191,741 gz) |
+| esbuild 0.28 | 4.6 | 1,182,482 B (282,481 gz) | 723,617 B (202,005 gz) |
+| Vite 8.4 | 4.6 | 811,734 B (211,202 gz) | 712,068 B (195,483 gz) |
+| esbuild 0.28 | 3.25 | 970,912 B (236,528 gz) | 681,754 B (189,471 gz) |
+| Vite 8.4 | 3.25 | 768,924 B (198,616 gz) | 671,850 B (183,765 gz) |
 
 zod reaches your install as a peer of `@ag-ui/core` and `@ag-ui/client`, which admit zod 3.25 or
 4. A fresh npm or pnpm install resolves the newest zod 4. From zod 4.2, every schema
@@ -117,11 +121,12 @@ Not every chunk loads with the page. The skill editor, the routines and the conn
 are each a chunk the chat imports with `import()` the first time it opens that panel (or, for
 the connectors, when an approval card's Always allow is pressed), so a chat that never opens
 one never fetches it. The upload tray and the mic load when a connect finds uploads or
-transcription configured, the chart renderer when `enableCharts()` is called, and the
-sub-agent progress on a run's first delegation. The folder therefore has to stay reachable
+transcription configured, the skills menu when it finds prompt chips or slash commands on, the
+chart renderer when `enableCharts()` is called, and the sub-agent progress on a run's first
+delegation. The folder therefore has to stay reachable
 after the page has loaded: a missing chunk leaves the chat working without that feature and
-logs a warning (`<ag-ui-chat>: loading a panel failed`, or the tray, mic, chart renderer or
-sub-agent progress), and the next use tries again. A Content-Security-Policy that admits the entry's directory
+logs a warning (`<ag-ui-chat>: loading a panel failed`, or the tray, mic, skills menu, chart
+renderer or sub-agent progress), and the next use tries again. A Content-Security-Policy that admits the entry's directory
 admits its chunks, which sit under it.
 
 The other vendored files (`agents-web-components.threads.bundle.js` and the rest in the table

@@ -52,8 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   open (773,761 to 716,857 bytes, 213,263 to 198,786 gzipped, measured on one tree), and by
   23,606 and 4,885 more with the upload tray, the mic, the sub-agent progress and the chart
   renderer loading on first use (716,857 to 693,251 bytes, 198,784 to 193,899 gzipped, both
-  ends re-measured with one build). Its size ceiling falls to 715,000 bytes and 200,000 gzipped, and each chunk
-  loaded on first use is held to 28,000 and 9,000.
+  ends re-measured with one build), and by 2,264 and 283 more with the skills menu loading on
+  first use, net of the chart rules returning to the built-in sheet (693,251 to 690,987 bytes,
+  193,902 to 193,619 gzipped, both ends re-measured with one build). The checkpoint panel stays
+  in it: loading it apart took 276 gzipped bytes out and added 740 to the root file. Its size
+  ceiling falls to 712,000 bytes and 200,000 gzipped, and each chunk loaded on first use is held
+  to 28,000 and 9,000.
   `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
   `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, the `X_*_KEY` constants, the DOM driver helpers,
   `ELEMENT_TAG`, `createHttpAgent`, `VERSION` or any other root export from
@@ -68,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host action: a vendoring host must re-vendor the set and move its root imports; an npm host
   changes nothing.
 - **The skill editor, routines and connectors panels load on first open, and the upload tray,
-  the mic, the sub-agent progress and the chart renderer on first use.** Each panel is now a chunk
+  the mic, the sub-agent progress, the chart renderer and the skills menu on first use.** Each panel is now a chunk
   the chat fetches with `import()` the first time it opens that panel (the connectors also on a
   first Always allow), with its rules spliced into the built-in sheet in the place they held, so
   the panels look as before and a chat that never opens one never downloads it. In the vendored
@@ -89,11 +93,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   events that arrive meanwhile are held and replayed in order, so no step is lost. The chart
   renderer (`chart_drawer-*.js`) loads when `enableCharts()` is called; the tool is still
   registered and offered at once, and a chart drawn before the renderer lands is an empty
-  `.chart-pending` block the chart replaces. A disconnect or a second connect while a chunk
-  loads mounts nothing extra, and a chunk that fails logs `<ag-ui-chat>: loading the upload
-  tray failed` (or the mic, the sub-agent progress, the chart renderer) and is fetched again on
-  the next connect, delegation or chart. Host action: none for a host using the element's own
-  controls; code that reads the tray or the mic right after connecting waits for it.
+  `.chart-pending` block the chart replaces; the chart rules stay in the built-in sheet, so a
+  chart a host draws with `renderChart()` from its own activity renderer is styled without
+  `enableCharts()`. The skills menu (`skills_menu_view-*.js`) loads when a connect finds
+  `data-prompt-chips` or `data-slash-commands` on: the chips row and the slash palette are
+  mounted, hidden, from the start and fill in when it lands, and a `/` typed meanwhile opens
+  the palette then, on what the composer holds; the suggestion chips and the skill hint are
+  unchanged. A disconnect or a second connect while a chunk loads mounts nothing extra, and a
+  chunk that fails logs `<ag-ui-chat>: loading the upload tray failed` (or the mic, the sub-agent
+  progress, the chart renderer, the skills menu) and is fetched again on the next connect,
+  delegation or chart. Host action: none for a host using the element's own controls; code that
+  reads the tray, the mic or the skill chips right after connecting waits for it.
 
 ### Fixed
 
