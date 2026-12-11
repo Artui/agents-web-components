@@ -73,7 +73,10 @@
         <code>open</code> attribute: it GETs only, so it shows "No answer yet." with a generate
         control and sends no POST until you press it or call <code>generate()</code>. Event 45 sets
         a subtitle, an avatar, a note and a footer that names the message and whether it was
-        restored: reload after it is written to see the stored answer draw the same. The log
+        restored: reload after it is written to see the stored answer draw the same. It also sets
+        <code>data-message-actions="copy,feedback"</code>, so its answer gets copy and the rating
+        pair, and a rating logs <code>ag-ui-feedback</code>. Every answer shows Stop while it is
+        written: press it to keep the text so far and get Regenerate. The log
         lists every <code>ag-ui-answer-*</code> event with its detail and the ids. <a href="/scenarios/answer/">Back to the demo</a>
       </p>
       <section class="event">
@@ -106,6 +109,7 @@
           subject="45"
           version="1"
           data-answer-note="Written by an assistant; check it before you act on it."
+          data-message-actions="copy,feedback"
         >
           <span slot="subtitle">From the event's import log</span>
           <span slot="assistant-avatar" class="avatar">A</span>

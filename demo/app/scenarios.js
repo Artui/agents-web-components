@@ -164,7 +164,7 @@ export const SCENARIOS = [
     title: "One-click answers",
     since: "0.19.0",
     summary:
-      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown.",
+      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown. Stop keeps the text so far, and data-message-actions adds copy and rating (0.38.0).",
     prompts: [],
     link: ["Open the answers page", "/answer/"],
   },

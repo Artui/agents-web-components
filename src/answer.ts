@@ -13,8 +13,10 @@ export {
   ANSWER_ERROR_EVENT,
   ANSWER_LOADED_EVENT,
   ANSWER_REGENERATED_EVENT,
+  ANSWER_STOPPED_EVENT,
   ANSWER_STREAMING_EVENT,
   ANSWER_TAG,
 } from "./constants.js";
+export type { FeedbackDetail } from "./core/events/feedback_detail.js";
 export type { FooterMessage } from "./core/footer_message.js";
 export type { MessageFooterRenderer } from "./core/message_footer_renderer.js";

@@ -17,7 +17,7 @@ export interface AnswerRunIds {
 
 /**
  * Read an AG-UI event stream for the answer it writes: the text of the last
- * assistant message, reported as it grows and resolved when the run finishes.
+ * assistant message, reported with its id as it grows and resolved when the run finishes.
  *
  * A small SSE line reader, so the answer carries none of the protocol
  * packages. It is lenient where the client's verifier is strict: content
@@ -27,7 +27,7 @@ export interface AnswerRunIds {
  */
 export async function readAnswerStream(
   response: () => Promise<Response>,
-  onText: (text: string) => void,
+  onText: (text: string, messageId: string) => void,
   onRun: (ids: AnswerRunIds) => void = () => undefined,
 ): Promise<string> {
   const reply = await response();
@@ -55,7 +55,7 @@ export async function readAnswerStream(
     } else if (event.type === "TEXT_MESSAGE_CONTENT" && !others.has(id)) {
       last = (texts.get(id) ?? "") + event.delta;
       texts.set(id, last);
-      onText(last);
+      onText(last, id);
     } else if (event.type === "RUN_STARTED") {
       onRun({ threadId: asString(event.threadId), runId: asString(event.runId) });
     } else if (event.type === "RUN_ERROR") {

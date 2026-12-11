@@ -15,6 +15,8 @@ export const ANSWER_STYLES: string = `
   --_font: var(--ag-ui-font, inherit);
   --_avatar-size: var(--ag-ui-avatar-size, 28px);
   --_avatar-radius: var(--ag-ui-avatar-radius, 50%);
+  --_action-size: var(--ag-ui-action-size, 28px);
+  --_action-icon-size: var(--ag-ui-action-icon-size, 16px);
   display: inline-block;
   box-sizing: border-box;
   min-width: 0;
@@ -34,6 +36,7 @@ export const ANSWER_STYLES: string = `
 .subtitle[hidden],
 .regenerate[hidden],
 .generate[hidden],
+.stop[hidden],
 .status[hidden] {
   display: none;
 }
@@ -50,12 +53,15 @@ button {
 }
 .trigger:hover,
 .regenerate:hover,
-.generate:hover {
+.generate:hover,
+.stop:hover {
   background: var(--_hover);
 }
 .trigger:focus-visible,
 .regenerate:focus-visible,
-.generate:focus-visible {
+.generate:focus-visible,
+.stop:focus-visible,
+.message-action:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: 2px;
 }
@@ -84,7 +90,8 @@ button {
   color: var(--_danger);
 }
 .regenerate,
-.generate {
+.generate,
+.stop {
   margin-top: 8px;
   padding: 2px 8px;
   border: 1px solid var(--_line);
@@ -136,6 +143,8 @@ button {
   min-width: 0;
 }
 .answer-row[data-avatar] ~ .regenerate,
+.answer-row[data-avatar] ~ .stop,
+.answer-row[data-avatar] ~ .message-actions,
 .answer-row[data-avatar] ~ .message-footer {
   margin-inline-start: calc(var(--_avatar-size) + 8px);
 }
@@ -144,5 +153,72 @@ button {
   font-size: 0.8em;
   color: var(--_ink-3);
   overflow-wrap: anywhere;
+}
+/* The chat's action row, icon-only, under a done or stopped answer. */
+.message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.message-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--_action-size);
+  min-height: var(--_action-size);
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--_ink-3);
+  position: relative;
+}
+.message-action:hover {
+  background: var(--_hover);
+  color: var(--_fg);
+}
+.message-action-icon {
+  display: inline-flex;
+  width: var(--_action-icon-size);
+  height: var(--_action-icon-size);
+}
+.message-action-icon .glyph {
+  width: 100%;
+  height: 100%;
+}
+.message-action[aria-pressed="true"],
+.message-action--confirmed {
+  color: var(--_accent);
+}
+.message-action::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: 1;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--_fg);
+  color: var(--_bg);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+.message-action:hover::after,
+.message-action:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: none) {
+  .message-action::after {
+    content: none;
+  }
+}
+@media (pointer: coarse) {
+  :host {
+    --_action-size: var(--ag-ui-action-size, 44px);
+  }
 }
 `;

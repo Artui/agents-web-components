@@ -1,6 +1,7 @@
 // The answer demo: two subjects, one with no answer yet and one being written
 // elsewhere, a version bump that resets what is shown, one opened from code,
-// one with a host's own content, and a log of every lifecycle event.
+// one with a host's own content and the copy and rating row, and a log of every
+// lifecycle event and rating.
 import { defineAnswer } from "/answer.bundle.js";
 
 defineAnswer();
@@ -27,7 +28,10 @@ hooked.disposeMessageFooter = (node) => {
 };
 
 const log = document.getElementById("log");
-for (const type of ["loaded", "streaming", "done", "regenerated", "error"]) {
+document.addEventListener("ag-ui-feedback", (event) => {
+  log.textContent = `ag-ui-feedback ${JSON.stringify(event.detail)}\n${log.textContent}`;
+});
+for (const type of ["loaded", "streaming", "done", "regenerated", "error", "stopped"]) {
   document.addEventListener(`ag-ui-answer-${type}`, (event) => {
     const { target, detail } = event;
     const line = {

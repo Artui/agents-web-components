@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`<ag-ui-answer>` can be stopped while it writes, and copied and rated.** A Stop control (the
+  `stop` part, the `stop` string) shows while an answer is written, and `stop()` does the same
+  from code: the request is aborted, the text drawn so far stays, the state is `stopped` (status
+  "Stopped.", the `stopped` string), `ag-ui-answer-stopped` (`ANSWER_STOPPED_EVENT`) fires, and
+  Regenerate is offered. The stop is the client's alone: the server's run is not cancelled and
+  may still store its answer. Under `data-message-actions="copy,feedback"` a finished or stopped
+  answer gets the chat's copy and rating row; a rating fires `ag-ui-feedback` with the answer's
+  `messageId`, `threadId` and `runId` (`FeedbackDetail`, now also a type of the `./answer`
+  entry). The Stop control is the one visible change: it shows on every answer while it is
+  written. The row is host opt-in: nothing changes without `data-message-actions`. The answer
+  bundle's size ceiling rises to 113,000 bytes minified and 38,000 gzipped for the row it now
+  carries.
+
 ## [0.37.0] — 2026-12-11
 
 ### Added
