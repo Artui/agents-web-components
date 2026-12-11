@@ -171,6 +171,8 @@
             <li>
               <strong>Dimming.</strong> Every open detent dims by default. <em>Undimmed detent: 0.6</em>
               leaves the lowest one undimmed and the page usable; drag up to 1 and the dim fades in.
+              The page's own top bar dims with the rest: this page lifts the element above its bar
+              while the sheet dims, the recipe in Theming under Dimming.
             </li>
             <li>
               <strong>Embedded.</strong> The panel drops into the dashed slot below these notes,
@@ -388,6 +390,15 @@
             <label class="ctl check"
               ><span>Header icons (slots)</span> <input type="checkbox" id="cfg-icons"
             /></label>
+            <!-- The theme toggle's slots: one per scheme, or theme for both. -->
+            <label class="ctl"
+              ><span>Theme toggle marks</span>
+              <select id="cfg-theme-marks">
+                <option value="" selected>built-in</option>
+                <option value="scheme">icon-theme-light / icon-theme-dark</option>
+                <option value="shared">theme (both schemes)</option>
+              </select></label
+            >
             <div class="ctl wide">
               <span>--ag-ui-ring</span>
               <span class="inline">
@@ -423,6 +434,11 @@
             <li>
               <strong>Header icons.</strong> Light-DOM markup in the <code>icon-*</code> slots
               replaces the glyphs without touching the shadow styles.
+            </li>
+            <li>
+              <strong>Theme toggle marks.</strong> <em>icon-theme-light / icon-theme-dark</em> puts a
+              crescent in the toggle while the panel is light and a sun while it is dark; click the
+              toggle and the mark follows the scheme. <em>theme</em> is one mark in both schemes.
             </li>
             <li>
               <strong>Tokens.</strong> <code>--ag-ui-ring</code> is a step group head's focus
@@ -495,6 +511,10 @@
             <div class="ctl wide">
               <span>ag-ui-message-action</span>
               <output id="hc-actions-out">-</output>
+            </div>
+            <div class="ctl wide">
+              <span>ag-ui-link (same-origin cancelled)</span>
+              <output id="hc-link-out">-</output>
             </div>
           </div>
         </div>

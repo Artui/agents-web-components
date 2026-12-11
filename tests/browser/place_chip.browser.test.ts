@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { ELEMENT_TAG, MESSAGE_ROLE } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { settleChunks } from "../helpers/settle_chunks.js";
 
 /**
  * The place chip, measured.
@@ -132,6 +133,7 @@ describe("a long place in the tool row", () => {
       if (withTurn) {
         el.appendMessage(MESSAGE_ROLE.USER, "a turn, so the layout is not the empty one");
       }
+      await settleChunks();
       await frames();
       expect(el.hasAttribute("data-empty")).toBe(!withTurn);
       expectRowHolds(el);
@@ -154,6 +156,7 @@ describe("a long place on a phone", () => {
       if (withTurn) {
         el.appendMessage(MESSAGE_ROLE.USER, "a turn");
       }
+      await settleChunks();
       await frames();
       expect(rect(el, ".composer").right).toBeLessThanOrEqual(PHONE.width + 0.5);
       expectRowHolds(el);

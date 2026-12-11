@@ -30,6 +30,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import type { CustomAgentDetail } from "../src/core/events/custom_agent_detail.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 import {
   FIXTURE_CUSTOM_NAME,
   FIXTURE_EVENTS,
@@ -53,6 +54,7 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 8; i += 1) {
     await Promise.resolve();
   }
+  await settleChunks();
 }
 
 function mount(script: (emit: Emit) => void | Promise<void>): AgUiChat {

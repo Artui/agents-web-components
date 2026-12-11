@@ -9,6 +9,7 @@ export type {
   InboxItem,
   InboxKind,
   InboxProvider,
+  InboxRowRenderer,
   InboxSelectDetail,
   InboxStrings,
   InboxStringsInput,

@@ -427,6 +427,53 @@ While a drag crosses from an undimmed height to a dimmed detent, the backdrop's 
 follows the sheet's height, so the dim fades in under the finger, and out toward the
 strip or closed.
 
+#### Fixed and sticky bars under the dim
+
+The dim covers what the element covers, and no more. The backdrop is the panel's sibling in
+the element's shadow root, `position: fixed` with `inset: 0`, at `z-index: -1` inside the
+element's own stacking context, so it sits behind the panel and in front of everything the
+element is in front of. It does not use the top layer (no `<dialog>`, no popover). The element
+itself is `position: fixed` at `z-index: var(--ag-ui-z-index)`, `2147483000` by default.
+
+So with the default, the dim covers the whole page except what the host has in the top layer:
+an open modal `<dialog>` or a popover stays above it whatever the z-index. **It cannot cover
+host content stacked above the element without a change on the host's side.** Two things put
+content there:
+
+- **A lower `--ag-ui-z-index`.** A host that sets one to keep the panel under its own header
+  or nav keeps that bar bright above the dim at every dimmed detent, and a tap on it reaches
+  the bar rather than the backdrop, so it does not close the sheet.
+- **An ancestor that makes a stacking context** (a `z-index` on a positioned ancestor, a
+  `transform`, `filter`, `opacity` below 1, `isolation: isolate`, `will-change`). The element
+  then stacks at that ancestor's level, whatever its own z-index. A `transform`, `filter`,
+  `will-change: transform` or `contain: paint` ancestor also becomes the box the fixed backdrop
+  fills, so the dim covers only that box. Keep the element out of such an ancestor: a child of
+  `<body>`, or of a wrapper that styles none of these.
+
+To keep your fixed or sticky bars under the dim, lift the element while the sheet dims. Both
+attributes are on the element, and `data-sheet-dragging` is in the selector because a drag
+toward a dimmed detent fades the dim in before `data-sheet-dimmed` is set:
+
+```css
+ag-ui-chat {
+  --ag-ui-z-index: 5; /* under the page's own bars the rest of the time */
+}
+
+ag-ui-chat:is([data-sheet-dimmed], [data-sheet-dragging]) {
+  --ag-ui-z-index: 30; /* above every fixed or sticky bar while the page is dimmed */
+}
+```
+
+The lifting rule has to win over the rule that lowered the z-index: if you lowered it with an
+`id` or a longer selector (`#assistant { --ag-ui-z-index: 5 }`), add the attributes to that same
+selector (`#assistant:is([data-sheet-dimmed], [data-sheet-dragging])`), or the lower value holds
+and the bar stays bright with no error.
+
+The sheet's height already leaves `--ag-ui-viewport-inset-top` free, so a bar you reserve
+there stays where it is: it is dimmed, not covered, and a tap on it closes the sheet like any
+other tap on the dim. The demo's page does this with its phone bar (a sticky bar at
+`z-index: 21` over an element at `5`).
+
 #### The on-screen keyboard
 
 The keyboard lifts the sheet so the composer stays above it. If the sheet is then
@@ -685,7 +732,7 @@ component sets, so a new one cannot ship undocumented.
 | Feature | Parts |
 | --- | --- |
 | Shell | `panel`, `header`, `heading` (the title and the subtitle under it), `title`, `subtitle` (around the `subtitle` slot), `icon`, `header-controls`, `messages`, `empty`, `greeting`, `pending`, `stopped`, `usage-line`, `jump-latest`, and one per resize grip: `resize-handle` plus `resize-handle-top`, `resize-handle-bottom`, `resize-handle-left`, `resize-handle-right`, `resize-handle-top-left`, `resize-handle-top-right`, `resize-handle-bottom-left`, `resize-handle-bottom-right` |
-| Header buttons | `header-button` on each, plus `skills-button` (with `data-skill-editor-button`), `routines-button` (with `data-routines-url`), `connectors-button` (with `data-connectors-url`; in the More menu unless `data-connectors-button`), `history-button`, `checkpoints-button`, `new-button`, `maximize-button`, `collapse-button`, `theme-toggle`, `more-button` (only while the row has moved a control into its menu, or the menu holds Make this a routine), `make-routine-button` (in the menu, with `data-routines-url` and a prompt on screen); `header-menu` on the [More menu](header-and-panel.md#the-header-row-and-its-more-menu) |
+| Header buttons | `header-button` on each, plus `skills-button` (with `data-skill-editor-button`), `routines-button` (with `data-routines-url`), `connectors-button` (with `data-connectors-url`; in the More menu unless `data-connectors-button`), `history-button`, `checkpoints-button`, `new-button`, `maximize-button`, `collapse-button`, `theme-toggle` (its mark's holder is `theme-icon`), `more-button` (only while the row has moved a control into its menu, or the menu holds Make this a routine), `make-routine-button` (in the menu, with `data-routines-url` and a prompt on screen); `header-menu` on the [More menu](header-and-panel.md#the-header-row-and-its-more-menu) |
 | [Bottom sheet](#bottom-sheet) | `sheet-handle` (the drag handle, the panel's first child, above the header), `backdrop` (behind the sheet at a dimmed detent), `sheet-strip`, `sheet-strip-title`, `sheet-strip-badge`, `sheet-strip-history` (the [peek strip](#the-peek-strip)) |
 | Collapsed widget | `launcher`, `launcher-icon`, `launcher-badge`, `rail-label`, `bar` (the [bottom bar](header-and-panel.md#collapsing-to-a-bottom-bar)'s wrapper, around the launcher), `bar-place` (the place beside the bar's title; its text carries `place-label` and `place-detail`), `bar-history` |
 | Answers | `answer` (the per-turn group), `message` (plus `message-user`, `message-assistant`, and `message-failed` on the bubble of a failed run, whose icon is `message-failed-icon`), `code-copy`, `enqueued-messages` and `enqueued-messages-note` (user messages a run took in mid-turn), `citations` (the collapsed sources list under an answer that cites them), `answered-by-model` (the line naming the model a fallback answer came from), `avatar` (plus `avatar-user`, `avatar-assistant`; the copy of a slotted avatar before each message), `message-footer` (under a finished answer, after its action row, holding the two below), `answer-note` (the `data-answer-note` line) |
@@ -740,7 +787,9 @@ component sets, so a new one cannot ship undocumented.
 > `display: none` removes them from the accessibility tree and the tab order as well.
 
 Coarse **slots** let you replace whole regions with your own markup (project light-DOM children
-with a matching `slot=`):
+with a matching `slot=`). Slot names are **public API** like the parts: additions are
+non-breaking, renames are breaking. A test reads this table and compares it with the slots the
+chat creates, so a new one cannot ship undocumented.
 
 | Slot | Where |
 | --- | --- |
@@ -757,6 +806,13 @@ with a matching `slot=`):
 | `icon-send` / `icon-stop` | The composer button's two glyphs (idle and mid-run). |
 | `icon-attach` / `icon-voice` | The paperclip and mic glyphs. |
 | `icon-history` / `icon-checkpoints` / `icon-new` / `icon-maximize` / `icon-collapse` | The header controls' glyphs. A slotted `icon-collapse` wins over `data-collapse-icon`. |
+| `icon-skills` / `icon-routines` / `icon-connectors` | The glyphs of the [skill editor's](skills.md#the-skill-editor), [routines'](skills.md#routines) and [connectors'](connectors.md) header buttons, in the row or in the More menu. |
+| `icon-make-routine` / `icon-more` | Make this a routine, in the More menu, and the More button itself. |
+| `icon-back` | The back button in a full-panel view's bar (skills, routines, connectors). |
+| `icon-new-skill` / `icon-new-routine` / `icon-new-connector` | The add button in the skill editor's, routines' and connectors' view bars. |
+| `icon-theme-light` / `icon-theme-dark` | The [theme toggle's](#theme-toggle) mark while the panel is drawn light, and while it is drawn dark. The built-in mark shows where a click goes (a moon in light, a sun in dark); a mark you slot is yours to choose. |
+| `theme` | The theme toggle's mark in both schemes, for a host with one mark. A scheme's own slot wins over it. |
+| `routine-time` / `routine-timezone` | A control of your own for the routine form's time and timezone; see [the time and timezone fields](skills.md#the-time-and-timezone-fields). |
 
 ```html
 <ag-ui-chat endpoint="/agent/">
@@ -1003,4 +1059,17 @@ a host-supplied control.
 
 ```html
 <ag-ui-chat endpoint="/agent/" data-theme-toggle></ag-ui-chat>
+```
+
+The built-in mark shows where a click goes: a moon while the panel is light, a sun while it is
+dark. Your own marks go in `slot="icon-theme-light"` (shown while the panel is drawn light) and
+`slot="icon-theme-dark"` (while dark), so what each shows is yours to choose. `slot="theme"` is one
+mark for both schemes, and a scheme's own slot wins over it. A scheme you give no mark keeps the
+built-in one.
+
+```html
+<ag-ui-chat endpoint="/agent/" data-theme-toggle>
+  <svg slot="icon-theme-light" aria-hidden="true"><!-- a moon: click for dark --></svg>
+  <svg slot="icon-theme-dark" aria-hidden="true"><!-- a sun: click for light --></svg>
+</ag-ui-chat>
 ```

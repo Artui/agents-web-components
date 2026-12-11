@@ -10,9 +10,11 @@
  * them runs what the build produced.
  *
  * `build_vendored_bundle.ts` builds it from the options `esbuild.config.mjs`
- * exports, so this is the build `pnpm build` runs, and it is imported here from
- * a `blob:` URL: no Vite transform and no module resolution, which is what a
- * page has. A bare import left unbundled fails the import itself.
+ * exports, so this is the build `pnpm build` runs: the chat file, the root file
+ * and the chunks they share, written to one folder and imported from there by
+ * path, as a page imports them from a host's static folder. That no output
+ * leaves a bare import for the page to resolve is asserted in Node
+ * (tests/entries.test.ts), because Vite would resolve one here.
  *
  * **What it pins.** Adopting `@ag-ui/client` and `@ag-ui/core` 1.0 grew this
  * bundle by 254 KB, and 155 KB of that was zod code neither package calls: every
@@ -30,6 +32,7 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, inject, it, vi } from "vitest";
 import type * as Bundle from "../../src/bundle.js";
+import type * as BundleRoot from "../../src/bundle_root.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import {
   corrupt,
@@ -41,20 +44,20 @@ import {
   text,
 } from "../helpers/recorded_wire.js";
 
-/** The bundle's exports; its types are `src/bundle.ts`'s, which it is built from. */
+/** The chat file's exports; its types are `src/bundle.ts`'s, which it is built from. */
 let bundle: typeof Bundle;
+/** The root file's exports, from `src/bundle_root.ts`. */
+let root: typeof BundleRoot;
 
 beforeAll(async () => {
-  const url = URL.createObjectURL(
-    new Blob([inject("vendoredBundle")], { type: "text/javascript" }),
-  );
-  try {
-    // A dynamic import, because the module under test does not exist until the
-    // global setup has built it and has no path Vite could resolve statically.
-    bundle = (await import(/* @vite-ignore */ url)) as typeof Bundle;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const dir = inject("vendoredDir");
+  // Dynamic, because the files do not exist until the global setup built them.
+  bundle = (await import(
+    /* @vite-ignore */ `/${dir}/agents-web-components.bundle.js`
+  )) as typeof Bundle;
+  root = (await import(
+    /* @vite-ignore */ `/${dir}/agents-web-components.root.bundle.js`
+  )) as typeof BundleRoot;
   bundle.defineChat();
 });
 
@@ -70,17 +73,32 @@ afterEach(() => {
 
 /** Mount the bundle's `<ag-ui-chat>`, with the agent factory it ships. */
 function mount(): AgUiChat {
-  const el = document.createElement(bundle.ELEMENT_TAG) as AgUiChat;
+  const el = document.createElement(root.ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", ENDPOINT);
   document.body.appendChild(el);
   return el;
 }
 
 describe("what the bundle carries", () => {
+  it("shares one module instance between the chat file and the root file", async () => {
+    // A ring drawn by the root file's flash() takes the colour of the chat
+    // most recently connected through the chat file: they meet in the chat
+    // registry, which two separately built files would each carry a copy of.
+    const ring = "rgb(12, 160, 34)";
+    const el = mount();
+    el.style.setProperty("--ag-ui-highlight-ring-color", ring);
+    const target = document.createElement("button");
+    document.body.appendChild(target);
+    const done = root.flash(target, { flashMs: 30 });
+    const color = getComputedStyle(target).outlineColor;
+    await done;
+    expect(color).toBe(ring);
+  });
+
   it("is the element the package defines", () => {
     // The tag resolves to the bundle's own class, not to one another file in
     // this project registered: this file's iframe registers nothing else.
-    expect(customElements.get(bundle.ELEMENT_TAG)).toBe(bundle.AgUiChat);
+    expect(customElements.get(root.ELEMENT_TAG)).toBe(bundle.AgUiChat);
   });
 
   it("carries no zod locale but English", () => {
@@ -176,7 +194,7 @@ describe("the enforcement stage, in the bundle", () => {
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const seen: Record<string, unknown>[] = [];
-    const agent = bundle.createHttpAgent({ endpoint: ENDPOINT });
+    const agent = root.createHttpAgent({ endpoint: ENDPOINT });
     const restore = stubFetch(drifted);
     try {
       await agent.runAgent(
@@ -214,7 +232,7 @@ describe("a response in the protobuf format", () => {
         }),
       );
     }) as typeof fetch;
-    const agent = bundle.createHttpAgent({ endpoint: ENDPOINT });
+    const agent = root.createHttpAgent({ endpoint: ENDPOINT });
     try {
       await expect(agent.runAgent({})).rejects.toThrow("this bundle reads AG-UI over SSE only");
     } finally {

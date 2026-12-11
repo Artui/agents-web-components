@@ -5,6 +5,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import type { CustomAgentDetail } from "../src/core/events/custom_agent_detail.js";
 import type { EditorSkill } from "../src/skills/editor_skill.js";
 import recorded from "./fixtures/skill_editor.json";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 const SKILLS_URL = "/agent/skills/";
 const EDITOR_URL = "/agent/skills/editor/";
@@ -110,6 +111,7 @@ function json(status: number, body: unknown): Response {
 }
 
 async function flush(): Promise<void> {
+  await settleChunks();
   for (let i = 0; i < 20; i += 1) {
     await Promise.resolve();
   }

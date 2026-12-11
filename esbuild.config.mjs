@@ -2,7 +2,9 @@
 // `make build` / `pnpm build`). Produces two ESM builds:
 //   - dist/index.js, dist/chat.js and their shared chunks — externals (@ag-ui/*) NOT bundled
 //     (npm-consumer build)
-//   - dist/agents-web-components.bundle.js  — ESM, @ag-ui/* INLINED (vendored-bundle build)
+//   - dist/agents-web-components.bundle.js  — the chat, ESM, @ag-ui/* INLINED (vendored build),
+//     with dist/agents-web-components.root.bundle.js (the package root) beside it and the
+//     chunks both import under dist/agents-web-components.chunks/
 //   - dist/agents-web-components.a2ui.bundle.js — the A2UI renderer alone, vendored beside it
 //   - dist/agents-web-components.mcp-apps.bundle.js — the MCP Apps host alone, likewise
 //   - dist/agents-web-components.threads.bundle.js — the thread list alone, likewise
@@ -15,7 +17,7 @@
 //   - dist/conformance.js and dist/agui-conformance.js — the conformance kit for Node, its
 //     library entry and its command, sharing one chunk under dist/conformance/
 //
-// The vendored bundle is what django-admin-agent ships under its
+// The vendored file set is what django-admin-agent ships under its
 // static/ directory. Its options are exported so the browser test that loads
 // the built bundle (tests/browser/vendored_bundle.browser.test.ts) builds it
 // exactly as this file does, rather than from a copy that could drift. Its two
@@ -24,6 +26,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { protoStub, zodNamespaceImport } from "./build-plugins/esbuild.mjs";
 import { stripCssLiterals } from "./scripts/strip_css_literal.mjs";
@@ -86,16 +89,32 @@ export const LIBRARY = {
   external: ["@ag-ui/client", "@ag-ui/core"],
 };
 
+/** The folder beside the vendored entries that holds the chunks they import. */
+export const VENDORED_CHUNKS = "agents-web-components.chunks";
+
 /**
- * The vendored bundle: every entry's exports and every dependency inlined into
- * one file, suitable for direct `<script type="module">` embedding.
+ * The vendored build: every dependency inlined, suitable for direct
+ * `<script type="module">` embedding, as two entries split in one build.
+ * `agents-web-components.bundle.js` is the chat alone (`src/bundle.ts`), and
+ * `agents-web-components.root.bundle.js` the package root (`src/bundle_root.ts`):
+ * `<ag-ui-agents>`, the DOM driver, the tool keys and every other root export.
+ * One build, so what both reach sits in one shared chunk and the module-level
+ * registries stay single per page, as in `LIBRARY`. The chunks go to their own
+ * folder, so they never mix with the library's `dist/chunk-*.js`, and a host
+ * vendors the entries with that folder beside them.
  *
  * @type {import("esbuild").BuildOptions}
  */
 export const VENDORED_BUNDLE = {
   ...SHARED,
-  entryPoints: ["src/bundle.ts"],
-  outfile: "dist/agents-web-components.bundle.js",
+  entryPoints: {
+    "agents-web-components.bundle": "src/bundle.ts",
+    "agents-web-components.root.bundle": "src/bundle_root.ts",
+  },
+  outdir: "dist",
+  entryNames: "[name]",
+  chunkNames: `${VENDORED_CHUNKS}/[name]-[hash]`,
+  splitting: true,
   minify: true,
   plugins: [stripStylesheetLiterals, zodNamespaceImport, protoStub],
 };
@@ -343,27 +362,106 @@ export const VENDORED_BUNDLES = [
   CONNECTORS_BUNDLE,
 ];
 
+/** The budget row every chunk loaded by `import()` alone is held to, one chunk at a time. */
+export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import())`;
+
 /**
- * The size budget: for each vendored file, the most bytes it may weigh
- * minified as esbuild writes it, and gzipped at level 9. Each ceiling is the
- * size the file landed at in a release plus 3%, rounded up to the next
- * 1,000 bytes, so a feature fits and a regression the size of a dependency
- * does not. Raising one is a one-line diff a reviewer sees
- * (tests/bundle_budget.test.ts).
+ * The size budget: for each vendored entry, the most bytes its static closure
+ * may weigh (the entry and every chunk it reaches by a static import, which a
+ * page fetches before the entry runs), minified as esbuild writes it and with
+ * each file gzipped at level 9 on its own, as a server sends it. A chunk no
+ * entry reaches statically loads on first use and is held to the `LAZY_CHUNK`
+ * row instead, so it cannot grow unseen. Each ceiling is the size the file
+ * landed at in a release plus 3%, rounded up to the next 1,000 bytes, so a
+ * feature fits and a regression the size of a dependency does not. The main
+ * row was lowered by what moving the root to its own file took out of it, and
+ * again by the features the chat loads on first use (the skill editor,
+ * routines and connectors panels, the upload tray, the mic, the sub-agent
+ * progress, the chart renderer, the skills menu); the lazy row is the largest of those chunks,
+ * the connectors panel, plus 3%.
+ * Raising one is a one-line diff a reviewer sees (tests/bundle_budget.test.ts).
  *
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 787_000, gzip: 219_000 },
+  "dist/agents-web-components.bundle.js": { minified: 712_000, gzip: 200_000 },
+  "dist/agents-web-components.root.bundle.js": { minified: 426_000, gzip: 129_000 },
+  [LAZY_CHUNK]: { minified: 28_000, gzip: 9_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 156_000, gzip: 52_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 20_000, gzip: 8_000 },
   "dist/agents-web-components.threads.bundle.js": { minified: 72_000, gzip: 22_000 },
-  "dist/agents-web-components.inbox.bundle.js": { minified: 16_000, gzip: 6_000 },
+  "dist/agents-web-components.inbox.bundle.js": { minified: 18_000, gzip: 7_000 },
   "dist/agents-web-components.routines.bundle.js": { minified: 39_000, gzip: 12_000 },
   "dist/agents-web-components.skills.bundle.js": { minified: 30_000, gzip: 10_000 },
   "dist/agents-web-components.answer.bundle.js": { minified: 113_000, gzip: 38_000 },
   "dist/agents-web-components.connectors.bundle.js": { minified: 52_000, gzip: 15_000 },
 };
+
+/**
+ * Whether an output of a vendored build is code a host serves: an entry
+ * (`*.bundle.js`) or one of the chunks beside it, never a source map or a
+ * library file such as `dist/chunk-*.js`.
+ *
+ * @param {string} path
+ * @returns {boolean}
+ */
+export function isVendoredOutput(path) {
+  return (
+    path.endsWith(".bundle.js") ||
+    (path.split("/").includes(VENDORED_CHUNKS) && path.endsWith(".js"))
+  );
+}
+
+/**
+ * The outputs a page fetches before `entry` runs: the entry and every chunk it
+ * reaches by a static import, transitively. A chunk reached only by `import()`
+ * is not in it.
+ *
+ * @param {import("esbuild").Metafile} metafile
+ * @param {string} entry
+ * @returns {string[]}
+ */
+export function staticClosure(metafile, entry) {
+  const reached = new Set();
+  const walk = (path) => {
+    if (reached.has(path)) return;
+    reached.add(path);
+    for (const edge of metafile.outputs[path]?.imports ?? []) {
+      if (edge.kind === "import-statement") walk(edge.path);
+    }
+  };
+  walk(entry);
+  return [...reached];
+}
+
+/**
+ * Each budget row a vendored build answers, with what it weighs: one per
+ * entry, its static closure, and one per chunk no entry reaches statically,
+ * under `LAZY_CHUNK`. `contentsOf` returns an output's bytes by its metafile
+ * path.
+ *
+ * @param {import("esbuild").Metafile} metafile
+ * @param {(path: string) => Uint8Array} contentsOf
+ * @returns {{ row: string, files: string[], size: { minified: number, gzip: number } }[]}
+ */
+export function vendoredWeights(metafile, contentsOf) {
+  const outputs = Object.keys(metafile.outputs).filter(isVendoredOutput);
+  // Not the metafile's entryPoint, which esbuild sets on an import() target's chunk too.
+  const entries = outputs.filter((path) => path.endsWith(".bundle.js"));
+  const closures = entries.map((entry) => ({ row: entry, files: staticClosure(metafile, entry) }));
+  const eager = new Set(closures.flatMap(({ files }) => files));
+  const lazy = outputs.filter((path) => !eager.has(path));
+  return [...closures, ...lazy.map((path) => ({ row: LAZY_CHUNK, files: [path] }))].map(
+    ({ row, files }) => ({
+      row,
+      files,
+      size: {
+        minified: files.reduce((sum, path) => sum + contentsOf(path).length, 0),
+        gzip: files.reduce((sum, path) => sum + gzipSync(contentsOf(path), { level: 9 }).length, 0),
+      },
+    }),
+  );
+}
 
 /**
  * Modules no vendored file may carry a byte of, each with the reason a
@@ -401,15 +499,16 @@ export const FORBIDDEN_INPUTS = [
 
 /**
  * The forbidden modules that contribute bytes to a vendored file in this
- * metafile, each as `path (reason)`. Library outputs and source maps are not
- * read: the library leaves its dependencies to the host's bundler.
+ * metafile, each as `path (reason)`, read from every vendored output, chunks
+ * included. Library outputs and source maps are not read: the library leaves
+ * its dependencies to the host's bundler.
  *
  * @param {import("esbuild").Metafile} metafile
  * @returns {string[]}
  */
 export function forbiddenInputs(metafile) {
   return Object.entries(metafile.outputs)
-    .filter(([path]) => path.endsWith(".bundle.js"))
+    .filter(([path]) => isVendoredOutput(path))
     .flatMap(([, output]) => Object.entries(output.inputs))
     .filter(([, input]) => input.bytesInOutput > 0)
     .flatMap(([path]) =>

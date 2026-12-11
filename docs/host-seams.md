@@ -8,6 +8,10 @@ Navigation API, the chat follows such a move by itself; elsewhere, call **`refre
 each move so the place chip names the new page between runs. The chip's freshness rules are in
 [Where the user is](#where-the-user-is-the-place-chip).
 
+A link the agent writes opens in a new tab by default. To route it in place instead, cancel its
+`ag-ui-link` event and hand the `href` to your router; see
+[Links in an answer](messages.md#links-in-an-answer).
+
 **`routeMap: RouteMap`** — a manifest of navigable routes (`{ id, path, title?, group?,
 description? }`). When set, the element exposes two built-in tools so the agent navigates by intent
 rather than by exploring:

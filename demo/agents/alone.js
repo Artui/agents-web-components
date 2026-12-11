@@ -9,7 +9,7 @@ const provider = (children) => `<ag-ui-agents data-agents-url="/agents-home/agen
   data-inbox-url="/agents-home/inbox/" style="display: contents">${children}</ag-ui-agents>`;
 
 if (piece === "inbox") {
-  const { defineAgents } = await import("/bundle.js");
+  const { defineAgents } = await import("/root.bundle.js");
   const { defineInbox } = await import("/inbox.bundle.js");
   main.innerHTML = provider('<ag-ui-inbox variant="list"></ag-ui-inbox>');
   defineAgents();

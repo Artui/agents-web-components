@@ -1,0 +1,218 @@
+import type { Skill } from "../../skills/skill.js";
+import type { LazyStyles } from "../styles.js";
+import { SKILLS_MENU_STYLES } from "./skills_menu_styles.js";
+
+/**
+ * The two skill surfaces over a single catalog, drawn into the chips row and
+ * the palette {@link SkillsMenu} mounted: a chips row (the `chip: true` subset)
+ * and a slash-command palette (all skills, filtered). The module the menu's
+ * chunk starts from, so the drawing and its rules arrive together.
+ */
+export class SkillsMenuView {
+  /** Chips row. Hidden unless chips are enabled and present. */
+  readonly chips: HTMLDivElement;
+  /** The `/`-command dropdown. Hidden until opened. */
+  readonly palette: HTMLDivElement;
+  /** The menu's rules, for the built-in sheet's slot. */
+  readonly styles: LazyStyles = { skillsMenu: SKILLS_MENU_STYLES };
+
+  readonly #onPick: (skill: Skill) => void;
+  #skills: readonly Skill[] = [];
+  #chipsEnabled = false;
+  #slashEnabled = false;
+  #filtered: Skill[] = [];
+  #activeIndex = 0;
+  #manage: { readonly label: string; readonly onManage: () => void } | null = null;
+
+  constructor(onPick: (skill: Skill) => void, chips: HTMLDivElement, palette: HTMLDivElement) {
+    this.#onPick = onPick;
+    this.chips = chips;
+    this.palette = palette;
+  }
+
+  /** Replace the catalog (both surfaces re-derive from it). */
+  setSkills(skills: readonly Skill[]): void {
+    this.#skills = skills;
+    this.#renderChips();
+  }
+
+  enableChips(enabled: boolean): void {
+    this.#chipsEnabled = enabled;
+    this.#renderChips();
+  }
+
+  enableSlash(enabled: boolean): void {
+    this.#slashEnabled = enabled;
+  }
+
+  /**
+   * Put a row at the palette's foot that leaves it for the skill editor, or
+   * take it away with `null`. With the row the palette opens on `/` even when
+   * no skill matches, so a caller with none yet still finds where to add one.
+   */
+  setManage(label: string | null, onManage: () => void): void {
+    this.#manage = label === null ? null : { label, onManage };
+  }
+
+  /** Whether the palette is currently open. */
+  isOpen(): boolean {
+    return !this.palette.hidden;
+  }
+
+  /**
+   * React to an input value change: open + filter the palette when slash mode
+   * is on and the value starts with `/`, otherwise close it.
+   */
+  onInput(value: string): void {
+    if (this.#slashEnabled && value.startsWith("/")) {
+      this.#open(value.slice(1));
+    } else {
+      this.close();
+    }
+  }
+
+  /**
+   * Handle a keydown while the palette is open. Returns ``true`` when consumed
+   * (the host should `preventDefault` and skip its own handling).
+   */
+  onKeydown(event: KeyboardEvent): boolean {
+    if (!this.isOpen()) {
+      return false;
+    }
+    if (event.key === "ArrowDown") {
+      this.#move(1);
+      return true;
+    }
+    if (event.key === "ArrowUp") {
+      this.#move(-1);
+      return true;
+    }
+    if (event.key === "Escape") {
+      this.close();
+      return true;
+    }
+    if (event.key === "Enter") {
+      if (this.#activeIndex === this.#filtered.length) {
+        this.#openManage();
+        return true;
+      }
+      // `slice(i, i+1)` yields a 0-or-1 element array; forEach gives a
+      // definite Skill (no indexed-access `| undefined`).
+      this.#filtered.slice(this.#activeIndex, this.#activeIndex + 1).forEach((skill) => {
+        this.#pick(skill);
+      });
+      return true;
+    }
+    return false;
+  }
+
+  /** Close the palette. */
+  close(): void {
+    this.palette.hidden = true;
+    this.palette.replaceChildren();
+  }
+
+  #open(query: string): void {
+    const needle = query.trim().toLowerCase();
+    const matches = this.#skills.filter(
+      (skill) =>
+        skill.name.toLowerCase().includes(needle) || skill.title.toLowerCase().includes(needle),
+    );
+    // Unmatched text is a message to send, so the row stands alone only under a bare `/`.
+    if (matches.length === 0 && (this.#manage === null || needle !== "")) {
+      this.close();
+      return;
+    }
+    this.#filtered = matches;
+    this.#activeIndex = 0;
+    this.#renderPalette();
+    this.palette.hidden = false;
+  }
+
+  #move(delta: number): void {
+    const count = this.#filtered.length + (this.#manage === null ? 0 : 1);
+    this.#activeIndex = (this.#activeIndex + delta + count) % count;
+    this.#renderPalette();
+  }
+
+  #pick(skill: Skill): void {
+    this.close();
+    this.#onPick(skill);
+  }
+
+  #openManage(): void {
+    const manage = this.#manage as { readonly onManage: () => void };
+    this.close();
+    manage.onManage();
+  }
+
+  #renderChips(): void {
+    this.chips.replaceChildren();
+    const chipSkills = this.#chipsEnabled
+      ? this.#skills.filter((skill) => skill.chip === true)
+      : [];
+    this.chips.hidden = chipSkills.length === 0;
+    for (const skill of chipSkills) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "skill-chip";
+      button.setAttribute("part", "skill-chip");
+      button.textContent = skill.title;
+      // The chip stays a label — it is a one-click affordance, not something to
+      // memorise — but naming the command it stands for makes the two
+      // discoverable as the same thing.
+      button.title = `/${skill.name}`;
+      button.addEventListener("click", () => this.#pick(skill));
+      this.chips.appendChild(button);
+    }
+  }
+
+  #renderPalette(): void {
+    this.palette.replaceChildren();
+    this.#filtered.forEach((skill, index) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "skill-item";
+      item.setAttribute("part", "skill-item");
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", index === this.#activeIndex ? "true" : "false");
+
+      const title = document.createElement("span");
+      title.className = "skill-item-title";
+      title.setAttribute("part", "skill-item-title");
+
+      // The token leads, because it is the thing the user has to type. A row
+      // showing only the label taught the label and not the command, so the
+      // palette could not be used to learn its own vocabulary.
+      const token = document.createElement("code");
+      token.className = "skill-item-token";
+      token.setAttribute("part", "skill-item-token");
+      token.textContent = `/${skill.name}`;
+      title.append(token, document.createTextNode(` ${skill.title}`));
+      item.appendChild(title);
+
+      if (skill.description !== undefined) {
+        const desc = document.createElement("span");
+        desc.className = "skill-item-desc";
+        desc.setAttribute("part", "skill-item-desc");
+        desc.textContent = skill.description;
+        item.appendChild(desc);
+      }
+
+      item.addEventListener("click", () => this.#pick(skill));
+      this.palette.appendChild(item);
+    });
+    if (this.#manage !== null) {
+      const manage = document.createElement("button");
+      manage.type = "button";
+      manage.className = "skill-item skill-item--manage";
+      manage.setAttribute("part", "skill-item skill-manage");
+      manage.setAttribute("role", "option");
+      const active = this.#activeIndex === this.#filtered.length;
+      manage.setAttribute("aria-selected", active ? "true" : "false");
+      manage.textContent = this.#manage.label;
+      manage.addEventListener("click", () => this.#openManage());
+      this.palette.appendChild(manage);
+    }
+  }
+}

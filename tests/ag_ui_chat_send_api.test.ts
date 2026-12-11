@@ -15,6 +15,7 @@ import type { RunRow } from "../src/core/run_index.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import { type Emit, type FakeAgentHandle, makeFakeAgent } from "./helpers/fake_agent.js";
 import { type FakeXhrController, installFakeXhr } from "./helpers/fake_xhr.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 const REF: AttachmentRef = { id: "a1", name: "notes.txt", mime: "text/plain", size: 5 };
 const REF_JSON = JSON.stringify(REF);
@@ -28,10 +29,10 @@ function shadow(el: AgUiChat): ShadowRoot {
   return el.shadowRoot;
 }
 
-function mount(
+async function mount(
   attrs: Record<string, string> = {},
   script: (emit: Emit) => void | Promise<void> = () => {},
-): { el: AgUiChat; handle: ReturnType<typeof makeFakeAgent> } {
+): Promise<{ el: AgUiChat; handle: ReturnType<typeof makeFakeAgent> }> {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
   for (const [key, value] of Object.entries(attrs)) {
@@ -40,10 +41,11 @@ function mount(
   const handle = makeFakeAgent({ script });
   el.agentFactory = () => handle.agent;
   document.body.appendChild(el);
+  await settleChunks();
   return { el, handle };
 }
 
-async function flush(): Promise<void> {
+async function flush(): Promise<Promise<void>> {
   for (let i = 0; i < 6; i += 1) {
     await Promise.resolve();
   }
@@ -70,7 +72,7 @@ afterEach(() => {
 
 describe("AgUiChat.sendMessage", () => {
   it("sends programmatically, exactly as the composer does", async () => {
-    const { el, handle } = mount();
+    const { el, handle } = await mount();
     const seen: SubmitDetail[] = [];
     el.addEventListener(SUBMIT_EVENT, (e) => seen.push((e as CustomEvent<SubmitDetail>).detail));
 
@@ -82,7 +84,7 @@ describe("AgUiChat.sendMessage", () => {
   });
 
   it("carries attachments the host supplies", async () => {
-    const { el } = mount();
+    const { el } = await mount();
     const seen: SubmitDetail[] = [];
     el.addEventListener(SUBMIT_EVENT, (e) => seen.push((e as CustomEvent<SubmitDetail>).detail));
 
@@ -94,7 +96,7 @@ describe("AgUiChat.sendMessage", () => {
   });
 
   it("allows an attachments-only message but ignores an empty one", async () => {
-    const { el, handle } = mount();
+    const { el, handle } = await mount();
 
     await el.sendMessage("");
     expect(handle.runParams).toHaveLength(0);
@@ -104,7 +106,7 @@ describe("AgUiChat.sendMessage", () => {
   });
 
   it("does not consult the tray — what the host passes is what is sent", async () => {
-    const { el } = mount({ "data-attachments-url": "/agent/attachments/" });
+    const { el } = await mount({ "data-attachments-url": "/agent/attachments/" });
     el.attachFile(new File(["xxxxx"], "notes.txt", { type: "text/plain" }));
     xhr.last().succeed(201, REF_JSON);
     await flush();
@@ -122,7 +124,7 @@ describe("AgUiChat.sendMessage", () => {
     // A second concurrent run would orphan the first (unabortable) and let its
     // settle sweep corrupt the first's pending tool cards — the same guard the
     // composer's Send has, applied to the programmatic entry point too.
-    const { el, handle } = mount({}, (emit) => {
+    const { el, handle } = await mount({}, (emit) => {
       emit.runStart();
       return new Promise<void>(() => {});
     });
@@ -983,7 +985,7 @@ describe("host code that stops a turn before its request is made", () => {
 
 describe("AgUiChat.attachFile", () => {
   it("queues a file into the tray, like the picker", async () => {
-    const { el } = mount({ "data-attachments-url": "/agent/attachments/" });
+    const { el } = await mount({ "data-attachments-url": "/agent/attachments/" });
 
     expect(el.attachFile(new File(["xxxxx"], "notes.txt", { type: "text/plain" }))).toBe(true);
     xhr.last().succeed(201, REF_JSON);
@@ -992,10 +994,10 @@ describe("AgUiChat.attachFile", () => {
     expect(shadow(el).querySelector(".attachment-chip--ready")).not.toBeNull();
   });
 
-  it("reports false when uploads are not configured", () => {
+  it("reports false when uploads are not configured", async () => {
     // The only way for a host to tell: with no tray there is nothing to report
     // through, so silence would read as a queued file that never uploads.
-    const { el } = mount();
+    const { el } = await mount();
 
     expect(el.attachFile(new File(["x"], "notes.txt", { type: "text/plain" }))).toBe(false);
   });
@@ -1003,7 +1005,7 @@ describe("AgUiChat.attachFile", () => {
 
 describe("the attachment event", () => {
   it("reports ready refs and how many are still uploading", async () => {
-    const { el } = mount({ "data-attachments-url": "/agent/attachments/" });
+    const { el } = await mount({ "data-attachments-url": "/agent/attachments/" });
     const seen: AttachmentsDetail[] = [];
     el.addEventListener(ATTACHMENT_EVENT, (e) =>
       seen.push((e as CustomEvent<AttachmentsDetail>).detail),
@@ -1020,7 +1022,7 @@ describe("the attachment event", () => {
   });
 
   it("bubbles and crosses the shadow boundary", async () => {
-    const { el } = mount({ "data-attachments-url": "/agent/attachments/" });
+    const { el } = await mount({ "data-attachments-url": "/agent/attachments/" });
     const seen: Event[] = [];
     document.addEventListener(ATTACHMENT_EVENT, (e) => seen.push(e));
 
@@ -1032,8 +1034,8 @@ describe("the attachment event", () => {
 });
 
 describe("connect-time-only attributes", () => {
-  it("warns when one is changed after the element connected", () => {
-    const { el } = mount();
+  it("warns when one is changed after the element connected", async () => {
+    const { el } = await mount();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     el.setAttribute("data-attachments-url", "/agent/attachments/");
@@ -1045,24 +1047,24 @@ describe("connect-time-only attributes", () => {
     warn.mockRestore();
   });
 
-  it("stays silent for the same attributes set before connecting", () => {
+  it("stays silent for the same attributes set before connecting", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const { el } = mount({ "data-attachments-url": "/agent/attachments/" });
+    const { el } = await mount({ "data-attachments-url": "/agent/attachments/" });
 
     expect(warn).not.toHaveBeenCalled();
     expect(shadow(el).querySelector(".attachment-tray")).not.toBeNull();
     warn.mockRestore();
   });
 
-  it("stays silent when the value did not actually change", () => {
+  it("stays silent when the value did not actually change", async () => {
     // Connecting with a tools URL fetches the catalog. Left real, that request
     // goes to a localhost port nobody listens on, and happy-dom prints the
     // refused connection after this test has already passed, attributed to no
     // test at all. The catalog is not what this asserts, so an empty one stands
     // in.
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: () => Promise.resolve([]) }));
-    const { el } = mount({ "data-tools-url": "/agent/tools/" });
+    const { el } = await mount({ "data-tools-url": "/agent/tools/" });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     el.setAttribute("data-tools-url", "/agent/tools/");
@@ -1071,23 +1073,24 @@ describe("connect-time-only attributes", () => {
     warn.mockRestore();
   });
 
-  it("stays silent once the element has been removed from the DOM", () => {
+  it("stays silent once the element has been removed from the DOM", async () => {
     // Configure, then re-insert: the documented way to apply a new value, so it
     // must not warn about the very assignment it is recommending.
-    const { el } = mount();
+    const { el } = await mount();
     el.remove();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     el.setAttribute("data-attachments-url", "/agent/attachments/");
     document.body.appendChild(el);
+    await settleChunks();
 
     expect(warn).not.toHaveBeenCalled();
     expect(shadow(el).querySelector(".attachment-tray")).not.toBeNull();
     warn.mockRestore();
   });
 
-  it("still updates the header title, which is observed to be applied", () => {
-    const { el } = mount();
+  it("still updates the header title, which is observed to be applied", async () => {
+    const { el } = await mount();
 
     el.setAttribute("title-text", "Support");
 

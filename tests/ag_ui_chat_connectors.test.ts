@@ -94,6 +94,8 @@ function install(): void {
 }
 
 async function flush(): Promise<void> {
+  // A panel loads its chunk on first open; the first load in a file outlasts the microtasks below.
+  await vi.dynamicImportSettled();
   for (let i = 0; i < 3; i += 1) {
     for (let j = 0; j < 20; j += 1) {
       await Promise.resolve();
@@ -374,15 +376,20 @@ describe("<ag-ui-chat>'s connectors panel", () => {
     expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
   });
 
-  it("carries its rules in the built-in sheet, so a host's sheet still comes last", () => {
-    const el = chat();
+  it("splices its rules into the built-in sheet once it loads, so a host's sheet still comes last", async () => {
+    const el = chat({ "data-connectors-url": URL_BASE });
     const host = new CSSStyleSheet();
     el.extraStyles = [host];
+    const text = () =>
+      [...(root(el).adoptedStyleSheets[0]?.cssRules ?? [])].map((rule) => rule.cssText).join("\n");
+    expect(text()).not.toContain(".connector-tools-head");
+    el.openConnectors();
+    await flush();
     const [builtIn, last] = root(el).adoptedStyleSheets;
     expect(root(el).adoptedStyleSheets).toHaveLength(2);
     expect(last).toBe(host);
-    const rules = [...(builtIn?.cssRules ?? [])].map((rule) => rule.cssText).join("\n");
-    expect(rules).toContain(".connector-tools-head");
+    expect(builtIn).toBeDefined();
+    expect(text()).toContain(".connector-tools-head");
   });
 });
 
@@ -715,7 +722,13 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
     rows = (listed ?? []) as Record<string, unknown>[];
     const el = await asked();
     if (listed === null) {
-      vi.mocked(fetch).mockImplementationOnce(async (url, init) => {
+      // Refuse the connectors list itself, not whichever request comes next: the
+      // run resumes while the panel's chunk is still loading.
+      const served = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation(async (url, init) => {
+        if (!String(url).startsWith(URL_BASE)) {
+          return (served as typeof fetch)(url, init);
+        }
         seen.push({
           url: String(url),
           method: init?.method ?? "GET",

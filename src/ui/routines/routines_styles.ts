@@ -1,5 +1,6 @@
 // The routines view inside the full-panel view (it borrows the skill editor's
-// rows, fields and buttons), and its guest: the routine badge on a thread row.
+// rows, fields and buttons). The routine badge on a thread row it once held is
+// history/drawer_routine_styles.ts: the drawer draws it without the view loaded.
 export const ROUTINES_STYLES: string = `
 .routine-row {
   flex-direction: column;
@@ -163,18 +164,5 @@ button.routine-last {
 .routine-confirm p {
   flex-basis: 100%;
   margin: 0;
-}
-
-.drawer-row-routine {
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--_wash);
-  color: var(--_muted);
-  font-size: 0.72em;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 `;

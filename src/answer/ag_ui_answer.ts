@@ -12,6 +12,7 @@ import type { MessageFooterRenderer } from "../core/message_footer_renderer.js";
 import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { copyPayload } from "../ui/excerpts/copy_payload.js";
+import { interceptLinks } from "../ui/transcript/intercept_links.js";
 import { attachMessageActions } from "../ui/transcript/message_actions.js";
 import { messageAvatar } from "../ui/transcript/message_avatar.js";
 import { renderMarkdown } from "../ui/transcript/render_markdown.js";
@@ -139,6 +140,8 @@ export class AgUiAnswer extends HTMLElement {
   #canRegenerate = true;
   /** Set while a failed regenerate shows the answer the server kept. */
   #kept = false;
+  /** Set while a failed regenerate re-reads the kept answer, so no load error shows meanwhile. */
+  #rereading = false;
   /** The shown answer's markdown, which a reconnect draws the footer from again. */
   #text: string | null = null;
   #footer: HTMLDivElement | null = null;
@@ -183,6 +186,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#body = document.createElement("div");
     this.#body.className = "body";
     this.#body.setAttribute("part", "body");
+    interceptLinks(this.#body, this, () => this.#messageId ?? this.#streamedId);
     this.#status = document.createElement("p");
     this.#status.className = "status";
     this.#status.setAttribute("part", "status");
@@ -363,6 +367,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#degraded = false;
     this.#canRegenerate = true;
     this.#kept = false;
+    this.#rereading = false;
     this.#dropFooter();
     this.#dropActions();
     this.#text = null;
@@ -379,6 +384,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#attempt += 1;
     this.#state = state;
     this.#kept = false;
+    this.#rereading = false;
     this.#dropFooter();
     this.#dropActions();
     this.#draw();
@@ -551,12 +557,14 @@ export class AgUiAnswer extends HTMLElement {
       return;
     }
     this.#state = "failed";
+    this.#rereading = attempt.regenerate;
     this.#body.replaceChildren();
     this.#draw();
     const kept = attempt.regenerate ? await this.#keptAnswer(attempt) : null;
     if (!this.#current(attempt)) {
       return;
     }
+    this.#rereading = false;
     if (kept !== null) {
       this.#read(kept);
       this.#kept = true;
@@ -567,6 +575,8 @@ export class AgUiAnswer extends HTMLElement {
       if (this.#ready) {
         this.#putFooter(true);
       }
+    } else {
+      this.#draw();
     }
     this.#emit(ANSWER_ERROR_EVENT);
   }
@@ -599,19 +609,21 @@ export class AgUiAnswer extends HTMLElement {
     this.#panel.dataset["state"] = state;
     this.#panel.setAttribute("aria-busy", String(state === "loading" || state === "generating"));
     const status =
-      state === "loading"
-        ? this.#strings.loading
-        : state === "generating"
-          ? this.#strings.generating
-          : state === "failed"
-            ? this.#kept
-              ? this.#strings.regenerateFailed
-              : this.#strings.failed
-            : state === "empty"
-              ? this.#strings.empty
-              : state === "stopped"
-                ? this.#strings.stopped
-                : "";
+      state === "failed" && this.#rereading
+        ? ""
+        : state === "loading"
+          ? this.#strings.loading
+          : state === "generating"
+            ? this.#strings.generating
+            : state === "failed"
+              ? this.#kept
+                ? this.#strings.regenerateFailed
+                : this.#strings.failed
+              : state === "empty"
+                ? this.#strings.empty
+                : state === "stopped"
+                  ? this.#strings.stopped
+                  : "";
     this.#status.textContent = status;
     this.#status.hidden = status === "";
     const avatar =

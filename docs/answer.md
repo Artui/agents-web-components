@@ -213,6 +213,26 @@ document.addEventListener("ag-ui-answer-done", (event) => {
 });
 ```
 
+## Links in the answer
+
+A plain click on a link in the answer's body fires `ag-ui-link` on the element, bubbling,
+composed and cancelable, as the chat does ([Links in an answer](messages.md#links-in-an-answer)).
+The detail is a `LinkDetail`: the resolved `href` and the answer's `messageId` (the body's
+`message_id`, else the streamed message's, else `null`). `preventDefault()` keeps the browser
+from following the link; without a listener it opens in a new tab as before. A click with a
+modifier key or another button fires nothing. `LinkDetail` is a type of the `./answer` entry
+too; the name is `LINK_EVENT` in the root entry.
+
+```js
+document.addEventListener("ag-ui-link", (event) => {
+  const url = new URL(event.detail.href);
+  if (url.origin === location.origin) {
+    event.preventDefault();
+    router.push(url.pathname);
+  }
+});
+```
+
 ## Answer fields
 
 Read-only properties; each reads the latest JSON body, and a change of `src`, `skill`,

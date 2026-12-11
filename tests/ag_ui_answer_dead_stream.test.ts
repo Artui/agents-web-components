@@ -470,6 +470,54 @@ describe("<ag-ui-answer> failed regenerate", () => {
     expect(part(element, "body").textContent).toContain("was created by the importer.");
   });
 
+  /** Every text the status node and the live region held, in order, from now on. */
+  function watchStatus(element: AgUiAnswer): string[] {
+    const node = part(element, "status");
+    const texts: string[] = [];
+    new MutationObserver(() => texts.push(node.hidden ? "" : (node.textContent ?? ""))).observe(
+      node,
+      { childList: true, characterData: true, subtree: true, attributes: true },
+    );
+    return texts;
+  }
+
+  it("shows no load error while the re-read after a failed regenerate is in flight", async () => {
+    let release: (response: Response) => void = () => undefined;
+    serveRegenerate(cut, () => new Promise<Response>((resolve) => (release = resolve)));
+    const element = mount();
+    part(element, "trigger").click();
+    await vi.waitFor(() => expect(element.state).toBe("done"));
+    const texts = watchStatus(element);
+    part(element, "regenerate").click();
+    await vi.waitFor(() => expect(methods()).toEqual(["GET", "POST", "GET"]));
+    await tick();
+    expect(element.state).toBe("failed");
+    expect(part(element, "status").textContent).toBe("");
+    expect(shown(element, "status")).toBe(false);
+    release(reply(recorded.getDone));
+    await vi.waitFor(() => expect(shown(element, "regenerate")).toBe(true));
+    expect(part(element, "status").textContent).toBe("Could not regenerate the answer.");
+    expect(texts).not.toContain("Could not load the answer.");
+  });
+
+  it("shows the load error once the re-read itself fails", async () => {
+    let release: (response: Response) => void = () => undefined;
+    serveRegenerate(cut, () => new Promise<Response>((resolve) => (release = resolve)));
+    const element = mount();
+    part(element, "trigger").click();
+    await vi.waitFor(() => expect(element.state).toBe("done"));
+    part(element, "regenerate").click();
+    await vi.waitFor(() => expect(methods()).toEqual(["GET", "POST", "GET"]));
+    await tick();
+    expect(part(element, "status").textContent).toBe("");
+    release(new Response("down", { status: 500 }));
+    await vi.waitFor(() =>
+      expect(part(element, "status").textContent).toBe("Could not load the answer."),
+    );
+    expect(shown(element, "status")).toBe(true);
+    expect(shown(element, "regenerate")).toBe(false);
+  });
+
   it("treats a stopped regenerate as stopped, and asks for no kept answer", async () => {
     let regenerate: Live | null = null;
     serveRegenerate((_url, init) => {

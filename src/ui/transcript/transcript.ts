@@ -25,6 +25,7 @@ import {
 import { ToolStepGroup } from "../progress/tool_step_group.js";
 import type { UiStrings } from "../ui_strings.js";
 import { groupsToolSteps } from "./groups_tool_steps.js";
+import { interceptLinks } from "./intercept_links.js";
 import { messageAvatar } from "./message_avatar.js";
 import { renderMarkdown } from "./render_markdown.js";
 import { renderOrWarn } from "./render_or_warn.js";
@@ -147,9 +148,16 @@ export class Transcript {
   readonly #outputGroups = new WeakMap<Node, Element>();
   /** The nodes `renderMessageFooter` drew, in order, each handed to the dispose hook on its way out. */
   #footers: Node[] = [];
+  /** Each finished answer's id, by its bubble, for the link event to name. */
+  readonly #messageIds = new WeakMap<Element, string>();
 
   constructor(host: TranscriptHost) {
     this.#host = host;
+    // A link in an answer is offered to the host; one elsewhere (a footer, a card) is not.
+    interceptLinks(host.messages, host.element, (anchor) => {
+      const bubble = anchor.closest(".message--assistant");
+      return bubble === null ? undefined : (this.#messageIds.get(bubble) ?? null);
+    });
   }
 
   /**
@@ -325,6 +333,9 @@ export class Transcript {
    * so nothing may stand between them. For an answer only, never a failed run.
    */
   appendFooter(bubble: HTMLElement, message: FooterMessage): void {
+    if (message.id !== undefined) {
+      this.#messageIds.set(bubble, message.id);
+    }
     const note = this.#host.answerNote();
     const drawn = renderOrWarn(() => this.#host.renderFooter(message), "message footer");
     if (note === null && drawn === null) {

@@ -19,6 +19,7 @@ import type {
 } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import fixture from "./fixtures/subagent_tagged_tool_calls.json";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 defineChat();
 
@@ -44,6 +45,7 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 10; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
+  await settleChunks();
 }
 
 function sse(events: readonly unknown[]): Response {

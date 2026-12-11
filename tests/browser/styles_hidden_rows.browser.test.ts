@@ -27,8 +27,7 @@ import { ToolCallCard } from "../../src/ui/progress/tool_call_card.js";
  * working rather than an element that never renders.
  */
 
-function mount(): AgUiChat {
-  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+function mount(el = document.createElement(ELEMENT_TAG) as AgUiChat): AgUiChat {
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("placement", "embedded");
   el.style.height = "480px";
@@ -44,6 +43,18 @@ function part(el: AgUiChat, selector: string): HTMLElement {
   return found;
 }
 
+/** A chat with both skill surfaces on, once the skills menu and its rules have loaded. */
+async function withSkillsMenu(): Promise<AgUiChat> {
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("data-prompt-chips", "");
+  el.setAttribute("data-slash-commands", "");
+  const chat = mount(el);
+  await expect
+    .poll(() => getComputedStyle(part(chat, ".skill-palette")).flexDirection)
+    .toBe("column");
+  return chat;
+}
+
 beforeAll(() => {
   defineChat();
 });
@@ -53,8 +64,8 @@ afterEach(() => {
 });
 
 describe("a hidden composer row takes no space", () => {
-  it("collapses the closed slash-command palette", () => {
-    const palette = part(mount(), ".skill-palette");
+  it("collapses the closed slash-command palette", async () => {
+    const palette = part(await withSkillsMenu(), ".skill-palette");
 
     expect(palette.hidden).toBe(true);
     expect(palette.getBoundingClientRect().height).toBe(0);
@@ -75,8 +86,8 @@ describe("a hidden composer row takes no space", () => {
     expect(queued.getBoundingClientRect().height).toBeGreaterThan(0);
   });
 
-  it("collapses the empty row of skill chips", () => {
-    const el = mount();
+  it("collapses the empty row of skill chips", async () => {
+    const el = await withSkillsMenu();
     const chips = part(el, ".skill-chips");
 
     expect(chips.hidden).toBe(true);

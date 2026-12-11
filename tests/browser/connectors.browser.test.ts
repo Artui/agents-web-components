@@ -110,6 +110,9 @@ function expectRowFits(el: AgUiChat): void {
 async function toolsScreen(el: AgUiChat): Promise<void> {
   el.openConnectors();
   await settle();
+  await expect
+    .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
+    .toBe(true);
   q(el, ".skill-row-open").click();
   await settle();
 }
@@ -153,6 +156,9 @@ describe("connectors (real browser)", () => {
     await settle();
     el.openConnectors();
     await settle();
+    await expect
+      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
+      .toBe(true);
     const panel = q(el, ".chat").getBoundingClientRect();
     const readOnly = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")];
     expect(readOnly).toHaveLength(4);
@@ -194,6 +200,9 @@ describe("connectors (real browser)", () => {
     await settle();
     el.openConnectors();
     await settle();
+    await expect
+      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
+      .toBe(true);
     const wiki = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")].find(
       (one) => one.textContent?.startsWith("Shared wiki"),
     ) as HTMLElement;
@@ -214,6 +223,9 @@ describe("connectors (real browser)", () => {
     expect(weight()).toBe("500");
     el.openConnectors();
     await settle();
+    await expect
+      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
+      .toBe(true);
     const calendar = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")].find(
       (one) => one.textContent?.startsWith("Calendar"),
     ) as HTMLElement;
@@ -371,6 +383,9 @@ describe("connectors (real browser)", () => {
     const el = mount("240px");
     el.openConnectors();
     await settle();
+    await expect
+      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
+      .toBe(true);
     const inside = (node: Element | null, box: DOMRect, name: string): void => {
       const rect = (node as Element).getBoundingClientRect();
       expect(rect.width, name).toBeGreaterThan(0);
@@ -465,6 +480,9 @@ describe("connectors (real browser)", () => {
     el.closeConnectors();
     el.openConnectors();
     await settle();
+    await expect
+      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
+      .toBe(true);
     const add = [...root(el).querySelectorAll<HTMLButtonElement>("button")].find(
       (button) => button.textContent === "Add a connector",
     ) as HTMLButtonElement;

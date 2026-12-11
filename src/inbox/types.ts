@@ -17,6 +17,13 @@ export type InboxProvider = HTMLElement & {
   openThread(agentId: string, threadId: string): Promise<void>;
 };
 
+/**
+ * A host's own content for a row: the node goes inside the row's button in
+ * place of the mark, title, time and summary, so it should hold no controls of
+ * its own. `null` draws the built-in row.
+ */
+export type InboxRowRenderer = (row: InboxItem) => Node | null;
+
 /** How the inbox is drawn: a badge that opens the list, or the list alone. */
 export type InboxVariant = "badge" | "list";
 
@@ -73,6 +80,16 @@ export interface InboxStrings {
   readonly deny: string;
   /** Under a row whose in-place answer failed. */
   readonly answerFailed: string;
+  /** A row's time under `data-row-detail`, under a minute ago. */
+  readonly justNow: string;
+  /** A row's time in minutes; `{n}` is the count. */
+  readonly minutesAgo: string;
+  /** A row's time in hours; `{n}` is the count. */
+  readonly hoursAgo: string;
+  /** A row's time in days; `{n}` is the count. */
+  readonly daysAgo: string;
+  /** A row's time in weeks; `{n}` is the count. */
+  readonly weeksAgo: string;
 }
 
 /** What the `strings` setter takes: any of {@link InboxStrings}. */

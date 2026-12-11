@@ -25,6 +25,7 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 defineChat();
 
@@ -40,6 +41,7 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 8; i += 1) {
     await Promise.resolve();
   }
+  await settleChunks();
 }
 
 function mount(

@@ -3,12 +3,14 @@ import { ELEMENT_TAG, OPEN_EDITOR_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { OpenEditorDetail } from "../src/core/events/open_editor_detail.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
 }
 
 async function flush(): Promise<void> {
+  await settleChunks();
   for (let i = 0; i < 20; i += 1) {
     await Promise.resolve();
   }

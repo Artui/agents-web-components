@@ -7,6 +7,140 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] — 2026-12-11
+
+### Added
+
+- **The theme toggle takes a mark per scheme.** `slot="icon-theme-light"` fills the toggle while
+  the panel is drawn light and `slot="icon-theme-dark"` while it is drawn dark; `slot="theme"`
+  still fills both, and a scheme's own slot wins over it. A scheme with no mark keeps the
+  built-in one (the moon in light, the sun in dark, showing where a click goes). Host opt-in:
+  nothing changes until a host slots a node.
+- **`<ag-ui-inbox>` takes a host's icon, empty prompt, footer and row content, and can show a
+  row's time.** A child in the new `icon` slot replaces the badge's tray (the tray is the
+  fallback), one in `empty` replaces the empty text, and one in `footer` sits under the list in
+  the badge's popover and in the list variant, for a "See all" link (part `footer`; empty by
+  default; focus can reach it without closing the popover). Under `data-row-detail` (`rowDetail`)
+  a row adds the time it last changed (part `row-time`, new `strings` `justNow`, `minutesAgo`,
+  `hoursAgo`, `daysAgo`, `weeksAgo`), and a `renderRow(row)` property (new type
+  `InboxRowRenderer`) returns a node that replaces a row's content inside its button, keeping
+  selection and Approve and Deny. A slotted footer node marked hidden stays out of the layout.
+  Host opt-in: nothing changes until a host slots a node, sets `data-row-detail` or sets
+  `renderRow`.
+- **A host can route a link in an answer itself.** A plain click on a link in an `<ag-ui-chat>`
+  answer, or in an `<ag-ui-answer>` body, fires `ag-ui-link` (`LINK_EVENT`) on the element:
+  bubbling, composed and cancelable, with a `LinkDetail` of the link's resolved `href` and the
+  answer's `messageId` (`null` while it streams or when it has no id). `preventDefault()` keeps
+  the browser off the link, so a single-page app can open its own page in place with the panel
+  kept open. A click with Ctrl, Cmd, Shift or Alt held, or with another button, fires nothing and
+  stays the browser's. A link elsewhere in the transcript (a footer, a tool card, a server-pushed
+  surface) fires nothing. `LinkDetail` is a type of the root and the `./answer` entries,
+  `LINK_EVENT` of the root. Host opt-in: without a listener, a link opens in a new tab as before,
+  and sanitising is unchanged.
+- **`./root/bundle`, the package root as a vendored file.** `agents-web-components.root.bundle.js`
+  (with its self-contained `agents-web-components.root.bundle.d.ts`) carries `<ag-ui-agents>`,
+  `defineAgents` and every root export. It is built in one split build with the chat's file, so
+  the two share their chunks and stay one module instance on the page. Nothing changes for a
+  host that does not load it.
+
+### Changed
+
+- **The vendored chat is a file set, and carries the chat alone (breaking for a vendoring
+  host).** `agents-web-components.bundle.js` now exports `AgUiChat` and `defineChat` only, and
+  imports chunks from `agents-web-components.chunks/` beside it. What a page loads for the chat
+  (the entry and the chunks it imports statically, each file gzipped on its own) drops from
+  786,270 to 691,056 bytes minified and from 217,067 to 193,649 gzipped, with the root moved out
+  and the panels, the upload tray, the mic, the sub-agent progress, the chart renderer and the
+  skills menu loading on first use. Its size ceiling is 712,000 bytes and 200,000 gzipped, and
+  each chunk loaded on first use is held to 28,000 and 9,000.
+  `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
+  `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, the `X_*_KEY` constants, the DOM driver helpers,
+  `ELEMENT_TAG`, `createHttpAgent`, `VERSION` or any other root export from
+  `agents-web-components.bundle.js` now imports it from `agents-web-components.root.bundle.js`
+  (`@artooi/agents-web-components/root/bundle`); an npm host imports it from the package root, as
+  before. A vendoring host now copies the entry, the root file if it uses one, and the whole
+  chunk folder, replacing the folder on each re-vendor: the chunk names change with each
+  release. The version string is in the root file, no longer in the chat's. Django's
+  `ManifestStaticFilesStorage` collects the set in both modes once the `sourceMappingURL`
+  comments are stripped from every file, as they already had to be from the entry
+  ([Install](https://artui.github.io/agents-web-components/install/#the-vendored-file-set)).
+  Host action: a vendoring host must re-vendor the set and move its root imports; an npm host
+  changes nothing.
+- **The skill editor, routines and connectors panels load on first open, and the upload tray,
+  the mic, the sub-agent progress, the chart renderer and the skills menu on first use.** Each panel is now a chunk
+  the chat fetches with `import()` the first time it opens that panel (the connectors also on a
+  first Always allow), with its rules spliced into the built-in sheet in the place they held, so
+  the panels look as before and a chat that never opens one never downloads it. In the vendored
+  build they are `skill_editor_panel-*.js`, `routines_panel-*.js` and `connectors_panel-*.js`
+  under `agents-web-components.chunks/`. An npm host's Vite build splits them the same way by
+  default; esbuild does only with `splitting: true`, and without it inlines every one into the
+  page's file (about 92 KB). So
+  `openSkillEditor()`, `openRoutines()`, `makeRoutine()` and `openConnectors()` open the panel
+  once its chunk has arrived rather than before they return; an open superseded by a later open
+  or a close, by its attribute going, or by the element leaving the page while the chunk loads
+  opens nothing, and a chunk that fails to load logs `<ag-ui-chat>: loading a panel failed`
+  and is fetched again on the next open. Host action: none for a host that opens panels through
+  the element's own buttons; code that calls an open method and reads the panel in the same
+  task waits for it to appear. A vendoring host keeps the whole chunk folder served. An npm host
+  bundling with esbuild opts in with `splitting: true`, as the install page's snippet now does
+  ([Install](https://artui.github.io/agents-web-components/install/#bundling-the-npm-package)).
+  The upload tray and the mic load when a connect finds uploads or transcription configured
+  (`upload_tray-*.js`, `voice_mic-*.js`), so the paperclip and the mic appear once their chunk
+  lands; `attachFile()` still returns `true` at once and the file goes into the tray when it
+  does, counted as still uploading if Send runs first, while a drop or paste before then is not
+  taken. The sub-agent progress (`subagent_feed-*.js`) loads on a run's first delegation; the
+  events that arrive meanwhile are held and replayed in order, so no step is lost. The chart
+  renderer (`chart_drawer-*.js`) loads when `enableCharts()` is called; the tool is still
+  registered and offered at once, and a chart drawn before the renderer lands is an empty
+  `.chart-pending` block that the chart is drawn inside (the block drops the class then and stays
+  the one node for that activity, so a later snapshot updates the chart and a retraction removes
+  it); the chart rules stay in the built-in sheet, so a
+  chart a host draws with `renderChart()` from its own activity renderer is styled without
+  `enableCharts()`. The skills menu (`skills_menu_view-*.js`) loads when a connect finds
+  `data-prompt-chips` or `data-slash-commands` on: the chips row and the slash palette are
+  mounted, hidden, from the start and fill in when it lands, and a `/` typed meanwhile opens
+  the palette then, on what the composer holds; the suggestion chips and the skill hint are
+  unchanged. A disconnect or a second connect while a chunk loads mounts nothing extra, and a
+  chunk that fails logs `<ag-ui-chat>: loading the upload tray failed` (or the mic, the sub-agent
+  progress, the chart renderer, the skills menu) and is fetched again on the next connect,
+  delegation or chart. Host action: none for a host using the element's own controls; code that
+  reads the tray, the mic or the skill chips right after connecting waits for it.
+
+### Fixed
+
+- **The bottom sheet now rises from the bottom edge on a phone, for every placement.** With
+  `data-small-viewport="sheet"`, opening a collapsed panel played the desktop placement's
+  animation instead: a sidebar slid in from its side (from the left under `data-side="left"`),
+  and a floating, bottom-left, side or placement-less panel grew from its corner. The closed
+  sheet now waits below the bottom edge and opens by rising from it; the opacity fade stays, and
+  under reduced motion nothing travels. The peek strip (`collapse-to="peek"`) is unchanged.
+  Host opt-in: none.
+- **`<ag-ui-answer>` no longer flashes the load error after a failed Regenerate.** While it
+  re-reads the answer the server kept, the status stays empty (so the live region announces
+  nothing) until the kept answer and its "Could not regenerate the answer." status replace it;
+  "Could not load the answer." now shows only when that re-read itself fails. Host opt-in:
+  none.
+
+### Documentation
+
+- **Every slot the chat creates is in the slot table** in the theming page, and slot names are
+  stated as public API like part names. Newly listed: `icon-skills`, `icon-routines`,
+  `icon-connectors`, `icon-make-routine`, `icon-more`, `icon-back`, `icon-new-skill`,
+  `icon-new-routine`, `icon-new-connector`, `routine-time`, `routine-timezone` and the theme
+  toggle's three, and the part `theme-icon` on the toggle's mark. A test compares the table with
+  the slots the source creates. Nothing for a host to change.
+- **The strings page lists every key**, with its English default and where it shows, generated
+  from the source by `node scripts/strings_table.mjs`; a test fails when the table is stale.
+  Nothing for a host to change.
+- **How a host keeps its fixed or sticky bars under the bottom sheet's dim.** The theming page's
+  Dimming section states the element's stacking (the backdrop is fixed inside the element's own
+  stacking context, under the panel, at `--ag-ui-z-index`, with no top layer) and that the dim
+  cannot cover host content stacked above the element without a host change. The recipe lifts
+  the element while it dims: `ag-ui-chat:is([data-sheet-dimmed], [data-sheet-dragging])` sets a
+  higher `--ag-ui-z-index`. Host action only for a host that lowered `--ag-ui-z-index` under its
+  own bars, or nests the element in an ancestor that makes a stacking context; the demo's page
+  now does it for its phone bar.
+
 ## [0.38.0] — 2026-12-11
 
 ### Added
@@ -1953,7 +2087,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/Artui/agents-web-components/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/Artui/agents-web-components/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/Artui/agents-web-components/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/Artui/agents-web-components/compare/v0.35.0...v0.36.0

@@ -458,6 +458,27 @@ describe("<ag-ui-inbox> badge", () => {
     expect(element.open).toBe(false);
   });
 
+  it("takes ArrowUp from the slotted footer to the last row and ArrowDown to the first", async () => {
+    const { element } = await mounted();
+    const link = document.createElement("a");
+    link.slot = "footer";
+    link.href = "#";
+    element.append(link);
+    element.open = true;
+    const buttons = rows(element).map((item) => item.querySelector(".row-main"));
+    const key = (name: string): void => {
+      panel(element).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
+    };
+
+    link.focus();
+    expect(shadow(element).activeElement).not.toBe(buttons[buttons.length - 2]);
+    key("ArrowUp");
+    expect(shadow(element).activeElement).toBe(buttons[buttons.length - 1]);
+    link.focus();
+    key("ArrowDown");
+    expect(shadow(element).activeElement).toBe(buttons[0]);
+  });
+
   it("does nothing on an arrow key with no rows", async () => {
     serve([]);
     const home = provider();

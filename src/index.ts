@@ -29,6 +29,7 @@ export {
   INBOX_CHANGE_EVENT,
   INVALIDATE_CUSTOM_NAME,
   INVALIDATE_EVENT,
+  LINK_EVENT,
   LOAD_CAPABILITY_TOOL,
   MAX_TOOL_ROUNDS,
   MAXIMIZE_EVENT,
@@ -105,6 +106,7 @@ export type { CustomAgentDetail } from "./core/events/custom_agent_detail.js";
 export type { DockWidthDetail } from "./core/events/dock_width_detail.js";
 export type { FeedbackDetail } from "./core/events/feedback_detail.js";
 export type { InvalidateDetail } from "./core/events/invalidate_detail.js";
+export type { LinkDetail } from "./core/events/link_detail.js";
 export type { MaximizeDetail } from "./core/events/maximize_detail.js";
 export type { MessageActionDetail } from "./core/events/message_action_detail.js";
 export type { OpenEditorDetail } from "./core/events/open_editor_detail.js";

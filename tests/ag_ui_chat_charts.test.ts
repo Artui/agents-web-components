@@ -15,6 +15,7 @@ import { SessionStorageStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { ClientTool } from "../src/tools/client_tool_registry.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 const CHART = {
   kind: "bar",
@@ -52,6 +53,7 @@ async function send(el: AgUiChat, text: string): Promise<void> {
   for (let i = 0; i < 8; i += 1) {
     await Promise.resolve();
   }
+  await settleChunks();
 }
 
 describe("the wire name both halves match on", () => {
@@ -241,7 +243,9 @@ describe("the agent-called route", () => {
     await send(el, "chart it");
     const block = shadow(el).querySelector(".chart-block");
     expect(block).not.toBeNull();
-    expect(block?.previousElementSibling?.classList.contains("tool-call")).toBe(true);
+    // Drawn before its renderer loaded, the chart sits inside the node that took its place.
+    const placed = block?.parentElement?.style.display === "contents" ? block.parentElement : block;
+    expect(placed?.previousElementSibling?.classList.contains("tool-call")).toBe(true);
   });
 
   it("does not claim a chart rendered when nothing was drawn", async () => {
@@ -339,6 +343,7 @@ describe("what a reload is allowed to run", () => {
     for (let i = 0; i < 8; i += 1) {
       await Promise.resolve();
     }
+    await settleChunks();
     return el;
   }
 
@@ -521,6 +526,7 @@ describe("fixes from the second review pass", () => {
     for (let i = 0; i < 8; i += 1) {
       await Promise.resolve();
     }
+    await settleChunks();
     expect(charts(el)).toHaveLength(1);
   });
 

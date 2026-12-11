@@ -21,6 +21,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { type Emit, type FakeAgentHandle, makeFakeAgent } from "./helpers/fake_agent.js";
 import { type FakeXhrController, installFakeXhr } from "./helpers/fake_xhr.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 beforeAll(() => {
   defineChat();
@@ -310,9 +311,10 @@ describe("an element removed and inserted again", () => {
       xhr.restore();
     });
 
-    it("takes one file dropped on it once", () => {
+    it("takes one file dropped on it once", async () => {
       const { el } = mount({ "data-attachments-url": "/agent/attachments/" });
       reinsert(el);
+      await settleChunks();
 
       const event = new Event("drop", { bubbles: true, cancelable: true });
       (event as { dataTransfer?: unknown }).dataTransfer = {

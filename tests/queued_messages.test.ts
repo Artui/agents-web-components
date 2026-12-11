@@ -3,6 +3,7 @@ import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 /**
  * Typing while the assistant is working.
@@ -269,7 +270,7 @@ describe("messages typed during a run", () => {
     await flush();
 
     el.attachFile(new File(["x"], "note.txt", { type: "text/plain" }));
-    await flush();
+    await settleChunks();
     expect(el.shadowRoot?.querySelectorAll(".attachment-chip").length).toBe(1);
     composer(el).dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true }),

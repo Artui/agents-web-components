@@ -9,16 +9,11 @@
  */
 
 import type { ClientTool } from "../../tools/client_tool_registry.js";
-import { renderChart } from "./chart_block.js";
+import type { ChartSpec } from "./chart_block.js";
 import { chartSpecFrom } from "./chart_spec_from.js";
 
 /** The name the built-in chart tool registers under. */
 export const CHART_TOOL_NAME = "render_chart";
-
-function draw(args: Record<string, unknown>): HTMLDivElement | null {
-  const spec = chartSpecFrom(args);
-  return spec === null ? null : renderChart(spec);
-}
 
 /** Whether these arguments would produce a chart, without producing one. */
 function drawable(args: Record<string, unknown>): boolean {
@@ -29,8 +24,11 @@ function drawable(args: Record<string, unknown>): boolean {
 const REJECTED =
   "chart not rendered: expected labels (strings) and series, each with one finite number per label";
 
-/** The built-in chart tool. */
-export function createChartTool(): ClientTool {
+/**
+ * The built-in chart tool, drawing a valid spec with `draw`: the chat hands in
+ * one that loads the renderer on first use, so the tool is advertised at once.
+ */
+export function createChartTool(draw: (spec: ChartSpec) => HTMLElement | null): ClientTool {
   return {
     name: CHART_TOOL_NAME,
     description:
@@ -67,6 +65,9 @@ export function createChartTool(): ClientTool {
     // the same one a moment later and drawing it twice is pure waste on a spec
     // large enough to matter.
     handler: (args: Record<string, unknown>) => (drawable(args) ? "chart rendered" : REJECTED),
-    render: draw,
+    render: (args) => {
+      const spec = chartSpecFrom(args);
+      return spec === null ? null : draw(spec);
+    },
   };
 }

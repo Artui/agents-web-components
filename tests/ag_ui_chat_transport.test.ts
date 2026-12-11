@@ -7,6 +7,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
 import { installFakeMedia } from "./helpers/fake_media.js";
 import { type FakeXhrController, installFakeXhr } from "./helpers/fake_xhr.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 /** One recorded `fetch`. */
 interface Call {
@@ -157,6 +158,7 @@ async function driveEveryRequest(el: AgUiChat): Promise<void> {
     // that every request site the element has is exercised once.
     seedUsedThread();
     document.body.appendChild(el);
+    await settleChunks();
     // The startup catalogs (deferred a microtask) and the thread's history.
     await flush();
     // The thread index, and the run index behind the checkpoints panel.
@@ -171,6 +173,7 @@ async function driveEveryRequest(el: AgUiChat): Promise<void> {
     await flush();
     // The attachment upload (XMLHttpRequest, not fetch).
     el.attachFile(new File(["hello"], "notes.txt", { type: "text/plain" }));
+    await settleChunks();
     xhr.last().succeed(201, JSON.stringify({ id: "a1", name: "n", mime: "text/plain", size: 5 }));
     await flush();
     // The agent run itself.

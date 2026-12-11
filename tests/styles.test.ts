@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seriesColor } from "../src/ui/charts/chart_block.js";
-import { STYLES } from "../src/ui/styles.js";
+import { STYLES } from "./helpers/full_styles.js";
 
 /**
  * The defaults block never declares a public token on :host — that would set it

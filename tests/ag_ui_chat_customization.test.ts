@@ -6,6 +6,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../src/ui/ui_strings.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { installFakeMedia } from "./helpers/fake_media.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 function shadow(el: AgUiChat): ShadowRoot {
   const root = el.shadowRoot;
@@ -386,15 +387,17 @@ describe("AgUiChat — UX & customization", () => {
       expect(shadow(mount()).querySelector(".voice-btn")).toBeNull();
     });
 
-    it("reveals the mic with data-transcribe-url", () => {
+    it("reveals the mic with data-transcribe-url", async () => {
       const el = mount({ "data-transcribe-url": "/agent/transcribe/" });
+      await settleChunks();
       expect(shadow(el).querySelector(".voice-btn")).not.toBeNull();
     });
 
-    it("reveals the mic with a custom transcribeHandler and no url", () => {
+    it("reveals the mic with a custom transcribeHandler and no url", async () => {
       const el = mount({}, (e) => {
         e.transcribeHandler = async () => "x";
       });
+      await settleChunks();
       expect(shadow(el).querySelector(".voice-btn")).not.toBeNull();
     });
 
@@ -411,6 +414,7 @@ describe("AgUiChat — UX & customization", () => {
       }) as unknown as typeof fetch;
       try {
         const el = mount({ "data-transcribe-url": "/agent/transcribe/" });
+        await settleChunks();
         const input = shadow(el).querySelector<HTMLTextAreaElement>(".input");
         const mic = shadow(el).querySelector<HTMLButtonElement>(".voice-btn");
         mic?.click(); // start
@@ -433,6 +437,7 @@ describe("AgUiChat — UX & customization", () => {
         const el = mount({}, (e) => {
           e.transcribeHandler = async () => "from voice";
         });
+        await settleChunks();
         const input = shadow(el).querySelector<HTMLTextAreaElement>(".input");
         if (input === null) {
           throw new Error("expected an input");
@@ -455,6 +460,7 @@ describe("AgUiChat — UX & customization", () => {
         const el = mount({}, (e) => {
           e.transcribeHandler = async () => "just voice";
         });
+        await settleChunks();
         const mic = shadow(el).querySelector<HTMLButtonElement>(".voice-btn");
         mic?.click();
         await flush();

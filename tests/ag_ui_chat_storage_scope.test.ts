@@ -22,6 +22,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { installFakeMedia } from "./helpers/fake_media.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 function mount(attrs: Record<string, string> = {}): AgUiChat {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
@@ -753,6 +754,7 @@ describe("client state scoping", () => {
           { name: "find", title: "Find", prompt: "Find {q}.", chip: true },
         ]),
       });
+      await settleChunks();
       shadow(el).querySelector<HTMLButtonElement>(".skill-chip")?.click();
       const hint = shadow(el).querySelector<HTMLElement>(".skill-hint");
       expect(hint?.hidden).toBe(false);
@@ -772,6 +774,7 @@ describe("client state scoping", () => {
         "data-slash-commands": "true",
         "data-skills": JSON.stringify([{ name: "sum", title: "Sum", prompt: "Sum it." }]),
       });
+      await settleChunks();
       typeUnsent(el, "/");
       const palette = shadow(el).querySelector<HTMLElement>(".skill-palette");
       expect(palette?.hidden).toBe(false);
@@ -792,6 +795,7 @@ describe("client state scoping", () => {
         el.setAttribute("data-start-open", "");
         el.transcribeHandler = transcribe;
         document.body.appendChild(el);
+        await settleChunks();
         shadow(el).querySelector<HTMLButtonElement>(".voice-btn")?.click();
         await flush();
         expect(media.recorder().state).toBe("recording");
