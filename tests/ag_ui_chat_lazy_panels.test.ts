@@ -79,6 +79,14 @@ describe("a panel <ag-ui-chat> loads on first open", () => {
     expect(panelOpen(el)).toBe(false);
   });
 
+  it("opens nothing when it is closed before the chunk lands", async () => {
+    const el = mount();
+    el.openRoutines();
+    el.closeRoutines();
+    await settle();
+    expect(panelOpen(el)).toBe(false);
+  });
+
   it("opens the later of two panels asked for while the first was loading", async () => {
     const el = mount();
     el.openRoutines();

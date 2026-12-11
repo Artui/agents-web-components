@@ -46,11 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The vendored chat is a file set, and carries the chat alone (breaking for a vendoring
   host).** `agents-web-components.bundle.js` now exports `AgUiChat` and `defineChat` only, and
   imports chunks from `agents-web-components.chunks/` beside it. What a page loads for the chat
-  (the entry and the chunks it imports statically, each file gzipped on its own) drops by 69,449
-  bytes minified and 18,287 gzipped, from 786,270 to 716,821 bytes and 217,067 to 198,780
-  gzipped: moving the root out took 13,338 and 4,031 of it, and the panels below the rest. Its
-  size ceiling falls to 739,000 bytes and 205,000 gzipped, and each chunk loaded on first use is
-  held to 28,000 and 9,000.
+  (the entry and the chunks it imports statically, each file gzipped on its own) drops by 13,338
+  bytes minified and 4,031 gzipped with the root moved out (786,270 to 772,932 bytes, 217,067 to
+  213,036 gzipped), and by a further 56,940 and 14,483 with the panels below loading on first
+  open (773,761 to 716,821 bytes, 213,263 to 198,780 gzipped, measured on one tree). Its size
+  ceiling falls to 739,000 bytes and 205,000 gzipped, and each chunk loaded on first use is held
+  to 28,000 and 9,000.
   `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
   `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, the `X_*_KEY` constants, the DOM driver helpers,
   `ELEMENT_TAG`, `createHttpAgent`, `VERSION` or any other root export from

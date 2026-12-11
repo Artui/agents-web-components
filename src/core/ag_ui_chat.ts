@@ -2822,6 +2822,8 @@ export class AgUiChat extends HTMLElement {
 
   /** Close the skill editor and return to the conversation, with focus in the composer. */
   closeSkillEditor(): void {
+    // A close before the panel's chunk lands cancels the open, as it did when opening was synchronous.
+    this.#panelRequest += 1;
     if (this.#skillEditor.current?.view.isOpen !== true) {
       return;
     }
@@ -2944,6 +2946,8 @@ export class AgUiChat extends HTMLElement {
 
   /** Close the routines view and return to the conversation, with focus in the composer. */
   closeRoutines(): void {
+    // A close before the panel's chunk lands cancels the open, as it did when opening was synchronous.
+    this.#panelRequest += 1;
     if (this.#routines.current?.view.isOpen !== true) {
       return;
     }
@@ -2992,6 +2996,8 @@ export class AgUiChat extends HTMLElement {
 
   /** Close the connectors panel and return to the conversation, with focus in the composer. */
   closeConnectors(): void {
+    // A close before the panel's chunk lands cancels the open, as it did when opening was synchronous.
+    this.#panelRequest += 1;
     if (this.#connectors.current?.view.isOpen !== true) {
       return;
     }
