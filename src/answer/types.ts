@@ -14,6 +14,8 @@ export interface AnswerStrings {
   readonly stopped: string;
   /** Shown when the answer could not be read or written. */
   readonly failed: string;
+  /** Shown under the answer a server kept when a regenerate failed. */
+  readonly regenerateFailed: string;
   /** Shown when an open from code found no stored answer. */
   readonly empty: string;
   /** The control that writes an answer where none is stored. */

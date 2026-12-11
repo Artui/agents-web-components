@@ -49,6 +49,9 @@ interface AnswerBody {
   readonly message_id?: unknown;
 }
 
+/** A stored answer's body, its text read. */
+type KeptAnswer = AnswerBody & { readonly text: string };
+
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
@@ -134,6 +137,8 @@ export class AgUiAnswer extends HTMLElement {
   #generatedAt: string | null = null;
   #degraded = false;
   #canRegenerate = true;
+  /** Set while a failed regenerate shows the answer the server kept. */
+  #kept = false;
   /** The shown answer's markdown, which a reconnect draws the footer from again. */
   #text: string | null = null;
   #footer: HTMLDivElement | null = null;
@@ -268,7 +273,8 @@ export class AgUiAnswer extends HTMLElement {
     if (!this.#ready || state === "generating" || (state === "done" && !this.#canRegenerate)) {
       return;
     }
-    const regenerate = (state === "done" || state === "stopped") && this.#canRegenerate;
+    const regenerate =
+      (state === "done" || state === "stopped" || this.#kept) && this.#canRegenerate;
     void this.#post(regenerate, this.#begin("generating", regenerate));
     this.#setOpen(true, false);
   }
@@ -306,7 +312,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#syncLabel();
     this.#syncSubtitle();
     this.#draw();
-    if (this.#state === "done") {
+    if (this.#state === "done" || this.#kept) {
       this.#putFooter(true);
     }
     this.#setOpen(this.hasAttribute("open"), false);
@@ -356,6 +362,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#generatedAt = null;
     this.#degraded = false;
     this.#canRegenerate = true;
+    this.#kept = false;
     this.#dropFooter();
     this.#dropActions();
     this.#text = null;
@@ -371,6 +378,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#abort = new AbortController();
     this.#attempt += 1;
     this.#state = state;
+    this.#kept = false;
     this.#dropFooter();
     this.#dropActions();
     this.#draw();
@@ -395,11 +403,7 @@ export class AgUiAnswer extends HTMLElement {
   async #load(attempt: Attempt, post: boolean): Promise<void> {
     this.#canRegenerate = true;
     try {
-      const subject = encodeURIComponent(this.#subject());
-      const response = await this.#request(`${this.#answerUrl()}?subject=${subject}`, attempt, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-      });
+      const response = await this.#get(attempt);
       if (response.status === 404 && post) {
         await this.#post(false, attempt);
       } else if (response.status === 404) {
@@ -408,7 +412,7 @@ export class AgUiAnswer extends HTMLElement {
         await this.#settle(response, attempt);
       }
     } catch {
-      this.#fail(attempt);
+      await this.#fail(attempt);
     }
   }
 
@@ -434,7 +438,7 @@ export class AgUiAnswer extends HTMLElement {
         await this.#settle(response, attempt);
       }
     } catch {
-      this.#fail(attempt);
+      await this.#fail(attempt);
     }
   }
 
@@ -506,6 +510,7 @@ export class AgUiAnswer extends HTMLElement {
           this.#runId = ids.runId ?? null;
         }
       },
+      { stallMs: this.#stallMs(), signal: attempt.signal },
     );
     this.#show(text, attempt, true);
   }
@@ -540,19 +545,50 @@ export class AgUiAnswer extends HTMLElement {
     }
   }
 
-  #fail(attempt: Attempt): void {
-    if (this.#current(attempt)) {
-      this.#state = "failed";
-      this.#body.replaceChildren();
+  /** Show the failure; a failed regenerate first asks for the answer the server kept, and shows it. */
+  async #fail(attempt: Attempt): Promise<void> {
+    if (!this.#current(attempt)) {
+      return;
+    }
+    this.#state = "failed";
+    this.#body.replaceChildren();
+    this.#draw();
+    const kept = attempt.regenerate ? await this.#keptAnswer(attempt) : null;
+    if (!this.#current(attempt)) {
+      return;
+    }
+    if (kept !== null) {
+      this.#read(kept);
+      this.#kept = true;
+      this.#text = kept.text;
+      this.#body.innerHTML = renderMarkdown(kept.text);
       this.#draw();
-      this.#emit(ANSWER_ERROR_EVENT);
+      this.#putActions();
+      if (this.#ready) {
+        this.#putFooter(true);
+      }
+    }
+    this.#emit(ANSWER_ERROR_EVENT);
+  }
+
+  /**
+   * The stored answer after a failed regenerate, which django-ag-ui 0.104.0+
+   * keeps; null for an older server's 404, a running run, or a failed GET.
+   */
+  async #keptAnswer(attempt: Attempt): Promise<KeptAnswer | null> {
+    try {
+      const response = await this.#get(attempt);
+      const body = (response.ok ? await response.json() : {}) as AnswerBody;
+      return body.status === "done" && typeof body.text === "string" ? (body as KeptAnswer) : null;
+    } catch {
+      return null;
     }
   }
 
   #draw(): void {
     const state = this.#state;
     this.#label.textContent = this.#strings.open;
-    const finished = state === "done" || state === "stopped";
+    const finished = state === "done" || state === "stopped" || this.#kept;
     this.#regenerate.textContent = this.#strings.regenerate;
     this.#regenerate.hidden = !finished || !this.#canRegenerate;
     this.#generate.textContent = this.#strings.generate;
@@ -568,7 +604,9 @@ export class AgUiAnswer extends HTMLElement {
         : state === "generating"
           ? this.#strings.generating
           : state === "failed"
-            ? this.#strings.failed
+            ? this.#kept
+              ? this.#strings.regenerateFailed
+              : this.#strings.failed
             : state === "empty"
               ? this.#strings.empty
               : state === "stopped"
@@ -723,6 +761,21 @@ export class AgUiAnswer extends HTMLElement {
           node.nodeType === Node.ELEMENT_NODE ||
           (node.nodeType === Node.TEXT_NODE && (node as Text).data.trim() !== ""),
       );
+  }
+
+  /** `data-stall-seconds` in milliseconds, capped at the longest timer; unset unless a positive number. */
+  #stallMs(): number | undefined {
+    const seconds = Number(this.getAttribute("data-stall-seconds"));
+    return seconds > 0 ? Math.min(seconds * 1000, 2 ** 31 - 1) : undefined;
+  }
+
+  /** GET the stored answer as JSON. */
+  #get(attempt: Attempt): Promise<Response> {
+    const subject = encodeURIComponent(this.#subject());
+    return this.#request(`${this.#answerUrl()}?subject=${subject}`, attempt, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
   }
 
   #subject(): string {

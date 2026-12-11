@@ -30,6 +30,7 @@ those releases have no `answers/<skill>/events/`.
 | `version` | Your subject's version. **Never sent**: a change resets the answer shown (see below). |
 | `data-answer-note` | A note drawn under the finished answer, such as where it was answered from. Unset draws none. See [Your own content](#your-own-content). |
 | `data-message-actions` | A comma list of `copy` and `feedback`: the copy and rating row under a finished or stopped answer. Unset draws none. See [Copy and rating](#copy-and-rating). |
+| `data-stall-seconds` | Fail an answer whose stream sends no event for this many seconds; heartbeat comments do not count. Unset, or not a positive number, watches nothing. See [A run that goes quiet](#a-run-that-goes-quiet). |
 
 A change to `src`, `skill`, `subject` or `version` resets the element: it drops the answer
 shown, cancels any request in flight, and keeps `open`, the property and the attribute alike.
@@ -52,7 +53,9 @@ hover**: a miss starts a run the server pays for, so a stray mouseover must not.
    the `GET`; the element never asks `threads/<id>/events/`, which never serves a shared
    answer.
 4. **Regenerate POSTs `{"subject": "<id>", "regenerate": true}`**, which the server answers
-   by deleting the stored answer and running it again.
+   by running it again. From django-ag-ui 0.104.0 the stored answer is kept until the new run
+   completes; before it, the stored answer was deleted first. See
+   [A regenerate that fails](#a-regenerate-that-fails).
 
 ## Stopping an answer
 
@@ -69,6 +72,48 @@ Regenerate after that run has finished writes a new one. A reader who may not re
 (`can_regenerate: false`) gets the generate control instead, which POSTs `{"subject": "<id>"}`
 and so draws the stopped run's answer once it is stored.
 
+## A run that goes quiet
+
+A stream that closes before its run finished, or is cut, fails at once. A run that dies while
+its connection stays open does not close anything: django-ag-ui keeps a quiet stream alive with
+`: django-ag-ui heartbeat` comments (every `heartbeat_seconds`, 15 by default), and a server
+that hangs mid-run may hold the connection open with nothing at all. Without a limit the
+element shows "Writing the answer..." for as long as the connection lasts.
+
+`data-stall-seconds` sets that limit. When a stream (a POST's, a regenerate's or a followed
+run's) sends no AG-UI event for that many seconds, the element closes it and fails, as on any
+other broken stream: the `failed` state and `ag-ui-answer-error`, or for a regenerate, the
+answer the server kept (below). Only an event counts; comments, the heartbeat among them, do
+not restart the count. The limit runs from the moment the stream opens, and each event starts it
+over.
+
+```html
+<ag-ui-answer src="/answers/" skill="explain-event" subject="42" data-stall-seconds="60">
+</ag-ui-answer>
+```
+
+It is off by default. Choose a limit longer than the longest quiet stretch of a healthy run: a
+tool call the server runs between two events sends only heartbeats while it works, and a limit
+shorter than that fails answers that would have finished. The attribute is read when each
+stream opens, so a change applies to the next one. `stop()` and a reset end the watch with the
+request.
+
+## A regenerate that fails
+
+When a regenerate fails (a refusal, a cut or quiet stream, or a `RUN_ERROR`), the element
+GETs the answer again. From django-ag-ui 0.104.0 the server keeps the stored answer until a
+regenerate completes, so the GET returns it, and the element draws it again in the `failed`
+state, with the status "Could not regenerate the answer." (`strings.regenerateFailed`), the
+answer's copy and rating row and footer, and Regenerate offered where the body's
+`can_regenerate` allows it, which POSTs `regenerate: true` again. `ag-ui-answer-error` fires
+once the GET has answered, so its detail carries the kept answer's fields.
+
+Against an older server the stored answer was deleted before the regenerate ran, so the GET
+answers `404` and the body stays empty under "Could not load the answer.", as it did before.
+A GET that finds the run still going, or that fails, leaves the same. A stopped regenerate is
+not a failed one: it keeps its partial text in the `stopped` state and asks for nothing. Closing
+and opening the panel again GETs the stored answer and shows it as `done`.
+
 ## Shared answers and Regenerate
 
 A skill the server shares (`AnswerSkill(shared_subject=...)`) keeps one answer per subject
@@ -78,16 +123,17 @@ when it is `true` or absent (a `409` carries none) it shows. A shared skill with
 `can_regenerate` predicate says `false` to everyone.
 
 A reader whose own click writes a fresh shared answer reads no body before the stream, so
-Regenerate shows; the server answers it with `403`, the element shows the failed state, and
-the next open reads `can_regenerate: false`. The bodies' `degraded` flag (a run whose tool
+Regenerate shows; the server answers it with `403`, and the element GETs the stored answer
+again and draws it in the failed state, where that body's `can_regenerate: false` hides
+Regenerate ([A regenerate that fails](#a-regenerate-that-fails)). The bodies' `degraded` flag (a run whose tool
 call failed) is not drawn. A page that wants a note reads the element's `degraded` property, which
 holds the latest body's flag: after a fresh or regenerated stream it is `false` until a change of
 `src`, `skill`, `subject` or `version` resets the answer and the next GET reads a stored body.
 
 The element sends no tools, messages, state or context, and no `RunAgentInput`: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
-before its run finished, or a run that errors, shows the failure rather than half an answer;
-closing and opening again asks once more.
+before its run finished, a run that errors, or, under `data-stall-seconds`, one that goes
+quiet, shows the failure rather than half an answer; closing and opening again asks once more.
 
 The answer is markdown drawn by the chat's own renderer, which sanitises it: scripts, event
 handlers and images never reach the page.
@@ -156,7 +202,8 @@ its attempt with `stopped` in place of the others, and fires nothing more for it
 | Running answer, or a POST's `409` | `streaming`, `done` |
 | Regenerate | `streaming`, `regenerated` |
 | Open from code on a `404` | `loaded` (`status: "empty"`) |
-| A refusal, a cut stream or a `RUN_ERROR` | `error`, after `streaming` if the stream had opened |
+| A refusal, a cut or quiet stream or a `RUN_ERROR` | `error`, after `streaming` if the stream had opened |
+| A failed Regenerate | `error`, after `streaming` if the stream had opened, once the kept answer is drawn |
 | Stop while it is written | `streaming`, `stopped` |
 
 ```js
@@ -183,7 +230,8 @@ A stream opening is a new answer, so it clears `runId`, `messageId`, `generatedA
 `degraded`, and `runId` takes the stream's run. Nothing re-reads the stored body after a stream:
 the state is `done`, and an open only GETs from `idle`, `failed` or `empty`, so `generatedAt`,
 `messageId` and `degraded` stay `null`, `null` and `false` until a change of `src`, `skill`,
-`subject` or `version` resets the element.
+`subject` or `version` resets the element. A failed regenerate is the exception: the kept
+answer's body sets them again.
 
 ## Authenticating
 
@@ -207,7 +255,7 @@ See [Authenticating requests](authentication.md) for the cross-origin case.
 ## Text and styling
 
 `strings` overrides the English text (`open`, `loading`, `generating`, `regenerate`, `stop`,
-`stopped`, `failed`, `empty`, `generate`, `answerNote`, and for the action row
+`stopped`, `failed`, `regenerateFailed`, `empty`, `generate`, `answerNote`, and for the action row
 `messageActions`, `copy`, `copied`, `copyFailed`, `feedbackUp`, `feedbackDown`); anything
 slotted into the element replaces the button's label. It reads the same `--ag-ui-*` tokens as
 the other elements (the action row's `--ag-ui-action-size` and `--ag-ui-action-icon-size`

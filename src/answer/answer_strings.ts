@@ -9,6 +9,7 @@ export const DEFAULT_ANSWER_STRINGS: AnswerStrings = {
   stop: "Stop",
   stopped: "Stopped.",
   failed: "Could not load the answer.",
+  regenerateFailed: "Could not regenerate the answer.",
   empty: "No answer yet.",
   generate: "Write the answer",
   answerNote: "",

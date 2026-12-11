@@ -10,7 +10,10 @@
 // shared answer another reader is writing, which the element follows through
 // events/ and then shows without Regenerate, since its bodies say
 // can_regenerate: false. The recorded bodies carry run_id and message_id, as
-// django-ag-ui 0.102.0 sends them.
+// django-ag-ui 0.102.0 sends them. Subject "46" is a run that dies after it
+// starts and "47" a regenerate that does: each sends RUN_STARTED, then only
+// django-ag-ui's heartbeat comments, as a dead run behind a live connection
+// does. Like django-ag-ui 0.104.0, the dead regenerate keeps the stored answer.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,6 +25,8 @@ const RECORDED = JSON.parse(
 const ANSWER = "/answers/answers/explain-event/";
 const EVENTS = `${ANSWER}events/`;
 const STEP_MS = 120;
+const HEARTBEAT = ": django-ag-ui heartbeat\n\n";
+const HEARTBEAT_MS = 1000;
 const GENERATED = JSON.parse(RECORDED.getDone.body).text;
 const stored = new Map();
 
@@ -59,6 +64,14 @@ async function trickle(res, captured) {
   res.end();
 }
 
+/** A run that started and then died: its first event, then heartbeats until the page hangs up. */
+function stall(res, captured) {
+  res.writeHead(captured.status, { "Content-Type": captured.content_type });
+  res.write(captured.body.split(/(?<=\n\n)/)[0]);
+  const beat = setInterval(() => res.write(HEARTBEAT), HEARTBEAT_MS);
+  res.on("close", () => clearInterval(beat));
+}
+
 function body(req) {
   return new Promise((resolve) => {
     let raw = "";
@@ -85,7 +98,9 @@ export function answerRoute(req, res, path) {
   if (path === ANSWER && req.method === "POST") {
     void body(req).then((asked) => {
       const fresh = !stored.has(asked.subject);
-      if (asked.regenerate === true) {
+      if (asked.subject === "46" || (asked.subject === "47" && asked.regenerate === true)) {
+        stall(res, RECORDED.postRegenerate);
+      } else if (asked.regenerate === true) {
         stored.set(asked.subject, streamedText(RECORDED.postRegenerate));
         void trickle(res, RECORDED.postRegenerate);
       } else if (fresh) {
