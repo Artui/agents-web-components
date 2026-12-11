@@ -27,9 +27,11 @@ import type { AgUiClientHandlers, RunErrorInfo } from "./agui_client.js";
 import type { AttachmentRef } from "./attachment.js";
 import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { InvalidateDetail } from "./events/invalidate_detail.js";
+import type { RunErrorDetail } from "./events/run_error_detail.js";
 import type { RunFinishedDetail } from "./events/run_finished_detail.js";
 import type { ToolRun } from "./events/tool_run.js";
 import type { MessageRole } from "./message_role.js";
+import type { RunErrorFormatter } from "./run_error_formatter.js";
 import { toolStatusFromOutcome } from "./tool_outcome.js";
 
 /** What the run's event handlers need from the element that owns them. */
@@ -58,6 +60,8 @@ export interface RunHandlersHost {
   readonly setRunning: (running: boolean) => void;
   /** The element's `appendMessage`, which a failed run's bubble opens through. */
   readonly appendMessage: (role: MessageRole, content: string) => HTMLDivElement;
+  /** The element's `formatRunError`, read per failure; `null` keeps the default words. */
+  readonly formatRunError: () => RunErrorFormatter | null;
   /** Note an assistant answer finished on `threadId`, which may be unseen. */
   readonly noteUnread: (threadId: string) => void;
   /** An interaction on `threadId` settled, however it ended. */
@@ -129,11 +133,26 @@ interface RunLedger {
   announcedOutcome: boolean;
   /** How the interaction ended so far; read and reset when the run-finished event fires. */
   outcome: RunFinishedDetail["outcome"];
+  /** Why it failed, `null` unless it did; read and reset with {@link outcome}. */
+  error: RunErrorDetail | null;
   /**
    * Token totals summed over every round of the interaction and every usage
    * entry in each, `null` for a side no entry carried. Reset at settle.
    */
   usage: UsageTotals;
+}
+
+// Author-written markup, never server data, so assigned without sanitising.
+const ICON_FAILED =
+  '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>';
+
+/** What a failure tells the host, with the keys it did not carry left out. */
+function errorDetail(message: string, runError: RunErrorInfo | undefined): RunErrorDetail {
+  return {
+    message,
+    ...(runError?.code === undefined ? {} : { code: runError.code }),
+    ...(runError?.status === undefined ? {} : { status: runError.status }),
+  };
 }
 
 /** An empty ledger, for a conversation nothing has run in yet. */
@@ -144,6 +163,7 @@ function emptyLedger(): RunLedger {
     invalidated: new Set<string>(),
     announcedOutcome: false,
     outcome: "completed",
+    error: null,
     usage: { input: null, output: null },
   };
 }
@@ -235,6 +255,7 @@ export class RunHandlers {
       // still true, and the ledger is the only place it can be kept for the report.
       onError: (message, runError) => {
         ledger.outcome = "failed";
+        ledger.error = errorDetail(message, runError);
         guarded.onError(message, runError);
       },
       onCancelled: () => {
@@ -494,9 +515,7 @@ export class RunHandlers {
         ledger.announcedOutcome = true;
         this.#host.announcer.announce(this.#host.strings().announceFailed);
         this.#host.transcript.hidePending();
-        const text = this.#errorText(message, runError);
-        const bubble = this.#host.appendMessage(MESSAGE_ROLE.ASSISTANT, `⚠️ ${text}`);
-        bubble.classList.add("message--failed");
+        const bubble = this.#failedBubble(message, runError);
         // A failure is the one message whose action row is only worth having
         // for Retry: there is nothing here worth copying and nothing to rate.
         // A dropped connection with no way back was the whole of the gap --
@@ -574,6 +593,36 @@ export class RunHandlers {
     }
   }
 
+  /**
+   * The failed bubble: an icon, then the host's words from `formatRunError` or
+   * the default ones. The icon is an element rather than a glyph in the text, so
+   * Copy and a screen reader read only the words. A string goes through the
+   * bubble's own markdown path and its sanitiser; a node is the host's DOM.
+   */
+  #failedBubble(message: string, runError: RunErrorInfo | undefined): HTMLDivElement {
+    const drawn = this.#host.formatRunError()?.(errorDetail(message, runError)) ?? null;
+    const words = drawn ?? this.#errorText(message, runError);
+    const bubble = this.#host.appendMessage(
+      MESSAGE_ROLE.ASSISTANT,
+      typeof words === "string" ? words : "",
+    );
+    bubble.classList.add("message--failed");
+    bubble.setAttribute("part", "message message-assistant message-failed");
+    const text = document.createElement("div");
+    text.className = "message-failed-text";
+    text.append(...bubble.childNodes);
+    if (typeof words !== "string") {
+      text.append(words);
+    }
+    const icon = document.createElement("span");
+    icon.className = "message-failed-icon";
+    icon.setAttribute("part", "message-failed-icon");
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = ICON_FAILED;
+    bubble.replaceChildren(icon, text);
+    return bubble;
+  }
+
   /** Put the start-a-new-conversation offer under a failed `bubble` and its action row. */
   #offerNewChat(bubble: HTMLDivElement): void {
     const offer = document.createElement("button");
@@ -607,11 +656,12 @@ export class RunHandlers {
     ledger.tools.length = 0;
     ledger.serverSettled.clear();
     ledger.invalidated.clear();
-    const outcome = ledger.outcome;
+    const { outcome, error } = ledger;
     ledger.outcome = "completed";
+    ledger.error = null;
     this.#host.element.dispatchEvent(
       new CustomEvent<RunFinishedDetail>(RUN_FINISHED_EVENT, {
-        detail: { threadId, tools, invalidated, outcome },
+        detail: { threadId, tools, invalidated, outcome, ...(error === null ? {} : { error }) },
         bubbles: true,
         composed: true,
       }),

@@ -231,7 +231,22 @@ describe("AgUiClient", () => {
     };
     await new AgUiClient({ agent: refusingAgent(message, payload).agent, handlers }).send("x");
     const code = (payload as { code?: string } | null)?.code;
-    expect(errors).toEqual([[message, code === undefined ? undefined : { code }]]);
+    expect(errors).toEqual([
+      [message, code === undefined ? { status: 400 } : { code, status: 400 }],
+    ]);
+  });
+
+  it("hands onError only the message for a rejection carrying no status", async () => {
+    const errors: unknown[] = [];
+    const handlers = recordingHandlers();
+    handlers.onError = (m, runError) => {
+      errors.push([m, runError]);
+    };
+    const fake = makeFakeAgent();
+    (fake.agent as unknown as { runAgent: () => Promise<never> }).runAgent = () =>
+      Promise.reject(Object.assign(new Error("dropped"), { status: "400" }));
+    await new AgUiClient({ agent: fake.agent, handlers }).send("x");
+    expect(errors).toEqual([["dropped", undefined]]);
   });
 
   it("reports a Stop, not a coded refusal that lands after it", async () => {
@@ -1392,7 +1407,7 @@ describe("over the real HttpAgent", () => {
 
     await new AgUiClient({ agent: createHttpAgent({ endpoint: "/agent/" }), handlers }).send("hi");
 
-    expect(errors).toEqual([["runId is too long", { code: "identifier_too_long" }]]);
+    expect(errors).toEqual([["runId is too long", { code: "identifier_too_long", status: 400 }]]);
   });
 
   it("ends a run the server cancelled as a stop, running none of its tool calls", async () => {

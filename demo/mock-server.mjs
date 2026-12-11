@@ -736,6 +736,13 @@ async function handleAgent(res, body) {
   const { threadId, runId, messages } = input;
   const prompt = lastUserText(messages);
 
+  // A run POST refused as a lapsed session is, with a 403 and no code.
+  if (/\bsigned out\b/i.test(prompt)) {
+    res.writeHead(403, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ detail: "Authentication credentials were not provided." }));
+    return;
+  }
+
   // A run POST the server refuses before streaming, as a 400 with a JSON body.
   if (/\brefuse\b/i.test(prompt)) {
     res.writeHead(400, { "Content-Type": "application/json" });

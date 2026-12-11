@@ -1,3 +1,4 @@
+import type { RunErrorDetail } from "./run_error_detail.js";
 import type { ToolRun } from "./tool_run.js";
 
 /** `detail` shape of the {@link RUN_FINISHED_EVENT} CustomEvent. */
@@ -34,4 +35,11 @@ export interface RunFinishedDetail {
    * run's own. A host should ignore a value it does not know.
    */
   readonly outcome: "completed" | "stopped" | "failed";
+  /**
+   * Why the run failed, present only when `outcome` is `"failed"`: the message,
+   * and the code and HTTP status when the failure carried them. A host reads it
+   * to tell a refused sign-in (`status` 401 or 403) from a timeout
+   * (`code` `"timed_out"`) and show its own prompt.
+   */
+  readonly error?: RunErrorDetail;
 }

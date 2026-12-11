@@ -340,6 +340,33 @@ export const MESSAGE_STYLES: string = `
   margin-inline-start: calc(var(--_avatar-size) + var(--_space));
 }
 
+/* -- A failed run's bubble: its icon, then its words, side by side. The icon
+   sits on the first line of the words and keeps its size when they wrap. */
+.message--failed {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+
+.message--failed[hidden] {
+  display: none;
+}
+
+.message-failed-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--_danger);
+}
+
+.message-failed-icon[hidden] {
+  display: none;
+}
+
+.message-failed-text {
+  flex: 1;
+  min-width: 0;
+}
+
 /* -- The footer under a finished answer: data-answer-note, then the host's
    renderMessageFooter node. */
 .message-footer {
