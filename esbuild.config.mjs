@@ -443,7 +443,8 @@ export function staticClosure(metafile, entry) {
  */
 export function vendoredWeights(metafile, contentsOf) {
   const outputs = Object.keys(metafile.outputs).filter(isVendoredOutput);
-  const entries = outputs.filter((path) => metafile.outputs[path]?.entryPoint !== undefined);
+  // Not the metafile's entryPoint, which esbuild sets on an import() target's chunk too.
+  const entries = outputs.filter((path) => path.endsWith(".bundle.js"));
   const closures = entries.map((entry) => ({ row: entry, files: staticClosure(metafile, entry) }));
   const eager = new Set(closures.flatMap(({ files }) => files));
   const lazy = outputs.filter((path) => !eager.has(path));

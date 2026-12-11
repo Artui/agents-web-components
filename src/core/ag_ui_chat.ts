@@ -1,8 +1,8 @@
 import type { Context, Message, Tool } from "@ag-ui/core";
 import { ConnectRow } from "../connectors/connect_row.js";
 import { CONNECT_ROW_STYLES } from "../connectors/connect_row_styles.js";
-import { CONNECTORS_STYLES } from "../connectors/connectors_styles.js";
-import { ConnectorsView } from "../connectors/connectors_view.js";
+import type { ConnectorsPanel } from "../connectors/connectors_panel.js";
+import type { ConnectorsViewHost } from "../connectors/types.js";
 import {
   ATTACHMENT_EVENT,
   BAR_HEIGHT_EVENT,
@@ -35,7 +35,6 @@ import {
 } from "../constants.js";
 import type { Skill } from "../skills/skill.js";
 import { SkillCatalog } from "../skills/skill_catalog.js";
-import { SkillEditorClient } from "../skills/skill_editor_client.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ChatCorner, type ChatSurfaceReport } from "../tools/chat_surface_tools.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
@@ -87,8 +86,8 @@ import { renderRunNotice } from "../ui/progress/run_notice.js";
 import { SubAgentProgress } from "../ui/progress/subagent_progress.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ToolDisplayMode, type ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
-import { RoutinesClient } from "../ui/routines/routines_client.js";
-import { RoutinesView } from "../ui/routines/routines_view.js";
+import type { RoutinesPanel } from "../ui/routines/routines_panel.js";
+import type { RoutinesViewHost } from "../ui/routines/routines_view.js";
 import { adoptStyles } from "../ui/shell/adopt_styles.js";
 import { buildHeader } from "../ui/shell/build_header.js";
 import { buildLauncher } from "../ui/shell/build_launcher.js";
@@ -98,7 +97,9 @@ import { isUnreadBadgeEnabled } from "../ui/shell/is_unread_badge_enabled.js";
 import { PanelView } from "../ui/shell/panel_view.js";
 import { readLauncherIconUrl } from "../ui/shell/read_launcher_icon_url.js";
 import { themeGlyph } from "../ui/shell/theme_glyph.js";
-import { SkillEditor } from "../ui/skill_editor/skill_editor.js";
+import type { SkillEditorHost } from "../ui/skill_editor/skill_editor.js";
+import type { SkillEditorPanel } from "../ui/skill_editor/skill_editor_panel.js";
+import { composeStyles, type LazyStyles } from "../ui/styles.js";
 import { AnswerActions } from "../ui/transcript/answer_actions.js";
 import { AnswerStream } from "../ui/transcript/answer_stream.js";
 import { renderAttachmentChips } from "../ui/transcript/attachment_chips.js";
@@ -146,6 +147,7 @@ import type { ThreadTitleDetail } from "./events/thread_title_detail.js";
 import type { ThreadsChangeDetail } from "./events/threads_change_detail.js";
 import type { ToggleDetail } from "./events/toggle_detail.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
+import { LazyFeature } from "./lazy_feature.js";
 import type { MessageActionsProvider } from "./message_actions_provider.js";
 import type { MessageFooterRenderer } from "./message_footer_renderer.js";
 import type { MessageRole } from "./message_role.js";
@@ -1207,12 +1209,28 @@ export class AgUiChat extends HTMLElement {
   /** The full-panel view under the header, in place of the transcript while open. */
   readonly #panelView: PanelView;
 
+  // Each panel below is off by default and loads its own chunk on first use, so a
+  // chat that never opens one never fetches it (the one place this file uses import()).
+
   /** The stored-skill editor, offered when `data-skill-editor-url` is set. */
-  readonly #skillEditor: SkillEditor;
+  readonly #skillEditor = new LazyFeature<SkillEditorPanel>(async () => {
+    const { skillEditorPanel } = await import("../ui/skill_editor/skill_editor_panel.js");
+    return this.#loaded("skillEditor", skillEditorPanel(this.#skillEditorHost()));
+  });
   /** The routines view, offered when `data-routines-url` is set. */
-  readonly #routines: RoutinesView;
+  readonly #routines = new LazyFeature<RoutinesPanel>(async () => {
+    const { routinesPanel } = await import("../ui/routines/routines_panel.js");
+    return this.#loaded("routines", routinesPanel(this.#routinesHost()));
+  });
   /** The connectors panel, offered when `data-connectors-url` is set; `<ag-ui-connectors>` draws the same. */
-  readonly #connectors: ConnectorsView;
+  readonly #connectors = new LazyFeature<ConnectorsPanel>(async () => {
+    const { connectorsPanel } = await import("../connectors/connectors_panel.js");
+    return this.#loaded("connectors", connectorsPanel(this.#connectorsHost()));
+  });
+  /** The rules of each panel loaded so far, spliced into the built-in sheet in its slot. */
+  #lazyStyles: LazyStyles = {};
+  /** Bumped by every panel open and every close, so a panel that loads late opens only if still asked for. */
+  #panelRequest = 0;
   /** The transcript rows for connectors a run left out for want of the viewer's credential. */
   readonly #connectRow: ConnectRow;
 
@@ -1275,7 +1293,8 @@ export class AgUiChat extends HTMLElement {
         const url = this.#connectorsUrl();
         return url === null
           ? null
-          : (connectorId, tool) => this.#connectors.alwaysAllow(url, connectorId, tool);
+          : (connectorId, tool) =>
+              this.#connectors.get().then(({ view }) => view.alwaysAllow(url, connectorId, tool));
       },
       getContext: () => this.#roundContext(),
       conversationStore: () => this.conversationStore,
@@ -1311,7 +1330,7 @@ export class AgUiChat extends HTMLElement {
       needsConnect: (value) => this.#connectRow.draw(value),
       skillsChanged: () => {
         void this.#skills.fetch();
-        this.#skillEditor.refresh();
+        this.#skillEditor.current?.view.refresh();
       },
       redraw: (messages) => {
         // The transcript only: the client, the handlers and the run stay, since
@@ -1428,46 +1447,17 @@ export class AgUiChat extends HTMLElement {
     this.#panelView = new PanelView(
       () => this.#strings.backToConversation,
       () => {
-        if (this.#routines.isOpen) {
-          this.#routines.back();
-        } else if (this.#connectors.isOpen) {
-          this.#connectors.back();
+        const routines = this.#routines.current?.view;
+        const connectors = this.#connectors.current?.view;
+        if (routines?.isOpen === true) {
+          routines.back();
+        } else if (connectors?.isOpen === true) {
+          connectors.back();
         } else {
-          this.#skillEditor.back();
+          this.#skillEditor.current?.view.back();
         }
       },
     );
-    this.#skillEditor = new SkillEditor({
-      view: this.#panelView,
-      strings: () => this.#strings,
-      onDraft: () => {
-        this.closeSkillEditor();
-        void this.sendMessage("/create-skill");
-      },
-      onChanged: () => {
-        void this.#skills.fetch();
-      },
-      onClose: () => this.closeSkillEditor(),
-    });
-    this.#routines = new RoutinesView({
-      view: this.#panelView,
-      element: this,
-      strings: () => this.#strings,
-      fromConversation: () => this.routineSeed(),
-      onOpenThread: (threadId) => {
-        this.closeRoutines();
-        void this.switchThread(threadId).catch(() => {});
-      },
-      onClose: () => this.closeRoutines(),
-    });
-    this.#connectors = new ConnectorsView({
-      view: this.#panelView,
-      strings: () => this.#strings,
-      request: (url, init) => this.request(url, init),
-      presets: () => this.getAttribute("data-connector-presets"),
-      onClose: () => this.closeConnectors(),
-      onSignedIn: (id) => this.#connectRow.clear(id),
-    });
     this.#connectRow = new ConnectRow({
       transcript: this.#transcript,
       messages: this.#messages,
@@ -1479,7 +1469,7 @@ export class AgUiChat extends HTMLElement {
     this.addEventListener(CUSTOM_AGENT_EVENT, (event) => {
       const { name, value } = (event as CustomEvent<CustomAgentDetail>).detail;
       if (name === CONNECTORS_CHANGED_CUSTOM_NAME) {
-        this.#connectors.refresh();
+        this.#connectors.current?.view.refresh();
         const id = (value as { id?: unknown } | null)?.id;
         if (typeof id === "string") {
           this.#connectRow.clear(id);
@@ -2432,7 +2422,7 @@ export class AgUiChat extends HTMLElement {
     this.#transcript.disposeFooters();
     // A sign-in wait holds a window listener and re-reads on focus; a view it reset cannot be
     // shown again, so the panel goes with it and a remount comes back on the conversation.
-    if (this.#connectors.isOpen) {
+    if (this.#connectors.current?.view.isOpen === true) {
       this.#dropPanelView();
     }
   }
@@ -2781,14 +2771,15 @@ export class AgUiChat extends HTMLElement {
    * moment, so the CSRF token the view checks by default goes with each one.
    */
   openSkillEditor(): void {
-    const url = this.#skillEditorUrl();
-    if (url === null) {
+    if (this.#skillEditorUrl() === null) {
       return;
     }
     this.#skillsMenu.close();
-    this.#dropPanelView();
-    this.#chat.toggleAttribute("data-panel-view", true);
-    this.#skillEditor.open(new SkillEditorClient(url, (to, init) => this.request(to, init)));
+    this.#openPanel(
+      this.#skillEditor,
+      () => this.#skillEditorUrl(),
+      ({ view, client }, at) => view.open(client(at, (to, init) => this.request(to, init))),
+    );
   }
 
   /**
@@ -2831,7 +2822,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Close the skill editor and return to the conversation, with focus in the composer. */
   closeSkillEditor(): void {
-    if (!this.#skillEditor.isOpen) {
+    if (this.#skillEditor.current?.view.isOpen !== true) {
       return;
     }
     this.#dropPanelView();
@@ -2840,11 +2831,93 @@ export class AgUiChat extends HTMLElement {
 
   /** Close whichever full-panel view is open and forget what it held, without moving focus. */
   #dropPanelView(): void {
-    this.#skillEditor.reset();
-    this.#routines.reset();
-    this.#connectors.reset();
+    this.#panelRequest += 1;
+    this.#skillEditor.current?.view.reset();
+    this.#routines.current?.view.reset();
+    this.#connectors.current?.view.reset();
     this.#panelView.close();
     this.#chat.toggleAttribute("data-panel-view", false);
+  }
+
+  /**
+   * Open a panel in place of the conversation once its chunk has loaded, unless,
+   * by then, another open or a close came after this one, its attribute went, or
+   * the element left the page. A load that fails leaves the conversation on
+   * screen, and the next open tries again.
+   */
+  #openPanel<P>(
+    feature: LazyFeature<P>,
+    url: () => string | null,
+    open: (panel: P, url: string) => void,
+  ): void {
+    this.#panelRequest += 1;
+    const request = this.#panelRequest;
+    feature.get().then(
+      (panel) => {
+        const at = url();
+        if (request !== this.#panelRequest || at === null || !this.isConnected) {
+          return;
+        }
+        this.#dropPanelView();
+        this.#chat.toggleAttribute("data-panel-view", true);
+        open(panel, at);
+      },
+      (error: unknown) => {
+        console.warn("<ag-ui-chat>: loading a panel failed", error);
+      },
+    );
+  }
+
+  /** Splice a panel's rules into the built-in sheet in their slot, once its chunk is here. */
+  #loaded<P extends { readonly styles: string }>(slot: keyof LazyStyles, panel: P): P {
+    this.#lazyStyles = { ...this.#lazyStyles, [slot]: panel.styles };
+    this.#builtInSheet?.replaceSync(this.#builtInCss());
+    return panel;
+  }
+
+  /** The built-in sheet: the composed one with each loaded panel, then the connect row's rules. */
+  #builtInCss(): string {
+    return `${composeStyles(this.#lazyStyles)}${CONNECT_ROW_STYLES}`;
+  }
+
+  #skillEditorHost(): SkillEditorHost {
+    return {
+      view: this.#panelView,
+      strings: () => this.#strings,
+      onDraft: () => {
+        this.closeSkillEditor();
+        void this.sendMessage("/create-skill");
+      },
+      onChanged: () => {
+        void this.#skills.fetch();
+      },
+      onClose: () => this.closeSkillEditor(),
+    };
+  }
+
+  #routinesHost(): RoutinesViewHost {
+    return {
+      view: this.#panelView,
+      element: this,
+      strings: () => this.#strings,
+      fromConversation: () => this.routineSeed(),
+      onOpenThread: (threadId) => {
+        this.closeRoutines();
+        void this.switchThread(threadId).catch(() => {});
+      },
+      onClose: () => this.closeRoutines(),
+    };
+  }
+
+  #connectorsHost(): ConnectorsViewHost {
+    return {
+      view: this.#panelView,
+      strings: () => this.#strings,
+      request: (url, init) => this.request(url, init),
+      presets: () => this.getAttribute("data-connector-presets"),
+      onClose: () => this.closeConnectors(),
+      onSignedIn: (id) => this.#connectRow.clear(id),
+    };
   }
 
   /**
@@ -2871,7 +2944,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Close the routines view and return to the conversation, with focus in the composer. */
   closeRoutines(): void {
-    if (!this.#routines.isOpen) {
+    if (this.#routines.current?.view.isOpen !== true) {
       return;
     }
     this.#dropPanelView();
@@ -2879,19 +2952,22 @@ export class AgUiChat extends HTMLElement {
   }
 
   #openRoutines(fromConversation: boolean): void {
-    const url = this.#routinesUrl();
-    if (url === null) {
+    if (this.#routinesUrl() === null) {
       return;
     }
     this.#skillsMenu.close();
-    this.#dropPanelView();
-    this.#chat.toggleAttribute("data-panel-view", true);
-    const client = new RoutinesClient(url, (to, init) => this.request(to, init));
-    if (fromConversation) {
-      this.#routines.openFromConversation(client);
-    } else {
-      this.#routines.open(client);
-    }
+    this.#openPanel(
+      this.#routines,
+      () => this.#routinesUrl(),
+      ({ view, client }, at) => {
+        const routines = client(at, (to, init) => this.request(to, init));
+        if (fromConversation) {
+          view.openFromConversation(routines);
+        } else {
+          view.open(routines);
+        }
+      },
+    );
   }
 
   /**
@@ -2903,19 +2979,20 @@ export class AgUiChat extends HTMLElement {
    * Without the attribute it does nothing.
    */
   openConnectors(id?: string): void {
-    const url = this.#connectorsUrl();
-    if (url === null) {
+    if (this.#connectorsUrl() === null) {
       return;
     }
     this.#skillsMenu.close();
-    this.#dropPanelView();
-    this.#chat.toggleAttribute("data-panel-view", true);
-    this.#connectors.open(url, id);
+    this.#openPanel(
+      this.#connectors,
+      () => this.#connectorsUrl(),
+      ({ view }, at) => view.open(at, id),
+    );
   }
 
   /** Close the connectors panel and return to the conversation, with focus in the composer. */
   closeConnectors(): void {
-    if (!this.#connectors.isOpen) {
+    if (this.#connectors.current?.view.isOpen !== true) {
       return;
     }
     this.#dropPanelView();
@@ -4638,11 +4715,7 @@ export class AgUiChat extends HTMLElement {
     this.#placement.enableLauncherDrag(signal);
 
     this.#placement.mountResizeGrips(this.#chat);
-    this.#builtInSheet = adoptStyles(
-      this.#root,
-      this.#extraStyles,
-      `${CONNECTORS_STYLES}${CONNECT_ROW_STYLES}`,
-    );
+    this.#builtInSheet = adoptStyles(this.#root, this.#extraStyles, this.#builtInCss());
     const probe = this.#placement.probe;
     probe.className = "viewport-probe";
     probe.setAttribute("aria-hidden", "true");

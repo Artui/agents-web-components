@@ -4,7 +4,7 @@ import type * as Bundle from "../../src/bundle.js";
 import { CONNECT_ROW_STYLES } from "../../src/connectors/connect_row_styles.js";
 import { CONNECTORS_STYLES } from "../../src/connectors/connectors_styles.js";
 import { ELEMENT_TAG } from "../../src/constants.js";
-import { STYLES } from "../../src/ui/styles.js";
+import { STYLES } from "../helpers/full_styles.js";
 
 declare global {
   interface ImportMeta {

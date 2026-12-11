@@ -118,6 +118,8 @@ function json(status: number, body: unknown): Response {
 }
 
 async function flush(): Promise<void> {
+  // A panel loads its chunk on first open; the first load in a file outlasts the microtasks below.
+  await vi.dynamicImportSettled();
   for (let i = 0; i < 20; i += 1) {
     await Promise.resolve();
   }
