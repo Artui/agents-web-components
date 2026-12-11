@@ -1210,7 +1210,7 @@ export class AgUiChat extends HTMLElement {
 
   constructor() {
     super();
-    this.#root = this.attachShadow({ mode: "open", delegatesFocus: true });
+    this.#root = this.attachShadow({ mode: "open" });
     this.#chat = document.createElement("div");
     this.#messages = document.createElement("div");
     this.#input = document.createElement("textarea");
@@ -2327,9 +2327,6 @@ export class AgUiChat extends HTMLElement {
     // Last: everything above reads (and some of it sets) attributes, and none
     // of that should trip the connect-time warning.
     this.#connected = true;
-    // Set only now, so the field is never an autofocus candidate on insertion:
-    // it marks the composer as the focus delegate for chat.focus() and clicks.
-    this.#input.autofocus = true;
     this.#reportMaximized();
     this.#focusOnOpen();
     if (this.#newChatOnConnect) {
@@ -2408,7 +2405,6 @@ export class AgUiChat extends HTMLElement {
    */
   disconnectedCallback(): void {
     this.#connected = false;
-    this.#input.autofocus = false;
     this.#connection.abort();
     window.removeEventListener("resize", this.#onViewportResize);
     window.visualViewport?.removeEventListener("resize", this.#onViewportResize);
@@ -2466,10 +2462,12 @@ export class AgUiChat extends HTMLElement {
    * the run has settled, after `ag-ui-run-finished`, and at once when idle.
    */
   stop(): Promise<void> {
-    // As the Stop button; a send held before its run starts is ended too, but
-    // not the restore's own hold, which a Stop there would cut short.
+    // As the Stop button; a send held before its run starts, or a checkpoint
+    // continuation not yet streaming, is ended too, but not the restore's own
+    // hold, which a Stop there would cut short.
     if (!this.#running) {
-      if (this.#sending !== null && this.#sending !== this.#restoreHold?.hold) {
+      const held = this.#sending !== null && this.#sending !== this.#restoreHold?.hold;
+      if (held || this.#history.continuation !== null) {
         this.#stopRun();
       }
       return Promise.resolve();
@@ -2536,6 +2534,15 @@ export class AgUiChat extends HTMLElement {
    */
   focusComposer(): void {
     this.#focusPending = !this.#tryFocusComposer();
+  }
+
+  /**
+   * The element's own `focus()` is {@link focusComposer}: the element is not
+   * focusable itself, and a host's `chat.focus()` means the composer. Its
+   * `options` are not read, as the composer is always focused without scrolling.
+   */
+  override focus(): void {
+    this.focusComposer();
   }
 
   /** Focus the composer if it is drawn and focusable now; true when it took focus. */

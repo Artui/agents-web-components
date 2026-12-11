@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `message-action-<id>`.
   Host opt-in: nothing changes until a host sets `messageActions`.
 - **`<ag-ui-chat>` exposes what its own controls do.** `stop()` stops the run in flight, as the
-  Stop button and Esc do, and returns a Promise that resolves once the run has settled (after
+  Stop button and Esc do (a send held before its run starts, and a checkpoint continuation, are
+  ended too), and returns a Promise that resolves once the run has settled (after
   `ag-ui-run-finished`), at once when idle. `renameThread(threadId, title)` retitles the header,
   the open tab and the store, as the drawer's rename does. A `draft` property gets and sets the
   composer's plain text, growing the box to fit. A `starters` property, and a `data-starters`
@@ -41,20 +42,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `composer-counter`. Host opt-in: off unless `maxlength` is set.
 - **A host can move focus into the composer.** `focusComposer()` focuses it now, or, called
   before the element connects or while the panel is collapsed, once it can take focus (on
-  connect, or when the panel next opens). A `data-autofocus` attribute focuses it whenever the
-  panel opens, and on connect when the panel mounts open, which also covers a host that opens
-  the panel before the element is upgraded. Host opt-in: without either, opening leaves focus
-  where it was.
+  connect, or when the panel next opens). The element's own `focus()` does the same, so
+  `chat.focus()` lands in the composer (it did nothing before). A `data-autofocus` attribute
+  focuses it whenever the panel opens, and on connect when the panel mounts open, which also
+  covers a host that opens the panel before the element is upgraded. Host opt-in: without
+  any of them, opening leaves focus where it was.
 
 ### Changed
 
-- **`<ag-ui-chat>`'s shadow root delegates focus, to the composer.** The element's own `focus()`
-  now lands in the composer (it did nothing before), and a
-  click on the panel's plain surface, such as transcript text, moves focus into the composer
-  rather than leaving it on the page; a selection made there is kept, and the panel's controls
-  keep focus when clicked. Mounting the element still takes no focus. Visible to every host; no
-  opt-in, and nothing to change unless a host relied on a click in the transcript leaving focus
-  where it was.
 - **A camelCase key reads as words.** `prettifyToolName` now splits camelCase as well as
   `_`, `-` and `.`, so a list result's page envelope reads *Total pages* and *Has next*
   rather than *TotalPages* and *HasNext*. An acronym keeps its capitals (`invoiceID` reads

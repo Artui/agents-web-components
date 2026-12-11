@@ -7,9 +7,9 @@ import { defineChat } from "../../src/core/define_chat.js";
 /**
  * Focus into the composer, and the length counter's place in the tool row.
  *
- * Focus is a browser behaviour happy-dom does not model (delegatesFocus, the
- * focus delegate, autofocus candidates), so every claim about where focus
- * lands is made here, against a real focus model.
+ * Focus is a browser behaviour happy-dom does not model (the focus order,
+ * what a click focuses), so every claim about where focus lands is made
+ * here, against a real focus model.
  */
 
 const settle = (): Promise<null> =>
@@ -77,6 +77,17 @@ describe("focus into the composer", () => {
     expect(focused(el)).toBe(part(el, "textarea"));
   });
 
+  it("chat.focus() while collapsed waits for the panel to open", async () => {
+    const el = mount();
+    await settle();
+    expect(el.collapsed).toBe(true);
+    el.focus();
+    expect(focused(el)).toBe(null);
+    el.setCollapsed(false);
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
   it("mounting and moving the element take no focus", async () => {
     const button = pageButton();
     const el = mount({ "data-start-open": "" });
@@ -90,7 +101,7 @@ describe("focus into the composer", () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it("a click on transcript text goes to the composer, not a header button, and keeps a selection", async () => {
+  it("a click on transcript text leaves focus off the composer, and keeps a selection", async () => {
     const el = mount({ "data-start-open": "" });
     await settle();
     el.appendMessage(MESSAGE_ROLE.ASSISTANT, "Words to select in the transcript.");
@@ -102,8 +113,18 @@ describe("focus into the composer", () => {
       throw new Error("no assistant paragraph");
     }
     await userEvent.dblClick(bubble, { position: { x: 8, y: bubble.offsetHeight / 2 } });
-    expect(focused(el)).toBe(part(el, "textarea"));
+    expect(focused(el)).not.toBe(part(el, "textarea"));
     expect(document.getSelection()?.toString()).toBe("Words");
+  });
+
+  it("Tab from the page into the element reaches its first header button", async () => {
+    const button = pageButton();
+    const el = mount({ "data-start-open": "" });
+    await settle();
+    expect(document.activeElement).toBe(button);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(el);
+    expect(focused(el)).toBe(part(el, ".header-btn"));
   });
 
   it("focusComposer() after connect focuses now", async () => {
@@ -192,15 +213,6 @@ describe("focus into the composer", () => {
     expect(tries).toBe(11);
     await frames(10);
     expect(tries).toBe(11);
-  });
-
-  it("the composer is no autofocus candidate once the element has left the page", async () => {
-    const el = mount({ "data-start-open": "" });
-    await settle();
-    const box = part<HTMLTextAreaElement>(el, "textarea");
-    expect(box.autofocus).toBe(true);
-    el.remove();
-    expect(box.autofocus).toBe(false);
   });
 
   it("data-autofocus on markup that starts open focuses on connect", async () => {

@@ -154,8 +154,8 @@ one on screen with the drawer's own paths:
   rather than by you, as `data-empty` is, so the chrome around the chat can style on it.
 - `stop()` — stop the run in flight, as the Stop button and Esc do: the run ends with outcome
   `stopped`. Returns a `Promise<void>` that resolves once the run has settled, after its
-  `ag-ui-run-finished` event, so `await chat.stop()` leaves the composer idle. A send that has not started its run yet is
-  ended too, so no run starts after it. When nothing is in flight it does nothing and resolves
+  `ag-ui-run-finished` event, so `await chat.stop()` leaves the composer idle. A send that has not started its run yet, or a
+  checkpoint continuation that is not streaming yet, is ended too, so no run starts after it. When nothing is in flight it does nothing and resolves
   at once.
 - `draft` — the composer's text, typed and not yet sent. Setting it replaces the text and grows
   the box to fit; append with `chat.draft += text`. Unlike `sendMessage()`, nothing is sent, and
@@ -299,10 +299,9 @@ itself with `sendMessage()` is the host's call and is not limited.
 
 **Moving focus into the composer.** Three ways, for three kinds of host:
 
-- The element's own `focus()` lands in the composer, as for any focusable control: the shadow root
-  delegates focus, with the composer as its target. A click on the panel's plain surface,
-  such as transcript text, moves focus into the composer too; a selection made there is kept,
-  and the controls in the panel keep focus when clicked.
+- The element's own `focus()` is `focusComposer()`, so `chat.focus()` lands in the composer, and
+  waits for the panel to open while it is collapsed. A click on transcript text leaves focus
+  where the browser puts it, off the composer, so a selection there is not disturbed.
 - `focusComposer()` focuses the composer now when it can. Called before the element has
   connected, or while the panel is collapsed, it focuses the composer once the composer can
   take focus: on connect, or when the panel next opens.
