@@ -71,6 +71,11 @@
         margin-inline-end: 8px;
         font-size: 0.85rem;
       }
+      .own-row {
+        display: block;
+        margin: 6px 0;
+        font-size: 0.85rem;
+      }
       .log {
         font: 12px ui-monospace, monospace;
         padding: 0 0 0 16px;
@@ -88,11 +93,29 @@
       <header>
         <strong>Agents home</strong>
         <span id="agents" role="group" aria-label="Agents"></span>
-        <ag-ui-inbox></ag-ui-inbox>
+        <ag-ui-inbox id="badge">
+          <svg
+            slot="icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+          <a slot="footer" href="#">See all</a>
+        </ag-ui-inbox>
       </header>
         <aside>
           <h2>Needs you, every agent</h2>
-          <ag-ui-inbox variant="list"></ag-ui-inbox>
+          <ag-ui-inbox id="rail-inbox" variant="list" data-row-detail></ag-ui-inbox>
+          <label class="own-row">
+            <input type="checkbox" id="render-row" /> Draw each row myself
+          </label>
           <h2>This agent's conversations</h2>
           <ag-ui-threads></ag-ui-threads>
           <nav aria-label="Each piece alone">
