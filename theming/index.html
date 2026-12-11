@@ -3434,7 +3434,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Message actions</td>
-<td><code>run-error-offer</code> (the new-conversation offer under a failed run), <code>message-actions</code>, <code>message-action</code> (plus <code>message-action-retry</code>, <code>message-action-copy</code>, <code>message-action-up</code>, <code>message-action-down</code>), and the icon holder inside each: <code>message-action-icon</code> (plus <code>message-action-icon-retry</code>, <code>message-action-icon-copy</code>, <code>message-action-icon-up</code>, <code>message-action-icon-down</code>)</td>
+<td><code>run-error-offer</code> (the new-conversation offer under a failed run), <code>message-actions</code>, <code>message-action</code> (plus <code>message-action-retry</code>, <code>message-action-copy</code>, <code>message-action-up</code>, <code>message-action-down</code>, and <code>message-action-&lt;id&gt;</code> for each of the host's own <code>messageActions</code>), and the icon holder inside each: <code>message-action-icon</code> (plus <code>message-action-icon-retry</code>, <code>message-action-icon-copy</code>, <code>message-action-icon-up</code>, <code>message-action-icon-down</code>, <code>message-action-icon-&lt;id&gt;</code>); a host action without an icon holds <code>message-action-label</code> (plus <code>message-action-label-&lt;id&gt;</code>) instead</td>
 </tr>
 <tr>
 <td>Queued messages</td>
@@ -3482,7 +3482,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Composer</td>
-<td><code>composer</code>, <code>composer-surface</code>, <code>composer-tools</code>, <code>input</code>, <code>send</code>, <code>attach-button</code>, <code>voice-button</code></td>
+<td><code>composer</code>, <code>composer-surface</code>, <code>composer-tools</code>, <code>input</code>, <code>send</code>, <code>attach-button</code>, <code>voice-button</code>, <code>composer-counter</code> (the length counter beside Send, shown near <code>maxlength</code>)</td>
 </tr>
 <tr>
 <td>Place chip</td>
@@ -3494,7 +3494,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Skills</td>
-<td><code>skill-chips</code>, <code>skill-chip</code>, <code>skill-palette</code>, <code>skill-item</code>, <code>skill-item-title</code>, <code>skill-item-desc</code>, <code>skill-item-token</code>, <code>skill-hint</code> (the composer hint: a skill’s missing placeholders, and a run continuation picked with nothing typed or while a run is in flight), <code>skill-manage</code> (the "Manage skills" row, also a <code>skill-item</code>)</td>
+<td><code>skill-chips</code>, <code>skill-chip</code>, <code>skill-palette</code>, <code>skill-item</code>, <code>skill-item-title</code>, <code>skill-item-desc</code>, <code>skill-item-token</code>, <code>skill-hint</code> (the composer hint: a skill’s missing placeholders, a run continuation picked with nothing typed or while a run is in flight, and the <code>composerTooLong</code> refusal of a message over <code>maxlength</code>), <code>skill-manage</code> (the "Manage skills" row, also a <code>skill-item</code>)</td>
 </tr>
 <tr>
 <td>Full-panel view</td>

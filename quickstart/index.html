@@ -2268,7 +2268,12 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-retry-unauthorized</code></td>
 <td><code>retryUnauthorized</code></td>
-<td>Opt-in, read at each request. A request safe to repeat (the catalogs, the thread list, watch, rename, delete and read mark, the run index and run log, a <code>GET</code> through <code>request()</code>) that the server refuses with <code>401</code> goes once more after awaiting <code>getHeaders</code> again. The agent run, uploads, transcription and task controls are sent once. See <a href="../authentication/#retrying-a-401-once">Retrying a 401 once</a>.</td>
+<td>Opt-in, read at each request. A request safe to repeat (the catalogs, the thread list, watch, rename, delete and read mark, the run index and run log, a <code>GET</code> through <code>request()</code>) that the server refuses with <code>401</code> goes once more after awaiting <code>getHeaders</code> again. The agent run (unless <code>data-retry-unauthorized-run</code> is set), uploads, transcription and task controls are sent once. See <a href="../authentication/#retrying-a-401-once">Retrying a 401 once</a>.</td>
+</tr>
+<tr>
+<td><code>data-retry-unauthorized-run</code></td>
+<td><code>retryUnauthorizedRun</code></td>
+<td>Opt-in, read at each request. A run <code>POST</code> (a queued start's included) that the server refuses with <code>401</code> goes once more, with the same body, after awaiting <code>getHeaders</code> again. Only for a server that answers <code>401</code> before it starts anything. See <a href="../authentication/#retrying-a-401-once">Retrying a 401 once</a>.</td>
 </tr>
 <tr>
 <td><code>data-threads-cache</code></td>
@@ -2473,7 +2478,17 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-starters</code></td>
 <td>—</td>
-<td>JSON array of prompts offered on an empty transcript, e.g. <code>'["Summarise this page"]'</code>. Fallback content for <code>slot="empty"</code>, so slotting your own replaces them. Shares the four-prompt and 120-character limits with the suggestion chips a run pushes. Read once at connect.</td>
+<td>JSON array of prompts offered on an empty transcript, e.g. <code>'["Summarise this page"]'</code>. Fallback content for <code>slot="empty"</code>, so slotting your own replaces them. Shares the four-prompt and 120-character limits with the suggestion chips a run pushes. Observed: a change, or setting the <code>starters</code> property (<code>chat.starters = ["…"]</code>, <code>null</code> for none), redraws the empty state.</td>
+</tr>
+<tr>
+<td><code>maxlength</code></td>
+<td><code>maxLength</code></td>
+<td>The most characters one message from the composer may hold; unset (<code>-1</code>), the default, is no limit. As on a textarea, typing and paste stop at it, and a counter beside Send appears from four fifths of it. Text a script places past it stays in the box and is not sent until it fits. <code>sendMessage()</code> is not limited. Live. See <a href="../header-and-panel/#limiting-and-focusing-the-composer">Limiting and focusing the composer</a>.</td>
+</tr>
+<tr>
+<td><code>data-autofocus</code></td>
+<td>—</td>
+<td>Present to move focus into the composer whenever the panel opens, and on connect when it mounts open. Without it, opening leaves focus where it was. Read at each open. See <a href="../header-and-panel/#limiting-and-focusing-the-composer">Limiting and focusing the composer</a>.</td>
 </tr>
 <tr>
 <td><code>data-start-open</code></td>
@@ -2530,13 +2545,13 @@ into <code>icon-collapse</code>, which wins over the attribute and every placeme
 Nothing outside those groups is observed: a CSS-only attribute (<code>theme</code>, <code>density</code>,
 <code>data-answer-well</code>, <code>data-tool-group-display</code>) is read by the stylesheet rather than by script, and <code>endpoint</code>,
 <code>data-tool-display</code>, <code>data-text-animation</code>, <code>data-runs-url</code>, <code>data-page-actions</code>,
-<code>data-message-actions</code>, <code>data-max-tool-rounds</code>, <code>data-unread-badge</code>, <code>data-launcher-drag</code> and
+<code>data-message-actions</code>, <code>data-max-tool-rounds</code>, <code>data-unread-badge</code>, <code>data-launcher-drag</code>, <code>data-autofocus</code> and
 <code>data-quote-selection</code> are re-read at each use, so a late write to any of those simply takes effect. The one attribute in
 neither camp is <code>data-launcher-icon-url</code>: it is read while the element connects, like the group
 below, but is not observed, so a late write is inert and says nothing.</p>
 <p><strong>Live attributes.</strong> Written at any time, before or after the element connects, and acted on
 either way: <code>title-text</code>, <code>placement</code>, <code>collapse-to</code>, <code>anchor</code>, <code>anchor-side</code>, <code>maximized</code>, <code>data-side</code>, <code>data-small-viewport</code>, <code>data-small-viewport-breakpoint</code>, <code>data-sheet-detents</code>, <code>data-sheet-dismissible</code>, <code>data-sheet-undimmed</code>, <code>data-threads-search</code>, <code>data-thread-status</code>, <code>data-poll-runs</code>, <code>credentials</code>, <code>user-key</code>,
-<code>user-name</code>, <code>data-tool-group-display</code>, <code>data-collapse-icon</code>, <code>theme</code>.</p>
+<code>user-name</code>, <code>data-tool-group-display</code>, <code>data-collapse-icon</code>, <code>theme</code>, <code>data-starters</code>, <code>maxlength</code>.</p>
 <p><strong>Connect-time attributes.</strong> Read once, while the element connects, to decide what chrome exists at
 all — the tray, the mic, the skills menu, the header mark. Writing one afterwards has <strong>no effect</strong>;
 the element logs a console warning naming the attribute rather than failing silently, because the
@@ -2556,11 +2571,11 @@ element after the fact.</p>
 <code>autoConfirm</code>, <code>confirmPredicate</code>, <code>askUser</code>, <code>askUserRenderer</code>, <code>approvalRenderer</code>,
 <code>approveWithEdits</code>, <code>agentFactory</code>, <code>getTools</code>, <code>getContext</code>, <code>routeMap</code>, <code>navigate</code>, <code>getPageMap</code>,
 <code>autoInjectPageMap</code>, <code>getPlace</code>, <code>conversationStore</code>, <code>uploadHandler</code>, <code>transcribeHandler</code>, <code>navigationResult</code>,
-<code>skillContext</code>, <code>toolSummaries</code>, <code>formatToolPayload</code>, <code>renderMessageFooter</code>, <code>disposeMessageFooter</code>,
-<code>formatRelativeTime</code>, <code>strings</code>,
+<code>skillContext</code>, <code>toolSummaries</code>, <code>formatToolPayload</code>, <code>renderMessageFooter</code>, <code>disposeMessageFooter</code>, <code>messageActions</code>,
+<code>formatRelativeTime</code>, <code>strings</code>, <code>draft</code>, <code>starters</code>, <code>maxLength</code>,
 <code>resolvePageTarget</code>, <code>sharedState</code>, <code>anchor</code> (an element, which wins over the attribute's selector), <code>extraStyles</code> (<a href="../theming/#d-extrastyles-the-last-mile">unstable</a>), plus the read-only <code>unread</code>, <code>unhandledActivityTypes</code>, <code>threadId</code>, <code>threadTitle</code>, <code>tabs</code>, <code>running</code>, <code>barHeight</code>, <code>dockWidth</code>, <code>uiStrings</code>, <code>colorScheme</code> and <code>locale</code>, and
 the attribute mirrors <code>endpoint</code> / <code>userKey</code> / <code>userName</code> / <code>toolDisplay</code> / <code>toolGroupDisplay</code> / <code>collapsed</code> /
-<code>maximized</code> / <code>credentials</code> / <code>detachRuns</code> / <code>retryUnauthorized</code>.</p>
+<code>maximized</code> / <code>credentials</code> / <code>detachRuns</code> / <code>retryUnauthorized</code> / <code>retryUnauthorizedRun</code>.</p>
 <p><code>headers</code> and <code>getHeaders</code> authenticate <strong>every</strong> request the element makes, not only the agent
 run; <code>getHeaders</code> is the one to use for a credential that rotates. See
 <a href="../authentication/#authenticating-requests">Authenticating requests</a>.</p>
@@ -2581,7 +2596,7 @@ arguments can fill comes before all of them.</p>
 <p><code>sharedState</code> is AG-UI shared state, documented under
 <a href="../concepts/#the-run-loop-and-the-ag-ui-client">the run loop</a>; <code>unread</code> and <code>unhandledActivityTypes</code> are
 read-only counters, covered under <a href="../header-and-panel/#the-unread-badge">the unread badge</a> and
-<a href="../server-pushed-ui/#finding-out-what-arrived">finding out what arrived</a>; <code>threadId</code> and <code>running</code> are covered under
+<a href="../server-pushed-ui/#finding-out-what-arrived">finding out what arrived</a>; <code>threadId</code>, <code>running</code>, <code>draft</code>, <code>stop()</code>, <code>renameThread()</code> and <code>scrollToLatest()</code> are covered under
 <a href="../header-and-panel/#driving-the-conversation-from-your-own-chrome">driving the conversation from your own chrome</a>.</p>
 <p>Code blocks in an agent's answer carry a <strong>copy button</strong>, revealed on hover or
 keyboard focus and styleable via the <code>code-copy</code> part. Override its labels with
@@ -2589,7 +2604,7 @@ the <code>copyCode</code> / <code>copied</code> / <code>copyFailed</code> string
 <p><strong>Methods</strong>: <code>registerTool</code>, <code>registerPageState</code>, <code>registerActivityRenderer</code>, <code>registerContext</code>,
 <code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>openConnectors</code>, <code>closeConnectors</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>offerQuoteInPage</code>,
 <code>enableCharts</code>, <code>newChat</code>, <code>setCollapsed</code>, <code>toggleCollapsed</code>, <code>setMaximized</code>, <code>toggleMaximized</code>,
-<code>describeSurface</code>, <code>moveTo</code>, <code>resetSize</code>, <code>toggleTheme</code>, <code>openThreads</code>, <code>closeThreads</code>, <code>switchThread</code>, <code>deleteThread</code>, <code>openTab</code>, <code>closeTab</code>,
+<code>describeSurface</code>, <code>moveTo</code>, <code>resetSize</code>, <code>toggleTheme</code>, <code>openThreads</code>, <code>closeThreads</code>, <code>switchThread</code>, <code>deleteThread</code>, <code>renameThread</code>, <code>stop</code>, <code>scrollToLatest</code>, <code>focusComposer</code>, <code>openTab</code>, <code>closeTab</code>,
 <code>openCheckpoints</code>, <code>closeCheckpoints</code>, <code>toggleCheckpoints</code>, <code>refreshPlace</code>, <code>request</code>, <code>getCapabilities</code>, <code>tokenValues</code> and <code>reload</code>.</p>
 <p><code>request(url, init?)</code> is <code>fetch</code> as the element authenticates: <code>headers</code> and <code>getHeaders()</code> under
 <code>init.headers</code> (which win per key), and <code>credentials</code> unless <code>init</code> names its own. A destination

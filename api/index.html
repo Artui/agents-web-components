@@ -2658,9 +2658,29 @@ paths.</p>
 <td>Draws one activity from its <code>content</code> and an <code>ActivityRenderContext</code>. Pure: it runs again on every restore.</td>
 </tr>
 <tr>
+<td><code>ActionMessage</code></td>
+<td>type</td>
+<td>The finished answer <code>messageActions</code> is asked about: <code>{id, content}</code>. See <a href="../messages/#your-own-buttons-in-the-row">Your own buttons in the row</a>.</td>
+</tr>
+<tr>
 <td><code>FooterMessage</code></td>
 <td>type</td>
 <td>The finished answer <code>renderMessageFooter</code> is handed: <code>id</code>, <code>content</code>, <code>metadata</code>, <code>restored</code>.</td>
+</tr>
+<tr>
+<td><code>MessageAction</code></td>
+<td>type</td>
+<td>One host button for an answer's action row: <code>{id, label, icon?}</code>; <code>icon</code> is an SVG string, sanitised.</td>
+</tr>
+<tr>
+<td><code>MessageActionDetail</code></td>
+<td>type</td>
+<td><code>ag-ui-message-action</code> detail: <code>{id, messageId, threadId, content}</code>.</td>
+</tr>
+<tr>
+<td><code>MessageActionsProvider</code></td>
+<td>type</td>
+<td>The host's buttons for one finished answer (<code>AgUiChat.messageActions</code>), after the built-in ones. Pure: it runs again on every restore.</td>
 </tr>
 <tr>
 <td><code>MessageFooterRenderer</code></td>
@@ -3137,6 +3157,10 @@ paths.</p>
 <tr>
 <td><code>FEEDBACK_EVENT</code></td>
 <td>The message-rating CustomEvent name (<code>ag-ui-feedback</code>).</td>
+</tr>
+<tr>
+<td><code>MESSAGE_ACTION_EVENT</code></td>
+<td>The CustomEvent a host message action fires on press (<code>ag-ui-message-action</code>).</td>
 </tr>
 <tr>
 <td><code>SUGGESTIONS_ACTIVITY_TYPE</code></td>
