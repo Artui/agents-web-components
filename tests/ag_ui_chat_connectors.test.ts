@@ -722,7 +722,13 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
     rows = (listed ?? []) as Record<string, unknown>[];
     const el = await asked();
     if (listed === null) {
-      vi.mocked(fetch).mockImplementationOnce(async (url, init) => {
+      // Refuse the connectors list itself, not whichever request comes next: the
+      // run resumes while the panel's chunk is still loading.
+      const served = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation(async (url, init) => {
+        if (!String(url).startsWith(URL_BASE)) {
+          return (served as typeof fetch)(url, init);
+        }
         seen.push({
           url: String(url),
           method: init?.method ?? "GET",
