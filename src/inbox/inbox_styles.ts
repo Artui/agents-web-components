@@ -237,4 +237,7 @@ export const INBOX_STYLES: string = `
   padding: 8px 10px;
   border-block-start: 1px solid var(--_line);
 }
+.footer ::slotted([hidden]) {
+  display: none;
+}
 `;

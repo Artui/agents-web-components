@@ -16,8 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default; focus can reach it without closing the popover). Under `data-row-detail` (`rowDetail`)
   a row adds the time it last changed (part `row-time`, new `strings` `justNow`, `minutesAgo`,
   `hoursAgo`, `daysAgo`, `weeksAgo`), and a `renderRow(row)` property returns a node that
-  replaces a row's content inside its button, keeping selection and Approve and Deny; new type
-  `InboxRowRenderer`. Host opt-in: nothing changes until a host slots a node, sets
+  replaces a row's content inside its button, keeping selection and Approve and Deny. A slotted
+  footer node marked hidden stays out of the layout. Host opt-in: nothing changes until a host slots a node, sets
   `data-row-detail` or sets `renderRow`.
 
 ## [0.38.0] — 2026-12-11

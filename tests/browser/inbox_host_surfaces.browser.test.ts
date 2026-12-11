@@ -150,6 +150,15 @@ describe("the footer slot", () => {
     );
   });
 
+  it("leaves a link the host hid out of the layout", async () => {
+    const link = footerLink();
+    link.hidden = true;
+    const inbox = await mount([waiting("a", "One")], "list", [link]);
+    expect(getComputedStyle(link).display).toBe("none");
+    expect(link.getBoundingClientRect().height).toBe(0);
+    expect(one(inbox, ".footer").getBoundingClientRect().height).toBe(0);
+  });
+
   it("hides with the closed popover", async () => {
     const link = footerLink();
     await mount([waiting("a", "One")], "badge", [link]);
@@ -180,7 +189,30 @@ describe("the footer slot", () => {
 });
 
 describe("row detail and renderRow", () => {
-  it("keeps a detail row's time, title and summary inside a narrow popover's row", async () => {
+  it("keeps a detail row's time, title and summary inside a narrow list's row, the title cut", async () => {
+    const inbox = await mount(
+      [waiting("a", "A conversation whose title runs long enough to be cut")],
+      "list",
+      [],
+      "240px",
+    );
+    inbox.rowDetail = true;
+    await frame();
+    const row = one(inbox, ".row-main");
+    const title = one(inbox, ".title");
+    const time = one(inbox, ".time");
+    expect(row.getBoundingClientRect().width).toBeLessThanOrEqual(240);
+    for (const part of [one(inbox, ".mark"), title, time, one(inbox, ".summary")]) {
+      inside(part, row);
+    }
+    expect(time.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      title.getBoundingClientRect().right - 0.5,
+    );
+    expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
+    expect(getComputedStyle(title).textOverflow).toBe("ellipsis");
+  });
+
+  it("keeps a detail row's time, title and summary inside the popover's row", async () => {
     const inbox = await mount(
       [waiting("a", "A conversation whose title runs long enough to be cut")],
       "badge",
