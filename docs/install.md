@@ -77,8 +77,8 @@ The package declares `sideEffects: false`, so an entry has to call what it impor
 
 What it buys, measured on `./chat` with `defineChat()` called, minified, gzip level 9. For
 comparison, what a page loads for the vendored chat in 0.39.0 (the entry and the chunks it
-imports statically, each file gzipped on its own) is 716,857 bytes (198,786 gzipped), with three
-panels left to load on first open:
+imports statically, each file gzipped on its own) is 693,251 bytes (193,899 gzipped), with the
+off-by-default features left to load on first use:
 
 | Build | zod | Without the plugins | With the plugins |
 | --- | --- | --- | --- |
@@ -116,9 +116,12 @@ one directory, keeping their names:
 Not every chunk loads with the page. The skill editor, the routines and the connectors panel
 are each a chunk the chat imports with `import()` the first time it opens that panel (or, for
 the connectors, when an approval card's Always allow is pressed), so a chat that never opens
-one never fetches it. The folder therefore has to stay reachable after the page has loaded: a
-missing chunk leaves the conversation on screen, logs `<ag-ui-chat>: loading a panel failed`,
-and the next open tries again. A Content-Security-Policy that admits the entry's directory
+one never fetches it. The upload tray and the mic load when a connect finds uploads or
+transcription configured, the chart renderer when `enableCharts()` is called, and the
+sub-agent progress on a run's first delegation. The folder therefore has to stay reachable
+after the page has loaded: a missing chunk leaves the chat working without that feature and
+logs a warning (`<ag-ui-chat>: loading a panel failed`, or the tray, mic, chart renderer or
+sub-agent progress), and the next use tries again. A Content-Security-Policy that admits the entry's directory
 admits its chunks, which sit under it.
 
 The other vendored files (`agents-web-components.threads.bundle.js` and the rest in the table

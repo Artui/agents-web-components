@@ -5,6 +5,7 @@ import { CONNECT_ROW_STYLES } from "../../src/connectors/connect_row_styles.js";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { composeStyles } from "../../src/ui/styles.js";
+import { makeFakeAgent } from "../helpers/fake_agent.js";
 import { STYLES } from "../helpers/full_styles.js";
 
 declare global {
@@ -100,7 +101,7 @@ describe("the vendored bundle's sheet", () => {
     expect(shipped.length).toBeLessThan(comments.length / 10);
   });
 
-  it("is the source's sheet rule for rule, before a panel loads and with every panel loaded", async () => {
+  it("is the source's sheet rule for rule, before a feature loads and with every feature loaded", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => Response.json({ routines: [], skills: [], connectors: [] })),
@@ -109,6 +110,7 @@ describe("the vendored bundle's sheet", () => {
     el.setAttribute("data-routines-url", "/agent/routines/");
     el.setAttribute("data-skill-editor-url", "/agent/skills/editor/");
     el.setAttribute("data-connectors-url", "/agent/connectors/");
+    el.setAttribute("endpoint", "/agent/");
     document.body.appendChild(el);
     const [built] = el.shadowRoot?.adoptedStyleSheets ?? [];
     const parsed = () => [...(built?.cssRules ?? [])].flatMap(describeRule);
@@ -117,7 +119,16 @@ describe("the vendored bundle's sheet", () => {
     el.openRoutines();
     el.openSkillEditor();
     el.openConnectors();
-    // The shipped panels' rules, each in its slot, as the source composes them.
+    el.enableCharts();
+    el.agentFactory = () =>
+      makeFakeAgent({
+        script: (emit) => {
+          emit.subAgentStarted("run-0", "loader", "no-card");
+          emit.runEnd();
+        },
+      }).agent;
+    await el.sendMessage("load");
+    // The shipped features' rules, each in its slot, as the source composes them.
     const full = rules(`${STYLES}${CONNECT_ROW_STYLES}`);
     await expect.poll(() => parsed().length).toBe(full.length);
     expect(parsed()).toEqual(full);

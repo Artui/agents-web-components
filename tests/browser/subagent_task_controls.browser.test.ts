@@ -10,17 +10,36 @@ import { defineChat } from "../../src/core/define_chat.js";
 import { SubAgentPanel } from "../../src/ui/progress/subagent_panel.js";
 import { subAgentUpdate } from "../../src/ui/progress/subagent_update.js";
 import { ToolCallCard } from "../../src/ui/progress/tool_call_card.js";
+import { makeFakeAgent } from "../helpers/fake_agent.js";
 import { taskStep } from "../helpers/task_control_fixture.js";
 
 defineChat();
 
-function mount(width: string): AgUiChat {
+/** Whether the element's built-in sheet carries a rule naming `selector`. */
+function sheetHas(el: AgUiChat, selector: string): boolean {
+  return [...(el.shadowRoot?.adoptedStyleSheets[0]?.cssRules ?? [])].some((rule) =>
+    rule.cssText.includes(selector),
+  );
+}
+
+async function mount(width: string): Promise<AgUiChat> {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("placement", "embedded");
   el.setAttribute("data-tool-display", "full");
   el.style.width = width;
   document.body.appendChild(el);
+  // The panel's rules arrive with the sub-agent progress, which a run's first
+  // delegation loads; this one names no card, so it draws nothing.
+  el.agentFactory = () =>
+    makeFakeAgent({
+      script: (emit) => {
+        emit.subAgentStarted("run-0", "loader", "no-card");
+        emit.runEnd();
+      },
+    }).agent;
+  await el.sendMessage("load");
+  await expect.poll(() => sheetHas(el, ".subagent-controls")).toBe(true);
   return el;
 }
 
@@ -54,8 +73,8 @@ afterEach(() => {
 });
 
 describe("a task's controls in the browser", () => {
-  it("stay inside the delegating card at 240px, the reply field included", () => {
-    const el = mount("240px");
+  it("stay inside the delegating card at 240px, the reply field included", async () => {
+    const el = await mount("240px");
     const { panel, card } = panelIn(el);
     part(panel, ".subagent-answer").click();
     const box = card.element.getBoundingClientRect();
@@ -75,8 +94,8 @@ describe("a task's controls in the browser", () => {
     }
   });
 
-  it("take no room while hidden", () => {
-    const el = mount("470px");
+  it("take no room while hidden", async () => {
+    const el = await mount("470px");
     const { panel } = panelIn(el);
 
     for (const selector of [".subagent-reply", ".subagent-control-error"]) {
@@ -93,8 +112,8 @@ describe("a task's controls in the browser", () => {
     expect(part(panel, ".subagent-controls").getBoundingClientRect().height).toBe(0);
   });
 
-  it("draw the filled answer button in two different colours", () => {
-    const el = mount("470px");
+  it("draw the filled answer button in two different colours", async () => {
+    const el = await mount("470px");
     const { panel } = panelIn(el);
     const answer = part(panel, ".subagent-answer");
     answer.click();

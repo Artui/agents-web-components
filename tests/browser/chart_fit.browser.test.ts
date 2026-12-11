@@ -29,14 +29,25 @@ const SPEC: ChartSpec = {
   ],
 };
 
-function mount(width: string): AgUiChat {
+/** Whether the element's built-in sheet carries a rule naming `selector`. */
+function sheetHas(el: AgUiChat, selector: string): boolean {
+  return [...(el.shadowRoot?.adoptedStyleSheets[0]?.cssRules ?? [])].some((rule) =>
+    rule.cssText.includes(selector),
+  );
+}
+
+async function mount(width: string): Promise<AgUiChat> {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   // Asks for the panel up: the corner placements now rest collapsed on a
   // first visit, and these tests are about the open panel.
   el.setAttribute("data-start-open", "");
   el.setAttribute("endpoint", "/agent");
   el.style.setProperty("--ag-ui-width", width);
+  // The chart rules arrive with the renderer, which enabling charts loads;
+  // enabled before connecting, so there is no history to redraw.
+  el.enableCharts(["activity"]);
   document.body.appendChild(el);
+  await expect.poll(() => sheetHas(el, ".chart-legend-swatch")).toBe(true);
   return el;
 }
 
@@ -107,8 +118,8 @@ afterEach(() => {
 
 describe("a chart in a panel that has been widened", () => {
   it("draws one unit per pixel whatever the panel's width", async () => {
-    const narrow = chartIn(mount("380px"));
-    const wide = chartIn(mount("1100px"));
+    const narrow = chartIn(await mount("380px"));
+    const wide = chartIn(await mount("1100px"));
     await settle();
 
     // Magnified, the wide one was 2.2 here and every 10px label with it.
@@ -117,7 +128,7 @@ describe("a chart in a panel that has been widened", () => {
   });
 
   it("never renders an axis label at display size", async () => {
-    const block = chartIn(mount("1100px"));
+    const block = chartIn(await mount("1100px"));
     await settle();
 
     // A loose ceiling on purpose: what matters is that a 10px label is not
@@ -126,7 +137,7 @@ describe("a chart in a panel that has been widened", () => {
   });
 
   it("stops at its own width rather than stretching with the panel", async () => {
-    const el = mount("1100px");
+    const el = await mount("1100px");
     const block = chartIn(el);
     await settle();
 
@@ -138,7 +149,7 @@ describe("a chart in a panel that has been widened", () => {
   });
 
   it("keeps the frame it has always drawn once it is at its own width", async () => {
-    const block = chartIn(mount("1100px"));
+    const block = chartIn(await mount("1100px"));
     await settle();
 
     // The 480x220 frame exactly, which is what this renderer drew before it
@@ -147,8 +158,8 @@ describe("a chart in a panel that has been widened", () => {
   });
 
   it("lets a host raise the cap without changing the label size", async () => {
-    const narrow = chartIn(mount("380px"));
-    const el = mount("1100px");
+    const narrow = chartIn(await mount("380px"));
+    const el = await mount("1100px");
     el.style.setProperty("--ag-ui-chart-max-width", "900px");
     const wide = chartIn(el);
     await settle();
@@ -161,7 +172,7 @@ describe("a chart in a panel that has been widened", () => {
   });
 
   it("redraws when the panel itself is resized", async () => {
-    const el = mount("1100px");
+    const el = await mount("1100px");
     const block = chartIn(el);
     await settle();
     const before = svgBox(block).height;

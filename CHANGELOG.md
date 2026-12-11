@@ -48,10 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   imports chunks from `agents-web-components.chunks/` beside it. What a page loads for the chat
   (the entry and the chunks it imports statically, each file gzipped on its own) drops by 13,338
   bytes minified and 4,031 gzipped with the root moved out (786,270 to 772,932 bytes, 217,067 to
-  213,036 gzipped), and by a further 56,904 and 14,477 with the panels below loading on first
-  open (773,761 to 716,857 bytes, 213,263 to 198,786 gzipped, measured on one tree). Its size
-  ceiling falls to 739,000 bytes and 205,000 gzipped, and each chunk loaded on first use is held
-  to 28,000 and 9,000.
+  213,036 gzipped), by a further 56,904 and 14,477 with the panels below loading on first
+  open (773,761 to 716,857 bytes, 213,263 to 198,786 gzipped, measured on one tree), and by
+  23,606 and 4,885 more with the upload tray, the mic, the sub-agent progress and the chart
+  renderer loading on first use (716,857 to 693,251 bytes, 198,784 to 193,899 gzipped, measured
+  on one tree). Its size ceiling falls to 715,000 bytes and 200,000 gzipped, and each chunk
+  loaded on first use is held to 28,000 and 9,000.
   `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
   `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, the `X_*_KEY` constants, the DOM driver helpers,
   `ELEMENT_TAG`, `createHttpAgent`, `VERSION` or any other root export from
@@ -65,7 +67,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([Install](https://artui.github.io/agents-web-components/install/#the-vendored-file-set)).
   Host action: a vendoring host must re-vendor the set and move its root imports; an npm host
   changes nothing.
-- **The skill editor, routines and connectors panels load on first open.** Each is now a chunk
+- **The skill editor, routines and connectors panels load on first open, and the upload tray,
+  the mic, the sub-agent progress and the chart renderer on first use.** Each panel is now a chunk
   the chat fetches with `import()` the first time it opens that panel (the connectors also on a
   first Always allow), with its rules spliced into the built-in sheet in the place they held, so
   the panels look as before and a chat that never opens one never downloads it. In the vendored
@@ -78,6 +81,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and is fetched again on the next open. Host action: none for a host that opens panels through
   the element's own buttons; code that calls an open method and reads the panel in the same
   task waits for it to appear. A vendoring host keeps the whole chunk folder served.
+  The upload tray and the mic load when a connect finds uploads or transcription configured
+  (`upload_tray-*.js`, `voice_mic-*.js`), so the paperclip and the mic appear once their chunk
+  lands; `attachFile()` still returns `true` at once and the file goes into the tray when it
+  does, counted as still uploading if Send runs first, while a drop or paste before then is not
+  taken. The sub-agent progress (`subagent_feed-*.js`) loads on a run's first delegation; the
+  events that arrive meanwhile are held and replayed in order, so no step is lost. The chart
+  renderer (`chart_drawer-*.js`) loads when `enableCharts()` is called; the tool is still
+  registered and offered at once, and a chart drawn before the renderer lands is an empty
+  `.chart-pending` block the chart replaces. A disconnect or a second connect while a chunk
+  loads mounts nothing extra, and a chunk that fails logs `<ag-ui-chat>: loading the upload
+  tray failed` (or the mic, the sub-agent progress, the chart renderer) and is fetched again on
+  the next connect, delegation or chart. Host action: none for a host using the element's own
+  controls; code that reads the tray or the mic right after connecting waits for it.
 
 ### Fixed
 

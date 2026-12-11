@@ -375,15 +375,16 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  * landed at in a release plus 3%, rounded up to the next 1,000 bytes, so a
  * feature fits and a regression the size of a dependency does not. The main
  * row was lowered by what moving the root to its own file took out of it, and
- * again by the panels the chat loads on first open (the skill editor, the
- * routines, the connectors); the lazy row is the largest of those chunks, the
- * connectors panel, plus 3%.
+ * again by the features the chat loads on first use (the skill editor,
+ * routines and connectors panels, the upload tray, the mic, the sub-agent
+ * progress, the chart renderer); the lazy row is the largest of those chunks,
+ * the connectors panel, plus 3%.
  * Raising one is a one-line diff a reviewer sees (tests/bundle_budget.test.ts).
  *
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 739_000, gzip: 205_000 },
+  "dist/agents-web-components.bundle.js": { minified: 715_000, gzip: 200_000 },
   "dist/agents-web-components.root.bundle.js": { minified: 426_000, gzip: 129_000 },
   [LAZY_CHUNK]: { minified: 28_000, gzip: 9_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 156_000, gzip: 52_000 },

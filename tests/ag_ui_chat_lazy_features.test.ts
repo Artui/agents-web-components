@@ -207,6 +207,37 @@ describe("the sub-agent progress <ag-ui-chat> loads on a run's first delegation"
     expect(panel?.querySelectorAll(".subagent-step")).toHaveLength(1);
   });
 
+  it("keeps a new chat started while it loads empty once it lands", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const path = "../src/ui/progress/subagent_feed.js";
+    vi.doMock(path, async () => {
+      await gate;
+      return await vi.importActual(path);
+    });
+    const el = await run(delegation);
+    el.newChat();
+    release();
+    await settleChunks();
+    expect(shadow(el).querySelector(".subagent")).toBeNull();
+    await el.sendMessage("again");
+    await settleChunks();
+    expect(shadow(el).querySelectorAll(".subagent")).toHaveLength(1);
+  });
+
+  it("forgets a landed delegation when a new chat starts", async () => {
+    const el = await run(delegation);
+    await settleChunks();
+    expect(shadow(el).querySelector(".subagent")).not.toBeNull();
+    el.newChat();
+    expect(shadow(el).querySelector(".subagent")).toBeNull();
+    await el.sendMessage("again");
+    await settleChunks();
+    expect(shadow(el).querySelectorAll(".subagent")).toHaveLength(1);
+  });
+
   it("warns when it fails to load, and the next delegation tries again", async () => {
     vi.doMock("../src/ui/progress/subagent_feed.js", () => {
       throw new Error("chunk missing");
