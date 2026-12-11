@@ -46,6 +46,9 @@ describe("the skill editor's full-panel view (real browser)", () => {
 
     el.openSkillEditor();
     await settle();
+    await expect
+      .poll(() => (root.querySelector(".chat") as HTMLElement).hasAttribute("data-panel-view"))
+      .toBe(true);
     const view = root.querySelector(".panel-view") as HTMLElement;
     expect(getComputedStyle(view).display).toBe("flex");
     expect(getComputedStyle(root.querySelector(".header") as HTMLElement).display).not.toBe("none");
@@ -72,6 +75,10 @@ describe("the skill editor's full-panel view (real browser)", () => {
 
     el.openSkillEditor();
     await settle();
+
+    await expect
+      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
+      .toBe(true);
     el.openThreads();
     await settle();
     const box = (root.querySelector(".drawer") as HTMLElement).getBoundingClientRect();
@@ -118,6 +125,9 @@ describe("the scope badge after a skill's name (real browser)", () => {
       await settle();
       el.openSkillEditor();
       await settle();
+      await expect
+        .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
+        .toBe(true);
       await settle();
       const root = el.shadowRoot as ShadowRoot;
       const open = (root.querySelector(".skill-row-open") as HTMLElement).getBoundingClientRect();
