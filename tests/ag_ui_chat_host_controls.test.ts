@@ -22,7 +22,12 @@ async function flush(): Promise<void> {
 }
 
 /** A chat whose run starts and then waits until `open` is called. */
-function mountHeld(): { el: AgUiChat; open: () => void; order: string[] } {
+function mountHeld(): {
+  el: AgUiChat;
+  open: () => void;
+  order: string[];
+  handle: ReturnType<typeof makeFakeAgent>;
+} {
   let open: () => void = () => {};
   const held = new Promise<void>((resolve) => {
     open = resolve;
@@ -41,7 +46,7 @@ function mountHeld(): { el: AgUiChat; open: () => void; order: string[] } {
     order.push(`finished:${(event as CustomEvent<RunFinishedDetail>).detail.outcome}`);
   });
   document.body.append(el);
-  return { el, open, order };
+  return { el, open, order, handle };
 }
 
 function mount(attributes: Record<string, string> = {}): AgUiChat {
@@ -109,6 +114,70 @@ describe("stop()", () => {
 
     await expect(el.stop()).resolves.toBeUndefined();
     expect(seen).not.toHaveBeenCalled();
+  });
+
+  it("stops a send held behind the connect-time restore, and runs nothing", async () => {
+    const { el, open, handle } = mountHeld();
+    void el.sendMessage("go");
+    await el.stop();
+    await flush();
+    open();
+    await flush();
+
+    expect(el.running).toBe(false);
+    expect(handle.runParams).toHaveLength(0);
+  });
+
+  it("leaves the restore of a just-connected element holding, so a send still waits on it", async () => {
+    let load: (messages: null) => void = () => {};
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    const handle = makeFakeAgent({ script: async (emit) => emit.runStart() });
+    el.agentFactory = () => handle.agent;
+    el.conversationStore = {
+      threadId: () => "t1",
+      setActiveThread: () => {},
+      loadMessages: () =>
+        new Promise<null>((resolve) => {
+          load = resolve;
+        }),
+      saveMessages: () => {},
+      loadCheckpoint: () => null,
+      saveCheckpoint: () => {},
+      clear: () => {},
+      listThreads: () => Promise.resolve([]),
+      renameThread: () => {},
+    };
+    document.body.append(el);
+    await expect(el.stop()).resolves.toBeUndefined();
+    void el.sendMessage("after");
+    await flush();
+    expect(handle.runParams).toHaveLength(0);
+
+    load(null);
+    await flush();
+    expect(handle.runParams).toHaveLength(1);
+  });
+
+  it("leaves Retry offered when idle, since nothing was stopped", async () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    const handle = makeFakeAgent({
+      script: async (emit) => {
+        emit.runStart();
+        throw new Error("the model is down");
+      },
+    });
+    el.agentFactory = () => handle.agent;
+    document.body.append(el);
+    await flush();
+    await el.run({ forwardedProps: { action: "approve" }, message: { id: "t1", content: "Go" } });
+    await flush();
+    const retry = (): number => shadow(el).querySelectorAll(".message-action--retry").length;
+    expect(retry()).toBe(1);
+
+    await el.stop();
+    expect(retry()).toBe(1);
   });
 
   it("is what Escape in the composer calls", async () => {

@@ -162,6 +162,47 @@ describe("focus into the composer", () => {
     expect(focused(el)).toBe(part(el, "textarea"));
   });
 
+  it("data-autofocus does not take focus back when setCollapsed(false) finds the panel open", async () => {
+    const el = mount({ "data-start-open": "", "data-autofocus": "" });
+    await settle();
+    expect(focused(el)).toBe(part(el, "textarea"));
+    const button = pageButton();
+    el.setCollapsed(false);
+    await frames();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("a refused focus is retried for ten frames and then given up", async () => {
+    const el = mount();
+    await settle();
+    const box = part<HTMLTextAreaElement>(el, "textarea");
+    let tries = 0;
+    const focus = box.focus.bind(box);
+    box.focus = (options?: FocusOptions) => {
+      tries += 1;
+      focus(options);
+    };
+    // A field that cannot take focus, so every try is refused.
+    box.disabled = true;
+    el.focusComposer();
+    expect(tries).toBe(0);
+    el.setCollapsed(false);
+    await frames(30);
+    // The try on opening, then one a frame for the ten frames the retry is bounded to.
+    expect(tries).toBe(11);
+    await frames(10);
+    expect(tries).toBe(11);
+  });
+
+  it("the composer is no autofocus candidate once the element has left the page", async () => {
+    const el = mount({ "data-start-open": "" });
+    await settle();
+    const box = part<HTMLTextAreaElement>(el, "textarea");
+    expect(box.autofocus).toBe(true);
+    el.remove();
+    expect(box.autofocus).toBe(false);
+  });
+
   it("data-autofocus on markup that starts open focuses on connect", async () => {
     const el = mount({ "data-start-open": "", "data-autofocus": "" });
     await settle();

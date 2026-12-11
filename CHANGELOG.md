@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retry and the rating pair; a press fires `ag-ui-message-action` with `{ id, messageId,
   threadId, content }` (`MESSAGE_ACTION_EVENT`). `icon` is an SVG string, sanitised with
   DOMPurify's SVG profile; without one the label is drawn as text. Each button is the part
-  `message-action-<id>`. The composer's length counter is now the part `composer-counter`.
+  `message-action-<id>`.
   Host opt-in: nothing changes until a host sets `messageActions`.
 - **`<ag-ui-chat>` exposes what its own controls do.** `stop()` stops the run in flight, as the
   Stop button and Esc do, and returns a Promise that resolves once the run has settled (after
@@ -37,8 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of it a counter beside Send shows the count (the `composerCount` string). Text a script places
   past it (a `draft`, a quotation, a skill's prompt, dictation) stays in the box, and Send
   refuses it with the `composerTooLong` hint until it fits; the limit applies to the trimmed
-  message as sent, queued or not. `sendMessage()` is not limited. Host opt-in: off unless
-  `maxlength` is set.
+  message as sent, queued or not. `sendMessage()` is not limited. The counter is the part
+  `composer-counter`. Host opt-in: off unless `maxlength` is set.
 - **A host can move focus into the composer.** `focusComposer()` focuses it now, or, called
   before the element connects or while the panel is collapsed, once it can take focus (on
   connect, or when the panel next opens). A `data-autofocus` attribute focuses it whenever the
@@ -55,7 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keep focus when clicked. Mounting the element still takes no focus. Visible to every host; no
   opt-in, and nothing to change unless a host relied on a click in the transcript leaving focus
   where it was.
-
 - **A camelCase key reads as words.** `prettifyToolName` now splits camelCase as well as
   `_`, `-` and `.`, so a list result's page envelope reads *Total pages* and *Has next*
   rather than *TotalPages* and *HasNext*. An acronym keeps its capitals (`invoiceID` reads

@@ -159,6 +159,16 @@ describe("maxlength", () => {
     expect(hint(el).textContent).toContain("10");
   });
 
+  it("takes the too-long hint down when a script replaces the draft", async () => {
+    const { el } = mount({ maxlength: "5" });
+    el.draft = "123456789";
+    pressEnter(el);
+    await flush();
+    expect(hint(el).hidden).toBe(false);
+    el.draft = "ok";
+    expect(hint(el).hidden).toBe(true);
+  });
+
   it("measures the message as sent: surrounding whitespace does not count", async () => {
     const { el, sent } = mount({ maxlength: "5" });
     el.draft = "  12345  ";
