@@ -47,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   host).** `agents-web-components.bundle.js` now exports `AgUiChat` and `defineChat` only, and
   imports chunks from `agents-web-components.chunks/` beside it. What a page loads for the chat
   (the entry and the chunks it imports statically, each file gzipped on its own) drops from
-  786,270 to 690,987 bytes minified and from 217,067 to 193,619 gzipped, with the root moved out
+  786,270 to 691,056 bytes minified and from 217,067 to 193,649 gzipped, with the root moved out
   and the panels, the upload tray, the mic, the sub-agent progress, the chart renderer and the
   skills menu loading on first use. Its size ceiling is 712,000 bytes and 200,000 gzipped, and
   each chunk loaded on first use is held to 28,000 and 9,000.
