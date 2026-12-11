@@ -104,7 +104,8 @@ describe("bottom sheet styles (real browser)", () => {
     const backdrop = el.shadowRoot?.querySelector('[part~="backdrop"]') as HTMLElement;
     const top = el.getBoundingClientRect().top;
     expect(top).toBeGreaterThan(300);
-    expect(getComputedStyle(backdrop).display).toBe("none");
+    expect(getComputedStyle(backdrop).visibility).toBe("hidden");
+    expect(getComputedStyle(backdrop).pointerEvents).toBe("none");
     expect(document.elementFromPoint(PHONE.width / 2, top / 2)).toBe(behind);
   });
 
@@ -172,7 +173,8 @@ describe("bottom sheet styles (real browser)", () => {
     el.setAttribute("data-sheet", "full");
     const backdrop = addBackdrop(el);
     backdrop.hidden = true;
-    expect(getComputedStyle(backdrop).display).toBe("none");
+    expect(getComputedStyle(backdrop).visibility).toBe("hidden");
+    expect(getComputedStyle(backdrop).opacity).toBe("0");
   });
 
   it("takes a drag height over the detent", () => {

@@ -27,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   viewport's right edge (a 360px phone) put its left side off-screen. On open the panel is
   measured and slid back inside the viewport, and again on a window resize while it is open;
   a panel that fits is not moved. Host opt-in: none.
+- **The bottom sheet's dim now fades in and out instead of blinking.** Opening to a dimmed detent
+  popped the backdrop in at full strength, and closing, or dropping to an undimmed detent,
+  removed it at once; it now fades over the sheet's own motion (`--ag-ui-motion`, a frame under
+  reduced motion). A fading-out dim takes no tap, so the page under it is reachable at once.
+  A drag also now writes the dim's opacity with no easing, as intended: the rule that was meant
+  to switch the transition off lost to the one that set it. The hidden backdrop stays laid out at
+  zero opacity rather than `display: none`. Host opt-in: none.
 
 ## [0.39.0] — 2026-12-11
 

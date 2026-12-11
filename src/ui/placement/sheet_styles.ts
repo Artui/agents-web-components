@@ -124,21 +124,42 @@ export const SHEET_STYLES: string = `
    the sheet is modal, and during a drag toward one: fixed to the screen and
    behind the panel inside the host's own stacking context, so the page
    above shows the dim and a tap there lands on it rather than on the page.
-   The controller hides it, and writes its opacity inline while a drag runs;
-   letting go eases that opacity to the detent's. */
+   The controller marks it hidden, and writes its opacity inline while a
+   drag runs; letting go eases that opacity to the detent's.
+
+   Hidden does not remove it: it stays laid out at opacity 0 so the dim
+   fades in and out over the sheet's own motion. Visibility flips after the
+   fade, and pointer events stop at once, so a fading-out dim takes no tap.
+   Opacity and visibility, not display with a discrete transition, because
+   the floors predate it in Firefox. Reduced motion shortens --_motion to a
+   frame, which is the whole of its story. */
 [part~="backdrop"] {
   display: none;
 }
 
-:host([data-narrow][data-small-viewport="sheet"][data-sheet]) [part~="backdrop"]:not([hidden]) {
+:host([data-narrow][data-small-viewport="sheet"]) [part~="backdrop"] {
   display: block;
   position: fixed;
   inset: 0;
   z-index: -1;
   background: var(--_sheet-backdrop);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
   transition: opacity var(--_motion) var(--_ease);
 }
 
+:host([data-narrow][data-small-viewport="sheet"]) [part~="backdrop"][hidden] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--_motion) var(--_ease),
+    visibility 0s linear var(--_motion);
+}
+
+/* After the two above and at the same weight, so a drag's inline writes land
+   at once: easing toward each would make the dim trail the finger. */
 :host([data-narrow][data-small-viewport="sheet"][data-sheet-dragging]) [part~="backdrop"] {
   transition: none;
 }
