@@ -435,8 +435,10 @@ element's own stacking context, so it sits behind the panel and in front of ever
 element is in front of. It does not use the top layer (no `<dialog>`, no popover). The element
 itself is `position: fixed` at `z-index: var(--ag-ui-z-index)`, `2147483000` by default.
 
-So with the default, the dim covers the whole page. **It cannot cover host content stacked
-above the element without a change on the host's side.** Two things put content there:
+So with the default, the dim covers the whole page except what the host has in the top layer:
+an open modal `<dialog>` or a popover stays above it whatever the z-index. **It cannot cover
+host content stacked above the element without a change on the host's side.** Two things put
+content there:
 
 - **A lower `--ag-ui-z-index`.** A host that sets one to keep the panel under its own header
   or nav keeps that bar bright above the dim at every dimmed detent, and a tap on it reaches
@@ -461,6 +463,11 @@ ag-ui-chat:is([data-sheet-dimmed], [data-sheet-dragging]) {
   --ag-ui-z-index: 30; /* above every fixed or sticky bar while the page is dimmed */
 }
 ```
+
+The lifting rule has to win over the rule that lowered the z-index: if you lowered it with an
+`id` or a longer selector (`#assistant { --ag-ui-z-index: 5 }`), add the attributes to that same
+selector (`#assistant:is([data-sheet-dimmed], [data-sheet-dragging])`), or the lower value holds
+and the bar stays bright with no error.
 
 The sheet's height already leaves `--ag-ui-viewport-inset-top` free, so a bar you reserve
 there stays where it is: it is dimmed, not covered, and a tap on it closes the sheet like any
