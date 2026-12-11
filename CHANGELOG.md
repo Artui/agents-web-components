@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`./root/bundle`, the package root as a vendored file.** `agents-web-components.root.bundle.js`
+  (with its self-contained `agents-web-components.root.bundle.d.ts`) carries `<ag-ui-agents>`,
+  `defineAgents` and every root export. It is built in one split build with the chat's file, so
+  the two share their chunks and stay one module instance on the page. Nothing changes for a
+  host that does not load it.
+
+### Changed
+
+- **The vendored chat is a file set, and carries the chat alone (breaking for a vendoring
+  host).** `agents-web-components.bundle.js` now exports `AgUiChat` and `defineChat` only, and
+  imports chunks from `agents-web-components.chunks/` beside it. The chat a page loads drops by
+  13,338 bytes minified and 4,031 gzipped (786,270 to 772,932 bytes, 217,067 to 213,036 gzipped,
+  each file gzipped on its own); its size ceiling falls to 774,000 bytes and 215,000 gzipped.
+  `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
+  `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, the `X_*_KEY` constants, the DOM driver helpers,
+  `ELEMENT_TAG`, `createHttpAgent`, `VERSION` or any other root export from
+  `agents-web-components.bundle.js` now imports it from `agents-web-components.root.bundle.js`
+  (`@artooi/agents-web-components/root/bundle`); an npm host imports it from the package root, as
+  before. A vendoring host now copies the entry, the root file if it uses one, and the whole
+  chunk folder, replacing the folder on each re-vendor: the chunk names change with each
+  release. The version string is in the root file, no longer in the chat's. Django's
+  `ManifestStaticFilesStorage` collects the set in both modes once the `sourceMappingURL`
+  comments are stripped from every file, as they already had to be from the entry
+  ([Install](https://artui.github.io/agents-web-components/install/#the-vendored-file-set)).
+  Host action: a vendoring host must re-vendor the set and move its root imports; an npm host
+  changes nothing.
+
 ## [0.38.0] — 2026-12-11
 
 ### Added

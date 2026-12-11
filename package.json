@@ -22,6 +22,10 @@
       "types": "./dist/bundle.d.ts",
       "import": "./dist/agents-web-components.bundle.js"
     },
+    "./root/bundle": {
+      "types": "./dist/bundle_root.d.ts",
+      "import": "./dist/agents-web-components.root.bundle.js"
+    },
     "./a2ui": {
       "types": "./dist/a2ui.d.ts",
       "import": "./dist/a2ui.js"
@@ -104,6 +108,7 @@
   "files": [
     "dist/",
     "!dist/*.bundle.js.map",
+    "!dist/agents-web-components.chunks/*.map",
     "a2ui/",
     "src/",
     "build-plugins/",

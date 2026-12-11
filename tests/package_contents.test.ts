@@ -7,8 +7,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Measured 9,614,265 bytes unpacked, plus 3% rounded up to the next 1,000; the cap is 10 MB. */
-const UNPACKED_CEILING = 9_903_000;
+/**
+ * Measured 10,067,689 bytes unpacked, plus 3% rounded up to the next 1,000. It passed the
+ * 10 MB it was held under when the vendored root file took its own rolled-up declarations.
+ */
+const UNPACKED_CEILING = 10_370_000;
 
 interface Packed {
   unpackedSize: number;
@@ -76,9 +79,24 @@ describe("the published tarball", () => {
     if (scratch !== undefined) rmSync(scratch, { recursive: true, force: true });
   });
 
-  it("carries no vendored-bundle source map", () => {
-    const maps = packed.files.map((f) => f.path).filter((p) => p.endsWith(".bundle.js.map"));
+  it("carries no vendored-bundle source map, the chunks' included", () => {
+    const maps = packed.files
+      .map((f) => f.path)
+      .filter(
+        (p) =>
+          p.endsWith(".bundle.js.map") ||
+          (p.startsWith("dist/agents-web-components.chunks/") && p.endsWith(".map")),
+      );
     expect(maps).toEqual([]);
+  });
+
+  it("carries every chunk the vendored entries import", () => {
+    const paths = new Set(packed.files.map((f) => f.path));
+    const imported = ["agents-web-components.bundle.js", "agents-web-components.root.bundle.js"]
+      .map((entry) => readFileSync(resolve(scratch as string, "dist", entry), "utf8"))
+      .flatMap((code) => [...code.matchAll(/from\s*"\.\/([^"]+)"/g)].map((m) => `dist/${m[1]}`));
+    expect(imported.length).toBeGreaterThan(0);
+    expect(imported.filter((p) => !paths.has(p))).toEqual([]);
   });
 
   it("carries every exports target", () => {

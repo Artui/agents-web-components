@@ -1,15 +1,18 @@
 import { readFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import type { TestProject } from "vitest/node";
-import { VENDORED_BUNDLE } from "../../esbuild.config.mjs";
+import { staticClosure, VENDORED_BUNDLE } from "../../esbuild.config.mjs";
 
 declare module "vitest" {
   interface ProvidedContext {
-    /** The vendored bundle's code, as `pnpm build` writes it. */
+    /** Where the vendored build was written, as a path from the repository root. */
+    vendoredDir: string;
+    /** The code the main file loads before it runs (it and its static chunks), joined. */
     vendoredBundle: string;
-    /** Every module that contributes at least one byte to it. */
+    /** Every module that contributes at least one byte to that code. */
     vendoredBundleInputs: string[];
     /** The version of every zod package the bundle draws on, one entry per copy. */
     vendoredZodVersions: string[];
@@ -19,34 +22,47 @@ declare module "vitest" {
 /** The repository root, which `VENDORED_BUNDLE`'s relative paths are written against. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
+/** Gitignored, and apart from `dist/`, so a test run never leaves a build a release could pick up. */
+const OUT = ".vitest/vendored";
+
 /**
- * Build the vendored bundle for `vendored_bundle.browser.test.ts`.
+ * Build the vendored file set for `vendored_bundle.browser.test.ts` and
+ * `css_strip_equivalence.browser.test.ts`.
  *
- * A global setup because the build runs in Node and the test runs in the
- * browser; the result crosses by `provide`, so nothing is written to `dist/`
- * and a test run cannot leave a stale bundle behind for a release to pick up.
- * The options are the ones `esbuild.config.mjs` builds with, not a copy, plus
- * the two that only change where the output goes and what is reported about
- * it.
+ * A global setup because the build runs in Node and the tests run in the
+ * browser. The entries import their chunks by relative path, which a `blob:`
+ * URL cannot resolve, so the set is written apart from `dist/` and the tests
+ * import it through Vite from there, as a page loads it from a host's static
+ * folder. That no output leaves an import for the page to resolve by name is
+ * asserted in Node (tests/entries.test.ts). The options are the ones
+ * `esbuild.config.mjs` builds with, not a copy, plus where the output goes
+ * and no source maps, so the built files add nothing to the coverage of
+ * `src/`. What the main file loads also crosses by `provide`, for the tests
+ * that read its text or its inputs.
  */
 export default async function setup(project: TestProject): Promise<void> {
+  await rm(resolve(ROOT, OUT), { recursive: true, force: true });
   const result = await build({
     ...VENDORED_BUNDLE,
+    outdir: OUT,
+    sourcemap: false,
     absWorkingDir: ROOT,
-    write: false,
     metafile: true,
   });
-  const code = result.outputFiles.find((file) => file.path.endsWith(".bundle.js"));
-  const output = Object.entries(result.metafile.outputs).find(([path]) =>
-    path.endsWith(".bundle.js"),
-  );
-  if (code === undefined || output === undefined) {
-    throw new Error("the vendored build wrote no .bundle.js");
+  const main = staticClosure(result.metafile, `${OUT}/agents-web-components.bundle.js`);
+  if (main.length < 2) {
+    throw new Error(`the vendored build wrote no chat entry with its chunks under ${OUT}`);
   }
-  project.provide("vendoredBundle", code.text);
-  const inputs = Object.entries(output[1].inputs)
-    .filter(([, input]) => input.bytesInOutput > 0)
-    .map(([path]) => path);
+  project.provide("vendoredDir", OUT);
+  project.provide(
+    "vendoredBundle",
+    main.map((path) => readFileSync(resolve(ROOT, path), "utf8")).join("\n"),
+  );
+  const inputs = main.flatMap((path) =>
+    Object.entries(result.metafile.outputs[path]?.inputs ?? {})
+      .filter(([, input]) => input.bytesInOutput > 0)
+      .map(([input]) => input),
+  );
   project.provide("vendoredBundleInputs", inputs);
   project.provide("vendoredZodVersions", zodVersions(inputs));
 }

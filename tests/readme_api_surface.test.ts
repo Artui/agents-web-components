@@ -59,7 +59,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { STYLES } from "../src/ui/styles.js";
 
-/** The entry files the library build publishes; `src/bundle.ts` only re-exports them. */
+/** The entry files the library build publishes; the vendored entries only re-export them. */
 const ENTRIES = ["src/index.ts", "src/chat.ts"]
   .map((path) => readFileSync(path, "utf8"))
   .join("\n");
