@@ -41,6 +41,7 @@ export const THREADS_STYLES: string = `
 .empty[hidden],
 .confirm[hidden],
 .row-main[hidden],
+.rename[hidden],
 .delete[hidden] {
   display: none;
 }
@@ -71,6 +72,7 @@ export const THREADS_STYLES: string = `
   cursor: pointer;
 }
 .row-main:focus-visible,
+.rename:focus-visible,
 .delete:focus-visible,
 .confirm button:focus-visible {
   outline: 2px solid var(--_ring);
@@ -119,6 +121,43 @@ export const THREADS_STYLES: string = `
 .mark[part~="mark-unread"] {
   color: var(--_accent);
 }
+.row-main[data-detail] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+.head,
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sub {
+  color: var(--_ink-3);
+  font-size: 12px;
+}
+.time {
+  flex: none;
+}
+.preview {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.unread {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--_accent);
+  color: transparent;
+  font-size: 0;
+}
+.rename,
 .delete {
   flex: none;
   display: inline-grid;
@@ -134,9 +173,28 @@ export const THREADS_STYLES: string = `
   cursor: pointer;
   opacity: 0;
 }
+.rename {
+  margin-inline-end: 0;
+}
+.row:hover .rename,
+.row:focus-within .rename,
 .row:hover .delete,
 .row:focus-within .delete {
   opacity: 1;
+}
+.rename:hover {
+  color: var(--_fg);
+}
+.rename-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 3px 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--_ring);
+  border-radius: 6px;
+  background: var(--_bg);
+  color: inherit;
+  font: inherit;
 }
 .delete:hover {
   color: var(--_danger);
@@ -190,11 +248,24 @@ export const THREADS_STYLES: string = `
   gap: 6px;
   padding: 4px 12px;
 }
+:host([variant="pills"]) .rename,
 :host([variant="pills"]) .delete {
   width: 22px;
   height: 22px;
   margin-inline: -6px 4px;
   border-radius: 50%;
+}
+:host([variant="pills"]) .rename {
+  margin-inline-end: 0;
+}
+:host([variant="pills"]) .rename + .delete {
+  margin-inline-start: 0;
+}
+:host([variant="pills"]) .rename-input {
+  width: 10rem;
+  margin: 2px;
+  padding: 2px 10px;
+  border-radius: 999px;
 }
 :host([variant="pills"]) .row[data-confirming] {
   max-width: none;

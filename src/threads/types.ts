@@ -9,7 +9,22 @@ export type ThreadRow = ThreadMeta;
  * store it lists from. Typed from the element itself so the two cannot drift.
  */
 export type ThreadsChat = HTMLElement &
-  Pick<AgUiChat, "threadId" | "conversationStore" | "switchThread" | "deleteThread">;
+  Pick<
+    AgUiChat,
+    | "threadId"
+    | "conversationStore"
+    | "switchThread"
+    | "deleteThread"
+    | "renameThread"
+    | "formatRelativeTime"
+  >;
+
+/**
+ * A host's own content for a row: the node goes inside the row's select
+ * button in place of the title, marks and detail, so it should hold no
+ * controls of its own. `null` draws the built-in row.
+ */
+export type ThreadsRowRenderer = (row: ThreadRow) => Node | null;
 
 /** How the list is drawn: rows down a rail, or a strip of pills for a bar; both delete. */
 export type ThreadsVariant = "list" | "pills";
@@ -44,6 +59,20 @@ export interface ThreadsStrings {
   readonly failed: string;
   /** The mark on a row that changed since it was read. */
   readonly unread: string;
+  /** The rename button's accessible name (under `data-rename`); `{title}` is the row's title. */
+  readonly rename: string;
+  /** The inline rename field's accessible name. */
+  readonly renameInput: string;
+  /** A row's time under `data-row-detail`, under a minute ago. */
+  readonly justNow: string;
+  /** A row's time in minutes; `{n}` is the count. */
+  readonly minutesAgo: string;
+  /** A row's time in hours; `{n}` is the count. */
+  readonly hoursAgo: string;
+  /** A row's time in days; `{n}` is the count. */
+  readonly daysAgo: string;
+  /** A row's time in weeks; `{n}` is the count. */
+  readonly weeksAgo: string;
 }
 
 /** The mark a row carries, by precedence: what needs the user before what is merely new. */
