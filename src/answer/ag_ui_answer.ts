@@ -12,6 +12,7 @@ import type { MessageFooterRenderer } from "../core/message_footer_renderer.js";
 import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { copyPayload } from "../ui/excerpts/copy_payload.js";
+import { interceptLinks } from "../ui/transcript/intercept_links.js";
 import { attachMessageActions } from "../ui/transcript/message_actions.js";
 import { messageAvatar } from "../ui/transcript/message_avatar.js";
 import { renderMarkdown } from "../ui/transcript/render_markdown.js";
@@ -183,6 +184,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#body = document.createElement("div");
     this.#body.className = "body";
     this.#body.setAttribute("part", "body");
+    interceptLinks(this.#body, this, () => this.#messageId ?? this.#streamedId);
     this.#status = document.createElement("p");
     this.#status.className = "status";
     this.#status.setAttribute("part", "status");

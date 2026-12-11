@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A host can route a link in an answer itself.** A plain click on a link in an `<ag-ui-chat>`
+  answer, or in an `<ag-ui-answer>` body, fires `ag-ui-link` (`LINK_EVENT`) on the element:
+  bubbling, composed and cancelable, with a `LinkDetail` of the link's resolved `href` and the
+  answer's `messageId` (`null` while it streams or when it has no id). `preventDefault()` keeps
+  the browser off the link, so a single-page app can open its own page in place with the panel
+  kept open. A click with Ctrl, Cmd, Shift or Alt held, or with another button, fires nothing and
+  stays the browser's. Links the host draws itself (a footer, a tool result) fire nothing.
+  `LinkDetail` is a type of the root and the `./answer` entries, `LINK_EVENT` of the root. Host
+  opt-in: without a listener, a link opens in a new tab as before, and sanitising is unchanged.
+
 ## [0.38.0] — 2026-12-11
 
 ### Added

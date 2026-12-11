@@ -16,6 +16,33 @@ are runtime dependencies.
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.
 
+### Links in an answer
+
+A plain click on a link in an assistant bubble fires **`ag-ui-link`** on the element before the
+browser follows it. The event bubbles, is composed and is cancelable; its `detail` is a
+`LinkDetail`: `href`, the link's target resolved against the page (what the browser would open),
+and `messageId`, the answer's AG-UI id, or `null` while the answer is still streaming and for one
+that carries no id. Calling `preventDefault()` keeps the browser from following the link, so a
+single-page app can route its own pages in place with the panel still open:
+
+```js
+chat.addEventListener("ag-ui-link", (event) => {
+  const url = new URL(event.detail.href);
+  if (url.origin === location.origin) {
+    event.preventDefault();
+    router.push(url.pathname + url.search + url.hash);
+  }
+});
+```
+
+Nothing changes without a listener: a link opens in a new tab, as it always has. The component
+routes nothing by itself, through `routeMap` or otherwise. A click with Ctrl, Cmd, Shift or Alt
+held, or with any button but the main one, fires no event and stays the browser's (a new tab, a
+new window, a download). The event covers the links the markdown draws and the source links under
+an answer that cites them; a link the host draws itself, in a footer or a tool result, is the
+host's and fires nothing. `<ag-ui-answer>` fires the same event for a link in its body
+([Links in the answer](answer.md#links-in-the-answer)). The name is exported as `LINK_EVENT`.
+
 ### Incoming-text animations
 
 The `data-text-animation` attribute controls how a fully-received assistant message reveals:
