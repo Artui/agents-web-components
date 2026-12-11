@@ -21,6 +21,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   written. The row is host opt-in: nothing changes without `data-message-actions`. The answer
   bundle's size ceiling rises to 113,000 bytes minified and 38,000 gzipped for the row it now
   carries.
+- **`<ag-ui-answer>` can fail a run that goes quiet.** Under a `data-stall-seconds` attribute, an
+  answer whose stream (a POST's, a regenerate's or a followed run's) sends no AG-UI event for
+  that many seconds is closed and fails: the `failed` state and `ag-ui-answer-error`, as a cut
+  stream does. SSE comments, django-ag-ui's `: django-ag-ui heartbeat` among them, do not count,
+  so a dead run behind a live connection no longer shows "Writing the answer..." for as long as
+  the connection lasts. Host opt-in: off by default; choose a limit longer than the longest quiet
+  stretch of a healthy run, such as a slow tool call.
+
+### Changed
+
+- **A failed regenerate of `<ag-ui-answer>` shows the answer the server kept.** After a
+  regenerate fails (a refusal, a cut or quiet stream, a `RUN_ERROR`), the element GETs the
+  answer again and, when the server still keeps it (django-ag-ui 0.104.0 and later), draws it
+  in the `failed` state under "Could not regenerate the answer." (a new `regenerateFailed`
+  string) with its copy and rating row, its footer and Regenerate where the body allows it;
+  `ag-ui-answer-error` fires once that GET has answered. Against an older server the GET answers
+  `404` and the body stays empty, as before. No opt-in: every regenerate that fails now sends one
+  more GET.
 
 ## [0.37.0] — 2026-12-11
 

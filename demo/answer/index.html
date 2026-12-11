@@ -76,7 +76,11 @@
         restored: reload after it is written to see the stored answer draw the same. It also sets
         <code>data-message-actions="copy,feedback"</code>, so its answer gets copy and the rating
         pair, and a rating logs <code>ag-ui-feedback</code>. Every answer shows Stop while it is
-        written: press it to keep the text so far and get Regenerate. The log
+        written: press it to keep the text so far and get Regenerate. Events 46 and 47 set
+        <code>data-stall-seconds="5"</code> against runs that start and then send only heartbeat
+        comments: 46 shows "Could not load the answer." five seconds after it starts; 47 writes its
+        answer, and its Regenerate fails the same way, then shows the answer the server kept under
+        "Could not regenerate the answer." with its note, copy and rating, and Regenerate offered again. The log
         lists every <code>ag-ui-answer-*</code> event with its detail and the ids. <a href="/scenarios/answer/">Back to the demo</a>
       </p>
       <section class="event">
@@ -113,6 +117,24 @@
         >
           <span slot="subtitle">From the event's import log</span>
           <span slot="assistant-avatar" class="avatar">A</span>
+        </ag-ui-answer>
+      </section>
+      <section class="event">
+        <h2>Event 46: a run that dies</h2>
+        <ag-ui-answer src="/answers/" skill="explain-event" subject="46" version="1" data-stall-seconds="5">
+        </ag-ui-answer>
+      </section>
+      <section class="event">
+        <h2>Event 47: a regenerate that dies</h2>
+        <ag-ui-answer
+          src="/answers/"
+          skill="explain-event"
+          subject="47"
+          version="1"
+          data-stall-seconds="5"
+          data-answer-note="Written by an assistant; check it before you act on it."
+          data-message-actions="copy,feedback"
+        >
         </ag-ui-answer>
       </section>
       <section class="event">

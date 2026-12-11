@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readAnswerStream } from "../src/answer/read_answer_stream.js";
 import recorded from "./fixtures/answers.json";
 
@@ -350,5 +350,94 @@ describe("readAnswerStream", () => {
     await expect(
       read(chunked([frame(STARTED), frame(START_A), 'data: {"type":"TEXT_MESS'])),
     ).rejects.toThrow(SyntaxError);
+  });
+});
+
+/** django-ag-ui's `_HEARTBEAT_COMMENT` (agent/heartbeat_stream.py), sent while a run is quiet. */
+const HEARTBEAT = ": django-ag-ui heartbeat\n\n";
+
+/** A stream the test writes into, and never closes. */
+function open(): { response: () => Promise<Response>; push: (text: string) => void } {
+  const encoder = new TextEncoder();
+  let push: (text: string) => void = () => undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      push = (text) => controller.enqueue(encoder.encode(text));
+    },
+  });
+  const reply = new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+  return { response: async () => reply, push: (text) => push(text) };
+}
+
+describe("readAnswerStream with stallMs", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("rejects a stream that sends only comments for stallMs, its heartbeats included", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stream = open();
+    const reading = readAnswerStream(stream.response, () => undefined, undefined, {
+      stallMs: 1000,
+    });
+    const failure = expect(reading).rejects.toThrow("sent no event for 1000 ms");
+    stream.push(frame(STARTED));
+    for (let i = 0; i < 3; i += 1) {
+      await vi.advanceTimersByTimeAsync(300);
+      stream.push(HEARTBEAT);
+    }
+    await vi.advanceTimersByTimeAsync(100);
+    await failure;
+  });
+
+  it("starts the limit over at each event", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stream = open();
+    const reading = readAnswerStream(stream.response, () => undefined, undefined, {
+      stallMs: 1000,
+    });
+    stream.push(frame(STARTED) + frame(START_A));
+    for (const word of ["a", "b", "c"]) {
+      await vi.advanceTimersByTimeAsync(999);
+      stream.push(frame(said(word)));
+    }
+    await vi.advanceTimersByTimeAsync(999);
+    stream.push(frame(FINISHED));
+    await expect(reading).resolves.toBe("abc");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("clears the limit's timer when the signal aborts", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stream = open();
+    const abort = new AbortController();
+    const reading = readAnswerStream(stream.response, () => undefined, undefined, {
+      stallMs: 1000,
+      signal: abort.signal,
+    });
+    stream.push(frame(STARTED));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(vi.getTimerCount()).toBe(1);
+    abort.abort();
+    expect(vi.getTimerCount()).toBe(0);
+    stream.push(frame(FINISHED));
+    await expect(reading).resolves.toBe("");
+  });
+
+  it("still rejects at once on a clean end or a cut body before the run finished", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const options = { stallMs: 60_000 };
+    await expect(
+      readAnswerStream(sse([STARTED, START_A]), () => undefined, undefined, options),
+    ).rejects.toThrow("ended before its run finished");
+    await expect(
+      readAnswerStream(
+        chunked([frame(STARTED), 'data: {"type":"TEXT_MESS']),
+        () => undefined,
+        undefined,
+        options,
+      ),
+    ).rejects.toThrow(SyntaxError);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
