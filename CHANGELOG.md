@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   written. The row is host opt-in: nothing changes without `data-message-actions`. The answer
   bundle's size ceiling rises to 113,000 bytes minified and 38,000 gzipped for the row it now
   carries.
+- **A host can show its own loader while a run is awaited.** A `pending` slot replaces the whole
+  built-in indicator, the three dots and the bubble around them, wherever that indicator would
+  show. What a screen reader is told is unchanged. Host opt-in: nothing changes until a host
+  slots a node (`slot="pending"`).
 
 ## [0.37.0] — 2026-12-11
 

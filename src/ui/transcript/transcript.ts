@@ -112,7 +112,8 @@ export class Transcript {
   readonly #guides = new Map<string, Set<string>>();
   /** Follows the foot of the transcript, and stops when the reader scrolls away. */
   #scroller!: StickToBottom;
-  #pending: HTMLDivElement | null = null;
+  /** The `pending` slot around the indicator, while a run is being awaited. */
+  #pending: HTMLSlotElement | null = null;
   // The current assistant turn's grouping container. One `.answer`
   // wraps everything a single answer produces — streamed text, tool cards, the
   // pending indicator — so it can be boxed as one "well" by CSS. Opened on the
@@ -434,6 +435,10 @@ export class Transcript {
    * Show a "thinking" indicator while the agent is being awaited — both the
    * silent stretch before the first token and the gap after a tool result
    * while the next round is requested. Idempotent.
+   *
+   * The whole indicator is the fallback of a `pending` slot, so a host's own
+   * loader replaces it. The screen-reader announcement is the announcer's and
+   * does not depend on which of the two is drawn.
    */
   showPending(): void {
     if (this.#pending !== null) {
@@ -449,8 +454,16 @@ export class Transcript {
       dot.className = "pending-dot";
       pending.appendChild(dot);
     }
-    this.#pending = pending;
-    this.ensureGroup().appendChild(pending);
+    const slot = document.createElement("slot");
+    slot.name = "pending";
+    // A box of its own, so a host's loader is not stretched across the answer
+    // column the way a bare child of it would be, and one that asks for the
+    // full width still gets it.
+    slot.style.display = "flex";
+    slot.style.alignItems = "flex-start";
+    slot.appendChild(pending);
+    this.#pending = slot;
+    this.ensureGroup().appendChild(slot);
     this.updateEmptyState();
     this.follow();
   }

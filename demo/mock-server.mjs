@@ -759,6 +759,15 @@ async function handleAgent(res, body) {
   });
   emit(res, { type: "RUN_STARTED", threadId, runId });
 
+  // Four seconds of nothing before the first token, so the pending indicator can be looked at.
+  if (/\bslow start\b/i.test(prompt)) {
+    await sleep(4000);
+    await streamText(res, id("msg"), ["That took a moment. ", "Here is the answer."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
   // A run the server cancels: RUN_FINISHED with a cancelled outcome, as
   // an agent's adapter sends when the agent cancels its own run or a deadline
   // passes. The chat ends it as a stop, so the call it streamed never settles.
