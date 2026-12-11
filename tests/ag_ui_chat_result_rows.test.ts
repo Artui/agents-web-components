@@ -1,6 +1,7 @@
 /**
- * A server tool's list result drawn as titled rows by the catalog's `result` roles, recorded
- * from django-ag-ui's tools view over a marked spec by `scripts/record_tools_fixture.py`.
+ * A server tool's list result drawn as titled rows by the catalog's `result` roles. The catalog
+ * is recorded from django-ag-ui's tools view by `scripts/record_tools_fixture.py`, the results
+ * from django-spec-agents' `SpecToolset` by `scripts/record_result_fixture.py`.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,17 +9,13 @@ import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { SessionStorageStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
+import produced from "./fixtures/tool_results.json";
 import recorded from "./fixtures/tools.json";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 
 defineChat();
 
-const RESULT = JSON.stringify({
-  items: [
-    { id: 41, number: "INV-1", due_at: "2026-03-01T09:30:00+00:00", note: "first" },
-    { id: 42, number: "INV-2", due_at: "2026-04-01T09:30:00+00:00", note: "second" },
-  ],
-});
+const RESULT = produced.results.list_invoices;
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -109,13 +106,24 @@ describe("a server tool's list result under the catalog's result roles", () => {
     );
     expect(titles).toEqual(["INV-1", "INV-2"]);
     expect(region?.textContent).not.toContain("41");
-    expect(region?.textContent).toContain("2026-03-01T09:30:00+00:00");
+    expect(region?.textContent).toContain("01 Mar 2026 03:30");
 
     root
       .querySelector<HTMLButtonElement>(".tool-call-section--result .tool-call-raw-toggle")
       ?.click();
     expect(region?.querySelector(".tool-call-rows")).toBeNull();
     expect(region?.textContent).toContain('"id": 41');
+  });
+
+  it("labels the page envelope after the rows in words", async () => {
+    const root = await run((emit) => {
+      emit.toolCall("tc1", "list_invoices", {});
+      emit.toolResult("tc1", RESULT);
+    });
+    const labels = [...root.querySelectorAll(".tool-call-result .tool-call-rows > dl dt")].map(
+      (label) => label.textContent,
+    );
+    expect(labels).toEqual(["Page", "Total pages", "Has next"]);
   });
 
   it("leaves a tool whose entry has no result drawn as before", async () => {
@@ -199,7 +207,7 @@ describe("a catalog that lands after the card settled", () => {
 });
 
 describe("a late catalog's redraw across several settled cards", () => {
-  const SECOND = JSON.stringify({ items: [{ id: 43, number: "INV-3", note: "third" }] });
+  const SECOND = produced.results.list_later_invoices;
 
   function restore(): void {
     const store = new SessionStorageStore("/agent/");
@@ -291,25 +299,7 @@ describe("a linked spec's rows", () => {
   it("draw titled rows with no affordances field, which the catalog marks a handle", async () => {
     const root = await run((emit) => {
       emit.toolCall("tc1", "list_payable_invoices", {});
-      emit.toolResult(
-        "tc1",
-        JSON.stringify({
-          items: [
-            {
-              id: 41,
-              number: "INV-1",
-              due_at: "2026-03-01T09:30:00+00:00",
-              affordances: { pay: { available: true } },
-            },
-            {
-              id: 42,
-              number: "INV-2",
-              due_at: "2026-04-01T09:30:00+00:00",
-              affordances: { pay: { available: false, code: "paid", reason: "Already paid." } },
-            },
-          ],
-        }),
-      );
+      emit.toolResult("tc1", produced.results.list_payable_invoices);
     });
     const rows = [...root.querySelectorAll(".tool-call-result .tool-call-row")];
     expect(rows.map((row) => row.querySelector(".tool-call-row-title")?.textContent)).toEqual([

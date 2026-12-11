@@ -217,6 +217,21 @@ function mount(pathname, restart) {
         return line;
       };
     }],
+    ["hc-actions", () => {
+      chat.messageActions = () => [
+        {
+          id: "ticket",
+          label: "Create a ticket from this answer",
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/></svg>',
+        },
+        { id: "insert", label: "Insert" },
+      ];
+      chat.addEventListener("ag-ui-message-action", (event) => {
+        const { id, messageId, threadId, content } = event.detail;
+        $("hc-actions-out").textContent =
+          `${id} msg ${tail(messageId)} thread ${tail(threadId)}: ${content.slice(0, 40)}`;
+      }, { signal });
+    }],
   ];
   for (const [id, apply] of HOST_CONTENT) {
     const key = `demo:${id}`;
@@ -640,6 +655,15 @@ function mount(pathname, restart) {
     void chat.sendMessage("/ping");
   }, { signal });
 
+  // Focus into the composer: on every open, or once from a call made while collapsed.
+  $("cfg-autofocus").addEventListener("change", (event) => {
+    chat.toggleAttribute("data-autofocus", event.target.checked);
+  }, { signal });
+  $("cfg-focus-later").addEventListener("click", () => {
+    chat.setCollapsed(true);
+    chat.focusComposer();
+  }, { signal });
+
   // ── Greeting ─────────────────────────────────────────────────────────────────
 
   bindOptional("cfg-greeting", "data-greeting");
@@ -653,6 +677,31 @@ function mount(pathname, restart) {
       chat.userName = name;
     }
   }, { signal });
+
+  // What the built-in controls do, called from the host's own buttons.
+  const STARTER_SETS = [
+    ["Summarise this page", "What can you do?"],
+    ["Find an invoice", "Draft a reply", "Plan my week"],
+  ];
+  let starterSet = 0;
+  $("cfg-starters").addEventListener("click", () => {
+    starterSet = (starterSet + 1) % STARTER_SETS.length;
+    chat.starters = STARTER_SETS[starterSet];
+  }, { signal });
+  $("cfg-draft").addEventListener("click", () => {
+    chat.draft += chat.draft === "" ? "Summarise the selected rows" : "\nand list what changed";
+  }, { signal });
+  $("cfg-stop").addEventListener("click", async () => {
+    await chat.stop();
+    console.info("[demo] stop() settled; running:", chat.running);
+  }, { signal });
+  $("cfg-rename").addEventListener("click", () => {
+    if (chat.threadId !== null) {
+      chat.renameThread(chat.threadId, `Renamed at ${new Date().toLocaleTimeString()}`);
+    }
+  }, { signal });
+  $("cfg-latest").addEventListener("click", () => chat.scrollToLatest(), { signal });
+  bindOptional("cfg-maxlength", "maxlength");
 
   // ── Themes ───────────────────────────────────────────────────────────────────
 

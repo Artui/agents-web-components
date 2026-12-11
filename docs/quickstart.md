@@ -99,7 +99,8 @@ another origin, add `credentials="include"` too; see
 | `data-threads-url` | — | URL of a server thread index (any server that keeps to [the threads contract](contract/threads.md)); enables durable, cross-device chat history. |
 | `data-detach-runs` | — | Opt-in, read at each request. With `data-threads-url`, a run outlives its connection: a thread switch, New chat or the element leaving the page lets go of it instead of stopping it, opening a thread whose run is still going joins it, and Stop posts the thread's `cancel/`. Needs a server that keeps runs on the thread; see [Runs that outlive their connection](concepts.md#runs-that-outlive-their-connection). Without `data-threads-url` it does nothing. |
 | `data-poll-runs` | — | Opt-in, live. With `data-detach-runs` and `data-threads-url`, the chat asks the open thread's run log every five seconds while idle and joins a run the server started there by itself (a child's report waking its parent, say), or restores the thread when that run parked on an approval, with no thread watch. Under `data-thread-status` the watch already does this; see [Runs that outlive their connection](concepts.md#runs-that-outlive-their-connection). |
-| `data-retry-unauthorized` | `retryUnauthorized` | Opt-in, read at each request. A request safe to repeat (the catalogs, the thread list, watch, rename, delete and read mark, the run index and run log, a `GET` through `request()`) that the server refuses with `401` goes once more after awaiting `getHeaders` again. The agent run, uploads, transcription and task controls are sent once. See [Retrying a 401 once](authentication.md#retrying-a-401-once). |
+| `data-retry-unauthorized` | `retryUnauthorized` | Opt-in, read at each request. A request safe to repeat (the catalogs, the thread list, watch, rename, delete and read mark, the run index and run log, a `GET` through `request()`) that the server refuses with `401` goes once more after awaiting `getHeaders` again. The agent run (unless `data-retry-unauthorized-run` is set), uploads, transcription and task controls are sent once. See [Retrying a 401 once](authentication.md#retrying-a-401-once). |
+| `data-retry-unauthorized-run` | `retryUnauthorizedRun` | Opt-in, read at each request. A run `POST` (a queued start's included) that the server refuses with `401` goes once more, with the same body, after awaiting `getHeaders` again. Only for a server that answers `401` before it starts anything. See [Retrying a 401 once](authentication.md#retrying-a-401-once). |
 | `data-threads-cache` | — | **On by default.** `="false"` stops mirroring message bodies into `sessionStorage` when `data-threads-url` is set, for a deployment that put history on the server so transcripts stay off the client. Only meaningful alongside `data-threads-url`. |
 | `data-runs-url` | — | URL of a server run index ; reveals the header's *Continue a run* panel. See [Resuming a run](durability.md#resuming-a-run). |
 | `data-attachments-url` | — | URL of the file-upload endpoint ; reveals the composer's paperclip picker, drag-and-drop, and paste. |
@@ -140,7 +141,9 @@ another origin, add `credentials="include"` too; see
 | `data-sheet-undimmed` | — | The largest sheet detent left [undimmed](theming.md#dimming) and not modal, so the page stays usable at it and below; one of `data-sheet-detents`, anything else ignored. Absent, every open detent dims; the largest detent below `1` (`0.6` with the default detents) restores the behaviour before 0.34.0. Live. |
 | `data-narrow` | — | **Written by the element, not by you.** Present while the width is at or below `data-small-viewport-breakpoint`, whatever `data-small-viewport` says. Width only: a styling hook for your own phone rules, e.g. `ag-ui-chat:not([data-narrow]) ~ main { margin-right: 420px }`. |
 | `data-paste-attach` | — | When to turn a long text paste into an attachment instead of composer text: absent for the 5000-character default, `off` to never, or a positive number of characters. Only acts where `data-attachments-url` (or a custom `uploadHandler`) gives it somewhere to go. |
-| `data-starters` | — | JSON array of prompts offered on an empty transcript, e.g. `'["Summarise this page"]'`. Fallback content for `slot="empty"`, so slotting your own replaces them. Shares the four-prompt and 120-character limits with the suggestion chips a run pushes. Read once at connect. |
+| `data-starters` | — | JSON array of prompts offered on an empty transcript, e.g. `'["Summarise this page"]'`. Fallback content for `slot="empty"`, so slotting your own replaces them. Shares the four-prompt and 120-character limits with the suggestion chips a run pushes. Observed: a change, or setting the `starters` property (`chat.starters = ["…"]`, `null` for none), redraws the empty state. |
+| `maxlength` | `maxLength` | The most characters one message from the composer may hold; unset (`-1`), the default, is no limit. As on a textarea, typing and paste stop at it, and a counter beside Send appears from four fifths of it. Text a script places past it stays in the box and is not sent until it fits. `sendMessage()` is not limited. Live. See [Limiting and focusing the composer](header-and-panel.md#limiting-and-focusing-the-composer). |
+| `data-autofocus` | — | Present to move focus into the composer whenever the panel opens, and on connect when it mounts open. Without it, opening leaves focus where it was. Read at each open. See [Limiting and focusing the composer](header-and-panel.md#limiting-and-focusing-the-composer). |
 | `data-start-open` | — | Mount the panel open on a first visit. The corner placements otherwise rest at their launcher, the way every corner chat does; a stored choice wins over both. The placements that place themselves are unaffected. |
 | `show-usage` | — | Present (bare, or any value but `"false"`) to draw a muted token-usage line under each finished turn, from the usage `RUN_FINISHED` carries (when the server includes it). Read when the turn settles. See [When a run fails, and what it cost](concepts.md#when-a-run-fails-and-what-it-cost). |
 | `theme` | — | Styling: an optional theme name (`quiet` (default) / `soft` / `ledger` / `classic`, or a word of your own) and an optional scheme (`light` (default) / `dark` / `auto`), in any order, e.g. `soft dark`. Live: the [header theme toggle](theming.md#theme-toggle)'s glyph follows a scheme written after connect. See [Themes](theming.md#themes). |
@@ -182,14 +185,14 @@ The element observes two groups of attributes, and they behave differently once 
 Nothing outside those groups is observed: a CSS-only attribute (`theme`, `density`,
 `data-answer-well`, `data-tool-group-display`) is read by the stylesheet rather than by script, and `endpoint`,
 `data-tool-display`, `data-text-animation`, `data-runs-url`, `data-page-actions`,
-`data-message-actions`, `data-max-tool-rounds`, `data-unread-badge`, `data-launcher-drag` and
+`data-message-actions`, `data-max-tool-rounds`, `data-unread-badge`, `data-launcher-drag`, `data-autofocus` and
 `data-quote-selection` are re-read at each use, so a late write to any of those simply takes effect. The one attribute in
 neither camp is `data-launcher-icon-url`: it is read while the element connects, like the group
 below, but is not observed, so a late write is inert and says nothing.
 
 **Live attributes.** Written at any time, before or after the element connects, and acted on
 either way: `title-text`, `placement`, `collapse-to`, `anchor`, `anchor-side`, `maximized`, `data-side`, `data-small-viewport`, `data-small-viewport-breakpoint`, `data-sheet-detents`, `data-sheet-dismissible`, `data-sheet-undimmed`, `data-threads-search`, `data-thread-status`, `data-poll-runs`, `credentials`, `user-key`,
-`user-name`, `data-tool-group-display`, `data-collapse-icon`, `theme`.
+`user-name`, `data-tool-group-display`, `data-collapse-icon`, `theme`, `data-starters`, `maxlength`.
 
 **Connect-time attributes.** Read once, while the element connects, to decide what chrome exists at
 all — the tray, the mic, the skills menu, the header mark. Writing one afterwards has **no effect**;
@@ -212,11 +215,11 @@ element after the fact.
 `autoConfirm`, `confirmPredicate`, `askUser`, `askUserRenderer`, `approvalRenderer`,
 `approveWithEdits`, `agentFactory`, `getTools`, `getContext`, `routeMap`, `navigate`, `getPageMap`,
 `autoInjectPageMap`, `getPlace`, `conversationStore`, `uploadHandler`, `transcribeHandler`, `navigationResult`,
-`skillContext`, `toolSummaries`, `formatToolPayload`, `renderMessageFooter`, `disposeMessageFooter`,
-`formatRelativeTime`, `strings`,
+`skillContext`, `toolSummaries`, `formatToolPayload`, `renderMessageFooter`, `disposeMessageFooter`, `messageActions`,
+`formatRelativeTime`, `strings`, `draft`, `starters`, `maxLength`,
 `resolvePageTarget`, `sharedState`, `anchor` (an element, which wins over the attribute's selector), `extraStyles` ([unstable](theming.md#d-extrastyles-the-last-mile)), plus the read-only `unread`, `unhandledActivityTypes`, `threadId`, `threadTitle`, `tabs`, `running`, `barHeight`, `dockWidth`, `uiStrings`, `colorScheme` and `locale`, and
 the attribute mirrors `endpoint` / `userKey` / `userName` / `toolDisplay` / `toolGroupDisplay` / `collapsed` /
-`maximized` / `credentials` / `detachRuns` / `retryUnauthorized`.
+`maximized` / `credentials` / `detachRuns` / `retryUnauthorized` / `retryUnauthorizedRun`.
 
 `headers` and `getHeaders` authenticate **every** request the element makes, not only the agent
 run; `getHeaders` is the one to use for a credential that rotates. See
@@ -241,7 +244,7 @@ arguments can fill comes before all of them.
 `sharedState` is AG-UI shared state, documented under
 [the run loop](concepts.md#the-run-loop-and-the-ag-ui-client); `unread` and `unhandledActivityTypes` are
 read-only counters, covered under [the unread badge](header-and-panel.md#the-unread-badge) and
-[finding out what arrived](server-pushed-ui.md#finding-out-what-arrived); `threadId` and `running` are covered under
+[finding out what arrived](server-pushed-ui.md#finding-out-what-arrived); `threadId`, `running`, `draft`, `stop()`, `renameThread()` and `scrollToLatest()` are covered under
 [driving the conversation from your own chrome](header-and-panel.md#driving-the-conversation-from-your-own-chrome).
 
 Code blocks in an agent's answer carry a **copy button**, revealed on hover or
@@ -251,7 +254,7 @@ the `copyCode` / `copied` / `copyFailed` strings.
 **Methods**: `registerTool`, `registerPageState`, `registerActivityRenderer`, `registerContext`,
 `setSkills`, `refreshSkills`, `openSkillEditor`, `closeSkillEditor`, `openRoutines`, `makeRoutine`, `routineSeed`, `closeRoutines`, `openConnectors`, `closeConnectors`, `sendMessage`, `run`, `attachFile`, `appendMessage`, `retryLastTurn`, `quote`, `offerQuoteInPage`,
 `enableCharts`, `newChat`, `setCollapsed`, `toggleCollapsed`, `setMaximized`, `toggleMaximized`,
-`describeSurface`, `moveTo`, `resetSize`, `toggleTheme`, `openThreads`, `closeThreads`, `switchThread`, `deleteThread`, `openTab`, `closeTab`,
+`describeSurface`, `moveTo`, `resetSize`, `toggleTheme`, `openThreads`, `closeThreads`, `switchThread`, `deleteThread`, `renameThread`, `stop`, `scrollToLatest`, `focusComposer`, `openTab`, `closeTab`,
 `openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `request`, `getCapabilities`, `tokenValues` and `reload`.
 
 `request(url, init?)` is `fetch` as the element authenticates: `headers` and `getHeaders()` under

@@ -145,7 +145,7 @@ const SOURCE = sources("src")
   .join("\n");
 
 /** Members of `HTMLElement` the README's `chat.…` examples legitimately call. */
-const INHERITED_DOM_MEMBERS = new Set(["addEventListener", "setAttribute", "remove"]);
+const INHERITED_DOM_MEMBERS = new Set(["addEventListener", "setAttribute", "remove", "focus"]);
 
 /**
  * Custom Element reactions. Public because the platform calls them, but not

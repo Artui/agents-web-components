@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0] — 2026-12-11
+
+### Added
+
+- **A run refused with `401` can go once more with fresh headers.** Under a
+  `data-retry-unauthorized-run` attribute (`retryUnauthorizedRun`, also an option of
+  `createHttpAgent`), a run `POST` the server answers `401`, a queued start's included, is sent
+  once more with the same body after `getHeaders` is awaited again; a second `401` fails the run.
+  Uploads, transcription, Stop's `cancel/` and task controls are still sent once. Host opt-in:
+  off by default, and `data-retry-unauthorized` alone changes nothing about runs. Set it only if
+  your server answers `401` before it starts anything.
+- **A host can add its own buttons to an answer's action row.** A `messageActions` property,
+  `(message) => [{ id, label, icon? }]`, is asked once per finished assistant answer (live and
+  restored, never a user message or a failed run) and its buttons join the row after copy,
+  retry and the rating pair; a press fires `ag-ui-message-action` with `{ id, messageId,
+  threadId, content }` (`MESSAGE_ACTION_EVENT`). `icon` is an SVG string, sanitised with
+  DOMPurify's SVG profile; without one the label is drawn as text. Each button is the part
+  `message-action-<id>`.
+  Host opt-in: nothing changes until a host sets `messageActions`.
+- **`<ag-ui-chat>` exposes what its own controls do.** `stop()` stops the run in flight, as the
+  Stop button and Esc do (a send held before its run starts, and a checkpoint continuation, are
+  ended too), and returns a Promise that resolves once the run has settled (after
+  `ag-ui-run-finished`), at once when idle. `renameThread(threadId, title)` retitles the header,
+  the open tab and the store, as the drawer's rename does. A `draft` property gets and sets the
+  composer's plain text, growing the box to fit. A `starters` property, and a `data-starters`
+  attribute that is now observed, redraw the empty state's starter prompts. `scrollToLatest()`
+  does what the jump-to-latest button does. The built-in controls call these methods. Host
+  opt-in: nothing changes for a host that calls none of them.
+- **The composer takes a length limit.** A `maxlength` attribute and `maxLength` property cap one
+  message from the composer, as on a textarea: typing and paste stop at it, and from four fifths
+  of it a counter beside Send shows the count (the `composerCount` string). Text a script places
+  past it (a `draft`, a quotation, a skill's prompt, dictation) stays in the box, and Send
+  refuses it with the `composerTooLong` hint until it fits; the limit applies to the trimmed
+  message as sent, queued or not. `sendMessage()` is not limited. The counter is the part
+  `composer-counter`. Host opt-in: off unless `maxlength` is set.
+- **A host can move focus into the composer.** `focusComposer()` focuses it now, or, called
+  before the element connects or while the panel is collapsed, once it can take focus (on
+  connect, or when the panel next opens). The element's own `focus()` does the same, so
+  `chat.focus()` lands in the composer (it did nothing before). A `data-autofocus` attribute
+  focuses it whenever the panel opens, and on connect when the panel mounts open, which also
+  covers a host that opens the panel before the element is upgraded. Host opt-in: without
+  any of them, opening leaves focus where it was.
+
+### Changed
+
+- **A camelCase key reads as words.** `prettifyToolName` now splits camelCase as well as
+  `_`, `-` and `.`, so a list result's page envelope reads *Total pages* and *Has next*
+  rather than *TotalPages* and *HasNext*. An acronym keeps its capitals (`invoiceID` reads
+  *Invoice ID*). It applies to every host with no opt-in: argument and result keys with no
+  title of their own, approval fields, and the fallback label of a tool with no summary or a
+  skill with no title.
+
+### Fixed
+
+- **A tool card drawn before the `data-tools-url` catalog lands takes the catalog's label
+  and argument displays once it does.** A restored thread's cards, and any card drawn while
+  the catalog was still in flight, kept the prettified tool name ("File ticket" for the
+  catalog's "File a ticket") and drew their arguments without the catalog's titles, enum
+  labels, date formats and hidden keys; only a settled result was redrawn. The card's label,
+  its step group's row and repeat ordinals, and its arguments region now follow the catalog
+  as well. A region the host's `formatToolPayload` drew stays the host's. No host opt-in.
+
 ## [0.36.0] — 2026-12-10
 
 ### Added
@@ -1816,7 +1878,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/Artui/agents-web-components/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/Artui/agents-web-components/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/Artui/agents-web-components/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/Artui/agents-web-components/compare/v0.33.0...v0.34.0

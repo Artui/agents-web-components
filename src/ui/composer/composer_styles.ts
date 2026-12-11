@@ -103,6 +103,34 @@ export const COMPOSER_STYLES: string = `
   display: none;
 }
 
+/* The length counter, shown only near maxlength. It takes Send's push to the
+   right, so the pair close the row together; it keeps its width, like the icon
+   buttons, and the place chip gives way. Tabular figures stop it jittering as
+   the count changes. Over the limit is reachable only by script, and reads as
+   the danger colour. */
+.composer-counter {
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  color: var(--_muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.composer-counter[hidden] {
+  display: none;
+}
+
+.composer-counter[data-state="over"] {
+  color: var(--_danger);
+  font-weight: 600;
+}
+
+.composer-counter:not([hidden]) + .send {
+  margin-left: 0;
+}
+
 /* Send closes the row on the right: a circle, the only filled control in the
    composer, so "the thing that acts" reads at a glance. */
 .send {

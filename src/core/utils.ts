@@ -28,7 +28,7 @@ export function withCredentials(
  * request alone, leaving in the same tick it always did. The caller decides
  * `retry`, and passes it on only for a request safe to repeat
  * ({@link isSafeMethod}, or one the owner named idempotent: a thread's rename,
- * delete and read mark).
+ * delete and read mark), or for the run `POST` under its own opt-in.
  */
 export function retryUnauthorized<H>(
   source: MaybeAsync<H>,

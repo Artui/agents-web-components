@@ -60,6 +60,7 @@ import { buildComposer } from "../ui/composer/build_composer.js";
 import { ComposerAttachments } from "../ui/composer/composer_attachments.js";
 import { ComposerVoice } from "../ui/composer/composer_voice.js";
 import { SkillsMenu } from "../ui/composer/skills_menu.js";
+import { syncComposerCounter } from "../ui/composer/sync_composer_counter.js";
 import { TranscriptQuoteOffer } from "../ui/excerpts/transcript_quote_offer.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { CheckpointMenu } from "../ui/history/checkpoint_menu.js";
@@ -147,6 +148,7 @@ import type { ThreadTitleDetail } from "./events/thread_title_detail.js";
 import type { ThreadsChangeDetail } from "./events/threads_change_detail.js";
 import type { ToggleDetail } from "./events/toggle_detail.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
+import type { MessageActionsProvider } from "./message_actions_provider.js";
 import type { MessageFooterRenderer } from "./message_footer_renderer.js";
 import type { MessageRole } from "./message_role.js";
 import { readFlag } from "./read_flag.js";
@@ -185,6 +187,9 @@ const SHEET_PLACEMENTS: ReadonlySet<string> = new Set([
   "sidebar",
   "side",
 ]);
+
+/** How many frames an opening panel is given to become focusable. */
+const FOCUS_RETRY_FRAMES = 10;
 
 const CONNECT_TIME_ATTRIBUTES = [
   "data-capabilities-url",
@@ -605,6 +610,15 @@ export class AgUiChat extends HTMLElement {
   disposeMessageFooter: ((node: Node) => void) | null = null;
 
   /**
+   * The host's own buttons for each finished answer's action row, after copy,
+   * retry and feedback; a press fires `ag-ui-message-action`. Pure, like
+   * {@link renderMessageFooter}, and read per answer; `null` (the default) adds
+   * none. User messages and failed runs are never asked. See
+   * {@link MessageActionsProvider}.
+   */
+  messageActions: MessageActionsProvider | null = null;
+
+  /**
    * Localizable UI strings — a partial override merged over the English
    * {@link DEFAULT_UI_STRINGS}. Resolved once on connect (so set it before the
    * element is appended); the `data-strings` JSON attribute is the markup
@@ -745,6 +759,7 @@ export class AgUiChat extends HTMLElement {
     // Late-bound: the history is built in the constructor, after this field.
     threadId: () => this.#history.threadId,
     follow: () => this.#transcript.follow(),
+    messageActions: () => this.messageActions,
   });
 
   readonly #root: ShadowRoot;
@@ -800,6 +815,10 @@ export class AgUiChat extends HTMLElement {
    * would be worse than one whose name is a release older than its job.
    */
   readonly #composerHint: HTMLDivElement;
+  /** The length counter beside Send, shown only near `maxlength`. */
+  readonly #composerCounter: HTMLSpanElement;
+  /** A {@link focusComposer} call the composer could not take yet, honoured once it can. */
+  #focusPending = false;
   /** File-picker button + hidden input + tray slot; the tray mounts on connect. */
   readonly #attachButton: HTMLButtonElement;
   readonly #fileInput: HTMLInputElement;
@@ -1056,6 +1075,8 @@ export class AgUiChat extends HTMLElement {
   // the Send⇄Stop button: `agent.isRunning` is false between frontend-tool
   // rounds, but the user must still be able to stop there.
   #running = false;
+  /** Who called {@link stop} and waits for the run to settle; resolved by `#setRunning`. */
+  #stopWaiters: (() => void)[] = [];
   /** The capabilities document, read once per URL and kept across remounts. */
   #capabilities: HeldCapabilities | null = null;
   /** The surfaces this connection was built with, to tell whether a document changes them. */
@@ -1196,6 +1217,8 @@ export class AgUiChat extends HTMLElement {
     this.#send = document.createElement("button");
     this.#title = document.createElement("span");
     this.#composerHint = document.createElement("div");
+    this.#composerCounter = document.createElement("span");
+    this.#composerCounter.setAttribute("part", "composer-counter");
     this.#attachButton = document.createElement("button");
     this.#fileInput = document.createElement("input");
     this.#attachSlot = document.createElement("div");
@@ -1317,7 +1340,7 @@ export class AgUiChat extends HTMLElement {
       messagesWrap: this.#messagesWrap,
       input: this.#input,
       strings: () => this.#strings,
-      autoGrow: () => autoGrow(this.#input),
+      autoGrow: () => this.#fitComposer(),
       quote: (text) => this.quote(text),
     });
     this.#attachments = new ComposerAttachments({
@@ -1391,7 +1414,7 @@ export class AgUiChat extends HTMLElement {
       submit: () => {
         void this.#submit();
       },
-      autoGrow: () => autoGrow(this.#input),
+      autoGrow: () => this.#fitComposer(),
     });
     this.#panelView = new PanelView(
       () => this.#strings.backToConversation,
@@ -1465,10 +1488,7 @@ export class AgUiChat extends HTMLElement {
         void this.#history.refreshDrawer();
       },
       onRename: (threadId, title) => {
-        this.#retitleTab(threadId, title);
-        this.#givenTitles.set(threadId, title);
-        this.#retitle();
-        this.#history.renameThread(threadId, title);
+        this.renameThread(threadId, title);
       },
       onDelete: (threadId) => {
         this.#deleteThread(threadId);
@@ -1506,7 +1526,7 @@ export class AgUiChat extends HTMLElement {
       // read, so nothing rides along to be drawn or announced.
       announceTurn: (content) => this.#announceTurn(content, []),
       recordTurn: (content) => this.#recordTurn(content),
-      autoGrow: () => autoGrow(this.#input),
+      autoGrow: () => this.#fitComposer(),
       continuationEnded: () => this.#flushQueued(),
       client: () => this.#client,
       ensureClient: () => this.#ensureClient(),
@@ -1614,11 +1634,17 @@ export class AgUiChat extends HTMLElement {
       "data-tool-group-display",
       "data-collapse-icon",
       "theme",
+      "data-starters",
+      "maxlength",
       ...CONNECT_TIME_ATTRIBUTES,
     ];
   }
 
   attributeChangedCallback(name: string, previous: string | null, value: string | null): void {
+    if (name === "maxlength") {
+      this.#applyMaxLength();
+      return;
+    }
     if (name === "credentials") {
       // Reported the moment the attribute is written — before connect, and
       // whether it came from markup or the property setter. An unrecognised
@@ -1635,6 +1661,10 @@ export class AgUiChat extends HTMLElement {
     }
     if (name === "data-tool-group-display") {
       this.#transcript.refreshStepGroups();
+      return;
+    }
+    if (name === "data-starters") {
+      this.#redrawStarters();
       return;
     }
     if (name === "data-thread-status" || name === "data-poll-runs") {
@@ -2298,6 +2328,7 @@ export class AgUiChat extends HTMLElement {
     // of that should trip the connect-time warning.
     this.#connected = true;
     this.#reportMaximized();
+    this.#focusOnOpen();
     if (this.#newChatOnConnect) {
       this.#newChatOnConnect = false;
       // After the restore above has started: starting the chat stops it, so
@@ -2424,6 +2455,181 @@ export class AgUiChat extends HTMLElement {
    */
   quote(text: string): void {
     this.#excerpts.insert(text);
+  }
+
+  /**
+   * Stop the run in flight, as the Stop button does. The Promise resolves once
+   * the run has settled, after `ag-ui-run-finished`, and at once when idle.
+   */
+  stop(): Promise<void> {
+    // As the Stop button; a send held before its run starts, or a checkpoint
+    // continuation not yet streaming, is ended too, but not the restore's own
+    // hold, which a Stop there would cut short.
+    if (!this.#running) {
+      const held = this.#sending !== null && this.#sending !== this.#restoreHold?.hold;
+      if (held || this.#history.continuation !== null) {
+        this.#stopRun();
+      }
+      return Promise.resolve();
+    }
+    const settled = new Promise<void>((resolve) => {
+      this.#stopWaiters.push(resolve);
+    });
+    this.#stopRun();
+    return settled;
+  }
+
+  /**
+   * Retitle a thread, as the drawer's rename does: the header, its tab and the
+   * conversation store, which a host calling the store directly would leave stale.
+   */
+  renameThread(threadId: string, title: string): void {
+    this.#retitleTab(threadId, title);
+    this.#givenTitles.set(threadId, title);
+    this.#retitle();
+    this.#history.renameThread(threadId, title);
+  }
+
+  /**
+   * The composer's text, as typed and not yet sent. Setting it replaces the
+   * text and grows the box to fit; append with `el.draft += text`.
+   */
+  get draft(): string {
+    return this.#input.value;
+  }
+
+  set draft(text: string) {
+    this.#input.value = text;
+    this.#composerHint.hidden = true;
+    this.#fitComposer();
+    // As typing does: the next ArrowUp walks history from the newest turn again.
+    this.#recallIndex = null;
+  }
+
+  /**
+   * The most characters one message from the composer may hold, reflected as
+   * `maxlength`; -1, the default, is no limit. As on a textarea, typing and
+   * paste stop at it. Text a script places past it (through {@link draft}, a
+   * quote or a skill's prompt) stays in the box and is not sent until it fits.
+   * Setting a negative or non-integer number removes the limit.
+   * {@link sendMessage} is the host's own call and is not limited.
+   */
+  get maxLength(): number {
+    const raw = this.getAttribute("maxlength")?.trim() ?? "";
+    return /^\d+$/.test(raw) ? Number.parseInt(raw, 10) : -1;
+  }
+
+  set maxLength(limit: number) {
+    if (Number.isInteger(limit) && limit >= 0) {
+      this.setAttribute("maxlength", String(limit));
+    } else {
+      this.removeAttribute("maxlength");
+    }
+  }
+
+  /**
+   * Move focus into the composer. Called before the element is connected, or
+   * while the panel is collapsed, it focuses the composer the next time the
+   * composer can take focus: on connect, or when the panel opens.
+   */
+  focusComposer(): void {
+    this.#focusPending = !this.#tryFocusComposer();
+  }
+
+  /**
+   * The element's own `focus()` is {@link focusComposer}: the element is not
+   * focusable itself, and a host's `chat.focus()` means the composer. Its
+   * `options` are not read, as the composer is always focused without scrolling.
+   */
+  override focus(): void {
+    this.focusComposer();
+  }
+
+  /** Focus the composer if it is drawn and focusable now; true when it took focus. */
+  #tryFocusComposer(): boolean {
+    if (!this.#connected || this.collapsed) {
+      return false;
+    }
+    this.#input.focus({ preventScroll: true });
+    return this.#root.activeElement === this.#input;
+  }
+
+  /**
+   * On connect or open: honour a pending {@link focusComposer}, or `data-autofocus`.
+   * An opening panel's visibility transition starts from hidden and turns
+   * visible a frame or two on, so a refused focus is tried again each frame,
+   * for at most {@link FOCUS_RETRY_FRAMES}, while the panel stays open.
+   */
+  #focusOnOpen(framesLeft = FOCUS_RETRY_FRAMES): void {
+    if (!this.#focusPending && !this.hasAttribute("data-autofocus")) {
+      return;
+    }
+    this.#focusPending = !this.#tryFocusComposer();
+    if (this.#focusPending && framesLeft > 0 && this.#connected && !this.collapsed) {
+      requestAnimationFrame(() => this.#focusOnOpen(framesLeft - 1));
+    }
+  }
+
+  /** Mirror `maxlength` onto the field, whose own cap stops typing and paste. */
+  #applyMaxLength(): void {
+    const limit = this.maxLength;
+    if (limit >= 0) {
+      this.#input.maxLength = limit;
+    } else {
+      this.#input.removeAttribute("maxlength");
+    }
+    this.#fitComposer();
+  }
+
+  /** Grow the field to its text and redraw the length counter beside Send. */
+  #fitComposer(): void {
+    autoGrow(this.#input);
+    syncComposerCounter(this.#composerCounter, this.#input, this.maxLength, this.#strings);
+  }
+
+  /**
+   * The prompts offered on an empty transcript, reflected as `data-starters`.
+   * Setting either redraws the empty state; an empty list or `null` offers none.
+   */
+  get starters(): readonly string[] {
+    const raw = this.getAttribute("data-starters");
+    if (raw === null) {
+      return [];
+    }
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  set starters(prompts: readonly string[] | null) {
+    if (prompts === null || prompts.length === 0) {
+      this.removeAttribute("data-starters");
+      return;
+    }
+    this.setAttribute("data-starters", JSON.stringify(prompts));
+  }
+
+  /** Scroll the transcript to its latest message and follow it, as the jump button does. */
+  scrollToLatest(): void {
+    this.#transcript.jump();
+  }
+
+  /** Replace the starter chips in the empty state, once it has been drawn. */
+  #redrawStarters(): void {
+    const slot = this.#emptyWrap.querySelector<HTMLSlotElement>('slot[name="empty"]');
+    if (slot === null) {
+      return;
+    }
+    const chips = renderStarterChips(this, this.#strings, (prompt) => {
+      void this.sendMessage(prompt);
+    });
+    slot.replaceChildren(...(chips === null ? [] : [chips]));
+    this.#transcript.updateEmptyState();
   }
 
   /**
@@ -2936,6 +3142,7 @@ export class AgUiChat extends HTMLElement {
     if (collapsed && this.#surface().collapseTo === null) {
       return;
     }
+    const opening = !collapsed && this.collapsed;
     // Collapsing leaves the maximized state, so the panel reopens at its own size.
     if (collapsed) {
       this.setMaximized(false);
@@ -2971,6 +3178,9 @@ export class AgUiChat extends HTMLElement {
     // Reported on every toggle, as before, with the threads it cleared.
     this.#unreadChanged(this.#markSeen());
     this.#emit<ToggleDetail>(TOGGLE_EVENT, { collapsed });
+    if (opening) {
+      this.#focusOnOpen();
+    }
   }
 
   /**
@@ -3055,10 +3265,11 @@ export class AgUiChat extends HTMLElement {
    * Only requests safe to repeat retry: the catalog and run-index reads, the
    * thread list and its watch (poll and stream), the run-log replay and probe,
    * a `GET` or `HEAD` through {@link request}, and a thread's rename, delete
-   * and read mark. The run `POST`, uploads, transcription, Stop's `cancel/`
-   * and a task's steer, answer and cancel are sent once. A second `401` is the
-   * answer, handled as one is today. A host's own {@link agentFactory} decides
-   * for its agent's requests itself.
+   * and read mark. The run `POST` (unless {@link retryUnauthorizedRun}),
+   * uploads, transcription, Stop's `cancel/` and a task's steer, answer and
+   * cancel are sent once. A second `401` is the answer, handled as one is
+   * today. A host's own {@link agentFactory} decides for its agent's requests
+   * itself.
    */
   get retryUnauthorized(): boolean {
     return readFlag(this, "data-retry-unauthorized");
@@ -3066,6 +3277,23 @@ export class AgUiChat extends HTMLElement {
 
   set retryUnauthorized(value: boolean) {
     this.toggleAttribute("data-retry-unauthorized", value);
+  }
+
+  /**
+   * Whether a run `POST` refused with `401`, a queued start's included, goes
+   * once more with the same body after awaiting {@link getHeaders} again,
+   * reflected as the `data-retry-unauthorized-run` attribute and read at each
+   * request. Off by default, and apart from {@link retryUnauthorized}. Set it
+   * only for a server that refuses with `401` before it starts anything. A
+   * second `401` fails the run. A host's own {@link agentFactory} decides for
+   * its agent's requests itself.
+   */
+  get retryUnauthorizedRun(): boolean {
+    return readFlag(this, "data-retry-unauthorized-run");
+  }
+
+  set retryUnauthorizedRun(value: boolean) {
+    this.toggleAttribute("data-retry-unauthorized-run", value);
   }
 
   /**
@@ -3472,7 +3700,7 @@ export class AgUiChat extends HTMLElement {
         if (this.#running && !this.#skillsMenu.isOpen()) {
           event.preventDefault();
           event.stopPropagation();
-          this.#stopRun();
+          void this.stop();
         }
       },
       { capture: true, signal },
@@ -4251,7 +4479,7 @@ export class AgUiChat extends HTMLElement {
 
     // Built here rather than at field initialisation: the viewport has to exist
     // and the observer has to have something to observe.
-    this.#transcript.mountScroller(this.#jumpButton, signal);
+    this.#transcript.mountScroller(this.#jumpButton, signal, () => this.scrollToLatest());
 
     this.#announcer.mount();
 
@@ -4268,6 +4496,7 @@ export class AgUiChat extends HTMLElement {
       voiceSlot: this.#voiceSlot,
       place: this.#place.element,
       hint: this.#composerHint,
+      counter: this.#composerCounter,
       queuedRow: this.#queuedRow,
       attachSlot: this.#attachSlot,
       strings: this.#strings,
@@ -4278,7 +4507,7 @@ export class AgUiChat extends HTMLElement {
         // One button, two states: Send while idle, Stop while a run is in
         // flight (no layout change).
         if (this.#running) {
-          this.#stopRun();
+          void this.stop();
           return;
         }
         void this.#submit();
@@ -4558,7 +4787,7 @@ export class AgUiChat extends HTMLElement {
   #onInput(): void {
     this.#skillsMenu.onInput(this.#input.value);
     this.#composerHint.hidden = true;
-    autoGrow(this.#input);
+    this.#fitComposer();
     // Typing puts the composer back in the user's hands: the next ArrowUp
     // starts from the newest turn again rather than continuing a walk through
     // history the user has since edited. Needed beside the walk's own check
@@ -4577,7 +4806,7 @@ export class AgUiChat extends HTMLElement {
     // consumed the key above otherwise), so the two Escapes don't clash.
     if (event.key === "Escape" && this.#running) {
       event.preventDefault();
-      this.#stopRun();
+      void this.stop();
       return;
     }
     if (event.key === "Enter" && !event.shiftKey) {
@@ -4636,7 +4865,7 @@ export class AgUiChat extends HTMLElement {
     // walk's own on the next step instead of ending it.
     this.#recalled = this.#input.value;
     this.#input.setSelectionRange(this.#input.value.length, this.#input.value.length);
-    autoGrow(this.#input);
+    this.#fitComposer();
   }
 
   /**
@@ -4953,6 +5182,11 @@ export class AgUiChat extends HTMLElement {
     // For a host's CSS, as `data-empty` is: the same state, on the element.
     this.toggleAttribute("data-running", running);
     if (settled) {
+      // Resolved here, so a waiter's continuation runs after the run-finished
+      // event the same settle dispatches.
+      for (const resolve of this.#stopWaiters.splice(0)) {
+        resolve();
+      }
       this.#flushQueued();
       this.#applyDeferredCapabilities();
     }
@@ -5056,6 +5290,16 @@ export class AgUiChat extends HTMLElement {
     if (content === "" && attachments.length === 0) {
       return;
     }
+    // Measured as sent, trimmed, so whitespace a script left around the text
+    // does not refuse it. Typing and paste cannot pass the field's own cap;
+    // text placed by script (a draft, a quote, a skill's prompt) can, and stays
+    // in the box to be shortened.
+    const limit = this.maxLength;
+    if (limit >= 0 && content.length > limit) {
+      this.#composerHint.textContent = fillUiString(this.#strings.composerTooLong, { max: limit });
+      this.#composerHint.hidden = false;
+      return;
+    }
     // The single choke point for Enter and Send. A second run cannot start
     // while a run, a held send or a picked checkpoint is in flight: it would
     // orphan the first, which is unabortable, and corrupt its pending tool
@@ -5069,12 +5313,12 @@ export class AgUiChat extends HTMLElement {
         this.#queued.push({ content, attachments: [] });
         this.#renderQueued();
         this.#input.value = "";
-        autoGrow(this.#input);
+        this.#fitComposer();
       }
       return;
     }
     this.#input.value = "";
-    autoGrow(this.#input);
+    this.#fitComposer();
     // A file still uploading does not ride along (`readyRefs()` returns only
     // settled ones), so say so while `hasPending()` still describes this send.
     if (this.#attachments.tray?.hasPending() === true) {
@@ -5382,6 +5626,7 @@ export class AgUiChat extends HTMLElement {
       // re-reads this on each call.
       getHeaders: () => this.#requestHeaders(),
       retryUnauthorized: () => this.retryUnauthorized,
+      retryUnauthorizedRun: () => this.retryUnauthorizedRun,
       trustedOrigins: this.trustedOrigins,
       ...this.#credentialsOption(),
       threadId,

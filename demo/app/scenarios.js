@@ -38,7 +38,7 @@ export const SCENARIOS = [
     title: "Collapse, launcher and bar",
     since: "0.1.0",
     summary:
-      "What a collapsed panel becomes: the round launcher, a bottom bar, or nothing behind the host's own button, plus the unread badge.",
+      "What a collapsed panel becomes: the round launcher, a bottom bar, or nothing behind the host's own button, plus the unread badge. Since 0.37.0 the host can move focus into the composer on every open (data-autofocus) or once (focusComposer()).",
     prompts: [],
   },
   {
@@ -47,7 +47,7 @@ export const SCENARIOS = [
     title: "Greeting and the full page",
     since: "0.1.0",
     summary:
-      "The empty conversation greets the user by name with the composer centred. The full page route is the same chat as a host's own /chat page, in the page placement.",
+      "The empty conversation greets the user by name with the composer centred. The full page route is the same chat as a host's own /chat page, in the page placement. Since 0.37.0 the host's own buttons swap the starters, put a draft in the composer, stop a run and wait for it to settle, rename the thread and scroll to the latest message, through the methods the built-in controls call, and cap a message's length with maxlength.",
     prompts: [["Send something", "echo hello"]],
     link: ["Open the full page", "/page/"],
   },
@@ -86,10 +86,10 @@ export const SCENARIOS = [
   {
     slug: "host-content",
     group: "Look",
-    title: "Subtitle, avatars and answer footers",
+    title: "Subtitle, avatars, answer footers and buttons",
     since: "0.36.0",
     summary:
-      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, and a footer drawn per answer by renderMessageFooter.",
+      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, a footer drawn per answer by renderMessageFooter, and the host's own buttons in each answer's action row from messageActions (0.37.0).",
     prompts: [
       ["A plain echo", "echo hello there"],
       ["An answer that cites", "cite the release notes"],

@@ -1,4 +1,5 @@
 import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
+import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
@@ -67,6 +68,22 @@ function parseJson(text: string): unknown {
     return JSON.parse(text);
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * A key that is equal for equal argument displays. A client tool's own schema
+ * is parsed afresh on every ask, so identity would redraw an unchanged region;
+ * a display JSON cannot write (a BigInt constant) falls back to identity.
+ */
+function displaysKey(displays: ArgumentDisplays | undefined): unknown {
+  if (displays === undefined) {
+    return "";
+  }
+  try {
+    return JSON.stringify([...displays]);
+  } catch {
+    return displays;
   }
 }
 
@@ -211,6 +228,8 @@ export class ToolCallCard {
   readonly subagentSlot: HTMLDivElement;
 
   readonly #status: HTMLSpanElement;
+  readonly #nameLabel: HTMLSpanElement;
+  readonly #argsSection: Section;
   readonly #decision: HTMLSpanElement;
   readonly #toggle: HTMLButtonElement;
   readonly #resultSection: Section;
@@ -230,6 +249,8 @@ export class ToolCallCard {
   readonly #resultDisplay: () => ResultDisplay | undefined;
   readonly #locale: PayloadDisplay;
   #settled = false;
+  /** The argument displays the region was last drawn with, as a key; null once the host's formatter drew it. */
+  #argumentsKey: unknown;
   /**
    * The settled result as last drawn, kept so a late catalog can redraw it:
    * null until a non-blank result settles, and once the host's formatter drew it.
@@ -271,6 +292,7 @@ export class ToolCallCard {
     label.setAttribute("part", "tool-card-name");
     // A server-provided `x-summary` label reads better than the raw tool name.
     label.textContent = summary ?? name;
+    this.#nameLabel = label;
 
     this.#status = document.createElement("span");
     this.#status.className = "tool-call-status";
@@ -284,13 +306,15 @@ export class ToolCallCard {
     head.append(icon, label, this.#status, this.#decision);
 
     const argsSection = this.#section("args", strings.argumentsLabel);
-    this.#renderPayload(
+    this.#argsSection = argsSection;
+    const argsHostDrawn = this.#renderPayload(
       argsSection,
       { kind: "arguments", toolName: name, args },
       args,
       JSON.stringify(args, null, 2),
       { ...options.display, ...this.#locale },
     );
+    this.#argumentsKey = argsHostDrawn ? null : displaysKey(options.display?.arguments);
     // Drop the region rather than frame an empty object. The marker is what
     // the shadow CSS reads to tell whether the toggle has anything to open:
     // in compact the arguments are behind it too.
@@ -462,15 +486,62 @@ export class ToolCallCard {
     }
   }
 
+  /**
+   * Put a new label in the card's head, as when the catalog that names the tool
+   * landed after the card was drawn. A step group's repeat ordinal sits beside
+   * the label rather than in it, so it stays; the group recounts it.
+   */
+  relabel(label: string): void {
+    this.#nameLabel.textContent = label;
+  }
+
+  /**
+   * Redraw the arguments under ``displays`` (titles, formats, enum labels and
+   * hidden keys) when they differ from what the region was drawn with, as when
+   * the catalog landed after the card was drawn.
+   *
+   * A no-op for a call with no arguments, for unchanged displays, and over a
+   * region the host's formatter drew. Never throws, as {@link refreshResult}.
+   */
+  refreshArguments(displays: ArgumentDisplays | undefined): void {
+    const key = displaysKey(displays);
+    if (
+      this.#argumentsKey === null ||
+      key === this.#argumentsKey ||
+      this.#argsSection.root.hidden
+    ) {
+      return;
+    }
+    try {
+      this.#redraw(this.#argsSection, () => {
+        const hostDrawn = this.#renderPayload(
+          this.#argsSection,
+          { kind: "arguments", toolName: this.#name, args: this.args },
+          this.args,
+          JSON.stringify(this.args, null, 2),
+          { ...(displays === undefined ? {} : { arguments: displays }), ...this.#locale },
+        );
+        this.#argumentsKey = hostDrawn ? null : key;
+      });
+    } catch (error) {
+      console.error("ag-ui-chat: a tool card's arguments could not be redrawn", error);
+    }
+  }
+
   /** Redraw the result region, pressing View raw again when the reader was viewing it. */
   #redrawResult(status: SettledStatus, text: string): void {
-    const { head, body } = this.#resultSection;
+    this.#redraw(this.#resultSection, () => this.#drawResult(status, text));
+  }
+
+  /** Redraw one region through ``draw``, pressing View raw again when the reader was viewing it. */
+  #redraw(section: Section, draw: () => void): void {
+    const { head, body } = section;
     const toggle = head.querySelector(".tool-call-raw-toggle");
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
     toggle?.remove();
     // A redraw that falls back to raw text sets no marker, so the old one goes first.
     body.removeAttribute("data-formatted");
-    this.#drawResult(status, text);
+    draw();
     if (viewingRaw) {
       // A formatter that has started drawing leaves no toggle to press.
       head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();

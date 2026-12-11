@@ -19,6 +19,28 @@ describe("prettifyToolName", () => {
     expect(prettifyToolName("___")).toBe("___");
   });
 
+  it.each([
+    ["totalPages", "Total pages"],
+    ["hasNext", "Has next"],
+    ["TotalPages", "Total pages"],
+    ["line2Total", "Line2 total"],
+    ["listInvoices.retrieve", "List invoices retrieve"],
+    ["optionA", "Option A"],
+  ])("splits the camelCase of %s", (name, label) => {
+    expect(prettifyToolName(name)).toBe(label);
+  });
+
+  it.each([
+    ["invoiceID", "Invoice ID"],
+    ["userIDs", "User IDs"],
+    ["parseURLPath", "Parse URL path"],
+    ["HTTPServer", "HTTP server"],
+    ["OAuth", "OAuth"],
+    ["URL", "URL"],
+  ])("keeps the capitals of an acronym in %s", (name, label) => {
+    expect(prettifyToolName(name)).toBe(label);
+  });
+
   it("leaves an already-readable name capitalised only", () => {
     expect(prettifyToolName("search")).toBe("Search");
   });

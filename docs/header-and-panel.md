@@ -133,6 +133,10 @@ one on screen with the drawer's own paths:
   the thread on screen cancels its run and puts a fresh thread in its place; deleting another
   leaves the screen alone. Prefer it to `conversationStore.clear()`, which deletes the record and
   nothing else: the run, the transcript and the drawer are left pointing at it.
+- `renameThread(threadId, title)` — retitle a thread, as the drawer row's rename does: the
+  header (`threadTitle`, one `ag-ui-thread-title` event), its open tab and the store. Prefer it to
+  `conversationStore.renameThread()`, which renames the record and leaves the header and tabs
+  showing the old title.
 - `threadId` *(read-only)* — the thread on screen, `null` before the element first connects.
   It only reads. `conversationStore.threadId()` mints and stores a thread when the store points
   at none, so asking it which conversation is showing can start one.
@@ -148,6 +152,22 @@ one on screen with the drawer's own paths:
   one it shows Stop for, across every tool round, a Retry and a checkpoint continuation as well
   as a send. Reflected on the element as the `data-running` attribute, written by the element
   rather than by you, as `data-empty` is, so the chrome around the chat can style on it.
+- `stop()` — stop the run in flight, as the Stop button and Esc do: the run ends with outcome
+  `stopped`. Returns a `Promise<void>` that resolves once the run has settled, after its
+  `ag-ui-run-finished` event, so `await chat.stop()` leaves the composer idle. A send that has not started its run yet, or a
+  checkpoint continuation that is not streaming yet, is ended too, so no run starts after it. When nothing is in flight it does nothing and resolves
+  at once.
+- `draft` — the composer's text, typed and not yet sent. Setting it replaces the text and grows
+  the box to fit; append with `chat.draft += text`. Unlike `sendMessage()`, nothing is sent, and
+  unlike `quote()`, the text is plain rather than a quotation.
+- `scrollToLatest()` — scroll the transcript to its latest message and follow it again, as the
+  jump-to-latest button does.
+
+```js
+await chat.stop();
+chat.draft = "Summarise the selected rows";
+chat.renameThread(chat.threadId, "Quarterly report");
+```
 
 Every change of conversation fires one **`ag-ui-thread`** event (the `THREAD_EVENT` constant),
 after the transcript has been replaced, so a listener reads the conversation it is told about.
@@ -256,6 +276,41 @@ these that applies:
 
 So Esc during a run never closes the sheet, nor the drawer, popover, menu or view over it:
 it stops the answer, and a later press closes.
+
+### Limiting and focusing the composer
+
+**A length limit.** `maxlength` (the `maxLength` property) caps one message from the
+composer, for a host whose agent refuses longer input. It is off by default and live:
+
+```html
+<ag-ui-chat endpoint="/agent/" maxlength="500"></ag-ui-chat>
+```
+
+The limit is the textarea's own, so typing and paste stop at it, and a paste past it is cut
+there. From four fifths of the limit a counter beside Send shows the count against it
+(`480 / 500`, the `composerCount` [string](i18n.md#internationalization-i18n)); while shown
+it describes the field, so a screen reader hears it on focus rather than on every key.
+Text a script puts in the box is not cut: a `draft`, a quotation, a skill's prompt or
+dictation can run past the limit. The counter then reads over it in the danger colour, and
+Send refuses with the `composerTooLong` hint, leaving the text in place to shorten. The rule
+is one message as sent: the trimmed text that leaves the composer, whether it goes at once,
+queues behind a run, or is a skill's filled prompt sent on pick. A message the host sends
+itself with `sendMessage()` is the host's call and is not limited.
+
+**Moving focus into the composer.** Three ways, for three kinds of host:
+
+- The element's own `focus()` is `focusComposer()`, so `chat.focus()` lands in the composer, and
+  waits for the panel to open while it is collapsed. A click on transcript text leaves focus
+  where the browser puts it, off the composer, so a selection there is not disturbed.
+- `focusComposer()` focuses the composer now when it can. Called before the element has
+  connected, or while the panel is collapsed, it focuses the composer once the composer can
+  take focus: on connect, or when the panel next opens.
+- `data-autofocus` focuses the composer whenever the panel opens, and on connect when the
+  panel mounts open. Being an attribute, it works for a host that opens the panel before the
+  element is upgraded, when no method exists yet to call.
+
+Without one of these, opening the panel leaves focus where it was, on the launcher or in
+your page.
 
 ### Collapsing to the launcher
 

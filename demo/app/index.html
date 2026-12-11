@@ -233,6 +233,13 @@
               <span>Badge</span>
               <button type="button" id="cfg-ping">Collapse + ping</button>
             </div>
+            <label class="ctl check"
+              ><span>Autofocus on open</span> <input type="checkbox" id="cfg-autofocus"
+            /></label>
+            <div class="ctl">
+              <span>Focus</span>
+              <button type="button" id="cfg-focus-later">Collapse + focusComposer()</button>
+            </div>
           </div>
         </div>
         <div class="notes">
@@ -260,6 +267,14 @@
               answer lands behind the launcher and the badge counts it. Untick the box for the
               opt-out: the count still runs, only the dot is gone.
             </li>
+            <li>
+              <strong>Focus into the composer.</strong> Tick <em>Autofocus on open</em>
+              (<code>data-autofocus</code>), collapse, and open from the launcher: the caret is in
+              the composer. Unticked, opening leaves focus on the launcher, as before.
+              <em>Collapse + focusComposer()</em> calls the method while collapsed; nothing moves
+              until you open the panel, which then lands in the composer once. Clicking transcript
+              text leaves focus off the composer, and a selection made by double-click survives.
+            </li>
           </ul>
         </div>
       </section>
@@ -280,6 +295,21 @@
             <label class="ctl"
               ><span>User name</span> <input type="text" id="cfg-user-name" value="Ada" size="10"
             /></label>
+            <label class="ctl"
+              ><span>Max length</span>
+              <select id="cfg-maxlength">
+                <option value="" selected>none</option>
+                <option value="40">40</option>
+                <option value="500">500</option>
+              </select></label
+            >
+          </div>
+          <div class="controls">
+            <button type="button" class="ghost" id="cfg-starters">Swap starters</button>
+            <button type="button" class="ghost" id="cfg-draft">Put a draft</button>
+            <button type="button" class="ghost" id="cfg-stop">Stop</button>
+            <button type="button" class="ghost" id="cfg-rename">Rename thread</button>
+            <button type="button" class="ghost" id="cfg-latest">Scroll to latest</button>
           </div>
         </div>
         <div class="notes">
@@ -293,6 +323,21 @@
             <li>
               <strong>The name.</strong> Edit it on the empty page and the greeting follows as you
               type; clear it for the nameless greeting. <em>off</em> is the layout from before.
+            </li>
+            <li>
+              <strong>Driving it from the host.</strong> <em>Swap starters</em> sets
+              <code>starters</code> and the empty page redraws its chips; <em>Put a draft</em>
+              appends to <code>draft</code> and the composer grows; <em>Stop</em> awaits
+              <code>stop()</code> during a run and logs when it settled; <em>Rename thread</em>
+              calls <code>renameThread()</code> and the header follows; <em>Scroll to latest</em>
+              is the jump button's <code>scrollToLatest()</code>.
+            </li>
+            <li>
+              <strong>A length limit.</strong> Set <em>Max length</em> to 40 and type: from 32
+              characters a counter appears left of Send, and typing stops at 40. <em>Put a
+              draft</em> twice goes past it: the counter turns red and Send refuses with a hint
+              until the text is shortened. Check it at the narrowest panel too, beside the place
+              chip.
             </li>
             <li>
               <strong>The full page.</strong> <a href="/page/">The full page route</a> is the chat
@@ -441,6 +486,13 @@
             <label class="ctl check" title="Remounts the chat"
               ><span>Footer (renderMessageFooter)</span> <input type="checkbox" id="hc-footer"
             /></label>
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Own buttons (messageActions)</span> <input type="checkbox" id="hc-actions"
+            /></label>
+            <div class="ctl wide">
+              <span>ag-ui-message-action</span>
+              <output id="hc-actions-out">-</output>
+            </div>
           </div>
         </div>
         <div class="notes">
@@ -458,6 +510,12 @@
               <strong>Note and footer.</strong> Under every finished answer, after its action row,
               and again after a reload. The footer counts the sources an answer cites (try
               <em>An answer that cites</em>); a failed run gets neither.
+            </li>
+            <li>
+              <strong>Own buttons.</strong> A ticket icon and an <em>Insert</em> text button at the
+              end of every finished answer's action row, live and after a reload, never under your
+              messages. Hover or tab to the icon for its label; pressing either fills the
+              <em>ag-ui-message-action</em> line.
             </li>
           </ul>
         </div>

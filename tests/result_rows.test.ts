@@ -3,6 +3,7 @@ import { parseResultDisplay, type ResultDisplay } from "../src/tools/parse_resul
 import { renderResultRows } from "../src/ui/progress/result_rows.js";
 import { ToolCallCard } from "../src/ui/progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import produced from "./fixtures/tool_results.json";
 
 const INVOICES: ResultDisplay = {
   rows: "items",
@@ -26,26 +27,32 @@ const keys = (row: Element | null | undefined) =>
 
 describe("renderResultRows", () => {
   it("titles each row by its label, hides handles, and puts kinded fields first", () => {
-    const region = draw({
-      items: [
-        { id: 7, note: "n", due_at: "2026-03-01T09:30:00Z", number: "INV-1" },
-        { id: 8, note: "m", due_at: "2026-04-01T09:30:00Z", number: "INV-2" },
-      ],
-    });
+    const region = draw(JSON.parse(produced.results.list_invoices));
     expect(titles(region)).toEqual(["INV-1", "INV-2"]);
     const first = region?.querySelector(".tool-call-row");
     expect(keys(first)).toEqual(["due_at", "note"]);
     expect(first?.querySelector('[data-key="due_at"]')?.getAttribute("data-kind")).toBe("moment");
     expect(first?.querySelector('[data-key="note"]')?.hasAttribute("data-kind")).toBe(false);
-    expect(region?.textContent).not.toContain("7");
-    expect(region?.textContent).toContain("2026-03-01T09:30:00Z");
+    expect(region?.textContent).not.toContain("41");
+    expect(region?.textContent).toContain("01 Mar 2026 03:30");
+  });
+
+  it("moves a kinded field ahead of a plain one that was sent before it", () => {
+    const { id, number, due_at, note } = JSON.parse(produced.results.list_invoices).items[0];
+    const region = draw({ items: [{ note, due_at, number, id }] });
+    expect(keys(region?.querySelector(".tool-call-row"))).toEqual(["due_at", "note"]);
   });
 
   it("draws the payload's other keys as the readable list after the rows", () => {
-    const region = draw({ items: [{ number: "INV-1" }], page: 2, hasNext: true });
+    const region = draw(JSON.parse(produced.results.list_invoices));
     const tail = region?.lastElementChild;
     expect(tail?.classList.contains("tool-call-fields")).toBe(true);
-    expect(keys(tail)).toEqual(["page", "hasNext"]);
+    expect(keys(tail)).toEqual(["page", "totalPages", "hasNext"]);
+    expect([...(tail?.querySelectorAll("dt") ?? [])].map((label) => label.textContent)).toEqual([
+      "Page",
+      "Total pages",
+      "Has next",
+    ]);
   });
 
   it("draws a single row when the display names no rows key", () => {
