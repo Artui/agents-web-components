@@ -24,6 +24,7 @@ import { CHART_STYLES } from "./charts/chart_styles.js";
 import { ATTACHMENT_STYLES } from "./composer/attachment_styles.js";
 import { COMPOSER_STYLES } from "./composer/composer_styles.js";
 import { SKILL_STYLES } from "./composer/skill_styles.js";
+import { DRAWER_ROUTINE_STYLES } from "./history/drawer_routine_styles.js";
 import { HISTORY_STYLES } from "./history/history_styles.js";
 import { APPROVAL_STYLES } from "./interrupts/approval_styles.js";
 import { CONFIRMATION_STYLES } from "./interrupts/confirmation_styles.js";
@@ -40,6 +41,7 @@ import { SHEET_STYLES } from "./placement/sheet_styles.js";
 import { SIDEBAR_STYLES } from "./placement/sidebar_styles.js";
 import { SMALL_VIEWPORT_STYLES } from "./placement/small_viewport_styles.js";
 import { CHILD_SESSION_REPORT_STYLES } from "./progress/child_session_report_styles.js";
+import { CONNECTOR_PROVENANCE_STYLES } from "./progress/connector_provenance_styles.js";
 import { MCP_APP_VIEW_STYLES } from "./progress/mcp_app_view_styles.js";
 import { RUN_NOTICE_STYLES } from "./progress/run_notice_styles.js";
 import { SUBAGENT_CONTROL_STYLES } from "./progress/subagent_control_styles.js";
@@ -127,6 +129,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     SELECT_STYLES,
     lazy.skillEditor ?? "",
     lazy.routines ?? "",
+    DRAWER_ROUTINE_STYLES,
     ANSWERED_BY_MODEL_STYLES,
     CHILD_SESSION_REPORT_STYLES,
     CITATION_STYLES,
@@ -148,5 +151,6 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     HEADER_MENU_STYLES,
     // Appended after the whole sheet, where the chat added it before it loaded apart.
     lazy.connectors ?? "",
+    CONNECTOR_PROVENANCE_STYLES,
   ].join("");
 }

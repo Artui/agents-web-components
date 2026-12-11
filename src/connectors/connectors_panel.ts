@@ -1,11 +1,13 @@
+import { SKILL_EDITOR_STYLES } from "../ui/skill_editor/skill_editor_styles.js";
+import type { LazyStyles } from "../ui/styles.js";
 import { CONNECTORS_STYLES } from "./connectors_styles.js";
 import { ConnectorsView } from "./connectors_view.js";
 import type { ConnectorsViewHost } from "./types.js";
 
-/** The chat's connectors panel: its view and the rules it draws with. */
+/** The chat's connectors panel: its view and the sheet slots it fills. */
 export interface ConnectorsPanel {
   readonly view: ConnectorsView;
-  readonly styles: string;
+  readonly styles: LazyStyles;
 }
 
 /**
@@ -13,5 +15,9 @@ export interface ConnectorsPanel {
  * Always allow: the one module its chunk starts from.
  */
 export function connectorsPanel(host: ConnectorsViewHost): ConnectorsPanel {
-  return { view: new ConnectorsView(host), styles: CONNECTORS_STYLES };
+  return {
+    view: new ConnectorsView(host),
+    // Its rows, fields and switches are the skill editor's, so its rules come too.
+    styles: { skillEditor: SKILL_EDITOR_STYLES, connectors: CONNECTORS_STYLES },
+  };
 }

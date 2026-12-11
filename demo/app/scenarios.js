@@ -89,11 +89,12 @@ export const SCENARIOS = [
     title: "Subtitle, avatars, loader, answer footers and buttons",
     since: "0.36.0",
     summary:
-      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, a footer drawn per answer by renderMessageFooter, the host's own buttons in each answer's action row from messageActions (0.37.0), and a host's loader in the pending slot (0.38.0).",
+      "A host's own content: a subtitle under the title, an avatar beside each message, a note under every answer, a footer drawn per answer by renderMessageFooter, the host's own buttons in each answer's action row from messageActions (0.37.0), and a host's loader in the pending slot (0.38.0), and a click on an answer's link as ag-ui-link, which the page cancels for its own links and logs (0.39.0).",
     prompts: [
       ["A plain echo", "echo hello there"],
       ["An answer that cites", "cite the release notes"],
       ["A slow first token", "slow start, please"],
+      ["An answer with links", "links, please"],
     ],
   },
   // Conversation

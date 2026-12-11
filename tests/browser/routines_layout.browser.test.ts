@@ -6,6 +6,12 @@ import type { ClientConversationStore, ThreadMeta } from "../../src/core/convers
 import { defineChat } from "../../src/core/define_chat.js";
 import recorded from "../fixtures/routines.json";
 
+// The chat loads this panel's chunk on first open; loaded here once, so each
+// open below lands within the settle it waits, as when the panel was eager.
+beforeAll(async () => {
+  await import("../../src/ui/routines/routines_panel.js");
+});
+
 const LONG = "A routine whose name runs well past the width of a narrow panel, twice over";
 
 const THREADS: readonly ThreadMeta[] = [

@@ -1,8 +1,10 @@
 # Public API surface
 
 Everything below is re-exported from the package root ([`src/index.ts`](https://github.com/Artui/agents-web-components/blob/main/src/index.ts)), except
-`AgUiChat` and `defineChat`, which are the `./chat` entry. The
-vendored bundle ([`src/bundle.ts`](https://github.com/Artui/agents-web-components/blob/main/src/bundle.ts)) carries both. Internal modules import from leaf
+`AgUiChat` and `defineChat`, which are the `./chat` entry. The vendored build splits the same
+way: `agents-web-components.bundle.js` ([`src/bundle.ts`](https://github.com/Artui/agents-web-components/blob/main/src/bundle.ts)) carries the `./chat` entry alone,
+and `agents-web-components.root.bundle.js` ([`src/bundle_root.ts`](https://github.com/Artui/agents-web-components/blob/main/src/bundle_root.ts)) everything below
+([the vendored file set](install.md#the-vendored-file-set)). Internal modules import from leaf
 paths.
 
 ## Element & registration

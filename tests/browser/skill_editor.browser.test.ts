@@ -3,6 +3,12 @@ import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 
+// The chat loads this panel's chunk on first open; loaded here once, so each
+// open below lands within the settle it waits, as when the panel was eager.
+beforeAll(async () => {
+  await import("../../src/ui/skill_editor/skill_editor_panel.js");
+});
+
 const settle = (): Promise<null> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 

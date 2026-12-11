@@ -1215,17 +1215,17 @@ export class AgUiChat extends HTMLElement {
   /** The stored-skill editor, offered when `data-skill-editor-url` is set. */
   readonly #skillEditor = new LazyFeature<SkillEditorPanel>(async () => {
     const { skillEditorPanel } = await import("../ui/skill_editor/skill_editor_panel.js");
-    return this.#loaded("skillEditor", skillEditorPanel(this.#skillEditorHost()));
+    return this.#loaded(skillEditorPanel(this.#skillEditorHost()));
   });
   /** The routines view, offered when `data-routines-url` is set. */
   readonly #routines = new LazyFeature<RoutinesPanel>(async () => {
     const { routinesPanel } = await import("../ui/routines/routines_panel.js");
-    return this.#loaded("routines", routinesPanel(this.#routinesHost()));
+    return this.#loaded(routinesPanel(this.#routinesHost()));
   });
   /** The connectors panel, offered when `data-connectors-url` is set; `<ag-ui-connectors>` draws the same. */
   readonly #connectors = new LazyFeature<ConnectorsPanel>(async () => {
     const { connectorsPanel } = await import("../connectors/connectors_panel.js");
-    return this.#loaded("connectors", connectorsPanel(this.#connectorsHost()));
+    return this.#loaded(connectorsPanel(this.#connectorsHost()));
   });
   /** The rules of each panel loaded so far, spliced into the built-in sheet in its slot. */
   #lazyStyles: LazyStyles = {};
@@ -2868,9 +2868,9 @@ export class AgUiChat extends HTMLElement {
     );
   }
 
-  /** Splice a panel's rules into the built-in sheet in their slot, once its chunk is here. */
-  #loaded<P extends { readonly styles: string }>(slot: keyof LazyStyles, panel: P): P {
-    this.#lazyStyles = { ...this.#lazyStyles, [slot]: panel.styles };
+  /** Splice a panel's rules into the built-in sheet in their slots, once its chunk is here. */
+  #loaded<P extends { readonly styles: LazyStyles }>(panel: P): P {
+    this.#lazyStyles = { ...this.#lazyStyles, ...panel.styles };
     this.#builtInSheet?.replaceSync(this.#builtInCss());
     return panel;
   }

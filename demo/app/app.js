@@ -9,10 +9,10 @@
 // <section data-scenario> blocks from index.html, configures a new element before
 // it connects and wires the controls; its teardown undoes all of it, so each
 // mount starts as clean as a page load did.
+import { defineChat } from "/bundle.js";
 import {
   THREAD_EVENT,
   VERSION,
-  defineChat,
   fillField,
   pageMapFrom,
   pressButton,
@@ -20,7 +20,7 @@ import {
   showHighlightOverlay,
   toggleCheckbox,
   X_DESTRUCTIVE_KEY,
-} from "/bundle.js";
+} from "/root.bundle.js";
 import { registerA2ui } from "/a2ui.bundle.js";
 import { registerMcpApps } from "/mcp-apps.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
@@ -212,6 +212,23 @@ function mount(pathname, restart) {
     $("fl-format").addEventListener("change", format, { signal });
   }
   // Host content: each box remounts, so the stored thread redraws under it.
+  // A link in an answer: the page routes its own links and lets the rest open.
+  if (on("host-content")) {
+    chat.addEventListener(
+      "ag-ui-link",
+      (event) => {
+        const { href, messageId } = event.detail;
+        const own = new URL(href).origin === location.origin;
+        if (own) {
+          event.preventDefault();
+        }
+        console.log("ag-ui-link", event.detail);
+        $("hc-link-out").textContent =
+          `${own ? "cancelled" : "let through"}: ${href} msg ${tail(messageId)}`;
+      },
+      { signal },
+    );
+  }
   const HOST_CONTENT = [
     ["hc-subtitle", () => {
       const line = document.createElement("span");
