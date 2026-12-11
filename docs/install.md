@@ -77,7 +77,7 @@ The package declares `sideEffects: false`, so an entry has to call what it impor
 
 What it buys, measured on `./chat` with `defineChat()` called, minified, gzip level 9. For
 comparison, what a page loads for the vendored chat in 0.39.0 (the entry and the chunks it
-imports statically, each file gzipped on its own) is 716,821 bytes (198,780 gzipped), with three
+imports statically, each file gzipped on its own) is 716,857 bytes (198,786 gzipped), with three
 panels left to load on first open:
 
 | Build | zod | Without the plugins | With the plugins |

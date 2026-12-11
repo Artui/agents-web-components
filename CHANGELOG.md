@@ -48,8 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   imports chunks from `agents-web-components.chunks/` beside it. What a page loads for the chat
   (the entry and the chunks it imports statically, each file gzipped on its own) drops by 13,338
   bytes minified and 4,031 gzipped with the root moved out (786,270 to 772,932 bytes, 217,067 to
-  213,036 gzipped), and by a further 56,940 and 14,483 with the panels below loading on first
-  open (773,761 to 716,821 bytes, 213,263 to 198,780 gzipped, measured on one tree). Its size
+  213,036 gzipped), and by a further 56,904 and 14,477 with the panels below loading on first
+  open (773,761 to 716,857 bytes, 213,263 to 198,786 gzipped, measured on one tree). Its size
   ceiling falls to 739,000 bytes and 205,000 gzipped, and each chunk loaded on first use is held
   to 28,000 and 9,000.
   `<ag-ui-agents>` and every root re-export left it: a vendoring host that imported
