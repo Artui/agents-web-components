@@ -6,6 +6,7 @@ import type { RunRow } from "../src/core/run_index.js";
 import type { Skill } from "../src/skills/skill.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { installFakeMedia } from "./helpers/fake_media.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 /**
  * Walking back through what you have already sent, on the arrow keys.
@@ -251,6 +252,7 @@ describe("composer history recall", () => {
         size: file.size,
       });
     });
+    await settleChunks();
     await send(el, "first");
     el.attachFile(new File(["x"], "note.txt", { type: "text/plain" }));
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -713,6 +715,7 @@ describe("writes that end a walk", () => {
       const el = mount((element) => {
         element.transcribeHandler = async () => "and more";
       });
+      await settleChunks();
       await walkedToNewest(el);
 
       const mic = el.shadowRoot?.querySelector<HTMLButtonElement>(".voice-btn");

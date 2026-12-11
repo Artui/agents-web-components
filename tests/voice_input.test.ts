@@ -10,6 +10,7 @@ import {
   installFakeMedia,
   type PendingPrompt,
 } from "./helpers/fake_media.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 /** Drain microtasks so the async start/finish chain settles. */
 async function flush(): Promise<void> {
@@ -662,6 +663,7 @@ describe("VoiceInput in <ag-ui-chat>, across a change of user-key", () => {
     el.setAttribute("data-start-open", "");
     el.transcribeHandler = () => pending.promise;
     document.body.appendChild(el);
+    await settleChunks();
     const root = el.shadowRoot;
     const input = root?.querySelector(".input");
     if (root === null || !(input instanceof HTMLTextAreaElement)) {

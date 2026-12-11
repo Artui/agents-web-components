@@ -1,7 +1,9 @@
-import { type TranscribeHandler, transcribeAudio } from "../../core/transcribe_audio.js";
-import { type MaybeAsync, whenReady } from "../../core/when_ready.js";
+import { LazyFeature } from "../../core/lazy_feature.js";
+import type { TranscribeHandler } from "../../core/transcribe_audio.js";
+import type { MaybeAsync } from "../../core/when_ready.js";
 import type { UiStrings } from "../ui_strings.js";
-import { VoiceInput } from "./voice_input.js";
+import type { VoiceInput } from "./voice_input.js";
+import type { voiceMic as VoiceMic } from "./voice_mic.js";
 
 /** What the composer's mic needs from the element that owns it. */
 export interface ComposerVoiceHost {
@@ -26,16 +28,21 @@ export interface ComposerVoiceHost {
 }
 
 /**
- * The composer's mic: mounted when transcription is possible, and what a
- * transcript does to the composer.
+ * The composer's mic: mounted when transcription is possible. The control is
+ * its own chunk, loaded once a connect finds transcription configured.
  *
  * Owned one-to-one by an `<ag-ui-chat>`, and holding no state outside the
  * instance.
  */
 export class ComposerVoice {
   readonly #host: ComposerVoiceHost;
-  /** Voice-input control; created on connect when transcription is available. */
+  readonly #chunk = new LazyFeature<typeof VoiceMic>(
+    async () => (await import("./voice_mic.js")).voiceMic,
+  );
+  /** Voice-input control; created once a connect finds transcription available and its chunk lands. */
   #voice: VoiceInput | null = null;
+  /** Bumped by every wire and dispose, so a mic that lands late mounts only for its own connect. */
+  #generation = 0;
 
   constructor(host: ComposerVoiceHost) {
     this.#host = host;
@@ -49,46 +56,34 @@ export class ComposerVoice {
    * hidden and the chat is text-only.
    *
    * Called on every connect, so it starts by taking down the mic the last
-   * connection mounted, which was released when the element left.
+   * connection mounted, which was released when the element left. A load that
+   * fails warns, and the next connect tries again.
    */
   wire(): void {
     this.#voice?.element.remove();
     this.#voice = null;
+    this.#generation += 1;
+    const generation = this.#generation;
     const url = this.#host.surfaceUrl();
-    const transcribe = this.#host.transcribeHandler() ?? this.#defaultTranscribeHandler(url);
-    if (transcribe === null) {
+    const handler = this.#host.transcribeHandler();
+    if (handler === null && url === null) {
       return;
     }
-    this.#voice = new VoiceInput({
-      transcribe,
-      onText: (text) => this.#insertText(text),
-      strings: this.#host.strings(),
-    });
-    this.#host.slot.appendChild(this.#voice.element);
+    this.#chunk.get().then(
+      (voiceMic) => {
+        if (generation === this.#generation) {
+          this.#voice = voiceMic(this.#host, handler, url);
+        }
+      },
+      (error: unknown) => {
+        console.warn("<ag-ui-chat>: loading the mic failed", error);
+      },
+    );
   }
 
-  /** Release the mic, so the browser's recording indicator clears. */
+  /** Release the mic, so the browser's recording indicator clears; a mic still loading mounts nothing. */
   dispose(): void {
+    this.#generation += 1;
     this.#voice?.dispose();
-  }
-
-  /** The built-in transcription handler for `data-transcribe-url`, or `null`. */
-  #defaultTranscribeHandler(url: string | null): TranscribeHandler | null {
-    if (url === null) {
-      return null;
-    }
-    return (audio) =>
-      whenReady(this.#host.headersFor(url), (headers) =>
-        transcribeAudio(audio, { url, headers, ...this.#host.credentialsOption() }),
-      );
-  }
-
-  /** Drop a voice transcript into the composer (appended to any typed text). */
-  #insertText(text: string): void {
-    const input = this.#host.input;
-    const current = input.value.trim();
-    input.value = current === "" ? text : `${current} ${text}`;
-    this.#host.onInput();
-    input.focus();
   }
 }

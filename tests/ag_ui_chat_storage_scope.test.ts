@@ -22,6 +22,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { installFakeMedia } from "./helpers/fake_media.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 function mount(attrs: Record<string, string> = {}): AgUiChat {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
@@ -792,6 +793,7 @@ describe("client state scoping", () => {
         el.setAttribute("data-start-open", "");
         el.transcribeHandler = transcribe;
         document.body.appendChild(el);
+        await settleChunks();
         shadow(el).querySelector<HTMLButtonElement>(".voice-btn")?.click();
         await flush();
         expect(media.recorder().state).toBe("recording");

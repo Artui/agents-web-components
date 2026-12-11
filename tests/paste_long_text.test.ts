@@ -3,6 +3,7 @@ import { ELEMENT_TAG, PASTE_ATTACH_CHARS } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { type FakeXhrController, installFakeXhr } from "./helpers/fake_xhr.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 /**
  * A very long paste becomes an attachment rather than a wall of text.
@@ -24,8 +25,10 @@ function mount(attrs: Record<string, string> = {}): AgUiChat {
 }
 
 /** With uploads configured, which is the only case this can act in. */
-function mountWithUploads(attrs: Record<string, string> = {}): AgUiChat {
-  return mount({ "data-attachments-url": "/uploads/", ...attrs });
+async function mountWithUploads(attrs: Record<string, string> = {}): Promise<AgUiChat> {
+  const el = mount({ "data-attachments-url": "/uploads/", ...attrs });
+  await settleChunks();
+  return el;
 }
 
 function paste(el: AgUiChat, text: string): { prevented: boolean } {
@@ -75,15 +78,15 @@ describe("pasting a long block of text", () => {
     xhr.restore();
   });
 
-  it("leaves an ordinary paste alone", () => {
-    const el = mountWithUploads();
+  it("leaves an ordinary paste alone", async () => {
+    const el = await mountWithUploads();
 
     expect(paste(el, "a short question").prevented).toBe(false);
     expect(chips(el)).toEqual([]);
   });
 
-  it("attaches a paste past the threshold instead", () => {
-    const el = mountWithUploads();
+  it("attaches a paste past the threshold instead", async () => {
+    const el = await mountWithUploads();
 
     expect(paste(el, "x".repeat(PASTE_ATTACH_CHARS)).prevented).toBe(true);
     expect(chips(el).length).toBe(1);
@@ -104,26 +107,26 @@ describe("pasting a long block of text", () => {
     expect(paste(el, "x".repeat(PASTE_ATTACH_CHARS)).prevented).toBe(false);
   });
 
-  it("takes a threshold from the host", () => {
-    const el = mountWithUploads({ "data-paste-attach": "10" });
+  it("takes a threshold from the host", async () => {
+    const el = await mountWithUploads({ "data-paste-attach": "10" });
 
     expect(paste(el, "x".repeat(12)).prevented).toBe(true);
     expect(chips(el).length).toBe(1);
   });
 
-  it("refuses entirely when the host says off", () => {
-    const el = mountWithUploads({ "data-paste-attach": "off" });
+  it("refuses entirely when the host says off", async () => {
+    const el = await mountWithUploads({ "data-paste-attach": "off" });
 
     expect(paste(el, "x".repeat(PASTE_ATTACH_CHARS * 2)).prevented).toBe(false);
     expect(chips(el)).toEqual([]);
   });
 
-  it("says so rather than silently meaning off when the value is a typo", () => {
+  it("says so rather than silently meaning off when the value is a typo", async () => {
     // A typo quietly disabling something is the failure this release keeps
     // finding, so the one value that is neither a number nor "off" complains
     // and falls back rather than switching itself off.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const el = mountWithUploads({ "data-paste-attach": "offf" });
+    const el = await mountWithUploads({ "data-paste-attach": "offf" });
 
     expect(paste(el, "x".repeat(PASTE_ATTACH_CHARS)).prevented).toBe(true);
     expect(warn).toHaveBeenCalledOnce();

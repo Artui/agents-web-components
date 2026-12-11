@@ -7,6 +7,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import type { SubmitDetail } from "../src/core/events/submit_detail.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { type FakeXhrController, installFakeXhr } from "./helpers/fake_xhr.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 const REF: AttachmentRef = { id: "a1", name: "notes.txt", mime: "text/plain", size: 5 };
 const REF_JSON = JSON.stringify(REF);
@@ -25,10 +26,10 @@ interface Mounted {
   handle: ReturnType<typeof makeFakeAgent>;
 }
 
-function mount(
+async function mount(
   attrs: Record<string, string> = {},
   script: (emit: Emit) => void = () => {},
-): Mounted {
+): Promise<Mounted> {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("data-attachments-url", "/agent/attachments/");
@@ -38,6 +39,7 @@ function mount(
   const handle = makeFakeAgent({ script });
   el.agentFactory = () => handle.agent;
   document.body.appendChild(el);
+  await settleChunks();
   return { el, handle };
 }
 
@@ -102,10 +104,11 @@ afterEach(() => {
 });
 
 describe("AgUiChat — attachments", () => {
-  it("hides the attach button without data-attachments-url", () => {
+  it("hides the attach button without data-attachments-url", async () => {
     const el = document.createElement(ELEMENT_TAG) as AgUiChat;
     el.setAttribute("endpoint", "/agent/");
     document.body.appendChild(el);
+    await settleChunks();
     expect(shadow(el).querySelector<HTMLButtonElement>(".attach-btn")?.hidden).toBe(true);
     expect(shadow(el).querySelector(".attachment-tray")).toBeNull();
   });
@@ -121,6 +124,7 @@ describe("AgUiChat — attachments", () => {
       return Promise.resolve({ id: "custom1", name: f.name, mime: f.type, size: f.size });
     };
     document.body.appendChild(el);
+    await settleChunks();
 
     // The 📎 affordance appears purely from the handler being set.
     expect(shadow(el).querySelector<HTMLButtonElement>(".attach-btn")?.hidden).toBe(false);
@@ -133,8 +137,8 @@ describe("AgUiChat — attachments", () => {
     expect(shadow(el).querySelector(".attachment-chip--ready")).not.toBeNull();
   });
 
-  it("reveals the attach button and wires accept when configured", () => {
-    const { el } = mount({ "data-attachment-accept": "image/*,.pdf" });
+  it("reveals the attach button and wires accept when configured", async () => {
+    const { el } = await mount({ "data-attachment-accept": "image/*,.pdf" });
     expect(shadow(el).querySelector<HTMLButtonElement>(".attach-btn")?.hidden).toBe(false);
     expect(shadow(el).querySelector<HTMLInputElement>(".attach-input")?.accept).toBe(
       "image/*,.pdf",
@@ -143,7 +147,7 @@ describe("AgUiChat — attachments", () => {
   });
 
   it("uploads a dropped file into a ready chip", async () => {
-    const { el } = mount();
+    const { el } = await mount();
     drop(el, [file()]);
     expect(shadow(el).querySelector(".attachment-chip--uploading")).not.toBeNull();
     expect(xhr.last().url).toBe("/agent/attachments/");
@@ -153,7 +157,7 @@ describe("AgUiChat — attachments", () => {
   });
 
   it("sends ready refs: bubble chips, refs on the message, cleared tray", async () => {
-    const { el, handle } = mount();
+    const { el, handle } = await mount();
     await attachReady(el);
 
     const events: SubmitDetail[] = [];
@@ -177,7 +181,7 @@ describe("AgUiChat — attachments", () => {
   it("leaves the attachment manifest to the server, sending none in context", async () => {
     // The server derives the manifest from the refs riding the messages, so a
     // client-side copy only duplicated it on the turn a file was attached.
-    const { el, handle } = mount();
+    const { el, handle } = await mount();
     await attachReady(el);
     submit(el, "summarise this");
     await flush();
@@ -185,7 +189,7 @@ describe("AgUiChat — attachments", () => {
   });
 
   it("allows an attachments-only message with no typed text", async () => {
-    const { el, handle } = mount();
+    const { el, handle } = await mount();
     await attachReady(el);
     submit(el, "");
     await flush();
@@ -194,15 +198,15 @@ describe("AgUiChat — attachments", () => {
   });
 
   it("does nothing on an empty submit with no attachments", async () => {
-    const { el, handle } = mount();
+    const { el, handle } = await mount();
     submit(el, "   ");
     await flush();
     expect(handle.messages).toHaveLength(0);
     expect(shadow(el).querySelector(".message--user")).toBeNull();
   });
 
-  it("toggles a drag-over outline", () => {
-    const { el } = mount();
+  it("toggles a drag-over outline", async () => {
+    const { el } = await mount();
     const chat = shadow(el).querySelector(".chat");
     chat?.dispatchEvent(new Event("dragover", { bubbles: true, cancelable: true }));
     expect(chat?.classList.contains("chat--dragover")).toBe(true);
@@ -210,18 +214,18 @@ describe("AgUiChat — attachments", () => {
     expect(chat?.classList.contains("chat--dragover")).toBe(false);
   });
 
-  it("ignores a drop with no files", () => {
-    const { el } = mount();
+  it("ignores a drop with no files", async () => {
+    const { el } = await mount();
     const chat = shadow(el).querySelector(".chat");
     const event = new Event("drop", { bubbles: true, cancelable: true });
     chat?.dispatchEvent(event);
     expect(shadow(el).querySelector(".attachment-chip")).toBeNull();
   });
 
-  it("the paperclip button opens the hidden file input", () => {
+  it("the paperclip button opens the hidden file input", async () => {
     // The button is the only way to reach the picker with a keyboard or a
     // click; the input itself is permanently hidden.
-    const { el } = mount();
+    const { el } = await mount();
     const input = shadow(el).querySelector<HTMLInputElement>(".attach-input");
     const button = shadow(el).querySelector<HTMLButtonElement>(".attach-btn");
     if (input == null || button == null) {
@@ -235,8 +239,8 @@ describe("AgUiChat — attachments", () => {
     expect(opened).toBe(1);
   });
 
-  it("queues files picked through the hidden input and resets it", () => {
-    const { el } = mount();
+  it("queues files picked through the hidden input and resets it", async () => {
+    const { el } = await mount();
     const input = shadow(el).querySelector<HTMLInputElement>(".attach-input");
     if (input == null) {
       throw new Error("no file input");
@@ -247,8 +251,8 @@ describe("AgUiChat — attachments", () => {
     expect(input.value).toBe("");
   });
 
-  it("tolerates a file-input change with no files", () => {
-    const { el } = mount();
+  it("tolerates a file-input change with no files", async () => {
+    const { el } = await mount();
     const input = shadow(el).querySelector<HTMLInputElement>(".attach-input");
     if (input == null) {
       throw new Error("no file input");
@@ -258,15 +262,15 @@ describe("AgUiChat — attachments", () => {
     expect(shadow(el).querySelector(".attachment-chip")).toBeNull();
   });
 
-  it("rejects an oversize file client-side from data-attachment-max-bytes", () => {
-    const { el } = mount({ "data-attachment-max-bytes": "4" });
+  it("rejects an oversize file client-side from data-attachment-max-bytes", async () => {
+    const { el } = await mount({ "data-attachment-max-bytes": "4" });
     drop(el, [file("big.txt", "text/plain", 10)]);
     expect(shadow(el).querySelector(".attachment-chip--error")).not.toBeNull();
     expect(xhr.instances).toHaveLength(0); // never uploaded
   });
 
-  it("falls back to the default cap when the attribute is not a number", () => {
-    const { el } = mount({ "data-attachment-max-bytes": "abc" });
+  it("falls back to the default cap when the attribute is not a number", async () => {
+    const { el } = await mount({ "data-attachment-max-bytes": "abc" });
     drop(el, [file()]);
     // A small file uploads (the bad attribute didn't set a tiny cap).
     expect(xhr.instances).toHaveLength(1);
@@ -290,19 +294,20 @@ describe("AgUiChat — attachments", () => {
       renameThread: () => {},
     };
     document.body.appendChild(el);
+    await settleChunks();
     await flush();
     expect(shadow(el).querySelector(".message--user .attachment-chips")).not.toBeNull();
   });
 
   it("drops pending attachments when starting a new chat", async () => {
-    const { el } = mount();
+    const { el } = await mount();
     await attachReady(el);
     el.newChat();
     expect(shadow(el).querySelector(".attachment-chip")).toBeNull();
   });
 
   it("aborts an in-flight upload when the element is disconnected", async () => {
-    const { el } = mount();
+    const { el } = await mount();
     drop(el, [file()]); // upload in flight (XHR pending, not settled)
     await flush();
     expect(xhr.last().aborted).toBe(false);
@@ -320,6 +325,7 @@ describe("AgUiChat — attachments", () => {
     el.uploadHandler = () => new Promise(() => {}); // never settles: stays uploading
     el.agentFactory = () => makeFakeAgent({ script: (emit: Emit) => emit.runEnd() }).agent;
     document.body.appendChild(el);
+    await settleChunks();
 
     drop(el, [file()]);
     await flush();
@@ -348,6 +354,7 @@ describe("AgUiChat — attachments", () => {
     el.uploadHandler = () => new Promise(() => {});
     el.agentFactory = () => makeFakeAgent({ script: (emit: Emit) => emit.runEnd() }).agent;
     document.body.appendChild(el);
+    await settleChunks();
 
     drop(el, [file()]);
     await flush();
@@ -373,6 +380,7 @@ describe("AgUiChat — attachments", () => {
     };
     el.agentFactory = () => makeFakeAgent({ script: (emit: Emit) => emit.runEnd() }).agent;
     document.body.appendChild(el);
+    await settleChunks();
 
     drop(el, [file()]);
     await flush();
@@ -390,7 +398,7 @@ describe("AgUiChat — attachments", () => {
 
 describe("pasting files into the composer", () => {
   it("queues a pasted file into the tray", async () => {
-    const { el } = mount();
+    const { el } = await mount();
     paste(el, [file("shot.png", "image/png", 8)]);
     await flush();
 
@@ -399,8 +407,8 @@ describe("pasting files into the composer", () => {
     expect(chips[0]?.textContent).toContain("shot.png");
   });
 
-  it("leaves an ordinary text paste completely alone", () => {
-    const { el } = mount();
+  it("leaves an ordinary text paste completely alone", async () => {
+    const { el } = await mount();
 
     const event = paste(el, [], "some words");
 
@@ -410,16 +418,16 @@ describe("pasting files into the composer", () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
-  it("intercepts a paste that is only files", () => {
-    const { el } = mount();
+  it("intercepts a paste that is only files", async () => {
+    const { el } = await mount();
 
     const event = paste(el, [file()]);
 
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it("attaches the file and still pastes the words when the clipboard has both", () => {
-    const { el } = mount();
+  it("attaches the file and still pastes the words when the clipboard has both", async () => {
+    const { el } = await mount();
 
     // Copying a rich selection containing an image puts both on the clipboard.
     // Swallowing the words in order to attach a picture nobody asked for is the
@@ -431,7 +439,7 @@ describe("pasting files into the composer", () => {
   });
 
   it("names a pasted blob that arrived without one", async () => {
-    const { el } = mount();
+    const { el } = await mount();
     paste(el, [new File(["x"], "", { type: "image/png" })]);
     await flush();
 
@@ -442,7 +450,7 @@ describe("pasting files into the composer", () => {
   });
 
   it("names one whose type says nothing either", async () => {
-    const { el } = mount();
+    const { el } = await mount();
     paste(el, [new File(["x"], "", { type: "" })]);
     await flush();
 
@@ -450,8 +458,8 @@ describe("pasting files into the composer", () => {
     expect(label).toMatch(/^pasted-[^.]+$/);
   });
 
-  it("ignores a paste carrying no clipboard at all", () => {
-    const { el } = mount();
+  it("ignores a paste carrying no clipboard at all", async () => {
+    const { el } = await mount();
     const chat = shadow(el).querySelector(".chat");
 
     expect(() =>

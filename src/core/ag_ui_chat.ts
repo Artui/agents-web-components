@@ -161,10 +161,8 @@ import { RunHandlers } from "./run_handlers.js";
 import { StorageScope } from "./storage_scope.js";
 import { TaskControls } from "./task_controls.js";
 import { type ThreadTab, ThreadTabs } from "./thread_tabs.js";
-// biome-ignore lint/style/useImportType: the emitted declaration file copies this form
-import { type TranscribeHandler } from "./transcribe_audio.js";
-// biome-ignore lint/style/useImportType: the emitted declaration file copies this form
-import { type UploadHandler } from "./upload_attachment.js";
+import type { TranscribeHandler } from "./transcribe_audio.js";
+import type { UploadHandler } from "./upload_attachment.js";
 import { isSafeMethod, retryUnauthorized, warnOnCrossOriginCredentials } from "./utils.js";
 import { type MaybeAsync, whenReady } from "./when_ready.js";
 
@@ -2412,7 +2410,7 @@ export class AgUiChat extends HTMLElement {
     this.#stopWatch();
     this.#cancelRun();
     this.#excerpts.detachPageOffer();
-    this.#attachments.tray?.dispose();
+    this.#attachments.dispose();
     this.#voice.dispose();
     this.#transcript.disposeScroller();
     this.#announcer.dispose();
@@ -4323,7 +4321,7 @@ export class AgUiChat extends HTMLElement {
     this.#activities.clearBlocks();
     this.#transcript.disposeFooters();
     this.#actions.forget();
-    this.#attachments.tray?.clear();
+    this.#attachments.clear();
     // Returning to an empty conversation snaps back to the centre: only the send
     // that left it travels. And whatever restore was holding the layout back is
     // no longer this transcript's, so a new chat started mid-restore greets the
@@ -5368,7 +5366,7 @@ export class AgUiChat extends HTMLElement {
 
   async #submit(): Promise<void> {
     const content = this.#input.value.trim();
-    const attachments = this.#attachments.tray?.readyRefs() ?? [];
+    const attachments = this.#attachments.readyRefs();
     // Allow an attachments-only message (no typed text), but nothing empty.
     if (content === "" && attachments.length === 0) {
       return;
@@ -5404,18 +5402,17 @@ export class AgUiChat extends HTMLElement {
     this.#fitComposer();
     // A file still uploading does not ride along (`readyRefs()` returns only
     // settled ones), so say so while `hasPending()` still describes this send.
-    if (this.#attachments.tray?.hasPending() === true) {
+    const pending = this.#attachments.pendingCount();
+    if (pending > 0) {
       this.#transcript.appendNotice(
         "\u{1F4CE}",
-        fillUiString(this.#strings.attachmentsStillUploading, {
-          n: this.#attachments.tray.pendingCount(),
-        }),
+        fillUiString(this.#strings.attachmentsStillUploading, { n: pending }),
         "attachment-pending",
       );
     }
     // The refs ride the message from here; drop the settled chips, keep any
     // still uploading for a follow-up message.
-    this.#attachments.tray?.clearReady();
+    this.#attachments.clearReady();
     await this.sendMessage(content, attachments);
   }
 
