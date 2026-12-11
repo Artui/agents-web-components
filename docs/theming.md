@@ -450,24 +450,26 @@ content there:
   fills, so the dim covers only that box. Keep the element out of such an ancestor: a child of
   `<body>`, or of a wrapper that styles none of these.
 
-To keep your fixed or sticky bars under the dim, lift the element while the sheet dims. Both
-attributes are on the element, and `data-sheet-dragging` is in the selector because a drag
-toward a dimmed detent fades the dim in before `data-sheet-dimmed` is set:
+To keep your fixed or sticky bars under the dim, lift the element while the dim shows. The
+element carries `data-sheet-backdrop` from the moment any of the dim shows (a drag fading it
+in, or a dimmed detent) until it has faded out, so the bars stay under it for the whole fade.
+Lifting on `data-sheet-dimmed` instead drops the element the moment the sheet stops dimming,
+and the bars pop bright above a dim that is still fading:
 
 ```css
 ag-ui-chat {
   --ag-ui-z-index: 5; /* under the page's own bars the rest of the time */
 }
 
-ag-ui-chat:is([data-sheet-dimmed], [data-sheet-dragging]) {
-  --ag-ui-z-index: 30; /* above every fixed or sticky bar while the page is dimmed */
+ag-ui-chat[data-sheet-backdrop] {
+  --ag-ui-z-index: 30; /* above every fixed or sticky bar while any of the dim shows */
 }
 ```
 
 The lifting rule has to win over the rule that lowered the z-index: if you lowered it with an
-`id` or a longer selector (`#assistant { --ag-ui-z-index: 5 }`), add the attributes to that same
-selector (`#assistant:is([data-sheet-dimmed], [data-sheet-dragging])`), or the lower value holds
-and the bar stays bright with no error.
+`id` or a longer selector (`#assistant { --ag-ui-z-index: 5 }`), add the attribute to that same
+selector (`#assistant[data-sheet-backdrop]`), or the lower value holds and the bar stays
+bright with no error.
 
 The sheet's height already leaves `--ag-ui-viewport-inset-top` free, so a bar you reserve
 there stays where it is: it is dimmed, not covered, and a tap on it closes the sheet like any
@@ -497,7 +499,8 @@ chat.addEventListener("ag-ui-sheet-detent", (event) => {
 
 While the sheet is open the element carries `data-sheet="partial"`, or
 `data-sheet="full"` at the detent `1`, `data-sheet-dimmed` while the open sheet is
-dimmed and modal, and `data-sheet-dragging` while a drag is in progress. `data-sheet`
+dimmed and modal, `data-sheet-backdrop` while any of the dim shows, through its fade-out,
+and `data-sheet-dragging` while a drag is in progress. `data-sheet`
 says how tall the sheet is, not whether it dims. While it rests on the
 [peek strip](#the-peek-strip) the element carries `data-sheet-peek` instead of
 `data-sheet`. The parts are `panel`, `sheet-handle`, `backdrop` and, on the strip,

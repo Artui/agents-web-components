@@ -407,6 +407,20 @@ describe("BottomSheet refresh", () => {
     expect(backdrop(r).hidden).toBe(false);
   });
 
+  it("marks the host while the backdrop shows, and drops the mark with no fade to wait for", () => {
+    const r = opened([0.5, 1]);
+    expect(r.host.hasAttribute("data-sheet-backdrop")).toBe(false);
+    r.sheet.drag(750);
+    expect(r.host.hasAttribute("data-sheet-backdrop")).toBe(true);
+    r.sheet.drag(400);
+    expect(r.host.hasAttribute("data-sheet-backdrop")).toBe(false);
+    r.sheet.drag(2000);
+    r.sheet.settle(1);
+    expect(r.host.hasAttribute("data-sheet-backdrop")).toBe(true);
+    r.sheet.close();
+    expect(r.host.hasAttribute("data-sheet-backdrop")).toBe(false);
+  });
+
   it("never shows the backdrop in a drag when every detent is undimmed", () => {
     const r = opened([0.5, 1]);
     r.undimmed = 1;

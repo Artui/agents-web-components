@@ -206,6 +206,63 @@ describe("the bottom sheet's dim fades with the sheet's motion (real browser)", 
     pointer(handle, "pointerup", x, y + 0.1 * BASIS);
   });
 
+  it("marks the host while any of the dim shows, through its fade-out", async () => {
+    const el = mount({}, true);
+    await settled(el, 1);
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(true);
+    closeSheet(el);
+    await pause(100);
+    expect(opacity(el)).toBeGreaterThan(0);
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(true);
+    await vi.waitUntil(() => !el.hasAttribute("data-sheet-backdrop"), { timeout: 3000 });
+    expect(opacity(el)).toBe(0);
+  });
+
+  it("keeps the mark when the dim is opened again mid fade-out", async () => {
+    const el = mount({}, true);
+    await settled(el, 1);
+    closeSheet(el);
+    await pause(100);
+    openFromLauncher(el);
+    await pause(MOTION * 1000 + 300);
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(true);
+  });
+
+  it("marks a drag's dim from the undimmed detent, and drops it where the dim reaches 0", async () => {
+    const el = mount({ "data-sheet-undimmed": "0.6" }, true);
+    await frame();
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(false);
+    const handle = part(el, "sheet-handle");
+    const box = handle.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    pointer(handle, "pointerdown", x, y);
+    pointer(handle, "pointermove", x, y - 0.2 * BASIS);
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(true);
+    pointer(handle, "pointermove", x, y + 0.1 * BASIS);
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(false);
+    pointer(handle, "pointerup", x, y + 0.1 * BASIS);
+  });
+
+  it("drops the mark at once on closing under reduced motion", async () => {
+    await cdp().send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    const el = mount({}, true);
+    await vi.waitUntil(() => opacity(el) === 1);
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(true);
+    closeSheet(el);
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(false);
+  });
+
+  it("drops the mark when the sheet stops being a sheet mid fade-out", async () => {
+    const el = mount({}, true);
+    await settled(el, 1);
+    closeSheet(el);
+    el.setAttribute("data-small-viewport", "off");
+    await vi.waitUntil(() => !el.hasAttribute("data-sheet-backdrop"), { timeout: 3000 });
+  });
+
   it("does not fade under reduced motion", async () => {
     await cdp().send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-reduced-motion", value: "reduce" }],
@@ -215,12 +272,13 @@ describe("the bottom sheet's dim fades with the sheet's motion (real browser)", 
     await vi.waitUntil(
       () => Number.parseFloat(getComputedStyle(backdrop).transitionDuration) <= 0.001,
     );
+    // Within a few frames, far inside the 280 ms the sheet's motion takes without reduction.
     openFromLauncher(el);
-    await frame();
-    expect(opacity(el)).toBe(1);
+    await vi.waitUntil(() => opacity(el) === 1, { timeout: 100, interval: 5 });
     closeSheet(el);
-    await frame();
-    expect(getComputedStyle(backdrop).visibility).toBe("hidden");
-    expect(opacity(el)).toBe(0);
+    await vi.waitUntil(
+      () => opacity(el) === 0 && getComputedStyle(backdrop).visibility === "hidden",
+      { timeout: 100, interval: 5 },
+    );
   });
 });

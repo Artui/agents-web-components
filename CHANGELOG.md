@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own stream, a queued start's followed run log and a joined run's replay alike, and sends the
   server no cancel. The attribute reads as `<ag-ui-answer>`'s does. Host opt-in: nothing changes
   until a host sets the attribute.
+- **`<ag-ui-chat>` carries `data-sheet-backdrop` while any of the bottom sheet's dim shows.** It
+  is set when a drag fades the dim in or the sheet rests at a dimmed detent, and held until the
+  dim has faded out (at once under reduced motion). The theming page's Dimming recipe now lifts
+  the element on it, `ag-ui-chat[data-sheet-backdrop] { --ag-ui-z-index: 30 }`. The 0.39.0
+  recipe lifted it on `data-sheet-dimmed` or `data-sheet-dragging`, both of which clear the
+  moment a sheet is let go toward closed or an undimmed detent, so a host's bars popped bright
+  above a dim still fading. Host opt-in: a host that copied the 0.39.0 recipe re-copies it;
+  the demo's page does.
 
 ### Fixed
 
