@@ -749,7 +749,7 @@ with a matching `slot=`):
 | `header-actions` | Extra controls between the title and the built-in buttons. |
 | `greeting` | The greeting's text, above the empty state, where the [greeting layout](#the-greeting-on-an-empty-page) is on. Replaces the text only; `empty` and the starters still render beneath it. |
 | `empty` | The empty-state shown before any message. |
-| `pending` | The indicator shown while a run is awaited, before the first token and between a tool result and the next round. Replaces the whole built-in indicator, bubble included, so `::part(pending)` no longer shows. The screen-reader announcement is unchanged. |
+| `pending` | The indicator shown while a run is awaited, before the first token and between a tool result and the next round. Replaces the whole built-in indicator, bubble included, so `::part(pending)` no longer shows. The screen-reader announcement is unchanged, but the built-in indicator's own label goes with it, so give a loader that is only a graphic an `aria-label` or text of its own. |
 | `above-composer` | Directly above the composer, below the skill chips, hint, queued turns and attachment tray. Takes no space when empty, and moves with the composer in the [greeting layout](#the-greeting-on-an-empty-page). |
 | `footer` | Below the composer. |
 | `user-avatar` / `assistant-avatar` | An avatar beside each message of that role. [Cloned per message](#avatars), never drawn itself. |
