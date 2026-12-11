@@ -685,7 +685,7 @@ component sets, so a new one cannot ship undocumented.
 | Feature | Parts |
 | --- | --- |
 | Shell | `panel`, `header`, `heading` (the title and the subtitle under it), `title`, `subtitle` (around the `subtitle` slot), `icon`, `header-controls`, `messages`, `empty`, `greeting`, `pending`, `stopped`, `usage-line`, `jump-latest`, and one per resize grip: `resize-handle` plus `resize-handle-top`, `resize-handle-bottom`, `resize-handle-left`, `resize-handle-right`, `resize-handle-top-left`, `resize-handle-top-right`, `resize-handle-bottom-left`, `resize-handle-bottom-right` |
-| Header buttons | `header-button` on each, plus `skills-button` (with `data-skill-editor-button`), `routines-button` (with `data-routines-url`), `connectors-button` (with `data-connectors-url`; in the More menu unless `data-connectors-button`), `history-button`, `checkpoints-button`, `new-button`, `maximize-button`, `collapse-button`, `theme-toggle`, `more-button` (only while the row has moved a control into its menu, or the menu holds Make this a routine), `make-routine-button` (in the menu, with `data-routines-url` and a prompt on screen); `header-menu` on the [More menu](header-and-panel.md#the-header-row-and-its-more-menu) |
+| Header buttons | `header-button` on each, plus `skills-button` (with `data-skill-editor-button`), `routines-button` (with `data-routines-url`), `connectors-button` (with `data-connectors-url`; in the More menu unless `data-connectors-button`), `history-button`, `checkpoints-button`, `new-button`, `maximize-button`, `collapse-button`, `theme-toggle` (its mark's holder is `theme-icon`), `more-button` (only while the row has moved a control into its menu, or the menu holds Make this a routine), `make-routine-button` (in the menu, with `data-routines-url` and a prompt on screen); `header-menu` on the [More menu](header-and-panel.md#the-header-row-and-its-more-menu) |
 | [Bottom sheet](#bottom-sheet) | `sheet-handle` (the drag handle, the panel's first child, above the header), `backdrop` (behind the sheet at a dimmed detent), `sheet-strip`, `sheet-strip-title`, `sheet-strip-badge`, `sheet-strip-history` (the [peek strip](#the-peek-strip)) |
 | Collapsed widget | `launcher`, `launcher-icon`, `launcher-badge`, `rail-label`, `bar` (the [bottom bar](header-and-panel.md#collapsing-to-a-bottom-bar)'s wrapper, around the launcher), `bar-place` (the place beside the bar's title; its text carries `place-label` and `place-detail`), `bar-history` |
 | Answers | `answer` (the per-turn group), `message` (plus `message-user`, `message-assistant`, and `message-failed` on the bubble of a failed run, whose icon is `message-failed-icon`), `code-copy`, `enqueued-messages` and `enqueued-messages-note` (user messages a run took in mid-turn), `citations` (the collapsed sources list under an answer that cites them), `answered-by-model` (the line naming the model a fallback answer came from), `avatar` (plus `avatar-user`, `avatar-assistant`; the copy of a slotted avatar before each message), `message-footer` (under a finished answer, after its action row, holding the two below), `answer-note` (the `data-answer-note` line) |
@@ -740,7 +740,9 @@ component sets, so a new one cannot ship undocumented.
 > `display: none` removes them from the accessibility tree and the tab order as well.
 
 Coarse **slots** let you replace whole regions with your own markup (project light-DOM children
-with a matching `slot=`):
+with a matching `slot=`). Slot names are **public API** like the parts: additions are
+non-breaking, renames are breaking. A test reads this table and compares it with the slots the
+chat creates, so a new one cannot ship undocumented.
 
 | Slot | Where |
 | --- | --- |
@@ -757,6 +759,13 @@ with a matching `slot=`):
 | `icon-send` / `icon-stop` | The composer button's two glyphs (idle and mid-run). |
 | `icon-attach` / `icon-voice` | The paperclip and mic glyphs. |
 | `icon-history` / `icon-checkpoints` / `icon-new` / `icon-maximize` / `icon-collapse` | The header controls' glyphs. A slotted `icon-collapse` wins over `data-collapse-icon`. |
+| `icon-skills` / `icon-routines` / `icon-connectors` | The glyphs of the [skill editor's](skills.md#the-skill-editor), [routines'](skills.md#routines) and [connectors'](connectors.md) header buttons, in the row or in the More menu. |
+| `icon-make-routine` / `icon-more` | Make this a routine, in the More menu, and the More button itself. |
+| `icon-back` | The back button in a full-panel view's bar (skills, routines, connectors). |
+| `icon-new-skill` / `icon-new-routine` / `icon-new-connector` | The add button in the skill editor's, routines' and connectors' view bars. |
+| `icon-theme-light` / `icon-theme-dark` | The [theme toggle's](#theme-toggle) mark while the panel is drawn light, and while it is drawn dark. The built-in mark shows where a click goes (a moon in light, a sun in dark); a mark you slot is yours to choose. |
+| `theme` | The theme toggle's mark in both schemes, for a host with one mark. A scheme's own slot wins over it. |
+| `routine-time` / `routine-timezone` | A control of your own for the routine form's time and timezone; see [the time and timezone fields](skills.md#the-time-and-timezone-fields). |
 
 ```html
 <ag-ui-chat endpoint="/agent/">
@@ -1003,4 +1012,17 @@ a host-supplied control.
 
 ```html
 <ag-ui-chat endpoint="/agent/" data-theme-toggle></ag-ui-chat>
+```
+
+The built-in mark shows where a click goes: a moon while the panel is light, a sun while it is
+dark. Your own marks go in `slot="icon-theme-light"` (shown while the panel is drawn light) and
+`slot="icon-theme-dark"` (while dark), so what each shows is yours to choose. `slot="theme"` is one
+mark for both schemes, and a scheme's own slot wins over it. A scheme you give no mark keeps the
+built-in one.
+
+```html
+<ag-ui-chat endpoint="/agent/" data-theme-toggle>
+  <svg slot="icon-theme-light" aria-hidden="true"><!-- a moon: click for dark --></svg>
+  <svg slot="icon-theme-dark" aria-hidden="true"><!-- a sun: click for light --></svg>
+</ag-ui-chat>
 ```

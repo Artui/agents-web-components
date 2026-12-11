@@ -12,9 +12,7 @@ import {
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
   ICON_MAXIMIZE,
-  ICON_MOON,
   ICON_RESTORE,
-  ICON_SUN,
   MAXIMIZE_EVENT,
   MESSAGE_ROLE,
   OPEN_EDITOR_EVENT,
@@ -96,10 +94,10 @@ import { buildHeader } from "../ui/shell/build_header.js";
 import { buildLauncher } from "../ui/shell/build_launcher.js";
 import { collapseGlyph } from "../ui/shell/collapse_glyph.js";
 import type { HeaderOverflow } from "../ui/shell/header_overflow.js";
-import { iconElement } from "../ui/shell/icon_element.js";
 import { isUnreadBadgeEnabled } from "../ui/shell/is_unread_badge_enabled.js";
 import { PanelView } from "../ui/shell/panel_view.js";
 import { readLauncherIconUrl } from "../ui/shell/read_launcher_icon_url.js";
+import { themeGlyph } from "../ui/shell/theme_glyph.js";
 import { SkillEditor } from "../ui/skill_editor/skill_editor.js";
 import { AnswerActions } from "../ui/transcript/answer_actions.js";
 import { AnswerStream } from "../ui/transcript/answer_stream.js";
@@ -3919,13 +3917,9 @@ export class AgUiChat extends HTMLElement {
 
   /** Reflect the current theme on the toggle: show the destination's glyph. */
   #syncThemeGlyph(): void {
-    const dark = this.#drawnScheme() === "dark";
     // Replaced wholesale rather than toggling a class: the two marks are
-    // different paths, not one path in two states, and the slot has to keep
-    // working so a host can still supply its own.
-    this.#themeToggle.replaceChildren(
-      iconElement("theme", "theme-icon", dark ? ICON_SUN : ICON_MOON, null),
-    );
+    // different paths, and each scheme has its own slot for a host's mark.
+    this.#themeToggle.replaceChildren(themeGlyph(this.#drawnScheme()));
   }
 
   /**
