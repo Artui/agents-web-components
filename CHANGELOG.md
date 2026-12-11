@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still fills both, and a scheme's own slot wins over it. A scheme with no mark keeps the
   built-in one (the moon in light, the sun in dark, showing where a click goes). Host opt-in:
   nothing changes until a host slots a node.
+- **`<ag-ui-inbox>` takes a host's icon, empty prompt, footer and row content, and can show a
+  row's time.** A child in the new `icon` slot replaces the badge's tray (the tray is the
+  fallback), one in `empty` replaces the empty text, and one in `footer` sits under the list in
+  the badge's popover and in the list variant, for a "See all" link (part `footer`; empty by
+  default; focus can reach it without closing the popover). Under `data-row-detail` (`rowDetail`)
+  a row adds the time it last changed (part `row-time`, new `strings` `justNow`, `minutesAgo`,
+  `hoursAgo`, `daysAgo`, `weeksAgo`), and a `renderRow(row)` property (new type
+  `InboxRowRenderer`) returns a node that replaces a row's content inside its button, keeping
+  selection and Approve and Deny. A slotted footer node marked hidden stays out of the layout.
+  Host opt-in: nothing changes until a host slots a node, sets `data-row-detail` or sets
+  `renderRow`.
 
 ### Documentation
 

@@ -56,7 +56,8 @@ export const INBOX_STYLES: string = `
 .badge[aria-expanded="true"] {
   background: var(--_hover);
 }
-.badge svg {
+.badge svg,
+.badge ::slotted(:is(svg, img)) {
   width: 20px;
   height: 20px;
 }
@@ -140,6 +141,17 @@ export const INBOX_STYLES: string = `
   text-align: start;
   cursor: pointer;
 }
+.row-main[data-detail] {
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+}
+.row-main[data-custom] {
+  display: block;
+}
+.time {
+  color: var(--_ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -200,7 +212,7 @@ export const INBOX_STYLES: string = `
   font-weight: 400;
 }
 .summary {
-  grid-column: 2;
+  grid-column: 2 / -1;
   color: var(--_ink-3);
   font-size: 13px;
 }
@@ -217,5 +229,15 @@ export const INBOX_STYLES: string = `
   margin: 0;
   padding: 8px 10px;
   color: var(--_ink-3);
+}
+/* A host's footer gets a rule above it and the rows' inset; its own styles win. */
+.footer ::slotted(*) {
+  display: block;
+  margin-block-start: 4px;
+  padding: 8px 10px;
+  border-block-start: 1px solid var(--_line);
+}
+.footer ::slotted([hidden]) {
+  display: none;
 }
 `;

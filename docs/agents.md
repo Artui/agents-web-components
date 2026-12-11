@@ -246,6 +246,30 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
 - **Each row** names the conversation (`untitled` when it has none) and its agent, then what it
   waits on: `approval` (marked `destructive` unless the server says `destructive: false`),
   `question`, or `external` for any other kind, followed by the interrupt's message.
+- **Row detail.** Under **`data-row-detail`** (`rowDetail`) each row also shows the time it last
+  changed (part `row-time`) beside its title, in the popover and in the list alike, in the
+  inbox's own `justNow` ... `weeksAgo` strings (`{n}` is the count), cut as `<ag-ui-threads>`
+  cuts its times. Without the attribute nothing changes.
+- **`renderRow(row)`**, a property, draws a row's content yourself: it is handed the
+  `InboxItem` (its `threadId`, `agentId`, `title`, `updatedAt`, `interrupts`) and the node it
+  returns goes inside the row's button in place of the mark, title, agent, time and summary, so
+  the row still opens its conversation on a click and keeps its Approve and Deny. Return `null` to
+  draw the built-in row; set the property to `null` to stop. Since the node sits inside a button,
+  give it no controls of its own.
+- **Slots.** A child with **`slot="icon"`** replaces the badge's tray (an `<svg>` or `<img>` there
+  is drawn at the tray's 20px; the tray is the fallback, so your navbar's own icon set can supply
+  the mark). **`slot="empty"`** replaces the empty text, which stays its fallback. A child in
+  **`slot="footer"`** sits under the list, in the badge's popover and in the list variant: a "See
+  all" link to your own page, say. It gets a rule above it and the rows' inset, which your own
+  styles override, and keyboard focus can reach it without closing the popover. Nothing is in
+  the footer by default.
+
+  ```html
+  <ag-ui-inbox agents="home" data-row-detail>
+    <svg slot="icon" viewBox="0 0 24 24"><use href="/icons.svg#bell"></use></svg>
+    <a slot="footer" href="/needs-you/">See all</a>
+  </ag-ui-inbox>
+  ```
 - **Picking a row** fires **`ag-ui-inbox-select`** (`INBOX_SELECT_EVENT`, detail
   `{ agentId, threadId }`, bubbling, composed and cancelable) and closes the popover, then calls
   the provider's `openThread(agentId, threadId)`, which mounts the chat on that agent and opens
@@ -267,10 +291,12 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   Approve is busy) as the list redraws.
 - **`strings`** translates every piece of text (`label`, `badge` with `{count}`, `empty`,
   `untitled`, `approval`, `question`, `external`, `destructive`, `more` with `{count}`,
-  `approve`, `deny`, `answerFailed`), merged over the English.
-- **Styling.** Parts `badge`, `icon`, `count`, `panel`, `heading`, `list`, `row`, `row-button`,
-  `mark`, `agent`, `summary`, `destructive`, `actions`, `approve-button`, `deny-button`,
-  `answer-error`, `empty`. The chat's colour tokens apply, plus
+  `approve`, `deny`, `answerFailed`, and the times' `justNow`, `minutesAgo`, `hoursAgo`,
+  `daysAgo`, `weeksAgo` with `{n}`), merged over the English.
+- **Styling.** Parts `badge`, `icon` (the built-in tray only), `count`, `panel`, `heading`,
+  `list`, `row`, `row-button`, `mark`, `agent`, `row-time`, `summary`, `destructive`, `actions`,
+  `approve-button`, `deny-button`, `answer-error`, `empty`, `footer`; slots `icon`, `empty`,
+  `footer`. The chat's colour tokens apply, plus
   `--ag-ui-waiting` (the count and the marks) and `--ag-ui-danger` (a destructive approval), in
   the page's own `color-scheme`, since it sits in your chrome. The badge's popover stacks one
   above `--ag-ui-z-index` (the chat's layer, `2147483000` by default), so it opens over a floating
