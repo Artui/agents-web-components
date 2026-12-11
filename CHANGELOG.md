@@ -108,6 +108,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The bottom sheet now rises from the bottom edge on a phone, for every placement.** With
+  `data-small-viewport="sheet"`, opening a collapsed panel played the desktop placement's
+  animation instead: a sidebar slid in from its side (from the left under `data-side="left"`),
+  and a floating, bottom-left, side or placement-less panel grew from its corner. The closed
+  sheet now waits below the bottom edge and opens by rising from it; the opacity fade stays, and
+  under reduced motion nothing travels. The peek strip (`collapse-to="peek"`) is unchanged.
+  Host opt-in: none.
 - **`<ag-ui-answer>` no longer flashes the load error after a failed Regenerate.** While it
   re-reads the answer the server kept, the status stays empty (so the live region announces
   nothing) until the kept answer and its "Could not regenerate the answer." status replace it;
