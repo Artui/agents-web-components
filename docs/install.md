@@ -20,7 +20,8 @@ The package ships two builds (see [`package.json` exports](https://github.com/Ar
 | `@artooi/agents-web-components/skills/bundle` | The same entry as a vendored file, minified, inlining none of the chat or the provider | Beside `/bundle`, or alone, with no build step. |
 | `@artooi/agents-web-components/answer` | `<ag-ui-answer>`, a one-click answer about one subject from an answers mount on a conforming server: `AgUiAnswer` and `defineAnswer` | Beside anything, or alone; it needs no chat. |
 | `@artooi/agents-web-components/answer/bundle` | The same entry as a vendored file, minified, carrying no protocol package, no zod and none of the chat: it reads its run's stream itself | Beside `/bundle`, or alone, with no build step; the main bundle does not carry the answer. |
-| `@artooi/agents-web-components/bundle` | ESM bundle with `@ag-ui/client` and `@ag-ui/core` **inlined**, minified; it reads AG-UI over SSE only | Drop in via a single `<script type="module">` with no build step. |
+| `@artooi/agents-web-components/bundle` | The chat (`AgUiChat`, `defineChat`) as a vendored ESM file with `@ag-ui/client` and `@ag-ui/core` **inlined**, minified, importing its chunks from `agents-web-components.chunks/` beside it; it reads AG-UI over SSE only | With no build step: copy the file set ([below](#the-vendored-file-set)) and load it with one `<script type="module">`. |
+| `@artooi/agents-web-components/root/bundle` | The package root as a vendored file: `<ag-ui-agents>` and `defineAgents`, the DOM driver, the tool keys, `createChatSurfaceTools`, `BAR_HEIGHT_EVENT` and every other root export. It shares the chunk folder with `/bundle`, so the two are one module instance | Beside `/bundle`, when the page uses a root export. |
 | `@artooi/agents-web-components/build-plugins/esbuild` | The two size plugins the vendored bundle is built with, for esbuild: `zodNamespaceImport` and `protoStub` | In your esbuild build, so `./chat` bundles to the vendored bundle's size ([below](#bundling-the-npm-package)). |
 | `@artooi/agents-web-components/build-plugins/vite` | The same two, for Vite (and Rolldown): `zodNamespaceImport()` and `protoStub()` | In your `vite.config`, the same way. |
 
@@ -74,8 +75,8 @@ export default defineConfig({
 The package declares `sideEffects: false`, so an entry has to call what it imports
 (`defineChat()`); a bare `import "@artooi/agents-web-components/chat"` bundles to nothing.
 
-What it buys, measured on `./chat` with `defineChat()` called, minified, gzip level 9, against
-the vendored bundle's 748,904 bytes (206,599 gzipped), which carries the root entry too:
+What it buys, measured on `./chat` with `defineChat()` called, minified, gzip level 9. For
+comparison, the vendored chat's file set is 772,932 bytes (213,036 gzipped) in 0.39.0:
 
 | Build | zod | Without the plugins | With the plugins |
 | --- | --- | --- | --- |
@@ -92,34 +93,71 @@ app has no other use for zod 4, holding it at 3 closes the rest of the gap: an `
 `"zod": "^3.25.18"` in `package.json` (npm), or the same under `pnpm.overrides` or
 `pnpm-workspace.yaml`'s `overrides` (pnpm).
 
-## The vendored-bundle story
+## The vendored file set
 
-The `/bundle` entry inlines every dependency into one self-contained ESM file
-(`dist/agents-web-components.bundle.js`). This is the artefact intended for **vendoring**: a host
-that can't (or won't) run a JS build — for example a server-rendered app — copies the built bundle into its
-`static/` directory and serves it directly. a host that vendors does so as a pinned built bundle
-on every release. For SPA hosts that already have a bundler, import the bare package name instead
-so `@ag-ui/client` / `@ag-ui/core` are deduped against the rest of your app.
+The `/bundle` entry inlines every dependency, so a host that can't (or won't) run a JS build,
+for example a server-rendered app, copies the built files into its `static/` directory and
+serves them directly, pinned to a release. For SPA hosts that already have a bundler, import the
+bare package name instead so `@ag-ui/client` / `@ag-ui/core` are deduped against the rest of
+your app.
+
+The vendored build is a set of files, not one file. Copy these from the package's `dist/` into
+one directory, keeping their names:
+
+- `agents-web-components.bundle.js`, the chat;
+- `agents-web-components.root.bundle.js`, if the page imports a root export (the provider, the
+  DOM driver, the tool keys, `createChatSurfaceTools`, `BAR_HEIGHT_EVENT`, `VERSION`...);
+- the whole `agents-web-components.chunks/` folder. The entries import their chunks by relative
+  path, and the chunk names carry a content hash that changes with each release, so a re-vendor
+  replaces the folder rather than adding to it.
+
+The other vendored files (`agents-web-components.threads.bundle.js` and the rest in the table
+above) are each one file, as before.
+
+```html
+<script type="module">
+  import { defineChat } from "/static/vendor/agents-web-components.bundle.js";
+  import { fillField } from "/static/vendor/agents-web-components.root.bundle.js";
+  defineChat();
+</script>
+```
+
+Load both entries from the same directory: the two share their chunks, and through them the
+module-level registries, such as the chats connected on the page. A copy of either entry loaded
+from somewhere else is a second module instance.
+
+**Django's `ManifestStaticFilesStorage`.** Both modes work once the files carry no
+`sourceMappingURL` comment. The package does not ship the source maps of the vendored files,
+and each file still names its map, so `collectstatic` fails on the first one it cannot find.
+Strip the comment from every file in the set (`sed -e '/sourceMappingURL/d'`) when you vendor
+it. With the default storage the hashed entries keep importing the chunks by their own names,
+which `collectstatic` copies as well, and esbuild's chunk names already carry a content hash.
+With `support_js_module_import_aggregation = True` the hashed entries import the hashed chunks
+while the unhashed copies still import the unhashed ones, so load both entries through
+`{% static %}`: a page that names one entry's hashed path and the other's plain path loads the
+shared chunk twice, as two module instances. Loaded the same way, the chat and root entries
+reach the same chunk in either mode.
 
 ### Types for a vendoring TypeScript host
 
-Beside the bundle the package ships `dist/agents-web-components.bundle.d.ts`, one
-self-contained declaration file for everything the bundle exports. The `@ag-ui/core`,
-`@ag-ui/client`, `dompurify` and `rxjs` types it needs are inlined into it, as their code is
-inlined into the bundle, so a TypeScript host that vendors needs nothing else: copy both
-files into the same directory and import the `.js` path.
+Beside each entry the package ships a self-contained declaration file:
+`dist/agents-web-components.bundle.d.ts` for the chat, `dist/agents-web-components.root.bundle.d.ts`
+for the root. The `@ag-ui/core`, `@ag-ui/client`, `dompurify` and `rxjs` types they need are
+inlined into them, as their code is inlined into the bundle, so a TypeScript host that vendors
+needs nothing else: copy each `.d.ts` beside its `.js` and import the `.js` path.
 
 ```ts
-// static/vendor/ holds agents-web-components.bundle.js and agents-web-components.bundle.d.ts
+// static/vendor/ holds the file set and the two .d.ts files
 import { type AgUiChat, defineChat } from "./static/vendor/agents-web-components.bundle.js";
+import { createChatSurfaceTools } from "./static/vendor/agents-web-components.root.bundle.js";
 
 defineChat();
 const chat = document.querySelector("ag-ui-chat") as AgUiChat;
 chat.routeMap = [{ id: "home", path: "/", title: "Home" }];
 chat.navigate = (path) => history.pushState(null, "", path);
+const tools = createChatSurfaceTools(chat);
 ```
 
 No `node_modules` and no `@types` package are involved; `pnpm build` type-checks exactly
-this kind of host (`scripts/bundle-types.mjs`) and fails if the file ever reaches for a package.
-A host that copies only the `.bundle.js` (for templates with no
-TypeScript) is unaffected.
+this kind of host (`scripts/bundle-types.mjs`) and fails if either file ever reaches for a
+package. A host with no TypeScript (templates only) copies no `.d.ts`.

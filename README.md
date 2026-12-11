@@ -20,8 +20,8 @@ npm install @artooi/agents-web-components
 ```
 
 Bundle it yourself from the bare entries, or vendor the self-contained
-`@artooi/agents-web-components/bundle` file with no build step. The entries and the
-vendored-bundle story are in [Install](https://artui.github.io/agents-web-components/install/).
+`@artooi/agents-web-components/bundle` file set with no build step (the chat, and the root
+exports from `/root/bundle` beside it). The entries and the vendored file set are in [Install](https://artui.github.io/agents-web-components/install/).
 
 ## Quick start
 

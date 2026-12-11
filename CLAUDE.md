@@ -43,7 +43,7 @@ The AG-UI stack design doc (`django-ag-ui-plan.md`) lives in the private ecosyst
 | `make test` | Vitest with 100% line+branch+function+statement coverage gate |
 | `make lint` | `biome check .` + `tsc --noEmit` |
 | `make format` | `biome format --write .` |
-| `make build` | esbuild library (split per entry), vendored bundles, the MCP Apps sandbox proxy page + `tsc` declarations into `dist/`, the conformance kit (`dist/conformance.js`, `dist/agui-conformance.js`), and the vendored bundle's self-contained `.bundle.d.ts` (`scripts/bundle-types.mjs`: api-extractor roll-up, then a scratch host type-checks it with no `node_modules`) |
+| `make build` | esbuild library (split per entry), vendored bundles, the MCP Apps sandbox proxy page + `tsc` declarations into `dist/`, the conformance kit (`dist/conformance.js`, `dist/agui-conformance.js`), and the two vendored entries' self-contained `.bundle.d.ts` files (`scripts/bundle-types.mjs`: api-extractor roll-ups, then a scratch host holding the vendored file set type-checks an import from each with no `node_modules`) |
 | `make demo` | install, build and serve the demo on port 5173, in one command from a clean checkout |
 | `make docs` | build the docs site into `site/` with `mkdocs build --strict` (uv supplies the pinned tools) |
 
@@ -95,12 +95,15 @@ slugs (`pymdownx.slugs`), so links keep working across a move between pages.
    `tsconfig` runs in full `strict` mode plus `noUncheckedIndexedAccess`,
    `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`.
 6. **The entry files are the only re-export points.** `src/index.ts` is the package root,
-   `src/chat.ts` the `./chat` entry (the element and `defineChat`), and `src/bundle.ts` the
-   vendored bundle, which only re-exports the other two. Each entry is a thin file over the
-   tree, never a module moved under it. Internal modules import from leaf paths
+   `src/chat.ts` the `./chat` entry (the element and `defineChat`), and the vendored build has
+   two: `src/bundle.ts` re-exports `./chat` alone, and `src/bundle_root.ts` (`./root/bundle`)
+   re-exports the root. `VENDORED_BUNDLE` builds both in one split build, so what they share
+   sits in a chunk under `dist/agents-web-components.chunks/` and stays one module instance;
+   the budget weighs each entry with the chunks it imports statically. Each entry is a thin
+   file over the tree, never a module moved under it. Internal modules import from leaf paths
    (`./fill_field.ts`), never from an entry file. A new entry is a line in `LIBRARY` in
-   `esbuild.config.mjs`, an `exports` key in `package.json`, a re-export in `src/bundle.ts`,
-   and a row in `tests/entries.test.ts`. The exceptions are `src/a2ui/`, `src/mcp_apps/`,
+   `esbuild.config.mjs`, an `exports` key in `package.json`, and a row in
+   `tests/entries.test.ts`; a root export reaches `src/bundle_root.ts` by `export *`. The exceptions are `src/a2ui/`, `src/mcp_apps/`,
    `src/threads/`, `src/inbox/`, `src/answer/`, `src/connectors/`, and the editor elements
    (`src/routines.ts`, `src/skills.ts`):
    each its own entry (`./a2ui` and `./a2ui/bundle`, `./mcp-apps` and `./mcp-apps/bundle`,

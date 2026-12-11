@@ -3,6 +3,7 @@ import { stripCssLiteral } from "../../scripts/strip_css_literal.mjs";
 import type * as Bundle from "../../src/bundle.js";
 import { CONNECT_ROW_STYLES } from "../../src/connectors/connect_row_styles.js";
 import { CONNECTORS_STYLES } from "../../src/connectors/connectors_styles.js";
+import { ELEMENT_TAG } from "../../src/constants.js";
 import { STYLES } from "../../src/ui/styles.js";
 
 declare global {
@@ -82,14 +83,11 @@ describe("the vendored bundle's sheet", () => {
   let bundle: typeof Bundle;
 
   beforeAll(async () => {
-    const url = URL.createObjectURL(
-      new Blob([inject("vendoredBundle")], { type: "text/javascript" }),
-    );
-    try {
-      bundle = (await import(/* @vite-ignore */ url)) as typeof Bundle;
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    const dir = inject("vendoredDir");
+    // Dynamic, because the file does not exist until the global setup built it.
+    bundle = (await import(
+      /* @vite-ignore */ `/${dir}/agents-web-components.bundle.js`
+    )) as typeof Bundle;
     bundle.defineChat();
   });
 
@@ -102,7 +100,7 @@ describe("the vendored bundle's sheet", () => {
   });
 
   it("is the source's sheet rule for rule", () => {
-    const el = document.createElement(bundle.ELEMENT_TAG);
+    const el = document.createElement(ELEMENT_TAG);
     document.body.appendChild(el);
     const [built] = el.shadowRoot?.adoptedStyleSheets ?? [];
     const source = `${STYLES}${CONNECTORS_STYLES}${CONNECT_ROW_STYLES}`;

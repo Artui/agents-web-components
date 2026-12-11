@@ -14,12 +14,15 @@ import {
   MCP_APPS_BUNDLE,
   ROUTINES_BUNDLE,
   SKILLS_BUNDLE,
+  staticClosure,
   THREADS_BUNDLE,
   VENDORED_BUNDLE,
+  VENDORED_BUNDLES,
 } from "../esbuild.config.mjs";
 import * as a2ui from "../src/a2ui.js";
 import * as answer from "../src/answer.js";
 import * as bundle from "../src/bundle.js";
+import * as bundleRoot from "../src/bundle_root.js";
 import * as chat from "../src/chat.js";
 import * as connectors from "../src/connectors.js";
 import { ELEMENT_TAG } from "../src/constants.js";
@@ -43,10 +46,33 @@ describe("the package entries", () => {
     expect(Object.keys(index).filter((name) => name in chat)).toEqual([]);
   });
 
-  it("bundles every export of both entries", () => {
-    expect(Object.keys(bundle).sort()).toEqual(
-      [...Object.keys(index), ...Object.keys(chat)].sort(),
+  it("vendors the chat alone in the main file, and the package root in the root file", () => {
+    expect(Object.keys(bundle).sort()).toEqual(Object.keys(chat).sort());
+    expect(Object.keys(bundleRoot).sort()).toEqual(Object.keys(index).sort());
+    for (const name of ["defineAgents", "AgUiAgents", "createChatSurfaceTools", "VERSION"]) {
+      expect(Object.keys(bundle)).not.toContain(name);
+    }
+  });
+
+  it("keeps the provider and the root entry out of what the main file loads", async () => {
+    const result = await build({ ...VENDORED_BUNDLE, write: false, metafile: true });
+    const { outputs } = result.metafile;
+    const main = staticClosure(result.metafile, "dist/agents-web-components.bundle.js");
+    const inputs = main.flatMap((path) =>
+      Object.entries(outputs[path]?.inputs ?? {})
+        .filter(([, input]) => input.bytesInOutput > 0)
+        .map(([input]) => input),
     );
+    expect(inputs).toContain("src/core/ag_ui_chat.ts");
+    expect(
+      inputs.filter((path) =>
+        ["src/index.ts", "src/agents/ag_ui_agents.ts", "src/agents/define_agents.ts"].includes(
+          path,
+        ),
+      ),
+    ).toEqual([]);
+    const root = staticClosure(result.metafile, "dist/agents-web-components.root.bundle.js");
+    expect(main.filter((path) => root.includes(path)).length).toBeGreaterThan(0);
   });
 
   it("publishes the thread list as its own entry and its own vendored file", () => {
@@ -241,11 +267,29 @@ describe("the package entries", () => {
     });
   });
 
-  it("builds the vendored bundle from the bundle entry alone", () => {
-    expect(VENDORED_BUNDLE.entryPoints).toEqual(["src/bundle.ts"]);
+  it("leaves no vendored output an import for the page to resolve by name", async () => {
+    for (const options of VENDORED_BUNDLES) {
+      const result = await build({ ...options, write: false, metafile: true });
+      const external = Object.values(result.metafile.outputs).flatMap((output) =>
+        output.imports.filter((edge) => edge.external === true).map((edge) => edge.path),
+      );
+      expect(external).toEqual([]);
+    }
+  });
+
+  it("builds the vendored chat and root files from their entries, in one split build", () => {
+    expect(VENDORED_BUNDLE.entryPoints).toEqual({
+      "agents-web-components.bundle": "src/bundle.ts",
+      "agents-web-components.root.bundle": "src/bundle_root.ts",
+    });
+    expect(VENDORED_BUNDLE.splitting).toBe(true);
     expect(MANIFEST.exports["./bundle"]).toEqual({
       types: "./dist/bundle.d.ts",
-      import: `./${VENDORED_BUNDLE.outfile}`,
+      import: "./dist/agents-web-components.bundle.js",
+    });
+    expect(MANIFEST.exports["./root/bundle"]).toEqual({
+      types: "./dist/bundle_root.d.ts",
+      import: "./dist/agents-web-components.root.bundle.js",
     });
   });
 
