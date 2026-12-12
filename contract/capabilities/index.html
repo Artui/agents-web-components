@@ -2046,7 +2046,7 @@ of the required part is <a href="../capabilities.schema.json"><code>capabilities
 <code>request()</code>, so it carries the host's headers and credentials like every other surface request.
 Any other status, a body that is not JSON, or a JSON value that is not an object, reads as level 0.</p>
 <h2 id="body">Body<a class="headerlink" href="#body" title="Permanent link">&para;</a></h2>
-<p>AG-UI's <code>AgentCapabilities</code> (camelCase; an undeclared key is absent, never <code>false</code>), plus two
+<p>AG-UI's <code>AgentCapabilities</code> (camelCase; an undeclared key is absent, never <code>false</code>), plus three
 top-level keys of this contract. Every other key is kept as served, <code>custom</code> included.</p>
 <table>
 <thead>
@@ -2067,11 +2067,16 @@ top-level keys of this contract. Every other key is kept as served, <code>custom
 <td>array of strings</td>
 <td>The optional surfaces served, by name. Absent or not an array reads as level 0; <code>[]</code> declares none.</td>
 </tr>
+<tr>
+<td><code>maxContextChars</code></td>
+<td>integer, from 1, optional</td>
+<td>The most characters of client context the server shows the agent in one run: the <code>value</code> of every <code>context</code> entry, summed, counted in Unicode code points; descriptions are not counted. <a href="../../server-pushed-ui/#the-servers-context-cap"><code>registerA2ui</code></a> warns when its catalog alone is longer. Absent, or not an integer from 1, nothing is compared.</td>
+</tr>
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="nt">"contractVersion"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"surfaces"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"threads"</span><span class="p">,</span><span class="w"> </span><span class="s2">"thread-runs"</span><span class="p">,</span><span class="w"> </span><span class="s2">"runs"</span><span class="p">,</span><span class="w"> </span><span class="s2">"attachments"</span><span class="p">],</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w"> </span><span class="nt">"identity"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"helper"</span><span class="p">},</span><span class="w"> </span><span class="nt">"transport"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"streaming"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"resumable"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w"> </span><span class="nt">"multimodal"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}}</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w"> </span><span class="nt">"multimodal"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}},</span><span class="w"> </span><span class="nt">"maxContextChars"</span><span class="p">:</span><span class="w"> </span><span class="mi">20000</span><span class="p">}</span>
 </code></pre></div>
 <h2 id="surface-names">Surface names<a class="headerlink" href="#surface-names" title="Permanent link">&para;</a></h2>
 <p><code>threads</code>, <code>thread-runs</code>, <code>runs</code>, <code>tools</code>, <code>skills</code>, <code>skill-editor</code>, <code>routines</code>, <code>attachments</code>,

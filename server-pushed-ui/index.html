@@ -775,6 +775,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-hosts-own-components" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A host's own components
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-servers-context-cap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The server's context cap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#vendoring-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2203,6 +2225,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-hosts-own-components" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A host's own components
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-servers-context-cap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The server's context cap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#vendoring-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2579,6 +2623,9 @@ server pushes, never from markup, and sends what the user does back as a run.</p
   the bubble drawn now is the one a reload shows.</li>
 </ul>
 <p>It returns the function that stops posting the catalog.</p>
+<p>The entry also exports the types a host writes against: <code>A2uiOptions</code>,
+<code>A2uiHostCatalog</code>, <code>A2uiComponentSchema</code>, <code>ComponentRenderer</code>, <code>SurfaceScope</code>,
+<code>A2uiComponent</code>, <code>CheckFailure</code>, <code>A2uiErrorMessage</code> and <code>A2uiHost</code>.</p>
 <p>The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
 and fourteen functions (required, regex, length, numeric, email, formatString,
@@ -2598,6 +2645,84 @@ yet. So a live surface hands each error, as the spec's
 content reports again. It draws a notice where it could not draw, and starts
 no run. A component or a catalog this renderer does not hold is drawn as an
 <code>a2ui-notice</code>.</p>
+<h3 id="a-hosts-own-components">A host's own components<a class="headerlink" href="#a-hosts-own-components" title="Permanent link">&para;</a></h3>
+<p><code>catalog</code> adds components of your own to the twelve basic ones. Each is a schema
+the agent reads and a renderer that draws it, under one name:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">registerA2ui</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nx">catalog</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nx">catalogId</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://example.com/a2ui/v1/catalog.json"</span><span class="p">,</span><span class="w"> </span><span class="c1">// yours, not the basic one's</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="nx">Gauge</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">        </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"A bar filled to a value out of a maximum."</span><span class="p">,</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">        </span><span class="nx">properties</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">          </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">$ref</span><span class="o">:</span><span class="w"> </span><span class="s2">"DynamicString"</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"What is measured."</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">          </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">$ref</span><span class="o">:</span><span class="w"> </span><span class="s2">"DynamicNumber"</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"The value now."</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">          </span><span class="nx">max</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"number"</span><span class="p">,</span><span class="w"> </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="mf">100</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">          </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">$ref</span><span class="o">:</span><span class="w"> </span><span class="s2">"Action"</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Run on a click."</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">        </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"label"</span><span class="p">,</span><span class="w"> </span><span class="s2">"value"</span><span class="p">],</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">      </span><span class="p">},</span>
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="w">    </span><span class="nx">renderers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="w">      </span><span class="nx">Gauge</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">component</span><span class="p">,</span><span class="w"> </span><span class="nx">scope</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">button</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s2">"button"</span><span class="p">);</span>
+<a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="w">        </span><span class="nx">button</span><span class="p">.</span><span class="nx">disabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">!</span><span class="nx">scope</span><span class="p">.</span><span class="nx">live</span><span class="p">;</span>
+<a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">meter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s2">"meter"</span><span class="p">);</span>
+<a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a><span class="w">        </span><span class="nx">meter</span><span class="p">.</span><span class="nx">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">typeof</span><span class="w"> </span><span class="nx">component</span><span class="p">.</span><span class="nx">max</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"number"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">component</span><span class="p">.</span><span class="nx">max</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">100</span><span class="p">;</span>
+<a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a><span class="w">        </span><span class="nx">scope</span><span class="p">.</span><span class="nx">watch</span><span class="p">(</span><span class="nx">component</span><span class="p">.</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a><span class="w">          </span><span class="nx">meter</span><span class="p">.</span><span class="nx">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a><span class="w">        </span><span class="p">});</span>
+<a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s2">"span"</span><span class="p">);</span>
+<a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a><span class="w">        </span><span class="nx">scope</span><span class="p">.</span><span class="nx">watch</span><span class="p">(</span><span class="nx">component</span><span class="p">.</span><span class="nx">label</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a><span class="w">          </span><span class="nx">label</span><span class="p">.</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">value</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">""</span><span class="p">);</span>
+<a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a><span class="w">        </span><span class="p">});</span>
+<a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a><span class="w">        </span><span class="nx">button</span><span class="p">.</span><span class="nx">append</span><span class="p">(</span><span class="nx">label</span><span class="p">,</span><span class="w"> </span><span class="nx">meter</span><span class="p">);</span>
+<a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a><span class="w">        </span><span class="nx">button</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"click"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">scope</span><span class="p">.</span><span class="nx">act</span><span class="p">(</span><span class="nx">component</span><span class="p">.</span><span class="nx">action</span><span class="p">,</span><span class="w"> </span><span class="nx">component</span><span class="p">));</span>
+<a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">button</span><span class="p">;</span>
+<a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a><span class="w">      </span><span class="p">},</span>
+<a id="__codelineno-8-33" name="__codelineno-8-33" href="#__codelineno-8-33"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-8-34" name="__codelineno-8-34" href="#__codelineno-8-34"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-8-35" name="__codelineno-8-35" href="#__codelineno-8-35"></a><span class="p">});</span>
+</code></pre></div>
+<p>The page posts one catalog, the basic components and functions with yours, under
+your <code>catalogId</code>, so every surface the agent makes from then on carries your id.
+A surface stored earlier under the basic id still draws, with the basic
+components alone.</p>
+<p><strong>The renderer</strong> is a <code>ComponentRenderer</code>: it gets the component as the agent
+sent it and a <code>SurfaceScope</code>, and returns an element. Read a bindable property
+through <code>scope.watch</code>, which calls back now and after each change; place
+children with <code>scope.child</code> or <code>scope.children</code>; send an action with <code>scope.act</code>.
+Set text as <code>textContent</code>: the values come from the agent, and nothing sanitises
+markup a host writes itself. A conforming server checks that the required
+properties are there, not their types, so take any value without throwing: a
+renderer that throws loses its whole surface to a console warning.</p>
+<p><strong>Its style.</strong> The element is drawn inside the chat's shadow root as
+<code>part="a2ui-gauge"</code>, so the page styles it with <code>ag-ui-chat::part(a2ui-gauge)</code>.
+Style what is inside it inline, or give inner elements parts of their own.</p>
+<p><strong>A name belongs to one component.</strong> <code>registerA2ui</code> throws, before registering
+anything, when a host component has a basic component's name, when a schema has
+no renderer or a renderer no schema, and when <code>catalogId</code> is empty or the basic
+catalog's.</p>
+<p><strong>Version the id.</strong> A stored surface keeps the id it was made under. Adding a
+component or an optional property breaks nothing; when you rename or remove one,
+or change what a property means, take a new <code>catalogId</code>. A surface under an id
+no longer registered draws the "cannot be drawn here" notice rather than
+something wrong.</p>
+<h3 id="the-servers-context-cap">The server's context cap<a class="headerlink" href="#the-servers-context-cap" title="Permanent link">&para;</a></h3>
+<p>The catalog is posted as client context, and a server may cut that short for the
+agent: django-ag-ui shows it 20,000 characters by default (<code>RUN_CONTEXT</code>'s
+<code>MAX_CHARS</code>), shared by every context entry of the run. The basic catalog takes
+12,143 of them, and a component of three or four described properties between 250
+and 650 more. Past the cap the agent reads a catalog cut in the middle, while
+the server still checks surfaces against all of it.</p>
+<p>A server that states its cap as <code>maxContextChars</code> in its
+<a href="../contract/capabilities/#body">capabilities document</a> has it compared: at the
+first run, a catalog longer than the cap is reported once with <code>console.warn</code>,
+naming both sizes. Nothing is cut or refused in the browser. <strong>Without the key
+nothing is reported</strong>: not for a chat without <code>data-capabilities-url</code>, nor for a
+server that does not state it, so measure a large catalog yourself. The
+comparison is of the catalog alone; the host's other context entries take their
+share of the same cap.</p>
 <h3 id="vendoring-it">Vendoring it<a class="headerlink" href="#vendoring-it" title="Permanent link">&para;</a></h3>
 <p><code>./a2ui/bundle</code> (<code>dist/agents-web-components.a2ui.bundle.js</code>) is the same entry
 as one file with everything inlined, to load beside the main bundle. It reaches
@@ -2636,13 +2761,13 @@ reaches them.</p>
 beside its result. The agent pushes an <code>mcp-apps</code> activity naming the view and
 its server; the <code>./mcp-apps</code> entry frames the view and speaks the host's end of
 its bridge. Without it the element draws a notice that the view cannot be shown.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">registerMcpApps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/mcp-apps"</span><span class="p">;</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span><span class="w"> </span><span class="c1">// the host's route</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span><span class="w"> </span><span class="c1">// optional, another origin</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">registerMcpApps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/mcp-apps"</span><span class="p">;</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span><span class="w"> </span><span class="c1">// the host's route</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span><span class="w"> </span><span class="c1">// optional, another origin</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="p">});</span>
 </code></pre></div>
 <p>The route takes a JSON <code>POST</code> of <code>{ serverId, method, params }</code>, sent through
 <code>chat.request</code> so it carries the element's headers and credentials, and answers
@@ -2669,13 +2794,13 @@ second origin, one the page's own origin is not, and name its URL as <code>sandb
 puts the view in an inner <code>sandbox="allow-scripts"</code> frame with the view's CSP as the first
 <code>&lt;meta&gt;</code> of its head, so serve it with no CSP header of its own (an inner <code>srcdoc</code> frame
 inherits one) and let the host page's <code>frame-src</code> reach that origin.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># The static site served at https://sandbox.example.com, not the chat's origin.</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>cp<span class="w"> </span>node_modules/@artooi/agents-web-components/dist/sandbox-proxy.html<span class="w"> </span>sandbox-site/proxy.html
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># The static site served at https://sandbox.example.com, not the chat's origin.</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>cp<span class="w"> </span>node_modules/@artooi/agents-web-components/dist/sandbox-proxy.html<span class="w"> </span>sandbox-site/proxy.html
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="p">});</span>
 </code></pre></div>
 <p><strong>The bridge</strong> is JSON-RPC over <code>postMessage</code> (MCP Apps 2026-01-26), read only
 from the view's own frame:</p>

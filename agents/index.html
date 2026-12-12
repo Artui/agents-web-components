@@ -2120,7 +2120,7 @@ works as it always has. Runs and reattach stay in the chat. The element is an or
 element, so give it <code>display: contents</code> when it should not affect layout.</p>
 <h2 id="a-lone-chats-capabilities-document">A lone chat's capabilities document<a class="headerlink" href="#a-lone-chats-capabilities-document" title="Permanent link">&para;</a></h2>
 <p>A chat with no provider learns what its server serves from a capabilities document, the same
-object a directory entry carries as <code>capabilities</code> plus two keys of the server contract:</p>
+object a directory entry carries as <code>capabilities</code> plus three keys of the server contract:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-capabilities-url</span><span class="o">=</span><span class="s">"/agent/capabilities/"</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>            <span class="na">data-threads-url</span><span class="o">=</span><span class="s">"/agent/threads/"</span> <span class="na">data-attachments-url</span><span class="o">=</span><span class="s">"/agent/attachments/"</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>            <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
@@ -2135,6 +2135,10 @@ object a directory entry carries as <code>capabilities</code> plus two keys of t
   attribute is set: one left out sends no request and draws no control, whatever its attribute
   says. Above, routines are not named, so the chat shows no Routines button. Names only: each
   route still comes from its attribute.</li>
+<li><strong><code>maxContextChars</code></strong> is optional: the most characters of client context the server shows the
+  agent in one run. Only <code>registerA2ui</code> reads it, to warn once when its catalog is longer (see
+  <a href="../server-pushed-ui/#the-servers-context-cap">the server's context cap</a>); the chat itself does
+  nothing with it.</li>
 <li><strong><code>contractVersion</code></strong> is the server contract version the server conforms to, an integer from 1.
   Naming <code>attachments</code> promises the run reads <code>metadata.attachments</code>; any version promises it reads
   a tool call's <code>metadata.outcome</code>. These are the two quiet degradations of an older server (see
