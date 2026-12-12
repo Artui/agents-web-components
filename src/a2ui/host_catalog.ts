@@ -45,7 +45,7 @@ function problemOf({ catalogId, components, renderers }: A2uiHostCatalog): strin
     if (Object.hasOwn(A2UI_CATALOG.components, name)) {
       return `the host component ${name} has the name of a basic one; give it another`;
     }
-    if (!Object.hasOwn(components, name) || !isObject(components[name])) {
+    if (!isObject(components[name])) {
       return `the host component ${name} has a renderer and no schema in components`;
     }
     if (typeof renderers[name] !== "function" || !Object.hasOwn(renderers, name)) {
