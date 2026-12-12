@@ -311,6 +311,43 @@ describe("scripts/check-contract", () => {
     expect(stderr).toContain("threads.schema.json: $id is not");
   });
 
+  describe("over the route map", () => {
+    const MAP = "docs/contract/surfaces.json";
+
+    beforeEach(() => {
+      git("init", "-q");
+      git("add", "-A");
+      git("commit", "-q", "-m", "base");
+    });
+
+    it("needs no bump for a map unchanged since the base", () => {
+      const base = saveBase();
+
+      expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
+      expect(run("--write", "--base-file", base)).toEqual({ code: 0, stderr: "" });
+    });
+
+    it.each([
+      ["changed", () => edit(MAP, (text) => text.replace('"level": 1', '"level": 2'))],
+      ["deleted", () => rmSync(path(MAP))],
+    ])("needs the bump for a map %s, against a base ref and a base file alike", (_what, change) => {
+      const base = saveBase();
+      change();
+
+      const why = "without a contractVersion bump: surfaces.json";
+      expect(run("--write", "--base-ref", "HEAD").stderr).toContain(why);
+      expect(run("--write", "--base-file", base).stderr).toContain(why);
+    });
+
+    it("needs no bump where the base records no map", () => {
+      rmSync(path(MAP));
+      run("--write");
+      const base = saveBase();
+
+      expect(run("--write", "--base-file", base)).toEqual({ code: 0, stderr: "" });
+    });
+  });
+
   it("refuses a source without CONTRACT_VERSION", () => {
     edit("src/core/capabilities_document.ts", (text) =>
       text.replace("const CONTRACT_VERSION", "let V"),
@@ -360,150 +397,6 @@ describe("scripts/check-contract", () => {
     const { code, stderr } = run("--base-ref", "origin/nope");
     expect(code).toBe(1);
     expect(stderr).toContain("base ref origin/nope does not resolve");
-  });
-});
-
-describe("scripts/check-contract over a surface added to the route map", () => {
-  type Surfaces = Record<string, { level: number | null; gate?: string; routes: unknown[] }>;
-  const FILES = COPIED;
-  const NEW = { gate: "data-extra-url", schema: null, routes: [] };
-
-  function editMap(change: (surfaces: Surfaces) => void): void {
-    edit("docs/contract/surfaces.json", (text) => {
-      const map = JSON.parse(text) as { surfaces: Surfaces };
-      change(map.surfaces);
-      return JSON.stringify(map, null, 2);
-    });
-  }
-
-  function committed(): void {
-    git("init", "-q");
-    git("add", "-A");
-    git("commit", "-q", "-m", "base");
-  }
-
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "check-contract-map-"));
-    for (const relative of FILES) {
-      mkdirSync(join(root, relative, ".."), { recursive: true });
-      cpSync(join(REPO, relative), path(relative));
-    }
-    committed();
-  });
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-  });
-
-  it("needs no bump for a surface added beside the levels", () => {
-    editMap((surfaces) => {
-      surfaces["extra"] = { ...NEW, level: null };
-    });
-
-    expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
-  });
-
-  it("needs the bump for a surface added at a numbered level", () => {
-    editMap((surfaces) => {
-      surfaces["extra"] = { ...NEW, level: 4 };
-    });
-
-    const refused = run("--write", "--base-ref", "HEAD");
-    expect(refused.code).toBe(1);
-    expect(refused.stderr).toContain("without a contractVersion bump: surfaces.json");
-  });
-
-  it("needs the bump for a change to a surface beside the levels, an addition beside it or not", () => {
-    editMap((surfaces) => {
-      (surfaces["agents"] as { level: number | null }).level = 1;
-      surfaces["extra"] = { ...NEW, level: null };
-    });
-
-    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
-  });
-
-  it("needs the bump for a new surface beside the levels that a base surface's gate already serves", () => {
-    editMap((surfaces) => {
-      surfaces["extra"] = { ...NEW, gate: surfaces["agents"]?.gate as string, level: null };
-    });
-
-    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
-  });
-
-  it("needs the bump for a new surface that states no level at all", () => {
-    editMap((surfaces) => {
-      surfaces["extra"] = NEW as unknown as Surfaces[string];
-    });
-
-    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
-  });
-
-  it("passes an unchanged map against a base file", () => {
-    const base = saveBase();
-
-    expect(run("--write", "--base-file", base)).toEqual({ code: 0, stderr: "" });
-  });
-
-  it("needs the bump for a map deleted, against a base ref and a base file alike", () => {
-    const base = saveBase();
-    rmSync(path("docs/contract/surfaces.json"));
-
-    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
-    expect(run("--write", "--base-file", base).stderr).toContain("surfaces.json");
-  });
-
-  it("needs the bump for a surface moved from a numbered level to beside the levels", () => {
-    editMap((surfaces) => {
-      expect(surfaces["threads"]?.level).toEqual(expect.any(Number));
-      (surfaces["threads"] as { level: number | null }).level = null;
-    });
-
-    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
-  });
-
-  it("needs the bump for a surface removed", () => {
-    editMap((surfaces) => {
-      delete surfaces["inbox"];
-    });
-
-    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
-  });
-
-  it("needs the bump for a surface beside the levels that the base's map already held", () => {
-    editMap((surfaces) => {
-      surfaces["answers"]?.routes.pop();
-    });
-
-    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
-  });
-
-  it("passes a surface added at a numbered level once the version rises", () => {
-    editMap((surfaces) => {
-      surfaces["extra"] = { ...NEW, level: 4 };
-    });
-    bump(2);
-
-    expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
-  });
-
-  it("stays strict against a base file, which has the map's hash and not the map", () => {
-    const base = saveBase();
-    editMap((surfaces) => {
-      surfaces["extra"] = { ...NEW, level: null };
-    });
-
-    const refused = run("--write", "--base-file", base);
-    expect(refused.code).toBe(1);
-    expect(refused.stderr).toContain("without a contractVersion bump: surfaces.json");
-  });
-
-  it("compares the whole map against a base ref that holds none, as against a base file", () => {
-    git("rm", "-q", "--cached", "docs/contract/surfaces.json");
-    git("commit", "-q", "-m", "no map");
-    editMap((surfaces) => {
-      surfaces["extra"] = { ...NEW, level: null };
-    });
-
-    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
   });
 });
 

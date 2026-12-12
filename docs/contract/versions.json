@@ -14,8 +14,7 @@
     "thread-runs.schema.json": "sha256:1cf80182f0e3d61a48b7f85b947692bec0392f3dbadcacd682493ea4eef847ec",
     "threads.schema.json": "sha256:23c5d9b093b394a8d847456cd95be8ac9fc916cf84538671a648eb1cbc6999ae",
     "tools.schema.json": "sha256:139ebe6cba661b31663d49d1a5f1f316183884e560551ecf8dc222b92412b724",
-    "transcribe.schema.json": "sha256:d99d512d34f0cb82668552e63c3e74662ddfc63ce681450559fd3567dbe9b62d",
-    "widgets.schema.json": "sha256:55d723b7ec7d461e00a41161763c6e9b24a7828a9bf2bb2ec4c21e2a41b5f96a"
+    "transcribe.schema.json": "sha256:d99d512d34f0cb82668552e63c3e74662ddfc63ce681450559fd3567dbe9b62d"
   },
-  "routeMap": "sha256:50e6be493652eba760393e1133bb421f53ef9498e90ed09d6f44301c3c9c2858"
+  "routeMap": "sha256:185756f0a0179335762322fb5b48696396bc08d2db5ae9810ec418e916f51d4e"
 }

@@ -16,16 +16,9 @@ Checked here:
    docs/contract/index.md states and the route map's;
 3. every schema's $id is its raw-GitHub URL, as the npm package ships it;
 4. against a base (``--base-ref`` or ``--base-file``): a schema the base
-   recorded that changed or went away, or a route map that changed, needs a
+   recorded, or its route map, that changed or went away needs a
    higher contractVersion than the base's. A schema new since the base needs none.
-   A base ref's schemas are hashed here by today's rule, whatever it recorded.
-   Against a base ref, a surface the base's map lacks and that sits at level
-   null (beside the levels, gated by its own attribute: a gate no base surface
-   uses) is left out of the map comparison, so adding one needs no bump; a
-   surface added at a numbered level or with no level key, one sharing a base
-   surface's gate or stating none, and any change to or removal of an existing
-   surface, still does. A route map the base has and the tree lacks does too. A
-   ``--base-file`` carries no map, only its hash, so the whole map is compared.
+   A base ref's schemas and map are hashed here by today's rule, whatever it recorded.
 
 Exit 0 when all hold, 1 with every failure listed otherwise.
 """
@@ -105,27 +98,9 @@ def map_hash(route_map: object) -> str:
     return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
 
 
-def read_route_map(root: Path) -> dict | None:
+def route_map_hash(root: Path) -> str | None:
     path = root / ROUTE_MAP
-    return json.loads(path.read_text()) if path.exists() else None
-
-
-def without_new_unlevelled(route_map: dict, base_map: dict | None) -> dict:
-    """The map less each surface the base lacks that sits at level null."""
-    if base_map is None:
-        return route_map
-    known = base_map.get("surfaces", {})
-    gates = {surface.get("gate") for surface in known.values()}
-
-    def own_attribute(surface: dict) -> bool:
-        return surface.get("level", 0) is None and surface.get("gate") not in gates | {None}
-
-    kept = {
-        name: surface
-        for name, surface in route_map.get("surfaces", {}).items()
-        if name in known or not own_attribute(surface)
-    }
-    return {**route_map, "surfaces": kept}
+    return map_hash(json.loads(path.read_text())) if path.exists() else None
 
 
 def declared_version(root: Path, relative: str, pattern: str) -> int | None:
@@ -157,8 +132,7 @@ def load_base(root: Path, ref: str | None, file: str | None) -> dict | None:
             base["schemas"][name] = schema_hash(json.loads(schema))
     mapped = show(root, ref, ROUTE_MAP)
     if mapped is not None:
-        base["routeMapBody"] = json.loads(mapped)
-        base["routeMap"] = map_hash(base["routeMapBody"])
+        base["routeMap"] = map_hash(json.loads(mapped))
     return base
 
 
@@ -177,8 +151,7 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
     index = declared_version(root, INDEX, r"current contract version is \*\*(\d+)\*\*")
     if source is None:
         return [f"{SOURCE}: no `const CONTRACT_VERSION = <n>;`"]
-    route_body = read_route_map(root)
-    route_map = None if route_body is None else map_hash(route_body)
+    route_map = route_map_hash(root)
     if write:
         body: dict = {"contractVersion": source, "schemas": hashes}
         if route_map is not None:
@@ -208,12 +181,7 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
             for name, digest in base.get("schemas", {}).items()
             if hashes.get(name) != digest
         ]
-        compared = route_map
-        if route_body is not None:
-            compared = map_hash(without_new_unlevelled(route_body, base.get("routeMapBody")))
-        if route_map is None and "routeMap" in base:
-            changed.append("surfaces.json")
-        elif route_map is not None and base.get("routeMap", compared) != compared:
+        if "routeMap" in base and base["routeMap"] != route_map:
             changed.append("surfaces.json")
         if source < before:
             errors.append(f"contractVersion went down from {before} to {source}")

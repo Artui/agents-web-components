@@ -25,20 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `registerA2ui` needs of a chat, gains `getCapabilities` as an optional member: a host passing an
   `<ag-ui-chat>` has it, and one passing its own object need not add it. Nothing to opt into in
   the component; the server states the key.
-- **The `widgets` contract surface: a surface an agent drew, saved and shown outside the chat.**
-  A definition only: `docs/contract/widgets.md` and `widgets.schema.json` state the routes
-  under a new `data-widgets-url` (save, list, fetch, delete, refresh in two legs, actions and a
-  per-viewer pin), each body and each refresh status (`ok`, `refused`, `unavailable`, `failed`,
-  `client`). No element reads `data-widgets-url` yet and nothing in the chat sends these
-  requests, so there is nothing for a host to opt into and no bundle changes. The surface sits
-  beside the levels (level `null`, as answers and the agents directory do), so it does not raise
-  `contractVersion` and no server's conformance level moves. `agui-conformance` takes
-  `--data-widgets-url` and probes the surface; the route map lists it, and `scripts/check-contract`
-  now lets a surface added at level `null` through without a version bump when its gate is one
-  no existing surface uses, while one added at a numbered level, with no level, behind a gate
-  an existing surface already uses, any change to an existing surface, or a route map deleted
-  from a tree whose base has one, still needs it. With `--writes` the widgets walk writes only
-  to the widget it saved, never one `--param widget=` names.
 
 ### Fixed
 
@@ -49,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   released to close now keeps its dragged height for the slide out, and drops it when it opens
   again, including when it is reopened mid-close. Drags to a detent, keyboard steps, the strip
   and reduced motion are unchanged. Host opt-in: none.
+- **`scripts/check-contract` notices a deleted route map.** Removing `docs/contract/surfaces.json`
+  and rewriting `versions.json` passed with no `contractVersion` bump; it now needs one, as any
+  other change to the map does. A repository check only: nothing for a host.
 
 ## [0.40.0] — 2026-12-11
 
