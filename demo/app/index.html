@@ -1153,6 +1153,11 @@
           <h2>onError</h2>
           <ol class="log" id="a2ui-errors" aria-label="A2UI errors"></ol>
           <p class="muted" id="a2ui-errors-empty">No A2UI error reported yet.</p>
+          <div class="controls">
+            <label class="ctl check" title="data-capabilities-url names a document with maxContextChars: the chat remounts"
+              ><span>The server caps context at 12,000 characters</span> <input type="checkbox" id="a2ui-cap"
+            /></label>
+          </div>
         </div>
         <div class="notes">
           <h2>What to look at</h2>
@@ -1167,6 +1172,19 @@
               <strong>The action.</strong> The button sends
               <code>forwardedProps.a2uiAction</code>, and the answer echoes what arrived. Reload and
               the form comes back inert.
+            </li>
+            <li>
+              <strong>A component of this page's own.</strong> <em>Host component</em> draws a Gauge
+              from <code>demo/app/host-catalog.js</code>, given to <code>registerA2ui</code> as
+              <code>catalog</code>, beside a basic TextField bound to the same value: type a number
+              and the bar follows. Click the gauge and its action is echoed. <em>Basic catalog</em>
+              sends the form under the basic catalog's id, as one stored before this page added a
+              component: it draws the same.
+            </li>
+            <li>
+              <strong>The server's cap.</strong> Tick the box above and send any prompt: the
+              document states <code>maxContextChars</code> 12,000, the catalog is longer, and the
+              console is warned once with both sizes.
             </li>
             <li>
               <strong>Errors go to the host.</strong> <em>Broken surface</em> speaks protocol

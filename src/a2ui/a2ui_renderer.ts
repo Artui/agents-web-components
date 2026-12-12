@@ -1,12 +1,11 @@
 import type { ActivityRenderer } from "../core/activity_renderer.js";
-import { A2UI_CATALOG } from "./a2ui_catalog.js";
 import { A2UI_STYLES } from "./a2ui_styles.js";
-import { CATALOG_COMPONENTS } from "./catalog_components.js";
 import type { A2uiErrorMessage } from "./core/a2ui_error_message.js";
 import { applyOperations } from "./core/apply_operations.js";
 import { idCounter } from "./core/id_counter.js";
 import { isObject } from "./core/is_object.js";
 import { notice } from "./core/notice.js";
+import type { OperationsOptions } from "./core/operations_options.js";
 import type { Surface } from "./core/surface.js";
 import type { UserAction } from "./core/user_action.js";
 import { BASIC_FUNCTIONS } from "./functions/basic_functions.js";
@@ -18,13 +17,15 @@ interface Drawn {
 
 /**
  * The `a2ui-surface` activity renderer: draws the surfaces an
- * `{a2ui_operations: [...]}` snapshot leaves, actions to `onAction` and, from a
+ * `{a2ui_operations: [...]}` snapshot leaves with the renderers `catalogs` holds
+ * for each one's catalog id, actions to `onAction` and, from a
  * live draw only, errors to `onError`.
  *
  * The same content drawn again returns the node already on screen, so a
  * surface being typed into keeps its values.
  */
 export function a2uiRenderer(
+  catalogs: OperationsOptions["catalogs"],
   onAction: (action: UserAction) => void,
   onError: (message: A2uiErrorMessage) => void,
 ): ActivityRenderer {
@@ -44,8 +45,7 @@ export function a2uiRenderer(
       return null;
     }
     const set = applyOperations(structuredClone(operations), {
-      catalogId: A2UI_CATALOG.catalogId,
-      components: CATALOG_COMPONENTS,
+      catalogs,
       functions: BASIC_FUNCTIONS,
       live,
       nextId,

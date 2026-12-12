@@ -16,6 +16,11 @@ export interface CapabilitiesDocument extends AgentCapabilities {
   readonly contractVersion?: number;
   /** The optional surfaces the server serves, by name (`threads`, `tools`, ...). */
   readonly surfaces?: readonly string[];
+  /**
+   * The most characters (code points) of context entry values the server shows
+   * the agent in one run, summed over every entry.
+   */
+  readonly maxContextChars?: number;
 }
 
 /** One read of a capabilities document. */

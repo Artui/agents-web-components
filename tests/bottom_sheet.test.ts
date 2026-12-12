@@ -315,6 +315,45 @@ describe("BottomSheet drag", () => {
     expect(r.events).toEqual([0.5]);
   });
 
+  it("keeps the dragged height through a close, and drops it when the sheet opens again", () => {
+    const r = opened();
+    r.sheet.drag(110);
+    r.sheet.close();
+    expect(r.host.hasAttribute("data-sheet-dragging")).toBe(false);
+    expect(r.host.style.getPropertyValue("--_sheet-drag-height")).toBe("110px");
+    r.sheet.open();
+    expect(r.host.style.getPropertyValue("--_sheet-drag-height")).toBe("");
+    expect(r.host.style.getPropertyValue("--_sheet-detent")).toBe("0.5");
+  });
+
+  it("drops the dragged height of a close onto the strip", () => {
+    const peeking = rig([0.5, 1]);
+    peeking.peek = true;
+    peeking.sheet.activate();
+    peeking.sheet.open();
+    peeking.sheet.drag(110);
+    peeking.sheet.close();
+    expect(peeking.host.style.getPropertyValue("--_sheet-drag-height")).toBe("");
+  });
+
+  it("drops a kept height when a closed sheet moves onto the strip", () => {
+    const r = opened();
+    r.sheet.drag(110);
+    r.sheet.close();
+    r.peek = true;
+    r.sheet.close();
+    expect(r.sheet.peeking).toBe(true);
+    expect(r.host.style.getPropertyValue("--_sheet-drag-height")).toBe("");
+  });
+
+  it("drops the dragged height of a close when the sheet stops being one", () => {
+    const r = opened();
+    r.sheet.drag(110);
+    r.sheet.close();
+    r.sheet.deactivate();
+    expect(r.host.style.getPropertyValue("--_sheet-drag-height")).toBe("");
+  });
+
   it("fires on a settle at another detent and moves page focus into a full sheet", () => {
     const outside = document.createElement("button");
     document.body.append(outside);

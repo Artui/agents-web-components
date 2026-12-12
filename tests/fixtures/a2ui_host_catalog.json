@@ -1,0 +1,15 @@
+{
+  "catalogId": "https://host.example/a2ui/v1/catalog.json",
+  "components": {
+    "Gauge": {
+      "description": "A bar filled to a value out of a maximum, such as disk space or a quota.",
+      "properties": {
+        "label": { "$ref": "DynamicString", "description": "What is measured." },
+        "value": { "$ref": "DynamicNumber", "description": "The value now." },
+        "max": { "type": "number", "default": 100, "description": "The full value." },
+        "action": { "$ref": "Action", "description": "Run when the gauge is clicked." }
+      },
+      "required": ["label", "value"]
+    }
+  }
+}

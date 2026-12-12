@@ -35,6 +35,15 @@ describe("capabilities.schema.json against the documents recorded from django-ag
     expect(documents.every(({ body }) => !validate(mutated, body))).toBe(true);
   });
 
+  it("takes an optional maxContextChars, an integer from 1", () => {
+    const document = { contractVersion: 1, surfaces: [] };
+    expect(validate(schema, document)).toBe(true);
+    expect(validate(schema, { ...document, maxContextChars: 20000 })).toBe(true);
+    for (const maxContextChars of [0, 1.5, "20000", null]) {
+      expect(validate(schema, { ...document, maxContextChars })).toBe(false);
+    }
+  });
+
   it("names connectors only where the mount serves them", () => {
     const named = documents.filter(({ body }) => body.surfaces.includes("connectors"));
     expect(named.map(({ mount }) => mount)).toEqual(["edited", "members"]);
