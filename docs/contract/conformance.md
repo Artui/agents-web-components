@@ -20,7 +20,8 @@ npx -p @artooi/agents-web-components agui-conformance \
 Each surface's URL is given under its gate attribute, as on the element: `--endpoint`,
 `--data-threads-url`, `--data-runs-url`, `--data-attachments-url`, `--data-transcribe-url`,
 `--data-tools-url`, `--data-skills-url`, `--data-skill-editor-url`, `--data-routines-url`,
-`--data-connectors-url`, `--data-capabilities-url`, `--data-agents-url`, `--data-inbox-url`, and
+`--data-connectors-url`, `--data-capabilities-url`, `--data-agents-url`, `--data-inbox-url`,
+`--data-widgets-url`, and
 the kit's own two: `--data-mcp-apps-url` (the `url` handed to `registerMcpApps`) and `--src` (an
 `<ag-ui-answer src>`). A surface given no URL reads `unconfigured` and is not sent anything.
 `thread-runs` is reached through `--data-threads-url`, as the chat reaches it.
@@ -45,7 +46,7 @@ message), then each configured surface's routes, in the route map's order. The r
 that later routes use for `{thread}` and `{run}`. Every other placeholder is captured from an
 earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit created) or taken
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
-answers, `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
+answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
 each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. A
 route with a placeholder nobody filled reads `skipped`, naming it.
 
@@ -62,6 +63,10 @@ body (`read/`, the thread's `cancel/`, `DELETE`) is sent without one. Without
 a run (`--no-run`, or a run whose stream named no thread) every write to a `{thread}` or `{run}`
 reads `skipped`: a thread read from the list, or given with `--param`, is never written to. A
 skill or routine named with `--param` is not written either.
+
+A [widget](widgets.md#the-conformance-kit) is saved from the kit's own run thread and deleted at
+the end of the walk, so it stays behind only when a route between fails; a widget named with
+`--param widget=` is read, never written to.
 
 Some of what it creates stays behind, because no route deletes it:
 
@@ -88,7 +93,7 @@ A list that validated zero rows is a warning: it passed without checking a row.
 A surface passes when no route fails and at least one passes. The level reached is the highest N
 whose every surface, and every surface below it, passes (a surface given no URL does not). Every
 surface is still reported, so a server that stops at level 1 still shows its attachments passing.
-`agents`, `inbox` and `answers` carry no level.
+`agents`, `inbox`, `answers` and `widgets` carry no level.
 
 With the defaults, a server that serves every surface reports level 2. Level 3 needs `--writes`:
 `attachments` and `transcribe` have only routes that write, so without it they read `skipped`.
@@ -108,7 +113,8 @@ Which method and path answers which `$defs` is in
 [`surfaces.json`](surfaces.json), shipped beside the schemas: per surface its level, gate
 attribute, schema and routes, each with its `method`, `path` (relative to the gate's URL), `def`,
 whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). Its test pins each
-route and body to the request the component sends, and `scripts/check-contract` hashes it with
+route and body to the request the component sends (a surface no element reads yet, `widgets`, is
+held to its schema instead, and the test fails the day a source file names its gate), and `scripts/check-contract` hashes it with
 the schemas, so a newly required route raises the [contract version](index.md#version) as a
 schema change does.
 

@@ -21,6 +21,10 @@ import {
 
 const MAP = routeMap();
 
+// Surfaces defined ahead of any element that reads them: nothing in src names their gate, so
+// nothing is pinned; contract_widgets_schema.test.ts fails the day a source file does.
+const AHEAD: ReadonlySet<string> = new Set(["widgets"]);
+
 let replay: Replay | undefined;
 
 afterEach(async () => {
@@ -297,7 +301,8 @@ const DRAFTS: Record<string, string> = {
 
 describe("the route map", () => {
   const surfaces = Object.entries(MAP.surfaces);
-  const keys = surfaces.flatMap(([name, surface]) =>
+  const read = surfaces.filter(([name]) => !AHEAD.has(name));
+  const keys = read.flatMap(([name, surface]) =>
     surface.routes.map((route) => `${name} ${route.method} ${route.path}`),
   );
 
@@ -320,11 +325,12 @@ describe("the route map", () => {
       agents: null,
       inbox: null,
       answers: null,
+      widgets: null,
     });
   });
 
   it("pins every gate to where the component reads it", () => {
-    expect(Object.keys(GATES).sort()).toEqual([...new Set(surfaces.map(([, s]) => s.gate))].sort());
+    expect(Object.keys(GATES).sort()).toEqual([...new Set(read.map(([, s]) => s.gate))].sort());
     for (const [gate, [file, text]] of Object.entries(GATES)) {
       expect(readFileSync(file, "utf8"), gate).toContain(text);
     }
@@ -341,7 +347,7 @@ describe("the route map", () => {
   });
 
   const routes = new Map<string, Route>(
-    surfaces.flatMap(([name, surface]) =>
+    read.flatMap(([name, surface]) =>
       surface.routes.map((route) => [`${name} ${route.method} ${route.path}`, route] as const),
     ),
   );
@@ -374,6 +380,13 @@ describe("the route map", () => {
       const json = routes.get(key)?.request?.json;
       expect(RunAgentInputSchema.parse(json), key).toEqual(json);
       expect(routes.get(key)?.stream, key).toBe(true);
+    }
+  });
+
+  it("holds the surfaces no element reads yet to a short list", () => {
+    expect([...AHEAD]).toEqual(["widgets"]);
+    for (const name of AHEAD) {
+      expect(MAP.surfaces[name]?.level, name).toBeNull();
     }
   });
 

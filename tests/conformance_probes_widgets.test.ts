@@ -1,0 +1,138 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it } from "vitest";
+import { probe } from "../src/conformance/run_probe.js";
+import type { ProbeReport } from "../src/conformance/types.js";
+import {
+  djangoAgUiRecordings,
+  mutated,
+  type Recorded,
+  type Replay,
+  recordedRun,
+  startReplay,
+  widgetsRecordings,
+} from "./conformance/replay_server.js";
+
+let replay: Replay | undefined;
+
+afterEach(async () => {
+  await replay?.close();
+  replay = undefined;
+});
+
+async function run(served: Map<string, Recorded>, extra: object = {}): Promise<ProbeReport> {
+  replay = await startReplay(served);
+  return probe({ urls: replay.urls, params: replay.params, ...extra });
+}
+
+function widgets(report: ProbeReport) {
+  const found = report.surfaces.find((each) => each.name === "widgets");
+  return found as NonNullable<typeof found>;
+}
+
+const WRITES = { writes: true, params: { message: "message-3" } };
+
+describe("the widgets surface under the probe", () => {
+  it("is listed at level null, gated by its own URL", async () => {
+    const report = await run(new Map());
+    expect(widgets(report)).toMatchObject({ level: null, state: "unconfigured", routes: [] });
+  });
+
+  it("passes the three reads without writes, and skips what needs a widget", async () => {
+    const report = await run(widgetsRecordings());
+    const states = widgets(report).routes.map(
+      (route) => `${route.method} ${route.path} ${route.state}`,
+    );
+    expect(states).toEqual([
+      "GET  pass",
+      "GET ?scope=personal pass",
+      "GET ?pinned=1 pass",
+      "POST  skipped",
+      "GET {widget}/ skipped",
+      "PUT {widget}/pin/ skipped",
+      "POST {widget}/refresh/ skipped",
+      "POST {widget}/actions/ skipped",
+      "DELETE {widget}/pin/ skipped",
+      "DELETE {widget}/ skipped",
+    ]);
+    expect(widgets(report).state).toBe("pass");
+    expect(widgets(report).routes[0]?.pointer).toBe("widgets.schema.json#/$defs/list");
+    expect(report.ok).toBe(true);
+  });
+
+  it("reads one existing widget given by param, and writes nothing", async () => {
+    replay = await startReplay(widgetsRecordings());
+    const report = await probe({ urls: replay.urls, params: { widget: "widget-1" } });
+    const detail = widgets(report).routes.find((route) => route.path === "{widget}/");
+    expect(detail).toMatchObject({ state: "pass", pointer: "widgets.schema.json#/$defs/detail" });
+    expect(replay.requests.map((request) => request.method)).toEqual(["GET", "GET", "GET", "GET"]);
+  });
+
+  it("walks save to delete under writes on the kit's own thread, with the saved id", async () => {
+    const served = widgetsRecordings();
+    served.set("run POST ", recordedRun("ordinary"));
+    const report = await run(served, WRITES);
+    expect(widgets(report).routes.map((route) => route.state)).toEqual(Array(10).fill("pass"));
+    const sent = (replay as Replay).requests.filter((request) =>
+      request.path.startsWith("/widgets/"),
+    );
+    expect(sent.map((request) => `${request.method} ${request.path}`)).toEqual([
+      "GET /widgets/",
+      "GET /widgets/?scope=personal",
+      "GET /widgets/?pinned=1",
+      "POST /widgets/",
+      "GET /widgets/widget-1/",
+      "PUT /widgets/widget-1/pin/",
+      "POST /widgets/widget-1/refresh/",
+      "POST /widgets/widget-1/actions/",
+      "DELETE /widgets/widget-1/pin/",
+      "DELETE /widgets/widget-1/",
+    ]);
+    const save = JSON.parse(sent[3]?.body ?? "") as Record<string, unknown>;
+    expect(save).toMatchObject({ threadId: "thread-recorded", messageId: "message-3" });
+  });
+
+  it("skips the save without a run's thread: it writes only to what the kit started", async () => {
+    const report = await run(widgetsRecordings(), WRITES);
+    expect(widgets(report).routes.find((route) => route.method === "POST")).toMatchObject({
+      state: "skipped",
+      reason: "a write to {thread}, which the kit's own run did not start",
+    });
+  });
+
+  it("fails a refresh whose refused path carries a value, naming the schema", async () => {
+    const served = widgetsRecordings();
+    served.set("run POST ", recordedRun("ordinary"));
+    served.set(
+      "widgets POST {widget}/refresh/",
+      mutated(
+        served.get("widgets POST {widget}/refresh/"),
+        (body: { paths: { status: string; value?: unknown }[] }) => {
+          body.paths[1] = { ...body.paths[1], value: [{ number: 7 }] } as never;
+        },
+      ),
+    );
+    const report = await run(served, WRITES);
+    const refresh = widgets(report).routes.find((route) => route.path === "{widget}/refresh/");
+    expect(refresh).toMatchObject({ state: "fail", pointer: "widgets.schema.json#/$defs/refresh" });
+    expect(refresh?.errors.join(" ")).toContain("/paths/1/value");
+    expect(report.ok).toBe(false);
+  });
+
+  it("changes no existing server's level, whether or not the surface is served", async () => {
+    const without = await run(djangoAgUiRecordings());
+    const served = djangoAgUiRecordings();
+    for (const [key, value] of widgetsRecordings()) {
+      served.set(key, value);
+    }
+    const withWidgets = await run(served);
+    expect(without.level).toBe(2);
+    expect(withWidgets.level).toBe(without.level);
+    expect(withWidgets.warnings).toEqual(without.warnings);
+    expect(widgets(withWidgets).state).toBe("pass");
+    const broken = djangoAgUiRecordings();
+    broken.set("widgets GET ", { status: 200, body: {} });
+    const failing = await run(broken);
+    expect(widgets(failing).state).toBe("fail");
+    expect(failing.level).toBe(without.level);
+  });
+});
