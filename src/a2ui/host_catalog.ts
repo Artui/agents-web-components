@@ -1,0 +1,56 @@
+import { A2UI_CATALOG } from "./a2ui_catalog.js";
+import type { A2uiHostCatalog } from "./a2ui_host_catalog.js";
+import { CATALOG_COMPONENTS } from "./catalog_components.js";
+import type { ComponentRenderer } from "./core/component_renderer.js";
+import { isObject } from "./core/is_object.js";
+
+/** The catalog a chat posts, and what draws a surface of each catalog id. */
+export interface RegisteredCatalog {
+  readonly posted: object;
+  readonly renderers: ReadonlyMap<string, Readonly<Record<string, ComponentRenderer>>>;
+}
+
+/**
+ * The basic catalog, joined by the host's components under the host's id. One
+ * catalog is posted because a server reads one; surfaces under the basic id
+ * keep the basic renderers. Throws on a catalog that could not work.
+ */
+export function hostCatalog(host: A2uiHostCatalog | undefined): RegisteredCatalog {
+  const basic = [A2UI_CATALOG.catalogId, CATALOG_COMPONENTS] as const;
+  if (host === undefined) {
+    return { posted: A2UI_CATALOG, renderers: new Map([basic]) };
+  }
+  const problem = problemOf(host);
+  if (problem !== null) {
+    throw new Error(`registerA2ui: ${problem}`);
+  }
+  return {
+    posted: {
+      ...A2UI_CATALOG,
+      catalogId: host.catalogId,
+      components: { ...A2UI_CATALOG.components, ...host.components },
+    },
+    renderers: new Map([basic, [host.catalogId, { ...CATALOG_COMPONENTS, ...host.renderers }]]),
+  };
+}
+
+function problemOf({ catalogId, components, renderers }: A2uiHostCatalog): string | null {
+  if (typeof catalogId !== "string" || catalogId.trim() === "") {
+    return "the host catalog needs a catalogId";
+  }
+  if (catalogId === A2UI_CATALOG.catalogId) {
+    return "the host catalog needs a catalogId of its own, not the basic catalog's";
+  }
+  for (const name of new Set([...Object.keys(components), ...Object.keys(renderers)])) {
+    if (Object.hasOwn(A2UI_CATALOG.components, name)) {
+      return `the host component ${name} has the name of a basic one; give it another`;
+    }
+    if (!Object.hasOwn(components, name) || !isObject(components[name])) {
+      return `the host component ${name} has a renderer and no schema in components`;
+    }
+    if (typeof renderers[name] !== "function" || !Object.hasOwn(renderers, name)) {
+      return `the host component ${name} has a schema and no renderer`;
+    }
+  }
+  return null;
+}

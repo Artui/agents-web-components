@@ -316,6 +316,10 @@ registerA2ui(chat, {
 
 It returns the function that stops posting the catalog.
 
+The entry also exports the types a host writes against: `A2uiOptions`,
+`A2uiHostCatalog`, `A2uiComponentSchema`, `ComponentRenderer`, `SurfaceScope`,
+`A2uiComponent`, `CheckFailure`, `A2uiErrorMessage` and `A2uiHost`.
+
 The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
 and fourteen functions (required, regex, length, numeric, email, formatString,
@@ -338,6 +342,96 @@ yet. So a live surface hands each error, as the spec's
 content reports again. It draws a notice where it could not draw, and starts
 no run. A component or a catalog this renderer does not hold is drawn as an
 `a2ui-notice`.
+
+### A host's own components
+
+`catalog` adds components of your own to the twelve basic ones. Each is a schema
+the agent reads and a renderer that draws it, under one name:
+
+```js
+registerA2ui(chat, {
+  catalog: {
+    catalogId: "https://example.com/a2ui/v1/catalog.json", // yours, not the basic one's
+    components: {
+      Gauge: {
+        description: "A bar filled to a value out of a maximum.",
+        properties: {
+          label: { $ref: "DynamicString", description: "What is measured." },
+          value: { $ref: "DynamicNumber", description: "The value now." },
+          max: { type: "number", default: 100 },
+          action: { $ref: "Action", description: "Run on a click." },
+        },
+        required: ["label", "value"],
+      },
+    },
+    renderers: {
+      Gauge: (component, scope) => {
+        const button = document.createElement("button");
+        button.disabled = !scope.live;
+        const meter = document.createElement("meter");
+        meter.max = component.max ?? 100;
+        scope.watch(component.value, (value) => {
+          meter.value = Number(value) || 0;
+        });
+        const label = document.createElement("span");
+        scope.watch(component.label, (value) => {
+          label.textContent = String(value ?? "");
+        });
+        button.append(label, meter);
+        button.addEventListener("click", () => scope.act(component.action, component));
+        return button;
+      },
+    },
+  },
+});
+```
+
+The page posts one catalog, the basic components and functions with yours, under
+your `catalogId`, so every surface the agent makes from then on carries your id.
+A surface stored earlier under the basic id still draws, with the basic
+components alone.
+
+**The renderer** is a `ComponentRenderer`: it gets the component as the agent
+sent it and a `SurfaceScope`, and returns an element. Read a bindable property
+through `scope.watch`, which calls back now and after each change; place
+children with `scope.child` or `scope.children`; send an action with `scope.act`.
+Set text as `textContent`: the values come from the agent, and nothing sanitises
+markup a host writes itself. A conforming server checks that the required
+properties are there, not their types, so take any value without throwing: a
+renderer that throws loses its whole surface to a console warning.
+
+**Its style.** The element is drawn inside the chat's shadow root as
+`part="a2ui-gauge"`, so the page styles it with `ag-ui-chat::part(a2ui-gauge)`.
+Style what is inside it inline, or give inner elements parts of their own.
+
+**A name belongs to one component.** `registerA2ui` throws, before registering
+anything, when a host component has a basic component's name, when a schema has
+no renderer or a renderer no schema, and when `catalogId` is empty or the basic
+catalog's.
+
+**Version the id.** A stored surface keeps the id it was made under. Adding a
+component or an optional property breaks nothing; when you rename or remove one,
+or change what a property means, take a new `catalogId`. A surface under an id
+no longer registered draws the "cannot be drawn here" notice rather than
+something wrong.
+
+### The server's context cap
+
+The catalog is posted as client context, and a server may cut that short for the
+agent: django-ag-ui shows it 20,000 characters by default (`RUN_CONTEXT`'s
+`MAX_CHARS`), shared by every context entry of the run. The basic catalog takes
+12,143 of them, and a component of three or four described properties between 250
+and 650 more. Past the cap the agent reads a catalog cut in the middle, while
+the server still checks surfaces against all of it.
+
+A server that states its cap as `maxContextChars` in its
+[capabilities document](contract/capabilities.md#body) has it compared: at the
+first run, a catalog longer than the cap is reported once with `console.warn`,
+naming both sizes. Nothing is cut or refused in the browser. **Without the key
+nothing is reported**: not for a chat without `data-capabilities-url`, nor for a
+server that does not state it, so measure a large catalog yourself. The
+comparison is of the catalog alone; the host's other context entries take their
+share of the same cap.
 
 ### Vendoring it
 

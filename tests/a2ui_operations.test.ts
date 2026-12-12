@@ -15,8 +15,7 @@ const Label: ComponentRenderer = (component, scope) => {
 function apply(operations: readonly unknown[]) {
   const errors: A2uiError[] = [];
   const surfaces = applyOperations(operations, {
-    catalogId: CATALOG,
-    components: { Label },
+    catalogs: new Map([[CATALOG, { Label }]]),
     functions: {},
     live: true,
     onAction: () => {},

@@ -988,13 +988,18 @@ async function handleAgent(res, body) {
     return;
   }
   if (/\ba2ui\b/i.test(prompt)) {
-    await streamText(res, id("msg"), ["Here is a small A2UI form."]);
+    const gauge = /\bgauge\b/i.test(prompt);
+    await streamText(res, id("msg"), [gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form."]);
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
       messageId: id("a2ui-surface"),
       activityType: "a2ui-surface",
       replace: true,
-      content: { a2ui_operations: a2uiSurface(input.context) },
+      content: {
+        a2ui_operations: gauge
+          ? a2uiGauge(input.context)
+          : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context)),
+      },
     });
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
@@ -1740,10 +1745,42 @@ async function handleAgent(res, body) {
   res.end();
 }
 
-/** The operations of the demo's A2UI surface, under the catalog id the page posted. */
-function a2uiSurface(context) {
+const BASIC_CATALOG_ID = "https://raw.githubusercontent.com/Artui/agents-web-components/main/a2ui/v1/catalog.json";
+
+/** The id of the catalog the page posted, which a server creates its surfaces under. */
+function postedCatalogId(context) {
   const posted = (context ?? []).find((entry) => entry.description.startsWith("A2UI Component Schema"));
-  const catalogId = posted === undefined ? "unknown" : JSON.parse(posted.value).catalogId;
+  return posted === undefined ? "unknown" : JSON.parse(posted.value).catalogId;
+}
+
+/** A surface of the page's own Gauge, sharing its value with a basic TextField. */
+function a2uiGauge(context) {
+  const surfaceId = id("disk");
+  const components = [
+    { id: "root", component: "Card", child: "body" },
+    { id: "body", component: "Column", children: ["title", "gauge", "used"] },
+    { id: "title", component: "Text", text: "Storage", variant: "body" },
+    {
+      id: "gauge",
+      component: "Gauge",
+      label: "Disk",
+      value: { "@path": "/disk/used" },
+      max: 500,
+      action: {
+        event: { name: "inspect_disk", userMessage: "Inspect the disk", context: { used: { "@path": "/disk/used" } } },
+      },
+    },
+    { id: "used", component: "TextField", label: "Used", value: { "@path": "/disk/used" } },
+  ];
+  return [
+    { version: "1.0", createSurface: { surfaceId, catalogId: postedCatalogId(context) } },
+    { version: "1.0", updateComponents: { surfaceId, components } },
+    { version: "1.0", updateDataModel: { surfaceId, path: "/", value: { disk: { used: "320" } } } },
+  ];
+}
+
+/** The operations of the demo's A2UI form, under one catalog id. */
+function a2uiSurface(catalogId) {
   const surfaceId = id("release");
   const components = [
     { id: "root", component: "Card", child: "body" },
@@ -2475,8 +2512,9 @@ const server = createServer((req, res) => {
     connectorsRoute(req, res, connectors);
     return;
   }
-  if (req.method === "GET" && (req.url === "/capabilities/" || req.url === "/capabilities/?routines=1")) {
+  if (req.method === "GET" && ["/capabilities/", "/capabilities/?routines=1", "/capabilities/?cap=12000"].includes(req.url)) {
     // A capabilities document naming two surfaces (three with ?routines=1): the chat hides the rest.
+    // With ?cap it states the server's client-context cap too.
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(
       JSON.stringify({
@@ -2484,6 +2522,7 @@ const server = createServer((req, res) => {
         surfaces: req.url.endsWith("?routines=1") ? ["tools", "attachments", "routines"] : ["tools", "attachments"],
         identity: { name: "demo" },
         transport: { streaming: true },
+        ...(req.url.endsWith("?cap=12000") ? { maxContextChars: 12000 } : {}),
       }),
     );
     return;

@@ -24,6 +24,7 @@ import {
 import { registerA2ui } from "/a2ui.bundle.js";
 import { registerMcpApps } from "/mcp-apps.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
+import { HOST_CATALOG } from "/app/host-catalog.js";
 import { GROUPS, SCENARIOS, scenarioFor } from "/app/scenarios.js";
 
 const $ = (id) => document.getElementById(id);
@@ -313,6 +314,18 @@ function mount(pathname, restart) {
     },
     { signal },
   );
+  if (on("a2ui") && sessionStorage.getItem("demo:a2ui-cap") === "1") {
+    chat.setAttribute("data-capabilities-url", "/capabilities/?cap=12000");
+    $("a2ui-cap").checked = true;
+  }
+  $("a2ui-cap").addEventListener(
+    "change",
+    (event) => {
+      sessionStorage.setItem("demo:a2ui-cap", event.target.checked ? "1" : "0");
+      show(pathname);
+    },
+    { signal },
+  );
   $("cfg-i18n").addEventListener(
     "change",
     (event) => {
@@ -449,6 +462,7 @@ function mount(pathname, restart) {
   // A2UI surfaces from the second vendored file. Errors go to the host: this
   // page lists them in the A2UI scenario, and logs them as the default would.
   registerA2ui(chat, {
+    catalog: HOST_CATALOG,
     onError: (message) => {
       console.warn("A2UI", message);
       const { code, message: text, path } = message.error;

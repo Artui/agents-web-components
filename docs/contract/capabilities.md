@@ -13,18 +13,19 @@ Any other status, a body that is not JSON, or a JSON value that is not an object
 
 ## Body
 
-AG-UI's `AgentCapabilities` (camelCase; an undeclared key is absent, never `false`), plus two
+AG-UI's `AgentCapabilities` (camelCase; an undeclared key is absent, never `false`), plus three
 top-level keys of this contract. Every other key is kept as served, `custom` included.
 
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `contractVersion` | integer, from 1 | The contract version the server conforms to. Any value promises the run reads a tool call's `metadata.outcome`. Below the chat's version, or absent, the chat warns once and still applies `surfaces`. |
 | `surfaces` | array of strings | The optional surfaces served, by name. Absent or not an array reads as level 0; `[]` declares none. |
+| `maxContextChars` | integer, from 1, optional | The most characters of client context the server shows the agent in one run: the `value` of every `context` entry, summed, counted in Unicode code points; descriptions are not counted. [`registerA2ui`](../server-pushed-ui.md#the-servers-context-cap) warns when its catalog alone is longer. Absent, or not an integer from 1, nothing is compared. |
 
 ```json
 {"contractVersion": 1, "surfaces": ["threads", "thread-runs", "runs", "attachments"],
  "identity": {"name": "helper"}, "transport": {"streaming": true, "resumable": true},
- "multimodal": {"input": {"file": true}}}
+ "multimodal": {"input": {"file": true}}, "maxContextChars": 20000}
 ```
 
 ## Surface names

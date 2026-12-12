@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`registerA2ui` takes a host's own components, as `catalog: {catalogId, components, renderers}`.**
+  They join the twelve basic components in the one catalog the chat posts, under the host's id,
+  and a surface using one is drawn by the host's renderer. A surface under the basic catalog's id
+  still draws as before. A host component with a basic one's name, a schema without a renderer or
+  the reverse, and an empty or basic `catalogId` throw at registration. The `./a2ui` entry now
+  exports the types a renderer is written against: `ComponentRenderer`, `SurfaceScope`,
+  `A2uiComponent`, `CheckFailure`, `A2uiHostCatalog`, `A2uiComponentSchema`, `A2uiOptions`,
+  `A2uiErrorMessage` and `A2uiHost`. Host opt-in: nothing changes until a host passes `catalog`.
+- **A catalog longer than the server's client-context cap is reported.** The capabilities document
+  gains an optional `maxContextChars`, the characters of client context the server shows the agent
+  in one run. When it is stated and the A2UI catalog is longer, the console is warned once, at the
+  first run, with both sizes; the catalog is posted whole either way. `contractVersion` stays 1.
+  Without the key, or without `data-capabilities-url`, nothing is compared. `A2uiHost`, what
+  `registerA2ui` needs of a chat, gains `getCapabilities` as an optional member: a host passing an
+  `<ag-ui-chat>` has it, and one passing its own object need not add it. Nothing to opt into in
+  the component; the server states the key.
+
 ## [0.40.0] — 2026-12-11
 
 ### Added

@@ -69,7 +69,8 @@ export function applyOperations(
         continue;
       }
       const catalogId = typeof body["catalogId"] === "string" ? body["catalogId"] : "";
-      if (catalogId !== options.catalogId) {
+      const components = options.catalogs.get(catalogId);
+      if (components === undefined) {
         report({
           code: "VALIDATION_FAILED",
           surfaceId,
@@ -79,7 +80,7 @@ export function applyOperations(
         surfaces.set(surfaceId, { surface: null, catalogId });
         continue;
       }
-      const surface = new Surface({ ...options, nextId, surfaceId });
+      const surface = new Surface({ ...options, catalogId, components, nextId, surfaceId });
       if ("dataModel" in body) {
         surface.model.set("/", body["dataModel"]);
       }
