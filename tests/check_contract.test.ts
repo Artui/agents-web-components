@@ -359,6 +359,123 @@ describe("scripts/check-contract", () => {
   });
 });
 
+describe("scripts/check-contract over a surface added to the route map", () => {
+  type Surfaces = Record<string, { level: number | null; routes: unknown[] }>;
+  const FILES = [...COPIED, "docs/contract/surfaces.json"];
+  const NEW = { gate: "data-extra-url", schema: null, routes: [] };
+
+  function editMap(change: (surfaces: Surfaces) => void): void {
+    edit("docs/contract/surfaces.json", (text) => {
+      const map = JSON.parse(text) as { surfaces: Surfaces };
+      change(map.surfaces);
+      return JSON.stringify(map, null, 2);
+    });
+  }
+
+  function committed(): void {
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+  }
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "check-contract-map-"));
+    for (const relative of FILES) {
+      mkdirSync(join(root, relative, ".."), { recursive: true });
+      cpSync(join(REPO, relative), path(relative));
+    }
+    committed();
+  });
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("needs no bump for a surface added beside the levels", () => {
+    editMap((surfaces) => {
+      surfaces["extra"] = { ...NEW, level: null };
+    });
+
+    expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
+  });
+
+  it("needs the bump for a surface added at a numbered level", () => {
+    editMap((surfaces) => {
+      surfaces["extra"] = { ...NEW, level: 4 };
+    });
+
+    const refused = run("--write", "--base-ref", "HEAD");
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain("without a contractVersion bump: surfaces.json");
+  });
+
+  it("needs the bump for a change to a surface beside the levels, an addition beside it or not", () => {
+    editMap((surfaces) => {
+      (surfaces["agents"] as { level: number | null }).level = 1;
+      surfaces["extra"] = { ...NEW, level: null };
+    });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("needs the bump for a surface moved from a numbered level to beside the levels", () => {
+    editMap((surfaces) => {
+      expect(surfaces["threads"]?.level).toEqual(expect.any(Number));
+      (surfaces["threads"] as { level: number | null }).level = null;
+    });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("needs the bump for a surface removed", () => {
+    editMap((surfaces) => {
+      delete surfaces["inbox"];
+    });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("needs the bump for a surface beside the levels that the base's map already held", () => {
+    editMap((surfaces) => {
+      surfaces["answers"]?.routes.pop();
+    });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("passes a surface added at a numbered level once the version rises", () => {
+    editMap((surfaces) => {
+      surfaces["extra"] = { ...NEW, level: 4 };
+    });
+    bump(2);
+    edit("docs/contract/surfaces.json", (text) =>
+      text.replace('"contractVersion": 1', '"contractVersion": 2'),
+    );
+
+    expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
+  });
+
+  it("stays strict against a base file, which has the map's hash and not the map", () => {
+    const base = saveBase();
+    editMap((surfaces) => {
+      surfaces["extra"] = { ...NEW, level: null };
+    });
+
+    const refused = run("--write", "--base-file", base);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain("without a contractVersion bump: surfaces.json");
+  });
+
+  it("compares the whole map against a base ref that holds none, as against a base file", () => {
+    git("rm", "-q", "--cached", "docs/contract/surfaces.json");
+    git("commit", "-q", "-m", "no map");
+    editMap((surfaces) => {
+      surfaces["extra"] = { ...NEW, level: null };
+    });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+});
+
 describe("the npm package ships the contract schemas", () => {
   it("lists every schema in files, and the packed tarball carries them", () => {
     const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"));

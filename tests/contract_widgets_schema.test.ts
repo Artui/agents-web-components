@@ -1,0 +1,259 @@
+// @vitest-environment node
+import { readdirSync, readFileSync } from "node:fs";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import { describe, expect, it } from "vitest";
+import schema from "../docs/contract/widgets.schema.json";
+import type { RouteMap } from "../src/conformance/types.js";
+import { pageExamples } from "./conformance/widget_examples.js";
+
+const SURFACES = JSON.parse(readFileSync("docs/contract/surfaces.json", "utf8")) as RouteMap;
+const ajv = new Ajv2020({ allErrors: true });
+ajv.addSchema(schema);
+
+function check(def: string, body: unknown): string | null {
+  const validate = ajv.getSchema(`${schema.$id}#/$defs/${def}`);
+  if (validate === undefined) {
+    throw new Error(`no $defs/${def}`);
+  }
+  return validate(body) ? null : ajv.errorsText(validate.errors);
+}
+
+const PATH = { path: "/invoices", binding: "bound" };
+const GOOD: Record<string, unknown[]> = {
+  scope: ["personal", "shared"],
+  path: [PATH, { path: "/currency", binding: "frozen", note: "extra keys are allowed" }],
+  saveRequest: [
+    { threadId: "t", messageId: "m", title: "Open invoices", scope: "shared", timezone: "UTC" },
+  ],
+  saved: [{ id: "w", title: "T", scope: "personal", paths: [] }],
+  row: [{ id: "w", title: "T", scope: "shared" }],
+  list: [{ widgets: [] }, { widgets: [{ id: "w", title: "T", scope: "personal", pinned: false }] }],
+  detail: [
+    {
+      id: "w",
+      title: "T",
+      scope: "personal",
+      catalogId: "c",
+      operations: [{ version: "1.0" }],
+      paths: [PATH],
+      minRefreshSeconds: 0,
+    },
+  ],
+  refreshRequest: [{}, { clientResults: { "call-1": null } }],
+  clientCall: [{ id: "c", tool: "t", args: {} }],
+  refreshPath: [
+    { path: "/a", status: "ok", value: null },
+    { path: "/a", status: "ok", value: [1] },
+    ...["refused", "unavailable", "failed", "client"].map((status) => ({ path: "/a", status })),
+  ],
+  refresh: [{ paths: [] }, { paths: [{ path: "/a", status: "client" }], clientCalls: [] }],
+  actionRequest: [
+    { name: "n", surfaceId: "s", sourceComponentId: "c", timestamp: "t", context: {} },
+    {
+      name: "n",
+      surfaceId: "s",
+      sourceComponentId: "c",
+      timestamp: "t",
+      context: {},
+      userMessage: "",
+    },
+  ],
+  actioned: [{ status: "ok" }, { status: "unavailable", operations: [] }],
+  error: [{ error: "no" }],
+};
+
+const SAVE = { threadId: "t", messageId: "m", title: "T", scope: "personal", timezone: "UTC" };
+const BAD: Record<string, [string, unknown][]> = {
+  scope: [["a scope outside the two", "public"]],
+  path: [
+    ["no binding", { path: "/a" }],
+    ["no path", { binding: "bound" }],
+    ["a binding outside bound and frozen", { path: "/a", binding: "live" }],
+  ],
+  saveRequest: [
+    ...Object.keys(SAVE).map(
+      (key) =>
+        [
+          `no ${key}`,
+          Object.fromEntries(Object.entries(SAVE).filter(([name]) => name !== key)),
+        ] as [string, unknown],
+    ),
+    ["a scope outside the two", { ...SAVE, scope: "public" }],
+  ],
+  saved: [
+    ["no paths", { id: "w", title: "T", scope: "personal" }],
+    [
+      "a path without its binding",
+      { id: "w", title: "T", scope: "personal", paths: [{ path: "/a" }] },
+    ],
+  ],
+  row: [
+    ["no id", { title: "T", scope: "shared" }],
+    ["a pinned that is not a boolean", { id: "w", title: "T", scope: "shared", pinned: "yes" }],
+  ],
+  list: [
+    ["no widgets", {}],
+    ["a row without its title", { widgets: [{ id: "w", scope: "shared" }] }],
+  ],
+  detail: [
+    [
+      "no minRefreshSeconds",
+      { id: "w", title: "T", scope: "personal", catalogId: "c", operations: [], paths: [] },
+    ],
+    [
+      "a negative minRefreshSeconds",
+      {
+        id: "w",
+        title: "T",
+        scope: "personal",
+        catalogId: "c",
+        operations: [],
+        paths: [],
+        minRefreshSeconds: -1,
+      },
+    ],
+    [
+      "no catalogId",
+      { id: "w", title: "T", scope: "personal", operations: [], paths: [], minRefreshSeconds: 1 },
+    ],
+    [
+      "an operation that is not an object",
+      {
+        id: "w",
+        title: "T",
+        scope: "personal",
+        catalogId: "c",
+        operations: ["x"],
+        paths: [],
+        minRefreshSeconds: 1,
+      },
+    ],
+  ],
+  refreshRequest: [["a clientResults that is not an object", { clientResults: [] }]],
+  clientCall: [
+    ["no id", { tool: "t", args: {} }],
+    ["no args", { id: "c", tool: "t" }],
+  ],
+  refreshPath: [
+    ["a status outside the five", { path: "/a", status: "stale" }],
+    ["an ok without a value", { path: "/a", status: "ok" }],
+    ["a refused path that carries a value", { path: "/a", status: "refused", value: [1] }],
+    ["a failed path that carries a value", { path: "/a", status: "failed", value: null }],
+    ["a client path that carries a value", { path: "/a", status: "client", value: 1 }],
+    ["no path", { status: "refused" }],
+  ],
+  refresh: [
+    ["no paths", { clientCalls: [] }],
+    ["a client call without its tool", { paths: [], clientCalls: [{ id: "c", args: {} }] }],
+  ],
+  actionRequest: [
+    ["no context", { name: "n", surfaceId: "s", sourceComponentId: "c", timestamp: "t" }],
+    ["no name", { surfaceId: "s", sourceComponentId: "c", timestamp: "t", context: {} }],
+  ],
+  actioned: [
+    ["no status", { operations: [] }],
+    ["a status of client", { status: "client" }],
+  ],
+  error: [["no error", {}]],
+};
+
+describe("widgets.schema.json", () => {
+  const defs = Object.keys(schema.$defs).sort();
+
+  it("is tested for every $defs entry, and no other", () => {
+    expect(Object.keys(GOOD).sort()).toEqual(defs);
+    expect(Object.keys(BAD).sort()).toEqual(defs);
+  });
+
+  for (const def of defs) {
+    it(`takes the good $defs/${def} bodies`, () => {
+      for (const body of GOOD[def] ?? []) {
+        expect(check(def, body), JSON.stringify(body)).toBeNull();
+      }
+    });
+
+    it(`refuses the bad $defs/${def} bodies, each for its own reason`, () => {
+      for (const [why, body] of BAD[def] ?? []) {
+        expect(check(def, body), why).not.toBeNull();
+      }
+    });
+  }
+
+  it("carries the value rule in refreshPath's then and else, each alone", () => {
+    const without = (part: "then" | "else") => {
+      const copy = structuredClone(schema) as { $defs: { refreshPath: Record<string, unknown> } };
+      delete copy.$defs.refreshPath[part];
+      const other = new Ajv2020({ allErrors: true });
+      other.addSchema(copy);
+      return other.getSchema(`${schema.$id}#/$defs/refreshPath`);
+    };
+    const bare = { path: "/a", status: "ok" };
+    const leaked = { path: "/a", status: "refused", value: [1] };
+    expect(without("then")?.(bare)).toBe(true);
+    expect(without("else")?.(leaked)).toBe(true);
+    expect(check("refreshPath", bare)).not.toBeNull();
+    expect(check("refreshPath", leaked)).not.toBeNull();
+  });
+
+  it("takes each example on the contract page under the $defs entry it is marked with", () => {
+    const examples = pageExamples();
+    for (const { def, body } of examples) {
+      expect(check(def, body), def).toBeNull();
+    }
+    const shown = new Set(examples.map((each) => each.def));
+    for (const def of ["saveRequest", "saved", "row", "detail", "refresh", "refreshRequest"]) {
+      expect(shown, def).toContain(def);
+    }
+    for (const def of ["actionRequest", "actioned", "error"]) {
+      expect(shown, def).toContain(def);
+    }
+  });
+
+  it("keeps the bound and frozen paths of the page's save and fetch the same", () => {
+    const [saved, detail] = ["saved", "detail"].map(
+      (def) => pageExamples().find((each) => each.def === def)?.body as { paths: unknown },
+    );
+    expect(saved?.paths).toEqual(detail?.paths);
+  });
+});
+
+describe("the widgets entry in the route map", () => {
+  const widgets = SURFACES.surfaces["widgets"];
+
+  it("is a surface beside the levels, gated by data-widgets-url", () => {
+    expect(widgets).toMatchObject({
+      level: null,
+      gate: "data-widgets-url",
+      schema: "widgets.schema.json",
+    });
+    expect(SURFACES.contractVersion).toBe(1);
+  });
+
+  it("names a $defs entry that exists for each route it validates", () => {
+    for (const route of widgets?.routes ?? []) {
+      if (route.def !== null) {
+        expect(schema.$defs, route.path).toHaveProperty(route.def);
+      }
+    }
+  });
+
+  it("sends the save, refresh and action bodies the schema takes", () => {
+    const sent = (method: string, path: string) =>
+      widgets?.routes.find((route) => route.method === method && route.path === path)?.request
+        ?.json;
+    expect(check("saveRequest", sent("POST", ""))).toBeNull();
+    expect(check("refreshRequest", sent("POST", "{widget}/refresh/"))).toBeNull();
+    expect(check("actionRequest", sent("POST", "{widget}/actions/"))).toBeNull();
+  });
+
+  it("is read by no source file yet, so a file that names its gate must pin its route", () => {
+    const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((name) =>
+      name.endsWith(".ts"),
+    );
+    expect(files.length).toBeGreaterThan(100);
+    const naming = files.filter((name) =>
+      readFileSync(`src/${name}`, "utf8").includes("data-widgets-url"),
+    );
+    expect(naming).toEqual([]);
+  });
+});

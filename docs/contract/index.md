@@ -27,11 +27,13 @@ the others it serves in its [capabilities document](capabilities.md).
 | `connectors` | `data-connectors-url` | 4 | [The connectors contract](connectors.md) | [`connectors.schema.json`](connectors.schema.json) |
 | `mcp-apps` | `registerMcpApps({url})` | 4 | [The MCP Apps bridge contract](mcp-apps.md) | [`mcp-apps.schema.json`](mcp-apps.schema.json) |
 
-Two documents sit beside the surfaces: the [capabilities document](capabilities.md)
+Two documents and two more surfaces sit beside the levels: the [capabilities document](capabilities.md)
 (`data-capabilities-url`, schema [`capabilities.schema.json`](capabilities.schema.json)), and
 the [agents directory and inbox](agents.md) (`data-agents-url`, `data-inbox-url`, schema
-[`agents.schema.json`](agents.schema.json)) and [answers](answers.md) (`<ag-ui-answer src>`, schema
-[`answers.schema.json`](answers.schema.json)), which belong to other elements.
+[`agents.schema.json`](agents.schema.json)), [answers](answers.md) (`<ag-ui-answer src>`, schema
+[`answers.schema.json`](answers.schema.json)) and [widgets](widgets.md) (`data-widgets-url`, schema
+[`widgets.schema.json`](widgets.schema.json)), which belong to other elements. Widgets is defined
+ahead of the elements that will read it: none does yet.
 
 ## Levels
 
@@ -51,7 +53,9 @@ The current contract version is **1**. It is an integer, the same as `CONTRACT_V
 source and the `contractVersion` a [capabilities document](capabilities.md) declares. The release
 of this package that changes a required part of the contract raises it by one; a release that
 adds a surface's schema or an optional key, or changes only wording, does not. Retyping or
-removing an optional key does not raise it either.
+removing an optional key does not raise it either. Adding a surface beside the levels (level
+`null`, gated by its own attribute) does not either, since a server that does not serve it still
+conforms; adding one at a numbered level does, because it unseats every server at that level.
 
 `docs/contract/versions.json` records the version and a hash of each schema, taken over its
 required part: titles, descriptions and every property its object does not require are left out.
@@ -59,7 +63,10 @@ A key required only under a condition (`then`, `oneOf` and the like) counts as r
 does everything in the condition itself. A new `$defs` entry changes the hash, so an optional
 key's shape is stated where the key is. `scripts/check-contract` runs in CI and fails when the
 required part of a schema recorded on `main` changed, or the schema went away, and the version did
-not rise.
+not rise. It hashes the route map whole too, `surfaces.json`, less any surface that `main`'s map
+lacks and that sits at level `null`; a surface added at a numbered level, and any change to or
+removal of an existing surface, needs the bump. Against a bare `--base-file`, which carries the
+map's hash alone, the whole map is compared.
 
 ## Schemas
 
