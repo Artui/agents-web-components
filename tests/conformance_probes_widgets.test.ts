@@ -91,6 +91,31 @@ describe("the widgets surface under the probe", () => {
     expect(save).toMatchObject({ threadId: "thread-recorded", messageId: "message-3" });
   });
 
+  it("writes only to the widget it saved, not one the params name", async () => {
+    const served = widgetsRecordings();
+    served.set("run POST ", recordedRun("ordinary"));
+    replay = await startReplay(served);
+    await probe({
+      urls: replay.urls,
+      params: { widget: "theirs", message: "message-3" },
+      writes: true,
+    });
+    const sent = replay.requests.filter((request) => request.path.startsWith("/widgets/"));
+    expect(sent.filter((request) => request.path.includes("theirs"))).toEqual([]);
+    const last = sent[sent.length - 1];
+    expect(`${last?.method} ${last?.path}`).toBe("DELETE /widgets/widget-1/");
+  });
+
+  it("sends no write to a widget the params name when there is no message to save from", async () => {
+    const served = widgetsRecordings();
+    served.set("run POST ", recordedRun("ordinary"));
+    replay = await startReplay(served);
+    await probe({ urls: replay.urls, params: { widget: "theirs" }, writes: true });
+    const sent = replay.requests.filter((request) => request.path.startsWith("/widgets/"));
+    expect(sent.filter((request) => request.method !== "GET")).toEqual([]);
+    expect(sent.filter((request) => request.path.includes("theirs"))).toEqual([]);
+  });
+
   it("skips the save without a run's thread: it writes only to what the kit started", async () => {
     const report = await run(widgetsRecordings(), WRITES);
     expect(widgets(report).routes.find((route) => route.method === "POST")).toMatchObject({

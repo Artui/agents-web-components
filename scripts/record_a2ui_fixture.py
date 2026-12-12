@@ -5,7 +5,8 @@ Written by the server package's own code: the surface snapshot its
 ``render_a2ui`` tool returns for a catalog this renderer posts, the same for
 that catalog joined by the components in ``tests/fixtures/a2ui_host_catalog.json``
 with what it says to a host component missing a required property, and the user
-turn ``with_a2ui_action`` builds from an action this renderer sends. Nothing here types a server payload by hand.
+turn ``with_a2ui_action`` builds from an action this renderer sends. Nothing here types a server
+payload by hand.
 
 Run it with the released server, from the repository root::
 

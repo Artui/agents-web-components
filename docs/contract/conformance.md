@@ -65,8 +65,9 @@ reads `skipped`: a thread read from the list, or given with `--param`, is never 
 skill or routine named with `--param` is not written either.
 
 A [widget](widgets.md#the-conformance-kit) is saved from the kit's own run thread and deleted at
-the end of the walk, so it stays behind only when a route between fails; a widget named with
-`--param widget=` is read, never written to.
+the end of the walk, so it stays behind only when the delete itself fails or the save's answer
+gives no id; a widget named with `--param widget=` is read without `--writes`, and with it the
+walk writes to the widget it saved, never to that one.
 
 Some of what it creates stays behind, because no route deletes it:
 

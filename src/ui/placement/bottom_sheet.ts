@@ -189,7 +189,7 @@ export class BottomSheet {
     const wasOpen = this.#detent !== null;
     const peek = this.#active && this.#options.peek();
     if (wasOpen) {
-      this.#clear(!peek);
+      this.#clear(true);
     }
     if (peek) {
       this.#options.host.style.removeProperty(DRAG_HEIGHT);

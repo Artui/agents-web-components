@@ -20,9 +20,11 @@ Checked here:
    higher contractVersion than the base's. A schema new since the base needs none.
    A base ref's schemas are hashed here by today's rule, whatever it recorded.
    Against a base ref, a surface the base's map lacks and that sits at level
-   null (beside the levels, gated by its own attribute) is left out of the map
-   comparison, so adding one needs no bump; a surface added at a numbered level,
-   and any change to or removal of an existing surface, still does. A
+   null (beside the levels, gated by its own attribute: a gate no base surface
+   uses) is left out of the map comparison, so adding one needs no bump; a
+   surface added at a numbered level or with no level key, one sharing a base
+   surface's gate or stating none, and any change to or removal of an existing
+   surface, still does. A route map the base has and the tree lacks does too. A
    ``--base-file`` carries no map, only its hash, so the whole map is compared.
 
 Exit 0 when all hold, 1 with every failure listed otherwise.
@@ -113,10 +115,15 @@ def without_new_unlevelled(route_map: dict, base_map: dict | None) -> dict:
     if base_map is None:
         return route_map
     known = base_map.get("surfaces", {})
+    gates = {surface.get("gate") for surface in known.values()}
+
+    def own_attribute(surface: dict) -> bool:
+        return surface.get("level", 0) is None and surface.get("gate") not in gates | {None}
+
     kept = {
         name: surface
         for name, surface in route_map.get("surfaces", {}).items()
-        if name in known or surface.get("level") is not None
+        if name in known or not own_attribute(surface)
     }
     return {**route_map, "surfaces": kept}
 
@@ -204,7 +211,9 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
         compared = route_map
         if route_body is not None:
             compared = map_hash(without_new_unlevelled(route_body, base.get("routeMapBody")))
-        if route_map is not None and base.get("routeMap", compared) != compared:
+        if route_map is None and "routeMap" in base:
+            changed.append("surfaces.json")
+        elif route_map is not None and base.get("routeMap", compared) != compared:
             changed.append("surfaces.json")
         if source < before:
             errors.append(f"contractVersion went down from {before} to {source}")

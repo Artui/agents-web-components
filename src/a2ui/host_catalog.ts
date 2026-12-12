@@ -34,12 +34,22 @@ export function hostCatalog(host: A2uiHostCatalog | undefined): RegisteredCatalo
   };
 }
 
-function problemOf({ catalogId, components, renderers }: A2uiHostCatalog): string | null {
+function problemOf(host: A2uiHostCatalog): string | null {
+  if (!isObject(host)) {
+    return "the host catalog must be an object";
+  }
+  const { catalogId, components, renderers } = host;
   if (typeof catalogId !== "string" || catalogId.trim() === "") {
     return "the host catalog needs a catalogId";
   }
   if (catalogId === A2UI_CATALOG.catalogId) {
     return "the host catalog needs a catalogId of its own, not the basic catalog's";
+  }
+  if (!isObject(components)) {
+    return "the host catalog needs components, an object of schemas by name";
+  }
+  if (!isObject(renderers)) {
+    return "the host catalog needs renderers, an object of functions by name";
   }
   for (const name of new Set([...Object.keys(components), ...Object.keys(renderers)])) {
     if (Object.hasOwn(A2UI_CATALOG.components, name)) {

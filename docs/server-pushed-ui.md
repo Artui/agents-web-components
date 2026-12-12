@@ -369,7 +369,7 @@ registerA2ui(chat, {
         const button = document.createElement("button");
         button.disabled = !scope.live;
         const meter = document.createElement("meter");
-        meter.max = component.max ?? 100;
+        meter.max = typeof component.max === "number" ? component.max : 100;
         scope.watch(component.value, (value) => {
           meter.value = Number(value) || 0;
         });

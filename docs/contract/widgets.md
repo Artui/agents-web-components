@@ -79,6 +79,8 @@ widget as it kept it, and which of its data paths are bound and which are frozen
   "scope": "personal",
   "paths": [
     { "path": "/invoices", "binding": "bound" },
+    { "path": "/budget", "binding": "bound" },
+    { "path": "/rate", "binding": "bound" },
     { "path": "/currency", "binding": "frozen" }
   ]
 }
@@ -127,6 +129,8 @@ keeps one scope, and `?pinned=1` only the widgets the caller has pinned. A row:
   ],
   "paths": [
     { "path": "/invoices", "binding": "bound" },
+    { "path": "/budget", "binding": "bound" },
+    { "path": "/rate", "binding": "bound" },
     { "path": "/currency", "binding": "frozen" }
   ],
   "minRefreshSeconds": 60
@@ -260,5 +264,6 @@ without `--writes`. With `--writes` it saves a widget from the run's thread and 
 `--param message=<id>` names, then fetches, pins, refreshes, sends one action named
 `agui-conformance`, unpins and deletes it. Without a `{message}` the save reads `skipped`, and
 so does everything after it that names the widget; give `--param widget=<id>` to read an
-existing widget with no writes. A server that does not bind that action answers it `unavailable`
+existing widget with no writes (under `--writes` the walk uses the widget it saved, never that
+one). A server that does not bind that action answers it `unavailable`
 and passes. The surface has no level, so it never changes the level a server reaches.

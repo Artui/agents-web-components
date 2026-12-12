@@ -34,8 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   beside the levels (level `null`, as answers and the agents directory do), so it does not raise
   `contractVersion` and no server's conformance level moves. `agui-conformance` takes
   `--data-widgets-url` and probes the surface; the route map lists it, and `scripts/check-contract`
-  now lets a surface added at level `null` through without a version bump, while one added at a
-  numbered level, or any change to an existing surface, still needs it.
+  now lets a surface added at level `null` through without a version bump when its gate is one
+  no existing surface uses, while one added at a numbered level, with no level, behind a gate
+  an existing surface already uses, any change to an existing surface, or a route map deleted
+  from a tree whose base has one, still needs it. With `--writes` the widgets walk writes only
+  to the widget it saved, never one `--param widget=` names.
 
 ### Fixed
 

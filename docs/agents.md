@@ -88,7 +88,7 @@ element, so give it `display: contents` when it should not affect layout.
 ## A lone chat's capabilities document
 
 A chat with no provider learns what its server serves from a capabilities document, the same
-object a directory entry carries as `capabilities` plus two keys of the server contract:
+object a directory entry carries as `capabilities` plus three keys of the server contract:
 
 ```html
 <ag-ui-chat endpoint="/agent/" data-capabilities-url="/agent/capabilities/"
@@ -107,6 +107,10 @@ object a directory entry carries as `capabilities` plus two keys of the server c
   attribute is set: one left out sends no request and draws no control, whatever its attribute
   says. Above, routines are not named, so the chat shows no Routines button. Names only: each
   route still comes from its attribute.
+- **`maxContextChars`** is optional: the most characters of client context the server shows the
+  agent in one run. Only `registerA2ui` reads it, to warn once when its catalog is longer (see
+  [the server's context cap](server-pushed-ui.md#the-servers-context-cap)); the chat itself does
+  nothing with it.
 - **`contractVersion`** is the server contract version the server conforms to, an integer from 1.
   Naming `attachments` promises the run reads `metadata.attachments`; any version promises it reads
   a tool call's `metadata.outcome`. These are the two quiet degradations of an older server (see

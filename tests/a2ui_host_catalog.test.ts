@@ -90,6 +90,11 @@ describe("registerA2ui with a host catalog", () => {
   it.each<[string, object, string]>([
     ["an empty id", { catalogId: " " }, "needs a catalogId"],
     ["no id", { catalogId: undefined }, "needs a catalogId"],
+    ["null components", { components: null }, "needs components"],
+    ["no components", { components: undefined }, "needs components"],
+    ["components that are an array", { components: [] }, "needs components"],
+    ["null renderers", { renderers: null }, "needs renderers"],
+    ["no renderers", { renderers: undefined }, "needs renderers"],
     ["the basic id", { catalogId: A2UI_CATALOG.catalogId }, "catalogId of its own"],
     [
       "a basic component's name",
@@ -115,6 +120,13 @@ describe("registerA2ui with a host catalog", () => {
     const catalog = { ...GAUGE_CATALOG, ...change } as A2uiHostCatalog;
     expect(() => registerA2ui(chat, { catalog })).toThrow(message);
     expect([registrations, providers]).toEqual([[], []]);
+  });
+
+  it("throws on a catalog that is null, naming registerA2ui, and not a bare TypeError", () => {
+    const { chat } = host();
+    expect(() => registerA2ui(chat, { catalog: null as unknown as A2uiHostCatalog })).toThrow(
+      "registerA2ui: the host catalog must be an object",
+    );
   });
 });
 
@@ -167,6 +179,29 @@ describe("the server's context cap", () => {
 
   it("says nothing for a host without getCapabilities", async () => {
     expect((await warned()).calls).toEqual([]);
+  });
+
+  it.each([
+    ["rejects", () => Promise.reject(new Error("offline"))],
+    [
+      "throws",
+      () => {
+        throw new Error("no url");
+      },
+    ],
+  ])("posts the entry and leaks nothing when the host's getCapabilities %s", async (_, fail) => {
+    const unhandled: unknown[] = [];
+    const listen = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", listen);
+    try {
+      const { calls, value } = await warned(fail as A2uiHost["getCapabilities"]);
+      await settle();
+      expect(JSON.parse(value)).toEqual(JSON.parse(fixture.host.catalog));
+      expect(calls).toEqual([]);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", listen);
+    }
   });
 
   it("reads the document at a run, never while registering", () => {

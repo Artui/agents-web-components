@@ -54,7 +54,7 @@ source and the `contractVersion` a [capabilities document](capabilities.md) decl
 of this package that changes a required part of the contract raises it by one; a release that
 adds a surface's schema or an optional key, or changes only wording, does not. Retyping or
 removing an optional key does not raise it either. Adding a surface beside the levels (level
-`null`, gated by its own attribute) does not either, since a server that does not serve it still
+`null`, gated by an attribute no other surface uses) does not either, since a server that does not serve it still
 conforms; adding one at a numbered level does, because it unseats every server at that level.
 
 `docs/contract/versions.json` records the version and a hash of each schema, taken over its
@@ -64,8 +64,9 @@ does everything in the condition itself. A new `$defs` entry changes the hash, s
 key's shape is stated where the key is. `scripts/check-contract` runs in CI and fails when the
 required part of a schema recorded on `main` changed, or the schema went away, and the version did
 not rise. It hashes the route map whole too, `surfaces.json`, less any surface that `main`'s map
-lacks and that sits at level `null`; a surface added at a numbered level, and any change to or
-removal of an existing surface, needs the bump. Against a bare `--base-file`, which carries the
+lacks and that sits at level `null` behind a gate no existing surface uses; a surface added at a
+numbered level, with no level, or behind a gate an existing surface uses, any change to or removal
+of an existing surface, and a route map deleted, needs the bump. Against a bare `--base-file`, which carries the
 map's hash alone, the whole map is compared.
 
 ## Schemas

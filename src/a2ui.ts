@@ -55,7 +55,8 @@ export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => v
   });
   return chat.registerContext(() => {
     // Read at a run, not here: the host may set the URL or its headers after registering.
-    void compare();
+    // The comparison is advice: a host whose getCapabilities fails still posts the entry.
+    compare().catch(() => {});
     return [{ description: A2UI_CONTEXT_DESCRIPTION, value: catalog }];
   });
 }

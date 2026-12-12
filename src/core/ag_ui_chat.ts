@@ -3030,8 +3030,8 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * What the server declares, from the capabilities document at
-   * `data-capabilities-url`: AG-UI's `AgentCapabilities` plus `contractVersion`
-   * and `surfaces`, with every other key as served. `undefined` without the
+   * `data-capabilities-url`: AG-UI's `AgentCapabilities` plus `contractVersion`,
+   * `surfaces` and the optional `maxContextChars`, with every other key as served. `undefined` without the
    * attribute, or when the read failed or was not a JSON object. A read still
    * in flight is awaited, and a first call starts it.
    */
