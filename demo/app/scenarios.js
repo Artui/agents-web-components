@@ -357,9 +357,11 @@ export const SCENARIOS = [
     title: "A2UI surfaces",
     since: "0.4.0",
     summary:
-      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, and a broken surface reported to the host.",
+      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host.",
     prompts: [
       ["A2UI form", "a2ui"],
+      ["Host component", "a2ui gauge"],
+      ["Basic catalog", "a2ui basic"],
       ["Broken surface", "a2ui broken"],
     ],
   },

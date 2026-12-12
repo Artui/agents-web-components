@@ -218,6 +218,16 @@ describe("the bottom sheet's dim fades with the sheet's motion (real browser)", 
     expect(opacity(el)).toBe(0);
   });
 
+  it("drops the mark when the fade-out is cancelled rather than finished", async () => {
+    const el = mount({}, true);
+    await settled(el, 1);
+    closeSheet(el);
+    await pause(100);
+    expect(el.hasAttribute("data-sheet-backdrop")).toBe(true);
+    part(el, "backdrop").style.display = "none";
+    await vi.waitUntil(() => !el.hasAttribute("data-sheet-backdrop"), { timeout: 1500 });
+  });
+
   it("keeps the mark when the dim is opened again mid fade-out", async () => {
     const el = mount({}, true);
     await settled(el, 1);

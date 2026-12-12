@@ -17,6 +17,7 @@ const SCRIPT = join(REPO, "scripts", "check-contract");
 const COPIED = [
   "docs/contract/index.md",
   "docs/contract/versions.json",
+  "docs/contract/surfaces.json",
   ...readdirSync(join(REPO, "docs/contract"))
     .filter((name) => name.endsWith(".schema.json"))
     .map((name) => `docs/contract/${name}`),
@@ -63,6 +64,9 @@ function bump(to: number): void {
       /current contract version is \*\*\d+\*\*/,
       `current contract version is **${to}**`,
     ),
+  );
+  edit("docs/contract/surfaces.json", (text) =>
+    text.replace(/"contractVersion": \d+/, `"contractVersion": ${to}`),
   );
 }
 
@@ -305,6 +309,43 @@ describe("scripts/check-contract", () => {
     expect(stderr).toContain("index.md states contract version 3");
     expect(stderr).toContain("versions.json says contractVersion 5");
     expect(stderr).toContain("threads.schema.json: $id is not");
+  });
+
+  describe("over the route map", () => {
+    const MAP = "docs/contract/surfaces.json";
+
+    beforeEach(() => {
+      git("init", "-q");
+      git("add", "-A");
+      git("commit", "-q", "-m", "base");
+    });
+
+    it("needs no bump for a map unchanged since the base", () => {
+      const base = saveBase();
+
+      expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
+      expect(run("--write", "--base-file", base)).toEqual({ code: 0, stderr: "" });
+    });
+
+    it.each([
+      ["changed", () => edit(MAP, (text) => text.replace('"level": 1', '"level": 2'))],
+      ["deleted", () => rmSync(path(MAP))],
+    ])("needs the bump for a map %s, against a base ref and a base file alike", (_what, change) => {
+      const base = saveBase();
+      change();
+
+      const why = "without a contractVersion bump: surfaces.json";
+      expect(run("--write", "--base-ref", "HEAD").stderr).toContain(why);
+      expect(run("--write", "--base-file", base).stderr).toContain(why);
+    });
+
+    it("needs no bump where the base records no map", () => {
+      rmSync(path(MAP));
+      run("--write");
+      const base = saveBase();
+
+      expect(run("--write", "--base-file", base)).toEqual({ code: 0, stderr: "" });
+    });
   });
 
   it("refuses a source without CONTRACT_VERSION", () => {

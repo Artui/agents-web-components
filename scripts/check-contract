@@ -16,9 +16,9 @@ Checked here:
    docs/contract/index.md states and the route map's;
 3. every schema's $id is its raw-GitHub URL, as the npm package ships it;
 4. against a base (``--base-ref`` or ``--base-file``): a schema the base
-   recorded that changed or went away, or a route map that changed, needs a
+   recorded, or its route map, that changed or went away needs a
    higher contractVersion than the base's. A schema new since the base needs none.
-   A base ref's schemas are hashed here by today's rule, whatever it recorded.
+   A base ref's schemas and map are hashed here by today's rule, whatever it recorded.
 
 Exit 0 when all hold, 1 with every failure listed otherwise.
 """
@@ -93,12 +93,14 @@ def read_schemas(root: Path) -> dict[str, dict]:
     return {path.name: json.loads(path.read_text()) for path in paths}
 
 
+def map_hash(route_map: object) -> str:
+    text = json.dumps(route_map, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
+
+
 def route_map_hash(root: Path) -> str | None:
     path = root / ROUTE_MAP
-    if not path.exists():
-        return None
-    text = json.dumps(json.loads(path.read_text()), sort_keys=True, separators=(",", ":"))
-    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
+    return map_hash(json.loads(path.read_text())) if path.exists() else None
 
 
 def declared_version(root: Path, relative: str, pattern: str) -> int | None:
@@ -128,6 +130,9 @@ def load_base(root: Path, ref: str | None, file: str | None) -> dict | None:
         schema = show(root, ref, f"docs/contract/{name}")
         if schema is not None:
             base["schemas"][name] = schema_hash(json.loads(schema))
+    mapped = show(root, ref, ROUTE_MAP)
+    if mapped is not None:
+        base["routeMap"] = map_hash(json.loads(mapped))
     return base
 
 
@@ -176,7 +181,7 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
             for name, digest in base.get("schemas", {}).items()
             if hashes.get(name) != digest
         ]
-        if route_map is not None and base.get("routeMap", route_map) != route_map:
+        if "routeMap" in base and base["routeMap"] != route_map:
             changed.append("surfaces.json")
         if source < before:
             errors.append(f"contractVersion went down from {before} to {source}")

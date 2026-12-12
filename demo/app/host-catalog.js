@@ -1,0 +1,54 @@
+/**
+ * This page's own A2UI component: a gauge, offered to the agent beside the basic
+ * ones. The catalog id is the page's, so a change that breaks a stored surface
+ * would take a new one.
+ */
+export const HOST_CATALOG = {
+  catalogId: "https://demo.example/a2ui/v1/catalog.json",
+  components: {
+    Gauge: {
+      description: "A bar filled to a value out of a maximum, such as disk space or a quota.",
+      properties: {
+        label: { $ref: "DynamicString", description: "What is measured." },
+        value: { $ref: "DynamicNumber", description: "The value now." },
+        max: { type: "number", default: 100, description: "The full value." },
+        action: { $ref: "Action", description: "Run when the gauge is clicked." },
+      },
+      required: ["label", "value"],
+    },
+  },
+  renderers: { Gauge: renderGauge },
+};
+
+/** The gauge lives in the chat's shadow root, so it is styled inline, from the chat's tokens. */
+function renderGauge(component, scope) {
+  const max = typeof component.max === "number" && component.max > 0 ? component.max : 100;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.disabled = !scope.live;
+  button.style.cssText =
+    "display: grid; gap: 6px; width: 100%; box-sizing: border-box; padding: 10px 12px; text-align: start;" +
+    "font: inherit; color: inherit; background: none; border: 1px solid var(--ag-ui-border, #8884); border-radius: 8px;";
+  const row = document.createElement("span");
+  row.style.cssText = "display: flex; justify-content: space-between; gap: 12px;";
+  const label = document.createElement("span");
+  const figure = document.createElement("span");
+  row.append(label, figure);
+  const track = document.createElement("span");
+  track.style.cssText = "display: block; height: 8px; border-radius: 4px; background: #8883; overflow: hidden;";
+  const fill = document.createElement("span");
+  fill.style.cssText = "display: block; height: 100%; background: var(--ag-ui-accent, #4f46e5);";
+  track.append(fill);
+  button.append(row, track);
+  // A watched property stays current as the data model changes.
+  scope.watch(component.label, (value) => {
+    label.textContent = String(value ?? "");
+  });
+  scope.watch(component.value, (value) => {
+    const now = Number(value) || 0;
+    figure.textContent = `${now} / ${max}`;
+    fill.style.width = `${Math.min(100, Math.max(0, (now / max) * 100))}%`;
+  });
+  button.addEventListener("click", () => scope.act(component.action, component));
+  return button;
+}
