@@ -166,6 +166,8 @@ export class BottomSheet {
       return;
     }
     const fromStrip = this.#peeking && this.#focusInside();
+    // A height a drag-to-close kept for the slide out must not outlive it.
+    this.#options.host.style.removeProperty(DRAG_HEIGHT);
     this.#setPeek(false);
     // Before the owner moves focus into the panel, so the opener is the launcher.
     if (!fromStrip) {
@@ -181,13 +183,17 @@ export class BottomSheet {
    * The panel collapsed: drop the sheet state, then rest on the strip with
    * focus on its control, or give focus back to the opener. Also run while
    * already closed, so a change of collapse target moves on or off the strip.
+   * A drag's height is kept while the panel slides off, so it does not lift.
    */
   close(): void {
     const wasOpen = this.#detent !== null;
-    if (wasOpen) {
-      this.#clear();
-    }
     const peek = this.#active && this.#options.peek();
+    if (wasOpen) {
+      this.#clear(!peek);
+    }
+    if (peek) {
+      this.#options.host.style.removeProperty(DRAG_HEIGHT);
+    }
     this.#setPeek(peek);
     if (wasOpen && peek) {
       this.#options.strip.control.focus();
@@ -303,11 +309,11 @@ export class BottomSheet {
     }
   }
 
-  #clear(): void {
+  #clear(keepHeight = false): void {
     const { host, panel } = this.#options;
     this.#detent = null;
     this.#modal = false;
-    this.#endDrag();
+    this.#endDrag(keepHeight);
     host.removeAttribute("data-sheet");
     host.removeAttribute(DIMMED);
     host.style.removeProperty(DETENT);
@@ -341,10 +347,12 @@ export class BottomSheet {
     fade.finished.then(again, again);
   }
 
-  #endDrag(): void {
+  #endDrag(keepHeight = false): void {
     const { host } = this.#options;
     host.removeAttribute("data-sheet-dragging");
-    host.style.removeProperty(DRAG_HEIGHT);
+    if (!keepHeight) {
+      host.style.removeProperty(DRAG_HEIGHT);
+    }
     this.#backdrop.style.removeProperty("opacity");
   }
 

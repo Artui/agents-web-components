@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The bottom sheet no longer lifts as it closes from a low drag.** Letting go of a drag toward
+  closed at a low height (about a tenth of the full height) made the panel's top edge rise some
+  50px in the first 50 ms before it slid off, because the dragged height was dropped at the
+  release and the height eased back toward the first detent while the close began. A sheet
+  released to close now keeps its dragged height for the slide out, and drops it when it opens
+  again, including when it is reopened mid-close. Drags to a detent, keyboard steps, the strip
+  and reduced motion are unchanged. Host opt-in: none.
+
 ## [0.40.0] — 2026-12-11
 
 ### Added
