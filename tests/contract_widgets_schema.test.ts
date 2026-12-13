@@ -19,14 +19,23 @@ function check(def: string, body: unknown): string | null {
 }
 
 const PATH = { path: "/invoices", binding: "bound" };
+const SAVE = { threadId: "t", messageId: "m", title: "T", scope: "personal", timezone: "UTC" };
+const SNAPSHOT = { id: "w", title: "T", scope: "shared", mode: "snapshot", savedAt: "t" };
+const UNDATED = { id: "w", title: "T", scope: "shared", mode: "snapshot" };
 const GOOD: Record<string, unknown[]> = {
   scope: ["personal", "shared"],
+  mode: ["live", "snapshot"],
+  modes: [{}, { personal: ["live", "snapshot"], shared: [] }],
   path: [PATH, { path: "/currency", binding: "frozen", note: "extra keys are allowed" }],
   saveRequest: [
     { threadId: "t", messageId: "m", title: "Open invoices", scope: "shared", timezone: "UTC" },
+    { ...SAVE, mode: "snapshot" },
   ],
-  saved: [{ id: "w", title: "T", scope: "personal", paths: [] }],
-  row: [{ id: "w", title: "T", scope: "shared" }],
+  saved: [
+    { id: "w", title: "T", scope: "personal", paths: [] },
+    { ...SNAPSHOT, paths: [] },
+  ],
+  row: [{ id: "w", title: "T", scope: "shared" }, SNAPSHOT, { ...SNAPSHOT, savedBy: "Ana" }],
   list: [{ widgets: [] }, { widgets: [{ id: "w", title: "T", scope: "personal", pinned: false }] }],
   detail: [
     {
@@ -59,12 +68,16 @@ const GOOD: Record<string, unknown[]> = {
     },
   ],
   actioned: [{ status: "ok" }, { status: "unavailable", operations: [] }],
-  error: [{ error: "no" }],
+  error: [{ error: "no" }, { error: "no", field: "mode" }],
 };
 
-const SAVE = { threadId: "t", messageId: "m", title: "T", scope: "personal", timezone: "UTC" };
 const BAD: Record<string, [string, unknown][]> = {
   scope: [["a scope outside the two", "public"]],
+  mode: [["a mode outside the two", "frozen"]],
+  modes: [
+    ["a mode outside the two", { shared: ["frozen"] }],
+    ["a scope that is no list", { personal: "live" }],
+  ],
   path: [
     ["no binding", { path: "/a" }],
     ["no path", { binding: "bound" }],
@@ -79,8 +92,10 @@ const BAD: Record<string, [string, unknown][]> = {
         ] as [string, unknown],
     ),
     ["a scope outside the two", { ...SAVE, scope: "public" }],
+    ["a mode outside the two", { ...SAVE, mode: "frozen" }],
   ],
   saved: [
+    ["a snapshot with no date", { ...UNDATED, paths: [] }],
     ["no paths", { id: "w", title: "T", scope: "personal" }],
     [
       "a path without its binding",
@@ -88,6 +103,7 @@ const BAD: Record<string, [string, unknown][]> = {
     ],
   ],
   row: [
+    ["a snapshot with no date", UNDATED],
     ["no id", { title: "T", scope: "shared" }],
     ["a pinned that is not a boolean", { id: "w", title: "T", scope: "shared", pinned: "yes" }],
   ],
@@ -96,6 +112,10 @@ const BAD: Record<string, [string, unknown][]> = {
     ["a row without its title", { widgets: [{ id: "w", scope: "shared" }] }],
   ],
   detail: [
+    [
+      "a snapshot with no date",
+      { ...UNDATED, catalogId: "c", operations: [], paths: [], minRefreshSeconds: 60 },
+    ],
     [
       "no minRefreshSeconds",
       { id: "w", title: "T", scope: "personal", catalogId: "c", operations: [], paths: [] },
@@ -154,7 +174,10 @@ const BAD: Record<string, [string, unknown][]> = {
     ["no status", { operations: [] }],
     ["a status of client", { status: "client" }],
   ],
-  error: [["no error", {}]],
+  error: [
+    ["no error", {}],
+    ["a field that is not a key", { error: "no", field: 1 }],
+  ],
 };
 
 describe("widgets.schema.json", () => {

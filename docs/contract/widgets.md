@@ -13,9 +13,8 @@ hand rather than recorded, and `tests/contract_widgets_schema.test.ts` validates
 
 The surface sits beside the [levels](index.md#levels), as [answers](answers.md) and the
 [agents directory and inbox](agents.md) do: its level is `null`, so a server that serves it does
-not move the level it reaches, and a server that serves none of it conforms as before. Declaring
-it in the [capabilities document](capabilities.md) is the server's to do when an element reads
-the document.
+not move the level it reaches, and a server that serves none of it conforms as before. A server
+that serves it names it `widgets` in the [capabilities document](capabilities.md).
 
 ## What a widget is
 
@@ -25,6 +24,9 @@ A saved widget is presentation plus bindings, not a conversation.
   drawn under. They replay on their own.
 - **A data path** is a JSON Pointer into the surface's data model. Each is either `bound`, kept
   current by calling the tools that produced it, or `frozen`, kept as the snapshot taken at save.
+- **The mode** is `live` or `snapshot`, chosen at save and never changed. A `live` widget has
+  data paths a refresh reads again. A `snapshot` keeps all of its data as it was saved: it is
+  never refreshed and [takes no actions](#actions). A body with no `mode` is a `live` widget's.
 - **The recipe** behind a bound path (which tools, with which arguments, on which toolset, and
   how their results are reshaped) is the server's own record. It **never goes on the wire**:
   no body on this page names a recipe, and an element needs none of it to draw or refresh a
@@ -38,18 +40,20 @@ caller the server will not serve is its own `401` or `403`.
 
 | Route | Answers | Schema |
 | --- | --- | --- |
-| `POST <url>` with `{"threadId", "messageId", "title", "scope", "timezone"}` | `201` the saved widget | `$defs/saveRequest`, `$defs/saved` |
+| `POST <url>` with `{"threadId", "messageId", "title", "scope", "timezone", "mode"}` | `201` the saved widget | `$defs/saveRequest`, `$defs/saved` |
 | `GET <url>` (`?scope=personal` or `shared`, `?pinned=1`) | `200 {"widgets": [row, ...]}` | `$defs/list` |
 | `GET <url><id>/` | `200` the widget; `404` | `$defs/detail` |
-| `DELETE <url><id>/` | `204`; `404` | none |
-| `POST <url><id>/refresh/` | `200` each bound path's outcome; `429` inside the floor | `$defs/refresh` |
-| `POST <url><id>/refresh/` with `{"clientResults": {...}}` | `200`, as above; the second leg | `$defs/refreshRequest`, `$defs/refresh` |
-| `POST <url><id>/actions/` with an A2UI action | `200` what became of it | `$defs/actionRequest`, `$defs/actioned` |
+| `DELETE <url><id>/` | `204`; `403`; `404` | none |
+| `POST <url><id>/refresh/` | `200` each bound path's outcome; `409` for a snapshot; `429` inside the floor | `$defs/refresh` |
+| `POST <url><id>/refresh/` with `{"clientResults": {...}}` | `200`, as above; the second leg; `409` when no refresh waits for it | `$defs/refreshRequest`, `$defs/refresh` |
+| `POST <url><id>/actions/` with an A2UI action | `200` what became of it; `409` for a snapshot | `$defs/actionRequest`, `$defs/actioned` |
 | `PUT <url><id>/pin/` | `204`; `404` | none |
 | `DELETE <url><id>/pin/` | `204`; `404` | none |
 
-A `400` (a body that is not what the route takes), a `403` and a `404` are `{"error": "..."}`
-(`$defs/error`), as is the `429`.
+Every body sent is JSON, under `Content-Type: application/json`; a server may answer any other
+type `415`. A `400` (a body that is not what the route takes), a `403`, a `404`, a `409`, a `429`
+and a `503` are `{"error": "..."}` (`$defs/error`). A `400` may add `field`, the key of the
+request at fault, such as `mode`, so that an element can say it beside the right control.
 
 ## Saving
 
@@ -62,13 +66,17 @@ A `400` (a body that is not what the route takes), a `403` and a `404` are `{"er
   "messageId": "message-3",
   "title": "Open invoices",
   "scope": "personal",
-  "timezone": "Europe/Lisbon"
+  "timezone": "Europe/Lisbon",
+  "mode": "live"
 }
 ```
 
 `scope` is `personal`, seen by the person who saved it, or `shared`, seen by everyone the server
 shows shared widgets to. `timezone` is the saver's (an IANA name): a recipe that reads a window
-such as "today" resolves it in this zone for every viewer. The server answers `201` with the
+such as "today" resolves it in this zone for every viewer. `mode` is `live` when it is left out.
+A body carries no binding and no recipe: the server works both out, and ignores any it is sent.
+
+The server answers `201` with the
 widget as it kept it, and which of its data paths are bound and which are frozen:
 
 <!-- def: saved -->
@@ -77,6 +85,7 @@ widget as it kept it, and which of its data paths are bound and which are frozen
   "id": "widget-1",
   "title": "Open invoices",
   "scope": "personal",
+  "mode": "live",
   "paths": [
     { "path": "/invoices", "binding": "bound" },
     { "path": "/budget", "binding": "bound" },
@@ -88,12 +97,44 @@ widget as it kept it, and which of its data paths are bound and which are frozen
 
 A server decides which paths it can bind. A path it cannot bind stays `frozen`, and a server may
 refuse to save a `shared` widget with a frozen path, since each viewer would see the saver's
-snapshot (a `400` `{"error"}`).
+snapshot (a `400` `{"error"}` whose `field` is `scope`).
+
+A server **never turns one mode into the other**. A `live` save none of whose paths it can bind is
+not saved: it is a `400` whose `field` is `mode`, and an element may then offer a snapshot where
+[the list says it can](#which-modes-to-offer). When the server could not find out, because what
+works the bindings out failed or ran out of time, it is a `503`, and the same save may succeed
+later. A message the server holds no surface for, in a thread of the caller's, is a `404`.
+
+### Snapshots
+
+A `snapshot` save reads no tool and works nothing out. Its one path is `""`, the whole of the
+data, `frozen`:
+
+<!-- def: saved -->
+```json
+{
+  "id": "widget-2",
+  "title": "Invoices at the end of March",
+  "scope": "personal",
+  "mode": "snapshot",
+  "savedAt": "2026-01-01T00:00:00+00:00",
+  "savedBy": "Ana Sousa",
+  "paths": [{ "path": "", "binding": "frozen" }]
+}
+```
+
+`savedAt` is when the data was saved and `savedBy` the display name of who saved it. Every body
+that describes a snapshot (this one, a row, a fetch) carries `savedAt`, and `savedBy` unless that
+person is gone. An element shows both, because the data is as that person saw it then.
+
+A `shared` snapshot shows every viewer the saver's own data, so a server refuses one with a `403`
+unless its operator allows it.
 
 ## Listing
 
 `GET <url>` answers `{"widgets": [...]}`, the widgets the caller may see, newest first. `?scope=`
-keeps one scope, and `?pinned=1` only the widgets the caller has pinned. A row:
+keeps one scope, and `?pinned=1` only the widgets the caller has pinned; any other value of
+either filters nothing. A row:
 
 <!-- def: row -->
 ```json
@@ -101,6 +142,7 @@ keeps one scope, and `?pinned=1` only the widgets the caller has pinned. A row:
   "id": "widget-1",
   "title": "Open invoices",
   "scope": "personal",
+  "mode": "live",
   "pinned": true,
   "createdAt": "2026-01-01T00:00:00+00:00",
   "updatedAt": "2026-01-01T00:00:00+00:00"
@@ -108,6 +150,21 @@ keeps one scope, and `?pinned=1` only the widgets the caller has pinned. A row:
 ```
 
 `pinned` is the caller's own: [a pin is per viewer](#pinning).
+
+### Which modes to offer
+
+The list may say which modes this caller may save in each scope, as `modes`:
+
+<!-- def: list -->
+```json
+{
+  "widgets": [],
+  "modes": { "personal": ["live", "snapshot"], "shared": ["live"] }
+}
+```
+
+An element offers only what is listed. With no `modes` it offers `live` in both scopes and no
+snapshot. It is a hint for drawing a form: the save is checked again, and may still be refused.
 
 ## Fetching
 
@@ -119,6 +176,7 @@ keeps one scope, and `?pinned=1` only the widgets the caller has pinned. A row:
   "id": "widget-1",
   "title": "Open invoices",
   "scope": "personal",
+  "mode": "live",
   "pinned": true,
   "catalogId": "https://example.test/catalogs/invoices/v1",
   "operations": [
@@ -142,12 +200,14 @@ keeps one scope, and `?pinned=1` only the widgets the caller has pinned. A row:
   for one it does not serve.
 - `paths` lists each data path's `binding`. A `frozen` path's value is the saved snapshot, in
   `operations`. A `bound` path's value in `operations` is what the server last refreshed for this
-  viewer, or absent: **never the saver's value**, unless the viewer is the saver.
+  viewer, or absent: **never the saver's value**, unless the viewer is the saver. The path `""`
+  is the whole of the data.
 - `minRefreshSeconds` is the shortest time the server allows between two refreshes of this widget
-  by this viewer. An element asks no more often.
+  by this viewer. An element asks no more often, and never for a snapshot.
 
 ## Refreshing
 
+Only a `live` widget refreshes: a snapshot's refresh is a `409`, however often it is asked.
 `POST <url><id>/refresh/` (an empty JSON object) re-reads every bound path and answers `200` with
 one entry per **bound** path, in the order `paths` lists them; a frozen path is never in it:
 
@@ -202,7 +262,10 @@ The refresh has two legs. The element runs each call and posts the results to th
 keyed by the call's `id`. The server evaluates them against the recipe and answers `200` in the
 same shape: the `client` paths now `ok` (or `failed`, when a call's result is missing or
 unusable), with no `clientCalls` left. The second leg is **not counted against the floor**: it
-finishes a refresh already counted.
+finishes a refresh already counted. A server keeps what the first leg read for a few minutes and
+for one second leg. With nothing kept (no first leg, too late, already finished, or the widget was
+saved again in between) the second leg is a `409`, and an element starts over with a first leg
+once the floor allows it. A result under an id that was not in `clientCalls` is ignored.
 
 ### The floor
 
@@ -219,7 +282,8 @@ per viewer: another viewer's refresh does not spend it.
 ## Actions
 
 `POST <url><id>/actions/` carries an A2UI action a viewer took on the drawn surface, as the
-renderer reports it (the renderer-to-agent `action` message of A2UI 1.0):
+renderer reports it (the renderer-to-agent `action` message of A2UI 1.0). A snapshot takes no
+actions: on one, the answer is a `409`, so an element draws a snapshot's controls inert.
 
 <!-- def: actionRequest -->
 ```json

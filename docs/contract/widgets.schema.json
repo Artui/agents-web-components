@@ -8,6 +8,10 @@
       "description": "Who may see a saved widget: only its owner, or everyone the server shows shared widgets to.",
       "enum": ["personal", "shared"]
     },
+    "mode": {
+      "description": "Whether a widget's data is read again (live) or stays as it was saved (snapshot). Absent means live.",
+      "enum": ["live", "snapshot"]
+    },
     "path": {
       "description": "One data path of the saved surface and how it stays current: bound paths refresh, frozen paths keep the saved snapshot. The recipe behind a bound path is never sent.",
       "type": "object",
@@ -27,7 +31,8 @@
         "messageId": { "type": "string" },
         "title": { "type": "string" },
         "scope": { "$ref": "#/$defs/scope" },
-        "timezone": { "type": "string" }
+        "timezone": { "type": "string" },
+        "mode": { "$ref": "#/$defs/mode" }
       },
       "additionalProperties": true
     },
@@ -35,10 +40,15 @@
       "description": "A 201 from the save: the new widget, and which of its data paths are bound and which are frozen.",
       "type": "object",
       "required": ["id", "title", "scope", "paths"],
+      "if": { "properties": { "mode": { "const": "snapshot" } }, "required": ["mode"] },
+      "then": { "required": ["savedAt"] },
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
         "scope": { "$ref": "#/$defs/scope" },
+        "mode": { "$ref": "#/$defs/mode" },
+        "savedAt": { "type": "string" },
+        "savedBy": { "type": "string" },
         "paths": { "type": "array", "items": { "$ref": "#/$defs/path" } }
       },
       "additionalProperties": true
@@ -47,13 +57,27 @@
       "description": "One widget in the list.",
       "type": "object",
       "required": ["id", "title", "scope"],
+      "if": { "properties": { "mode": { "const": "snapshot" } }, "required": ["mode"] },
+      "then": { "required": ["savedAt"] },
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
         "scope": { "$ref": "#/$defs/scope" },
+        "mode": { "$ref": "#/$defs/mode" },
+        "savedAt": { "type": "string" },
+        "savedBy": { "type": "string" },
         "pinned": { "type": "boolean" },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "modes": {
+      "description": "The modes this caller may save in each scope. Absent, an element offers live alone.",
+      "type": "object",
+      "properties": {
+        "personal": { "type": "array", "items": { "$ref": "#/$defs/mode" } },
+        "shared": { "type": "array", "items": { "$ref": "#/$defs/mode" } }
       },
       "additionalProperties": true
     },
@@ -62,7 +86,8 @@
       "type": "object",
       "required": ["widgets"],
       "properties": {
-        "widgets": { "type": "array", "items": { "$ref": "#/$defs/row" } }
+        "widgets": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+        "modes": { "$ref": "#/$defs/modes" }
       },
       "additionalProperties": true
     },
@@ -70,10 +95,15 @@
       "description": "GET one widget: the A2UI operations that draw it and their catalog, each data path's binding, and the shortest time between two refreshes.",
       "type": "object",
       "required": ["id", "title", "scope", "catalogId", "operations", "paths", "minRefreshSeconds"],
+      "if": { "properties": { "mode": { "const": "snapshot" } }, "required": ["mode"] },
+      "then": { "required": ["savedAt"] },
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
         "scope": { "$ref": "#/$defs/scope" },
+        "mode": { "$ref": "#/$defs/mode" },
+        "savedAt": { "type": "string" },
+        "savedBy": { "type": "string" },
         "pinned": { "type": "boolean" },
         "catalogId": { "type": "string" },
         "operations": { "type": "array", "items": { "type": "object" } },
@@ -150,11 +180,12 @@
       "additionalProperties": true
     },
     "error": {
-      "description": "A 400, 403, 404 or 429 answer.",
+      "description": "A 400, 403, 404, 409, 429 or 503 answer. A 400 may name the key of the request at fault.",
       "type": "object",
       "required": ["error"],
       "properties": {
-        "error": { "type": "string" }
+        "error": { "type": "string" },
+        "field": { "type": "string" }
       },
       "additionalProperties": true
     }

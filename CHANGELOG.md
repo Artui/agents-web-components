@@ -29,7 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A definition only: `docs/contract/widgets.md` and `widgets.schema.json` state the routes
   under a new `data-widgets-url` (save, list, fetch, delete, refresh in two legs, actions and a
   per-viewer pin), each body and each refresh status (`ok`, `refused`, `unavailable`, `failed`,
-  `client`). No element reads `data-widgets-url` yet and nothing in the chat sends these
+  `client`). A widget is `live` or a `snapshot`, which keeps its data, names who saved it and when,
+  and answers a refresh or an action `409`; the list's `modes` says which a caller may save. No element reads `data-widgets-url` yet and nothing in the chat sends these
   requests, so there is nothing for a host to opt into and no bundle changes. The surface sits
   beside the levels (level `null`, as answers and the agents directory do), so it does not raise
   `contractVersion` and no server's conformance level moves. `agui-conformance` takes
