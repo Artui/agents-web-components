@@ -188,7 +188,7 @@ function sanitisedIcon(markup: string): SVGSVGElement | null {
     USE_PROFILES: { svg: true },
     RETURN_DOM_FRAGMENT: true,
   });
-  const svg = fragment.querySelector("svg");
+  const svg = fragment?.querySelector("svg") ?? null;
   if (svg === null) {
     return null;
   }
