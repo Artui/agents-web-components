@@ -52,6 +52,13 @@ jobs:
         id: prepare
         run: make release-publish-prepare
 
+      # From the dist/ that `prepare` built, so the demo runs the version being published.
+      # Before the publish: once the tag exists a re-run releases nothing, so a build that
+      # failed later would leave this version without its docs or demo.
+      - name: Build the hosted demo
+        if: steps.prepare.outputs.released == 'true'
+        run: node scripts/build-pages-demo.mjs
+
       - name: Publish to npm
         if: steps.prepare.outputs.released == 'true'
         env:
@@ -87,6 +94,8 @@ jobs:
 
       - name: Deploy docs to gh-pages
         if: steps.prepare.outputs.released == 'true'
+        env:
+          PAGES_DEMO: build/pages-demo
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

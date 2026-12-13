@@ -104,6 +104,25 @@ jobs:
       - name: mkdocs build --strict
         run: make docs
 
+  # The demo as it is published: static files, its mock server in a service worker.
+  # release.yml builds it after npm has the version, too late to find it broken.
+  demo:
+    name: hosted demo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build it and run every scenario
+        run: make demo-pages-check
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest
@@ -142,7 +161,7 @@ jobs:
     # always(), never !cancelled(): a skipped job reports a skipped check, and
     # branch protection counts a skipped required check as passing.
     if: always()
-    needs: [lint, build, test, docs, release-branch]
+    needs: [lint, build, test, docs, demo, release-branch]
     runs-on: ubuntu-latest
     steps:
       # Pass on an exact `success` from every job above, rather than failing on

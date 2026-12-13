@@ -7,21 +7,26 @@
 // the demo is one document that mounts each scenario in place.
 //
 // Serves the demo itself on a spare port; run it after `pnpm build`
-// (`make demo-check` does both). BROWSER=webkit runs it in WebKit. Exits non-zero
+// (`make demo-check` does both). BROWSER=webkit runs it in WebKit, and HOSTED=1 runs it
+// on the demo as it is published, built by `make demo-pages`. Exits non-zero
 // naming each scenario that fails.
 import { spawn } from "node:child_process";
 import { chromium, webkit } from "playwright";
 import { SCENARIOS } from "./app/scenarios.js";
 
 const PORT = Number(process.env.PORT ?? 5199);
-const BASE = `http://127.0.0.1:${PORT}`;
-const server = spawn(process.execPath, ["demo/mock-server.mjs"], {
+const HOSTED = process.env.HOSTED === "1";
+const ROOT = HOSTED ? "/agents-web-components/demo/" : "/";
+// Hosted, under a name that is not localhost: there the Connectors scenario would look for
+// its sandbox proxy on a second loopback name, which the published demo does not have.
+const BASE = `http://${HOSTED ? "demo.localhost" : "127.0.0.1"}:${PORT}${ROOT}`;
+const server = spawn(process.execPath, [HOSTED ? "demo/pages/static-server.mjs" : "demo/mock-server.mjs"], {
   env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1" },
   stdio: "ignore",
 });
 for (let i = 0; ; i += 1) {
   try {
-    await fetch(BASE);
+    await fetch(`http://127.0.0.1:${PORT}${ROOT}`);
     break;
   } catch (error) {
     if (i > 50) throw error;
@@ -89,16 +94,17 @@ const stayed = async (step) => {
 };
 const shows = async (step, slug) => {
   const at = await page.evaluate(() => [location.pathname, document.querySelector("ag-ui-chat")?.id]);
-  if (at[0] !== `/scenarios/${slug}/` || at[1] !== `chat-${slug}`) failures.push(`${step}: showed ${at.join(" ")}`);
+  if (at[0] !== `${ROOT}scenarios/${slug}/` || at[1] !== `chat-${slug}`) failures.push(`${step}: showed ${at.join(" ")}`);
 };
 
-await page.goto(`${BASE}/scenarios/${SCENARIOS[0].slug}/`);
+await page.goto(`${BASE}scenarios/${SCENARIOS[0].slug}/`);
+await page.waitForSelector("#nav-groups a");
 await page.evaluate(() => {
   window.demoCheckMarker = true;
 });
 for (const scenario of SCENARIOS) {
   // A DOM click on the sidebar's link, which the page follows in place.
-  await page.evaluate((slug) => document.querySelector(`#nav-groups a[href="/scenarios/${slug}/"]`).click(), scenario.slug);
+  await page.evaluate((path) => document.querySelector(`#nav-groups a[href="${path}"]`).click(), `${ROOT}scenarios/${scenario.slug}/`);
   await settle();
   await shows(`${scenario.slug}: sidebar`, scenario.slug);
   await stayed(`${scenario.slug}: sidebar`);

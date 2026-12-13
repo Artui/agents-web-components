@@ -25,7 +25,7 @@ import { registerA2ui } from "/a2ui.bundle.js";
 import { registerMcpApps } from "/mcp-apps.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
 import { HOST_CATALOG } from "/app/host-catalog.js";
-import { GROUPS, SCENARIOS, scenarioFor } from "/app/scenarios.js";
+import { DEMO_ROOT, GROUPS, SCENARIOS, scenarioFor } from "/app/scenarios.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -1466,7 +1466,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   const url = new URL(link.href);
-  if (url.origin !== location.origin || url.hash !== "" || (url.pathname !== "/" && scenarioFor(url.pathname) === null)) {
+  if (url.origin !== location.origin || url.hash !== "" || (url.pathname !== DEMO_ROOT && scenarioFor(url.pathname) === null)) {
     return;
   }
   event.preventDefault();

@@ -44,6 +44,22 @@ Other workflow targets (all identical in name to the sibling Python packages):
 | `make lint` | `biome check .` + `tsc --noEmit`. |
 | `make format` | `biome format --write .`. |
 | `make demo` | Install, build, then serve the demo (`demo/app/`, one page per feature) on port 5173 via `demo/mock-server.mjs`. |
+| `make demo-pages` | Build the demo as static files in `build/pages-demo`, as it is hosted. |
+| `make demo-pages-check` | Build it, then run its checks and every scenario in headless Chromium. |
+
+### The hosted demo
+
+Each release publishes the demo at [`demo/`](https://artui.github.io/agents-web-components/demo/) of this
+site. GitHub Pages runs no server, so `scripts/build-pages-demo.mjs` bundles `demo/mock-server.mjs` into
+a service worker and points the pages' root paths at the demo's own. The pages and the server are
+the ones `make demo` runs. It differs in three ways:
+
+- The server's state is the worker's memory: it is each visitor's own, and is lost when a new
+  release replaces the worker or the browser stops an idle one, as it does some time after the
+  last demo page closes.
+- There is no second origin, so the Connectors scenario leaves out the views that need the
+  sandbox proxy, as it does from any address but `localhost` and `127.0.0.1`.
+- A browser that blocks service workers, as some private windows do, shows a notice instead.
 
 ## Compatibility
 

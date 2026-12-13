@@ -408,7 +408,8 @@ continuation's included, and are filtered like `getContext`'s while the place is
 when a piece of your page has something to say for as long as it is on screen, without taking
 `getContext` over from whatever else set it.
 
-A self-contained demo lives in [`demo/`](https://github.com/Artui/agents-web-components/tree/main/demo/). Run `make demo` from a clean checkout: it
+The demo is [hosted beside these docs](https://artui.github.io/agents-web-components/demo/), with its scripted
+server in a service worker. The same demo lives in [`demo/`](https://github.com/Artui/agents-web-components/tree/main/demo/). Run `make demo` from a clean checkout: it
 installs, builds and serves the demo against a scripted AG-UI server on port 5173. Every feature
 has its own scenario page, grouped in the left nav; each page has the controls for that feature
 and **Try** buttons that send the prompts the scripted agent answers. The start page lists every

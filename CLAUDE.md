@@ -45,6 +45,7 @@ The AG-UI stack design doc (`django-ag-ui-plan.md`) lives in the private ecosyst
 | `make format` | `biome format --write .` |
 | `make build` | esbuild library (split per entry), vendored bundles, the MCP Apps sandbox proxy page + `tsc` declarations into `dist/`, the conformance kit (`dist/conformance.js`, `dist/agui-conformance.js`), and the two vendored entries' self-contained `.bundle.d.ts` files (`scripts/bundle-types.mjs`: api-extractor roll-ups, then a scratch host holding the vendored file set type-checks an import from each with no `node_modules`) |
 | `make demo` | install, build and serve the demo on port 5173, in one command from a clean checkout |
+| `make demo-pages-check` | build the demo as it is hosted (static files, the mock server in a service worker) and check it in Chromium |
 | `make docs` | build the docs site into `site/` with `mkdocs build --strict` (uv supplies the pinned tools) |
 
 `tsconfig.build.json` sets `rootDir: "./src"` explicitly: TypeScript 7 no longer
@@ -65,7 +66,10 @@ existing one), its controls in that scenario's `<section data-scenario>` in
 that the scenario's prompt reaches. A feature that cannot be shown (packaging, a
 removed API, console-only output) is named as left out, with its reason, in the
 PR. `make demo` builds and serves the demo in one command from a clean checkout;
-keep it that way. `demo/page/` is the chat as a host's full-page route.
+keep it that way. Each release also hosts it beside the docs, with the mock server bundled into
+a service worker (`scripts/build-pages-demo.mjs`, `demo/pages/`): a `node:` import new to the mock
+server needs a shim in `demo/pages/node-shims.mjs`, a path it sends the page starts with its
+`DEMO_BASE`, and `make demo-pages-check` is what says so. `demo/page/` is the chat as a host's full-page route.
 
 ## Every feature has a docs page and one README line
 
