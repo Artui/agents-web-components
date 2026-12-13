@@ -12,6 +12,9 @@
 // over with a freshly mounted chat, unless the row sets `inPlace`, whose walkthrough
 // carries one conversation into the next: then Try sends into the chat as it is.
 
+// The path the demo is served under: "/" from `make demo`, deeper where it is hosted.
+export const DEMO_ROOT = new URL("../", import.meta.url).pathname;
+
 export const GROUPS = [
   "Layout",
   "Look",
@@ -503,6 +506,9 @@ export const SCENARIOS = [
 
 /** The scenario a path names, or null for the start page. */
 export function scenarioFor(pathname) {
-  const match = /^\/scenarios\/([a-z0-9-]+)\/$/.exec(pathname);
+  if (!pathname.startsWith(DEMO_ROOT)) {
+    return null;
+  }
+  const match = /^scenarios\/([a-z0-9-]+)\/$/.exec(pathname.slice(DEMO_ROOT.length));
   return match === null ? null : (SCENARIOS.find((s) => s.slug === match[1]) ?? null);
 }

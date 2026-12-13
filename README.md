@@ -11,7 +11,8 @@ endpoint, and you get a streaming chat sidebar that can call tools you register 
 browser. It wraps [`@ag-ui/client`](https://www.npmjs.com/package/@ag-ui/client)'s
 `HttpAgent`; no server framework and no admin specifics live here.
 
-**Documentation: <https://artui.github.io/agents-web-components/>**
+**[Live demo](https://artui.github.io/agents-web-components/demo/)** (a scripted agent, running in your browser) ·
+**[Documentation](https://artui.github.io/agents-web-components/)**
 
 ## Install
 

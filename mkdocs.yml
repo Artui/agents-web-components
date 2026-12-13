@@ -44,6 +44,10 @@ validation:
     absolute_links: warn
     unrecognized_links: warn
 
+# The hosted demo, at demo/ (docs/building.md).
+hooks:
+  - scripts/mkdocs_pages_demo.py
+
 plugins:
   - search
 

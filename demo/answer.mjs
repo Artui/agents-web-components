@@ -14,14 +14,8 @@
 // starts and "47" a regenerate that does: each sends RUN_STARTED, then only
 // django-ag-ui's heartbeat comments, as a dead run behind a live connection
 // does. Like django-ag-ui 0.104.0, the dead regenerate keeps the stored answer.
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import RECORDED from "../tests/fixtures/answers.json" with { type: "json" };
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const RECORDED = JSON.parse(
-  readFileSync(join(HERE, "..", "tests", "fixtures", "answers.json"), "utf8"),
-);
 const ANSWER = "/answers/answers/explain-event/";
 const EVENTS = `${ANSWER}events/`;
 const STEP_MS = 120;

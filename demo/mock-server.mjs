@@ -34,6 +34,9 @@ const PORT = Number(process.env.PORT ?? 5173);
 // Plain "0.0.0.0" is IPv4-only and quietly drops the IPv6 loopback, which is
 // what `localhost` resolves to first on most machines.
 const HOST = process.env.HOST ?? "::";
+// Put before a path the server sends the page; set only where the hosted demo is
+// served under a path of its own (demo/pages/).
+const DEMO_BASE = process.env.DEMO_BASE ?? "";
 
 const HTML = "text/html; charset=utf-8";
 // The scenario index is one page: `/` is the start page and `/scenarios/<name>/` a
@@ -403,7 +406,7 @@ function connectorPage(res, title, script, coop) {
 
 function connectorsRoute(req, res, match) {
   const [, mount, id, action] = match;
-  const base = `/${mount}/`;
+  const base = `${DEMO_BASE}/${mount}/`;
   const coop = mount === "connectors-coop";
   const json = (status, body) => {
     res.writeHead(status, body === null ? {} : { "Content-Type": "application/json" });
@@ -771,7 +774,7 @@ async function handleAgent(res, body) {
   // One link on this site and one off it, for the page's ag-ui-link listener.
   if (/\blinks, please\b/i.test(prompt)) {
     await streamText(res, id("msg"), [
-      "Your order is [order 42](/orders/42), ",
+      `Your order is [order 42](${DEMO_BASE}/orders/42), `,
       "and the protocol is in [the AG-UI docs](https://docs.ag-ui.com/).",
     ]);
     emit(res, { type: "RUN_FINISHED", threadId, runId });
@@ -2475,16 +2478,16 @@ const server = createServer((req, res) => {
     // inventing them.
     const chunks = [];
     req.on("data", (chunk) => chunks.push(chunk));
-    req.on("end", () => {
-      const body = Buffer.concat(chunks);
-      const headers = body.subarray(0, 1024).toString("latin1");
+    req.on("end", async () => {
+      const body = new Uint8Array(await new Blob(chunks).arrayBuffer());
+      const headers = new TextDecoder("latin1").decode(body.subarray(0, 1024));
       const name = /filename="([^"]*)"/.exec(headers)?.[1] || "upload.bin";
       const mime = /Content-Type:\s*([^\r\n]+)/i.exec(headers)?.[1]?.trim() || "";
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
         JSON.stringify({
           id: id("file"),
-          url: `/uploads/${id("f")}`,
+          url: `${DEMO_BASE}/uploads/${id("f")}`,
           name,
           mime,
           size: body.length,

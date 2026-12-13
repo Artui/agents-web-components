@@ -1,4 +1,4 @@
-.PHONY: help init test lint check-contract lint-fix format format-check type-check deps-bump build docs docs-serve demo demo-check release-bump release-publish release-publish-prepare release-publish-finalize release-check-branch
+.PHONY: help init test lint check-contract lint-fix format format-check type-check deps-bump build docs docs-serve demo demo-check demo-pages demo-pages-check release-bump release-publish release-publish-prepare release-publish-finalize release-check-branch
 
 help:
 	@echo "Available targets:"
@@ -72,6 +72,15 @@ demo:
 # Every scenario's Try buttons and Reset start over (headless Chromium).
 demo-check: build
 	node demo/check-reset.mjs
+
+# The demo as static files in build/pages-demo, its mock server in a service worker: what
+# release.yml publishes beside the docs. `node demo/pages/static-server.mjs` serves it.
+demo-pages: build
+	node scripts/build-pages-demo.mjs
+
+demo-pages-check: demo-pages
+	node demo/pages/check-pages.mjs
+	HOSTED=1 node demo/check-reset.mjs
 
 # Release pipeline. Version lives in src/version.ts; package.json mirrors via
 # scripts/release-bump.mjs (driven by `make release-bump VERSION=X.Y.Z`).
