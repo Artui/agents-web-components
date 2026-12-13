@@ -12,6 +12,8 @@ import { listing as statusListing } from "./thread-status.mjs";
 
 const AGENTS = "/agents-home/agents/";
 const INBOX = "/agents-home/inbox/";
+// Where the hosted demo is served from (demo/pages/); unset, the root.
+const ORIGIN_PATH = process.env.DEMO_BASE ?? "";
 const NONE = {
   tools_url: null,
   threads_url: null,
@@ -29,10 +31,10 @@ const DIRECTORY = JSON.stringify({
       id: "status",
       name: "Status",
       description: "A thread store with run status",
-      endpoint: "/status/agent/",
-      threads_url: "/status/threads/",
+      endpoint: `${ORIGIN_PATH}/status/agent/`,
+      threads_url: `${ORIGIN_PATH}/status/threads/`,
     },
-    { ...NONE, id: "echo", name: "Echo", description: "The plain mock agent", endpoint: "/agent/" },
+    { ...NONE, id: "echo", name: "Echo", description: "The plain mock agent", endpoint: `${ORIGIN_PATH}/agent/` },
   ],
 });
 

@@ -4,6 +4,9 @@ A **framework-free** `<ag-ui-chat>` Web Component over the [AG-UI](https://docs.
 protocol. Drop it into any page — SPA or MPA, any framework or none — point it at an AG-UI
 endpoint, and you get a streaming chat sidebar that can call tools you register in the browser.
 
+**[Try the live demo](https://artui.github.io/agents-web-components/demo/)**: every feature on a page of its own, against a scripted agent that
+runs in your browser.
+
 It wraps [`@ag-ui/client`](https://www.npmjs.com/package/@ag-ui/client)'s `HttpAgent` and ships:
 
 - A Custom Element with a self-contained Shadow DOM chat UI (header, scrolling transcript,
