@@ -581,8 +581,13 @@ describe("the README's public API surface", () => {
         .replace(/\s/g, "-");
     const site = /https:\/\/artui\.github\.io\/agents-web-components\/([^)>\s#]*)(?:#([^)>\s]+))?/g;
     const links = [...(DOCS.get("README.md") ?? "").matchAll(site)];
+    // The demo is no page of docs/: a hook puts its build in the site at a release.
+    const hooked = readFileSync("mkdocs.yml", "utf8").includes("- scripts/mkdocs_pages_demo.py");
     const broken = links
       .filter(([, page, target]) => {
+        if (page === "demo/" && target === undefined) {
+          return !hooked;
+        }
         const file = join("docs", `${(page ?? "").replace(/\/$/, "") || "index"}.md`);
         const text = existsSync(file) ? readFileSync(file, "utf8") : undefined;
         const ids = new Set(
