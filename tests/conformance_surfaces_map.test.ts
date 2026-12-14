@@ -230,7 +230,8 @@ const RUN_INPUT = keysOf<Omit<RunAgentInput, "protocolVersion" | "parentRunId" |
   context: true,
   forwardedProps: true,
 });
-const CONTINUED = 'endpoint: verb === "resume" ? index.resumeUrl(runId) : index.forkUrl(runId),';
+const RESUMED = "await this.#sendResumed(index.resumeUrl(runId), content, hold);";
+const FORKED = "await this.#openFork(index.forkUrl(runId));";
 
 // Each JSON body: where the component sends it, and its keys, read off that line when not given.
 const BODIES: Record<string, readonly [string, string, (readonly string[])?]> = {
@@ -240,8 +241,8 @@ const BODIES: Record<string, readonly [string, string, (readonly string[])?]> = 
     "return { question_id: action.questionId, answer: action.answer };",
   ],
   "thread-runs POST {thread}/tasks/{task}/cancel/": [TASKS, "return { force: action.force };"],
-  "runs POST ../resume/{run}/": [HISTORY, CONTINUED, RUN_INPUT],
-  "runs POST ../fork/{run}/": [HISTORY, CONTINUED, RUN_INPUT],
+  "runs POST ../resume/{run}/": [HISTORY, RESUMED, RUN_INPUT],
+  "runs POST ../fork/{run}/": [HISTORY, FORKED, RUN_INPUT],
   "threads PATCH {thread}/": [STORE, 'this.#mutate(threadId, "PATCH", { title })'],
   "skill-editor POST ": [SKILL_EDITOR, 'this.#write(this.#url, "POST", draft)', SKILL_DRAFT],
   "skill-editor PUT {skill}/": [

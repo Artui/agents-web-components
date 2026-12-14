@@ -1,3 +1,4 @@
+import type { AbstractAgent } from "@ag-ui/client";
 import type { Context, Message, Tool } from "@ag-ui/core";
 import { ConnectRow } from "../connectors/connect_row.js";
 import { CONNECT_ROW_STYLES } from "../connectors/connect_row_styles.js";
@@ -1332,9 +1333,14 @@ export class AgUiChat extends HTMLElement {
       setRunning: (running) => this.#setRunning(running),
       appendMessage: (role, content) => this.appendMessage(role, content),
       noteUnread: (threadId) => this.#noteUnread(threadId),
-      runSettled: (threadId) => {
+      runSettled: (threadId, outcome) => {
         if (this.#readOnSettle.delete(threadId)) {
           this.conversationStore.markRead?.(threadId);
+        }
+        // Only an answer that arrived: the redraw would take a failure's notice,
+        // and its Retry, off the screen. Not over the next turn, already sent.
+        if (outcome === "completed" && !this.#busy()) {
+          void this.#history.drawFork();
         }
       },
       newChat: () => this.newChat(),
@@ -1349,9 +1355,7 @@ export class AgUiChat extends HTMLElement {
         // The transcript only: the client, the handlers and the run stay, since
         // the run being drawn is the one in flight.
         this.#clearTranscript();
-        for (const message of messages) {
-          this.#history.replay(message);
-        }
+        this.#replayAll(messages);
         // The run's start opened its group and dots, which the clear let go of.
         this.#transcript.ensureGroup();
         this.#transcript.showPending();
@@ -1546,6 +1550,20 @@ export class AgUiChat extends HTMLElement {
       recordTurn: (content) => this.#recordTurn(content),
       autoGrow: () => this.#fitComposer(),
       continuationEnded: () => this.#flushQueued(),
+      leaveThread: () => {
+        this.#leaveThread();
+        this.#dropConversation();
+      },
+      send: (content) => this.sendMessage(content),
+      readsServerThreads: () =>
+        this.#threadStore !== null && this.conversationStore === this.#threadStore.remote,
+      redraw: (messages) => {
+        this.#eraseTranscript();
+        this.#replayAll(messages);
+        // The thread's name follows its first turn, which has just come on screen.
+        this.#titleMessages = messages;
+        this.#retitle();
+      },
       client: () => this.#client,
       ensureClient: () => this.#ensureClient(),
       buildClient: (seed) => {
@@ -1576,6 +1594,7 @@ export class AgUiChat extends HTMLElement {
         this.#restoreHold = restored === null ? null : { hold, restored };
         return {
           release: () => this.#releaseHold(hold),
+          held: () => this.#sending === hold,
         };
       },
       cancelRun: () => this.#cancelRun(),
@@ -4276,10 +4295,7 @@ export class AgUiChat extends HTMLElement {
     // Stop any in-flight run first — discarding the client mid-run would
     // leave the old agent streaming into a cleared transcript.
     this.#cancelRun();
-    this.#dropPanelView();
-    const leaving = this.#history.threadId;
-    this.#untouchedTab = this.conversationStore.isUnsent?.(leaving) === true ? leaving : null;
-    this.#history.reapUnsent();
+    this.#leaveThread();
     this.#resetState();
     this.#history.startThread();
     this.#setRunning(false);
@@ -4290,6 +4306,14 @@ export class AgUiChat extends HTMLElement {
     if (!this.collapsed) {
       this.#input.focus({ preventScroll: true });
     }
+  }
+
+  /** Put away what belongs to the thread on screen, which a fresh one is about to replace. */
+  #leaveThread(): void {
+    this.#dropPanelView();
+    const leaving = this.#history.threadId;
+    this.#untouchedTab = this.conversationStore.isUnsent?.(leaving) === true ? leaving : null;
+    this.#history.reapUnsent();
   }
 
   /** Drop the in-memory run + transcript, leaving the thread id untouched. */
@@ -4312,6 +4336,12 @@ export class AgUiChat extends HTMLElement {
    * history stays.
    */
   #resetConversation(): void {
+    this.#attachments.clear();
+    this.#dropConversation();
+  }
+
+  /** {@link #resetConversation} short of the attachment tray, which a fork keeps. */
+  #dropConversation(): void {
     this.#client = null;
     this.#lastRun = null;
     // Every path here has just cancelled the run, but a cancelled run ends
@@ -4323,7 +4353,7 @@ export class AgUiChat extends HTMLElement {
     // A frontend tool call of that run can resume later still, for the same
     // reason, and must not draw into this one either: see #conversation.
     this.#conversation = {};
-    this.#clearTranscript();
+    this.#eraseTranscript();
     this.#history.forgetRestored();
   }
 
@@ -4335,6 +4365,12 @@ export class AgUiChat extends HTMLElement {
    * agent's message list with it, which is the thing being truncated.
    */
   #clearTranscript(): void {
+    this.#attachments.clear();
+    this.#eraseTranscript();
+  }
+
+  /** {@link #clearTranscript} short of the attachment tray, which belongs to the next turn. */
+  #eraseTranscript(): void {
     // Before the transcript goes: a render still queued would otherwise fire
     // against the wiped list and open a fresh bubble holding the discarded
     // conversation's last tokens.
@@ -4346,7 +4382,6 @@ export class AgUiChat extends HTMLElement {
     this.#activities.clearBlocks();
     this.#transcript.disposeFooters();
     this.#actions.forget();
-    this.#attachments.clear();
     // Returning to an empty conversation snaps back to the centre: only the send
     // that left it travels. And whatever restore was holding the layout back is
     // no longer this transcript's, so a new chat started mid-restore greets the
@@ -5180,7 +5215,7 @@ export class AgUiChat extends HTMLElement {
    */
   #showTab(threadId: string, reason: ThreadDetail["reason"]): TabsDetail["reason"] | null {
     const title = this.#titled.title;
-    const untouched = reason === "new" ? this.#untouchedTab : null;
+    const untouched = reason === "new" || reason === "fork" ? this.#untouchedTab : null;
     this.#untouchedTab = null;
     if (reason === "restore" || reason === "rescope") {
       this.#loadTabs();
@@ -5639,13 +5674,18 @@ export class AgUiChat extends HTMLElement {
     }
   }
 
+  #replayAll(messages: readonly Message[]): void {
+    for (const message of messages) {
+      this.#history.replay(message);
+    }
+  }
+
   /**
    * Put a turn the user sent on screen, and tell the host it was sent.
    *
    * The half of a send that does not depend on where it goes, so every sender
    * takes it from here: {@link sendMessage}, {@link run} with a message, and a
-   * checkpoint continuation, which posts to the resume or fork endpoint on a
-   * client of its own.
+   * resumed run, which posts to the resume endpoint on a client of its own.
    *
    * Arming the composer's travel stays with {@link sendMessage}: continuing a
    * run is a change of context, and docks at once.
@@ -5703,6 +5743,8 @@ export class AgUiChat extends HTMLElement {
         initialMessages: this.#history.restored,
         // Its history is the whole conversation, so nothing goes ahead of it.
         follows: [],
+        // Except in a fork nothing has been loaded of yet, whose first run is the fork.
+        ...this.#history.fork,
       });
     }
     return this.#client;
@@ -5710,7 +5752,7 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * Build a client for the conversation on screen: the one construction shared
-   * by the conversation's own client and every checkpoint continuation.
+   * by the conversation's own client and every resumed run.
    *
    * One construction, so the two cannot drift apart; what differs is the seed.
    */
@@ -5722,34 +5764,24 @@ export class AgUiChat extends HTMLElement {
     // The thread id alone cannot do it, because the store is still read live --
     // it has to be, since an adoption rescopes it under a run that keeps going.
     const tenure = this.#tenure;
-    const runRoutes = this.#runRoutes();
-    const agent = this.agentFactory({
-      endpoint: seed.endpoint,
-      headers: this.#buildHeaders(),
-      // Live getter: the client is built once and cached, but a rotated
-      // token must still reach every request — the factory's fetch wrapper
-      // re-reads this on each call.
-      getHeaders: () => this.#requestHeaders(),
-      retryUnauthorized: () => this.retryUnauthorized,
-      retryUnauthorizedRun: () => this.retryUnauthorizedRun,
-      trustedOrigins: this.trustedOrigins,
-      ...this.#credentialsOption(),
-      threadId,
-      initialMessages: seed.initialMessages,
-      initialState: this.#sharedState,
-      ...(runRoutes === null ? {} : { eventsUrl: runRoutes.eventsUrl(threadId) }),
-      // Read per reattach, so a data-threads-url set after this build is followed.
-      getEventsUrl: () => this.#runRoutes()?.eventsUrl(threadId),
-      stallMs: () => readStallMs(this),
-    });
-    // The run each round's stream declares is the chat's own, which the follower never joins.
-    agent.subscribe({
-      onRunStartedEvent: ({ event }) => {
-        this.#follower.ran(threadId, event.runId);
-      },
-    });
+    const agent = this.#buildAgent(threadId, seed.endpoint, seed.initialMessages);
+    const { earlier } = seed;
+    let follows = seed.follows;
     return new AgUiClient({
       agent,
+      ...(earlier === undefined
+        ? {}
+        : {
+            followUp: async (own: readonly Message[], started: boolean) => {
+              const before = await earlier(own, started);
+              if (before === null) {
+                return null;
+              }
+              // The agent built here carries them itself, so a save must not add them again.
+              follows = [];
+              return this.#buildAgent(threadId, this.endpoint, [...before, ...own]);
+            },
+          }),
       handlers: this.#runHandlers.forClient(threadId),
       // The place is read here because the client asks for the tools first,
       // so the round's tools and context answer from the same read.
@@ -5768,7 +5800,7 @@ export class AgUiChat extends HTMLElement {
         if (tenure !== this.#tenure) {
           return;
         }
-        const conversation = [...seed.follows, ...messages];
+        const conversation = [...follows, ...messages];
         this.conversationStore.saveMessages(threadId, conversation);
         if (threadId === this.#history.threadId) {
           this.#titleMessages = conversation;
@@ -5785,6 +5817,7 @@ export class AgUiChat extends HTMLElement {
         }
       },
       connectionLostMessage: this.#strings.connectionLost,
+      notLoadedMessage: this.#strings.conversationNotLoaded,
       unfinishedMessage: this.#strings.callNotFinished,
       declinedMessage: this.#strings.declinedAction,
       maxToolRounds: readMaxToolRounds(this),
@@ -5792,6 +5825,41 @@ export class AgUiChat extends HTMLElement {
       // that can rejoin or stop a run that outlived its connection.
       detach: () => this.#detachedRuns() !== null,
     });
+  }
+
+  /** One agent of the thread's, sending to `endpoint` and starting from `initialMessages`. */
+  #buildAgent(
+    threadId: string,
+    endpoint: string,
+    initialMessages: readonly Message[],
+  ): AbstractAgent {
+    const runRoutes = this.#runRoutes();
+    const agent = this.agentFactory({
+      endpoint,
+      headers: this.#buildHeaders(),
+      // Live getter: the client is built once and cached, but a rotated
+      // token must still reach every request — the factory's fetch wrapper
+      // re-reads this on each call.
+      getHeaders: () => this.#requestHeaders(),
+      retryUnauthorized: () => this.retryUnauthorized,
+      retryUnauthorizedRun: () => this.retryUnauthorizedRun,
+      trustedOrigins: this.trustedOrigins,
+      ...this.#credentialsOption(),
+      threadId,
+      initialMessages,
+      initialState: this.#sharedState,
+      ...(runRoutes === null ? {} : { eventsUrl: runRoutes.eventsUrl(threadId) }),
+      // Read per reattach, so a data-threads-url set after this build is followed.
+      getEventsUrl: () => this.#runRoutes()?.eventsUrl(threadId),
+      stallMs: () => readStallMs(this),
+    });
+    // The run each round's stream declares is the chat's own, which the follower never joins.
+    agent.subscribe({
+      onRunStartedEvent: ({ event }) => {
+        this.#follower.ran(threadId, event.runId);
+      },
+    });
+    return agent;
   }
 
   /** Mirror the agent's applied state and tell the host it moved. */

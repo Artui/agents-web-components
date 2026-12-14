@@ -177,6 +177,7 @@ is the thread the previous event reported, `null` before the first, and `reason`
 | `reason` | When |
 | --- | --- |
 | `new` | `newChat()` or the built-in New chat button. |
+| `fork` | A run picked to [fork](durability.md#what-a-fork-opens) in the checkpoint panel opened a new conversation. Its first turn is sent right after the event. |
 | `switch` | `switchThread()` or a row picked in the drawer. Two switches made before the first had replayed report only the second. |
 | `delete` | The thread on screen was deleted, and a fresh one took its place. |
 | `restore` | The stored thread was replayed: when the element connects (`previousThreadId` is `null` the first time), or by `reload()`. |
@@ -211,7 +212,7 @@ Once tracking has started, showing a thread opens it: `switchThread`, `newChat`,
 [child-session](tool-calls.md#child-sessions) link and the parent breadcrumb each open the thread they show
 (a link or breadcrumb a host prevents shows nothing and adds no tab), so the thread on screen
 always has a tab, except when a closed tab's neighbour cannot be
-loaded. A new chat leaving a thread nothing was sent in takes over that thread's tab, since the
+loaded. A new chat or a fork leaving a thread nothing was sent in takes over that thread's tab, since the
 store drops the empty thread. `deleteThread` closes the tab as it deletes the thread.
 
 The set is kept per browser tab in `sessionStorage`, under the conversation's namespace (the

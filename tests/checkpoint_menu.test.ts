@@ -202,10 +202,23 @@ describe("rendering", () => {
 });
 
 describe("actions", () => {
+  it("offers resume on the one run it is told of, and fork on every run", () => {
+    const menu = new CheckpointMenu(vi.fn());
+    const offered = () =>
+      [...menu.element.querySelectorAll(".checkpoint-row")].map((each) =>
+        [...each.querySelectorAll(".checkpoint-action")].map((button) => button.textContent),
+      );
+    const { resumeRun, forkRun } = DEFAULT_UI_STRINGS;
+    menu.setRuns([row(), row({ run_id: "r2" })], "r2");
+    expect(offered()).toEqual([[forkRun], [resumeRun, forkRun]]);
+    menu.setRuns([row(), row({ run_id: "r2" })]);
+    expect(offered()).toEqual([[forkRun], [forkRun]]);
+  });
+
   it("reports resume with the run id", () => {
     const picked = vi.fn();
     const menu = new CheckpointMenu(picked);
-    menu.setRuns([row()]);
+    menu.setRuns([row()], "r1");
     (menu.element.querySelector(".checkpoint-resume") as HTMLButtonElement).click();
 
     expect(picked).toHaveBeenCalledWith("r1", "resume");
@@ -222,7 +235,7 @@ describe("actions", () => {
 
   it("closes on pick, so the panel doesn't linger over the reply", () => {
     const menu = new CheckpointMenu(() => {});
-    menu.setRuns([row()]);
+    menu.setRuns([row()], "r1");
     menu.open();
     (menu.element.querySelector(".checkpoint-resume") as HTMLButtonElement).click();
 
@@ -259,7 +272,7 @@ describe("open state", () => {
 describe("localization", () => {
   it("re-localizes a panel built before strings resolved", () => {
     const menu = new CheckpointMenu(() => {});
-    menu.setRuns([row()]);
+    menu.setRuns([row()], "r1");
     menu.setStrings({ ...DEFAULT_UI_STRINGS, checkpoints: "Reprendre", resumeRun: "Reprendre" });
 
     expect(menu.element.getAttribute("aria-label")).toBe("Reprendre");

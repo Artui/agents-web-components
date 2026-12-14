@@ -16,6 +16,7 @@ import type { MessageRole } from "../../core/message_role.js";
 import { mintThread } from "../../core/mint_thread.js";
 import { RunIndex } from "../../core/run_index.js";
 import { toolStatusFromOutcome } from "../../core/tool_outcome.js";
+import { turnsBefore } from "../../core/turns_before.js";
 import { answerUnansweredCalls, metadataOrTopLevel } from "../../core/utils.js";
 import type { MaybeAsync } from "../../core/when_ready.js";
 import type { ToolCatalog } from "../../tools/tool_catalog.js";
@@ -34,6 +35,7 @@ import type { Transcript } from "../transcript/transcript.js";
 import type { UiStrings } from "../ui_strings.js";
 import type { CheckpointMenu, CheckpointVerb } from "./checkpoint_menu.js";
 import type { RelativeTimeFormatter } from "./relative_time.js";
+import { resumableRun } from "./resumable_run.js";
 import type { ThreadDrawer } from "./thread_drawer.js";
 
 /** What conversation history needs from the element that owns it. */
@@ -100,6 +102,17 @@ export interface ConversationHistoryHost {
    * with nothing left to release it.
    */
   readonly continuationEnded: () => void;
+  /**
+   * Clear the conversation on screen for a fork about to replace it, keeping
+   * the composer, its recall and its attachments.
+   */
+  readonly leaveThread: () => void;
+  /** The element's `sendMessage`, with no attachments. */
+  readonly send: (content: string) => Promise<boolean>;
+  /** Draw `messages` in place of the transcript, keeping the attachment tray. */
+  readonly redraw: (messages: readonly Message[]) => void;
+  /** Whether the store in use reads its threads from the server `data-threads-url` names. */
+  readonly readsServerThreads: () => boolean;
   /** The conversation's own client, or `null` until one is built. */
   readonly client: () => AgUiClient | null;
   /** The conversation's own client, built on first use. */
@@ -182,6 +195,17 @@ interface RunHold {
    * because no run is going to settle and send it.
    */
   readonly release: () => void;
+  /** Whether nothing has let go of it, which for a hold no host's send waits on means no Stop. */
+  readonly held: () => boolean;
+}
+
+/**
+ * A forked thread whose earlier turns are still only on the server: what its
+ * client is built with in place of the ordinary seed.
+ */
+interface Fork extends Required<Pick<ClientSeed, "endpoint" | "earlier">> {
+  /** The id of the first turn it was forked from, once read: a history starting there is whole. */
+  head: string | null;
 }
 
 /**
@@ -256,6 +280,8 @@ export class ConversationHistory {
    * Also what tells a pick refused for a load from one refused for a run.
    */
   #loading: (() => void) | null = null;
+  /** The fork on screen until its earlier turns are drawn, or `null`. */
+  #fork: Fork | null = null;
   /** The thread switch under way and the promise that settles it, or `null`. */
   #switching: { readonly threadId: string; readonly done: Promise<void> } | null = null;
 
@@ -276,6 +302,11 @@ export class ConversationHistory {
   /** The checkpoint continuation in flight, or `null` when none is running. */
   get continuation(): AgUiClient | null {
     return this.#continuation;
+  }
+
+  /** What the forked thread on screen builds its client with, until it is drawn whole; or `null`. */
+  get fork(): Fork | null {
+    return this.#fork;
   }
 
   /** Point at the thread the store says is active. */
@@ -305,6 +336,7 @@ export class ConversationHistory {
   /** Forget the messages the last restore seeded, with the rest of the run. */
   forgetRestored(): void {
     this.#restored = [];
+    this.#fork = null;
     // The element clears the conversation through here, so a continuation
     // still saving afterwards learns the conversation is no longer this one.
     this.#cleared += 1;
@@ -463,16 +495,30 @@ export class ConversationHistory {
     // Pushed at render rather than at connect: `formatRelativeTime` is a
     // property, so a host may set it long after the element mounted.
     this.#host.checkpoints.setRelativeTimeFormatter(this.#host.formatRelativeTime());
-    this.#host.checkpoints.setRuns(index === null ? [] : await index.continuable());
+    const runs = (await index?.list()) ?? [];
+    // Found among all of them, before the rows without a snapshot are dropped:
+    // a newest run that cannot be resumed must not hand its place to an older one.
+    this.#host.checkpoints.setRuns(
+      runs.filter((run) => run.continuable),
+      resumableRun(runs, this.#threadId),
+    );
   }
 
   /**
-   * Continue `runId` as a **new** run, seeded server-side from its snapshot.
+   * Continue `runId` as a **new** run, seeded server-side from its snapshot:
+   * a fork in a thread of its own ({@link #openFork}), a resume in this one.
    *
-   * Uses a short-lived agent pointed at the resume / fork endpoint and seeded
-   * with no history, because those endpoints supply the prior turns from the
-   * snapshot and re-sending them would duplicate. A separate agent makes that
-   * structural and mints the fresh `run_id` the endpoints also require.
+   * A resume is offered on the thread's newest run alone, and asked about again
+   * here, since a panel can have been open while another page added a turn: the
+   * server writes the thread as the named run left it, and cuts what came after.
+   *
+   * Uses a short-lived agent pointed at the resume endpoint and seeded with no
+   * history, because that endpoint supplies the prior turns from the snapshot
+   * and re-sending them would duplicate. A separate agent makes that structural
+   * and mints the fresh `run_id` the endpoint also requires. It answers the
+   * first request only: what a page tool or an approval sends back goes to the
+   * ordinary endpoint with the whole conversation, since the snapshot holds no
+   * call for it to answer.
    *
    * Built by the same construction as the conversation's own client, so the
    * continuation streams into the same transcript the user is looking at and
@@ -494,52 +540,14 @@ export class ConversationHistory {
       // documented empty panel, which has no rows either. Typed, not silent.
       return;
     }
-    if (this.#host.running() || this.#continuation !== null) {
-      // Refused rather than started beside it. The panel opens and its rows
-      // take a pick while a run streams, and a second run would draw its answer
-      // into the turn still arriving; a second continuation would also replace
-      // the one Stop reaches, leaving the first streaming where nothing could
-      // end it. Nor is the earlier run cancelled for it: a pick in a panel is not
-      // a Stop, and what is streaming may be the answer the user is waiting on.
-      //
-      // Both checks, because they see different things. `running` is the
-      // composer's own state: it spans every round of an interaction, from the
-      // moment a send or a retry is taken rather than from its run's first
-      // event, which is a microtask behind it. A continuation is not the
-      // composer's, and is recorded here the moment it starts.
-      //
-      // Said at the composer, as an empty composer is below, because the row
-      // closed the panel before this ran. The typed turn stays where it is --
-      // it is what the user wants sent once the run is done -- and the caret
-      // goes back to it, where Escape stops the run.
-      //
-      // A restore with no run to resume holds the composer too, and there is
-      // no answer to wait for and nothing Escape can stop, so it says the
-      // conversation is still loading instead. A restore that will resume a
-      // run keeps the running wording: what it is loading is that run.
-      const strings = this.#host.strings();
-      this.#refuse(
-        this.#loading === null ? strings.continueWhileRunning : strings.continueWhileLoading,
-      );
+    if (this.#refused()) {
+      return;
+    }
+    if (verb === "fork") {
+      await this.#openFork(index.forkUrl(runId));
       return;
     }
     const content = this.#host.input.value.trim();
-    if (content === "") {
-      // A continuation sends *only* the next turn -- the snapshot supplies
-      // everything before it -- so with an empty composer there is nothing to
-      // send. Returning here was the same failure the endpoint guard above had:
-      // the row's button closes the panel before this runs, so the widget
-      // visibly reacted and then did nothing, which reads as a resume that was
-      // attempted and lost rather than one that never started.
-      //
-      // Said at the composer rather than in the transcript, because that is
-      // where the fix goes and because the hint clears itself on the first
-      // keystroke -- a transcript notice for a recoverable slip would outlive
-      // the slip. Focus follows for the same reason applying a skill moves it when
-      // a template is short of a field.
-      this.#refuse(this.#host.strings().continueNeedsTurn);
-      return;
-    }
     // Typed in the composer and sent by a press, so it is recallable as any
     // other turn is. Recorded as it leaves the box, where the element's own
     // send records one, rather than once it is sent: the box is empty from
@@ -548,20 +556,59 @@ export class ConversationHistory {
     this.#host.recordTurn(content);
     this.#host.input.value = "";
     this.#host.autoGrow();
+    // Held from the pick, so a turn typed while the index answers parks behind
+    // this one, and let go of only once the continuation holds in its place.
+    const hold = this.#host.holdRun(null);
+    try {
+      const refusal = await this.#resumeRefusal(index, runId);
+      if (!hold.held()) {
+        return;
+      }
+      if (refusal !== null) {
+        if (this.#host.input.value === "") {
+          this.#host.input.value = content;
+          this.#host.autoGrow();
+        }
+        this.#refuse(refusal);
+        return;
+      }
+      await this.#sendResumed(index.resumeUrl(runId), content, hold);
+    } finally {
+      hold.release();
+    }
+  }
+
+  /** Why `runId` cannot be resumed as things stand now, or `null` when it can. */
+  async #resumeRefusal(index: RunIndex, runId: string): Promise<string | null> {
+    const strings = this.#host.strings();
+    const runs = await index.list();
+    // A fork stopped or failed before it was drawn has turns only the store
+    // holds, and the resume saves the conversation from what is here.
+    const whole = await this.#loadFork();
+    // An index that listed the picked run and now lists none could not be read.
+    if (!whole || runs.length === 0) {
+      return strings.conversationNotLoaded;
+    }
+    return resumableRun(runs, this.#threadId) === runId ? null : strings.resumeUnavailable;
+  }
+
+  /** Run the resume itself, as the run in flight from here. */
+  async #sendResumed(endpoint: string, content: string, hold: RunHold): Promise<void> {
     const cleared = this.#cleared;
+    // A fork still not loaded has nothing to load, and this is its next run.
+    this.#fork = null;
+    const follows = this.#host.client()?.messages ?? this.#restored;
     const client = this.#host.buildClient({
-      endpoint: verb === "resume" ? index.resumeUrl(runId) : index.forkUrl(runId),
-      // The seed the endpoints assume: nothing. The snapshot is the history.
+      endpoint,
+      // The seed the endpoint assumes: nothing. The snapshot is the history.
       initialMessages: [],
       // What its saves write ahead of the exchange: the conversation on screen,
       // in the form the store holds it. From the conversation's own client when
       // there is one, because that client keeps how each call ended beside its
       // messages rather than on them; otherwise what the last restore or
       // continuation wrote, which is already in that form.
-      //
-      // All of it, even where this forks an earlier run and the server's
-      // snapshot stops there: what is saved is what the screen shows.
-      follows: this.#host.client()?.messages ?? this.#restored,
+      follows,
+      earlier: async (own) => turnsBefore(follows, own),
       onSaved: (conversation) => {
         // A continuation stopped by New chat or a thread switch saves once its
         // request closes, into its own thread; the conversation now on screen
@@ -627,9 +674,184 @@ export class ConversationHistory {
       // handing that dead client the shared state a host wrote.
       if (this.#continuation === client) {
         this.#continuation = null;
+        // Let go of first: a send that never started a run still holds the
+        // composer, and what queued behind it would be taken off and refused.
+        hold.release();
         this.#host.continuationEnded();
       }
     }
+  }
+
+  /** Whether a picked run cannot be continued now, having said why at the composer. */
+  #refused(): boolean {
+    if (this.#host.running() || this.#continuation !== null) {
+      // Refused rather than started beside it. The panel opens and its rows
+      // take a pick while a run streams, and a second run would draw its answer
+      // into the turn still arriving; a second continuation would also replace
+      // the one Stop reaches, leaving the first streaming where nothing could
+      // end it. Nor is the earlier run cancelled for it: a pick in a panel is not
+      // a Stop, and what is streaming may be the answer the user is waiting on.
+      //
+      // Both checks, because they see different things. `running` is the
+      // composer's own state: it spans every round of an interaction, from the
+      // moment a send or a retry is taken rather than from its run's first
+      // event, which is a microtask behind it. A continuation is not the
+      // composer's, and is recorded here the moment it starts.
+      //
+      // Said at the composer, as an empty composer is below, because the row
+      // closed the panel before this ran. The typed turn stays where it is --
+      // it is what the user wants sent once the run is done -- and the caret
+      // goes back to it, where Escape stops the run.
+      //
+      // A restore with no run to resume holds the composer too, and there is
+      // no answer to wait for and nothing Escape can stop, so it says the
+      // conversation is still loading instead. A restore that will resume a
+      // run keeps the running wording: what it is loading is that run.
+      const strings = this.#host.strings();
+      this.#refuse(
+        this.#loading === null ? strings.continueWhileRunning : strings.continueWhileLoading,
+      );
+      return true;
+    }
+    if (this.#host.input.value.trim() === "") {
+      // A continuation sends *only* the next turn -- the snapshot supplies
+      // everything before it -- so with an empty composer there is nothing to
+      // send. Returning here was the same failure the endpoint guard above had:
+      // the row's button closes the panel before this runs, so the widget
+      // visibly reacted and then did nothing, which reads as a resume that was
+      // attempted and lost rather than one that never started.
+      //
+      // Said at the composer rather than in the transcript, because that is
+      // where the fix goes and because the hint clears itself on the first
+      // keystroke -- a transcript notice for a recoverable slip would outlive
+      // the slip. Focus follows for the same reason applying a skill moves it when
+      // a template is short of a field.
+      this.#refuse(this.#host.strings().continueNeedsTurn);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Send the composer's turn to `endpoint`, a run's fork, as the first turn of a
+   * new thread, so the thread the run was picked from stays whole.
+   *
+   * An ordinary send in an ordinary thread but for where its first request goes:
+   * Stop, Retry, the queue and the submit event are the element's own.
+   */
+  async #openFork(endpoint: string): Promise<void> {
+    this.#host.leaveThread();
+    this.startThread();
+    const threadId = this.#threadId;
+    const fork: Fork = {
+      endpoint,
+      head: null,
+      earlier: async (own, started) => {
+        const before = await this.#storedBefore(threadId, own);
+        fork.head = before?.[0]?.id ?? null;
+        // Sent on without them, the next run would be stored as the whole
+        // thread, and they would be gone. The fork's endpoint puts them ahead of
+        // what it is sent, and refuses a thread the server holds already, so it
+        // is asked again: for a run that failed before it was stored, and while
+        // the server cannot be read.
+        return fork.head === null && !started ? null : before;
+      },
+    };
+    this.#fork = fork;
+    this.#host.threadChanged(threadId, "fork");
+    if (this.#threadId !== threadId) {
+      return;
+    }
+    // A listener that reloaded or moved the element has made it forget the fork,
+    // and one can have sent a turn or taken the element away. The text stays in
+    // the composer then, and the next press sends it to the fork.
+    this.#fork = fork;
+    if (this.#host.running() || !this.#host.element.isConnected) {
+      return;
+    }
+    const content = this.#host.input.value.trim();
+    this.#host.recordTurn(content);
+    this.#host.input.value = "";
+    this.#host.autoGrow();
+    await this.#host.send(content);
+  }
+
+  /**
+   * What the store holds of the fork `threadId` ahead of `own`, the turns sent
+   * from here, or `null` when that could not be read.
+   *
+   * The server's copy of a fork always has something ahead. Finding nothing
+   * means the request failed and the browser's copy of `own` answered for it, or
+   * the server has not stored the run yet. Any other store is taken at its word.
+   */
+  async #storedBefore(
+    threadId: string,
+    own: readonly Message[],
+  ): Promise<readonly Message[] | null> {
+    try {
+      const stored = await this.#host.conversationStore().loadMessages(threadId);
+      const before = turnsBefore(stored ?? [], own);
+      return before.length === 0 && this.#host.readsServerThreads() ? null : before;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Draw the fork on screen whole, once the server has stored its first
+   * exchange with the turns it was forked from ahead of it.
+   *
+   * Those turns come from the store because nothing here holds them: the run's
+   * snapshot never reaches the page, and the run may be another thread's. From
+   * then on the thread is an ordinary one. A store with nothing ahead of the
+   * exchange leaves the screen as it is, and is asked again after the next turn.
+   * Does nothing when the thread on screen is not such a fork.
+   */
+  async drawFork(): Promise<void> {
+    if (this.#fork === null) {
+      return;
+    }
+    const restored = new Promise<void>((resolve) => {
+      this.#loading = resolve;
+    });
+    const waiting = this.#loading;
+    const hold = this.#host.holdRun(restored);
+    try {
+      await this.#loadFork();
+    } finally {
+      hold.release();
+      if (this.#loading === waiting) {
+        this.#endWait();
+      }
+    }
+  }
+
+  /**
+   * {@link drawFork} for a caller already holding the composer. `false` when the
+   * conversation here still lacks turns that could not be read.
+   */
+  async #loadFork(): Promise<boolean> {
+    const fork = this.#fork;
+    if (fork === null) {
+      return true;
+    }
+    const generation = this.#generation;
+    const own = this.#host.ensureClient().messages;
+    const before = await this.#storedBefore(this.#threadId, own);
+    if (!this.#restoring(generation)) {
+      return true;
+    }
+    const whole = [...(before ?? []), ...own];
+    if (whole.length === own.length && own[0]?.id !== fork.head) {
+      return before !== null;
+    }
+    this.#fork = null;
+    this.#restored = whole;
+    // The browser's copy too, which a reload draws when the server cannot be read.
+    this.#host.conversationStore().saveMessages(this.#threadId, whole);
+    this.#host.releaseClient();
+    this.#host.redraw(whole);
+    return true;
   }
 
   /**

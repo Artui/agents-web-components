@@ -337,6 +337,16 @@ export interface AgUiRunInputs {
 export interface AgUiClientConfig extends AgUiRunInputs {
   /** The AG-UI agent to drive. Injected so it can be faked in tests. */
   agent: AbstractAgent;
+  /**
+   * Asked before every request but the first for the agent to send it, and
+   * every one after it, through: for an `agent` whose endpoint answers a single
+   * request, as django-ag-ui's `resume/<run>/` and `fork/<run>/` do. `messages`
+   * is the history so far and `started` whether a run of it began. `null` sends
+   * this request through `agent` again, and asks before the next. Not asked
+   * again once it has answered with an agent, which carries the history itself. A
+   * rejection sends nothing, and is the interaction's error.
+   */
+  followUp?: (messages: readonly Message[], started: boolean) => Promise<AbstractAgent | null>;
   handlers: AgUiClientHandlers;
   /** Executes frontend tool calls. Omit for server-only tool sets. */
   executeTool?: ExecuteTool;
@@ -363,6 +373,13 @@ export interface AgUiClientConfig extends AgUiRunInputs {
    * passes its localized string.
    */
   connectionLostMessage?: string;
+  /**
+   * Error text when a request {@link followUp} sent through `agent` again is
+   * refused with a `409`: the server holds the conversation, whose earlier
+   * messages could not be read. Defaults to an English sentence; the host
+   * passes its localized string.
+   */
+  notLoadedMessage?: string;
   /**
    * Result content for a tool call the conversation moved past without one: a
    * Stop while the stream was arriving, a round that ended on `RUN_ERROR`, a
@@ -427,7 +444,17 @@ export class ConnectionLostError extends Error {
  * tool catalog + context to each run.
  */
 export class AgUiClient {
-  readonly #agent: AbstractAgent;
+  #agent: AbstractAgent;
+  /** {@link AgUiClientConfig.followUp} until it has given its agent, then `null`. */
+  #followUp: NonNullable<AgUiClientConfig["followUp"]> | null;
+  /** Whether a request was made through {@link #agent}, and whether a run of one began. */
+  #asked = false;
+  /** Whether {@link #agent} is being asked again, for a fork the server may hold by now. */
+  #repeats = false;
+  /** Ends the wait for {@link AgUiClientConfig.followUp}, which a Stop cannot abort. */
+  #stopWaiting: () => void = () => {};
+  #started = false;
+  readonly #onStateChanged: AgUiClientConfig["onStateChanged"];
   readonly #handlers: AgUiClientHandlers;
   readonly #getTools: () => Tool[];
   readonly #getContext: () => Context[];
@@ -441,6 +468,7 @@ export class AgUiClient {
    */
   readonly #closedMessageIds = new Set<string>();
   readonly #connectionLostMessage: string;
+  readonly #notLoadedMessage: string;
   readonly #unfinishedMessage: string;
   readonly #declinedMessage: string;
   readonly #maxToolRounds: number;
@@ -461,6 +489,8 @@ export class AgUiClient {
 
   constructor(config: AgUiClientConfig) {
     this.#agent = config.agent;
+    this.#followUp = config.followUp ?? null;
+    this.#onStateChanged = config.onStateChanged;
     this.#handlers = config.handlers;
     this.#getTools = config.getTools ?? (() => []);
     this.#getContext = config.getContext ?? (() => []);
@@ -468,6 +498,8 @@ export class AgUiClient {
     this.#resolveInterrupts = config.resolveInterrupts ?? null;
     this.#onPersist = config.onPersist ?? (() => {});
     this.#connectionLostMessage = config.connectionLostMessage ?? "Connection lost";
+    this.#notLoadedMessage =
+      config.notLoadedMessage ?? "The conversation couldn't be loaded, so nothing was sent.";
     this.#unfinishedMessage =
       config.unfinishedMessage ??
       "Not finished: the run ended or moved on before this tool call returned a result.";
@@ -480,11 +512,15 @@ export class AgUiClient {
     const rounds = config.maxToolRounds ?? MAX_TOOL_ROUNDS;
     this.#maxToolRounds = rounds >= 1 ? Math.floor(rounds) : MAX_TOOL_ROUNDS;
     this.#moveSeededKeysIntoMetadata();
-    const onStateChanged = config.onStateChanged;
+    this.#followState();
+  }
+
+  /** Forward the shared state the agent applies, for the lifetime of that agent. */
+  #followState(): void {
+    const onStateChanged = this.#onStateChanged;
     if (onStateChanged !== undefined) {
       // The agent applies STATE_SNAPSHOT / STATE_DELTA itself; subscribing is
       // how the result is learned rather than re-derived from the event stream.
-      // Lives for the agent's lifetime, which is this client's.
       this.#agent.subscribe({
         onStateChanged: ({ state }) => {
           onStateChanged(state as Record<string, unknown>);
@@ -708,6 +744,7 @@ export class AgUiClient {
    */
   cancel(): void {
     this.#cancelled = true;
+    this.#stopWaiting();
     this.#agent.abortRun();
   }
 
@@ -742,9 +779,10 @@ export class AgUiClient {
       if (this.#cancelled || isAbortError(error)) {
         this.#onCancelled();
       } else {
-        const message = error instanceof Error ? error.message : String(error);
         const refusal = codedRefusal(error);
         const status = refusedStatus(error);
+        const reason = error instanceof Error ? error.message : String(error);
+        const message = this.#repeats && status === 409 ? this.#notLoadedMessage : reason;
         const info = {
           ...(refusal === null ? {} : { code: refusal.code }),
           ...(status === null ? {} : { status }),
@@ -802,10 +840,11 @@ export class AgUiClient {
    *
    * `@ag-ui/client` rejects a non-2xx answer with an `Error` carrying `status`
    * and the parsed body as `payload`; django-ag-ui's refusal names the thread
-   * and the run that holds it.
+   * and the run that holds it. Its refusal to write a fork over a thread it
+   * holds names the run forked from instead, which is not one to join.
    */
   #holder(error: unknown): string | null {
-    if (!(error instanceof Error) || Reflect.get(error, "status") !== 409) {
+    if (this.#repeats || !(error instanceof Error) || Reflect.get(error, "status") !== 409) {
       return null;
     }
     const payload: unknown = Reflect.get(error, "payload");
@@ -953,6 +992,7 @@ export class AgUiClient {
       resuming = new Set(parked.interrupts.flatMap(({ toolCallId }) => toolCallId ?? []));
     }
     for (let round = 0; round < this.#maxToolRounds; round += 1) {
+      const replay = connect && round === 0;
       // A cancel during the previous round's tool execution lands here: the
       // running handler completed, but no further round starts. The check
       // before the request below would stop the round as well; this one keeps
@@ -960,6 +1000,23 @@ export class AgUiClient {
       // it will not send.
       if (this.#cancelled) {
         return;
+      }
+      const followUp = this.#followUp;
+      if (followUp !== null && this.#asked && !replay) {
+        const stopped = new Promise<null>((resolve) => {
+          this.#stopWaiting = () => resolve(null);
+        });
+        const next = await Promise.race([followUp(this.#agent.messages, this.#started), stopped]);
+        if (this.#cancelled) {
+          return;
+        }
+        this.#repeats = next === null;
+        if (next !== null) {
+          this.#agent = next;
+          this.#followUp = null;
+          this.#moveSeededKeysIntoMetadata();
+          this.#followState();
+        }
       }
       const pending: AgUiToolCall[] = [];
       const runState: RunState = {
@@ -998,8 +1055,12 @@ export class AgUiClient {
       const kept = first?.message;
       const turn: Message | undefined =
         kept === undefined ? undefined : { id: kept.id, role: "user", content: kept.content };
-      const started = round === 0 ? action?.onStarted : undefined;
-      const replay = connect && round === 0;
+      const onStarted = round === 0 ? action?.onStarted : undefined;
+      const started = (): void => {
+        this.#started = true;
+        onStarted?.();
+      };
+      this.#asked = true;
       const subscriber = this.#buildSubscriber(pending, runState, turn, started, replay);
       await (replay
         ? this.#agent.connectAgent(params, subscriber)
@@ -1097,7 +1158,7 @@ export class AgUiClient {
     pending: AgUiToolCall[],
     runState: RunState,
     turn: Message | undefined,
-    started: (() => void) | undefined,
+    started: () => void,
     replay: boolean,
   ): AgentSubscriber {
     const h = this.#handlers;
@@ -1128,7 +1189,7 @@ export class AgUiClient {
       },
       onRunStartedEvent({ event, messages }) {
         runId = event.runId;
-        started?.();
+        started();
         // The action's turn, kept where the server stored it: after the history
         // this request posted, before the reply that follows.
         return turn === undefined ? undefined : { messages: [...messages, turn] };

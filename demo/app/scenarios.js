@@ -179,8 +179,22 @@ export const SCENARIOS = [
     title: "Threads and durability",
     since: "0.1.0",
     summary:
-      "The thread API, the history drawer, restoring a conversation after a reload, a slow store, and resuming or forking a stored run.",
+      "The thread API, the history drawer, restoring a conversation after a reload, and a slow store.",
     prompts: [["Start a thread", "echo first message"]],
+  },
+  {
+    slug: "resume-and-fork",
+    group: "Conversation",
+    title: "Resume and fork a run",
+    since: "0.42.0",
+    summary:
+      "The checkpoint panel over a server's stored runs: Fork opens a new conversation from any run and leaves the one it came from whole, and Resume adds to the conversation on screen, from its newest run alone.",
+    prompts: [["Add a turn", "And who writes the follow-up?"]],
+    attrs: {
+      endpoint: "/checkpoints/agent/",
+      "data-runs-url": "/checkpoints/agent/runs/",
+      "data-threads-url": "/checkpoints/threads/",
+    },
   },
   {
     slug: "message-actions",

@@ -23,6 +23,7 @@ import { childSessionsRoute } from "./child-sessions.mjs";
 import { agentsHomeRoute } from "./agents-home.mjs";
 import { answerRoute } from "./answer.mjs";
 import { detachedRoute } from "./detached-runs.mjs";
+import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
 
@@ -2156,13 +2157,12 @@ const RUNS = [
   },
 ];
 
-async function streamContinuation(res, verb, runId) {
+async function streamContinuation(res, verb, runId, threadId) {
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
   });
-  const threadId = "t-demo";
   const runIdOut = id("run");
   emit(res, { type: "RUN_STARTED", threadId, runId: runIdOut });
   await streamText(res, id("m"), [
@@ -2421,6 +2421,7 @@ const server = createServer((req, res) => {
   const path = req.url.split("?")[0];
   if (
     detachedRoute(req, res, path) ||
+    runCheckpointsRoute(req, res, path) ||
     statusRoute(req, res, path) ||
     childSessionsRoute(req, res, path) ||
     taskControlsRoute(req, res, path) ||
@@ -2557,9 +2558,12 @@ const server = createServer((req, res) => {
     // the continuation. The demo answers in one sentence naming what it did, so
     // that picking a row visibly lands in the transcript.
     const [, verb, runId] = continuation;
-    req.on("data", () => {});
+    let posted = "";
+    req.on("data", (chunk) => {
+      posted += chunk;
+    });
     req.on("end", () => {
-      streamContinuation(res, verb, runId).catch((error) => {
+      streamContinuation(res, verb, runId, JSON.parse(posted).threadId).catch((error) => {
         res.writeHead(500);
         res.end(String(error));
       });

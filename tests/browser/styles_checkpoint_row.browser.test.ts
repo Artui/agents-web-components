@@ -3,6 +3,7 @@ import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import type { RunRow } from "../../src/core/run_index.js";
+import { shownThread } from "../helpers/shown_thread.js";
 
 /**
  * The checkpoint row, measured rather than inspected — the same lesson as the
@@ -30,7 +31,9 @@ function runs(): RunRow[] {
   return [
     {
       run_id: "5087f329-a842-473f-b16b-881f7c91668d",
-      thread_id: "t1",
+      get thread_id() {
+        return shownThread();
+      },
       parent_run_id: "931fef34-e1ba-4eed-a239-0444a5bcb996",
       started_at: new Date(now - 2_000).toISOString(),
       continuable: true,

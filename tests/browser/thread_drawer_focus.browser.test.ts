@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { shownThread } from "../helpers/shown_thread.js";
 
 const settle = (): Promise<null> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
@@ -110,7 +111,9 @@ describe("focus returns to a host's own opener (real browser)", () => {
         runs: [
           {
             run_id: "r1",
-            thread_id: "t1",
+            get thread_id() {
+              return shownThread();
+            },
             parent_run_id: null,
             started_at: new Date().toISOString(),
             continuable: true,

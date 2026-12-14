@@ -26,7 +26,8 @@ function asShown(preview: string): string {
 }
 
 /**
- * The checkpoint panel: continuable runs, each offering **resume** or **fork**.
+ * The checkpoint panel: continuable runs, each offering **fork**, and **resume**
+ * on the newest run of the conversation on screen.
  *
  * Deliberately separate from the thread drawer: a thread is a conversation you
  * switch to, a checkpoint is a run you continue from, and one thread holds
@@ -50,6 +51,7 @@ export class CheckpointMenu {
   #formatRelativeTime: RelativeTimeFormatter | null = null;
   #strings: UiStrings;
   #runs: readonly RunRow[] = [];
+  #resumable: string | null = null;
 
   constructor(
     onPick: (runId: string, verb: CheckpointVerb) => void,
@@ -87,9 +89,14 @@ export class CheckpointMenu {
     this.element.addEventListener("keydown", (event) => this.#onKeydown(event));
   }
 
-  /** Replace the rows. The host passes only `continuable` runs. */
-  setRuns(runs: readonly RunRow[]): void {
+  /**
+   * Replace the rows. The host passes only `continuable` runs, and the id of the
+   * one that offers Resume: resuming any run but its thread's newest would cut
+   * the turns after it. Without one, no row offers it.
+   */
+  setRuns(runs: readonly RunRow[], resumable: string | null = null): void {
     this.#runs = runs;
+    this.#resumable = resumable;
     this.#render();
   }
 
@@ -254,10 +261,10 @@ export class CheckpointMenu {
     const actions = document.createElement("span");
     actions.className = "checkpoint-actions";
     actions.setAttribute("part", "checkpoint-actions");
-    actions.append(
-      this.#action(run.run_id, "resume", this.#strings.resumeRun),
-      this.#action(run.run_id, "fork", this.#strings.forkRun),
-    );
+    if (run.run_id === this.#resumable) {
+      actions.append(this.#action(run.run_id, "resume", this.#strings.resumeRun));
+    }
+    actions.append(this.#action(run.run_id, "fork", this.#strings.forkRun));
     row.append(actions);
     return row;
   }

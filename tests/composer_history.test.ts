@@ -7,6 +7,7 @@ import type { Skill } from "../src/skills/skill.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { installFakeMedia } from "./helpers/fake_media.js";
 import { settleChunks } from "./helpers/settle_chunks.js";
+import { shownThread } from "./helpers/shown_thread.js";
 
 /**
  * Walking back through what you have already sent, on the arrow keys.
@@ -70,7 +71,9 @@ function mountHeld(): { el: AgUiChat; release: () => Promise<void> } {
 function mountWithRuns(script?: (emit: Emit) => void | Promise<void>): AgUiChat {
   const run: RunRow = {
     run_id: "r1",
-    thread_id: "t1",
+    get thread_id() {
+      return shownThread();
+    },
     parent_run_id: null,
     started_at: "2026-07-27T12:00:00+00:00",
     continuable: true,
@@ -402,7 +405,10 @@ describe("turns that reach the history another way", () => {
     const el = mountWithRuns();
     await send(el, "first");
     await continueWith(el, verb, "and now sort them");
-    expect(bubbles(el)).toEqual(["first", "and now sort them"]);
+    // A fork opens its own conversation, and the recall history goes with the composer.
+    expect(bubbles(el)).toEqual(
+      verb === "fork" ? ["and now sort them"] : ["first", "and now sort them"],
+    );
 
     expect(walkBack(el, 3)).toEqual(["and now sort them", "first", "first"]);
   });

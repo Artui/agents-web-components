@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { shownThread } from "../helpers/shown_thread.js";
 
 const DESKTOP = { width: 1280, height: 800 };
 const WIDTHS = { "panel width": 1280, "phone width": 375 };
@@ -11,7 +12,9 @@ const RUNS = [
   {
     run_id: "5087f329-a842-473f-b16b-881f7c91668d",
     preview: "Import these three events onto the board",
-    thread_id: "t",
+    get thread_id() {
+      return shownThread();
+    },
     parent_run_id: "931fef34-e1ba-4eed-a239-0444a5bcb996",
     started_at: new Date(Date.now() - 4_000).toISOString(),
     continuable: true,
@@ -19,7 +22,9 @@ const RUNS = [
   {
     run_id: "a7c31d90-58b4-42ee-9f0c-6d2a1b3e77c5",
     preview: "What is on the board?",
-    thread_id: "t",
+    get thread_id() {
+      return shownThread();
+    },
     parent_run_id: null,
     started_at: new Date(Date.now() - 13 * 3600_000).toISOString(),
     continuable: true,
@@ -27,7 +32,9 @@ const RUNS = [
   {
     run_id: "e02f4a17-9c65-4b38-8ad1-70f9c5e2b4aa",
     preview: "What is on the board?",
-    thread_id: "t",
+    get thread_id() {
+      return shownThread();
+    },
     parent_run_id: null,
     started_at: new Date(Date.now() - 14 * 3600_000).toISOString(),
     continuable: true,
@@ -65,7 +72,7 @@ describe.each(Object.entries(WIDTHS))(
       globalThis.fetch = original;
     });
 
-    it("puts both buttons of every row at the same top", async () => {
+    it("puts both buttons of the row that has two at the same top", async () => {
       globalThis.fetch = (async () => ({
         ok: true,
         status: 200,
@@ -82,11 +89,11 @@ describe.each(Object.entries(WIDTHS))(
       const root = el.shadowRoot as ShadowRoot;
       const rows = Array.from(root.querySelectorAll(".checkpoint-row"));
       expect(rows).toHaveLength(RUNS.length);
-      for (const row of rows) {
-        const resume = row.querySelector(".checkpoint-resume") as HTMLElement;
-        const fork = row.querySelector(".checkpoint-fork") as HTMLElement;
-        expect(resume.getBoundingClientRect().top).toBe(fork.getBoundingClientRect().top);
-      }
+      // The newest run's row alone has the pair.
+      const row = rows[0] as Element;
+      const resume = row.querySelector(".checkpoint-resume") as HTMLElement;
+      const fork = row.querySelector(".checkpoint-fork") as HTMLElement;
+      expect(resume.getBoundingClientRect().top).toBe(fork.getBoundingClientRect().top);
     });
   },
 );
@@ -130,7 +137,7 @@ describe.each([240, 280])("checkpoint actions in a panel %ipx wide (real browser
     expect(rows).toHaveLength(RUNS.length);
     for (const row of rows) {
       const actions = row.querySelector(".checkpoint-actions") as HTMLElement;
-      const resume = row.querySelector(".checkpoint-resume") as HTMLElement;
+      const resume = row.querySelector(".checkpoint-resume");
       const fork = row.querySelector(".checkpoint-fork") as HTMLElement;
       const style = getComputedStyle(row);
       const rowBox = row.getBoundingClientRect();
@@ -141,7 +148,10 @@ describe.each([240, 280])("checkpoint actions in a panel %ipx wide (real browser
 
       expect(Math.abs(actions.getBoundingClientRect().right - edge)).toBeLessThan(1);
       expect(Math.abs(fork.getBoundingClientRect().right - edge)).toBeLessThan(1);
-      expect(resume.getBoundingClientRect().top).toBe(fork.getBoundingClientRect().top);
+      expect(resume !== null).toBe(row === rows[0]);
+      if (resume !== null) {
+        expect(resume.getBoundingClientRect().top).toBe(fork.getBoundingClientRect().top);
+      }
       expect(getComputedStyle(actions).display).toBe("flex");
       expect(getComputedStyle(actions).flexBasis).toBe("auto");
       expect(getComputedStyle(actions).flexShrink).toBe("0");
