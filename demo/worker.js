@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5D24RFXM.js", "/agents-web-components.chunks/chunk-673B36J3.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FZZARGRJ.js", "/agents-web-components.chunks/chunk-KN7WQTBY.js", "/agents-web-components.chunks/chunk-QIZ5RSNF.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-VF64RSCK.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-X6OK32DG.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-2FMW7574.js", "/agents-web-components.chunks/routines_panel-PG7IJPRH.js", "/agents-web-components.chunks/skill_editor_panel-TZGWQXZU.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-JVEXYNAD.js", "/agents-web-components.chunks/upload_tray-AL4U2FWV.js", "/agents-web-components.chunks/voice_mic-ZD7VDSEX.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-673B36J3.js", "/agents-web-components.chunks/chunk-D2FFGAOT.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-KN7WQTBY.js", "/agents-web-components.chunks/chunk-LW3Z3UTR.js", "/agents-web-components.chunks/chunk-QIZ5RSNF.js", "/agents-web-components.chunks/chunk-RMTFSG6S.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-VF64RSCK.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-7LIQYGYT.js", "/agents-web-components.chunks/routines_panel-PYSDPGFW.js", "/agents-web-components.chunks/skill_editor_panel-SXVOF33B.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-ADAZBLQN.js", "/agents-web-components.chunks/upload_tray-KGB33TBW.js", "/agents-web-components.chunks/voice_mic-B6REXRFW.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/pages/node-shims.mjs
   var process = { env: { DEMO_BASE: BASE }, stdout: { write() {
@@ -107,10 +107,10 @@
   function createHash() {
     const seeds = [2166136261, 16777619];
     const hash = {
-      update(text2) {
-        for (let i = 0; i < text2.length; i += 1) {
-          seeds[0] = Math.imul(seeds[0] ^ text2.charCodeAt(i), 16777619);
-          seeds[1] = Math.imul(seeds[1] ^ text2.charCodeAt(i), 1540483477);
+      update(text3) {
+        for (let i = 0; i < text3.length; i += 1) {
+          seeds[0] = Math.imul(seeds[0] ^ text3.charCodeAt(i), 16777619);
+          seeds[1] = Math.imul(seeds[1] ^ text3.charCodeAt(i), 1540483477);
         }
         return hash;
       },
@@ -267,15 +267,15 @@
     ]
   ]);
   function rows() {
-    return [...threads.entries()].sort(([, a], [, b]) => b.updated - a.updated).map(([id2, row]) => ({
+    return [...threads.entries()].sort(([, a], [, b]) => b.updated - a.updated).map(([id2, row2]) => ({
       thread_id: id2,
-      title: row.title,
-      updated_at: at(row.updated),
+      title: row2.title,
+      updated_at: at(row2.updated),
       preview: "",
-      parent: row.parent === null ? null : { thread_id: row.parent, scope: "assistant" },
-      status: row.status,
-      last_read_at: at(row.updated),
-      ...row.status === "waiting" ? { interrupts: WAITING } : {}
+      parent: row2.parent === null ? null : { thread_id: row2.parent, scope: "assistant" },
+      status: row2.status,
+      last_read_at: at(row2.updated),
+      ...row2.status === "waiting" ? { interrupts: WAITING } : {}
     }));
   }
   function listing() {
@@ -303,10 +303,10 @@
           { type: "TEXT_MESSAGE_CONTENT", messageId: "child-answer", delta: approved ? "Deleted." : "Kept." },
           { type: "TEXT_MESSAGE_END", messageId: "child-answer" }
         );
-        const row = threads.get(threadId);
-        if (row !== void 0) {
-          row.status = "idle";
-          row.messages.push(
+        const row2 = threads.get(threadId);
+        if (row2 !== void 0) {
+          row2.status = "idle";
+          row2.messages.push(
             { id: "child-result", role: "tool", toolCallId: "child-call", content },
             { id: "child-answer", role: "assistant", content: approved ? "Deleted." : "Kept." }
           );
@@ -377,7 +377,7 @@
     process.stdout.write(`child-sessions ${req.method} ${req.url}
 `);
     const [, id2, route] = match;
-    const row = id2 === void 0 ? void 0 : threads.get(decodeURIComponent(id2));
+    const row2 = id2 === void 0 ? void 0 : threads.get(decodeURIComponent(id2));
     if (id2 === void 0) {
       const { body: body2, etag } = listing();
       if (req.headers["if-none-match"] === etag) {
@@ -385,12 +385,12 @@
       } else {
         res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body2);
       }
-    } else if (row === void 0) {
+    } else if (row2 === void 0) {
       res.writeHead(404).end();
     } else if (route === "read/" && req.method === "POST") {
       res.writeHead(204).end();
     } else if (req.method === "GET") {
-      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ messages: row.messages }));
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ messages: row2.messages }));
     } else {
       res.writeHead(204).end();
     }
@@ -459,18 +459,18 @@
       running.status = "idle";
       running.updated = RUN_MS;
     }
-    return [...threads2.entries()].sort(([, a], [, b]) => b.updated - a.updated).map(([id2, row]) => ({
+    return [...threads2.entries()].sort(([, a], [, b]) => b.updated - a.updated).map(([id2, row2]) => ({
       thread_id: id2,
-      title: row.title,
-      updated_at: at2(row.updated),
+      title: row2.title,
+      updated_at: at2(row2.updated),
       preview: "",
       agent_id: "helper",
-      status: row.status,
-      last_read_at: row.read === null ? null : at2(row.read),
-      ...row.reason === void 0 ? {} : { reason: row.reason },
-      ...row.routine === void 0 ? {} : { routine: row.routine },
-      ...row.status === "waiting" ? { interrupts: row.interrupts } : {},
-      ...row.status === "waiting" && row.runId !== void 0 ? { run_id: row.runId } : {}
+      status: row2.status,
+      last_read_at: row2.read === null ? null : at2(row2.read),
+      ...row2.reason === void 0 ? {} : { reason: row2.reason },
+      ...row2.routine === void 0 ? {} : { routine: row2.routine },
+      ...row2.status === "waiting" ? { interrupts: row2.interrupts } : {},
+      ...row2.status === "waiting" && row2.runId !== void 0 ? { run_id: row2.runId } : {}
     }));
   }
   function listing2() {
@@ -499,10 +499,10 @@ data: ${body2}
     });
     req.on("end", () => {
       const input = JSON.parse(raw);
-      const row = threads2.get(input.threadId);
+      const row2 = threads2.get(input.threadId);
       const approved = input.resume?.[0]?.payload?.approved === true;
-      const call = row?.interrupts?.[0]?.toolCallId ?? "call-1";
-      const text2 = input.resume === void 0 ? "Nothing to do here." : approved ? "Deleted." : "Kept.";
+      const call = row2?.interrupts?.[0]?.toolCallId ?? "call-1";
+      const text3 = input.resume === void 0 ? "Nothing to do here." : approved ? "Deleted." : "Kept.";
       const events = [
         { type: "RUN_STARTED", threadId: input.threadId, runId: input.runId },
         ...input.resume === void 0 ? [] : [
@@ -515,17 +515,17 @@ data: ${body2}
           }
         ],
         { type: "TEXT_MESSAGE_START", messageId: "status-answer", role: "assistant" },
-        { type: "TEXT_MESSAGE_CONTENT", messageId: "status-answer", delta: text2 },
+        { type: "TEXT_MESSAGE_CONTENT", messageId: "status-answer", delta: text3 },
         { type: "TEXT_MESSAGE_END", messageId: "status-answer" },
         { type: "RUN_FINISHED", threadId: input.threadId, runId: input.runId }
       ];
-      if (row !== void 0 && input.resume !== void 0) {
-        row.status = "idle";
-        row.updated = Date.now() - started2;
-        row.read = row.updated;
-        row.answer = [
+      if (row2 !== void 0 && input.resume !== void 0) {
+        row2.status = "idle";
+        row2.updated = Date.now() - started2;
+        row2.read = row2.updated;
+        row2.answer = [
           { id: "status-result", role: "tool", toolCallId: call, content: events[1].content },
-          { id: "status-answer", role: "assistant", content: text2 }
+          { id: "status-answer", role: "assistant", content: text3 }
         ];
       }
       res.writeHead(200, { "content-type": "text/event-stream" });
@@ -548,7 +548,7 @@ data: ${body2}
     process.stdout.write(`thread-status ${req.method} ${req.url}
 `);
     const [, id2, route] = match;
-    const row = id2 === void 0 ? void 0 : threads2.get(decodeURIComponent(id2));
+    const row2 = id2 === void 0 ? void 0 : threads2.get(decodeURIComponent(id2));
     if (id2 === void 0) {
       if ((req.headers.accept ?? "").includes("text/event-stream")) {
         follow(req, res);
@@ -560,26 +560,26 @@ data: ${body2}
       } else {
         res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body2);
       }
-    } else if (row === void 0) {
+    } else if (row2 === void 0) {
       res.writeHead(404).end();
     } else if (route === "read/" && req.method === "POST") {
-      row.read = Date.now() - started2;
+      row2.read = Date.now() - started2;
       res.writeHead(204).end();
     } else {
       const messages = [
-        { id: `u-${id2}`, role: "user", content: row.title },
-        row.status === "waiting" ? {
+        { id: `u-${id2}`, role: "user", content: row2.title },
+        row2.status === "waiting" ? {
           id: `a-${id2}`,
           role: "assistant",
           toolCalls: [
             {
-              id: row.interrupts[0].toolCallId,
+              id: row2.interrupts[0].toolCallId,
               type: "function",
-              function: { name: row.interrupts[0].message, arguments: '{"target":"invoice-7"}' }
+              function: { name: row2.interrupts[0].message, arguments: '{"target":"invoice-7"}' }
             }
           ]
-        } : { id: `a-${id2}`, role: "assistant", content: `Its last run is ${row.status}.` },
-        ...row.answer === void 0 ? [] : row.answer
+        } : { id: `a-${id2}`, role: "assistant", content: `Its last run is ${row2.status}.` },
+        ...row2.answer === void 0 ? [] : row2.answer
       ];
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ messages }));
     }
@@ -618,7 +618,7 @@ data: ${body2}
   }
   function inbox() {
     const { threads: threads5 } = JSON.parse(listing2().body);
-    return tagged(JSON.stringify({ threads: threads5.map((row) => ({ ...row, agent_id: "status" })) }));
+    return tagged(JSON.stringify({ threads: threads5.map((row2) => ({ ...row2, agent_id: "status" })) }));
   }
   function answer(req, res, { body: body2, etag }) {
     if (req.headers["if-none-match"] === etag) {
@@ -742,10 +742,10 @@ data: ${body2}
   function streamedText(captured) {
     return captured.body.split("\n\n").filter((frame) => frame.startsWith("data: ")).map((frame) => JSON.parse(frame.slice(6))).filter((event) => event.type === "TEXT_MESSAGE_CONTENT").map((event) => event.delta).join("");
   }
-  function withText(captured, text2) {
+  function withText(captured, text3) {
     return {
       ...captured,
-      body: JSON.stringify({ ...JSON.parse(captured.body), text: text2 })
+      body: JSON.stringify({ ...JSON.parse(captured.body), text: text3 })
     };
   }
   function send(res, captured) {
@@ -840,12 +840,12 @@ data: ${body2}
   ];
   var threads3 = /* @__PURE__ */ new Map();
   function thread(threadId) {
-    let row = threads3.get(threadId);
-    if (row === void 0) {
-      row = { title: "New conversation", messages: [], updatedAt: Date.now(), run: null };
-      threads3.set(threadId, row);
+    let row2 = threads3.get(threadId);
+    if (row2 === void 0) {
+      row2 = { title: "New conversation", messages: [], updatedAt: Date.now(), run: null };
+      threads3.set(threadId, row2);
     }
-    return row;
+    return row2;
   }
   function json(res, status, body2) {
     res.writeHead(status, { "Content-Type": "application/json" });
@@ -869,14 +869,14 @@ data: ${body2}
       write(res, event);
     }
   }
-  function end(run5, row) {
+  function end(run5, row2) {
     run5.done = true;
     clearInterval(run5.timer);
-    row.messages = [
+    row2.messages = [
       ...run5.input,
       { id: run5.messageId, role: "assistant", content: run5.text }
     ];
-    row.updatedAt = Date.now();
+    row2.updatedAt = Date.now();
     for (const res of run5.tails) {
       res.end();
     }
@@ -898,24 +898,24 @@ data: ${body2}
       }
     });
   }
-  function startRun(res, body2, queued = false, answer3 = ANSWER2) {
+  function startRun(res, body2, queued = false, answer4 = ANSWER2) {
     const threadId = body2.threadId;
-    const row = thread(threadId);
-    if (row.run !== null && !row.run.done) {
+    const row2 = thread(threadId);
+    if (row2.run !== null && !row2.run.done) {
       if (res === null) {
         return;
       }
       json(res, 409, {
         error: "the thread has a run in progress",
         thread_id: threadId,
-        run_id: row.run.runId
+        run_id: row2.run.runId
       });
       return;
     }
     const input = Array.isArray(body2.messages) ? body2.messages : [];
     const asked = input.filter((message) => message.role === "user").at(-1);
-    if (row.messages.length === 0 && typeof asked?.content === "string" && asked.content !== "") {
-      row.title = asked.content.slice(0, 60);
+    if (row2.messages.length === 0 && typeof asked?.content === "string" && asked.content !== "") {
+      row2.title = asked.content.slice(0, 60);
     }
     const run5 = {
       runId: randomUUID(),
@@ -930,17 +930,17 @@ data: ${body2}
       origin: queued ? null : res,
       timer: null
     };
-    row.run = run5;
-    row.messages = input;
-    row.updatedAt = Date.now();
+    row2.run = run5;
+    row2.messages = input;
+    row2.updatedAt = Date.now();
     append(run5, { type: "RUN_STARTED", threadId, runId: run5.runId });
     append(run5, { type: "TEXT_MESSAGE_START", messageId: run5.messageId, role: "assistant" });
     let next = 0;
     run5.timer = setInterval(() => {
       const cancelled = run5.cancelAt !== null && Date.now() >= run5.cancelAt;
-      if (!cancelled && next < answer3.length) {
-        run5.text += answer3[next];
-        append(run5, { type: "TEXT_MESSAGE_CONTENT", messageId: run5.messageId, delta: answer3[next] });
+      if (!cancelled && next < answer4.length) {
+        run5.text += answer4[next];
+        append(run5, { type: "TEXT_MESSAGE_CONTENT", messageId: run5.messageId, delta: answer4[next] });
         next += 1;
         return;
       }
@@ -951,10 +951,10 @@ data: ${body2}
         runId: run5.runId,
         ...cancelled ? {} : { outcome: { type: "success" } }
       });
-      end(run5, row);
-      if (!cancelled && answer3 !== REPORT && /report back/i.test(asked?.content ?? "")) {
+      end(run5, row2);
+      if (!cancelled && answer4 !== REPORT && /report back/i.test(asked?.content ?? "")) {
         setTimeout(() => {
-          const woken = { threadId, messages: row.messages, forwardedProps: { detach: true } };
+          const woken = { threadId, messages: row2.messages, forwardedProps: { detach: true } };
           startRun(null, woken, true, REPORT);
         }, WAKE_MS);
       }
@@ -968,12 +968,12 @@ data: ${body2}
     openStream(res);
     tail(run5, res, 0);
   }
-  function probe(res, threadId, row) {
-    if (row?.run == null) {
+  function probe(res, threadId, row2) {
+    if (row2?.run == null) {
       json(res, 404, { error: "the thread has no run", thread_id: threadId });
       return;
     }
-    const { run: run5 } = row;
+    const { run: run5 } = row2;
     json(res, 200, {
       thread_id: threadId,
       run_id: run5.runId,
@@ -983,15 +983,15 @@ data: ${body2}
       done: false
     });
   }
-  function replay(res, row) {
-    const { run: run5 } = row;
+  function replay(res, row2) {
+    const { run: run5 } = row2;
     openStream(res);
     write(res, run5.log[0]);
     write(res, { type: "MESSAGES_SNAPSHOT", messages: run5.input });
     tail(run5, res, 1);
   }
-  function cancel(res, threadId, row) {
-    const run5 = row?.run;
+  function cancel(res, threadId, row2) {
+    const run5 = row2?.run;
     if (run5 == null || run5.done) {
       json(res, 404, { error: "the thread has no run in progress", thread_id: threadId });
       return;
@@ -1023,7 +1023,7 @@ data: ${body2}
     }
     const [, id2, route] = match;
     const threadId = id2 === void 0 ? void 0 : decodeURIComponent(id2);
-    const row = threadId === void 0 ? void 0 : threads3.get(threadId);
+    const row2 = threadId === void 0 ? void 0 : threads3.get(threadId);
     if (threadId === void 0) {
       const rows3 = [...threads3.entries()].filter(([, listed]) => listed.messages.length > 0).sort(([, a], [, b]) => b.updatedAt - a.updatedAt).map(([listedId, listed]) => ({
         thread_id: listedId,
@@ -1035,24 +1035,24 @@ data: ${body2}
       json(res, 200, { threads: rows3 });
     } else if (route === "events/" && req.method === "GET") {
       if (new URL(req.url, "http://demo").searchParams.get("limit") === "1") {
-        probe(res, threadId, row);
-      } else if (row?.run == null) {
+        probe(res, threadId, row2);
+      } else if (row2?.run == null) {
         json(res, 404, { error: "the thread has no run", thread_id: threadId });
       } else {
-        replay(res, row);
+        replay(res, row2);
       }
     } else if (route === "cancel/" && req.method === "POST") {
-      cancel(res, threadId, row);
+      cancel(res, threadId, row2);
     } else if (route === void 0 && req.method === "GET") {
-      if (row === void 0) {
+      if (row2 === void 0) {
         json(res, 404, { error: "no such thread" });
       } else {
-        json(res, 200, { messages: row.messages });
+        json(res, 200, { messages: row2.messages });
       }
     } else if (route === void 0 && req.method === "PATCH") {
       readBody(req).then((body2) => {
-        if (row !== void 0) {
-          row.title = JSON.parse(body2).title ?? row.title;
+        if (row2 !== void 0) {
+          row2.title = JSON.parse(body2).title ?? row2.title;
         }
         res.writeHead(204);
         res.end();
@@ -1087,7 +1087,7 @@ data: ${body2}
       messages
     });
   }
-  for (const [turn, [asked, answer3]] of [
+  for (const [turn, [asked, answer4]] of [
     ["Plan a launch for the spring", "Three weeks: announce, demo, open sign-ups."],
     ["Who should present the demo?", "The team that built it, in ten minutes."],
     ["Write the announcement", "Spring launch: see it live, then try it yourself."]
@@ -1095,7 +1095,7 @@ data: ${body2}
     const before = threads4.get("launch")?.messages ?? [];
     const said = [
       { id: randomUUID(), role: "user", content: asked },
-      { id: randomUUID(), role: "assistant", content: answer3 }
+      { id: randomUUID(), role: "assistant", content: answer4 }
     ];
     store("launch", [...before, ...said], asked, Date.now() - (3 - turn) * 20 * 6e4);
   }
@@ -1151,7 +1151,7 @@ data: ${body2}
     }
     const continued = CONTINUE.exec(path);
     const threadId = THREAD.exec(path)?.[1];
-    const row = threadId === void 0 ? void 0 : threads4.get(decodeURIComponent(threadId));
+    const row2 = threadId === void 0 ? void 0 : threads4.get(decodeURIComponent(threadId));
     if (req.method === "POST" && path === `${MOUNT}agent/`) {
       run3(req, res, void 0);
     } else if (req.method === "POST" && continued !== null) {
@@ -1173,14 +1173,14 @@ data: ${body2}
           preview: each.messages.at(-1)?.content ?? ""
         }))
       });
-    } else if (row === void 0) {
+    } else if (row2 === void 0) {
       json2(res, 404, { error: "no such thread" });
     } else if (req.method === "DELETE") {
       threads4.delete(decodeURIComponent(threadId));
       res.writeHead(204);
       res.end();
     } else {
-      json2(res, 200, { messages: row.messages });
+      json2(res, 200, { messages: row2.messages });
     }
     return true;
   }
@@ -1329,6 +1329,336 @@ data: ${body2}
     return true;
   }
 
+  // demo/app/host-catalog.js
+  var HOST_CATALOG = {
+    catalogId: "https://demo.example/a2ui/v1/catalog.json",
+    components: {
+      Gauge: {
+        description: "A bar filled to a value out of a maximum, such as disk space or a quota.",
+        properties: {
+          label: { $ref: "DynamicString", description: "What is measured." },
+          value: { $ref: "DynamicNumber", description: "The value now." },
+          max: { type: "number", default: 100, description: "The full value." },
+          action: { $ref: "Action", description: "Run when the gauge is clicked." }
+        },
+        required: ["label", "value"]
+      }
+    },
+    renderers: { Gauge: renderGauge }
+  };
+  function renderGauge(component, scope) {
+    const max = typeof component.max === "number" && component.max > 0 ? component.max : 100;
+    const button2 = document.createElement("button");
+    button2.type = "button";
+    button2.disabled = !scope.live;
+    button2.style.cssText = "display: grid; gap: 6px; width: 100%; box-sizing: border-box; padding: 10px 12px; text-align: start;font: inherit; color: inherit; background: none; border: 1px solid var(--ag-ui-border, #8884); border-radius: 8px;";
+    const row2 = document.createElement("span");
+    row2.style.cssText = "display: flex; justify-content: space-between; gap: 12px;";
+    const label = document.createElement("span");
+    const figure = document.createElement("span");
+    row2.append(label, figure);
+    const track = document.createElement("span");
+    track.style.cssText = "display: block; height: 8px; border-radius: 4px; background: #8883; overflow: hidden;";
+    const fill = document.createElement("span");
+    fill.style.cssText = "display: block; height: 100%; background: var(--ag-ui-accent, #4f46e5);";
+    track.append(fill);
+    button2.append(row2, track);
+    scope.watch(component.label, (value) => {
+      label.textContent = String(value ?? "");
+    });
+    scope.watch(component.value, (value) => {
+      const now = Number(value) || 0;
+      figure.textContent = `${now} / ${max}`;
+      fill.style.width = `${Math.min(100, Math.max(0, now / max * 100))}%`;
+    });
+    button2.addEventListener("click", () => scope.act(component.action, component));
+    return button2;
+  }
+
+  // demo/widgets.mjs
+  var ROUTE = /^\/widgets\/([^/]+)\/(?:(refresh|actions|pin)\/)?$/;
+  var FLOOR_SECONDS = 5;
+  var CUSTOMERS = ["Almada Books", "Brook & Sons", "Corvo Travel", "Delgado Foods"];
+  var text2 = (id2, value, variant = "body") => ({ id: id2, component: "Text", text: value, variant });
+  var format = (value) => ({ "@call": "formatString", args: { value } });
+  var button = (id2, label, name, context) => [
+    { id: id2, component: "Button", child: `${id2}-label`, action: { event: { name, context } } },
+    { id: `${id2}-label`, component: "Text", text: label }
+  ];
+  var COMPONENTS = [
+    {
+      id: "root",
+      component: "Column",
+      children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons"]
+    },
+    text2("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
+    { id: "rows", component: "List", children: { componentId: "row", path: "/invoices/open" } },
+    { id: "row", component: "Row", align: "center", justify: "spaceBetween", children: ["line", "pay"] },
+    { id: "line", component: "Column", children: ["who", "total"] },
+    text2("who", format("**${number}** ${customer}")),
+    text2("total", format("${total} ${/currency}"), "caption"),
+    ...button("pay", "Mark paid", "mark_paid", { invoice: { "@path": "number" } }),
+    {
+      id: "collected",
+      component: "Gauge",
+      label: "Collected this month",
+      value: { "@path": "/collected" },
+      max: 500
+    },
+    text2("budget", format("Budget left: ${/budget}")),
+    text2("delivery", format("Next delivery: ${/delivery}")),
+    text2("note", format("Note on this page: ${/note}")),
+    { id: "message", component: "TextField", label: "Reminder text", value: { "@path": "/message" } },
+    { id: "buttons", component: "Row", children: ["remind", "archive"] },
+    ...button("remind", "Send reminders", "send_reminders", { message: { "@path": "/message" } }),
+    ...button("archive", "Archive", "archive", {})
+  ];
+  var PATHS = [
+    { path: "/invoices", binding: "bound" },
+    { path: "/collected", binding: "bound" },
+    { path: "/budget", binding: "bound" },
+    { path: "/delivery", binding: "bound" },
+    { path: "/note", binding: "bound" },
+    { path: "/currency", binding: "frozen" },
+    { path: "/message", binding: "frozen" }
+  ];
+  var NAMES = ["mark_paid", "send_reminders", "archive"];
+  var FROZEN = { currency: "EUR", message: "Your invoice is due." };
+  var SAVED = {
+    invoices: {
+      readAt: "16:30:00 UTC",
+      open: [
+        { number: 1012, customer: "Almada Books", total: 310 },
+        { number: 1019, customer: "Corvo Travel", total: 95 }
+      ]
+    },
+    collected: 455,
+    budget: 1200,
+    delivery: "in 2 days",
+    note: "Closed for the month",
+    ...FROZEN
+  };
+  var open = [
+    { number: 1041, customer: CUSTOMERS[0], total: 120 },
+    { number: 1042, customer: CUSTOMERS[1], total: 640 },
+    { number: 1043, customer: CUSTOMERS[2], total: 75 }
+  ];
+  var pinned = /* @__PURE__ */ new Set(["invoices", "november"]);
+  var CREATED = { invoices: "2026-12-07T09:00:00+00:00", november: "2026-11-30T16:30:00+00:00" };
+  var handWritten = /* @__PURE__ */ new Set();
+  var kept = {};
+  var reads = 0;
+  var refreshedAt = Number.NEGATIVE_INFINITY;
+  var early = false;
+  var waiting = null;
+  function json3(res, status, body2, headers = {}) {
+    res.writeHead(status, { "Content-Type": "application/json", ...headers });
+    res.end(JSON.stringify(body2));
+  }
+  function row(id2) {
+    const { title, scope, mode, savedAt, savedBy } = widget(id2);
+    const at3 = { createdAt: CREATED[id2], updatedAt: CREATED[id2] };
+    return { id: id2, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id2), ...at3 };
+  }
+  function widget(id2) {
+    const snapshot = id2 === "november";
+    const surfaceId = `widget-${id2}`;
+    const { catalogId } = HOST_CATALOG;
+    return {
+      id: id2,
+      title: snapshot ? "Invoices at the end of November" : "Open invoices",
+      scope: snapshot ? "shared" : "personal",
+      mode: snapshot ? "snapshot" : "live",
+      ...snapshot ? { savedAt: CREATED[id2], savedBy: "Ana Sousa" } : {},
+      pinned: pinned.has(id2),
+      catalogId,
+      operations: [
+        {
+          version: "1.0",
+          createSurface: {
+            surfaceId,
+            catalogId,
+            components: COMPONENTS,
+            dataModel: snapshot ? SAVED : { ...FROZEN, ...kept }
+          }
+        }
+      ],
+      paths: snapshot ? [{ path: "", binding: "frozen" }] : PATHS,
+      actions: NAMES.map((name) => ({
+        name,
+        binding: snapshot || name === "archive" ? "unbound" : "bound"
+      })),
+      minRefreshSeconds: FLOOR_SECONDS
+    };
+  }
+  function answer3(res, outcomes, extra = {}) {
+    kept = Object.fromEntries(
+      outcomes.filter(({ status }) => status === "ok").map(({ path, value }) => [path.slice(1), value])
+    );
+    json3(res, 200, { paths: outcomes, ...extra });
+  }
+  function firstLeg(res) {
+    const wait = Math.ceil(FLOOR_SECONDS - (Date.now() - refreshedAt) / 1e3);
+    if (wait > 0 && !early) {
+      const error = "this widget was refreshed moments ago";
+      json3(res, 429, { error }, { "Retry-After": String(wait) });
+      return;
+    }
+    reads += 1;
+    refreshedAt = Date.now();
+    if (!early && open.length < 4 && reads > 1) {
+      const number = 1042 + reads;
+      const customer = CUSTOMERS.find((name) => !open.some((invoice) => invoice.customer === name));
+      open.push({ number, customer, total: 40 + reads * 85 % 600 });
+    }
+    early = false;
+    const readAt = `${(/* @__PURE__ */ new Date()).toISOString().slice(11, 19)} UTC`;
+    waiting = {
+      id: `c${reads}`,
+      outcomes: [
+        { path: "/invoices", status: "ok", value: { readAt, open: [...open] } },
+        { path: "/collected", status: "ok", value: 120 + reads * 45 % 380 },
+        { path: "/budget", status: "refused" },
+        reads % 3 === 0 ? { path: "/delivery", status: "failed" } : { path: "/delivery", status: "ok", value: `in ${2 + reads % 5} days` },
+        { path: "/note", status: "client" }
+      ]
+    };
+    answer3(res, waiting.outcomes, {
+      clientCalls: [{ id: waiting.id, tool: "read_page_note", args: { field: "note" } }]
+    });
+  }
+  function secondLeg(res, results) {
+    if (waiting === null) {
+      json3(res, 409, { error: "no refresh is waiting for these results" });
+      return;
+    }
+    const { id: id2, outcomes } = waiting;
+    waiting = null;
+    const note = results[id2]?.note;
+    const read = typeof note === "string" ? { path: "/note", status: "ok", value: note } : { path: "/note", status: "failed" };
+    answer3(res, [...outcomes.filter(({ status }) => status !== "client"), read]);
+  }
+  function callOf({ name, context }) {
+    if (name === "mark_paid") {
+      const invoice = open.find(({ number }) => number === context.invoice);
+      return invoice === void 0 ? "failed" : {
+        tool: "set_invoice_status",
+        arguments: { invoice: invoice.number, status: "paid" },
+        prompt: `Mark invoice ${invoice.number} of ${invoice.customer} as paid?`
+      };
+    }
+    if (name === "send_reminders") {
+      return typeof context.message === "string" ? { tool: "send_reminders", arguments: { message: context.message, to: "every open invoice" } } : "failed";
+    }
+    return "unavailable";
+  }
+  function act(res, action) {
+    const call = callOf(action);
+    if (typeof call === "string") {
+      json3(res, 200, { status: call });
+      return;
+    }
+    const token = encodeURIComponent(JSON.stringify(call));
+    if (action.consent !== token) {
+      json3(res, 200, { status: "consent", consent: { token, ...call } });
+      return;
+    }
+    if (call.tool === "set_invoice_status") {
+      open.splice(
+        open.findIndex(({ number }) => number === call.arguments.invoice),
+        1
+      );
+    }
+    early = true;
+    json3(res, 200, { status: "ok" });
+  }
+  function post(res, snapshot, route, body2) {
+    if (route === "actions") {
+      const { name, surfaceId, sourceComponentId, timestamp, context } = body2;
+      const named = [name, surfaceId, sourceComponentId, timestamp].every((v) => typeof v === "string");
+      if (!named || context === null || typeof context !== "object") {
+        json3(res, 400, { error: "this is not an A2UI action" });
+      } else if (snapshot) {
+        json3(res, 409, { error: "a snapshot takes no actions" });
+      } else {
+        act(res, body2);
+      }
+    } else if (snapshot) {
+      json3(res, 409, { error: "a snapshot is never refreshed" });
+    } else if (body2.clientResults !== void 0) {
+      secondLeg(res, body2.clientResults);
+    } else {
+      firstLeg(res);
+    }
+  }
+  function drewByHand(messageId) {
+    handWritten.add(messageId);
+  }
+  function save(res, { messageId, title, scope, mode }) {
+    const live2 = mode === "live";
+    if (live2 && handWritten.has(messageId)) {
+      json3(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
+      return;
+    }
+    const paths = [
+      { path: "/release/channel", binding: "bound" },
+      { path: "/release/name", binding: "frozen" },
+      { path: "/release/notify", binding: "frozen" }
+    ];
+    json3(res, 201, {
+      id: "saved",
+      title,
+      scope,
+      mode,
+      paths: live2 ? paths : [{ path: "", binding: "frozen" }],
+      actions: [
+        { name: handWritten.has(messageId) ? "inspect_disk" : "submit_release", binding: "unbound" }
+      ]
+    });
+  }
+  function readBody2(req, then) {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", () => then(JSON.parse(raw || "{}")));
+  }
+  function widgetsRoute(req, res, path) {
+    if (path === "/widgets/" && req.method === "GET") {
+      const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
+      json3(res, 200, {
+        widgets: Object.keys(CREATED).filter((id3) => !only || pinned.has(id3)).map(row),
+        modes: { personal: ["live", "snapshot"], shared: ["live"] }
+      });
+      return true;
+    }
+    if (path === "/widgets/" && req.method === "POST") {
+      readBody2(req, (body2) => save(res, body2));
+      return true;
+    }
+    const match = ROUTE.exec(path);
+    if (match === null) {
+      return false;
+    }
+    const [, id2, route] = match;
+    if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {
+      json3(res, 403, { error: "CSRF token missing" });
+    } else if (id2 !== "invoices" && id2 !== "november") {
+      json3(res, 404, { error: "no such widget" });
+    } else if (req.method === "GET" && route === void 0) {
+      json3(res, 200, widget(id2));
+    } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
+      pinned[req.method === "PUT" ? "add" : "delete"](id2);
+      res.writeHead(204);
+      res.end();
+    } else if (req.method === "POST" && (route === "refresh" || route === "actions")) {
+      readBody2(req, (body2) => post(res, id2 === "november", route, body2));
+    } else {
+      json3(res, 405, { error: "method not allowed" });
+    }
+    return true;
+  }
+
   // demo/mock-server.mjs
   var HERE = dirname(fileURLToPath(""));
   var ROOT = join(HERE, "..");
@@ -1367,7 +1697,8 @@ data: ${body2}
     ["/routines.bundle.js", "agents-web-components.routines.bundle.js"],
     ["/skills.bundle.js", "agents-web-components.skills.bundle.js"],
     ["/answer.bundle.js", "agents-web-components.answer.bundle.js"],
-    ["/connectors.bundle.js", "agents-web-components.connectors.bundle.js"]
+    ["/connectors.bundle.js", "agents-web-components.connectors.bundle.js"],
+    ["/widget.bundle.js", "agents-web-components.widget.bundle.js"]
   ]);
   function pageAsset(path) {
     if (path === "/" || path === "/index.html" || SCENARIO_PATH.test(path)) {
@@ -1406,12 +1737,12 @@ data: ${body2}
     return null;
   }
   function editorRoute(req, res, path) {
-    const json3 = (status, body3) => {
+    const json4 = (status, body3) => {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(body3));
     };
     if (req.method === "GET" && path === "/skills/") {
-      json3(
+      json4(
         200,
         EDITOR_SKILLS.filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
           name: skill.name,
@@ -1422,11 +1753,11 @@ data: ${body2}
       return;
     }
     if (req.method === "GET") {
-      json3(200, { skills: EDITOR_SKILLS });
+      json4(200, { skills: EDITOR_SKILLS });
       return;
     }
     if (req.headers["x-csrftoken"] === void 0) {
-      json3(403, { detail: "CSRF Failed: CSRF token missing." });
+      json4(403, { detail: "CSRF Failed: CSRF token missing." });
       return;
     }
     let body2 = "";
@@ -1439,30 +1770,30 @@ data: ${body2}
       if (req.method === "POST") {
         const refusal2 = editorRefusal(draft);
         if (refusal2 !== null) {
-          json3(400, { error: refusal2 });
+          json4(400, { error: refusal2 });
           return;
         }
-        json3(201, editorSkill(draft));
+        json4(201, editorSkill(draft));
         return;
       }
       const index = EDITOR_SKILLS.findIndex((skill) => skill.id === id2);
       if (index < 0) {
-        json3(404, { error: "not found" });
+        json4(404, { error: "not found" });
         return;
       }
       const current = EDITOR_SKILLS[index];
       if (req.method === "PATCH") {
         EDITOR_SKILLS[index] = { ...current, enabled: draft.enabled === true };
-        json3(200, EDITOR_SKILLS[index]);
+        json4(200, EDITOR_SKILLS[index]);
         return;
       }
       const refusal = editorRefusal({ ...draft, id: id2 });
       if (refusal !== null) {
-        json3(400, { error: refusal });
+        json4(400, { error: refusal });
         return;
       }
       EDITOR_SKILLS[index] = { ...current, ...draft, id: id2, enabled: current.enabled };
-      json3(200, EDITOR_SKILLS[index]);
+      json4(200, EDITOR_SKILLS[index]);
     });
   }
   var CONNECTOR_TOOLS = {
@@ -1650,30 +1981,30 @@ data: ${body2}
     const [, mount, id2, action] = match;
     const base = `${DEMO_BASE}/${mount}/`;
     const coop = mount === "connectors-coop";
-    const json3 = (status, body2) => {
+    const json4 = (status, body2) => {
       res.writeHead(status, body2 === null ? {} : { "Content-Type": "application/json" });
       res.end(body2 === null ? void 0 : JSON.stringify(body2));
     };
     if (id2 === "available" && action === void 0) {
-      json3(200, { connectors: CONNECTORS.map(availableEntry) });
+      json4(200, { connectors: CONNECTORS.map(availableEntry) });
       return;
     }
     const connector = CONNECTORS.find((one) => one.id === id2);
     if (id2 !== void 0 && connector === void 0) {
-      json3(404, { error: "not found" });
+      json4(404, { error: "not found" });
       return;
     }
     if (action === "authorize" && connector.sharedCredential && !connector.editable) {
-      json3(403, { error: "Only an editor connects a shared credential." });
+      json4(403, { error: "Only an editor connects a shared credential." });
       return;
     }
     if (req.method === "DELETE" && action === "authorize") {
       connector.authorized = false;
-      json3(204, null);
+      json4(204, null);
       return;
     }
     if (connector !== void 0 && !connector.editable && action !== "authorize" && action !== "consent" && action !== "callback") {
-      json3(404, { error: "not found" });
+      json4(404, { error: "not found" });
       return;
     }
     if (req.method === "GET" && action === "authorize") {
@@ -1706,7 +2037,7 @@ data: ${body2}
       return;
     }
     if (req.method === "GET" && id2 === void 0) {
-      json3(200, { connectors: CONNECTORS.filter((one) => one.editable).map(editorEntry) });
+      json4(200, { connectors: CONNECTORS.filter((one) => one.editable).map(editorEntry) });
       return;
     }
     if (req.method === "GET") {
@@ -1716,7 +2047,7 @@ data: ${body2}
     }
     if (req.method === "DELETE") {
       CONNECTORS.splice(CONNECTORS.indexOf(connector), 1);
-      json3(204, null);
+      json4(204, null);
       return;
     }
     let raw = "";
@@ -1728,7 +2059,7 @@ data: ${body2}
       if (id2 === void 0) {
         const name = typeof body2.name === "string" ? body2.name.trim() : "";
         if (name === "") {
-          json3(400, { error: "A connector needs 'name' as a string.", field: "name" });
+          json4(400, { error: "A connector needs 'name' as a string.", field: "name" });
           return;
         }
         let host = "";
@@ -1738,7 +2069,7 @@ data: ${body2}
         } catch {
         }
         if (host === "" || /^(localhost|10\.|192\.168\.|127\.)/.test(host)) {
-          json3(400, { error: "A private address: only https to a public host.", field: "url" });
+          json4(400, { error: "A private address: only https to a public host.", field: "url" });
           return;
         }
         connectorIds += 1;
@@ -1756,31 +2087,31 @@ data: ${body2}
           sharedCredential: body2.sharedCredential === true
         };
         CONNECTORS.push(created);
-        json3(201, editorEntry(created));
+        json4(201, editorEntry(created));
         return;
       }
       if (action === "authorize") {
         connector.authorized = typeof body2.token === "string" && body2.token !== "";
-        json3(200, { id: id2, authorized: connector.authorized });
+        json4(200, { id: id2, authorized: connector.authorized });
         return;
       }
       if ((action === "test" || req.method === "PUT") && connector.signInGone) {
-        json3(409, { error: "Sign in to this connector again.", status: "needs_sign_in" });
+        json4(409, { error: "Sign in to this connector again.", status: "needs_sign_in" });
         return;
       }
       if (action === "test") {
         if (connector.host.startsWith("down.")) {
-          json3(502, { error: "The server did not list its tools.", status: "unreachable" });
+          json4(502, { error: "The server did not list its tools.", status: "unreachable" });
         } else if (connector.host.startsWith("refused.")) {
-          json3(422, { error: "Resolves to a private address.", status: "refused" });
+          json4(422, { error: "Resolves to a private address.", status: "refused" });
         } else {
-          json3(200, connectorTools(connector));
+          json4(200, connectorTools(connector));
         }
         return;
       }
       if (req.method === "PATCH") {
         connector.enabled = body2.enabled === true;
-        json3(200, editorEntry(connector));
+        json4(200, editorEntry(connector));
         return;
       }
       const tools = Array.isArray(body2.tools) ? body2.tools : [];
@@ -1790,7 +2121,7 @@ data: ${body2}
         (tool) => tool.alwaysAllowed && !offered.find((one) => one.name === tool.name)?.canAlwaysAllow
       );
       if (refused !== void 0) {
-        json3(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
+        json4(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
         return;
       }
       const viewed = tools.filter((tool) => "viewUri" in tool || tool.appOnly === true);
@@ -1799,7 +2130,7 @@ data: ${body2}
         return live2?.schemaHash !== tool.schemaHash || live2.viewUri !== tool.viewUri;
       });
       if (stale !== void 0) {
-        json3(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
+        json4(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
         return;
       }
       const modelViews = viewed.filter((tool) => tool.appOnly !== true);
@@ -1812,7 +2143,7 @@ data: ${body2}
         allowedTools: tools.filter((tool) => tool.allowed).map((tool) => tool.name),
         alwaysAllowedTools: tools.filter((tool) => tool.alwaysAllowed).map((tool) => tool.name)
       });
-      json3(200, editorEntry(connector));
+      json4(200, editorEntry(connector));
     });
   }
   function emit2(res, event) {
@@ -1901,15 +2232,15 @@ data: ${body2}
       metadata: { outcome: "denied" }
     });
   }
-  function denialMessage(answer3) {
-    if (answer3.status === "cancelled") {
+  function denialMessage(answer4) {
+    if (answer4.status === "cancelled") {
       return "Cancelled by user.";
     }
-    const reason = answer3.payload?.reason;
+    const reason = answer4.payload?.reason;
     return typeof reason === "string" && reason !== "" ? reason : "The tool call was denied.";
   }
-  function isApproval(answer3) {
-    return answer3.status === "resolved" && answer3.payload?.approved === true;
+  function isApproval(answer4) {
+    return answer4.status === "resolved" && answer4.payload?.approved === true;
   }
   async function streamReasoning(res, messageId, chunks) {
     emit2(res, { type: "REASONING_START", messageId });
@@ -2072,7 +2403,7 @@ data: ${body2}
       emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
       await sleep2(400);
       emitToolResult(res, call, "2 open pull requests");
-      const result = (text2) => ({ content: [{ type: "text", text: text2 }] });
+      const result = (text3) => ({ content: [{ type: "text", text: text3 }] });
       if (/\bapp view\b/i.test(prompt)) {
         emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://github/pulls.html", toolInput: { state: "open" }, result: result("2 open pull requests"), serverId: "connector-1", serverHash: "connector-1" } });
         const sales = id("call");
@@ -2138,9 +2469,13 @@ data: ${body2}
     if (/\ba2ui\b/i.test(prompt)) {
       const gauge = /\bgauge\b/i.test(prompt);
       await streamText(res, id("msg"), [gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form."]);
+      const messageId = id("a2ui-surface");
+      if (gauge) {
+        drewByHand(messageId);
+      }
       emit2(res, {
         type: "ACTIVITY_SNAPSHOT",
-        messageId: id("a2ui-surface"),
+        messageId,
         activityType: "a2ui-surface",
         replace: true,
         content: {
@@ -2235,13 +2570,13 @@ data: ${body2}
     }
     if (resume.length > 0) {
       const approved = resume.filter(isApproval);
-      for (const answer3 of resume) {
-        const toolCallId = answer3.interruptId.replace("int-", "");
-        if (!isApproval(answer3)) {
-          emitDeniedResult(res, toolCallId, denialMessage(answer3));
+      for (const answer4 of resume) {
+        const toolCallId = answer4.interruptId.replace("int-", "");
+        if (!isApproval(answer4)) {
+          emitDeniedResult(res, toolCallId, denialMessage(answer4));
           continue;
         }
-        const edited = answer3.payload?.editedArgs;
+        const edited = answer4.payload?.editedArgs;
         emitToolResult(
           res,
           toolCallId,
@@ -2292,17 +2627,17 @@ data: ${body2}
       const context = Array.isArray(input.context) ? input.context : [];
       const entry = context.find((item) => item.description === "page_map");
       const buttons = entry === void 0 ? [] : JSON.parse(entry.value).buttons ?? [];
-      const button = buttons.find((item) => item.name === (deep ? "Deep save" : "Save"));
+      const button2 = buttons.find((item) => item.name === (deep ? "Deep save" : "Save"));
       const parent = id("msg");
-      if (button === void 0) {
+      if (button2 === void 0) {
         await streamText(res, parent, ["The page map lists no such button."]);
       } else {
-        await streamText(res, parent, [`Scrolling to \`${button.handle}\`.`]);
-        emitToolCall(res, id("call"), "scroll_to", { target: button.handle }, parent);
+        await streamText(res, parent, [`Scrolling to \`${button2.handle}\`.`]);
+        emitToolCall(res, id("call"), "scroll_to", { target: button2.handle }, parent);
       }
     } else if (/\bshow context\b/i.test(prompt)) {
       const context = Array.isArray(input.context) ? input.context : [];
-      const clip = (text2) => text2.length > 48 ? `${text2.slice(0, 48)}\u2026` : text2;
+      const clip = (text3) => text3.length > 48 ? `${text3.slice(0, 48)}\u2026` : text3;
       const lines = context.map((item) => `- **${clip(item.description)}**: \`${clip(String(item.value))}\``);
       await streamText(res, id("msg"), [
         `This run carried ${context.length} context entries:
@@ -2343,14 +2678,14 @@ data: ${body2}
         { title: "Retro", day: "2026-08-15", start_hour: 10, calendar: "team", remind: false, request_id: "req-82" },
         { title: "One-on-one", day: "2026-08-15", start_hour: 16, calendar: "personal", remind: true, request_id: "req-83" }
       ];
-      const interrupts = rows3.map((row) => {
+      const interrupts = rows3.map((row2) => {
         const callId = id("call");
-        emitToolCall(res, callId, "create_event", row, parent);
+        emitToolCall(res, callId, "create_event", row2, parent);
         return {
           id: `int-${callId}`,
           reason: "tool_call",
           toolCallId: callId,
-          message: `Approve create_event(${JSON.stringify(row)})?`,
+          message: `Approve create_event(${JSON.stringify(row2)})?`,
           metadata: { "x-confirm": "Add this event to the board?" }
         };
       });
@@ -2581,9 +2916,9 @@ data: ${body2}
       ]);
     } else if (/\bcite\b/i.test(prompt)) {
       const messageId = id("msg");
-      const text2 = "The sky is blue [1], and grass is green.";
+      const text3 = "The sky is blue [1], and grass is green.";
       emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
-      emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text2 });
+      emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text3 });
       const sky = { kind: "web", url: "https://example.com/sky", title: "Why the sky is blue", excerpts: ["Shorter wavelengths scatter more."] };
       const notes = { kind: "document", document_id: "field-notes", title: "Field notes", excerpts: [] };
       const citations = [
@@ -3011,13 +3346,13 @@ data: ${body2}
   var salesCalls = 0;
   function handleMcpApps(res, body2) {
     const { serverId, method, params } = JSON.parse(body2 || "{}");
-    const json3 = (payload) => {
+    const json4 = (payload) => {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(payload));
     };
     if (typeof serverId === "string" && serverId.startsWith("connector-")) {
       if (serverId === "connector-5") {
-        json3({ error: { code: -32001, message: "Connect this connector to read its view." } });
+        json4({ error: { code: -32001, message: "Connect this connector to read its view." } });
         return;
       }
       if (method === "tools/call") {
@@ -3025,35 +3360,35 @@ data: ${body2}
         const name = params?.name;
         const own = (CONNECTOR_APP_TOOLS[connector?.host] ?? []).some(([tool]) => tool === name);
         if (!own || !connector.allowedTools.includes(name)) {
-          json3({ error: { code: -32602, message: `'${name}' is not one this connector allows.` } });
+          json4({ error: { code: -32602, message: `'${name}' is not one this connector allows.` } });
           return;
         }
         const number = params?.arguments?.number;
-        json3({ result: { content: [{ type: "text", text: `Approved #${number}` }], structuredContent: { approved: number }, isError: false } });
+        json4({ result: { content: [{ type: "text", text: `Approved #${number}` }], structuredContent: { approved: number }, isError: false } });
         return;
       }
       if (method !== "resources/read") {
-        json3({ error: { code: -32601, message: `${method} is not relayed for a connector` } });
+        json4({ error: { code: -32601, message: `${method} is not relayed for a connector` } });
         return;
       }
       const csp = { connectDomains: ["https://api.github.example", "https://evil.example"] };
-      json3({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: CONNECTOR_VIEW, _meta: { ui: { csp } } }] } });
+      json4({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: CONNECTOR_VIEW, _meta: { ui: { csp } } }] } });
       return;
     }
     if (method === "resources/read") {
-      json3({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: MCP_APP_VIEW }] } });
+      json4({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: MCP_APP_VIEW }] } });
       return;
     }
     if (method === "tools/call") {
       salesCalls += 1;
       if (salesCalls % 3 === 0) {
-        json3({ error: { code: -32602, message: "weekly_sales is busy in the demo: refresh again" } });
+        json4({ error: { code: -32602, message: "weekly_sales is busy in the demo: refresh again" } });
         return;
       }
-      json3({ result: { content: [{ type: "text", text: `${12 + salesCalls} orders this week (refreshed ${salesCalls}x)` }] } });
+      json4({ result: { content: [{ type: "text", text: `${12 + salesCalls} orders this week (refreshed ${salesCalls}x)` }] } });
       return;
     }
-    json3({ error: { code: -32601, message: `no ${method} here` } });
+    json4({ error: { code: -32601, message: `no ${method} here` } });
   }
   async function serveFile(res, path, contentType) {
     try {
@@ -3253,9 +3588,9 @@ data: ${body2}
     const firing = routineFirings.get(runId);
     return Date.now() - firing.at < ROUTINE_RUN_MS ? "pending" : "finished";
   }
-  function routineWrite(req, res, json3, routine) {
+  function routineWrite(req, res, json4, routine) {
     if (!(req.headers["content-type"] ?? "").startsWith("application/json")) {
-      json3(415, { error: "Send the routine as application/json." });
+      json4(415, { error: "Send the routine as application/json." });
       return;
     }
     let raw = "";
@@ -3266,12 +3601,12 @@ data: ${body2}
       const draft = JSON.parse(raw || "{}");
       if (req.method === "PATCH") {
         routine.enabled = draft.enabled === true;
-        json3(200, routineBody(routine));
+        json4(200, routineBody(routine));
         return;
       }
       const refusal = routineRefusal(draft);
       if (refusal !== null) {
-        json3(...refusal);
+        json4(...refusal);
         return;
       }
       const fields = {
@@ -3292,15 +3627,15 @@ data: ${body2}
           ...fields
         };
         routineRows.push(created);
-        json3(201, routineBody(created));
+        json4(201, routineBody(created));
         return;
       }
       Object.assign(routine, fields);
-      json3(200, routineBody(routine));
+      json4(200, routineBody(routine));
     });
   }
   function routinesRoute(req, res, path) {
-    const json3 = (status, body2) => {
+    const json4 = (status, body2) => {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(body2));
     };
@@ -3309,18 +3644,18 @@ data: ${body2}
       const [, threadId] = threads5;
       if (threadId === void 0) {
         const rows3 = [...routineThreads.values()].reverse();
-        json3(200, { threads: rows3 });
+        json4(200, { threads: rows3 });
         return true;
       }
-      const row = routineThreads.get(decodeURIComponent(threadId));
-      if (row === void 0) {
-        json3(404, { error: "not found" });
+      const row2 = routineThreads.get(decodeURIComponent(threadId));
+      if (row2 === void 0) {
+        json4(404, { error: "not found" });
         return true;
       }
-      json3(200, {
+      json4(200, {
         messages: [
-          { id: `u-${row.thread_id}`, role: "user", content: row.preview },
-          { id: `a-${row.thread_id}`, role: "assistant", content: `Done: ${row.title}, run by its routine.` }
+          { id: `u-${row2.thread_id}`, role: "user", content: row2.preview },
+          { id: `a-${row2.thread_id}`, role: "assistant", content: `Done: ${row2.title}, run by its routine.` }
         ]
       });
       return true;
@@ -3333,35 +3668,35 @@ data: ${body2}
     const [, routineId, action] = match;
     if (routineId === void 0) {
       if (req.method === "GET") {
-        json3(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE });
+        json4(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE });
       } else {
-        routineWrite(req, res, json3, void 0);
+        routineWrite(req, res, json4, void 0);
       }
       return true;
     }
-    const routine = routineRows.find((row) => row.id === decodeURIComponent(routineId));
+    const routine = routineRows.find((row2) => row2.id === decodeURIComponent(routineId));
     if (routine === void 0) {
-      json3(404, { error: "not found" });
+      json4(404, { error: "not found" });
     } else if (action === "runs/") {
       const runs2 = [...routineFirings.entries()].filter(([, firing]) => firing.routineId === routine.id).reverse().map(([runId, firing]) => ({ runId, threadId: firing.threadId, state: firingState(runId) }));
-      json3(200, { runs: runs2 });
+      json4(200, { runs: runs2 });
     } else if (action === "run/") {
       if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
-        json3(409, { error: "Its last firing has not finished yet." });
+        json4(409, { error: "Its last firing has not finished yet." });
       } else if (!(req.headers["content-type"] ?? "").startsWith("application/json")) {
-        json3(415, { error: "Send the request as application/json." });
+        json4(415, { error: "Send the request as application/json." });
       } else {
         req.resume();
-        json3(202, { threadId: fire(routine) });
+        json4(202, { threadId: fire(routine) });
       }
     } else {
-      routineWrite(req, res, json3, routine);
+      routineWrite(req, res, json4, routine);
     }
     return true;
   }
   var server = createServer((req, res) => {
     const path = req.url.split("?")[0];
-    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path)) {
+    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path) || widgetsRoute(req, res, path)) {
       return;
     }
     if (req.method === "POST" && req.url === "/viewport-readout/") {
@@ -3526,6 +3861,8 @@ data: ${body2}
     process.stdout.write(`  editor elements: http://localhost:${PORT}/editors/
 `);
     process.stdout.write(`  answers: http://localhost:${PORT}/answer/
+`);
+    process.stdout.write(`  saved widgets: http://localhost:${PORT}/app/widget.html
 `);
     if (HOST === "::" || HOST === "0.0.0.0") {
       for (const url of networkUrls()) {

@@ -101,6 +101,10 @@
          <lastmod>2026-12-14</lastmod>
     </url>
     <url>
+         <loc>https://artui.github.io/agents-web-components/widget/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+    <url>
          <loc>https://artui.github.io/agents-web-components/contract/</loc>
          <lastmod>2026-12-14</lastmod>
     </url>
@@ -170,6 +174,10 @@
     </url>
     <url>
          <loc>https://artui.github.io/agents-web-components/contract/transcribe/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+    <url>
+         <loc>https://artui.github.io/agents-web-components/contract/widgets/</loc>
          <lastmod>2026-12-14</lastmod>
     </url>
 </urlset>

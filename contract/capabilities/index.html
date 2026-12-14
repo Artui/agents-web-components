@@ -856,6 +856,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../widget/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saved widgets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../connectors/" class="md-nav__link">
         
   
@@ -1512,6 +1540,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../widgets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The widgets contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../django-ag-ui-profile/" class="md-nav__link">
         
   
@@ -2080,8 +2136,10 @@ top-level keys of this contract. Every other key is kept as served, <code>custom
 </code></pre></div>
 <h2 id="surface-names">Surface names<a class="headerlink" href="#surface-names" title="Permanent link">&para;</a></h2>
 <p><code>threads</code>, <code>thread-runs</code>, <code>runs</code>, <code>tools</code>, <code>skills</code>, <code>skill-editor</code>, <code>routines</code>, <code>attachments</code>,
-<code>transcribe</code>, <code>connectors</code>, <code>mcp-apps</code>. The run itself is implicit; <code>agents</code> and <code>answers</code> belong
-to other elements. An unknown name is ignored. A name declares that the server serves the surface;
+<code>transcribe</code>, <code>connectors</code>, <code>mcp-apps</code>, <code>widgets</code>. The run itself is implicit; <code>agents</code>, <code>answers</code>
+belong to other elements, and <a href="../widgets/"><code>widgets</code></a> to a chat only where <code>registerA2ui</code> offers to
+save a surface. An unknown name is
+ignored. A name declares that the server serves the surface;
 the route still comes from the chat's attribute (or the directory entry's <code>*_url</code> key). Naming
 <a href="../attachments/#the-promise"><code>attachments</code></a> promises the run reads <code>metadata.attachments</code>.</p>
 <p>An <code>&lt;ag-ui-routines&gt;</code>, <code>&lt;ag-ui-skills&gt;</code> or <code>&lt;ag-ui-connectors&gt;</code> element bound to a chat with

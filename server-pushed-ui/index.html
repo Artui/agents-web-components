@@ -786,6 +786,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#saving-a-surface-as-a-widget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saving a surface as a widget
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-servers-context-cap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1074,6 +1085,34 @@
     
   
     One-click answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../widget/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saved widgets
   
 
     
@@ -1637,6 +1676,34 @@
     
   
     The answers contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/widgets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The widgets contract
   
 
     
@@ -2236,6 +2303,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#saving-a-surface-as-a-widget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saving a surface as a widget
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-servers-context-cap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2625,7 +2703,8 @@ server pushes, never from markup, and sends what the user does back as a run.</p
 <p>It returns the function that stops posting the catalog.</p>
 <p>The entry also exports the types a host writes against: <code>A2uiOptions</code>,
 <code>A2uiHostCatalog</code>, <code>A2uiComponentSchema</code>, <code>ComponentRenderer</code>, <code>SurfaceScope</code>,
-<code>A2uiComponent</code>, <code>CheckFailure</code>, <code>A2uiErrorMessage</code> and <code>A2uiHost</code>.</p>
+<code>A2uiComponent</code>, <code>CheckFailure</code>, <code>A2uiErrorMessage</code>, <code>A2uiHost</code>, <code>A2uiStrings</code>
+and <code>WidgetSavedDetail</code>.</p>
 <p>The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
 and fourteen functions (required, regex, length, numeric, email, formatString,
@@ -2692,6 +2771,9 @@ components alone.</p>
 sent it and a <code>SurfaceScope</code>, and returns an element. Read a bindable property
 through <code>scope.watch</code>, which calls back now and after each change; place
 children with <code>scope.child</code> or <code>scope.children</code>; send an action with <code>scope.act</code>.
+Draw the control that sends it disabled while <code>scope.gate(component.action, apply)</code>
+passes <code>false</code>: a saved widget takes no action it binds to nothing, and one at a
+time. In a chat it always passes <code>true</code>.
 Set text as <code>textContent</code>: the values come from the agent, and nothing sanitises
 markup a host writes itself. A conforming server checks that the required
 properties are there, not their types, so take any value without throwing: a
@@ -2708,6 +2790,49 @@ component or an optional property breaks nothing; when you rename or remove one,
 or change what a property means, take a new <code>catalogId</code>. A surface under an id
 no longer registered draws the "cannot be drawn here" notice rather than
 something wrong.</p>
+<h3 id="saving-a-surface-as-a-widget">Saving a surface as a widget<a class="headerlink" href="#saving-a-surface-as-a-widget" title="Permanent link">&para;</a></h3>
+<p>With <code>data-widgets-url</code> on the chat, each surface that drew gets a "Save as a
+widget" button under it, and the person keeps the surface outside the
+conversation. The attribute names a server that answers the
+<a href="../contract/widgets/">widgets contract</a>, such as django-ag-ui's <code>widgets/</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/ag-ui/"</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/ag-ui/widgets/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Without the attribute, or with it empty, nothing is drawn and nothing is asked.
+With <code>data-capabilities-url</code> set too, the document has to list <code>widgets</code> in its
+<code>surfaces</code>. A <code>chat</code> object of your own needs every optional member of
+<code>A2uiHost</code>; an <code>&lt;ag-ui-chat&gt;</code> has them. Set the attribute before the
+conversation draws: a surface reads it when it is drawn.</p>
+<p>The button shows once the run that draws the surface has ended, and on a restored
+surface as well: a save sends the agent nothing and repeats no action. It opens
+a form that asks for:</p>
+<ul>
+<li>a title, which starts as the surface's first heading, or else its first text;</li>
+<li>who can see it: only the saver, or everyone who can see shared widgets;</li>
+<li>what it shows later: it keeps up to date (<code>live</code>), or stays as it is now
+  (<code>snapshot</code>).</li>
+</ul>
+<p>Opening the form reads the list at <code>data-widgets-url</code> once, and the form offers only
+the <a href="../contract/widgets/#which-modes-to-offer">modes it names</a> for each scope. A
+shared snapshot therefore appears only where the server allows one, and the form
+says that everyone will see the data as the saver sees it. The save and the list
+go through the chat's <code>request</code>, with its headers and credentials.</p>
+<p>A live save can take up to a minute, and nothing is posted twice meanwhile. Then
+the control lists the data that stays as it was saved and the buttons the widget
+cannot run, and its button reads "Save another widget", since each save makes one. When nothing can be kept
+up to date, the form says so and offers a snapshot, which it never picks by
+itself. Any refusal leaves the form open with what was typed, and a redraw of the
+surface leaves the form as it is.</p>
+<p>A save fires <code>ag-ui-widget-saved</code> on the chat, bubbling and composed. Its <code>detail</code>
+is <code>{ id, scope, mode }</code> as the server kept them, with no title and no data:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nx">board</span><span class="p">.</span><span class="nx">add</span><span class="p">(</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span><span class="w"> </span><span class="c1">// your own page</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="p">});</span>
+</code></pre></div>
+<p><code>options.strings</code> replaces any of the control's words; <code>A2uiStrings</code> lists them:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">registerA2ui</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nx">strings</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">saveOpen</span><span class="o">:</span><span class="w"> </span><span class="s2">"Pin to my board"</span><span class="p">,</span><span class="w"> </span><span class="nx">savePersonal</span><span class="o">:</span><span class="w"> </span><span class="s2">"Just me"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="p">});</span>
+</code></pre></div>
 <h3 id="the-servers-context-cap">The server's context cap<a class="headerlink" href="#the-servers-context-cap" title="Permanent link">&para;</a></h3>
 <p>The catalog is posted as client context, and a server may cut that short for the
 agent: django-ag-ui shows it 20,000 characters by default (<code>RUN_CONTEXT</code>'s
@@ -2753,6 +2878,12 @@ lands on the component's native control where it has one (the <code>&lt;button&g
   <code>a2ui-choice-picker-input</code>, <code>a2ui-choice-picker-option-text</code>,
   <code>a2ui-choice-picker-message</code>.</li>
 </ul>
+<p>The control that <a href="#saving-a-surface-as-a-widget">saves a surface</a> is an
+<code>a2ui-save</code> part after the surfaces, with <code>a2ui-save-button</code>, <code>a2ui-save-form</code>,
+<code>a2ui-save-fields</code>, <code>a2ui-save-label</code>, <code>a2ui-save-input</code>, <code>a2ui-save-group</code>,
+<code>a2ui-save-option</code>, <code>a2ui-save-note</code>, <code>a2ui-save-error</code>, <code>a2ui-save-offer</code>,
+<code>a2ui-save-buttons</code>, <code>a2ui-save-submit</code>, <code>a2ui-save-close</code> and
+<code>a2ui-save-status</code> inside it.</p>
 <p>The surfaces read the element's theme tokens, so a theme set on <code>&lt;ag-ui-chat&gt;</code>
 reaches them.</p>
 <h2 id="mcp-apps-views">MCP Apps views<a class="headerlink" href="#mcp-apps-views" title="Permanent link">&para;</a></h2>
@@ -2761,13 +2892,13 @@ reaches them.</p>
 beside its result. The agent pushes an <code>mcp-apps</code> activity naming the view and
 its server; the <code>./mcp-apps</code> entry frames the view and speaks the host's end of
 its bridge. Without it the element draws a notice that the view cannot be shown.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">registerMcpApps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/mcp-apps"</span><span class="p">;</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span><span class="w"> </span><span class="c1">// the host's route</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span><span class="w"> </span><span class="c1">// optional, another origin</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">registerMcpApps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/mcp-apps"</span><span class="p">;</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span><span class="w"> </span><span class="c1">// the host's route</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span><span class="w"> </span><span class="c1">// optional, another origin</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="p">});</span>
 </code></pre></div>
 <p>The route takes a JSON <code>POST</code> of <code>{ serverId, method, params }</code>, sent through
 <code>chat.request</code> so it carries the element's headers and credentials, and answers
@@ -2794,13 +2925,13 @@ second origin, one the page's own origin is not, and name its URL as <code>sandb
 puts the view in an inner <code>sandbox="allow-scripts"</code> frame with the view's CSP as the first
 <code>&lt;meta&gt;</code> of its head, so serve it with no CSP header of its own (an inner <code>srcdoc</code> frame
 inherits one) and let the host page's <code>frame-src</code> reach that origin.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># The static site served at https://sandbox.example.com, not the chat's origin.</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>cp<span class="w"> </span>node_modules/@artooi/agents-web-components/dist/sandbox-proxy.html<span class="w"> </span>sandbox-site/proxy.html
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># The static site served at https://sandbox.example.com, not the chat's origin.</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>cp<span class="w"> </span>node_modules/@artooi/agents-web-components/dist/sandbox-proxy.html<span class="w"> </span>sandbox-site/proxy.html
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="p">});</span>
 </code></pre></div>
 <p><strong>The bridge</strong> is JSON-RPC over <code>postMessage</code> (MCP Apps 2026-01-26), read only
 from the view's own frame:</p>
