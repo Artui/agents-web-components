@@ -12,7 +12,7 @@ import type {
   WidgetStringsInput,
   WidgetsLoadedDetail,
 } from "./types.js";
-import { button, part, requestAs, withSlash } from "./utils.js";
+import { button, isOfMount, part, requestAs } from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
@@ -371,12 +371,7 @@ export class AgUiWidgets extends HTMLElement {
    * of its own away, or where the list on its way may be from before that.
    */
   readonly #pinnedOnPage = (event: Event): void => {
-    const [from] = event.composedPath();
-    if (!this.#pinned || !(from instanceof Element)) {
-      return;
-    }
-    const url = from.getAttribute("data-widgets-url");
-    if (url === null || resolved(url) !== resolved(this.#url)) {
+    if (!this.#pinned || !isOfMount(event, this.#url)) {
       return;
     }
     const { id, pinned } = (event as CustomEvent<WidgetPinnedDetail>).detail;
@@ -476,13 +471,6 @@ export class AgUiWidgets extends HTMLElement {
 /** What of a card takes focus: not its Pin button, which a key still held down would press. */
 function frameOf(card: AgUiWidget | undefined): HTMLElement | null {
   return card?.shadowRoot?.querySelector<HTMLElement>(".widget") ?? null;
-}
-
-/** An address as a link resolves it, so two spellings of one URL are equal; it never throws. */
-function resolved(url: string): string {
-  const link = document.createElement("a");
-  link.href = withSlash(url);
-  return link.href;
 }
 
 /** Change a line only when what it says changed: a live region reads out every write. */

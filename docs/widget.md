@@ -143,8 +143,8 @@ The Pin button pins or unpins the widget for this viewer alone, and the server r
 is solid and upright while the widget is pinned, a tilted outline while it is not; its name stays "Pin" and
 `aria-pressed` says which. [A pinned list](#a-list-of-widgets) shows the pinned ones.
 
-A widget drawn twice on one page has two buttons, and pressing one does not change the other until
-that one is fetched again.
+A widget drawn twice on one page shows the same pin in both: each listens for `ag-ui-widget-pinned`
+of its own `data-widgets-url` and `widget-id` on the document.
 
 ## A list of widgets
 

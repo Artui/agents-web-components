@@ -39,7 +39,7 @@ import type {
   WidgetStrings,
   WidgetStringsInput,
 } from "./types.js";
-import { button, part, pointerTokens, requestAs } from "./utils.js";
+import { button, isOfMount, part, pointerTokens, requestAs } from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
@@ -273,6 +273,7 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     this.#connected = true;
+    document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
     this.#clock.start();
     this.#schedule();
   }
@@ -283,6 +284,7 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     this.#connected = false;
+    document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
     this.#clock.stop();
     this.#clear();
   }
@@ -705,6 +707,18 @@ export class AgUiWidget extends HTMLElement {
     }
     this.#emit<WidgetPinnedDetail>(WIDGET_PINNED_EVENT, { id: this.#id, pinned });
   }
+
+  /** The server kept a pin of this widget drawn elsewhere on the page: this one shows it too. */
+  readonly #pinnedOnPage = (event: Event): void => {
+    const { id, pinned } = (event as CustomEvent<WidgetPinnedDetail>).detail;
+    // One on its way from here says what it came to itself.
+    if (this.#pinning || id !== this.#id) {
+      return;
+    }
+    if (isOfMount(event, this.getAttribute("data-widgets-url") ?? "")) {
+      this.#setPinned(pinned);
+    }
+  };
 
   #setPinned(pinned: boolean): void {
     this.#pinned = pinned;

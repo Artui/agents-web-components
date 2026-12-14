@@ -39,6 +39,20 @@ export function withSlash(url: string): string {
   return url.endsWith("/") ? url : `${url}/`;
 }
 
+/** An address as a link resolves it, so two spellings of one URL are equal; it never throws. */
+function resolved(url: string): string {
+  const link = document.createElement("a");
+  link.href = withSlash(url);
+  return link.href;
+}
+
+/** Whether a widget's event came from an element of the same widgets URL. */
+export function isOfMount(event: Event, url: string): boolean {
+  const [from] = event.composedPath();
+  const its = from instanceof Element ? from.getAttribute("data-widgets-url") : null;
+  return its !== null && resolved(its) === resolved(url);
+}
+
 /** An element whose class and style hook are `name`. */
 export function part<K extends keyof HTMLElementTagNameMap>(tag: K, name: string) {
   const element = document.createElement(tag);

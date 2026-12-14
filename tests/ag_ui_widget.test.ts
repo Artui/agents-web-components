@@ -1325,6 +1325,63 @@ describe("pinning", () => {
   });
 });
 
+describe("a pin of the same widget elsewhere on the page", () => {
+  const pressed = (element: AgUiWidget) => find(element, "pin").getAttribute("aria-pressed");
+  const done = { status: 200, retryAfter: null, body: {} };
+  const routesOfTwo = () => ({
+    "GET 1/": [recorded.detail],
+    "GET 3/": [recorded.detailSnapshot],
+    "POST 1/refresh/": [ALL_READ],
+    "DELETE 1/pin/": [done],
+  });
+
+  it("shows on every drawing of it, however its URL is spelled, and on no other widget", async () => {
+    serve(routesOfTwo());
+    const [one, same, other] = [mount("1"), mount("1"), mount("3")];
+    same.setAttribute("data-widgets-url", new URL(URL_BASE, document.baseURI).href.slice(0, -1));
+    await settle();
+    const asked = sent.length;
+    find(one, "pin").click();
+    await settle();
+    expect([one, same].map(pressed)).toEqual(["false", "false"]);
+    expect(sent).toHaveLength(asked + 1);
+
+    const detail = { id: "1", pinned: true };
+    for (const url of ["/another/", null]) {
+      const elsewhere = document.createElement("div");
+      if (url !== null) {
+        elsewhere.setAttribute("data-widgets-url", url);
+      }
+      document.body.append(elsewhere);
+      elsewhere.dispatchEvent(new CustomEvent("ag-ui-widget-pinned", { detail, bubbles: true }));
+    }
+    expect([one, same].map(pressed)).toEqual(["false", "false"]);
+    same.dispatchEvent(new CustomEvent("ag-ui-widget-pinned", { detail, bubbles: true }));
+    expect([one, same, other].map(pressed)).toEqual(["true", "true", "false"]);
+  });
+
+  it("waits for what a press of its own comes to, and hears nothing once off the page", async () => {
+    serve(routesOfTwo());
+    const [one, other] = [mount("1"), mount("1")];
+    await settle();
+    const tell = (pinned: boolean) =>
+      other.dispatchEvent(
+        new CustomEvent("ag-ui-widget-pinned", { detail: { id: "1", pinned }, bubbles: true }),
+      );
+    const release = hold("DELETE 1/pin/");
+    find(one, "pin").click();
+    tell(true);
+    expect(pressed(one)).toBe("false");
+    release();
+    await settle();
+    tell(true);
+    expect(pressed(one)).toBe("true");
+    one.remove();
+    tell(false);
+    expect(pressed(one)).toBe("true");
+  });
+});
+
 describe("applyOutcomes", () => {
   const data = { a: [1, 2, { b: 3 }], c: { d: 4, e: 5 }, f: 6 };
   const gone = (...paths: string[]) => paths.map((path) => ({ path, status: "refused" as const }));
