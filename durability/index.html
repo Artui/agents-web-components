@@ -1686,6 +1686,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#what-a-fork-opens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a fork opens
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#one-url-three-endpoints" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2075,6 +2086,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#what-a-fork-opens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a fork opens
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#one-url-three-endpoints" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2366,13 +2388,44 @@ one board tends to be asked about more than once. Either way a run that branched
 from another is marked, so a fork doesn't read as a duplicate of its parent.</p>
 <p>Type the next turn in the composer, then pick a row:</p>
 <ul>
-<li><strong>Resume</strong> — continue that run.</li>
-<li><strong>Fork</strong> — branch it, leaving the original untouched.</li>
+<li><strong>Resume</strong> — add the turn to the conversation on screen, from where that run ended.</li>
+<li><strong>Fork</strong> — open a <strong>new conversation</strong> that starts with that run's turns and goes on
+  with yours. The one the run came from stays as it was.</li>
 </ul>
-<p>Both send to the matching server endpoint and stream into the same transcript. The
-turn you typed is drawn there ahead of the answer and announced with <code>ag-ui-submit</code>,
-exactly as a send is, so a host that keeps its own record of what the user said sees
-continued turns too.</p>
+<p>Either way the turn you typed is drawn ahead of its answer and announced with
+<code>ag-ui-submit</code>, exactly as a send is, so a host that keeps its own record of what the
+user said sees continued turns too.</p>
+<p><strong>Resume is on one row at most</strong>: the newest run of the conversation on screen. The
+server writes the conversation as the run left it and adds the new exchange, so
+resuming an earlier run would drop every turn after it. Every other row offers Fork
+alone, and so does every row when the newest run has no snapshot, or when the index
+doesn't say which thread its runs belong to (<a href="../contract/runs/#what-a-server-may-add"><code>thread_id</code></a>).
+The index is asked again when Resume is pressed, because a panel can have been open
+while the conversation moved on in another tab: then nothing is sent, the composer
+keeps your turn and says why. The wording is the <code>resumeUnavailable</code> string, or
+<code>conversationNotLoaded</code> when the index could not be read.</p>
+<h3 id="what-a-fork-opens">What a fork opens<a class="headerlink" href="#what-a-fork-opens" title="Permanent link">&para;</a></h3>
+<p>A fork leaves the conversation on screen as New chat does and fires
+<a href="../header-and-panel/#driving-the-conversation-from-your-own-chrome"><code>ag-ui-thread</code></a> with the reason <code>fork</code>. What waits in the
+composer's attachment tray stays there. From then on it is an ordinary conversation:
+it is listed, Stop and Retry work as after any send, and Retry after a fork the server
+refused asks for the fork again.</p>
+<p>The run's own turns are on the server, so the element reads the new thread back from
+the <a href="../contract/threads/">conversation store</a> once the first answer ends, and draws
+them above your turn. If that first run fails or is stopped, its notice stays on screen
+and the turns are read before the next request instead. When they aren't there to read,
+because the server can't be reached or never stored that run, the request goes to the
+fork's endpoint again with everything said since. The server puts the earlier turns
+ahead of it, or refuses with a <code>409</code> if it does hold the conversation: the transcript
+then says it couldn't be loaded (<code>conversationNotLoaded</code>), and Retry reads it again.</p>
+<p>Reload the page before those turns were read and the element no longer knows that they are
+missing. If the server still can't be read, or never stored the run, the conversation shows
+only what was said since the fork, and the next send stores it that way. The conversation it
+was forked from isn't affected.</p>
+<p>That reading needs <code>data-threads-url</code>, or a <code>conversationStore</code> of your own that holds
+what the server stored. Without one, a fork works for its first answer, but the
+conversation shows only what was said since the fork, and later turns are sent without
+the turns it was forked from.</p>
 <p>Picking a row with an empty composer says so above the input and puts the caret
 there, rather than closing the panel over nothing: a continuation sends <strong>only</strong>
 the new turn, so with nothing typed there is nothing to send.</p>
@@ -2399,6 +2452,10 @@ continuation runs on its own short-lived agent, built pointing at the resume
 endpoint and seeded with <strong>no</strong> history — so "only the new turn" is the only
 thing it <em>can</em> send, and the fresh run id comes free because a new agent mints
 one. Nothing of the conversation's history goes out on its request.</p>
+<p>Those endpoints answer that one request. When the answer calls a page tool or asks for
+an approval, what goes back is posted to <code>endpoint</code> with the whole conversation, as on
+any other run: the snapshot holds no such call, and a server refuses a result for a
+call it doesn't know.</p>
 <p>A resumed run is a normal run in every other respect: frontend tools execute,
 approval interrupts render their card, <code>headers</code> are re-read per request so
 a rotated CSRF token or JWT still reaches the endpoint, it carries and updates
@@ -2406,14 +2463,13 @@ a rotated CSRF token or JWT still reaches the endpoint, it carries and updates
 <code>data-max-tool-rounds</code>, and Stop ends it. Its client is built by the same
 construction as the conversation's own, differing only in the endpoint and the
 empty seed.</p>
-<p>The continued exchange joins the conversation. Its agent holds only the new turn
+<p>A resumed run's exchange joins the conversation. Its agent holds only the new turn
 and the answer, and a store keeps one message list per thread, so each save
 writes the conversation as it stood when you picked the row with the exchange
 after it — through the same <code>saveMessages</code> as any other run, and as far as it
 got if it was stopped. A reload then replays the exchange, and the next message
 you send, now to <code>endpoint</code> again, carries it together with the shared state the
-continuation left. What is saved is what the transcript shows: a fork's exchange
-follows the conversation it was picked from, in that same thread.</p>
+continuation left. What is saved is what the transcript shows.</p>
 <p>If the index can't be reached, the panel shows its empty state rather than an
 error — a history affordance that fails is empty, not broken.</p>
 

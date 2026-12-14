@@ -2113,7 +2113,8 @@ caller with its own <code>401</code> or <code>403</code>. The component treats a
 draws the panel's empty state.</p>
 <h2 id="the-index">The index<a class="headerlink" href="#the-index" title="Permanent link">&para;</a></h2>
 <p><code>GET &lt;url&gt;</code> answers <code>{"runs": [...]}</code>. The component offers resume and fork only for a row marked
-<code>continuable</code>; the rest are not drawn.</p>
+<code>continuable</code>; the rest are not drawn. Resume is offered on one of them at most (<code>thread_id</code>, below),
+so the order matters: the thread's newest run has to be its first row.</p>
 <table>
 <thead>
 <tr>
@@ -2160,7 +2161,7 @@ draws the panel's empty state.</p>
 </tr>
 <tr>
 <td><code>thread_id</code></td>
-<td>nothing: the thread the run belongs to.</td>
+<td>where Resume is offered: the first row of the thread on screen, if it is <code>continuable</code>, and no other. Without it no row offers Resume; Fork is offered either way.</td>
 </tr>
 </tbody>
 </table>
@@ -2205,7 +2206,20 @@ draws the panel's empty state.</p>
 <h2 id="resume-and-fork">Resume and fork<a class="headerlink" href="#resume-and-fork" title="Permanent link">&para;</a></h2>
 <p>Each is the <a href="../run/">run</a> POST at another URL: an AG-UI <code>RunAgentInput</code> in, an AG-UI event stream
 out, governed by AG-UI's own schema. The server seeds the run from what it kept of <code>&lt;run&gt;</code>, so the
-checkpoint panel sends <code>messages</code> with only the new turn. A fork leaves <code>&lt;run&gt;</code> as it was. The
+checkpoint panel sends <code>messages</code> with only the new turn. A resume is posted with the <code>threadId</code> of
+<code>&lt;run&gt;</code>'s own thread, which then holds what <code>&lt;run&gt;</code> left plus the new exchange. A fork is posted with
+a <code>threadId</code> the server has not seen, and leaves both <code>&lt;run&gt;</code> and its thread as they were.</p>
+<p>Only a continuation's first request comes here. A page tool's result or an approval's answer is
+posted to the run endpoint with the whole conversation, which for a fork the component first reads
+from the <a href="../threads/">threads surface</a>, so the forked thread has to be readable there, the turns of
+<code>&lt;run&gt;</code> included, by the time its <code>RUN_FINISHED</code> is sent.</p>
+<p>When those turns can't be read there (the fork's run failed before it was stored, or the read
+failed), the component posts to <code>fork/&lt;run&gt;/</code> again under the same <code>threadId</code>, with everything said
+since the fork. Answer <code>409</code> when the server already holds that thread: without it, what the thread
+holds is written over. Otherwise seed it as the first request. django-ag-ui takes what was posted
+after the last assistant message, so there a fork whose run streamed part of an answer and was
+never stored goes on without its first turn.</p>
+<p>The
 inbox answers a parked run's approvals through <code>resume/&lt;run&gt;/</code> with empty <code>messages</code> and AG-UI's
 <code>resume</code> list, one entry per interrupt of the row. Both routes answered <code>200</code> with
 <code>RUN_STARTED</code> ... <code>RUN_FINISHED</code>, as recorded. A run the server holds nothing for is refused:</p>

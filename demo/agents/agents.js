@@ -1,0 +1,90 @@
+// The agents home demo: one <ag-ui-agents> provider over two agents, a button
+// per directory entry switching its chat, an <ag-ui-inbox> badge in the header
+// (its own icon and a "See all" footer) and its list in the rail (what waits on the
+// user, every agent, with each row's time and a toggle for a host-drawn row), and an
+// <ag-ui-threads> bound through the provider, and the chat as placement="page".
+// alone.html?piece=inbox|threads|chat imports each piece by itself. /agents/?stream watches the
+// inbox by SSE instead of polling.
+import { defineChat } from "/agents-web-components/demo/bundle.js";
+import {
+  AGENT_CHANGE_EVENT,
+  AGENTS_CHANGE_EVENT,
+  defineAgents,
+  INBOX_CHANGE_EVENT,
+} from "/agents-web-components/demo/root.bundle.js";
+import { defineInbox, INBOX_ANSWER_EVENT, INBOX_SELECT_EVENT } from "/agents-web-components/demo/inbox.bundle.js";
+import { defineThreads } from "/agents-web-components/demo/threads.bundle.js";
+
+const home = document.getElementById("home");
+if (new URLSearchParams(location.search).has("stream")) {
+  home.setAttribute("data-inbox-transport", "stream");
+}
+
+const log = (text) => {
+  const item = document.createElement("li");
+  item.textContent = text;
+  document.getElementById("log").prepend(item);
+};
+
+const drawAgents = () => {
+  const group = document.getElementById("agents");
+  group.replaceChildren(
+    ...home.agents.map((agent) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = agent.name;
+      button.title = agent.description;
+      button.setAttribute("aria-pressed", String(agent.id === home.agent));
+      button.addEventListener("click", () => {
+        home.agent = agent.id;
+      });
+      return button;
+    }),
+  );
+};
+
+home.addEventListener(AGENTS_CHANGE_EVENT, (event) => {
+  log(`ag-ui-agents-change: ${event.detail.agents.map((agent) => agent.id).join(", ")}`);
+  drawAgents();
+});
+home.addEventListener(AGENT_CHANGE_EVENT, (event) => {
+  log(`ag-ui-agent-change: ${event.detail.agent.id} (${event.detail.agent.endpoint})`);
+  drawAgents();
+});
+home.addEventListener(INBOX_CHANGE_EVENT, (event) => {
+  log(`ag-ui-inbox-change: ${event.detail.threads.length} rows`);
+});
+home.addEventListener(INBOX_SELECT_EVENT, (event) => {
+  log(`ag-ui-inbox-select: ${event.detail.agentId}/${event.detail.threadId}`);
+});
+
+home.addEventListener(INBOX_ANSWER_EVENT, (event) => {
+  const { agentId, threadId, approved, outcome, status } = event.detail;
+  log(
+    `ag-ui-inbox-answer: ${agentId}/${threadId} ${approved ? "approved" : "denied"} -> ${outcome} (${status})`,
+  );
+});
+
+// A host's own row: the title over a muted agent id, in place of the built-in
+// content. Approve and Deny stay, since the row still carries its actions.
+const railInbox = document.getElementById("rail-inbox");
+document.getElementById("render-row").addEventListener("change", (event) => {
+  railInbox.renderRow = event.target.checked
+    ? (row) => {
+        const node = document.createElement("span");
+        node.style.display = "grid";
+        const title = document.createElement("strong");
+        title.textContent = row.title || "Untitled";
+        const agent = document.createElement("small");
+        agent.textContent = row.agentId;
+        agent.style.opacity = "0.6";
+        node.append(title, agent);
+        return node;
+      }
+    : null;
+});
+
+defineAgents();
+defineChat();
+defineThreads();
+defineInbox();

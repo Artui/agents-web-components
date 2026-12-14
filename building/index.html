@@ -1862,6 +1862,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Building the bundle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-hosted-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The hosted demo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1953,6 +1970,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Building the bundle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-hosted-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The hosted demo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2049,8 +2083,29 @@ the host page. Restyle through the <a href="../theming/#theming-density-and-plac
 <td><code>make demo</code></td>
 <td>Install, build, then serve the demo (<code>demo/app/</code>, one page per feature) on port 5173 via <code>demo/mock-server.mjs</code>.</td>
 </tr>
+<tr>
+<td><code>make demo-pages</code></td>
+<td>Build the demo as static files in <code>build/pages-demo</code>, as it is hosted.</td>
+</tr>
+<tr>
+<td><code>make demo-pages-check</code></td>
+<td>Build it, then run its checks and every scenario in headless Chromium.</td>
+</tr>
 </tbody>
 </table>
+<h3 id="the-hosted-demo">The hosted demo<a class="headerlink" href="#the-hosted-demo" title="Permanent link">&para;</a></h3>
+<p>Each release publishes the demo at <a href="https://artui.github.io/agents-web-components/demo/"><code>demo/</code></a> of this
+site. GitHub Pages runs no server, so <code>scripts/build-pages-demo.mjs</code> bundles <code>demo/mock-server.mjs</code> into
+a service worker and points the pages' root paths at the demo's own. The pages and the server are
+the ones <code>make demo</code> runs. It differs in three ways:</p>
+<ul>
+<li>The server's state is the worker's memory: it is each visitor's own, and is lost when a new
+  release replaces the worker or the browser stops an idle one, as it does some time after the
+  last demo page closes.</li>
+<li>There is no second origin, so the Connectors scenario leaves out the views that need the
+  sandbox proxy, as it does from any address but <code>localhost</code> and <code>127.0.0.1</code>.</li>
+<li>A browser that blocks service workers, as some private windows do, shows a notice instead.</li>
+</ul>
 <h2 id="compatibility">Compatibility<a class="headerlink" href="#compatibility" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

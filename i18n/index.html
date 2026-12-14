@@ -2335,6 +2335,16 @@ badge.</p>
 <td>Composer hint when a run continuation was picked while the stored conversation is still loading.</td>
 </tr>
 <tr>
+<td><code>resumeUnavailable</code></td>
+<td><code>That run can't be resumed any more. Fork it to continue from there in a new conversation.</code></td>
+<td>Composer hint when the run picked to resume is not its conversation's newest any more.</td>
+</tr>
+<tr>
+<td><code>conversationNotLoaded</code></td>
+<td><code>The conversation couldn't be loaded from the server, so nothing was sent. Try again.</code></td>
+<td>Said when a turn was not taken because the conversation it continues could not be read from the server: a composer hint for a resume, and the run's error in a fork.</td>
+</tr>
+<tr>
 <td><code>message</code></td>
 <td><code>Message</code></td>
 <td><code>aria-label</code> of the message textarea.</td>

@@ -1,0 +1,3537 @@
+"use strict";
+(() => {
+  // demo:demo:published
+  var BASE = "/agents-web-components/demo";
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5D24RFXM.js", "/agents-web-components.chunks/chunk-673B36J3.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FZZARGRJ.js", "/agents-web-components.chunks/chunk-KN7WQTBY.js", "/agents-web-components.chunks/chunk-QIZ5RSNF.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-VF64RSCK.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-X6OK32DG.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-2FMW7574.js", "/agents-web-components.chunks/routines_panel-PG7IJPRH.js", "/agents-web-components.chunks/skill_editor_panel-TZGWQXZU.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-JVEXYNAD.js", "/agents-web-components.chunks/upload_tray-AL4U2FWV.js", "/agents-web-components.chunks/voice_mic-ZD7VDSEX.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+
+  // demo/pages/node-shims.mjs
+  var process = { env: { DEMO_BASE: BASE }, stdout: { write() {
+  } } };
+  var Emitter = class {
+    #listeners = /* @__PURE__ */ new Map();
+    on(name, listener) {
+      this.#listeners.set(name, [...this.#listeners.get(name) ?? [], listener]);
+      return this;
+    }
+    emit(name, value) {
+      for (const listener of this.#listeners.get(name) ?? []) listener(value);
+    }
+  };
+  var Chunk = class extends Uint8Array {
+    toString() {
+      return new TextDecoder().decode(this);
+    }
+  };
+  var DemoRequest = class extends Emitter {
+    constructor(request, url) {
+      super();
+      this.method = request.method;
+      this.url = url;
+      this.headers = Object.fromEntries(request.headers);
+    }
+    resume() {
+    }
+  };
+  var DemoResponse = class extends Emitter {
+    #controller;
+    #closed = false;
+    constructor() {
+      super();
+      this.body = new ReadableStream({
+        start: (controller) => {
+          this.#controller = controller;
+        },
+        cancel: () => this.close()
+      });
+      this.head = new Promise((resolve) => {
+        this.writeHead = (status, headers = {}) => {
+          resolve({ status, headers });
+          return this;
+        };
+      });
+    }
+    write(data) {
+      if (!this.#closed) {
+        this.#controller.enqueue(typeof data === "string" ? new TextEncoder().encode(data) : data);
+      }
+    }
+    end(data) {
+      if (this.#closed) return;
+      if (data !== void 0) this.write(data);
+      this.#controller.close();
+      this.close();
+    }
+    /** Over, by `end` or because the page hung up: Node emits `close` for both. */
+    close() {
+      if (this.#closed) return;
+      this.#closed = true;
+      this.emit("close");
+    }
+  };
+  var BODILESS = [204, 302, 304];
+  async function respond(handler, request, url, res) {
+    const req = new DemoRequest(request, url);
+    res.on("close", () => req.emit("close"));
+    request.signal.addEventListener("abort", () => res.close());
+    handler(req, res);
+    const sent = new Chunk(await request.arrayBuffer());
+    if (sent.length > 0) req.emit("data", sent);
+    req.emit("end");
+    const { status, headers } = await res.head;
+    if (status === 404 && headers["Content-Type"] === void 0 && request.method === "GET") {
+      return fetch(request);
+    }
+    return new Response(BODILESS.includes(status) ? null : res.body, { status, headers });
+  }
+  function createServer(handler) {
+    return {
+      listen() {
+        self.addEventListener("install", () => self.skipWaiting());
+        self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+        self.addEventListener("message", (event) => {
+          if (event.data === "claim") event.waitUntil(self.clients.claim());
+        });
+        self.addEventListener("fetch", (event) => {
+          const url = new URL(event.request.url);
+          if (url.origin !== self.location.origin || !url.pathname.startsWith(`${BASE}/`)) return;
+          const path = url.pathname.slice(BASE.length);
+          if (FILES.includes(path)) return;
+          const res = new DemoResponse();
+          event.respondWith(respond(handler, event.request, path + url.search, res));
+          event.waitUntil(new Promise((resolve) => res.on("close", resolve)));
+        });
+      }
+    };
+  }
+  var randomUUID = () => crypto.randomUUID();
+  function createHash() {
+    const seeds = [2166136261, 16777619];
+    const hash = {
+      update(text2) {
+        for (let i = 0; i < text2.length; i += 1) {
+          seeds[0] = Math.imul(seeds[0] ^ text2.charCodeAt(i), 16777619);
+          seeds[1] = Math.imul(seeds[1] ^ text2.charCodeAt(i), 1540483477);
+        }
+        return hash;
+      },
+      digest: () => seeds.map((seed) => (seed >>> 0).toString(16).padStart(8, "0")).join("")
+    };
+    return hash;
+  }
+  var readFile = async (path) => {
+    throw new Error(`${path} is not in the hosted demo`);
+  };
+  var networkInterfaces = () => ({});
+  var fileURLToPath = () => "/demo/mock-server.mjs";
+  var dirname = (path) => path.slice(0, path.lastIndexOf("/"));
+  var join = (...parts) => parts.join("/");
+
+  // demo/child-sessions.mjs
+  var THREADS = /^\/children\/threads\/(?:([^/]+)\/(read\/)?)?$/;
+  var AGENT = "/children/agent/";
+  var DAY = 24 * 60 * 60 * 1e3;
+  var started = Date.now();
+  var at = (offset) => new Date(started + offset).toISOString();
+  var NOTE = "The child session is running in its own thread. This is an acceptance receipt, not a result. Do not claim completion or invent findings. Its report will be delivered after it settles.";
+  var receipt = (agentId, threadId) => JSON.stringify({ agent_id: agentId, thread_id: threadId, run_id: `run-${threadId}`, note: NOTE });
+  var start = (callId, agent, prompt) => ({
+    id: callId,
+    type: "function",
+    function: { name: "start_session", arguments: JSON.stringify({ agent, prompt }) }
+  });
+  var WAITING = [
+    {
+      id: "int-child-call",
+      reason: "tool_call",
+      message: "delete_invoice",
+      toolCallId: "child-call",
+      metadata: { destructive: true, kind: "approval" }
+    }
+  ];
+  var threads = /* @__PURE__ */ new Map([
+    [
+      "children-parent",
+      {
+        title: "Research the March invoices",
+        updated: -6e4,
+        parent: null,
+        status: "idle",
+        messages: [
+          { id: "p-u1", role: "user", content: "Research the March invoices and the suppliers behind them." },
+          {
+            id: "p-a1",
+            role: "assistant",
+            content: "",
+            toolCalls: [
+              start("p-call-1", "researcher", "Reconcile the March invoices"),
+              start("p-call-2", "supplier-check", "Check the suppliers on the March invoices")
+            ]
+          },
+          { id: "p-r1", role: "tool", toolCallId: "p-call-1", content: receipt("researcher", "children-invoices") },
+          { id: "p-r2", role: "tool", toolCallId: "p-call-2", content: receipt("supplier-check", "children-suppliers") },
+          { id: "p-a2", role: "assistant", content: "Two child sessions are on it; each has its own thread." },
+          // A child's report woke this thread: the wake line and the framed report are marked
+          // by origin, as django-ag-ui 0.91.0 replays them, and draw as no bubble and a card.
+          { id: "p-u2", role: "user", content: "Messages are waiting for you.", metadata: { origin: "wake" } },
+          {
+            id: "p-u3",
+            role: "user",
+            content: '<task_output task_id="children-suppliers" agent_name="supplier-check">\nAll four suppliers are registered.\n</task_output>',
+            metadata: {
+              origin: "task_output",
+              task: { taskId: "children-suppliers", threadId: "children-suppliers", agentName: "supplier-check", outcome: "ok", body: "All four suppliers are registered." }
+            }
+          },
+          { id: "p-a3", role: "assistant", content: "The supplier check is back: all four are registered." }
+        ]
+      }
+    ],
+    [
+      "children-invoices",
+      {
+        title: "Reconcile the March invoices",
+        updated: -3e4,
+        parent: "children-parent",
+        status: "waiting",
+        messages: [
+          { id: "i-u1", role: "user", content: "Reconcile the March invoices" },
+          {
+            id: "i-a1",
+            role: "assistant",
+            content: "",
+            toolCalls: [
+              {
+                id: "child-call",
+                type: "function",
+                function: { name: "delete_invoice", arguments: '{"target":"invoice-7 (duplicate)"}' }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      "children-suppliers",
+      {
+        title: "Check the suppliers",
+        updated: -45e3,
+        parent: "children-parent",
+        status: "idle",
+        messages: [
+          { id: "s-u1", role: "user", content: "Check the suppliers on the March invoices" },
+          { id: "s-a1", role: "assistant", content: "All four suppliers are registered and in good standing." }
+        ]
+      }
+    ],
+    [
+      "children-venue",
+      {
+        title: "Shortlist the venues",
+        updated: -2e4,
+        parent: "children-offsite",
+        status: "idle",
+        messages: [
+          { id: "v-u1", role: "user", content: "Shortlist three venues" },
+          { id: "v-a1", role: "assistant", content: "The boathouse, the old mill and the city library." }
+        ]
+      }
+    ],
+    [
+      "children-offsite",
+      {
+        title: "Plan the team offsite",
+        updated: -10 * DAY,
+        parent: null,
+        status: "idle",
+        messages: [
+          { id: "o-u1", role: "user", content: "Plan the team offsite" },
+          {
+            id: "o-a1",
+            role: "assistant",
+            content: "",
+            toolCalls: [start("o-call-1", "researcher", "Shortlist three venues")]
+          },
+          { id: "o-r1", role: "tool", toolCallId: "o-call-1", content: receipt("researcher", "children-venue") }
+        ]
+      }
+    ],
+    [
+      "children-orphan",
+      {
+        title: "A child whose parent was deleted",
+        updated: -9e4,
+        parent: "children-gone",
+        status: "idle",
+        messages: [{ id: "x-u1", role: "user", content: "Summarise the archive" }]
+      }
+    ]
+  ]);
+  function rows() {
+    return [...threads.entries()].sort(([, a], [, b]) => b.updated - a.updated).map(([id2, row]) => ({
+      thread_id: id2,
+      title: row.title,
+      updated_at: at(row.updated),
+      preview: "",
+      parent: row.parent === null ? null : { thread_id: row.parent, scope: "assistant" },
+      status: row.status,
+      last_read_at: at(row.updated),
+      ...row.status === "waiting" ? { interrupts: WAITING } : {}
+    }));
+  }
+  function listing() {
+    const body2 = JSON.stringify({ threads: rows() });
+    return { body: body2, etag: `"${createHash("sha1").update(body2).digest("hex").slice(0, 16)}"` };
+  }
+  var sse = (events) => events.map((event) => `data: ${JSON.stringify(event)}
+
+`).join("");
+  function run(req, res) {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", () => {
+      const input = JSON.parse(raw);
+      const { threadId, runId } = input;
+      const events = [{ type: "RUN_STARTED", threadId, runId }];
+      if (input.resume !== void 0) {
+        const approved = input.resume[0]?.payload?.approved === true;
+        const content = approved ? "deleted invoice-7" : "declined";
+        events.push(
+          { type: "TOOL_CALL_RESULT", messageId: "child-result", toolCallId: "child-call", content, role: "tool" },
+          { type: "TEXT_MESSAGE_START", messageId: "child-answer", role: "assistant" },
+          { type: "TEXT_MESSAGE_CONTENT", messageId: "child-answer", delta: approved ? "Deleted." : "Kept." },
+          { type: "TEXT_MESSAGE_END", messageId: "child-answer" }
+        );
+        const row = threads.get(threadId);
+        if (row !== void 0) {
+          row.status = "idle";
+          row.messages.push(
+            { id: "child-result", role: "tool", toolCallId: "child-call", content },
+            { id: "child-answer", role: "assistant", content: approved ? "Deleted." : "Kept." }
+          );
+        }
+      } else {
+        const child = `children-live-${threads.size}`;
+        const call = `live-call-${threads.size}`;
+        const now = Date.now() - started;
+        const asked = input.messages.findLast((message) => message.role === "user");
+        const parent = threads.get(threadId) ?? {
+          title: typeof asked?.content === "string" ? asked.content : "A live parent",
+          parent: null,
+          status: "idle",
+          messages: []
+        };
+        threads.set(threadId, {
+          ...parent,
+          updated: now,
+          messages: [
+            ...input.messages,
+            {
+              id: `${call}-a1`,
+              role: "assistant",
+              content: "",
+              toolCalls: [start(call, "researcher", "Compare the supplier prices")]
+            },
+            { id: `${call}-result`, role: "tool", toolCallId: call, content: receipt("researcher", child) },
+            { id: `${call}-answer`, role: "assistant", content: "A child session is comparing the prices." }
+          ]
+        });
+        threads.set(child, {
+          title: "Supplier price comparison",
+          updated: now,
+          parent: threadId,
+          status: "running",
+          messages: [{ id: `${child}-u1`, role: "user", content: "Compare the supplier prices" }]
+        });
+        events.push(
+          { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "start_session" },
+          {
+            type: "TOOL_CALL_ARGS",
+            toolCallId: call,
+            delta: JSON.stringify({ agent: "researcher", prompt: "Compare the supplier prices" })
+          },
+          { type: "TOOL_CALL_END", toolCallId: call },
+          { type: "TOOL_CALL_RESULT", messageId: `${call}-result`, toolCallId: call, content: receipt("researcher", child), role: "tool" },
+          { type: "TEXT_MESSAGE_START", messageId: `${call}-answer`, role: "assistant" },
+          { type: "TEXT_MESSAGE_CONTENT", messageId: `${call}-answer`, delta: "A child session is comparing the prices." },
+          { type: "TEXT_MESSAGE_END", messageId: `${call}-answer` }
+        );
+      }
+      events.push({ type: "RUN_FINISHED", threadId, runId });
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.end(sse(events));
+    });
+  }
+  function childSessionsRoute(req, res, path) {
+    if (req.method === "POST" && path === AGENT) {
+      process.stdout.write(`child-sessions ${req.method} ${req.url}
+`);
+      run(req, res);
+      return true;
+    }
+    const match = THREADS.exec(path);
+    if (match === null) {
+      return false;
+    }
+    process.stdout.write(`child-sessions ${req.method} ${req.url}
+`);
+    const [, id2, route] = match;
+    const row = id2 === void 0 ? void 0 : threads.get(decodeURIComponent(id2));
+    if (id2 === void 0) {
+      const { body: body2, etag } = listing();
+      if (req.headers["if-none-match"] === etag) {
+        res.writeHead(304, { ETag: etag }).end();
+      } else {
+        res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body2);
+      }
+    } else if (row === void 0) {
+      res.writeHead(404).end();
+    } else if (route === "read/" && req.method === "POST") {
+      res.writeHead(204).end();
+    } else if (req.method === "GET") {
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ messages: row.messages }));
+    } else {
+      res.writeHead(204).end();
+    }
+    return true;
+  }
+
+  // demo/thread-status.mjs
+  var THREADS2 = /^\/status\/threads\/(?:([^/]+)\/(read\/)?)?$/;
+  var AGENT2 = "/status/agent/";
+  var RESUME = /^\/status\/agent\/resume\/[^/]+\/$/;
+  var RUN_MS = 2e4;
+  var started2 = Date.now();
+  var at2 = (offset) => new Date(started2 + offset).toISOString();
+  var threads2 = /* @__PURE__ */ new Map([
+    [
+      "status-approve",
+      {
+        title: "Delete the duplicate invoice",
+        status: "waiting",
+        updated: -6e4,
+        read: -6e4,
+        interrupts: [
+          {
+            id: "int-call-1",
+            reason: "tool_call",
+            message: "delete_invoice",
+            toolCallId: "call-1",
+            metadata: { destructive: true, kind: "approval" }
+          }
+        ]
+      }
+    ],
+    [
+      "status-label",
+      {
+        title: "Label the March invoices as paid",
+        status: "waiting",
+        updated: -45e3,
+        read: -45e3,
+        runId: "run-label-1",
+        interrupts: [
+          {
+            id: "int-call-2",
+            reason: "tool_call",
+            message: "label_invoices",
+            toolCallId: "call-2",
+            metadata: { destructive: false, kind: "approval" }
+          }
+        ]
+      }
+    ],
+    ["status-failed", { title: "Import the price list", status: "failed", updated: -12e4, read: -18e4, reason: "error" }],
+    ["status-running", { title: "Summarise the board minutes", status: "running", updated: 0, read: -24e4 }],
+    ["status-unread", { title: "Draft the welcome email", status: "idle", updated: -3e4, read: -3e5 }],
+    ["status-read", { title: "Reconcile the March invoices", status: "idle", updated: -4e5, read: -1e4 }],
+    // A routine's firing: a thread nobody has opened yet, so its last_read_at is null and it
+    // lists unread until it is opened.
+    [
+      "status-never-read",
+      { title: "Morning sales digest", status: "idle", updated: -9e4, read: null, routine: { id: "rt-digest", name: "Morning digest" } }
+    ]
+  ]);
+  function rows2() {
+    const running = threads2.get("status-running");
+    if (running.status === "running" && Date.now() - started2 > RUN_MS) {
+      running.status = "idle";
+      running.updated = RUN_MS;
+    }
+    return [...threads2.entries()].sort(([, a], [, b]) => b.updated - a.updated).map(([id2, row]) => ({
+      thread_id: id2,
+      title: row.title,
+      updated_at: at2(row.updated),
+      preview: "",
+      agent_id: "helper",
+      status: row.status,
+      last_read_at: row.read === null ? null : at2(row.read),
+      ...row.reason === void 0 ? {} : { reason: row.reason },
+      ...row.routine === void 0 ? {} : { routine: row.routine },
+      ...row.status === "waiting" ? { interrupts: row.interrupts } : {},
+      ...row.status === "waiting" && row.runId !== void 0 ? { run_id: row.runId } : {}
+    }));
+  }
+  function listing2() {
+    const body2 = JSON.stringify({ threads: rows2() });
+    return { body: body2, etag: `"${createHash("sha1").update(body2).digest("hex").slice(0, 16)}"` };
+  }
+  function follow(req, res) {
+    res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+    let sent = req.headers["last-event-id"] ?? null;
+    const tick = () => {
+      const { body: body2, etag } = listing2();
+      res.write(etag === sent ? ": demo heartbeat\n\n" : `id: ${etag}
+data: ${body2}
+
+`);
+      sent = etag;
+    };
+    tick();
+    const timer = setInterval(tick, 1e3);
+    req.on("close", () => clearInterval(timer));
+  }
+  function run2(req, res) {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", () => {
+      const input = JSON.parse(raw);
+      const row = threads2.get(input.threadId);
+      const approved = input.resume?.[0]?.payload?.approved === true;
+      const call = row?.interrupts?.[0]?.toolCallId ?? "call-1";
+      const text2 = input.resume === void 0 ? "Nothing to do here." : approved ? "Deleted." : "Kept.";
+      const events = [
+        { type: "RUN_STARTED", threadId: input.threadId, runId: input.runId },
+        ...input.resume === void 0 ? [] : [
+          {
+            type: "TOOL_CALL_RESULT",
+            messageId: "status-result",
+            toolCallId: call,
+            content: approved ? "deleted invoice-7" : "declined",
+            role: "tool"
+          }
+        ],
+        { type: "TEXT_MESSAGE_START", messageId: "status-answer", role: "assistant" },
+        { type: "TEXT_MESSAGE_CONTENT", messageId: "status-answer", delta: text2 },
+        { type: "TEXT_MESSAGE_END", messageId: "status-answer" },
+        { type: "RUN_FINISHED", threadId: input.threadId, runId: input.runId }
+      ];
+      if (row !== void 0 && input.resume !== void 0) {
+        row.status = "idle";
+        row.updated = Date.now() - started2;
+        row.read = row.updated;
+        row.answer = [
+          { id: "status-result", role: "tool", toolCallId: call, content: events[1].content },
+          { id: "status-answer", role: "assistant", content: text2 }
+        ];
+      }
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.end(events.map((event) => `data: ${JSON.stringify(event)}
+
+`).join(""));
+    });
+  }
+  function statusRoute(req, res, path) {
+    if (req.method === "POST" && (path === AGENT2 || RESUME.test(path))) {
+      process.stdout.write(`thread-status ${req.method} ${req.url}
+`);
+      run2(req, res);
+      return true;
+    }
+    const match = THREADS2.exec(path);
+    if (match === null) {
+      return false;
+    }
+    process.stdout.write(`thread-status ${req.method} ${req.url}
+`);
+    const [, id2, route] = match;
+    const row = id2 === void 0 ? void 0 : threads2.get(decodeURIComponent(id2));
+    if (id2 === void 0) {
+      if ((req.headers.accept ?? "").includes("text/event-stream")) {
+        follow(req, res);
+        return true;
+      }
+      const { body: body2, etag } = listing2();
+      if (req.headers["if-none-match"] === etag) {
+        res.writeHead(304, { ETag: etag }).end();
+      } else {
+        res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body2);
+      }
+    } else if (row === void 0) {
+      res.writeHead(404).end();
+    } else if (route === "read/" && req.method === "POST") {
+      row.read = Date.now() - started2;
+      res.writeHead(204).end();
+    } else {
+      const messages = [
+        { id: `u-${id2}`, role: "user", content: row.title },
+        row.status === "waiting" ? {
+          id: `a-${id2}`,
+          role: "assistant",
+          toolCalls: [
+            {
+              id: row.interrupts[0].toolCallId,
+              type: "function",
+              function: { name: row.interrupts[0].message, arguments: '{"target":"invoice-7"}' }
+            }
+          ]
+        } : { id: `a-${id2}`, role: "assistant", content: `Its last run is ${row.status}.` },
+        ...row.answer === void 0 ? [] : row.answer
+      ];
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ messages }));
+    }
+    return true;
+  }
+
+  // demo/agents-home.mjs
+  var AGENTS = "/agents-home/agents/";
+  var INBOX = "/agents-home/inbox/";
+  var ORIGIN_PATH = process.env.DEMO_BASE ?? "";
+  var NONE = {
+    tools_url: null,
+    threads_url: null,
+    runs_url: null,
+    skills_url: null,
+    skill_editor_url: null,
+    routines_url: null,
+    attachments_url: null,
+    transcribe_url: null
+  };
+  var DIRECTORY = JSON.stringify({
+    agents: [
+      {
+        ...NONE,
+        id: "status",
+        name: "Status",
+        description: "A thread store with run status",
+        endpoint: `${ORIGIN_PATH}/status/agent/`,
+        threads_url: `${ORIGIN_PATH}/status/threads/`
+      },
+      { ...NONE, id: "echo", name: "Echo", description: "The plain mock agent", endpoint: `${ORIGIN_PATH}/agent/` }
+    ]
+  });
+  function tagged(body2) {
+    return { body: body2, etag: `"${createHash("sha1").update(body2).digest("hex").slice(0, 16)}"` };
+  }
+  function inbox() {
+    const { threads: threads5 } = JSON.parse(listing2().body);
+    return tagged(JSON.stringify({ threads: threads5.map((row) => ({ ...row, agent_id: "status" })) }));
+  }
+  function answer(req, res, { body: body2, etag }) {
+    if (req.headers["if-none-match"] === etag) {
+      res.writeHead(304, { ETag: etag }).end();
+    } else {
+      res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body2);
+    }
+  }
+  function follow2(req, res) {
+    res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+    let sent = req.headers["last-event-id"] ?? null;
+    const tick = () => {
+      const { body: body2, etag } = inbox();
+      res.write(etag === sent ? ": demo heartbeat\n\n" : `id: ${etag}
+data: ${body2}
+
+`);
+      sent = etag;
+    };
+    tick();
+    const timer = setInterval(tick, 1e3);
+    req.on("close", () => clearInterval(timer));
+  }
+  function agentsHomeRoute(req, res, path) {
+    if (req.method !== "GET" || path !== AGENTS && path !== INBOX) {
+      return false;
+    }
+    process.stdout.write(`agents-home ${req.method} ${req.url}
+`);
+    if (path === AGENTS) {
+      answer(req, res, tagged(DIRECTORY));
+    } else if ((req.headers.accept ?? "").includes("text/event-stream")) {
+      follow2(req, res);
+    } else {
+      answer(req, res, inbox());
+    }
+    return true;
+  }
+
+  // tests/fixtures/answers.json
+  var answers_default = {
+    generator: "scripts/record_answer_fixtures.py",
+    djangoAgUi: "0.102.0",
+    get404: {
+      status: 404,
+      content_type: "application/json",
+      body: '{"error": "no such answer"}'
+    },
+    postStream: {
+      status: 200,
+      content_type: "text/event-stream",
+      body: 'data: {"type":"RUN_STARTED","timestamp":1796837599497,"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"00e58a5cd2f64f1b8904fdea94a89740","protocolVersion":"1.0"}\n\ndata: {"type":"TEXT_MESSAGE_START","timestamp":1796837599504,"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b","role":"assistant"}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837599506,"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b","delta":"**Event "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837599506,"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b","delta":"42** "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837599506,"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b","delta":"was "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837599507,"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b","delta":"*created* "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837599507,"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b","delta":"by "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837599507,"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b","delta":"the "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837599507,"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b","delta":"importer."}\n\ndata: {"type":"TEXT_MESSAGE_END","timestamp":1796837599508,"metadata":{"model_id":"function:function::stream_fn"},"messageId":"9251c9d3-f8e1-4916-ad5b-9d793a63774b"}\n\ndata: {"type":"RUN_FINISHED","timestamp":1796837599512,"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"00e58a5cd2f64f1b8904fdea94a89740","outcome":{"type":"success"}}\n\n'
+    },
+    getDone: {
+      status: 200,
+      content_type: "application/json",
+      body: '{"thread_id": "ans-14efa02016ce5f337beec54e618f820f140d6cc4", "status": "done", "text": "**Event 42** was *created* by the importer.", "run_id": "00e58a5cd2f64f1b8904fdea94a89740", "message_id": "9251c9d3-f8e1-4916-ad5b-9d793a63774b", "generated_at": "2026-12-09T17:33:19.511020+00:00", "degraded": false, "can_regenerate": true}'
+    },
+    postCurrent: {
+      status: 200,
+      content_type: "application/json",
+      body: '{"thread_id": "ans-14efa02016ce5f337beec54e618f820f140d6cc4", "status": "done", "text": "**Event 42** was *created* by the importer.", "run_id": "00e58a5cd2f64f1b8904fdea94a89740", "message_id": "9251c9d3-f8e1-4916-ad5b-9d793a63774b", "generated_at": "2026-12-09T17:33:19.511020+00:00", "degraded": false, "can_regenerate": true}'
+    },
+    getRunning: {
+      status: 200,
+      content_type: "application/json",
+      body: '{"thread_id": "ans-14efa02016ce5f337beec54e618f820f140d6cc4", "status": "running", "text": "", "run_id": "28cbd1590a1e4f2bb25a9d2091f92c4f", "message_id": null, "generated_at": null, "degraded": false, "can_regenerate": true}'
+    },
+    post409: {
+      status: 409,
+      content_type: "application/json",
+      body: '{"error": "the answer is being generated", "thread_id": "ans-14efa02016ce5f337beec54e618f820f140d6cc4"}'
+    },
+    eventsLiveProbe: {
+      live_meta: {
+        status: 200,
+        content_type: "text/event-stream"
+      },
+      live_terminated_while_held: false
+    },
+    eventsReplay: {
+      status: 200,
+      content_type: "text/event-stream",
+      body: 'data: {"type":"RUN_STARTED","timestamp":1796837599522,"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"28cbd1590a1e4f2bb25a9d2091f92c4f","protocolVersion":"1.0","input":{"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"28cbd1590a1e4f2bb25a9d2091f92c4f","messages":[{"id":"34c3b099633e4be19a9496a5b02b6372","role":"user","content":"Explain event Event 42."}],"tools":[],"context":[]}}\n\ndata: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"34c3b099633e4be19a9496a5b02b6372","role":"user","content":"Explain event Event 42."}]}\n\nid: 2\ndata: {"type":"TEXT_MESSAGE_START","timestamp":1796837599526,"messageId":"861da1af-a944-4bc5-802d-ba0b0dd04936","role":"assistant"}\n\nid: 3\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837599527,"messageId":"861da1af-a944-4bc5-802d-ba0b0dd04936","delta":"**Event 42** was *regenerated*."}\n\nid: 4\ndata: {"type":"TEXT_MESSAGE_END","timestamp":1796837600533,"metadata":{"model_id":"function:function::stream_fn"},"messageId":"861da1af-a944-4bc5-802d-ba0b0dd04936"}\n\nid: 5\ndata: {"type":"RUN_FINISHED","timestamp":1796837600542,"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"28cbd1590a1e4f2bb25a9d2091f92c4f","outcome":{"type":"success"}}\n\n'
+    },
+    postRegenerate: {
+      status: 200,
+      content_type: "text/event-stream",
+      body: 'data: {"type":"RUN_STARTED","timestamp":1796837600555,"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"4917b644c77f4671985120b3aa05e2a6","protocolVersion":"1.0"}\n\ndata: {"type":"TEXT_MESSAGE_START","timestamp":1796837600560,"messageId":"d71d9dbf-f488-49cc-bf7d-97e047612db6","role":"assistant"}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837600562,"messageId":"d71d9dbf-f488-49cc-bf7d-97e047612db6","delta":"**Event "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837600562,"messageId":"d71d9dbf-f488-49cc-bf7d-97e047612db6","delta":"42** "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837600562,"messageId":"d71d9dbf-f488-49cc-bf7d-97e047612db6","delta":"was "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837600563,"messageId":"d71d9dbf-f488-49cc-bf7d-97e047612db6","delta":"*regenerated "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837600563,"messageId":"d71d9dbf-f488-49cc-bf7d-97e047612db6","delta":"again*."}\n\ndata: {"type":"TEXT_MESSAGE_END","timestamp":1796837600563,"metadata":{"model_id":"function:function::stream_fn"},"messageId":"d71d9dbf-f488-49cc-bf7d-97e047612db6"}\n\ndata: {"type":"RUN_FINISHED","timestamp":1796837600567,"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"4917b644c77f4671985120b3aa05e2a6","outcome":{"type":"success"}}\n\n'
+    },
+    sharedGetRunning: {
+      status: 200,
+      content_type: "application/json",
+      body: '{"thread_id": "ans-bd73b236549d289c8f19e5db5013ad303395fd71", "status": "running", "text": "", "run_id": "595a20f2ca8248fbb5cf375bc49d274d", "message_id": null, "generated_at": null, "degraded": false, "can_regenerate": false}'
+    },
+    sharedEventsReplay: {
+      status: 200,
+      content_type: "text/event-stream",
+      body: 'data: {"type":"RUN_STARTED","timestamp":1796837600574,"threadId":"ans-bd73b236549d289c8f19e5db5013ad303395fd71","runId":"595a20f2ca8248fbb5cf375bc49d274d","protocolVersion":"1.0","input":{"threadId":"ans-bd73b236549d289c8f19e5db5013ad303395fd71","runId":"595a20f2ca8248fbb5cf375bc49d274d","messages":[{"id":"f67025a96eaa4a8d866ee3ba9d6b5312","role":"user","content":"Explain event Event 42."}],"tools":[],"context":[]}}\n\ndata: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"f67025a96eaa4a8d866ee3ba9d6b5312","role":"user","content":"Explain event Event 42."}]}\n\nid: 2\ndata: {"type":"TEXT_MESSAGE_START","timestamp":1796837600578,"messageId":"48523304-8083-4d8f-a4ab-c98cc56cd450","role":"assistant"}\n\nid: 3\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1796837600579,"messageId":"48523304-8083-4d8f-a4ab-c98cc56cd450","delta":"**Event 42** was *explained* for everyone."}\n\nid: 4\ndata: {"type":"TEXT_MESSAGE_END","timestamp":1796837600582,"metadata":{"model_id":"function:function::stream_fn"},"messageId":"48523304-8083-4d8f-a4ab-c98cc56cd450"}\n\nid: 5\ndata: {"type":"RUN_FINISHED","timestamp":1796837600585,"threadId":"ans-bd73b236549d289c8f19e5db5013ad303395fd71","runId":"595a20f2ca8248fbb5cf375bc49d274d","outcome":{"type":"success"}}\n\n'
+    },
+    sharedGetDone: {
+      status: 200,
+      content_type: "application/json",
+      body: '{"thread_id": "ans-bd73b236549d289c8f19e5db5013ad303395fd71", "status": "done", "text": "**Event 42** was *explained* for everyone.", "run_id": "595a20f2ca8248fbb5cf375bc49d274d", "message_id": "48523304-8083-4d8f-a4ab-c98cc56cd450", "generated_at": "2026-12-09T17:33:20.584798+00:00", "degraded": false, "can_regenerate": false}'
+    },
+    sharedPost403: {
+      status: 403,
+      content_type: "application/json",
+      body: '{"error": "regenerate is not allowed"}'
+    }
+  };
+
+  // demo/answer.mjs
+  var ANSWER = "/answers/answers/explain-event/";
+  var EVENTS = `${ANSWER}events/`;
+  var STEP_MS = 120;
+  var HEARTBEAT = ": django-ag-ui heartbeat\n\n";
+  var HEARTBEAT_MS = 1e3;
+  var GENERATED = JSON.parse(answers_default.getDone.body).text;
+  var stored = /* @__PURE__ */ new Map();
+  function streamedText(captured) {
+    return captured.body.split("\n\n").filter((frame) => frame.startsWith("data: ")).map((frame) => JSON.parse(frame.slice(6))).filter((event) => event.type === "TEXT_MESSAGE_CONTENT").map((event) => event.delta).join("");
+  }
+  function withText(captured, text2) {
+    return {
+      ...captured,
+      body: JSON.stringify({ ...JSON.parse(captured.body), text: text2 })
+    };
+  }
+  function send(res, captured) {
+    res.writeHead(captured.status, { "Content-Type": captured.content_type });
+    res.end(captured.body);
+  }
+  async function trickle(res, captured) {
+    res.writeHead(captured.status, { "Content-Type": captured.content_type });
+    for (const frame of captured.body.split(/(?<=\n\n)/)) {
+      res.write(frame);
+      await new Promise((resolve) => setTimeout(resolve, STEP_MS));
+    }
+    res.end();
+  }
+  function stall(res, captured) {
+    res.writeHead(captured.status, { "Content-Type": captured.content_type });
+    res.write(captured.body.split(/(?<=\n\n)/)[0]);
+    const beat = setInterval(() => res.write(HEARTBEAT), HEARTBEAT_MS);
+    res.on("close", () => clearInterval(beat));
+  }
+  function body(req) {
+    return new Promise((resolve) => {
+      let raw = "";
+      req.on("data", (chunk) => {
+        raw += chunk;
+      });
+      req.on("end", () => resolve(JSON.parse(raw || "{}")));
+    });
+  }
+  function answerRoute(req, res, path) {
+    if (path === ANSWER && req.method === "GET") {
+      const subject = new URL(req.url, "http://demo").searchParams.get("subject");
+      send(
+        res,
+        subject === "running" ? answers_default.sharedGetRunning : stored.has(subject) ? withText(answers_default.getDone, stored.get(subject)) : answers_default.get404
+      );
+      return true;
+    }
+    if (path === ANSWER && req.method === "POST") {
+      void body(req).then((asked) => {
+        const fresh = !stored.has(asked.subject);
+        if (asked.subject === "46" || asked.subject === "47" && asked.regenerate === true) {
+          stall(res, answers_default.postRegenerate);
+        } else if (asked.regenerate === true) {
+          stored.set(asked.subject, streamedText(answers_default.postRegenerate));
+          void trickle(res, answers_default.postRegenerate);
+        } else if (fresh) {
+          stored.set(asked.subject, GENERATED);
+          void trickle(res, answers_default.postStream);
+        } else {
+          send(res, withText(answers_default.postCurrent, stored.get(asked.subject)));
+        }
+      });
+      return true;
+    }
+    if (path === EVENTS && req.method === "GET") {
+      const subject = new URL(req.url, "http://demo").searchParams.get("subject");
+      void trickle(res, subject === "running" ? answers_default.sharedEventsReplay : answers_default.eventsReplay);
+      return true;
+    }
+    return false;
+  }
+
+  // demo/detached-runs.mjs
+  var AGENT3 = "/detached/agent/";
+  var QUEUED_AGENT = "/detached/queued/agent/";
+  var THREADS3 = /^\/detached\/threads\/(?:([^/]+)\/(events\/|cancel\/)?)?$/;
+  var CHUNK_MS = 600;
+  var CANCEL_LANDS_MS = 3e3;
+  var ANSWER2 = [
+    "This answer streams slowly on purpose, ",
+    "a few words at a time, ",
+    "for about twelve seconds. ",
+    "Switch to the other thread now: ",
+    "the request is aborted, ",
+    "but the run carries on here on the server. ",
+    "Come back and the element asks whether it is still going, ",
+    "replays it from its start ",
+    "and follows it live to the end. ",
+    "Press Stop instead and it posts the thread's cancel, ",
+    "which lands a few seconds later; ",
+    "a Send in that window is refused with a 409, ",
+    "so the element joins this run again ",
+    "and sends your turn once it has finished. ",
+    "That is the whole answer."
+  ];
+  var WAKE_MS = 4e3;
+  var REPORT = [
+    "A child reported back, ",
+    "so the server started this run on the thread by itself, ",
+    "and the chat already showing the thread joined it."
+  ];
+  var threads3 = /* @__PURE__ */ new Map();
+  function thread(threadId) {
+    let row = threads3.get(threadId);
+    if (row === void 0) {
+      row = { title: "New conversation", messages: [], updatedAt: Date.now(), run: null };
+      threads3.set(threadId, row);
+    }
+    return row;
+  }
+  function json(res, status, body2) {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(body2));
+  }
+  function openStream(res) {
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive"
+    });
+  }
+  function write(res, event) {
+    res.write(`data: ${JSON.stringify(event)}
+
+`);
+  }
+  function append(run5, event) {
+    run5.log.push(event);
+    for (const res of run5.tails) {
+      write(res, event);
+    }
+  }
+  function end(run5, row) {
+    run5.done = true;
+    clearInterval(run5.timer);
+    row.messages = [
+      ...run5.input,
+      { id: run5.messageId, role: "assistant", content: run5.text }
+    ];
+    row.updatedAt = Date.now();
+    for (const res of run5.tails) {
+      res.end();
+    }
+    run5.tails.clear();
+  }
+  function tail(run5, res, from) {
+    for (const event of run5.log.slice(from)) {
+      write(res, event);
+    }
+    if (run5.done) {
+      res.end();
+      return;
+    }
+    run5.tails.add(res);
+    res.on("close", () => {
+      run5.tails.delete(res);
+      if (!run5.detach && !run5.done && res === run5.origin) {
+        run5.cancelAt = Date.now();
+      }
+    });
+  }
+  function startRun(res, body2, queued = false, answer3 = ANSWER2) {
+    const threadId = body2.threadId;
+    const row = thread(threadId);
+    if (row.run !== null && !row.run.done) {
+      if (res === null) {
+        return;
+      }
+      json(res, 409, {
+        error: "the thread has a run in progress",
+        thread_id: threadId,
+        run_id: row.run.runId
+      });
+      return;
+    }
+    const input = Array.isArray(body2.messages) ? body2.messages : [];
+    const asked = input.filter((message) => message.role === "user").at(-1);
+    if (row.messages.length === 0 && typeof asked?.content === "string" && asked.content !== "") {
+      row.title = asked.content.slice(0, 60);
+    }
+    const run5 = {
+      runId: randomUUID(),
+      messageId: randomUUID(),
+      input,
+      log: [],
+      tails: /* @__PURE__ */ new Set(),
+      text: "",
+      done: false,
+      detach: body2.forwardedProps?.detach === true,
+      cancelAt: null,
+      origin: queued ? null : res,
+      timer: null
+    };
+    row.run = run5;
+    row.messages = input;
+    row.updatedAt = Date.now();
+    append(run5, { type: "RUN_STARTED", threadId, runId: run5.runId });
+    append(run5, { type: "TEXT_MESSAGE_START", messageId: run5.messageId, role: "assistant" });
+    let next = 0;
+    run5.timer = setInterval(() => {
+      const cancelled = run5.cancelAt !== null && Date.now() >= run5.cancelAt;
+      if (!cancelled && next < answer3.length) {
+        run5.text += answer3[next];
+        append(run5, { type: "TEXT_MESSAGE_CONTENT", messageId: run5.messageId, delta: answer3[next] });
+        next += 1;
+        return;
+      }
+      append(run5, { type: "TEXT_MESSAGE_END", messageId: run5.messageId });
+      append(run5, {
+        type: "RUN_FINISHED",
+        threadId,
+        runId: run5.runId,
+        ...cancelled ? {} : { outcome: { type: "success" } }
+      });
+      end(run5, row);
+      if (!cancelled && answer3 !== REPORT && /report back/i.test(asked?.content ?? "")) {
+        setTimeout(() => {
+          const woken = { threadId, messages: row.messages, forwardedProps: { detach: true } };
+          startRun(null, woken, true, REPORT);
+        }, WAKE_MS);
+      }
+    }, CHUNK_MS);
+    if (queued) {
+      if (res !== null) {
+        json(res, 200, { thread_id: threadId, run_id: run5.runId });
+      }
+      return;
+    }
+    openStream(res);
+    tail(run5, res, 0);
+  }
+  function probe(res, threadId, row) {
+    if (row?.run == null) {
+      json(res, 404, { error: "the thread has no run", thread_id: threadId });
+      return;
+    }
+    const { run: run5 } = row;
+    json(res, 200, {
+      thread_id: threadId,
+      run_id: run5.runId,
+      status: run5.done ? "idle" : "running",
+      events: [{ seq: 1, event: run5.log[0] }],
+      after: 1,
+      done: false
+    });
+  }
+  function replay(res, row) {
+    const { run: run5 } = row;
+    openStream(res);
+    write(res, run5.log[0]);
+    write(res, { type: "MESSAGES_SNAPSHOT", messages: run5.input });
+    tail(run5, res, 1);
+  }
+  function cancel(res, threadId, row) {
+    const run5 = row?.run;
+    if (run5 == null || run5.done) {
+      json(res, 404, { error: "the thread has no run in progress", thread_id: threadId });
+      return;
+    }
+    run5.cancelAt ??= Date.now() + CANCEL_LANDS_MS;
+    json(res, 202, { thread_id: threadId, cancel_requested: true });
+  }
+  function readBody(req) {
+    return new Promise((resolve) => {
+      let body2 = "";
+      req.on("data", (chunk) => {
+        body2 += chunk;
+      });
+      req.on("end", () => resolve(body2));
+    });
+  }
+  function detachedRoute(req, res, path) {
+    if (path.startsWith("/detached/")) {
+      process.stdout.write(`detached-runs ${req.method} ${req.url}
+`);
+    }
+    if (req.method === "POST" && (path === AGENT3 || path === QUEUED_AGENT)) {
+      readBody(req).then((body2) => startRun(res, JSON.parse(body2), path === QUEUED_AGENT));
+      return true;
+    }
+    const match = THREADS3.exec(path);
+    if (match === null) {
+      return false;
+    }
+    const [, id2, route] = match;
+    const threadId = id2 === void 0 ? void 0 : decodeURIComponent(id2);
+    const row = threadId === void 0 ? void 0 : threads3.get(threadId);
+    if (threadId === void 0) {
+      const rows3 = [...threads3.entries()].filter(([, listed]) => listed.messages.length > 0).sort(([, a], [, b]) => b.updatedAt - a.updatedAt).map(([listedId, listed]) => ({
+        thread_id: listedId,
+        title: listed.title,
+        updated_at: new Date(listed.updatedAt).toISOString(),
+        preview: "",
+        status: listed.run !== null && !listed.run.done ? "running" : "idle"
+      }));
+      json(res, 200, { threads: rows3 });
+    } else if (route === "events/" && req.method === "GET") {
+      if (new URL(req.url, "http://demo").searchParams.get("limit") === "1") {
+        probe(res, threadId, row);
+      } else if (row?.run == null) {
+        json(res, 404, { error: "the thread has no run", thread_id: threadId });
+      } else {
+        replay(res, row);
+      }
+    } else if (route === "cancel/" && req.method === "POST") {
+      cancel(res, threadId, row);
+    } else if (route === void 0 && req.method === "GET") {
+      if (row === void 0) {
+        json(res, 404, { error: "no such thread" });
+      } else {
+        json(res, 200, { messages: row.messages });
+      }
+    } else if (route === void 0 && req.method === "PATCH") {
+      readBody(req).then((body2) => {
+        if (row !== void 0) {
+          row.title = JSON.parse(body2).title ?? row.title;
+        }
+        res.writeHead(204);
+        res.end();
+      });
+    } else if (route === void 0 && req.method === "DELETE") {
+      threads3.delete(threadId);
+      res.writeHead(204);
+      res.end();
+    } else {
+      json(res, 405, { error: "method not allowed" });
+    }
+    return true;
+  }
+
+  // demo/run-checkpoints.mjs
+  var MOUNT = "/checkpoints/";
+  var CONTINUE = /^\/checkpoints\/agent\/(?:resume|fork)\/([^/]+)\/$/;
+  var THREAD = /^\/checkpoints\/threads\/([^/]+)\/$/;
+  var CHUNK_MS2 = 110;
+  var threads4 = /* @__PURE__ */ new Map();
+  var runs = [];
+  function store(threadId, messages, asked, startedAt = Date.now(), parent = null) {
+    const title = threads4.get(threadId)?.title ?? messages[0]?.content ?? "New conversation";
+    threads4.set(threadId, { title, messages, updatedAt: startedAt });
+    runs.unshift({
+      run_id: randomUUID(),
+      thread_id: threadId,
+      parent_run_id: parent,
+      started_at: new Date(startedAt).toISOString(),
+      continuable: true,
+      preview: asked,
+      messages
+    });
+  }
+  for (const [turn, [asked, answer3]] of [
+    ["Plan a launch for the spring", "Three weeks: announce, demo, open sign-ups."],
+    ["Who should present the demo?", "The team that built it, in ten minutes."],
+    ["Write the announcement", "Spring launch: see it live, then try it yourself."]
+  ].entries()) {
+    const before = threads4.get("launch")?.messages ?? [];
+    const said = [
+      { id: randomUUID(), role: "user", content: asked },
+      { id: randomUUID(), role: "assistant", content: answer3 }
+    ];
+    store("launch", [...before, ...said], asked, Date.now() - (3 - turn) * 20 * 6e4);
+  }
+  function json2(res, status, body2) {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(body2));
+  }
+  async function answer2(res, body2, source) {
+    const { threadId, runId } = body2;
+    const posted = body2.messages ?? [];
+    const history = [...source?.messages ?? [], ...posted];
+    const asked = posted.filter((message) => message.role === "user").at(-1)?.content ?? "";
+    const turns = history.filter((message) => message.role === "user").length;
+    const chunks = ["I was sent ", `${turns} of your turns, `, `the last one "${asked}".`];
+    const messageId = randomUUID();
+    const said = { id: messageId, role: "assistant", content: chunks.join("") };
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive"
+    });
+    const write2 = (event) => res.write(`data: ${JSON.stringify(event)}
+
+`);
+    write2({ type: "RUN_STARTED", threadId, runId });
+    write2({ type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+    for (const delta of chunks) {
+      write2({ type: "TEXT_MESSAGE_CONTENT", messageId, delta });
+      await new Promise((resolve) => setTimeout(resolve, CHUNK_MS2));
+    }
+    write2({ type: "TEXT_MESSAGE_END", messageId });
+    store(threadId, [...history, said], asked, Date.now(), source?.run_id ?? null);
+    write2({ type: "RUN_FINISHED", threadId, runId, outcome: { type: "success" } });
+    res.end();
+  }
+  function run3(req, res, source) {
+    let body2 = "";
+    req.on("data", (chunk) => {
+      body2 += chunk;
+    });
+    req.on("end", () => {
+      const input = JSON.parse(body2);
+      if (source !== void 0 && source.thread_id !== input.threadId && threads4.has(input.threadId)) {
+        json2(res, 409, { error: "this thread is another conversation", run_id: source.run_id });
+        return;
+      }
+      answer2(res, input, source);
+    });
+  }
+  function runCheckpointsRoute(req, res, path) {
+    if (!path.startsWith(MOUNT)) {
+      return false;
+    }
+    const continued = CONTINUE.exec(path);
+    const threadId = THREAD.exec(path)?.[1];
+    const row = threadId === void 0 ? void 0 : threads4.get(decodeURIComponent(threadId));
+    if (req.method === "POST" && path === `${MOUNT}agent/`) {
+      run3(req, res, void 0);
+    } else if (req.method === "POST" && continued !== null) {
+      const source = runs.find((each) => each.run_id === continued[1]);
+      if (source === void 0) {
+        json2(res, 404, { error: "no resumable run", run_id: continued[1] });
+      } else {
+        run3(req, res, source);
+      }
+    } else if (path === `${MOUNT}agent/runs/`) {
+      json2(res, 200, { runs: runs.map(({ messages: _, ...listed }) => listed) });
+    } else if (path === `${MOUNT}threads/`) {
+      const listed = [...threads4.entries()].sort(([, a], [, b]) => b.updatedAt - a.updatedAt);
+      json2(res, 200, {
+        threads: listed.map(([id2, each]) => ({
+          thread_id: id2,
+          title: each.title,
+          updated_at: new Date(each.updatedAt).toISOString(),
+          preview: each.messages.at(-1)?.content ?? ""
+        }))
+      });
+    } else if (row === void 0) {
+      json2(res, 404, { error: "no such thread" });
+    } else if (req.method === "DELETE") {
+      threads4.delete(decodeURIComponent(threadId));
+      res.writeHead(204);
+      res.end();
+    } else {
+      json2(res, 200, { messages: row.messages });
+    }
+    return true;
+  }
+
+  // demo/task-controls.mjs
+  var AGENT4 = "/tasks/agent/";
+  var THREADS4 = /^\/tasks\/threads\/(?:([^/]+)\/(?:tasks\/([^/]+)\/(steer|answer|cancel)\/)?)?$/;
+  var OPEN_FOR = 12e4;
+  var live = /* @__PURE__ */ new Map();
+  var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  var emit = (res, event) => res.write(`data: ${JSON.stringify(event)}
+
+`);
+  function text(res, messageId, delta) {
+    emit(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+    emit(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
+    emit(res, { type: "TEXT_MESSAGE_END", messageId });
+  }
+  function step(task, phase, said, fields) {
+    emit(task.res, {
+      type: "CUSTOM",
+      name: "ag_ui.subagent",
+      value: {
+        delegationId: task.call,
+        agent: "researcher",
+        phase,
+        status: `researcher: ${said}`,
+        tool: null,
+        task: { taskId: task.taskId, ...fields }
+      }
+    });
+  }
+  function close(task, event) {
+    if (!live.has(task.taskId)) {
+      return;
+    }
+    live.delete(task.taskId);
+    emit(task.res, { subagentRunId: `subagent-${task.call}`, ...event });
+    text(task.res, `${task.call}-done`, "The researcher's task is over.");
+    emit(task.res, { type: "RUN_FINISHED", threadId: task.threadId, runId: task.runId });
+    task.res.end();
+  }
+  function run4(req, res) {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", async () => {
+      const { threadId, runId } = JSON.parse(raw);
+      const stamp = Date.now().toString(36);
+      const task = { threadId, runId, res, call: `call-${stamp}`, taskId: `task-${stamp}` };
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      emit(res, { type: "RUN_STARTED", threadId, runId });
+      const args = { agent_name: "researcher", task: "Find the settlement passages.", background: true };
+      emit(res, { type: "TOOL_CALL_START", toolCallId: task.call, toolCallName: "delegate_task" });
+      emit(res, { type: "TOOL_CALL_ARGS", toolCallId: task.call, delta: JSON.stringify(args) });
+      emit(res, { type: "TOOL_CALL_END", toolCallId: task.call });
+      emit(res, {
+        type: "SUBAGENT_STARTED",
+        subagentRunId: `subagent-${task.call}`,
+        name: "researcher",
+        parentToolCallId: task.call
+      });
+      step(task, "backgrounded", "moved to the background", { reason: "requested" });
+      emit(res, {
+        type: "TOOL_CALL_RESULT",
+        messageId: `${task.call}-result`,
+        toolCallId: task.call,
+        content: `Task ${task.taskId} is running in the background.`
+      });
+      live.set(task.taskId, task);
+      res.on("close", () => live.delete(task.taskId));
+      await sleep(1200);
+      if (live.has(task.taskId)) {
+        step(task, "question", "asked a question", {
+          questionId: "q-1",
+          question: "Which year should I search: 2023 or 2024?"
+        });
+      }
+      await sleep(OPEN_FOR);
+      close(task, { type: "SUBAGENT_FINISHED" });
+    });
+  }
+  function control(req, res, taskId, action) {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", async () => {
+      const body2 = JSON.parse(raw || "{}");
+      const task = live.get(taskId);
+      const refuse = (status, reason, error) => res.writeHead(status, { "content-type": "application/json" }).end(
+        JSON.stringify({ error, reason, task_id: taskId })
+      );
+      if (task === void 0 || String(body2.message ?? body2.answer ?? "").includes("refuse")) {
+        refuse(409, "not_running", "the task is not running");
+        return;
+      }
+      if (action === "answer" && body2.question_id !== "q-1") {
+        refuse(409, "not_waiting", "the task is not waiting on that question");
+        return;
+      }
+      res.writeHead(202, { "content-type": "application/json" }).end(JSON.stringify({ task_id: taskId }));
+      await sleep(400);
+      if (action === "steer") {
+        step(task, "steered", "steered by you", { message: body2.message, source: "user" });
+      } else if (action === "answer") {
+        step(task, "answered", "answered by you", {
+          questionId: body2.question_id,
+          answer: body2.answer,
+          source: "user"
+        });
+      } else {
+        step(task, "cancel_requested", "cancellation requested by you", {
+          forced: body2.force === true,
+          source: "user"
+        });
+        await sleep(body2.force === true ? 300 : 2500);
+        close(task, { type: "SUBAGENT_ERROR", message: "researcher was cancelled", code: "cancelled" });
+      }
+    });
+  }
+  function taskControlsRoute(req, res, path) {
+    if (req.method === "POST" && path === AGENT4) {
+      process.stdout.write(`task-controls ${req.method} ${req.url}
+`);
+      run4(req, res);
+      return true;
+    }
+    const match = THREADS4.exec(path);
+    if (match === null) {
+      return false;
+    }
+    process.stdout.write(`task-controls ${req.method} ${req.url}
+`);
+    const [, threadId, taskId, action] = match;
+    if (action !== void 0 && req.method === "POST") {
+      control(req, res, decodeURIComponent(taskId), action);
+    } else if (threadId === void 0) {
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ threads: [] }));
+    } else if (req.method === "GET") {
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ messages: [] }));
+    } else {
+      res.writeHead(204).end();
+    }
+    return true;
+  }
+
+  // demo/mock-server.mjs
+  var HERE = dirname(fileURLToPath(""));
+  var ROOT = join(HERE, "..");
+  var PORT = Number(process.env.PORT ?? 5173);
+  var HOST = process.env.HOST ?? "::";
+  var DEMO_BASE = process.env.DEMO_BASE ?? "";
+  var HTML = "text/html; charset=utf-8";
+  var APP_PAGE = { path: "app/index.html", contentType: HTML };
+  var SCENARIO_PATH = /^\/scenarios\/[a-z0-9-]+\/$/;
+  var STATIC_DIRS = ["app", "page", "threads", "agents", "editors", "answer"];
+  var TYPES = /* @__PURE__ */ new Map([
+    [".html", HTML],
+    [".js", "text/javascript"],
+    [".css", "text/css; charset=utf-8"]
+  ]);
+  var PAGE_ASSETS = /* @__PURE__ */ new Map([
+    ["/page/", { path: "page/index.html", contentType: HTML }],
+    // The thread list in a host's own chrome: pills in a bar, rows in a rail.
+    ["/threads/", { path: "threads/index.html", contentType: HTML }],
+    // Several agents under one <ag-ui-agents> provider: its directory and inbox.
+    ["/agents/", { path: "agents/index.html", contentType: HTML }],
+    // The routines and skill editors as elements of their own, beside a chat or alone.
+    ["/editors/", { path: "editors/index.html", contentType: HTML }],
+    // One-click answers about a subject, from an answers mount.
+    ["/answer/", { path: "answer/index.html", contentType: HTML }],
+    // Every page loads it; it does nothing unless the URL carries `?readout`.
+    ["/viewport-readout.js", { path: "viewport-readout.js", contentType: "text/javascript" }]
+  ]);
+  var BUNDLES = /* @__PURE__ */ new Map([
+    ["/bundle.js", "agents-web-components.bundle.js"],
+    ["/root.bundle.js", "agents-web-components.root.bundle.js"],
+    ["/a2ui.bundle.js", "agents-web-components.a2ui.bundle.js"],
+    ["/mcp-apps.bundle.js", "agents-web-components.mcp-apps.bundle.js"],
+    ["/threads.bundle.js", "agents-web-components.threads.bundle.js"],
+    ["/inbox.bundle.js", "agents-web-components.inbox.bundle.js"],
+    ["/routines.bundle.js", "agents-web-components.routines.bundle.js"],
+    ["/skills.bundle.js", "agents-web-components.skills.bundle.js"],
+    ["/answer.bundle.js", "agents-web-components.answer.bundle.js"],
+    ["/connectors.bundle.js", "agents-web-components.connectors.bundle.js"]
+  ]);
+  function pageAsset(path) {
+    if (path === "/" || path === "/index.html" || SCENARIO_PATH.test(path)) {
+      return APP_PAGE;
+    }
+    const known = PAGE_ASSETS.get(path);
+    if (known !== void 0) {
+      return known;
+    }
+    const match = /^\/([a-z]+)\/([a-z0-9-]+(\.[a-z]+))$/.exec(path);
+    if (match === null || !STATIC_DIRS.includes(match[1]) || !TYPES.has(match[3])) {
+      return void 0;
+    }
+    return { path: `${match[1]}/${match[2]}`, contentType: TYPES.get(match[3]) };
+  }
+  var sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  var id = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
+  var EDITOR_SKILLS = [];
+  var editorNextId = 1;
+  function editorSkill(draft, scope = "personal") {
+    const skill = { ...draft, id: String(editorNextId), enabled: true, scope };
+    editorNextId += 1;
+    EDITOR_SKILLS.push(skill);
+    return skill;
+  }
+  function editorRefusal(draft) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.name ?? "")) {
+      return `Skill name '${draft.name ?? ""}' must be kebab-case: lowercase letters, digits and single hyphens.`;
+    }
+    if ((draft.description ?? "").trim() === "") {
+      return "A skill needs a description.";
+    }
+    if (EDITOR_SKILLS.some((skill) => skill.name === draft.name && skill.id !== draft.id)) {
+      return `A skill named '${draft.name}' already exists.`;
+    }
+    return null;
+  }
+  function editorRoute(req, res, path) {
+    const json3 = (status, body3) => {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(body3));
+    };
+    if (req.method === "GET" && path === "/skills/") {
+      json3(
+        200,
+        EDITOR_SKILLS.filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
+          name: skill.name,
+          title: skill.name,
+          description: skill.description
+        }))
+      );
+      return;
+    }
+    if (req.method === "GET") {
+      json3(200, { skills: EDITOR_SKILLS });
+      return;
+    }
+    if (req.headers["x-csrftoken"] === void 0) {
+      json3(403, { detail: "CSRF Failed: CSRF token missing." });
+      return;
+    }
+    let body2 = "";
+    req.on("data", (chunk) => {
+      body2 += chunk;
+    });
+    req.on("end", () => {
+      const draft = JSON.parse(body2 || "{}");
+      const id2 = path.slice("/skills/editor/".length).replace(/\/$/, "");
+      if (req.method === "POST") {
+        const refusal2 = editorRefusal(draft);
+        if (refusal2 !== null) {
+          json3(400, { error: refusal2 });
+          return;
+        }
+        json3(201, editorSkill(draft));
+        return;
+      }
+      const index = EDITOR_SKILLS.findIndex((skill) => skill.id === id2);
+      if (index < 0) {
+        json3(404, { error: "not found" });
+        return;
+      }
+      const current = EDITOR_SKILLS[index];
+      if (req.method === "PATCH") {
+        EDITOR_SKILLS[index] = { ...current, enabled: draft.enabled === true };
+        json3(200, EDITOR_SKILLS[index]);
+        return;
+      }
+      const refusal = editorRefusal({ ...draft, id: id2 });
+      if (refusal !== null) {
+        json3(400, { error: refusal });
+        return;
+      }
+      EDITOR_SKILLS[index] = { ...current, ...draft, id: id2, enabled: current.enabled };
+      json3(200, EDITOR_SKILLS[index]);
+    });
+  }
+  var CONNECTOR_TOOLS = {
+    "mcp.linear.app": [
+      ["search", "Search issues.", true],
+      ["create_issue", "Open an issue.", true],
+      ["delete_issue", "Delete an issue for good.", false]
+    ],
+    "api.github.example": [
+      ["list_pull_requests", "List open pull requests.", true],
+      ["merge_pull_request", "Merge a pull request.", false]
+    ],
+    "wiki.example": [["read_page", "Read a wiki page by its title.", true]],
+    "mcp.sentry.example": [
+      ["search_issues", "Search error issues.", true, "ui://sentry/issues.html"],
+      ["resolve_issue", "Mark an issue resolved.", false]
+    ],
+    "mcp.notion.example": [["search_pages", "Search the workspace's pages.", true]]
+  };
+  var CONNECTOR_APP_TOOLS = {
+    "api.github.example": [
+      ["approve_pull_request", "Approve a pull request.", "ui://github/pulls.html"],
+      ["comment_on_pull_request", "Comment on a pull request.", "ui://github/pulls.html"]
+    ]
+  };
+  var CONNECTOR_HASHES = { list_pull_requests: "h-list-v2" };
+  var CONNECTORS = [
+    {
+      id: "1",
+      name: "GitHub",
+      url: "https://api.github.example/mcp",
+      host: "api.github.example",
+      enabled: true,
+      authorized: true,
+      allowedTools: ["list_pull_requests", "merge_pull_request", "approve_pull_request"],
+      approvedTools: [
+        { name: "list_pull_requests", schemaHash: "h-list-v1" },
+        { name: "merge_pull_request", schemaHash: "h-merge_pull_request-v1" },
+        { name: "close_issue", schemaHash: "h-close_issue-v1" },
+        { name: "approve_pull_request", schemaHash: "h-approve_pull_request-v1", appOnly: true }
+      ],
+      alwaysAllowedTools: [],
+      editable: true,
+      sharedCredential: false
+    },
+    {
+      id: "2",
+      name: "Linear (team)",
+      url: "https://mcp.linear.app/mcp",
+      host: "mcp.linear.app",
+      enabled: true,
+      authorized: false,
+      allowedTools: ["search", "create_issue", "update_issue"],
+      approvedTools: [
+        { name: "search", schemaHash: "h-search-v1" },
+        { name: "create_issue", schemaHash: "h-create_issue-v1" },
+        { name: "update_issue", schemaHash: "h-update_issue-v1", appOnly: true }
+      ],
+      alwaysAllowedTools: [],
+      editable: false,
+      sharedCredential: false
+    },
+    {
+      id: "3",
+      name: "Team wiki",
+      url: "https://wiki.example/mcp",
+      host: "wiki.example",
+      enabled: true,
+      authorized: true,
+      allowedTools: ["read_page"],
+      approvedTools: [{ name: "read_page", schemaHash: "h-read_page-v1" }],
+      alwaysAllowedTools: [],
+      editable: false,
+      sharedCredential: true
+    },
+    {
+      id: "4",
+      name: "Sentry",
+      url: "https://mcp.sentry.example/mcp",
+      host: "mcp.sentry.example",
+      enabled: true,
+      authorized: true,
+      allowedTools: ["search_issues"],
+      approvedTools: [
+        { name: "search_issues", schemaHash: "h-search_issues-v1" },
+        { name: "resolve_issue", schemaHash: "h-resolve_issue-v1" }
+      ],
+      alwaysAllowedTools: [],
+      editable: true,
+      sharedCredential: false
+    },
+    {
+      id: "5",
+      name: "Notion",
+      url: "https://mcp.notion.example/mcp",
+      host: "mcp.notion.example",
+      enabled: true,
+      authorized: true,
+      allowedTools: ["search_pages"],
+      approvedTools: [{ name: "search_pages", schemaHash: "h-search_pages-v1" }],
+      alwaysAllowedTools: [],
+      editable: true,
+      sharedCredential: false,
+      signInGone: true
+    },
+    {
+      id: "6",
+      name: "Team drive",
+      url: "https://mcp.drive.example/mcp",
+      host: "mcp.drive.example",
+      enabled: true,
+      authorized: false,
+      allowedTools: [],
+      approvedTools: [],
+      alwaysAllowedTools: [],
+      editable: false,
+      sharedCredential: true
+    }
+  ];
+  var connectorIds = 6;
+  function editorEntry({ editable, approvedViews, signInGone, ...entry }) {
+    return entry;
+  }
+  function availableEntry(connector) {
+    if (connector.editable) {
+      return { ...editorEntry(connector), editable: true };
+    }
+    const { id: id2, name, host, enabled, sharedCredential, authorized, allowedTools } = connector;
+    const held = connector.approvedTools.filter((tool) => allowedTools.includes(tool.name));
+    const named = (appOnly) => held.filter((tool) => tool.appOnly === true === appOnly).map((tool) => tool.name).sort();
+    const tools = named(false);
+    return { id: id2, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true) };
+  }
+  function connectorTools(connector) {
+    const approved = new Map(connector.approvedTools.map((tool) => [tool.name, tool.schemaHash]));
+    const offered = CONNECTOR_TOOLS[connector.host] ?? [];
+    const views = connector.approvedViews ?? {};
+    const tools = offered.map(([name, description, canAlwaysAllow, viewUri = null]) => {
+      const schemaHash = CONNECTOR_HASHES[name] ?? `h-${name}-v1`;
+      const status = !approved.has(name) ? "new" : approved.get(name) === schemaHash ? "approved" : "changed";
+      return {
+        viewUri,
+        viewChanged: status === "approved" && (views[name] ?? null) !== viewUri,
+        name,
+        description,
+        inputSchema: { type: "object" },
+        schemaHash,
+        status,
+        allowed: connector.allowedTools.includes(name),
+        alwaysAllowed: connector.alwaysAllowedTools.includes(name),
+        canAlwaysAllow
+      };
+    });
+    const appTools = (CONNECTOR_APP_TOOLS[connector.host] ?? []).map(([name, description, viewUri]) => {
+      const schemaHash = `h-${name}-v1`;
+      const status = !approved.has(name) ? "new" : approved.get(name) === schemaHash ? "approved" : "changed";
+      const allowed = connector.allowedTools.includes(name);
+      return {
+        viewUri,
+        viewChanged: false,
+        name,
+        description,
+        inputSchema: { type: "object" },
+        schemaHash,
+        status,
+        allowed,
+        alwaysAllowed: false,
+        canAlwaysAllow: false
+      };
+    });
+    const names = new Set([...offered, ...CONNECTOR_APP_TOOLS[connector.host] ?? []].map(([name]) => name));
+    return { tools, appTools, removed: [...approved.keys()].filter((name) => !names.has(name)) };
+  }
+  function connectorPage(res, title, script, coop) {
+    const headers = { "Content-Type": "text/html; charset=utf-8" };
+    if (coop) {
+      headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    }
+    res.writeHead(200, headers);
+    res.end(
+      `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>body{font:15px system-ui;margin:2rem;line-height:1.5}a{margin-right:1rem}</style></head><body>${script}</body></html>`
+    );
+  }
+  function connectorsRoute(req, res, match) {
+    const [, mount, id2, action] = match;
+    const base = `${DEMO_BASE}/${mount}/`;
+    const coop = mount === "connectors-coop";
+    const json3 = (status, body2) => {
+      res.writeHead(status, body2 === null ? {} : { "Content-Type": "application/json" });
+      res.end(body2 === null ? void 0 : JSON.stringify(body2));
+    };
+    if (id2 === "available" && action === void 0) {
+      json3(200, { connectors: CONNECTORS.map(availableEntry) });
+      return;
+    }
+    const connector = CONNECTORS.find((one) => one.id === id2);
+    if (id2 !== void 0 && connector === void 0) {
+      json3(404, { error: "not found" });
+      return;
+    }
+    if (action === "authorize" && connector.sharedCredential && !connector.editable) {
+      json3(403, { error: "Only an editor connects a shared credential." });
+      return;
+    }
+    if (req.method === "DELETE" && action === "authorize") {
+      connector.authorized = false;
+      json3(204, null);
+      return;
+    }
+    if (connector !== void 0 && !connector.editable && action !== "authorize" && action !== "consent" && action !== "callback") {
+      json3(404, { error: "not found" });
+      return;
+    }
+    if (req.method === "GET" && action === "authorize") {
+      res.writeHead(302, { Location: `${base}${id2}/consent/` });
+      res.end();
+      return;
+    }
+    if (req.method === "GET" && action === "consent") {
+      const back = `${base}${id2}/callback/`;
+      connectorPage(
+        res,
+        `Sign in to ${connector.name}`,
+        `<h1>${connector.name} wants access</h1><p>A stand-in for the provider's consent page${coop ? ", sent with Cross-Origin-Opener-Policy, so the callback cannot reach the chat" : ""}.</p><a href="${back}">Allow</a><a href="${back}?error=denied">Deny</a>`,
+        coop
+      );
+      return;
+    }
+    if (req.method === "GET" && action === "callback") {
+      const ok = !(req.url ?? "").includes("error=");
+      connector.authorized = connector.authorized || ok;
+      connector.signInGone = connector.signInGone && !ok;
+      const message = JSON.stringify({ type: "ag_ui.connector_authorized", id: id2, ok });
+      const title = ok ? `Connected ${connector.name}` : `${connector.name} was not connected`;
+      connectorPage(
+        res,
+        title,
+        `<p>${title}. You can close this window.</p><script>if (window.opener) { window.opener.postMessage(${message}, location.origin); }window.close();<\/script>`,
+        false
+      );
+      return;
+    }
+    if (req.method === "GET" && id2 === void 0) {
+      json3(200, { connectors: CONNECTORS.filter((one) => one.editable).map(editorEntry) });
+      return;
+    }
+    if (req.method === "GET") {
+      res.writeHead(405, { Allow: "PUT, PATCH, DELETE" });
+      res.end();
+      return;
+    }
+    if (req.method === "DELETE") {
+      CONNECTORS.splice(CONNECTORS.indexOf(connector), 1);
+      json3(204, null);
+      return;
+    }
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", () => {
+      const body2 = JSON.parse(raw || "{}");
+      if (id2 === void 0) {
+        const name = typeof body2.name === "string" ? body2.name.trim() : "";
+        if (name === "") {
+          json3(400, { error: "A connector needs 'name' as a string.", field: "name" });
+          return;
+        }
+        let host = "";
+        try {
+          const parsed = new URL(body2.url);
+          host = parsed.protocol === "https:" ? parsed.hostname : "";
+        } catch {
+        }
+        if (host === "" || /^(localhost|10\.|192\.168\.|127\.)/.test(host)) {
+          json3(400, { error: "A private address: only https to a public host.", field: "url" });
+          return;
+        }
+        connectorIds += 1;
+        const created = {
+          id: String(connectorIds),
+          name,
+          url: body2.url,
+          host,
+          enabled: true,
+          authorized: false,
+          allowedTools: [],
+          approvedTools: [],
+          alwaysAllowedTools: [],
+          editable: true,
+          sharedCredential: body2.sharedCredential === true
+        };
+        CONNECTORS.push(created);
+        json3(201, editorEntry(created));
+        return;
+      }
+      if (action === "authorize") {
+        connector.authorized = typeof body2.token === "string" && body2.token !== "";
+        json3(200, { id: id2, authorized: connector.authorized });
+        return;
+      }
+      if ((action === "test" || req.method === "PUT") && connector.signInGone) {
+        json3(409, { error: "Sign in to this connector again.", status: "needs_sign_in" });
+        return;
+      }
+      if (action === "test") {
+        if (connector.host.startsWith("down.")) {
+          json3(502, { error: "The server did not list its tools.", status: "unreachable" });
+        } else if (connector.host.startsWith("refused.")) {
+          json3(422, { error: "Resolves to a private address.", status: "refused" });
+        } else {
+          json3(200, connectorTools(connector));
+        }
+        return;
+      }
+      if (req.method === "PATCH") {
+        connector.enabled = body2.enabled === true;
+        json3(200, editorEntry(connector));
+        return;
+      }
+      const tools = Array.isArray(body2.tools) ? body2.tools : [];
+      const listed = connectorTools(connector);
+      const offered = [...listed.tools, ...listed.appTools];
+      const refused = tools.find(
+        (tool) => tool.alwaysAllowed && !offered.find((one) => one.name === tool.name)?.canAlwaysAllow
+      );
+      if (refused !== void 0) {
+        json3(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
+        return;
+      }
+      const viewed = tools.filter((tool) => "viewUri" in tool || tool.appOnly === true);
+      const stale = viewed.find((tool) => {
+        const live2 = offered.find((one) => one.name === tool.name);
+        return live2?.schemaHash !== tool.schemaHash || live2.viewUri !== tool.viewUri;
+      });
+      if (stale !== void 0) {
+        json3(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
+        return;
+      }
+      const modelViews = viewed.filter((tool) => tool.appOnly !== true);
+      if (modelViews.length > 0) {
+        connector.approvedViews = Object.fromEntries(modelViews.map((tool) => [tool.name, tool.viewUri]));
+      }
+      Object.assign(connector, {
+        name: typeof body2.name === "string" ? body2.name : connector.name,
+        approvedTools: tools.map(({ name, schemaHash, appOnly }) => ({ name, schemaHash, appOnly: appOnly === true })),
+        allowedTools: tools.filter((tool) => tool.allowed).map((tool) => tool.name),
+        alwaysAllowedTools: tools.filter((tool) => tool.alwaysAllowed).map((tool) => tool.name)
+      });
+      json3(200, editorEntry(connector));
+    });
+  }
+  function emit2(res, event) {
+    res.write(`data: ${JSON.stringify(event)}
+
+`);
+  }
+  async function streamText(res, messageId, chunks) {
+    emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+    for (const delta of chunks) {
+      emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
+      await sleep2(110);
+    }
+    emit2(res, { type: "TEXT_MESSAGE_END", messageId });
+  }
+  var TOOL_CATALOG = [
+    {
+      name: "search_orders",
+      summary: "Search orders",
+      summary_template: "Search orders for {query} in {status}",
+      // How each argument reads in the card's list: a title, enum labels, a date
+      // format and a hidden key, as django-spec-agents projects them.
+      arguments: {
+        query: { title: "Customer" },
+        status: {
+          oneOf: [
+            { const: "late", title: "Running late" },
+            { const: "open", title: "Awaiting reply" }
+          ]
+        },
+        since: { format: "date" },
+        trace_id: { "x-hidden": true }
+      }
+    },
+    { name: "tag_record", summary: "Tag a record", summary_template: "Tag {record} with {tags}" },
+    {
+      // A list spec's entry: its records are titled by their label, the handle is
+      // never read out, and the moment is listed first, as django-spec-agents marks them.
+      name: "list_invoices",
+      summary: "List invoices",
+      result: {
+        rows: "items",
+        fields: {
+          id: { role: "handle" },
+          number: { role: "label" },
+          due_at: { role: "content", kind: "moment" }
+        }
+      }
+    },
+    {
+      // The gated call the approvals scenario edits: its titles label the form's
+      // fields, its choices fill a select, and the hidden key gets no field.
+      name: "create_event",
+      summary: "Create an event",
+      arguments: {
+        title: { title: "Event" },
+        day: { title: "Day", format: "date" },
+        start_hour: { title: "Starts at (hour)" },
+        calendar: {
+          title: "Calendar",
+          oneOf: [
+            { const: "team", title: "Team calendar" },
+            { const: "personal", title: "My calendar" }
+          ]
+        },
+        remind: { title: "Remind me" },
+        request_id: { "x-hidden": true }
+      }
+    }
+  ];
+  function emitToolCall(res, id2, name, args, parentMessageId) {
+    emit2(res, { type: "TOOL_CALL_START", toolCallId: id2, toolCallName: name, parentMessageId });
+    emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: id2, delta: JSON.stringify(args) });
+    emit2(res, { type: "TOOL_CALL_END", toolCallId: id2 });
+  }
+  function emitToolResult(res, toolCallId, content) {
+    emit2(res, { type: "TOOL_CALL_RESULT", toolCallId, messageId: id("m"), content });
+  }
+  function emitDeniedResult(res, toolCallId, content) {
+    emit2(res, {
+      type: "TOOL_CALL_RESULT",
+      toolCallId,
+      messageId: id("m"),
+      content,
+      outcome: "denied",
+      metadata: { outcome: "denied" }
+    });
+  }
+  function denialMessage(answer3) {
+    if (answer3.status === "cancelled") {
+      return "Cancelled by user.";
+    }
+    const reason = answer3.payload?.reason;
+    return typeof reason === "string" && reason !== "" ? reason : "The tool call was denied.";
+  }
+  function isApproval(answer3) {
+    return answer3.status === "resolved" && answer3.payload?.approved === true;
+  }
+  async function streamReasoning(res, messageId, chunks) {
+    emit2(res, { type: "REASONING_START", messageId });
+    emit2(res, { type: "REASONING_MESSAGE_START", messageId, role: "reasoning" });
+    let buffer = "";
+    for (const delta of chunks) {
+      buffer += delta;
+      emit2(res, { type: "REASONING_MESSAGE_CONTENT", messageId, delta });
+      await sleep2(90);
+    }
+    emit2(res, { type: "REASONING_MESSAGE_END", messageId });
+    emit2(res, { type: "REASONING_END", messageId });
+  }
+  function lastUserText(messages) {
+    const last = [...messages].reverse().find((m) => m.role === "user");
+    return typeof last?.content === "string" ? last.content.trim() : "";
+  }
+  var REFUSED_ACTIONS = /* @__PURE__ */ new Set();
+  var RUN_ERROR_PROMPTS = [
+    [/\btime ?out\b/i, "timed_out"],
+    [/\binterrupted\b/i, "interrupted"],
+    [/\btoo long\b/i, "identifier_too_long"],
+    [/\bcrash\b/i, "error"]
+  ];
+  async function handleAgent(res, body2) {
+    const input = JSON.parse(body2);
+    const { threadId, runId, messages } = input;
+    const prompt = lastUserText(messages);
+    if (/\bsigned out\b/i.test(prompt)) {
+      res.writeHead(403, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ detail: "Authentication credentials were not provided." }));
+      return;
+    }
+    if (/\brefuse\b/i.test(prompt)) {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ detail: "thread_id is longer than the 255 characters allowed" }));
+      return;
+    }
+    if (input.forwardedProps?.name === "refuse" && !REFUSED_ACTIONS.has(runId)) {
+      REFUSED_ACTIONS.add(runId);
+      res.writeHead(409, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ detail: "Refused once; Retry sends the same action again." }));
+      return;
+    }
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive"
+    });
+    emit2(res, { type: "RUN_STARTED", threadId, runId });
+    if (/\blinks, please\b/i.test(prompt)) {
+      await streamText(res, id("msg"), [
+        `Your order is [order 42](${DEMO_BASE}/orders/42), `,
+        "and the protocol is in [the AG-UI docs](https://docs.ag-ui.com/)."
+      ]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\bslow start\b/i.test(prompt)) {
+      await sleep2(4e3);
+      await streamText(res, id("msg"), ["That took a moment. ", "Here is the answer."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\bgo quiet\b/i.test(prompt)) {
+      const beat = setInterval(() => res.write(": heartbeat\n\n"), 1e3);
+      res.on("close", () => clearInterval(beat));
+      return;
+    }
+    if (/\bcancel\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Looking that up\u2026 "]);
+      emitToolCall(res, id("call"), "lookup_docs", { query: "deadline" }, parent);
+      await sleep2(900);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "cancelled" } });
+      res.end();
+      return;
+    }
+    if (/\bapproved without asking\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Running these without asking you. "]);
+      for (const [name, answeredBy] of [
+        ["book_room", "reviewer:openai:gpt-5"],
+        ["send_digest", "routine:42"],
+        ["archive_thread", "oracle:x"]
+      ]) {
+        const call = id("call");
+        emitToolCall(res, call, name, { when: "tomorrow" }, parent);
+        await sleep2(400);
+        emit2(res, {
+          type: "TOOL_CALL_RESULT",
+          toolCallId: call,
+          messageId: id("m"),
+          content: "ok",
+          metadata: { answered_by: answeredBy }
+        });
+      }
+      await streamText(res, id("msg"), ["Done."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\bone pre-approved call\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Sending the digest. "]);
+      const call = id("call");
+      emitToolCall(res, call, "send_digest", {}, parent);
+      await sleep2(400);
+      emit2(res, {
+        type: "TOOL_CALL_RESULT",
+        toolCallId: call,
+        messageId: id("m"),
+        content: "",
+        metadata: { answered_by: "routine:42" }
+      });
+      await streamText(res, id("msg"), ["Done."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\bnothing to draw\b/i.test(prompt)) {
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "host_marker", content: { at: "nothing-to-draw" } });
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mystery_widget", content: { shape: "unknown" } });
+      await streamText(res, id("msg"), ["Two activities arrived before this line, and neither drew anything."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\bstamped connector view\b/i.test(prompt)) {
+      const signIn = /\bsign-in\b/i.test(prompt);
+      const connector = signIn ? { id: "5", name: "Notion", host: "mcp.notion.example", editable: true } : { id: "1", name: "GitHub", host: "api.github.example", editable: true };
+      const call = id("call");
+      emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: id("msg"), metadata: { connector: { ...connector, sharedCredential: false } } });
+      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
+      emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
+      emitToolResult(res, call, "2 open pull requests");
+      const content = {
+        resourceUri: `ui://${signIn ? "notion" : "github"}/pulls.html`,
+        toolInput: { state: "open" },
+        result: { content: [{ type: "text", text: "2 open pull requests: #7 and #9" }] },
+        serverId: `connector-${connector.id}`,
+        serverHash: `connector-${connector.id}`,
+        connector,
+        connectDomains: ["https://api.github.example"]
+      };
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content });
+      await streamText(res, id("msg"), ["Two pull requests are open."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\bconnector's (tool|app view)\b/i.test(prompt)) {
+      const parent = id("msg");
+      const call = id("call");
+      const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
+      emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: parent, metadata: { connector } });
+      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
+      emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
+      await sleep2(400);
+      emitToolResult(res, call, "2 open pull requests");
+      const result = (text2) => ({ content: [{ type: "text", text: text2 }] });
+      if (/\bapp view\b/i.test(prompt)) {
+        emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://github/pulls.html", toolInput: { state: "open" }, result: result("2 open pull requests"), serverId: "connector-1", serverHash: "connector-1" } });
+        const sales = id("call");
+        emitToolCall(res, sales, "show_sales_app", { week: "current" }, parent);
+        emitToolResult(res, sales, "12 orders this week");
+        emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://sales/week.html", toolInput: { week: "current" }, result: result("12 orders this week"), serverId: "sales", serverHash: "sales" } });
+      }
+      await streamText(res, id("msg"), ["Two pull requests are open on GitHub."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\bmcp app\b/i.test(prompt)) {
+      const named = !/\bwithout\b/i.test(prompt);
+      const onLoad = /\bon load\b/i.test(prompt);
+      const content = {
+        resourceUri: "ui://sales/week.html",
+        toolInput: { week: "current", ...onLoad ? { refresh: "on load" } : {} },
+        result: { content: [{ type: "text", text: "12 orders this week" }] },
+        ...named ? { serverId: "sales", serverHash: "sales" } : {}
+      };
+      await streamText(res, id("msg"), [named ? "The sales app's weekly view:" : "A view from a toolset with no id:"]);
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content });
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    const code = RUN_ERROR_PROMPTS.find(([pattern]) => pattern.test(prompt))?.[1];
+    if (code !== void 0) {
+      await streamText(res, id("msg"), ["Working on it\u2026"]);
+      const message = code === "identifier_too_long" ? "thread_id is 300 characters long; at most 255 are allowed." : "The run failed. The failure has been recorded.";
+      emit2(res, { type: "RUN_ERROR", message, code });
+      res.end();
+      return;
+    }
+    if (input.forwardedProps?.action === "submit_release") {
+      await streamText(res, id("msg"), [`Release "${input.forwardedProps.name}" noted. `, "No user message came with it: the props carried it."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    const a2uiAction = input.forwardedProps?.a2uiAction?.userAction;
+    if (a2uiAction !== void 0) {
+      const { name, context } = a2uiAction;
+      await streamText(res, id("msg"), [`Action "${name}" arrived with `, `${JSON.stringify(context)}.`]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\ba2ui\b/i.test(prompt) && /\bbroken\b/i.test(prompt)) {
+      await streamText(res, id("msg"), ["This surface speaks the wrong protocol version."]);
+      emit2(res, {
+        type: "ACTIVITY_SNAPSHOT",
+        messageId: id("a2ui-surface"),
+        activityType: "a2ui-surface",
+        replace: true,
+        content: { a2ui_operations: [{ version: "0.9", createSurface: { surfaceId: id("broken"), catalogId: "x" } }] }
+      });
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\ba2ui\b/i.test(prompt)) {
+      const gauge = /\bgauge\b/i.test(prompt);
+      await streamText(res, id("msg"), [gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form."]);
+      emit2(res, {
+        type: "ACTIVITY_SNAPSHOT",
+        messageId: id("a2ui-surface"),
+        activityType: "a2ui-surface",
+        replace: true,
+        content: {
+          a2ui_operations: gauge ? a2uiGauge(input.context) : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context))
+        }
+      });
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\brelease form\b/i.test(prompt)) {
+      const surface = id("m");
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: surface, activityType: "release_form", content: { step: "Step 1 of 2: name the release" } });
+      await streamText(res, id("msg"), ["Type a name; the form is redrawn in five seconds."]);
+      await sleep2(5e3);
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: surface, activityType: "release_form", replace: true, content: { step: "Step 2 of 2: submit it" } });
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    const resume = Array.isArray(input.resume) ? input.resume : [];
+    const isFollowUp = messages.at(-1)?.role === "tool";
+    const guideTurn = resume.length === 0 ? /\bread a guide and use a skill\b/i.test(prompt) ? { offered: ["refund-policy"], loads: ["refund-policy", "summarise"] } : /\bload the refund guide again\b/i.test(prompt) ? { offered: null, loads: ["refund-policy"] } : /\buse a skill from an older server\b/i.test(prompt) ? { offered: null, loads: ["refund-policy", "summarise"] } : null : null;
+    if (guideTurn !== null) {
+      if (guideTurn.offered !== null) {
+        emit2(res, { type: "CUSTOM", name: "ag_ui.guides_offered", value: { names: guideTurn.offered } });
+      }
+      const parent = id("msg");
+      for (const name of guideTurn.loads) {
+        const call = id("call");
+        emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "load_capability", parentMessageId: parent });
+        emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ id: name }) });
+        emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
+        emit2(res, { type: "TOOL_CALL_RESULT", messageId: id("msg"), toolCallId: call, content: `Loaded ${name}.`, role: "tool" });
+      }
+      await streamText(res, id("msg"), ["Refunds ", "take ", "five ", "working ", "days."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (resume.length === 0 && /\bwork with an unconnected connector\b/i.test(prompt)) {
+      emit2(res, {
+        type: "CUSTOM",
+        name: "ag_ui.connectors_need_connect",
+        value: {
+          connectors: [
+            { id: "2", name: "Linear (team)", host: "mcp.linear.app", editable: false, sharedCredential: false },
+            { id: "6", name: "Team drive", host: "mcp.drive.example", editable: false, sharedCredential: true }
+          ]
+        }
+      });
+      await streamText(res, id("msg"), ["I answered ", "without ", "Linear ", "or ", "the ", "team ", "drive."]);
+      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (resume.length === 0 && /\bask about a shared connector's\b/i.test(prompt)) {
+      const connector = { id: "2", name: "Linear (team)", host: "mcp.linear.app", editable: false, sharedCredential: false };
+      const parent = id("msg");
+      const call = id("call");
+      const args = { title: "Flaky login test" };
+      emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "linear_team__create_issue", parentMessageId: parent, metadata: { connector } });
+      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
+      emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
+      const message = `Approve linear_team__create_issue(${JSON.stringify(args)})?`;
+      const interrupts = [{ id: `int-${call}`, reason: "tool_approval", toolCallId: call, message, metadata: { kind: "approval", connector } }];
+      emit2(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+      res.end();
+      return;
+    }
+    if (resume.length === 0 && /\b(approve|merge with) a connector's\b/i.test(prompt)) {
+      const tool = /\bmerge\b/i.test(prompt) ? "merge_pull_request" : "list_pull_requests";
+      const github = CONNECTORS.find((one) => one.id === "1");
+      const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
+      const parent = id("msg");
+      const call = id("call");
+      const args = tool === "merge_pull_request" ? { number: 42 } : { state: "open" };
+      emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: `github__${tool}`, parentMessageId: parent, metadata: { connector } });
+      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
+      emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
+      if (github?.alwaysAllowedTools.includes(tool)) {
+        emitToolResult(res, call, "2 open pull requests");
+        await streamText(res, id("msg"), ["Listed without asking: you always allow it."]);
+        emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      } else {
+        const message = `Approve github__${tool}(${JSON.stringify(args)})?`;
+        const interrupts = [{ id: `int-${call}`, reason: "tool_approval", toolCallId: call, message, metadata: { kind: "approval", connector } }];
+        emit2(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+      }
+      res.end();
+      return;
+    }
+    if (resume.length > 0) {
+      const approved = resume.filter(isApproval);
+      for (const answer3 of resume) {
+        const toolCallId = answer3.interruptId.replace("int-", "");
+        if (!isApproval(answer3)) {
+          emitDeniedResult(res, toolCallId, denialMessage(answer3));
+          continue;
+        }
+        const edited = answer3.payload?.editedArgs;
+        emitToolResult(
+          res,
+          toolCallId,
+          JSON.stringify(edited === void 0 ? { created: true } : { created: true, as: edited })
+        );
+      }
+      await streamText(res, id("msg"), [
+        `Added ${approved.length} of ${resume.length}`,
+        approved.length === resume.length ? " \u2014 all of them." : ", and left the rest alone."
+      ]);
+    } else if (/\bwhere am i\b/i.test(prompt)) {
+      const context = Array.isArray(input.context) ? input.context : [];
+      const entry = context.find((item) => item.description === "place");
+      const page = context.some((item) => item.description === "page_map");
+      const place = entry === void 0 ? null : JSON.parse(entry.value);
+      const where = place === null ? "I was not told where you are" : `You are on **${place.label}**${place.detail ? ` (${place.detail})` : ""}` + (place.href ? `, at \`${place.href}\`` : "") + (place.route_id ? `, route \`${place.route_id}\`` : "");
+      await streamText(res, id("msg"), [
+        `${where}. `,
+        page ? "I was given the page map too." : "I was not given the page map."
+      ]);
+    } else if (/\bmove the retro\b/i.test(prompt)) {
+      const last = messages.at(-1);
+      const parent = id("msg");
+      if (!isFollowUp) {
+        await streamText(res, parent, ["Moving the retro to Tue 10:00."]);
+        emitToolCall(res, id("call"), "drag_and_drop", { from: "#pm-retro", to: "#pm-slot-taken" }, parent);
+      } else if (String(last.content).includes('"dragged"')) {
+        await streamText(res, parent, ["Checking what the page made of it."]);
+        emitToolCall(res, id("call"), "read_page", {}, parent);
+      } else {
+        const alerts = JSON.parse(String(last.content)).alerts ?? [];
+        await streamText(res, parent, [
+          alerts.length === 0 ? "The page shows no alert, so the move stood." : `The page refused it: "${alerts[0].text}"`
+        ]);
+      }
+    } else if (/\bwhat is on this page\b/i.test(prompt) && !isFollowUp) {
+      const context = Array.isArray(input.context) ? input.context : [];
+      const entry = context.find((item) => item.description === "page_map");
+      const map = entry === void 0 ? {} : JSON.parse(entry.value);
+      const kinds = Object.entries(map).filter(([kind]) => kind !== "truncated").map(([kind, list]) => `${list.length} ${kind}`);
+      const labels = (map.fields ?? []).map((field) => `${field.label ?? field.name} (${field.type})`);
+      await streamText(res, id("msg"), [
+        entry === void 0 ? "I was not given the page map. " : `I see ${kinds.join(", ")}. `,
+        labels.length > 0 ? `The fields are ${labels.join(", ")}.` : ""
+      ]);
+    } else if (/\bpoint at (deep )?save\b/i.test(prompt) && !isFollowUp) {
+      const deep = /\bdeep\b/i.test(prompt);
+      const context = Array.isArray(input.context) ? input.context : [];
+      const entry = context.find((item) => item.description === "page_map");
+      const buttons = entry === void 0 ? [] : JSON.parse(entry.value).buttons ?? [];
+      const button = buttons.find((item) => item.name === (deep ? "Deep save" : "Save"));
+      const parent = id("msg");
+      if (button === void 0) {
+        await streamText(res, parent, ["The page map lists no such button."]);
+      } else {
+        await streamText(res, parent, [`Scrolling to \`${button.handle}\`.`]);
+        emitToolCall(res, id("call"), "scroll_to", { target: button.handle }, parent);
+      }
+    } else if (/\bshow context\b/i.test(prompt)) {
+      const context = Array.isArray(input.context) ? input.context : [];
+      const clip = (text2) => text2.length > 48 ? `${text2.slice(0, 48)}\u2026` : text2;
+      const lines = context.map((item) => `- **${clip(item.description)}**: \`${clip(String(item.value))}\``);
+      await streamText(res, id("msg"), [
+        `This run carried ${context.length} context entries:
+
+`,
+        lines.length === 0 ? "(none)" : lines.join("\n")
+      ]);
+    } else if (/\breason\b/i.test(prompt)) {
+      await streamReasoning(res, id("reasoning"), [
+        "A short answer would do, ",
+        "but a heading, a list and some code ",
+        "show more of the renderer."
+      ]);
+      await streamText(res, id("msg"), [
+        "### Release checklist\n\n",
+        "1. Bump the version in `src/version.ts`\n",
+        "2. Fill the **CHANGELOG** section\n",
+        "3. Open the PR\n\n",
+        "> Merging to main publishes it.\n\n",
+        "```bash\nmake release-bump VERSION=0.6.0\n```\n"
+      ]);
+    } else if (/\becho\b/i.test(prompt)) {
+      await sleep2(1200);
+      if (/\bnote\b/i.test(prompt)) {
+        emit2(res, {
+          type: "ACTIVITY_SNAPSHOT",
+          messageId: id("note"),
+          activityType: "note",
+          content: { text: prompt }
+        });
+      }
+      await streamText(res, id("msg"), ["You said: ", ...prompt.split(/\s+/).map((w) => `${w} `)]);
+    } else if (/\bimport\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Three rows \u2014 ", "each needs your approval."]);
+      const rows3 = [
+        { title: "Design sync", day: "2026-08-14", start_hour: 14, calendar: "team", remind: true, request_id: "req-81" },
+        { title: "Retro", day: "2026-08-15", start_hour: 10, calendar: "team", remind: false, request_id: "req-82" },
+        { title: "One-on-one", day: "2026-08-15", start_hour: 16, calendar: "personal", remind: true, request_id: "req-83" }
+      ];
+      const interrupts = rows3.map((row) => {
+        const callId = id("call");
+        emitToolCall(res, callId, "create_event", row, parent);
+        return {
+          id: `int-${callId}`,
+          reason: "tool_call",
+          toolCallId: callId,
+          message: `Approve create_event(${JSON.stringify(row)})?`,
+          metadata: { "x-confirm": "Add this event to the board?" }
+        };
+      });
+      emit2(res, {
+        type: "RUN_FINISHED",
+        threadId,
+        runId,
+        outcome: { type: "interrupt", interrupts }
+      });
+      res.end();
+      return;
+    } else if (/\bdelegate\b/i.test(prompt) || /\bsub-?agent\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Handing this to two sub-agents."]);
+      const progress = (value) => emit2(res, { type: "CUSTOM", name: "ag_ui.subagent", value });
+      const opened = (call, name) => emit2(res, {
+        type: "SUBAGENT_STARTED",
+        subagentRunId: `subagent-${call}`,
+        name,
+        parentToolCallId: call
+      });
+      const closed = (call) => emit2(res, { type: "SUBAGENT_FINISHED", subagentRunId: `subagent-${call}` });
+      const errored = (call, message) => emit2(res, { type: "SUBAGENT_ERROR", subagentRunId: `subagent-${call}`, message });
+      const first = id("call");
+      emitToolCall(res, first, "delegate_task", {
+        agent_name: "researcher",
+        task: "Find settlement passages."
+      });
+      opened(first, "researcher");
+      for (const [step2, outcome] of [
+        ["sub-1", true],
+        ["sub-2", false],
+        ["sub-3", true]
+      ]) {
+        await sleep2(700);
+        progress({
+          delegationId: first,
+          agent: "researcher",
+          phase: "tool_call",
+          status: "researcher: calling lookup_docs",
+          tool: { toolCallId: step2, name: "lookup_docs", ok: null }
+        });
+        await sleep2(900);
+        progress({
+          delegationId: first,
+          agent: "researcher",
+          phase: "tool_result",
+          status: `researcher: lookup_docs ${outcome ? "returned" : "failed"}`,
+          tool: { toolCallId: step2, name: "lookup_docs", ok: outcome }
+        });
+      }
+      await sleep2(600);
+      closed(first);
+      emitToolResult(res, first, "Three passages mention settlement.");
+      const second = id("call");
+      emitToolCall(res, second, "delegate_task", {
+        agent_name: "auditor",
+        task: "Check them against the ledger."
+      });
+      opened(second, "auditor");
+      await sleep2(900);
+      errored(second, "auditor failed");
+      emitToolResult(
+        res,
+        second,
+        "Sub-agent 'auditor' failed: the auditor model went away"
+      );
+      await streamText(res, id("msg"), [
+        "The handbook mentions settlement three times; ",
+        "the ledger check did not run."
+      ]);
+    } else if (/\bmanage a task\b/i.test(prompt)) {
+      await streamText(res, id("msg"), ["Running three tasks in the background."]);
+      const step2 = (call, agent, phase, status, task2, tool = null) => emit2(res, {
+        type: "CUSTOM",
+        name: "ag_ui.subagent",
+        value: { delegationId: call, agent, phase, status, tool, task: task2 }
+      });
+      const task = async (agent, work) => {
+        const call = id("call");
+        const taskId = id("task");
+        emitToolCall(res, call, "delegate_task", { agent_name: agent, task: work, background: true });
+        emit2(res, {
+          type: "SUBAGENT_STARTED",
+          subagentRunId: `subagent-${call}`,
+          name: agent,
+          parentToolCallId: call
+        });
+        step2(call, agent, "backgrounded", `${agent}: moved to the background`, {
+          taskId,
+          reason: "requested"
+        });
+        emitToolResult(res, call, `Task ${taskId} is running in the background.`);
+        await sleep2(500);
+        step2(call, agent, "tool_call", `${agent}: calling read_handbook`, null, {
+          toolCallId: `${call}-sub-1`,
+          name: "read_handbook",
+          ok: null
+        });
+        return { call, taskId };
+      };
+      const researcher = await task("researcher", "Find the settlement passages.");
+      const auditor = await task("auditor", "Check them against the ledger.");
+      const archivist = await task("archivist", "Index every passage.");
+      await sleep2(900);
+      step2(researcher.call, "researcher", "steered", "researcher: steered", {
+        taskId: researcher.taskId
+      });
+      step2(auditor.call, "auditor", "retried", "auditor: retrying, attempt 2", {
+        taskId: auditor.taskId,
+        attempt: 2
+      });
+      await sleep2(900);
+      step2(researcher.call, "researcher", "question", "researcher: asked a question", {
+        taskId: researcher.taskId,
+        questionId: "q-1"
+      });
+      step2(auditor.call, "auditor", "cancel_requested", "auditor: cancellation requested", {
+        taskId: auditor.taskId,
+        forced: true
+      });
+      await sleep2(1800);
+      emit2(res, {
+        type: "SUBAGENT_ERROR",
+        subagentRunId: `subagent-${auditor.call}`,
+        message: "auditor was cancelled",
+        code: "cancelled"
+      });
+      step2(researcher.call, "researcher", "answered", "researcher: question answered", {
+        taskId: researcher.taskId,
+        questionId: "q-1"
+      });
+      await sleep2(900);
+      step2(researcher.call, "researcher", "tool_result", "researcher: read_handbook returned", null, {
+        toolCallId: `${researcher.call}-sub-1`,
+        name: "read_handbook",
+        ok: true
+      });
+      emit2(res, { type: "SUBAGENT_FINISHED", subagentRunId: `subagent-${researcher.call}` });
+      await streamText(res, id("msg"), ["The researcher is done; the archivist is still indexing."]);
+      emit2(res, {
+        type: "SUBAGENT_ERROR",
+        subagentRunId: `subagent-${archivist.call}`,
+        message: "the sub-agent was still running when the run ended",
+        code: "unfinished"
+      });
+    } else if (/\bchart\b/i.test(prompt) && !isFollowUp) {
+      const parent = id("msg");
+      const labels = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+      const series = [
+        { label: "new", points: [12, 19, 9, 24, 17] },
+        { label: "returning", points: [5, 7, 11, 6, 14] }
+      ];
+      await streamText(res, parent, ["The agent asks the page to draw it:"]);
+      const callId = id("call");
+      emitToolCall(res, callId, "render_chart", { kind: "bar", title: "Weekly signups", labels, series }, parent);
+      await sleep2(500);
+      emitToolResult(res, callId, "chart rendered");
+      await streamText(res, id("msg"), ["And the server pushes one, then revises it live:"]);
+      const live2 = id("m");
+      emit2(res, {
+        type: "ACTIVITY_SNAPSHOT",
+        messageId: live2,
+        activityType: "chart",
+        content: { kind: "line", title: "Signups (live)", labels, series }
+      });
+      for (const kind of ["scatter", "stacked"]) {
+        await sleep2(900);
+        emit2(res, {
+          type: "ACTIVITY_SNAPSHOT",
+          messageId: live2,
+          activityType: "chart",
+          replace: true,
+          content: { kind, title: `Signups (live, ${kind})`, labels, series }
+        });
+      }
+      await sleep2(700);
+      emit2(res, {
+        type: "ACTIVITY_SNAPSHOT",
+        messageId: id("m"),
+        activityType: "chart",
+        content: { kind: "pie", title: "Share by day", labels, series: [series[0]] }
+      });
+      await streamText(res, id("msg"), [
+        "The line, scatter and stacked views are one chart redrawn in place. ",
+        "I can only discuss the first \u2014 the pushed ones never reached me."
+      ]);
+    } else if (isFollowUp && /\bfail|error|break\b/i.test(prompt)) {
+      await streamText(res, id("msg"), ["It failed, so I stopped there."]);
+    } else if (isFollowUp) {
+      await streamText(res, id("msg"), ["Done \u2014 ", "the article ", "is filled in ", "and saved. \u2705"]);
+      emit2(res, {
+        type: "ACTIVITY_SNAPSHOT",
+        messageId: id("suggestions"),
+        activityType: "suggestions",
+        replace: true,
+        content: {
+          prompts: [
+            "Publish it now",
+            "Change the slug",
+            "Show me what changed"
+          ]
+        }
+      });
+    } else if (prompt === "/create-skill") {
+      if (!EDITOR_SKILLS.some((skill) => skill.name === "standup-notes")) {
+        editorSkill(
+          {
+            name: "standup-notes",
+            description: "Turn yesterday's tickets into three standup lines.",
+            body: "List what closed yesterday, what is open today, and anything blocked.",
+            userInvocable: true,
+            modelInvocable: true
+          },
+          "shared"
+        );
+      }
+      await streamText(res, id("msg"), [
+        "Saved a skill, **/standup-notes**. ",
+        "Type / to find it, or open Manage skills to change it."
+      ]);
+      emit2(res, { type: "CUSTOM", name: "ag_ui.skills_changed", value: { name: "standup-notes" } });
+    } else if (prompt.startsWith("/")) {
+      await streamText(res, id("msg"), [
+        `Resolved **${prompt}** server-side. `,
+        "The browser only ever sent the token \u2014 ",
+        "the prompt behind it lives here."
+      ]);
+    } else if (/\bcite\b/i.test(prompt)) {
+      const messageId = id("msg");
+      const text2 = "The sky is blue [1], and grass is green.";
+      emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+      emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text2 });
+      const sky = { kind: "web", url: "https://example.com/sky", title: "Why the sky is blue", excerpts: ["Shorter wavelengths scatter more."] };
+      const notes = { kind: "document", document_id: "field-notes", title: "Field notes", excerpts: [] };
+      const citations = [
+        { sources: [sky], anchor: { kind: "content", start: 4, end: 15 } },
+        { sources: [notes], anchor: { kind: "marker", start: 16, end: 19 } },
+        { sources: [sky, notes], anchor: null }
+      ];
+      emit2(res, { type: "TEXT_MESSAGE_END", messageId, metadata: { citations } });
+    } else if (/\bfallback model\b/i.test(prompt)) {
+      const messageId = id("msg");
+      emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+      emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: "The primary model was down, so the spare answered." });
+      emit2(res, { type: "TEXT_MESSAGE_END", messageId, metadata: { model_id: "anthropic:claude-sonnet-4-5", model_fallback: true } });
+    } else if (/\bbuilt-in activit/i.test(prompt)) {
+      const parent = id("msg");
+      const callId = id("call");
+      emitToolCall(res, callId, "show_sales_app", { week: "current" }, parent);
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_capability_load_delta", content: { loaded: ["sales_reports"], tool_call_id: null } });
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_tool_availability_delta", content: { added: ["compare_weeks"], tool_call_id: null } });
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_model_settings_delta", content: { settings: { thinking: "high" }, top_level: false } });
+      await sleep2(500);
+      emitToolResult(res, callId, "12 orders this week");
+      emit2(res, {
+        type: "ACTIVITY_SNAPSHOT",
+        messageId: id("m"),
+        activityType: "mcp-apps",
+        content: { resourceUri: "ui://sales/week.html", toolInput: { week: "current" }, result: { content: [{ type: "text", text: "12 orders this week" }] }, serverId: "sales", serverHash: "sales" }
+      });
+      await sleep2(500);
+      emit2(res, {
+        type: "ACTIVITY_SNAPSHOT",
+        messageId: id("m"),
+        activityType: "pydantic_ai_enqueued_messages",
+        content: { messages: [{ id: id("u"), role: "user", content: "Compare with <b>last</b> week, and keep it short" }] }
+      });
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_compaction", content: { content: "Earlier turns, summarised." } });
+      await streamText(res, id("msg"), ["Twelve orders this week, ", "the same as last week."]);
+    } else if (/\bask\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Before I continue \u2014"]);
+      emitToolCall(
+        res,
+        id("call"),
+        "ask_user",
+        {
+          question: "Which status should the article go out with?",
+          options: ["draft", "published"],
+          allowCustom: true
+        },
+        parent
+      );
+    } else if (/\bfail|error|break\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Trying the flaky one\u2026"]);
+      emitToolCall(res, id("call"), "break_something", {}, parent);
+    } else if (/\bsearch orders\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Looking those up\u2026"]);
+      const calls = [
+        ["search_orders", { query: "acme", status: "late", since: "2026-11-01", trace_id: "req-81f2" }],
+        ["search_orders", { query: "globex" }],
+        ["tag_record", { record: "order-17", tags: ["urgent", "vip"] }]
+      ];
+      for (const [name, args] of calls) {
+        const call = id("call");
+        emitToolCall(res, call, name, args, parent);
+        await sleep2(400);
+        emitToolResult(res, call, JSON.stringify({ ok: true }));
+      }
+      await streamText(res, id("msg"), ["Done."]);
+    } else if (/\blist invoices\b/i.test(prompt)) {
+      const parent = id("msg");
+      await streamText(res, parent, ["Fetching the open invoices\u2026"]);
+      const call = id("call");
+      emitToolCall(res, call, "list_invoices", {}, parent);
+      await sleep2(400);
+      emitToolResult(
+        res,
+        call,
+        JSON.stringify({
+          items: [
+            { id: 4101, number: "INV-1042", due_at: "15 Dec 2026 09:00", customer: "Acme", total: "1,250.00 EUR" },
+            { id: 4102, number: "INV-1043", due_at: "20 Dec 2026 09:00", customer: "Globex", total: "480.00 EUR" },
+            { id: 4103, number: "INV-1044", due_at: "05 Jan 2027 09:00", customer: "Initech", total: "92.10 EUR" }
+          ],
+          page: 1,
+          totalPages: 1,
+          hasNext: false
+        })
+      );
+      await streamText(res, id("msg"), ["Three are open."]);
+    } else if (/\bthink silently\b/i.test(prompt)) {
+      const reasoning = id("reasoning");
+      emit2(res, { type: "REASONING_START", messageId: reasoning });
+      await sleep2(2300);
+      emit2(res, { type: "REASONING_END", messageId: reasoning });
+      await streamText(res, id("msg"), ["Thought it over ", "without a word."]);
+    } else if (/\blook up an invoice\b/i.test(prompt)) {
+      const parent = id("msg");
+      const lookup = id("call");
+      const tags = id("call");
+      emitToolCall(res, lookup, "find_invoice", { invoice_id: "INV-2041", include_lines: true, note: null }, parent);
+      emitToolCall(res, tags, "list_invoice_tags", { invoice_id: "INV-2041" }, parent);
+      await sleep2(500);
+      emitToolResult(
+        res,
+        lookup,
+        JSON.stringify({
+          invoice_id: "INV-2041",
+          customer: "Acme Ltd",
+          total: "1,240.00 EUR",
+          paid: false,
+          vat_rate: 0.2125,
+          days_overdue: 3,
+          due_date: "2026-12-31",
+          lines: [{ sku: "A-1" }, { sku: "B-2" }, { sku: "C-3" }],
+          billing: { city: "Rotterdam", country: "NL" },
+          notes: ""
+        })
+      );
+      emitToolResult(res, tags, JSON.stringify(["urgent", "q4"]));
+      await streamText(res, id("msg"), ["INV-2041 is open, due on 31 December."]);
+    } else if (/\bping\b/i.test(prompt)) {
+      const parent = id("msg");
+      const call = id("call");
+      emitToolCall(res, call, "ping", {}, parent);
+      await sleep2(600);
+      emitToolResult(res, call, "");
+      await streamText(res, id("msg"), ["Pinged."]);
+    } else if (!/\b(article|form|fill|save|summari[sz]e)/i.test(prompt)) {
+      await streamText(res, id("msg"), [
+        "I am the demo's scripted agent, so I answer a few phrases. ",
+        "Each scenario's **Try** buttons send them; the full list is on the demo's start page."
+      ]);
+    } else {
+      await streamReasoning(res, id("reasoning"), [
+        "The user wants the article filled. ",
+        "I'll set the title and slug, ",
+        "publish it, mark it featured, ",
+        "then save."
+      ]);
+      const parent = id("msg");
+      await streamText(res, parent, ["On it \u2014 ", "filling in ", "the article form ", "now."]);
+      emitToolCall(res, id("call"), "fill_field", { field: "title", value: "Hello, AG-UI" }, parent);
+      emitToolCall(res, id("call"), "fill_field", { field: "slug", value: "hello-ag-ui" }, parent);
+      emitToolCall(res, id("call"), "select_option", { field: "status", value: "published" }, parent);
+      emitToolCall(res, id("call"), "toggle_checkbox", { field: "featured", value: true }, parent);
+      emitToolCall(res, id("call"), "click_save", {}, parent);
+    }
+    emit2(res, {
+      type: "RUN_FINISHED",
+      threadId,
+      runId,
+      usage: [{ provider: "demo", model: "mock", inputTokens: 1234, outputTokens: 567 }]
+    });
+    res.end();
+  }
+  var BASIC_CATALOG_ID = "https://raw.githubusercontent.com/Artui/agents-web-components/main/a2ui/v1/catalog.json";
+  function postedCatalogId(context) {
+    const posted = (context ?? []).find((entry) => entry.description.startsWith("A2UI Component Schema"));
+    return posted === void 0 ? "unknown" : JSON.parse(posted.value).catalogId;
+  }
+  function a2uiGauge(context) {
+    const surfaceId = id("disk");
+    const components = [
+      { id: "root", component: "Card", child: "body" },
+      { id: "body", component: "Column", children: ["title", "gauge", "used"] },
+      { id: "title", component: "Text", text: "Storage", variant: "body" },
+      {
+        id: "gauge",
+        component: "Gauge",
+        label: "Disk",
+        value: { "@path": "/disk/used" },
+        max: 500,
+        action: {
+          event: { name: "inspect_disk", userMessage: "Inspect the disk", context: { used: { "@path": "/disk/used" } } }
+        }
+      },
+      { id: "used", component: "TextField", label: "Used", value: { "@path": "/disk/used" } }
+    ];
+    return [
+      { version: "1.0", createSurface: { surfaceId, catalogId: postedCatalogId(context) } },
+      { version: "1.0", updateComponents: { surfaceId, components } },
+      { version: "1.0", updateDataModel: { surfaceId, path: "/", value: { disk: { used: "320" } } } }
+    ];
+  }
+  function a2uiSurface(catalogId) {
+    const surfaceId = id("release");
+    const components = [
+      { id: "root", component: "Card", child: "body" },
+      { id: "body", component: "Column", children: ["title", "name", "channel", "notify", "send"] },
+      { id: "title", component: "Text", text: "Name the release", variant: "body" },
+      {
+        id: "name",
+        component: "TextField",
+        label: "Release name",
+        value: { "@path": "/release/name" },
+        "@checks": [
+          {
+            condition: { "@call": "required", args: { value: { "@path": "/release/name" } } },
+            message: "A release needs a name."
+          }
+        ]
+      },
+      {
+        id: "channel",
+        component: "ChoicePicker",
+        label: "Channel",
+        options: [
+          { label: "Stable", value: "stable" },
+          { label: "Beta", value: "beta" }
+        ],
+        value: { "@path": "/release/channel" }
+      },
+      { id: "notify", component: "CheckBox", label: "Notify subscribers", value: { "@path": "/release/notify" } },
+      { id: "send-label", component: "Text", text: "Submit" },
+      {
+        id: "send",
+        component: "Button",
+        child: "send-label",
+        variant: "primary",
+        action: {
+          event: {
+            name: "submit_release",
+            userMessage: {
+              "@call": "formatString",
+              args: { value: "Submit release ${/release/name}" }
+            },
+            context: { release: { "@path": "/release" } }
+          }
+        }
+      }
+    ];
+    return [
+      { version: "1.0", createSurface: { surfaceId, catalogId } },
+      { version: "1.0", updateComponents: { surfaceId, components } },
+      {
+        version: "1.0",
+        updateDataModel: { surfaceId, path: "/", value: { release: { name: "", channel: ["stable"], notify: true } } }
+      }
+    ];
+  }
+  var MCP_APP_VIEW = `<!doctype html>
+<html><head><style>
+  body { margin: 0; font: 14px var(--font-sans, system-ui); color: var(--color-text-primary, #222);
+    background: var(--color-background-primary, #fff); }
+  #root { padding: 12px 14px; display: grid; gap: 8px; }
+  h3 { margin: 0; font-size: 15px; }
+  .muted { color: var(--color-text-secondary, #666); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; padding: 6px 10px; border-radius: var(--border-radius-md, 8px);
+    border: 1px solid var(--color-border-primary, #ccc); background: var(--color-background-secondary, #f4f4f4);
+    color: inherit; cursor: pointer; }
+  pre { margin: 0; white-space: pre-wrap; font-size: 12px; }
+</style></head>
+<body><div id="root">
+  <h3>Weekly sales</h3>
+  <div id="status" class="muted">Waiting for ui/initialize...</div>
+  <div>Input: <code id="input">-</code></div>
+  <div>Result: <strong id="result">-</strong></div>
+  <div class="row">
+    <button id="refresh">Refresh (tools/call)</button>
+    <button id="ask">Ask the agent (ui/message)</button>
+    <button id="mode">Full screen (ui/request-display-mode)</button>
+  </div>
+  <pre id="log" class="muted"></pre>
+</div>
+<script>
+  let next = 1;
+  const waiting = new Map();
+  const $ = (id) => document.getElementById(id);
+  const post = (message) => parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+  const call = (method, params) =>
+    new Promise((resolve, reject) => {
+      const id = next++;
+      waiting.set(id, { resolve, reject });
+      post({ id, method, params });
+    });
+  const text = (result) => (result.content || []).map((block) => block.text).join(" ");
+  const size = () =>
+    post({ method: "ui/notifications/size-changed",
+      params: { width: $("root").scrollWidth, height: $("root").scrollHeight } });
+  const theme = (context) => {
+    for (const [name, value] of Object.entries((context.styles || {}).variables || {})) {
+      document.documentElement.style.setProperty(name, value);
+    }
+    if (context.theme) document.documentElement.style.colorScheme = context.theme;
+  };
+  addEventListener("message", (event) => {
+    const data = event.data;
+    if (!data || data.jsonrpc !== "2.0") return;
+    if (data.method === undefined) {
+      const entry = waiting.get(data.id);
+      waiting.delete(data.id);
+      if (data.error) entry?.reject(data.error); else entry?.resolve(data.result);
+      return;
+    }
+    if (data.method === "ui/notifications/tool-input") {
+      $("input").textContent = JSON.stringify(data.params.arguments);
+      if (data.params.arguments.refresh === "on load") $("refresh").click();
+    }
+    if (data.method === "ui/notifications/tool-result") $("result").textContent = text(data.params);
+    if (data.method === "ui/notifications/host-context-changed") theme(data.params);
+    if (data.params && data.params.displayMode) shown(data.params.displayMode);
+    if (data.method === "ui/resource-teardown") post({ id: data.id, result: {} });
+    size();
+  });
+  $("refresh").addEventListener("click", async () => {
+    try {
+      const result = await call("tools/call", { name: "weekly_sales", arguments: { week: "current" } });
+      $("result").textContent = text(result);
+      $("log").textContent = "tools/call answered at " + new Date().toLocaleTimeString();
+    } catch (error) {
+      $("log").textContent = "tools/call refused (" + error.code + "): " + error.message;
+    }
+    size();
+  });
+  let mode = "inline";
+  const shown = (next) => {
+    mode = next;
+    $("mode").textContent = mode === "fullscreen" ? "Back inline (ui/request-display-mode)" : "Full screen (ui/request-display-mode)";
+  };
+  $("mode").addEventListener("click", async () => {
+    const result = await call("ui/request-display-mode", { mode: mode === "fullscreen" ? "inline" : "fullscreen" });
+    $("log").textContent = "ui/request-display-mode answered " + result.mode;
+    shown(result.mode);
+  });
+  $("ask").addEventListener("click", async () => {
+    try {
+      const result = await call("ui/message",
+        { role: "user", content: [{ type: "text", text: "What sold best this week?" }] });
+      $("log").textContent = result.isError ? "ui/message was not sent" : "ui/message sent";
+    } catch (error) {
+      $("log").textContent = "ui/message refused: " + error.message;
+    }
+    size();
+  });
+  call("ui/initialize", { appInfo: { name: "sales", version: "1.0.0" }, appCapabilities: {},
+    protocolVersion: "2026-01-26" }).then((result) => {
+      theme(result.hostContext);
+      $("status").textContent = "Initialised by " + result.hostInfo.name + " " + result.hostInfo.version +
+        " (" + result.hostContext.theme + ", " + result.hostContext.locale + ")";
+      post({ method: "ui/notifications/initialized", params: {} });
+      size();
+    });
+<\/script></body></html>`;
+  var CONNECTOR_VIEW = `<!doctype html>
+<html><head><style>
+  body { margin: 0; font: 14px var(--font-sans, system-ui); color: var(--color-text-primary, #222);
+    background: var(--color-background-primary, #fff); }
+  #root { padding: 12px 14px; display: grid; gap: 8px; }
+  h3 { margin: 0; font-size: 15px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; padding: 6px 10px; border-radius: var(--border-radius-md, 8px);
+    border: 1px solid var(--color-border-primary, #ccc); background: var(--color-background-secondary, #f4f4f4);
+    color: inherit; cursor: pointer; }
+  pre { margin: 0; white-space: pre-wrap; font-size: 12px; }
+</style></head>
+<body><div id="mcp-app-root"><div id="root">
+  <h3>Open pull requests</h3>
+  <pre id="result">waiting for the result</pre>
+  <div class="row">
+    <button id="link">Open the pull request</button>
+    <button id="tool">Approve it (tools/call)</button>
+    <button id="ask">Ask the agent (ui/message)</button>
+    <button id="mode">Full screen</button>
+  </div>
+  <pre id="log"></pre>
+</div></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let next = 1;
+  const pending = new Map();
+  const post = (message) => parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+  const call = (method, params) => new Promise((resolve, reject) => {
+    const id = next++;
+    pending.set(id, { resolve, reject });
+    post({ id, method, params });
+  });
+  const size = () => post({ method: "ui/notifications/size-changed",
+    params: { height: Math.ceil($("root").getBoundingClientRect().height) } });
+  const log = (text) => { $("log").textContent = text; size(); };
+  addEventListener("message", (event) => {
+    const data = event.data;
+    if (!data || data.jsonrpc !== "2.0") return;
+    if (data.id !== undefined && pending.has(data.id)) {
+      const entry = pending.get(data.id);
+      pending.delete(data.id);
+      if (data.error) entry.reject(data.error); else entry.resolve(data.result);
+      return;
+    }
+    if (data.method === "ui/notifications/tool-result") {
+      $("result").textContent = (data.params.content || []).map((part) => part.text).join(" ");
+    }
+    if (data.method === "ui/resource-teardown") post({ id: data.id, result: {} });
+    size();
+  });
+  const tryCall = async (label, method, params) => {
+    try {
+      const result = await call(method, params);
+      log(label + " answered " + JSON.stringify(result));
+    } catch (error) {
+      log(label + " refused (" + error.code + "): " + error.message);
+    }
+  };
+  $("link").addEventListener("click", () =>
+    tryCall("ui/open-link", "ui/open-link", { url: "https://github.example/acme/app/pull/7" }));
+  $("tool").addEventListener("click", () =>
+    tryCall("tools/call", "tools/call", { name: "approve_pull_request", arguments: { number: 7 } }));
+  $("ask").addEventListener("click", () =>
+    tryCall("ui/message", "ui/message", { role: "user", content: [{ type: "text", text: "Merge #7" }] }));
+  let mode = "inline";
+  $("mode").addEventListener("click", async () => {
+    const result = await call("ui/request-display-mode", { mode: mode === "fullscreen" ? "inline" : "fullscreen" });
+    mode = result.mode;
+    $("mode").textContent = mode === "fullscreen" ? "Back inline" : "Full screen";
+    size();
+  });
+  call("ui/initialize", { appInfo: { name: "github", version: "1.0.0" }, appCapabilities: {},
+    protocolVersion: "2026-01-26" }).then((result) => {
+      log("hostCapabilities: " + JSON.stringify(result.hostCapabilities));
+      post({ method: "ui/notifications/initialized", params: {} });
+    });
+<\/script></body></html>`;
+  var salesCalls = 0;
+  function handleMcpApps(res, body2) {
+    const { serverId, method, params } = JSON.parse(body2 || "{}");
+    const json3 = (payload) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(payload));
+    };
+    if (typeof serverId === "string" && serverId.startsWith("connector-")) {
+      if (serverId === "connector-5") {
+        json3({ error: { code: -32001, message: "Connect this connector to read its view." } });
+        return;
+      }
+      if (method === "tools/call") {
+        const connector = CONNECTORS.find((one) => `connector-${one.id}` === serverId);
+        const name = params?.name;
+        const own = (CONNECTOR_APP_TOOLS[connector?.host] ?? []).some(([tool]) => tool === name);
+        if (!own || !connector.allowedTools.includes(name)) {
+          json3({ error: { code: -32602, message: `'${name}' is not one this connector allows.` } });
+          return;
+        }
+        const number = params?.arguments?.number;
+        json3({ result: { content: [{ type: "text", text: `Approved #${number}` }], structuredContent: { approved: number }, isError: false } });
+        return;
+      }
+      if (method !== "resources/read") {
+        json3({ error: { code: -32601, message: `${method} is not relayed for a connector` } });
+        return;
+      }
+      const csp = { connectDomains: ["https://api.github.example", "https://evil.example"] };
+      json3({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: CONNECTOR_VIEW, _meta: { ui: { csp } } }] } });
+      return;
+    }
+    if (method === "resources/read") {
+      json3({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: MCP_APP_VIEW }] } });
+      return;
+    }
+    if (method === "tools/call") {
+      salesCalls += 1;
+      if (salesCalls % 3 === 0) {
+        json3({ error: { code: -32602, message: "weekly_sales is busy in the demo: refresh again" } });
+        return;
+      }
+      json3({ result: { content: [{ type: "text", text: `${12 + salesCalls} orders this week (refreshed ${salesCalls}x)` }] } });
+      return;
+    }
+    json3({ error: { code: -32601, message: `no ${method} here` } });
+  }
+  async function serveFile(res, path, contentType) {
+    try {
+      const data = await readFile(path);
+      res.writeHead(200, { "Content-Type": contentType });
+      res.end(data);
+    } catch {
+      res.writeHead(404);
+      res.end("not found");
+    }
+  }
+  var BOOTED = Date.now();
+  var RUNS = [
+    {
+      run_id: "931fef34-e1ba-4eed-a239-0444a5bcb996",
+      preview: "Fill in the article form and publish it",
+      thread_id: "t-demo",
+      parent_run_id: null,
+      started_at: new Date(BOOTED - 22 * 6e4).toISOString(),
+      continuable: true
+    },
+    {
+      run_id: "5087f329-a842-473f-b16b-881f7c91668d",
+      preview: "Import these three events onto the board",
+      thread_id: "t-demo",
+      parent_run_id: "931fef34-e1ba-4eed-a239-0444a5bcb996",
+      started_at: new Date(BOOTED - 4e3).toISOString(),
+      continuable: true
+    },
+    // Two runs that opened on the same sentence, which is what a real index
+    // produces once a board has been asked about twice. The words no longer tell
+    // these two apart, so they carry the short id and the rows above still do not.
+    {
+      run_id: "a7c31d90-58b4-42ee-9f0c-6d2a1b3e77c5",
+      preview: "What is on the board?",
+      thread_id: "t-demo",
+      parent_run_id: null,
+      started_at: new Date(BOOTED - 13 * 60 * 6e4).toISOString(),
+      continuable: true
+    },
+    {
+      run_id: "e02f4a17-9c65-4b38-8ad1-70f9c5e2b4aa",
+      preview: "What is on the board?",
+      thread_id: "t-demo",
+      parent_run_id: null,
+      started_at: new Date(BOOTED - 14 * 60 * 6e4).toISOString(),
+      continuable: true
+    },
+    // No preview at all: an index older than the field, or a run opened with an
+    // image and no caption. Falls back to the time plus the id, as every row was.
+    {
+      run_id: "b46d8e52-0f19-4c77-83b2-1d5ae9f30c68",
+      preview: null,
+      thread_id: "t-demo",
+      parent_run_id: null,
+      started_at: new Date(BOOTED - 3 * 60 * 6e4).toISOString(),
+      continuable: true
+    },
+    {
+      run_id: "c14b8a02-7d1e-4f77-9a30-2b6e5f0c8d41",
+      preview: "Move standup to Friday at 11:00",
+      thread_id: "t-demo",
+      parent_run_id: "931fef34-e1ba-4eed-a239-0444a5bcb996",
+      started_at: new Date(BOOTED - 2e3).toISOString(),
+      // No snapshot to seed from, so the panel must not offer it: the client
+      // filters on this field, and a row without it would resume from nothing.
+      continuable: false
+    }
+  ];
+  async function streamContinuation(res, verb, runId, threadId) {
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive"
+    });
+    const runIdOut = id("run");
+    emit2(res, { type: "RUN_STARTED", threadId, runId: runIdOut });
+    await streamText(res, id("m"), [
+      verb === "fork" ? "Forked " : "Continued ",
+      `from run ${runId.slice(0, 8)}`,
+      ", seeded from its snapshot."
+    ]);
+    emit2(res, { type: "RUN_FINISHED", threadId, runId: runIdOut });
+    res.end();
+  }
+  var ROUTINES = /^\/routines\/routines\/(?:([^/]+)\/(run\/|runs\/)?)?$/;
+  var ROUTINE_THREADS = /^\/routines\/threads\/(?:([^/]+)\/)?$/;
+  var GRANTABLE = [
+    { name: "look", destructive: false },
+    { name: "drop_table", destructive: true }
+  ];
+  var ROUTINE_RUN_MS = 4e3;
+  var routineRows = [];
+  var routineThreads = /* @__PURE__ */ new Map();
+  var routineFirings = /* @__PURE__ */ new Map();
+  function nextFire(routine) {
+    if (!routine.enabled) {
+      return null;
+    }
+    if (routine.schedule.kind === "interval") {
+      return new Date(Date.now() + routine.schedule.every_hours * 36e5).toISOString();
+    }
+    const [hours, minutes] = routine.schedule.at.split(":").map(Number);
+    for (let ahead = 0; ahead < 8; ahead += 1) {
+      const day = /* @__PURE__ */ new Date();
+      day.setUTCDate(day.getUTCDate() + ahead);
+      day.setUTCHours(hours, minutes, 0, 0);
+      const weekday = (day.getUTCDay() + 6) % 7;
+      if (routine.schedule.weekdays.includes(weekday) && day.getTime() > Date.now()) {
+        return day.toISOString();
+      }
+    }
+    return null;
+  }
+  function routineBody(routine) {
+    return {
+      ...routine,
+      nextFireAt: nextFire(routine),
+      preapprovedTools: GRANTABLE.filter((tool) => routine.preapprovedTools.includes(tool.name))
+    };
+  }
+  function routineRefusal(draft) {
+    const { schedule } = draft;
+    const weekly = schedule?.kind === "weekly" && Array.isArray(schedule.weekdays) && schedule.weekdays.length > 0 && /^\d{1,2}:\d{2}$/.test(schedule.at ?? "");
+    const interval = schedule?.kind === "interval" && schedule.every_hours >= 1;
+    if (typeof draft.name !== "string" || draft.name.trim() === "") {
+      return [400, { error: "A routine needs a name." }];
+    }
+    if (!weekly && !interval) {
+      return [400, { error: "A schedule is weekly with days and a time, or every so many hours." }];
+    }
+    const confirmed = draft.confirmDestructive ?? [];
+    const unconfirmed = (draft.preapprovedTools ?? []).filter(
+      (name) => GRANTABLE.find((tool) => tool.name === name)?.destructive && !confirmed.includes(name)
+    );
+    if (unconfirmed.length > 0) {
+      return [
+        409,
+        {
+          error: `Granting ${unconfirmed.join(", ")} lets each firing run a destructive tool unasked: name it in confirmDestructive to grant it.`,
+          destructive: unconfirmed
+        }
+      ];
+    }
+    return null;
+  }
+  function seedRoutines() {
+    if (routineRows.length > 0) {
+      return;
+    }
+    routineRows.push(
+      {
+        id: "1",
+        name: "Morning standup",
+        agentId: null,
+        prompt: "Summarise yesterday's merged pull requests and today's meetings.",
+        schedule: { kind: "weekly", weekdays: [0, 1, 2, 3, 4], at: "08:00" },
+        timezone: "Europe/Paris",
+        enabled: true,
+        pausedReason: "",
+        preapprovedTools: ["look"],
+        lastRunId: null,
+        lastThreadId: null
+      },
+      {
+        id: "2",
+        name: "Scratch cleanup",
+        agentId: null,
+        prompt: "Drop the scratch tables older than a week.",
+        schedule: { kind: "interval", every_hours: 6 },
+        timezone: "UTC",
+        enabled: false,
+        pausedReason: "",
+        preapprovedTools: ["drop_table"],
+        lastRunId: null,
+        lastThreadId: null
+      }
+    );
+  }
+  function fire(routine) {
+    const threadId = `routine-thread-${routineThreads.size + 1}`;
+    const runId = `routine-run-${routineFirings.size + 1}`;
+    routineThreads.set(threadId, {
+      thread_id: threadId,
+      title: routine.name,
+      updated_at: (/* @__PURE__ */ new Date()).toISOString(),
+      preview: routine.prompt,
+      parent: null,
+      routine: { id: routine.id, name: routine.name }
+    });
+    routineFirings.set(runId, { routineId: routine.id, threadId, at: Date.now() });
+    routine.lastRunId = runId;
+    routine.lastThreadId = threadId;
+    return threadId;
+  }
+  function firingState(runId) {
+    const firing = routineFirings.get(runId);
+    return Date.now() - firing.at < ROUTINE_RUN_MS ? "pending" : "finished";
+  }
+  function routineWrite(req, res, json3, routine) {
+    if (!(req.headers["content-type"] ?? "").startsWith("application/json")) {
+      json3(415, { error: "Send the routine as application/json." });
+      return;
+    }
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", () => {
+      const draft = JSON.parse(raw || "{}");
+      if (req.method === "PATCH") {
+        routine.enabled = draft.enabled === true;
+        json3(200, routineBody(routine));
+        return;
+      }
+      const refusal = routineRefusal(draft);
+      if (refusal !== null) {
+        json3(...refusal);
+        return;
+      }
+      const fields = {
+        name: draft.name.trim(),
+        prompt: draft.prompt ?? "",
+        schedule: draft.schedule,
+        timezone: draft.timezone || "UTC",
+        enabled: draft.enabled !== false,
+        preapprovedTools: draft.preapprovedTools ?? []
+      };
+      if (routine === void 0) {
+        const created = {
+          id: String(routineRows.length + 1),
+          agentId: null,
+          pausedReason: "",
+          lastRunId: null,
+          lastThreadId: null,
+          ...fields
+        };
+        routineRows.push(created);
+        json3(201, routineBody(created));
+        return;
+      }
+      Object.assign(routine, fields);
+      json3(200, routineBody(routine));
+    });
+  }
+  function routinesRoute(req, res, path) {
+    const json3 = (status, body2) => {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(body2));
+    };
+    const threads5 = ROUTINE_THREADS.exec(path);
+    if (threads5 !== null) {
+      const [, threadId] = threads5;
+      if (threadId === void 0) {
+        const rows3 = [...routineThreads.values()].reverse();
+        json3(200, { threads: rows3 });
+        return true;
+      }
+      const row = routineThreads.get(decodeURIComponent(threadId));
+      if (row === void 0) {
+        json3(404, { error: "not found" });
+        return true;
+      }
+      json3(200, {
+        messages: [
+          { id: `u-${row.thread_id}`, role: "user", content: row.preview },
+          { id: `a-${row.thread_id}`, role: "assistant", content: `Done: ${row.title}, run by its routine.` }
+        ]
+      });
+      return true;
+    }
+    const match = ROUTINES.exec(path);
+    if (match === null) {
+      return false;
+    }
+    seedRoutines();
+    const [, routineId, action] = match;
+    if (routineId === void 0) {
+      if (req.method === "GET") {
+        json3(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE });
+      } else {
+        routineWrite(req, res, json3, void 0);
+      }
+      return true;
+    }
+    const routine = routineRows.find((row) => row.id === decodeURIComponent(routineId));
+    if (routine === void 0) {
+      json3(404, { error: "not found" });
+    } else if (action === "runs/") {
+      const runs2 = [...routineFirings.entries()].filter(([, firing]) => firing.routineId === routine.id).reverse().map(([runId, firing]) => ({ runId, threadId: firing.threadId, state: firingState(runId) }));
+      json3(200, { runs: runs2 });
+    } else if (action === "run/") {
+      if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+        json3(409, { error: "Its last firing has not finished yet." });
+      } else if (!(req.headers["content-type"] ?? "").startsWith("application/json")) {
+        json3(415, { error: "Send the request as application/json." });
+      } else {
+        req.resume();
+        json3(202, { threadId: fire(routine) });
+      }
+    } else {
+      routineWrite(req, res, json3, routine);
+    }
+    return true;
+  }
+  var server = createServer((req, res) => {
+    const path = req.url.split("?")[0];
+    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path)) {
+      return;
+    }
+    if (req.method === "POST" && req.url === "/viewport-readout/") {
+      let body2 = "";
+      req.on("data", (chunk2) => {
+        body2 += chunk2;
+      });
+      req.on("end", () => {
+        process.stdout.write(`viewport-readout ${body2}
+`);
+        res.writeHead(204);
+        res.end();
+      });
+      return;
+    }
+    if (req.method === "POST" && req.url === "/agent/") {
+      let body2 = "";
+      req.on("data", (chunk2) => {
+        body2 += chunk2;
+      });
+      req.on("end", () => {
+        handleAgent(res, body2).catch((error) => {
+          res.writeHead(500);
+          res.end(String(error));
+        });
+      });
+      return;
+    }
+    if (req.method === "POST" && req.url === "/mcp-apps/") {
+      let body2 = "";
+      req.on("data", (chunk2) => {
+        body2 += chunk2;
+      });
+      req.on("end", () => handleMcpApps(res, body2));
+      return;
+    }
+    if (req.method === "POST" && req.url === "/attachments/") {
+      const chunks = [];
+      req.on("data", (chunk2) => chunks.push(chunk2));
+      req.on("end", async () => {
+        const body2 = new Uint8Array(await new Blob(chunks).arrayBuffer());
+        const headers = new TextDecoder("latin1").decode(body2.subarray(0, 1024));
+        const name = /filename="([^"]*)"/.exec(headers)?.[1] || "upload.bin";
+        const mime = /Content-Type:\s*([^\r\n]+)/i.exec(headers)?.[1]?.trim() || "";
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            id: id("file"),
+            url: `${DEMO_BASE}/uploads/${id("f")}`,
+            name,
+            mime,
+            size: body2.length
+          })
+        );
+      });
+      return;
+    }
+    if (req.method === "POST" && req.url === "/transcribe/") {
+      req.on("data", () => {
+      });
+      req.on("end", () => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ text: "Draft an article about sea otters." }));
+      });
+      return;
+    }
+    if (path === "/skills/" || path.startsWith("/skills/editor/")) {
+      editorRoute(req, res, path);
+      return;
+    }
+    const connectors = /^\/(connectors|connectors-coop)\/(?:([^/]+)\/(?:(test|authorize|consent|callback)\/)?)?$/.exec(path);
+    if (connectors !== null) {
+      connectorsRoute(req, res, connectors);
+      return;
+    }
+    if (req.method === "GET" && ["/capabilities/", "/capabilities/?routines=1", "/capabilities/?cap=12000"].includes(req.url)) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          contractVersion: 1,
+          surfaces: req.url.endsWith("?routines=1") ? ["tools", "attachments", "routines"] : ["tools", "attachments"],
+          identity: { name: "demo" },
+          transport: { streaming: true },
+          ...req.url.endsWith("?cap=12000") ? { maxContextChars: 12e3 } : {}
+        })
+      );
+      return;
+    }
+    if (req.method === "GET" && req.url === "/tools/") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(TOOL_CATALOG));
+      return;
+    }
+    if (req.method === "GET" && req.url === "/runs/") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ runs: RUNS }));
+      return;
+    }
+    const continuation = /^\/(resume|fork)\/([^/]+)\/$/.exec(req.url ?? "");
+    if (req.method === "POST" && continuation) {
+      const [, verb, runId] = continuation;
+      let posted = "";
+      req.on("data", (chunk2) => {
+        posted += chunk2;
+      });
+      req.on("end", () => {
+        streamContinuation(res, verb, runId, JSON.parse(posted).threadId).catch((error) => {
+          res.writeHead(500);
+          res.end(String(error));
+        });
+      });
+      return;
+    }
+    if (req.method === "GET" && path === "/expiring/") {
+      const stale = req.headers["x-demo-token"] === "stale";
+      res.writeHead(stale ? 401 : 200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(stale ? { detail: "token expired" } : { token: req.headers["x-demo-token"] }));
+      return;
+    }
+    if (req.method === "GET" && path === "/whoami/") {
+      const sent = Object.fromEntries(
+        Object.entries(req.headers).filter(([name]) => name.startsWith("x-") || name === "cookie")
+      );
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ headers: sent }));
+      return;
+    }
+    if (req.method === "GET" && path === "/sandbox-proxy.html") {
+      serveFile(res, join(ROOT, "dist", "sandbox-proxy.html"), HTML);
+      return;
+    }
+    const bundle = req.method === "GET" && BUNDLES.get(path);
+    if (bundle) {
+      serveFile(res, join(ROOT, "dist", bundle), "text/javascript");
+      return;
+    }
+    const chunk = req.method === "GET" && /^\/agents-web-components\.chunks\/([A-Za-z0-9_-]+\.js)$/.exec(path);
+    if (chunk) {
+      serveFile(res, join(ROOT, "dist", "agents-web-components.chunks", chunk[1]), "text/javascript");
+      return;
+    }
+    const asset = req.method === "GET" && pageAsset(path);
+    if (asset) {
+      serveFile(res, join(HERE, asset.path), asset.contentType);
+      return;
+    }
+    res.writeHead(404);
+    res.end("not found");
+  });
+  function networkUrls() {
+    return Object.values(networkInterfaces()).flat().filter((nic) => nic && nic.family === "IPv4" && !nic.internal).map((nic) => `http://${nic.address}:${PORT}`);
+  }
+  server.listen(PORT, HOST, () => {
+    process.stdout.write(`agents-web-components demo: http://localhost:${PORT}
+`);
+    process.stdout.write(`  full page: http://localhost:${PORT}/page/
+`);
+    process.stdout.write(`  thread list: http://localhost:${PORT}/threads/
+`);
+    process.stdout.write(`  agents home: http://localhost:${PORT}/agents/
+`);
+    process.stdout.write(`  editor elements: http://localhost:${PORT}/editors/
+`);
+    process.stdout.write(`  answers: http://localhost:${PORT}/answer/
+`);
+    if (HOST === "::" || HOST === "0.0.0.0") {
+      for (const url of networkUrls()) {
+        process.stdout.write(`  on this network: ${url}
+`);
+      }
+    }
+  });
+})();
