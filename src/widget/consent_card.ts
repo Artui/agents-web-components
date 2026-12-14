@@ -5,10 +5,11 @@ import type { WidgetConsent, WidgetStrings } from "./types.js";
  * The question before an action that writes: the server's prompt, or a plain
  * one, then the tool and every argument it would be called with.
  *
- * The arguments may hold a value the person who saved the widget chose, so
- * they are drawn as JSON text with each invisible or direction-changing
- * character spelled out, never cut short. The card takes focus itself, not its
- * Agree button: a key still held down from the click must not answer it.
+ * The prompt and the arguments may hold a value the person who saved the widget
+ * chose, so each invisible or direction-changing character is spelled out in
+ * them, and the arguments are drawn as JSON text, never cut short. The card
+ * takes focus itself, not its Agree button: a key still held down from the
+ * click must not answer it.
  */
 export function consentCard(
   consent: WidgetConsent,
@@ -27,7 +28,7 @@ export function consentCard(
   prompt.id = "consent-prompt";
   prompt.className = "consent-prompt";
   prompt.setAttribute("part", "consent-prompt");
-  prompt.textContent = consent.prompt ?? strings.consentPrompt;
+  prompt.textContent = consent.prompt === null ? strings.consentPrompt : visible(consent.prompt);
 
   const tool = document.createElement("p");
   tool.id = "consent-tool";

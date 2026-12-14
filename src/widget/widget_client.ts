@@ -10,7 +10,7 @@ import type {
   WidgetRefresh,
   WidgetRow,
 } from "./types.js";
-import { withSlash } from "./utils.js";
+import { isDotSegment, withSlash } from "./utils.js";
 
 /** The server's floor where a fetch states none it can be held to. */
 const DEFAULT_FLOOR_SECONDS = 60;
@@ -31,7 +31,8 @@ export class WidgetClient {
 
   constructor(url: string, id: string, request: Send) {
     this.#item = `${withSlash(url)}${encodeURIComponent(id)}/`;
-    this.#request = request;
+    // Such an id names no widget: it is answered as not found, with nothing sent.
+    this.#request = isDotSegment(id) ? async () => new Response(null, { status: 404 }) : request;
   }
 
   /** The widgets this viewer may see, in the server's order: `pinned`, only the ones they pinned. */
@@ -134,7 +135,7 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-/** A row with no id names no widget, and one named twice is drawn once. */
+/** A row with no id, or one that is no path segment, names no widget; one named twice is drawn once. */
 function readList(body: unknown): readonly WidgetRow[] | null {
   if (!isObject(body) || !Array.isArray(body["widgets"])) {
     return null;
@@ -142,7 +143,7 @@ function readList(body: unknown): readonly WidgetRow[] | null {
   const rows = new Map<string, WidgetRow>();
   for (const row of body["widgets"] as readonly unknown[]) {
     const id = isObject(row) ? text(row["id"]) : null;
-    if (id !== null) {
+    if (id !== null && !isDotSegment(id)) {
       rows.set(id, { id, title: text((row as { title?: unknown }).title) ?? id });
     }
   }

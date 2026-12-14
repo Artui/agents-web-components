@@ -37,6 +37,8 @@ export interface WidgetStrings {
   readonly actionRefused: string;
   readonly actionUnavailable: string;
   readonly actionFailed: string;
+  /** A write whose answer was lost, so the server may have run it. */
+  readonly actionUnanswered: string;
   /** The question before an action that writes, where the server asks none. */
   readonly consentPrompt: string;
   /** The line naming the tool that would run, `{tool}`. */

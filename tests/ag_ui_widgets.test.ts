@@ -148,6 +148,16 @@ describe("<ag-ui-widgets>", () => {
     expect(counted).toEqual([{ count: 3 }]);
   });
 
+  it("draws no card for a row whose id would leave the widgets URL, and asks for no such widget", async () => {
+    routes[ALL] = [list(row("1"), row("."), row(".."), row("4"))];
+    const element = mount({});
+    await settle();
+    expect(ids(element)).toEqual(["1", "4"]);
+    expect(asked(`GET ${BASE}1/`)).toBe(1);
+    expect(sent.map(({ route }) => route)).not.toContain(`GET ${BASE}./`);
+    expect(sent.map(({ route }) => route)).not.toContain(`GET ${BASE}../`);
+  });
+
   it("draws every widget the viewer may see without the pinned attribute, and follows it", async () => {
     const element = mount({});
     await settle();

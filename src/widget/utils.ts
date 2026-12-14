@@ -34,6 +34,11 @@ export async function requestAs(
   return fetch(url, withCredentials({ ...init, headers }, element.credentials ?? undefined));
 }
 
+/** Whether an id is a path segment that climbs or stays, which would leave the widgets URL. */
+export function isDotSegment(id: string): boolean {
+  return id === "." || id === "..";
+}
+
 /** The widgets URL with the slash its routes are laid under. */
 export function withSlash(url: string): string {
   return url.endsWith("/") ? url : `${url}/`;

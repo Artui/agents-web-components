@@ -71,6 +71,7 @@ const FAILURES: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
   "actionRefused",
   "actionUnavailable",
   "actionFailed",
+  "actionUnanswered",
 ]);
 
 /** The line under the surface, kept as its key so a change of `strings` redraws it. */
@@ -160,6 +161,10 @@ export class AgUiWidget extends HTMLElement {
   /** The refresh in flight, which a newer one or an action that ended `ok` replaces. */
   #run: AbortController | null = null;
   #reading: Promise<void> = Promise.resolve();
+  /** The fetch and first refresh of the widget on its way, which a refresh asked for meanwhile joins. */
+  #loading: Promise<void> | null = null;
+  /** The last pin heard while this one was fetching or pressing, which a later answer must not undo. */
+  #heardPin: boolean | null = null;
   /** The `client` paths whose second leg has not come, so what they show is from before. */
   #owed: readonly string[] = [];
   /** Set while a second leg the server had nothing kept for is started over, which is done once. */
@@ -258,6 +263,9 @@ export class AgUiWidget extends HTMLElement {
     if (!this.#retry.hidden) {
       return this.#load();
     }
+    if (this.#loading !== null) {
+      return this.#loading;
+    }
     if (this.#run !== null || !this.#refreshable) {
       return this.#reading;
     }
@@ -332,6 +340,8 @@ export class AgUiWidget extends HTMLElement {
     this.#run = null;
     this.#clock.plan(null);
     this.#shown = null;
+    this.#loading = null;
+    this.#heardPin = null;
     this.#pinning = false;
     this.#owed = [];
     this.#restarted = false;
@@ -346,7 +356,13 @@ export class AgUiWidget extends HTMLElement {
     this.#drawMessages();
   }
 
-  async #load(): Promise<void> {
+  #load(): Promise<void> {
+    const loading = this.#fetchWidget();
+    this.#loading = loading;
+    return loading;
+  }
+
+  async #fetchWidget(): Promise<void> {
     this.#clear();
     const url = this.getAttribute("data-widgets-url") ?? "";
     const id = this.#id;
@@ -388,16 +404,19 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     this.#shown = shown;
-    this.#pinned = detail.pinned;
+    // A pin heard while this was fetching is newer than what the fetch read.
+    this.#pinned = this.#heardPin ?? detail.pinned;
+    this.#heardPin = null;
     this.#say(null);
     this.#drawFrame();
     this.#emit<WidgetLoadedDetail>(WIDGET_LOADED_EVENT, {
       id,
       mode: detail.live ? "live" : "snapshot",
-      pinned: detail.pinned,
+      pinned: this.#pinned,
     });
     if (!life.signal.aborted) {
-      void this.refresh();
+      this.#loading = null;
+      await this.refresh();
     }
   }
 
@@ -486,7 +505,7 @@ export class AgUiWidget extends HTMLElement {
     if (answer.status === 429) {
       // No failure: the server read this data for the viewer moments ago. Ask when it says.
       this.#clock.hold(Math.max(1, answer.retryAfter ?? shown.detail.minRefreshSeconds));
-      if (this.#message?.key === "refreshing") {
+      if (this.#message?.key === "refreshing" || (this.#message === null && this.#blank(shown))) {
         this.#say("refreshSoon", { seconds: Math.ceil(this.#clock.wait / 1000) });
       }
       this.#clock.plan(0);
@@ -501,6 +520,12 @@ export class AgUiWidget extends HTMLElement {
       this.#planNext();
     }
     this.#fail("refresh", answer.status);
+  }
+
+  /** Whether a bound path shows nothing: withheld or unread before this fetch, and not yet read again. */
+  #blank(shown: Shown): boolean {
+    const model = modelOf(shown) as DataModel;
+    return shown.detail.bound.some((path) => model.get(path) == null);
   }
 
   /** Plan the interval's next refresh, from now; none without `refresh-seconds`. */
@@ -569,7 +594,7 @@ export class AgUiWidget extends HTMLElement {
     }
     if (answer.body === null) {
       this.#release(shown);
-      this.#say("actionFailed");
+      this.#say(unanswered(answer.status) ? "actionUnanswered" : "actionFailed");
       this.#fail("action", answer.status);
       return;
     }
@@ -626,6 +651,8 @@ export class AgUiWidget extends HTMLElement {
         this.#drawSurfaces(shown.surfaces);
       }
     });
+    // A surface the operations deleted leaves nothing to refresh, so the button goes.
+    this.#drawFrame();
   }
 
   #drawSurfaces(surfaces: SurfaceSet): void {
@@ -699,8 +726,11 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     this.#pinning = false;
+    const heard = this.#heardPin;
+    this.#heardPin = null;
     if (answer.body === null) {
-      this.#setPinned(!pinned);
+      // Back to what was heard meanwhile, which the press did not change, else to what it was.
+      this.#setPinned(heard ?? !pinned);
       this.#say("pinFailed");
       this.#fail("pin", answer.status);
       return;
@@ -711,11 +741,13 @@ export class AgUiWidget extends HTMLElement {
   /** The server kept a pin of this widget drawn elsewhere on the page: this one shows it too. */
   readonly #pinnedOnPage = (event: Event): void => {
     const { id, pinned } = (event as CustomEvent<WidgetPinnedDetail>).detail;
-    // One on its way from here says what it came to itself.
-    if (this.#pinning || id !== this.#id) {
+    if (id !== this.#id || !isOfMount(event, this.getAttribute("data-widgets-url") ?? "")) {
       return;
     }
-    if (isOfMount(event, this.getAttribute("data-widgets-url") ?? "")) {
+    // One on its way from here says what it came to itself; a fetch on its way reads before this.
+    if (this.#pinning || this.#shown === null) {
+      this.#heardPin = pinned;
+    } else {
       this.#setPinned(pinned);
     }
   };
@@ -796,6 +828,11 @@ function modelOf(shown: Shown) {
 
 function isClient({ status }: PathOutcome): boolean {
   return status === "client";
+}
+
+/** Whether a write's answer left it open that the server ran it: none came, or a gateway's, or an unreadable one. */
+function unanswered(status: number | null): boolean {
+  return status === null || status === 502 || status === 504 || (status >= 200 && status < 300);
 }
 
 /** The last leg's outcome: a path still left to the browser then was not read. */

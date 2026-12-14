@@ -83,10 +83,11 @@ const ALL_READ = read([
 
 let sent: { route: string; body: unknown }[];
 
-/** Answer each `METHOD path` from its queue, the last entry again once it is the only one left. */
+/** Answer each `METHOD path` from its queue, the last entry again once it is the only one left; status 0 is no answer. */
 function serve(routes: Record<string, Recorded[]>): void {
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    const route = `${init.method} ${url.slice(URL_BASE.length)}`;
+    const path = url.replace(/^https?:\/\/[^/]+/, "");
+    const route = `${init.method} ${path.slice(URL_BASE.length)}`;
     sent.push({ route, body: init.body ? JSON.parse(String(init.body)) : undefined });
     const queue = routes[route];
     const next = queue && queue.length > 1 ? queue.shift() : queue?.[0];
@@ -97,6 +98,9 @@ function serve(routes: Record<string, Recorded[]>): void {
     if (gate !== undefined) {
       holding.delete(route);
       await gate;
+    }
+    if (next.status === 0) {
+      throw new TypeError("down");
     }
     return reply(next);
   });
@@ -621,7 +625,7 @@ describe("refreshing", () => {
     expect(refreshes()).toBe(1);
     await vi.advanceTimersByTimeAsync(1000);
     find(element, "refresh").click();
-    expect(said(element)).toBe("Refreshed moments ago. It refreshes again in 90 seconds.");
+    expect(said(element)).toBe("It refreshes again in 90 seconds.");
     await vi.advanceTimersByTimeAsync(89_999);
     expect(refreshes()).toBe(1);
     await vi.advanceTimersByTimeAsync(1);
@@ -726,7 +730,7 @@ describe("refreshing", () => {
       await vi.advanceTimersByTimeAsync(7_000);
       find(element, "refresh").click();
       await settle();
-      expect(said(element)).toBe("Refreshed moments ago. It refreshes again in 7 seconds.");
+      expect(said(element)).toBe("It refreshes again in 7 seconds.");
       await vi.advanceTimersByTimeAsync(6_999);
       expect(refreshes()).toBe(2);
       await vi.advanceTimersByTimeAsync(1);
@@ -1180,11 +1184,14 @@ describe("acting", () => {
     });
     const element = mount("1");
     const errors = heard(element, "ag-ui-widget-error");
-    for (const status of [500, 200]) {
+    for (const [status, line] of [
+      [500, "That did not work."],
+      [200, DEFAULT_WIDGET_STRINGS.actionUnanswered],
+    ] as const) {
       await settle();
       pay(element).click();
       await settle();
-      expect(said(element)).toBe("That did not work.");
+      expect(said(element)).toBe(line);
       expect(errors.at(-1)).toEqual({ id: "1", during: "action", status });
       expect(pay(element).disabled).toBe(false);
     }
@@ -1506,6 +1513,19 @@ describe("WidgetClient", () => {
     ]);
   });
 
+  it.each([".", ".."])("sends nothing for the id %s: it is answered as not found", async (id) => {
+    const request = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+    const client = new WidgetClient("/w", id, request);
+    const gone = { body: null, status: 404, retryAfter: null };
+    expect(await client.fetch(signal)).toEqual(gone);
+    expect(await client.refresh(signal)).toEqual(gone);
+    expect(await client.finishRefresh({}, signal)).toEqual(gone);
+    expect(await client.act({ name: "go" } as never, null, signal)).toEqual(gone);
+    expect(await client.pin(signal)).toEqual(gone);
+    expect(await client.unpin(signal)).toEqual(gone);
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it("never throws: a request or a body that fails is an answer with no body", async () => {
     const none = { body: null, status: null, retryAfter: null };
     const thrown = new WidgetClient("/w/", "1", () => {
@@ -1594,6 +1614,477 @@ describe("consentCard", () => {
     const shown = card.querySelector("#consent-arguments")?.textContent ?? "";
     expect(shown).toContain(String.raw`"a\u202eb\u2028"`);
     expect(JSON.parse(shown)).toEqual(consent.arguments);
+  });
+
+  it("spells out what cannot be seen in the server's prompt, and shows the default as it is", () => {
+    const consent = { token: "t", tool: "pay", arguments: {}, prompt: "Pay\u202e 1 EUR?" };
+    const card = consentCard(consent, DEFAULT_WIDGET_STRINGS, () => {});
+    expect(card.querySelector("#consent-prompt")?.textContent).toBe("Pay\\u202e 1 EUR?");
+    const plain = consentCard({ ...consent, prompt: null }, DEFAULT_WIDGET_STRINGS, () => {});
+    expect(plain.querySelector("#consent-prompt")?.textContent).toBe("Run this action?");
+  });
+});
+
+describe("an action whose answer is lost", () => {
+  const gone: Recorded = { status: 0, retryAfter: null, body: null };
+  const unreadable = (status: number): Recorded => ({
+    status,
+    retryAfter: null,
+    body: { status: "maybe" },
+  });
+  const pay = (element: AgUiWidget) =>
+    find(element, "surface").querySelector("button") as HTMLButtonElement;
+
+  async function lose(answer: Recorded, consent: boolean) {
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": consent ? [recorded.consent, answer] : [answer],
+    });
+    const element = mount("1");
+    const errors = heard(element, "ag-ui-widget-error");
+    await settle();
+    pay(element).click();
+    await settle();
+    if (consent) {
+      find(element, "consent-agree").click();
+      await settle();
+    }
+    const posts = sent.filter(({ route }) => route === "POST 1/actions/");
+    expect(posts).toHaveLength(consent ? 2 : 1);
+    expect(pay(element).disabled).toBe(false);
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
+    expect(refreshes()).toBe(1);
+    return { element, errors };
+  }
+
+  it.each([
+    ["no answer", gone],
+    ["a 502", failure(502)],
+    ["a 504", failure(504)],
+    ["a 200 that says no outcome", unreadable(200)],
+    ["a 202 that says no outcome", unreadable(202)],
+    ["a 299 that says no outcome", unreadable(299)],
+  ])("says it may have been done after %s, with or without a consent token", async (_, answer) => {
+    for (const consent of [false, true]) {
+      const { element, errors } = await lose(answer, consent);
+      expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.actionUnanswered);
+      expect(errors.at(-1)).toEqual({
+        id: "1",
+        during: "action",
+        status: answer.status === 0 ? null : answer.status,
+      });
+      document.body.replaceChildren();
+      sent = [];
+    }
+  });
+
+  it.each([400, 401, 403, 404, 409, 429, 500, 503])(
+    "says it did not work after a %i, with or without a consent token",
+    async (status) => {
+      for (const consent of [false, true]) {
+        const { element, errors } = await lose(failure(status), consent);
+        expect(said(element)).toBe("That did not work.");
+        expect(errors.at(-1)).toEqual({ id: "1", during: "action", status });
+        document.body.replaceChildren();
+        sent = [];
+      }
+    },
+  );
+
+  it("words it so that it does not claim nothing was done", () => {
+    expect(DEFAULT_WIDGET_STRINGS.actionUnanswered).toBe(
+      "No answer came back, so it may have been done. Check before you try again.",
+    );
+  });
+});
+
+describe("what a widget says when a refresh did not happen", () => {
+  it("does not claim a refresh happened when the button is pressed after one that failed", async () => {
+    serve({ "GET 1/": [recorded.detail], "POST 1/refresh/": [failure(500), ALL_READ] });
+    const element = mount("1");
+    await settle();
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    find(element, "refresh").click();
+    expect(said(element)).toBe("It refreshes again in 91 seconds.");
+    expect(refreshes()).toBe(1);
+    await vi.advanceTimersByTimeAsync(91_000);
+    expect(refreshes()).toBe(2);
+    expect(said(element)).toBe("Refreshed.");
+  });
+
+  const afterRefresh = (): Recorded => ({ ...recorded.detailAfterRefresh });
+  const BLANK = text("budget", "/budget");
+
+  it("says when it will refresh where a reload inside the floor shows withheld data blank", async () => {
+    const detail = afterRefresh();
+    const body = structuredClone(detail.body as typeof recorded.detail.body);
+    const surface = body.operations[0]?.createSurface as unknown as { components: Body[] };
+    const [root] = surface.components as [{ children: unknown[] }];
+    root.children.push("budget");
+    surface.components.push(BLANK);
+    serve({
+      "GET 1/": [{ ...detail, body }],
+      "POST 1/refresh/": [recorded.refreshTooSoon, ALL_READ],
+    });
+    const element = mount("1");
+    const failed = heard(element, "ag-ui-widget-error");
+    await settle();
+    expect(component(element, "budget")).toBe("");
+    expect(said(element)).toBe("It refreshes again in 91 seconds.");
+    expect(failed).toEqual([]);
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(false);
+    await vi.advanceTimersByTimeAsync(91_000);
+    expect(refreshes()).toBe(2);
+    expect(component(element, "budget")).toBe("901");
+    expect(said(element)).toBe("Refreshed.");
+    await vi.advanceTimersByTimeAsync(91_000);
+    await element.refresh();
+    expect(said(element)).toBe("");
+  });
+
+  it("says nothing of the floor when every bound path has a value", async () => {
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [recorded.refreshTooSoon, ALL_READ],
+    });
+    const element = mount("1");
+    await settle();
+    expect(refreshes()).toBe(1);
+    expect(said(element)).toBe("");
+  });
+
+  it("leaves an action's outcome up, though the data is blank and the refresh after it is refused", async () => {
+    serve({
+      "GET 1/": [recorded.detailAfterRefresh],
+      "POST 1/refresh/": [recorded.refreshTooSoon],
+      "POST 1/actions/": [recorded.actionOk],
+    });
+    const element = mount("1");
+    await settle();
+    expect(said(element)).toBe("It refreshes again in 91 seconds.");
+    (find(element, "surface").querySelector("button") as HTMLButtonElement).click();
+    await settle();
+    expect(refreshes()).toBe(2);
+    expect(said(element)).toBe("Done.");
+  });
+});
+
+describe("a pin heard while this drawing is busy with its own", () => {
+  const tellOf = (pinned: boolean, id = "1") => {
+    const other = document.createElement("div");
+    other.setAttribute("data-widgets-url", URL_BASE);
+    document.body.append(other);
+    other.dispatchEvent(
+      new CustomEvent("ag-ui-widget-pinned", { detail: { id, pinned }, bubbles: true }),
+    );
+  };
+  const pressed = (element: AgUiWidget) => find(element, "pin").getAttribute("aria-pressed");
+  const done = { status: 200, retryAfter: null, body: {} };
+
+  it("is shown once the fetch it was heard during is drawn, and loaded says the same", async () => {
+    serve({ "GET 1/": [recorded.detail], "POST 1/refresh/": [ALL_READ] });
+    const release = hold("GET 1/");
+    const element = mount("1");
+    const loaded = heard(element, "ag-ui-widget-loaded");
+    await settle();
+    tellOf(false);
+    release();
+    await settle();
+    expect(pressed(element)).toBe("false");
+    expect(loaded).toEqual([{ id: "1", mode: "live", pinned: false }]);
+  });
+
+  it("is what a press of its own goes back to when the server did not keep it", async () => {
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [ALL_READ],
+      "DELETE 1/pin/": [failure(500)],
+    });
+    const element = mount("1");
+    await settle();
+    const release = hold("DELETE 1/pin/");
+    find(element, "pin").click();
+    expect(pressed(element)).toBe("false");
+    tellOf(false);
+    release();
+    await settle();
+    expect(said(element)).toBe("Could not change the pin.");
+    expect(pressed(element)).toBe("false");
+  });
+
+  it("is dropped when the press of its own was kept, and never undoes a later press", async () => {
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [ALL_READ],
+      "DELETE 1/pin/": [done],
+      "PUT 1/pin/": [failure(500)],
+    });
+    const element = mount("1");
+    await settle();
+    const release = hold("DELETE 1/pin/");
+    find(element, "pin").click();
+    tellOf(true);
+    release();
+    await settle();
+    expect(pressed(element)).toBe("false");
+    find(element, "pin").click();
+    await settle();
+    expect(pressed(element)).toBe("false");
+  });
+
+  it("is dropped once a fetch used it, so a press that fails goes back to what the page said since", async () => {
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [ALL_READ],
+      "DELETE 1/pin/": [failure(500)],
+    });
+    const release = hold("GET 1/");
+    const element = mount("1");
+    await settle();
+    tellOf(false);
+    release();
+    await settle();
+    tellOf(true);
+    expect(pressed(element)).toBe("true");
+    find(element, "pin").click();
+    await settle();
+    expect(pressed(element)).toBe("true");
+  });
+
+  it("is dropped when the widget is fetched again, and shows what that fetch read", async () => {
+    serve({
+      "GET 1/": [failure(500), recorded.detail],
+      "POST 1/refresh/": [ALL_READ],
+    });
+    const element = mount("1");
+    await settle();
+    tellOf(false);
+    find(element, "retry").click();
+    await settle();
+    expect(pressed(element)).toBe("true");
+  });
+
+  it("is dropped when another widget takes the place, though its fetch was still on its way", async () => {
+    serve({
+      "GET 1/": [recorded.detail],
+      "GET 2/": [recorded.detailSharedUnread],
+      "POST 1/refresh/": [ALL_READ],
+    });
+    const element = mount("1");
+    await settle();
+    const release = hold("GET 2/");
+    element.setAttribute("widget-id", "2");
+    await settle();
+    tellOf(true, "2");
+    element.setAttribute("widget-id", "1");
+    await settle();
+    release();
+    await settle();
+    expect(pressed(element)).toBe("true");
+  });
+});
+
+describe("guards of the widget that each stand alone", () => {
+  it("keeps what is typed in a field, from the action it was sent with, until the viewer agrees", async () => {
+    const button: Body = {
+      id: "go",
+      component: "Button",
+      child: "t",
+      action: { event: { name: "mark_paid", context: { form: { "@path": "/form" } } } },
+    };
+    const field: Body = {
+      id: "field",
+      component: "TextField",
+      label: "Note",
+      value: { "@path": "/form/note" },
+    };
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 }, [field, button], { form: { note: "first" } })],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": [recorded.consent, recorded.actionOk],
+    });
+    const element = mount("1");
+    await settle();
+    (find(element, "surface").querySelector('[data-a2ui-id="go"] button') as HTMLElement).click();
+    await settle();
+    const input = find(element, "surface").querySelector(
+      '[data-a2ui-id="field"] input',
+    ) as HTMLInputElement;
+    input.value = "second";
+    input.dispatchEvent(new Event("input"));
+    find(element, "consent-agree").click();
+    await settle();
+    const posts = sent.filter(({ route }) => route === "POST 1/actions/");
+    expect(posts).toHaveLength(2);
+    expect(posts[0]?.body).toMatchObject({ context: { form: { note: "first" } } });
+    expect(posts[1]?.body).toEqual({
+      ...(posts[0]?.body as object),
+      consent: recorded.consent.body.consent.token,
+    });
+  });
+
+  it("takes the consent card away with the widget it asked about", async () => {
+    serve({
+      "GET 1/": [recorded.detail],
+      "GET 3/": [recorded.detailSnapshot],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": [recorded.consent],
+    });
+    const element = mount("1");
+    await settle();
+    (find(element, "surface").querySelector("button") as HTMLButtonElement).click();
+    await settle();
+    expect(find(element, "consent")).not.toBeNull();
+    element.setAttribute("widget-id", "3");
+    await settle();
+    expect(find(element, "consent")).toBeNull();
+  });
+
+  it("keeps both notices down while a second leg is awaited and nothing was refused or unread", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 })],
+      "POST 1/refresh/": [
+        read(
+          [
+            { path: "/budget", status: "ok", value: 1 },
+            { path: "/invoices", status: "ok", value: [] },
+            { path: "/rate", status: "client" },
+          ],
+          [{ id: "c1", tool: "slow", args: {} }],
+        ),
+        ALL_READ,
+      ],
+    });
+    const element = mount("1");
+    let answer = (_: unknown): void => {};
+    element.registerTool(
+      tool("slow", {
+        handler: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      }),
+    );
+    await settle();
+    expect(refreshes()).toBe(1);
+    expect(find(element, "withheld").hidden).toBe(true);
+    expect(find(element, "unread").hidden).toBe(true);
+    answer(1);
+    await settle();
+  });
+
+  it("waits at least a second after a 429 that names none, though the floor is none", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 })],
+      "POST 1/refresh/": [
+        failure(429, "0"),
+        failure(429, "0"),
+        failure(429, "0"),
+        failure(429, "0"),
+        ALL_READ,
+      ],
+    });
+    mount("1");
+    await settle();
+    expect(refreshes()).toBe(1);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(refreshes()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refreshes()).toBe(2);
+  });
+});
+
+describe("an id that leaves the widgets URL", () => {
+  it.each([".", ".."])("sends nothing for the id %s, and says it is not found", async (id) => {
+    const spy = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", spy);
+    const element = mount(id);
+    const errors = heard(element, "ag-ui-widget-error");
+    await settle();
+    expect(spy).not.toHaveBeenCalled();
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.notFound);
+    expect(errors).toEqual([{ id, during: "load", status: 404 }]);
+    find(element, "retry").click();
+    await settle();
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("an action that deletes the surface", () => {
+  it("takes the Refresh button away, and leaves no line saying it is refreshing", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 })],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": [
+        {
+          ...recorded.actionOk,
+          body: {
+            status: "ok",
+            operations: [{ version: "1.0", deleteSurface: { surfaceId: "invoices" } }],
+          },
+        },
+      ],
+    });
+    const element = mount("1");
+    await settle();
+    expect(find(element, "refresh").hidden).toBe(false);
+    const release = hold("POST 1/refresh/");
+    find(element, "refresh").click();
+    expect(said(element)).toBe("Refreshing...");
+    (find(element, "surface").querySelector("button") as HTMLButtonElement).click();
+    await settle();
+    expect(find(element, "refresh").hidden).toBe(true);
+    release();
+    await settle();
+    expect(said(element)).toBe("");
+    expect(find(element, "refresh").hidden).toBe(true);
+    await element.refresh();
+    expect(refreshes()).toBe(2);
+  });
+});
+
+describe("refresh() while the widget is still loading", () => {
+  it("resolves once the widget is drawn and its first refresh is done", async () => {
+    serve({
+      "GET 1/": [live({}, [BUDGET])],
+      "POST 1/refresh/": [ALL_READ],
+    });
+    const getting = hold("GET 1/");
+    const element = mount("1");
+    await settle();
+    let resolved = false;
+    const joined = element.refresh().then(() => {
+      resolved = true;
+    });
+    await settle();
+    expect(resolved).toBe(false);
+    const refreshing = hold("POST 1/refresh/");
+    getting();
+    await settle();
+    expect(resolved).toBe(false);
+    expect(component(element, "budget")).toBe("900");
+    refreshing();
+    await joined;
+    expect(component(element, "budget")).toBe("901");
+    expect(refreshes()).toBe(1);
+  });
+
+  it("resolves once a snapshot is drawn", async () => {
+    serve({ "GET 3/": [recorded.detailSnapshot] });
+    const getting = hold("GET 3/");
+    const element = mount("3");
+    await settle();
+    let resolved = false;
+    const joined = element.refresh().then(() => {
+      resolved = true;
+    });
+    await settle();
+    expect(resolved).toBe(false);
+    getting();
+    await joined;
+    expect(find(element, "title").textContent).toBe("Invoices at the end of March");
+    expect(refreshes()).toBe(0);
   });
 });
 

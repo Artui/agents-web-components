@@ -31,7 +31,7 @@ There are two kinds, chosen when the widget is saved:
 | Attribute | What it is |
 | --- | --- |
 | `data-widgets-url` | The widgets mount, such as `/agent/widgets/`. The element asks `<url><id>/` and the routes under it. |
-| `widget-id` | The saved widget's id. |
+| `widget-id` | The saved widget's id. `.` and `..` name no widget: it says "This widget could not be found." and sends nothing. |
 | `refresh-seconds` | Refresh a live widget this many seconds after the last refresh ended. Unset, or not a positive number, sets no interval. |
 | `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | The CSRF token, or the cookie to read it from, and the header to send it in (`X-CSRFToken` by default). See [Authenticating](#authenticating). |
 
@@ -50,7 +50,7 @@ card and fetches the new widget.
 
 | Method | What it does |
 | --- | --- |
-| `refresh()` | Reads the data again. Returns a promise that resolves once the new data is drawn or the refresh has failed; it does not reject. |
+| `refresh()` | Reads the data again. Returns a promise that resolves once the new data is drawn or the refresh has failed; it does not reject. While the widget is still loading, it resolves once the load and the refresh that follows it are done. |
 | `registerTool(tool)` | Gives the widget a tool your page holds. See [Data the page holds](#data-the-page-holds). |
 
 Called too soon after the last refresh, `refresh()` resolves at once and the request goes when the
@@ -61,9 +61,10 @@ and on a widget with nothing to refresh, it does nothing.
 
 The server says how long to wait between two refreshes of a widget by one viewer
 (`minRefreshSeconds`). The element never asks sooner, whatever `refresh-seconds` says. Someone who
-presses Refresh too soon reads "Refreshed moments ago. It refreshes again in 12 seconds.", and it
-does. If the server still answers `429`, the element waits as long as `Retry-After` says and asks
-again; that is not an error and fires no event. A browser hides `Retry-After` from a page on
+presses Refresh too soon reads "It refreshes again in 12 seconds.", and it does. A card loaded
+inside that limit, whose data the last refresh withheld or could not read, says so the same way
+instead of showing empty places with no line. If the server still answers `429`, the element waits
+as long as `Retry-After` says and asks again; that is not an error and fires no event. A browser hides `Retry-After` from a page on
 another origin unless the server lists it in `Access-Control-Expose-Headers`; without it the
 element waits the widget's own limit.
 
@@ -121,7 +122,10 @@ returns something JSON cannot hold, that data counts as not read.
 A button on a live widget sends its action to the server, which decides what it is bound to. A
 button whose action the widget binds to nothing is disabled, and every one is while an action is
 on its way. The line under the card says how it ended: "Done.", "You may not do this.", "This can
-no longer be done here." or "That did not work." After an action that worked, the widget refreshes.
+no longer be done here.", or "That did not work." When no answer came back (no response, a `502`
+or `504`, or a success whose body could not be read), the server may have run it, so the line says
+"No answer came back, so it may have been done. Check before you try again." After an action that
+worked, the widget refreshes.
 
 ### Consent
 
@@ -147,7 +151,9 @@ is solid and upright while the widget is pinned, a tilted outline while it is no
 `aria-pressed` says which. [A pinned list](#a-list-of-widgets) shows the pinned ones.
 
 A widget drawn twice on one page shows the same pin in both: each listens for `ag-ui-widget-pinned`
-of its own `data-widgets-url` and `widget-id` on the document.
+of its own `data-widgets-url` and `widget-id` on the document. A pin heard while one is still being
+fetched, or while its own press is on its way, is kept: the fetch shows it, and a press that fails
+goes back to it.
 
 ## A list of widgets
 
@@ -278,7 +284,8 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 | Loading, `404` | "This widget could not be found." and Try again |
 | Loading, anything else | "Could not load the widget." and Try again |
 | Refreshing | The data read before, and a line that says so |
-| An action | "That did not work."; nothing is sent again |
+| An action, no answer, `502`, `504` or an unreadable success | "No answer came back, so it may have been done. Check before you try again."; nothing is sent again |
+| An action, anything else | "That did not work."; nothing is sent again |
 | Pinning | The button goes back, and "Could not change the pin." |
 
 `status` in `ag-ui-widget-error` is the HTTP status, or `null` when no answer came. It is `200`
