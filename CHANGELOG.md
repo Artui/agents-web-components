@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`CheckpointMenu.setRuns` takes the run that may be resumed as a second argument**, and draws
   Resume on that row alone. Host opt-in: **a host that drives its own `CheckpointMenu` must pass it**,
   or no row offers Resume.
+- **The answer bundle's size ceiling rises to 117,000 bytes minified and 40,000 gzipped**, its
+  size with dompurify 3.5.1 and marked 18.4.0 plus 3%. Host opt-in: none.
 
 ### Fixed
 
@@ -50,16 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answer was posted to the `resume/` or `fork/` endpoint again, where django-ag-ui holds no such call:
   the run failed, and the turn was lost from the stored thread. It now goes to `endpoint` with the whole
   conversation. Host opt-in: none.
-
-### Fixed
-
 - **A host action's icon that DOMPurify cannot parse no longer throws.** The button draws its
   label, as for an icon with no `<svg>`. Host opt-in: none.
-
-### Changed
-
-- **The answer bundle's size ceiling rises to 117,000 bytes minified and 40,000 gzipped**, its
-  size with dompurify 3.5.1 and marked 18.4.0 plus 3%. Host opt-in: none.
 
 ## [0.41.0] — 2026-12-12
 
