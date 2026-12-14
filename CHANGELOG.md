@@ -11,14 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The `widgets` contract surface: a surface an agent drew, saved and shown outside the chat.**
   `docs/contract/widgets.md` and `widgets.schema.json` state the routes under a new
-  `data-widgets-url` (save, list, fetch, delete, refresh in two legs, actions and a per-viewer
-  pin), each body, each refusal and each refresh status. Every widget states its `mode`: `live`, or a `snapshot` that
-  keeps its data and names who saved it and when. An action that writes first answers `consent`
-  with the call to show the viewer, unless the server's own code says the click is enough. The surface sits beside the levels (level `null`), so it does
-  not raise `contractVersion` and no server's conformance level moves. `agui-conformance` takes
-  `--data-widgets-url` and probes it; with `--writes` it writes only to the widget it saved. A
-  `429`'s `Retry-After` has to be exposed to be read from another origin. Host opt-in: none for the
-  contract itself; `<ag-ui-widget>`, `<ag-ui-widgets>` and the save control (all below) are its readers.
+  `data-widgets-url` (save, list, fetch, delete, refresh in two legs, actions and a per-viewer pin),
+  each body, each refusal and each refresh status. Every widget states its `mode`: `live`, or a
+  `snapshot` that keeps its data and names who saved it and when. An action that writes first
+  answers `consent` with the call to show the viewer, unless the server's own code says the click is
+  enough. The surface sits beside the levels (level `null`), so it does not raise `contractVersion`
+  and no server's conformance level moves. `agui-conformance` takes `--data-widgets-url` and probes
+  it; with `--writes` it writes only to the widget it saved. A `429`'s `Retry-After` has to be
+  exposed to be read from another origin. Host opt-in: none for the contract itself;
+  `<ag-ui-widget>`, `<ag-ui-widgets>` and the save control (all below) are its readers.
 - **A surface the agent drew can be saved as a widget.** Under it, a button opens a form for the
   title, who sees it and whether it stays live or keeps today's data, over the modes the server's
   list offers. After a save it names the parts that stay frozen and the buttons that do nothing,
@@ -32,14 +33,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   load, on its Refresh button and every `refresh-seconds` while the document is visible, never
   sooner than the server's floor or a `429`'s `Retry-After`. Data the viewer may not read, or that
   could not be read, is emptied rather than left from before, and one line says so. A snapshot shows
-  when and by whom it was saved, has no Refresh and takes no action. Where the server asks
-  before an action that writes, it shows the tool and every argument, and the action goes through only
-  when the viewer agrees. `registerTool`,
-  `refresh()`, `strings`, `headers`, `getHeaders`, `credentials` and `trustedOrigins` are as on the
-  other elements; it fires `ag-ui-widget-loaded`, `-refreshed`, `-acted`, `-pinned` and `-error`.
-  See [Saved widgets](https://artui.github.io/agents-web-components/widget/). **Host opt-in: yes.**
-  Nothing changes until a page imports the entry, calls `defineWidget()` and places the element; the
-  server has to serve the widgets contract.
+  when and by whom it was saved, has no Refresh and takes no action. Where the server asks before an
+  action that writes, it shows the tool and every argument, and the action goes through only when
+  the viewer agrees. `registerTool`, `refresh()`, `strings`, `headers`, `getHeaders`, `credentials`
+  and `trustedOrigins` are as on the other elements; it fires `ag-ui-widget-loaded`, `-refreshed`,
+  `-acted`, `-pinned` and `-error`. See [Saved
+  widgets](https://artui.github.io/agents-web-components/widget/). **Host opt-in: yes.** Nothing
+  changes until a page imports the entry, calls `defineWidget()` and places the element; the server
+  has to serve the widgets contract.
 - **`<ag-ui-widgets>` (the same `./widget` and `./widget/bundle`): the list of a viewer's widgets, one
   `<ag-ui-widget>` each.** With `pinned` it lists the ones they pinned (`?pinned=1`), and without it
   every one they may see, in a grid that is one column where it is narrow. `headers`, `getHeaders`,

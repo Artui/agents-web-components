@@ -1679,7 +1679,7 @@ describe("an action whose answer is lost", () => {
     }
   });
 
-  it.each([400, 401, 403, 404, 409, 429, 500, 503])(
+  it.each([300, 400, 401, 403, 404, 409, 429, 500, 503])(
     "says it did not work after a %i, with or without a consent token",
     async (status) => {
       for (const consent of [false, true]) {
@@ -1741,6 +1741,18 @@ describe("what a widget says when a refresh did not happen", () => {
     await vi.advanceTimersByTimeAsync(91_000);
     await element.refresh();
     expect(said(element)).toBe("");
+  });
+
+  it("says it as well where what was withheld is one item of a list", async () => {
+    serve({
+      "GET 1/": [
+        live({ paths: [{ path: "/invoices/0", binding: "bound" }] }, [], { invoices: [null] }),
+      ],
+      "POST 1/refresh/": [recorded.refreshTooSoon],
+    });
+    const element = mount("1");
+    await settle();
+    expect(said(element)).toBe("It refreshes again in 91 seconds.");
   });
 
   it("says nothing of the floor when every bound path has a value", async () => {
@@ -2079,6 +2091,20 @@ describe("refresh() while the widget is still loading", () => {
     expect(component(element, "budget")).toBe("901");
     expect(count("GET 1/")).toBe(1);
     expect(refreshes()).toBe(1);
+  });
+
+  it("does not wait for a fetch the widget was taken off the page during", async () => {
+    serve({ "GET 1/": [recorded.detail] });
+    hold("GET 1/");
+    const element = mount("1");
+    await settle();
+    element.remove();
+    let resolved = false;
+    void element.refresh().then(() => {
+      resolved = true;
+    });
+    await settle();
+    expect(resolved).toBe(true);
   });
 
   it("resolves when the widget is taken off the page before it was fetched", async () => {

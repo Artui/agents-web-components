@@ -109,8 +109,9 @@ snapshot (a `400` `{"error"}` whose `field` is `scope`).
 
 `actions` lists each action the surface's components send, once by name, and whether the widget
 binds it. An `unbound` one does nothing, so an element disables its control and may say so at the
-save. What an action is bound to is not here: [a consent](#consent) names it. With no `actions`, an
-element learns of an unbound one from the answer to it. On a snapshot every action is `unbound`.
+save. What an action is bound to is not here: [a consent](#consent) names it, where the server asks.
+With no `actions`, an element learns of an unbound one from the answer to it. On a snapshot every
+action is `unbound`.
 
 A server **never turns one mode into the other**. A `live` save with no path and no action it can
 bind is not saved: it is a `400` whose `field` is `mode`, and an element may then offer a snapshot where
