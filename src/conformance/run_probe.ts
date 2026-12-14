@@ -17,6 +17,7 @@ import { threadRunsProbe } from "./probes/thread_runs.js";
 import { threadsProbe } from "./probes/threads.js";
 import { toolsProbe } from "./probes/tools.js";
 import { transcribeProbe } from "./probes/transcribe.js";
+import { widgetsProbe } from "./probes/widgets.js";
 import type {
   Answer,
   Probe,
@@ -239,6 +240,7 @@ const PROBES: ProbeRegistry = {
   "mcp-apps": mcpAppsProbe,
   agents: agentsProbe,
   answers: answersProbe,
+  widgets: widgetsProbe,
 };
 
 function surfaceState(routes: readonly RouteResult[]): SurfaceState {

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { HttpMethod, RouteMap } from "../../src/conformance/types.js";
+import { pageExamples } from "./widget_examples.js";
 
 const FIXTURES = new URL("../fixtures/", import.meta.url);
 const MAP_FILE = new URL("../../docs/contract/surfaces.json", import.meta.url);
@@ -53,6 +54,7 @@ const MOUNTS: Readonly<Record<string, string>> = {
   "data-mcp-apps-url": "/mcp-apps/",
   "data-agents-url": "/agents/",
   "data-inbox-url": "/inbox/",
+  "data-widgets-url": "/widgets/",
   src: "/answer/",
 };
 
@@ -142,6 +144,27 @@ export function goServicesRecordings(): Map<RouteKey, Recorded> {
   return new Map<RouteKey, Recorded>([
     ["agents GET ", { status: 200, body: go["agents"]?.body }],
     ["inbox GET ", { status: 200, body: go["inbox"]?.body }],
+  ]);
+}
+
+/** A server for the widgets surface, answering the page's own examples, each at its route. */
+export function widgetsRecordings(): Map<RouteKey, Recorded> {
+  const example = (def: string) => {
+    const found = pageExamples().find((each) => each.def === def);
+    return found?.body;
+  };
+  const list = { status: 200, body: { widgets: [example("row")] } };
+  return new Map<RouteKey, Recorded>([
+    ["widgets GET ", list],
+    ["widgets GET ?scope=personal", list],
+    ["widgets GET ?pinned=1", list],
+    ["widgets POST ", { status: 201, body: example("saved") }],
+    ["widgets GET {widget}/", { status: 200, body: example("detail") }],
+    ["widgets PUT {widget}/pin/", { status: 204 }],
+    ["widgets POST {widget}/refresh/", { status: 200, body: example("refresh") }],
+    ["widgets POST {widget}/actions/", { status: 200, body: example("actioned") }],
+    ["widgets DELETE {widget}/pin/", { status: 204 }],
+    ["widgets DELETE {widget}/", { status: 204 }],
   ]);
 }
 

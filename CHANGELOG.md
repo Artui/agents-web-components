@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The `widgets` contract surface: a surface an agent drew, saved and shown outside the chat.**
+  `docs/contract/widgets.md` and `widgets.schema.json` state the routes under a new
+  `data-widgets-url` (save, list, fetch, delete, refresh in two legs, actions and a per-viewer
+  pin), each body, each refusal and each refresh status. A widget is `live`, or a `snapshot` that
+  keeps its data and names who saved it and when. An action that writes first answers `consent`
+  with the call to show the viewer. The surface sits beside the levels (level `null`), so it does
+  not raise `contractVersion` and no server's conformance level moves. `agui-conformance` takes
+  `--data-widgets-url` and probes it; with `--writes` it writes only to the widget it saved. Host
+  opt-in: none, since no element reads `data-widgets-url` yet.
+- **`scripts/check-contract` lets a surface at level `null` through without a version bump** when
+  its gate is one no existing surface uses. A repository check only: nothing for a host.
+
 ## [0.42.0] — 2026-12-14
 
 ### Added

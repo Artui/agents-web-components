@@ -540,6 +540,112 @@
           "stream": true
         }
       ]
+    },
+    "widgets": {
+      "level": null,
+      "gate": "data-widgets-url",
+      "schema": "widgets.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "list",
+          "writes": false,
+          "rows": "/widgets"
+        },
+        {
+          "method": "GET",
+          "path": "?scope=personal",
+          "def": "list",
+          "writes": false,
+          "rows": "/widgets"
+        },
+        {
+          "method": "GET",
+          "path": "?pinned=1",
+          "def": "list",
+          "writes": false,
+          "rows": "/widgets"
+        },
+        {
+          "method": "POST",
+          "path": "",
+          "def": "saved",
+          "writes": true,
+          "status": [
+            201
+          ],
+          "capture": {
+            "widget": "/id"
+          },
+          "request": {
+            "json": {
+              "threadId": "{thread}",
+              "messageId": "{message}",
+              "title": "agui-conformance",
+              "scope": "personal",
+              "timezone": "UTC"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "{widget}/",
+          "def": "detail",
+          "writes": false
+        },
+        {
+          "method": "PUT",
+          "path": "{widget}/pin/",
+          "def": null,
+          "writes": true,
+          "status": [
+            204
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "{widget}/refresh/",
+          "def": "refresh",
+          "writes": true,
+          "request": {
+            "json": {}
+          }
+        },
+        {
+          "method": "POST",
+          "path": "{widget}/actions/",
+          "def": "actioned",
+          "writes": true,
+          "request": {
+            "json": {
+              "name": "agui-conformance",
+              "surfaceId": "agui-conformance",
+              "sourceComponentId": "agui-conformance",
+              "timestamp": "1970-01-01T00:00:00Z",
+              "context": {}
+            }
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "{widget}/pin/",
+          "def": null,
+          "writes": true,
+          "status": [
+            204
+          ]
+        },
+        {
+          "method": "DELETE",
+          "path": "{widget}/",
+          "def": null,
+          "writes": true,
+          "status": [
+            204
+          ]
+        }
+      ]
     }
   }
 }

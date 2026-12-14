@@ -31,8 +31,9 @@ top-level keys of this contract. Every other key is kept as served, `custom` inc
 ## Surface names
 
 `threads`, `thread-runs`, `runs`, `tools`, `skills`, `skill-editor`, `routines`, `attachments`,
-`transcribe`, `connectors`, `mcp-apps`. The run itself is implicit; `agents` and `answers` belong
-to other elements. An unknown name is ignored. A name declares that the server serves the surface;
+`transcribe`, `connectors`, `mcp-apps`, `widgets`. The run itself is implicit; `agents` and `answers` belong
+to other elements, and no element reads [`widgets`](widgets.md) yet. An unknown name is
+ignored. A name declares that the server serves the surface;
 the route still comes from the chat's attribute (or the directory entry's `*_url` key). Naming
 [`attachments`](attachments.md#the-promise) promises the run reads `metadata.attachments`.
 
