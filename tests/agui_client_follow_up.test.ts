@@ -89,4 +89,73 @@ describe("AgUiClient followUp", () => {
     await client.send("two");
     expect(next.runs.count).toBe(0);
   });
+
+  it("is not waited for once stopped", async () => {
+    const onCancelled = vi.fn();
+    const getTools = vi.fn(() => []);
+    const stoppable = new Proxy({} as AgUiClientHandlers, {
+      get: (_, name) => (name === "onCancelled" ? onCancelled : () => {}),
+    });
+    const client = new AgUiClient({
+      agent: counted().agent,
+      handlers: stoppable,
+      getTools,
+      followUp: () => new Promise(() => {}),
+    });
+    await client.send("one");
+    const second = client.send("two");
+    await Promise.resolve();
+    client.cancel();
+    await second;
+    expect(onCancelled).toHaveBeenCalledOnce();
+    expect(getTools).toHaveBeenCalledOnce();
+  });
+
+  it("is not asked to rejoin a run", async () => {
+    const followUp = vi.fn(async () => null);
+    const { agent } = counted();
+    const connectAgent = vi.fn(async () => ({ result: undefined, newMessages: [] }));
+    Object.assign(agent, { connectAgent });
+    const client = new AgUiClient({ agent, handlers, followUp });
+    await client.send("one");
+    await client.reattach();
+    expect(connectAgent).toHaveBeenCalledOnce();
+    expect(followUp).not.toHaveBeenCalled();
+  });
+
+  it("is not asked by a run stopped in its tool", async () => {
+    const followUp = vi.fn(async () => null);
+    const calling = counted((emit) => {
+      emit.runStarted("r");
+      emit.toolCall("c", "page_title", {});
+    });
+    const client: AgUiClient = new AgUiClient({
+      agent: calling.agent,
+      handlers,
+      followUp,
+      executeTool: async () => {
+        client.cancel();
+        return { content: "Board" };
+      },
+    });
+    await client.send("one");
+    expect(calling.runs.count).toBe(1);
+    expect(followUp).not.toHaveBeenCalled();
+  });
+
+  it("has an older message's own keys moved into its metadata, as a seeded history has", async () => {
+    const attachments = [{ id: "f", name: "a.txt", mime: "text/plain", size: 1 }];
+    const next = counted();
+    next.agent.setMessages([
+      { id: "u", role: "user", content: "one", attachments } as unknown as Message,
+    ]);
+    const client = new AgUiClient({
+      agent: counted().agent,
+      handlers,
+      followUp: async () => next.agent,
+    });
+    await client.send("one");
+    await client.send("two");
+    expect(client.messages[0]).toMatchObject({ metadata: { attachments } });
+  });
 });

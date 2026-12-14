@@ -230,7 +230,7 @@ const RUN_INPUT = keysOf<Omit<RunAgentInput, "protocolVersion" | "parentRunId" |
   context: true,
   forwardedProps: true,
 });
-const RESUMED = "await this.#sendResumed(index.resumeUrl(runId), content, hold);";
+const RESUMED = "await this.#sendResumed(index.resumeUrl(runId), content);";
 const FORKED = "await this.#openFork(index.forkUrl(runId));";
 
 // Each JSON body: where the component sends it, and its keys, read off that line when not given.

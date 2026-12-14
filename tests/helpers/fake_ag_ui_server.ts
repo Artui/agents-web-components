@@ -52,6 +52,10 @@ export class FakeAgUiServer {
   readonly answers: Answer[] = [];
   /** Set to make every thread read fail, as an unreachable server does. */
   threadsDown = false;
+  /** Set to make the run index fail. */
+  runsDown = false;
+  /** How long after a stopped request its run is stored, in milliseconds. */
+  stoppedSaveMs = 0;
   /** Awaited by each read of one thread, to hold it open. */
   gate: Promise<void> = Promise.resolve();
   #made = 0;
@@ -62,7 +66,9 @@ export class FakeAgUiServer {
       return this.#run(path, JSON.parse(String(init.body)), init.signal ?? null);
     }
     if (path === "/agent/runs/") {
-      return json({ runs: this.runs.map(({ snapshot: _, ...row }) => row) });
+      return this.runsDown
+        ? json({ error: "down" }, 503)
+        : json({ runs: this.runs.map(({ snapshot: _, ...row }) => row) });
     }
     if (path === "/agent/threads/") {
       return json({
@@ -128,6 +134,7 @@ export class FakeAgUiServer {
       return json({ error: "resuming that run would overwrite this thread" }, 409);
     }
     const history = [...(source?.snapshot ?? []), ...messages];
+    const asked = String(history.filter((each) => each.role === "user").at(-1)?.content);
     const answer = this.answers.shift() ?? { text: "ok" };
     if ("refuse" in answer) {
       return json({ error: "refused" }, answer.refuse);
@@ -136,7 +143,7 @@ export class FakeAgUiServer {
       // Stopped before a byte was sent: the server keeps the turn once the request closes.
       return new Promise<Response>((_, reject) => {
         signal?.addEventListener("abort", () => {
-          this.#store(threadId, history, "");
+          setTimeout(() => this.#store(threadId, history, asked), this.stoppedSaveMs);
           reject(new DOMException("aborted", "AbortError"));
         });
       });
@@ -155,12 +162,12 @@ export class FakeAgUiServer {
       return sse([start, { type: "RUN_ERROR", message: "The run failed." }]);
     }
     if ("error" in answer) {
-      this.#store(threadId, history, "");
+      this.#store(threadId, history, asked);
       return sse([start, { type: "RUN_ERROR", message: answer.error }]);
     }
     if ("text" in answer) {
       const said: Message = { id, role: "assistant", content: answer.text };
-      this.#store(threadId, [...history, said], "");
+      this.#store(threadId, [...history, said], asked);
       return sse([
         start,
         { type: "TEXT_MESSAGE_START", messageId: id, role: "assistant" },
@@ -176,7 +183,7 @@ export class FakeAgUiServer {
       role: "assistant",
       toolCalls: [{ id: toolCallId, type: "function", function: { name, arguments: "{}" } }],
     };
-    this.#store(threadId, [...history, called], "");
+    this.#store(threadId, [...history, called], asked);
     const interrupts = [
       { id: `i-${this.#made}`, reason: "tool_call", toolCallId, metadata: { toolCallName: name } },
     ];

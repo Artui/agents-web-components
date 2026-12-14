@@ -1339,7 +1339,7 @@ export class AgUiChat extends HTMLElement {
         }
         // Only an answer that arrived: the redraw would take a failure's notice,
         // and its Retry, off the screen. Not over the next turn, already sent.
-        if (outcome === "completed" && threadId === this.#history.threadId && !this.#busy()) {
+        if (outcome === "completed" && !this.#busy()) {
           void this.#history.drawFork();
         }
       },
@@ -1555,6 +1555,8 @@ export class AgUiChat extends HTMLElement {
         this.#dropConversation();
       },
       send: (content) => this.sendMessage(content),
+      readsServerThreads: () =>
+        this.#threadStore !== null && this.conversationStore === this.#threadStore.remote,
       redraw: (messages) => {
         this.#eraseTranscript();
         this.#replayAll(messages);
@@ -5683,8 +5685,7 @@ export class AgUiChat extends HTMLElement {
    *
    * The half of a send that does not depend on where it goes, so every sender
    * takes it from here: {@link sendMessage}, {@link run} with a message, and a
-   * checkpoint continuation, which posts to the resume or fork endpoint on a
-   * client of its own.
+   * resumed run, which posts to the resume endpoint on a client of its own.
    *
    * Arming the composer's travel stays with {@link sendMessage}: continuing a
    * run is a change of context, and docks at once.

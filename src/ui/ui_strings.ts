@@ -168,6 +168,11 @@ export interface UiStrings extends ConnectorsStrings {
   continueWhileLoading: string;
   /** Composer hint when the run picked to resume is not its conversation's newest any more. */
   resumeUnavailable: string;
+  /**
+   * Said when a turn could not go out because the conversation it continues could not be read
+   * from the server: a composer hint for a resume, and the run's error in a fork.
+   */
+  conversationNotLoaded: string;
 
   // ── Composer ────────────────────────────────────────────────────────────────
   /** `aria-label` of the message textarea. */
@@ -802,6 +807,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   continueWhileLoading: "Wait for the conversation to finish loading, then pick a run to continue.",
   resumeUnavailable:
     "That run can't be resumed any more. Fork it to continue from there in a new conversation.",
+  conversationNotLoaded:
+    "The conversation couldn't be loaded from the server, so nothing was sent. Try again.",
   skillNeeds: "“{title}” needs {fields} — fill it in below, then send.",
 
   message: "Message",

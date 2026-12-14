@@ -111,6 +111,8 @@ export interface ConversationHistoryHost {
   readonly send: (content: string) => Promise<boolean>;
   /** Draw `messages` in place of the transcript, keeping the attachment tray. */
   readonly redraw: (messages: readonly Message[]) => void;
+  /** Whether the store in use reads its threads from the server `data-threads-url` names. */
+  readonly readsServerThreads: () => boolean;
   /** The conversation's own client, or `null` until one is built. */
   readonly client: () => AgUiClient | null;
   /** The conversation's own client, built on first use. */
@@ -202,8 +204,8 @@ interface RunHold {
  * client is built with in place of the ordinary seed.
  */
 interface Fork extends Required<Pick<ClientSeed, "endpoint" | "earlier">> {
-  /** Whether the client's history already begins with the turns it was forked from. */
-  loaded: boolean;
+  /** The id of the first turn it was forked from, once read: a history starting there is whole. */
+  head: string | null;
 }
 
 /**
@@ -558,37 +560,42 @@ export class ConversationHistory {
     // this one, and let go of only once the continuation holds in its place.
     const hold = this.#host.holdRun(null);
     try {
-      const newest = await this.#newestRun(index);
+      const refusal = await this.#resumeRefusal(index, runId);
       if (!hold.held()) {
         return;
       }
-      if (newest !== runId) {
+      if (refusal !== null) {
         if (this.#host.input.value === "") {
           this.#host.input.value = content;
           this.#host.autoGrow();
         }
-        this.#refuse(this.#host.strings().resumeUnavailable);
+        this.#refuse(refusal);
         return;
       }
-      await this.#sendResumed(index.resumeUrl(runId), content, hold);
+      await this.#sendResumed(index.resumeUrl(runId), content);
     } finally {
       hold.release();
     }
   }
 
-  /** The thread on screen's newest run, as the index has it now, if it may be resumed. */
-  async #newestRun(index: RunIndex): Promise<string | null> {
+  /** Why `runId` cannot be resumed as things stand now, or `null` when it can. */
+  async #resumeRefusal(index: RunIndex, runId: string): Promise<string | null> {
+    const strings = this.#host.strings();
     const runs = await index.list();
     // A fork stopped or failed before it was drawn has turns only the store
     // holds, and the resume saves the conversation from what is here.
-    await this.#loadFork();
-    return resumableRun(runs, this.#threadId);
+    const whole = await this.#loadFork();
+    // An index that listed the picked run and now lists none could not be read.
+    if (!whole || runs.length === 0) {
+      return strings.conversationNotLoaded;
+    }
+    return resumableRun(runs, this.#threadId) === runId ? null : strings.resumeUnavailable;
   }
 
-  /** Run the resume itself, as the run in flight from here, which lets go of the pick's `hold`. */
-  async #sendResumed(endpoint: string, content: string, hold: RunHold): Promise<void> {
+  /** Run the resume itself, as the run in flight from here. */
+  async #sendResumed(endpoint: string, content: string): Promise<void> {
     const cleared = this.#cleared;
-    // A fork still not loaded has nothing more to load, and this is its next run.
+    // A fork still not loaded has nothing to load, and this is its next run.
     this.#fork = null;
     const follows = this.#host.client()?.messages ?? this.#restored;
     const client = this.#host.buildClient({
@@ -627,7 +634,6 @@ export class ConversationHistory {
       },
     });
     this.#continuation = client;
-    hold.release();
     try {
       // Drawn and announced as the element's own send does, because this is
       // the same act sent somewhere else. Without the bubble the answer arrived
@@ -736,20 +742,33 @@ export class ConversationHistory {
     const threadId = this.#threadId;
     const fork: Fork = {
       endpoint,
-      loaded: false,
+      head: null,
       earlier: async (own, started) => {
         const before = await this.#storedBefore(threadId, own);
-        fork.loaded = before.length > 0;
+        fork.head = before?.[0]?.id ?? null;
         // A run that never started and left nothing stored was never taken, so
         // the turn is still the fork's to answer.
-        return started || before.length > 0 ? before : null;
+        if (fork.head === null && !started) {
+          return null;
+        }
+        // Sent without the turns the server holds, the next run would be stored
+        // as the whole thread, and they would be gone.
+        if (before === null) {
+          throw new Error(this.#host.strings().conversationNotLoaded);
+        }
+        return before;
       },
     };
     this.#fork = fork;
     this.#host.threadChanged(threadId, "fork");
-    // A listener can have moved on, or sent a turn of its own. The text stays in
-    // the composer then, where the next press sends it.
-    if (this.#threadId !== threadId || this.#host.running()) {
+    if (this.#threadId !== threadId) {
+      return;
+    }
+    // A listener that reloaded or moved the element has made it forget the fork,
+    // and one can have sent a turn or taken the element away. The text stays in
+    // the composer then, and the next press sends it to the fork.
+    this.#fork = fork;
+    if (this.#host.running() || !this.#host.element.isConnected) {
       return;
     }
     const content = this.#host.input.value.trim();
@@ -759,9 +778,25 @@ export class ConversationHistory {
     await this.#host.send(content);
   }
 
-  /** What the store holds of `threadId` ahead of `own`, the turns sent from here. */
-  async #storedBefore(threadId: string, own: readonly Message[]): Promise<readonly Message[]> {
-    return turnsBefore((await this.#host.conversationStore().loadMessages(threadId)) ?? [], own);
+  /**
+   * What the store holds of the fork `threadId` ahead of `own`, the turns sent
+   * from here, or `null` when that could not be read.
+   *
+   * The server's copy of a fork always has something ahead. Finding nothing
+   * means the request failed and the browser's copy of `own` answered for it, or
+   * the server has not stored the run yet. Any other store is taken at its word.
+   */
+  async #storedBefore(
+    threadId: string,
+    own: readonly Message[],
+  ): Promise<readonly Message[] | null> {
+    try {
+      const stored = await this.#host.conversationStore().loadMessages(threadId);
+      const before = turnsBefore(stored ?? [], own);
+      return before.length === 0 && this.#host.readsServerThreads() ? null : before;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -793,24 +828,32 @@ export class ConversationHistory {
     }
   }
 
-  /** {@link drawFork} for a caller already holding the composer. */
-  async #loadFork(): Promise<void> {
+  /**
+   * {@link drawFork} for a caller already holding the composer. `false` when the
+   * conversation here still lacks turns that could not be read.
+   */
+  async #loadFork(): Promise<boolean> {
     const fork = this.#fork;
     if (fork === null) {
-      return;
+      return true;
     }
-    this.#generation += 1;
     const generation = this.#generation;
     const own = this.#host.ensureClient().messages;
     const before = await this.#storedBefore(this.#threadId, own);
-    if (!this.#restoring(generation) || (before.length === 0 && !fork.loaded)) {
-      return;
+    if (!this.#restoring(generation)) {
+      return true;
     }
-    const whole = [...before, ...own];
+    const whole = [...(before ?? []), ...own];
+    if (whole.length === own.length && own[0]?.id !== fork.head) {
+      return before !== null;
+    }
     this.#fork = null;
     this.#restored = whole;
+    // The browser's copy too, which a reload draws when the server cannot be read.
+    this.#host.conversationStore().saveMessages(this.#threadId, whole);
     this.#host.releaseClient();
     this.#host.redraw(whole);
+    return true;
   }
 
   /**

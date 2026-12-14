@@ -343,7 +343,8 @@ export interface AgUiClientConfig extends AgUiRunInputs {
    * request, as django-ag-ui's `resume/<run>/` and `fork/<run>/` do. `messages`
    * is the history so far and `started` whether a run of it began. `null` sends
    * this request through `agent` again, and asks before the next. Not asked
-   * again once it has answered with an agent, which carries the history itself.
+   * again once it has answered with an agent, which carries the history itself. A
+   * rejection sends nothing, and is the interaction's error.
    */
   followUp?: (messages: readonly Message[], started: boolean) => Promise<AbstractAgent | null>;
   handlers: AgUiClientHandlers;
@@ -441,6 +442,8 @@ export class AgUiClient {
   #followUp: NonNullable<AgUiClientConfig["followUp"]> | null;
   /** Whether a request was made through {@link #agent}, and whether a run of one began. */
   #asked = false;
+  /** Ends the wait for {@link AgUiClientConfig.followUp}, which a Stop cannot abort. */
+  #stopWaiting: () => void = () => {};
   #started = false;
   readonly #onStateChanged: AgUiClientConfig["onStateChanged"];
   readonly #handlers: AgUiClientHandlers;
@@ -729,6 +732,7 @@ export class AgUiClient {
    */
   cancel(): void {
     this.#cancelled = true;
+    this.#stopWaiting();
     this.#agent.abortRun();
   }
 
@@ -975,15 +979,6 @@ export class AgUiClient {
     }
     for (let round = 0; round < this.#maxToolRounds; round += 1) {
       const replay = connect && round === 0;
-      const followUp = this.#followUp;
-      if (followUp !== null && this.#asked && !replay && !this.#cancelled) {
-        const next = await followUp(this.#agent.messages, this.#started);
-        if (next !== null) {
-          this.#agent = next;
-          this.#followUp = null;
-          this.#followState();
-        }
-      }
       // A cancel during the previous round's tool execution lands here: the
       // running handler completed, but no further round starts. The check
       // before the request below would stop the round as well; this one keeps
@@ -991,6 +986,22 @@ export class AgUiClient {
       // it will not send.
       if (this.#cancelled) {
         return;
+      }
+      const followUp = this.#followUp;
+      if (followUp !== null && this.#asked && !replay) {
+        const stopped = new Promise<null>((resolve) => {
+          this.#stopWaiting = () => resolve(null);
+        });
+        const next = await Promise.race([followUp(this.#agent.messages, this.#started), stopped]);
+        if (this.#cancelled) {
+          return;
+        }
+        if (next !== null) {
+          this.#agent = next;
+          this.#followUp = null;
+          this.#moveSeededKeysIntoMetadata();
+          this.#followState();
+        }
       }
       const pending: AgUiToolCall[] = [];
       const runState: RunState = {

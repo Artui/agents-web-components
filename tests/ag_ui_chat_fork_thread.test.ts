@@ -1,8 +1,15 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_TAG, RUN_FINISHED_EVENT, SUBMIT_EVENT, THREAD_EVENT } from "../src/constants.js";
+import {
+  ELEMENT_TAG,
+  RUN_FINISHED_EVENT,
+  SUBMIT_EVENT,
+  THREAD_EVENT,
+  THREAD_TITLE_EVENT,
+} from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { ThreadDetail } from "../src/core/events/thread_detail.js";
+import { MemoryStore } from "../src/core/memory_store.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import { FakeAgUiServer } from "./helpers/fake_ag_ui_server.js";
 
@@ -109,6 +116,29 @@ async function mountWithTurns(options: { threads?: boolean; uploads?: boolean } 
   return { threadId, oldest, newest, ...(await mount(options)) };
 }
 
+/** Act on `el` from inside the thread event a fork fires, and from no other. */
+function onFork(el: AgUiChat, act: (el: AgUiChat) => void): void {
+  el.addEventListener(THREAD_EVENT, (event) => {
+    if ((event as CustomEvent<ThreadDetail>).detail.reason === "fork") {
+      act(el);
+    }
+  });
+}
+
+/** Press Send on `text` from inside the submit of `turn`, which parks it behind that turn's run. */
+function typeWhileSending(
+  { el, root, input }: { el: AgUiChat; root: ShadowRoot; input: HTMLTextAreaElement },
+  turn: string,
+  text: string,
+): void {
+  el.addEventListener(SUBMIT_EVENT, (event) => {
+    if ((event as CustomEvent).detail.content === turn) {
+      input.value = text;
+      (root.querySelector("button.send") as HTMLButtonElement).click();
+    }
+  });
+}
+
 describe("forking a run", () => {
   it("leaves the thread it was picked from whole, after a reload too", async () => {
     const chat = await mountWithTurns();
@@ -119,6 +149,27 @@ describe("forking a run", () => {
     const again = await mount();
     await again.el.switchThread(chat.threadId);
     expect(again.drawn()).toEqual(["one", "first", "two", "second", "three", "third"]);
+  });
+
+  it.each([
+    ["can be read", false],
+    ["is down", true],
+  ])("comes back whole after a reload while the server %s", async (_, down) => {
+    const chat = await mountWithTurns();
+    await chat.pick("fork", "one", "instead");
+    server.threadsDown = down;
+
+    const again = await mount();
+    expect(again.el.threadId).toBe(chat.el.threadId);
+    expect(again.drawn()).toEqual(["one", "first", "instead", "ok"]);
+    await again.say("go on");
+    expect(server.posts.at(-1)?.messages.map((message) => message.content)).toEqual([
+      "one",
+      "first",
+      "instead",
+      "ok",
+      "go on",
+    ]);
   });
 
   it("opens it as its own thread, which the host hears of and the list shows", async () => {
@@ -168,6 +219,16 @@ describe("forking a run", () => {
     expect(server.said("elsewhere")).toEqual(["user: other", "assistant: answer"]);
     expect(chat.drawn()).toEqual(["other", "answer", "instead", "ok"]);
     expect(server.said(chat.threadId)).toEqual(THREE_TURNS);
+  });
+
+  it("is titled by the turn it begins with, once that is drawn", async () => {
+    const chat = await mountWithTurns();
+    const titles: string[] = [];
+    chat.el.addEventListener(THREAD_TITLE_EVENT, (event) => {
+      titles.push((event as CustomEvent).detail.title);
+    });
+    await chat.pick("fork", "one", "instead");
+    expect(titles.at(-1)).toBe("one");
   });
 
   it("announces the turn as a submit, once", async () => {
@@ -226,6 +287,53 @@ describe("forking a run", () => {
     ]);
   });
 
+  it("sends nothing while the turns it was forked from cannot be read", async () => {
+    // Posted without them, the server would store the fork without them for good.
+    const chat = await mountWithTurns();
+    chat.el.registerTool({
+      name: "page_title",
+      description: "The page's title",
+      parameters: { type: "object", properties: {} },
+      handler: () => {
+        server.threadsDown = true;
+        return "Board";
+      },
+    });
+    server.answers.push({ call: "page_title" });
+    await chat.pick("fork", "one", "what page is this?");
+    expect(server.posts).toHaveLength(1);
+    expect(chat.root.querySelector(".messages")?.textContent).toContain(
+      DEFAULT_UI_STRINGS.conversationNotLoaded,
+    );
+
+    server.threadsDown = false;
+    await chat.say("go on");
+    expect(server.posts.at(-1)?.path).toBe("/agent/");
+    expect(server.said(chat.el.threadId as string).slice(0, 3)).toEqual([
+      "user: one",
+      "assistant: first",
+      "user: what page is this?",
+    ]);
+  });
+
+  it("sends nothing until the server has stored a fork it was told to stop", async () => {
+    const chat = await mountWithTurns();
+    server.stoppedSaveMs = 80;
+    server.answers.push({ hang: true });
+    await chat.pick("fork", "one", "instead");
+    // The run has to have begun, or the turn is still the fork's to answer.
+    await chat.el.stop();
+    await chat.say("go on");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await chat.el.retryLastTurn()).toBe(true);
+    await settle();
+    expect(server.said(chat.el.threadId as string).slice(0, 3)).toEqual([
+      "user: one",
+      "assistant: first",
+      "user: instead",
+    ]);
+  });
+
   it("asks the fork again on Retry when the server refused it", async () => {
     const chat = await mountWithTurns();
     server.answers.push({ refuse: 500 });
@@ -277,11 +385,8 @@ describe("forking a run", () => {
 
   it("sends a turn typed while the fork ran after it, with the whole thread", async () => {
     const chat = await mountWithTurns();
-    const picked = chat.pick("fork", "one", "instead");
-    await vi.waitFor(() => expect(server.posts).toHaveLength(1));
-    chat.input.value = "and then";
-    (chat.root.querySelector("button.send") as HTMLButtonElement).click();
-    await picked;
+    typeWhileSending(chat, "instead", "and then");
+    await chat.pick("fork", "one", "instead");
     await settle();
 
     expect(server.posts.map((post) => post.path)).toEqual([
@@ -301,6 +406,112 @@ describe("forking a run", () => {
       `/agent/fork/${chat.oldest}/`,
       "/agent/",
     ]);
+    expect(chat.drawn()).toEqual(["instead", "ok", "go on", "ok"]);
+  });
+
+  it("resumes one whose earlier turns no store holds, then goes on as any thread", async () => {
+    const chat = await mountWithTurns({ threads: false });
+    await chat.pick("fork", "one", "instead");
+    await chat.pick("resume", "instead", "and this");
+    expect(server.posts.at(-1)?.path).toMatch(/^\/agent\/resume\//);
+
+    await chat.say("go on");
+    expect(server.posts.at(-1)?.path).toBe("/agent/");
+    expect(chat.drawn()).toEqual(["instead", "ok", "and this", "ok", "go on", "ok"]);
+  });
+
+  it("holds the composer, and a host's send, until its turns are drawn", async () => {
+    const chat = await mountWithTurns();
+    let open: () => void = () => {};
+    server.gate = new Promise((resolve) => {
+      open = resolve;
+    });
+    await chat.pick("fork", "one", "instead");
+    const sent = chat.el.sendMessage("from the page");
+    await chat.say("typed");
+    expect(server.posts).toHaveLength(1);
+
+    open();
+    await sent;
+    await settle();
+    expect(chat.drawn()).toEqual([
+      ...["one", "first", "instead", "ok"],
+      ...["from the page", "ok", "typed", "ok"],
+    ]);
+  });
+
+  it("leaves a turn the host sent as the run finished in reach of Stop", async () => {
+    const chat = await mountWithTurns();
+    chat.el.addEventListener(
+      RUN_FINISHED_EVENT,
+      () => {
+        server.answers.push({ hang: true });
+        void chat.el.sendMessage("at once");
+      },
+      { once: true },
+    );
+    await chat.pick("fork", "one", "instead");
+    expect(server.posts).toHaveLength(2);
+    const stored = server.runs.length;
+    await chat.el.stop();
+    await settle();
+    expect(server.runs).toHaveLength(stored + 1);
+  });
+
+  it("leaves a queued turn in reach of Stop", async () => {
+    const chat = await mountWithTurns();
+    server.answers.push({ text: "ok" }, { hang: true });
+    // The first read answers last: one made to draw the fork would land on the turn in flight.
+    const store = chat.el.conversationStore;
+    const read = store.loadMessages.bind(store);
+    let reads = 0;
+    store.loadMessages = async (threadId) => {
+      reads += 1;
+      if (reads === 1) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      return read(threadId);
+    };
+    typeWhileSending(chat, "instead", "and then");
+    await chat.pick("fork", "one", "instead");
+    await settle();
+    expect(server.posts).toHaveLength(2);
+    // Still waiting on its answer, which drawing the fork now would have wiped.
+    expect(chat.root.querySelector(".pending")).not.toBeNull();
+    const stored = server.runs.length;
+    await chat.el.stop();
+    await settle();
+    expect(server.runs).toHaveLength(stored + 1);
+  });
+
+  it("takes over the tab of a conversation nothing was sent in", async () => {
+    const chat = await mountWithTurns();
+    chat.el.newChat();
+    chat.el.openTab(chat.threadId);
+    expect(chat.el.tabs).toHaveLength(2);
+    await chat.pick("fork", "one", "instead");
+    expect(chat.el.tabs.map((tab) => tab.threadId).sort()).toEqual(
+      [chat.threadId, chat.el.threadId as string].sort(),
+    );
+  });
+
+  it("shows its own turns alone when the store cannot be read", async () => {
+    const chat = await mountWithTurns();
+    chat.el.conversationStore.loadMessages = () => Promise.reject(new Error("down"));
+    await chat.pick("fork", "one", "instead");
+    expect(chat.drawn()).toEqual(["instead", "ok"]);
+    await chat.pick("resume", "instead", "go on");
+    expect(chat.input.value).toBe("go on");
+    expect(chat.hint()).toBe(DEFAULT_UI_STRINGS.conversationNotLoaded);
+    expect(server.posts).toHaveLength(1);
+  });
+
+  it("takes a store of the host's own at its word", async () => {
+    const chat = await mountWithTurns();
+    chat.el.conversationStore = new MemoryStore();
+    await chat.pick("fork", "one", "instead");
+    await chat.say("go on");
+    expect(server.posts.at(-1)?.path).toBe("/agent/");
     expect(chat.drawn()).toEqual(["instead", "ok", "go on", "ok"]);
   });
 
@@ -348,17 +559,36 @@ describe("forking a run", () => {
     ["sends a turn of its own", (el: AgUiChat) => void el.sendMessage("mine"), 1],
   ])("keeps the typed turn when a thread listener %s", async (_, act, posted) => {
     const chat = await mountWithTurns();
-    chat.el.addEventListener(
-      THREAD_EVENT,
-      () => {
-        act(chat.el);
-      },
-      { once: true },
-    );
+    onFork(chat.el, act);
     await chat.pick("fork", "one", "instead");
     expect(chat.input.value).toBe("instead");
     expect(server.posts).toHaveLength(posted);
     expect(server.said(chat.threadId)).toEqual(THREE_TURNS);
+  });
+
+  it.each([
+    ["reloads the conversation", (el: AgUiChat) => void el.reload()],
+    [
+      "moves the element",
+      (el: AgUiChat) => document.body.appendChild(document.createElement("div")).append(el),
+    ],
+  ])("forks on the next press when a thread listener %s", async (_, act) => {
+    const chat = await mountWithTurns();
+    onFork(chat.el, act);
+    await chat.pick("fork", "one", "instead");
+    expect(server.posts).toEqual([]);
+
+    await chat.say(chat.input.value);
+    expect(server.posts.map((post) => post.path)).toEqual([`/agent/fork/${chat.oldest}/`]);
+    expect(chat.drawn()).toEqual(["one", "first", "instead", "ok"]);
+  });
+
+  it("sends nothing when a thread listener takes the element away", async () => {
+    const chat = await mountWithTurns();
+    onFork(chat.el, (el) => el.remove());
+    await chat.pick("fork", "one", "instead");
+    expect(server.posts).toEqual([]);
+    expect(chat.input.value).toBe("instead");
   });
 
   it("keeps the files waiting in the composer", async () => {
@@ -425,6 +655,36 @@ describe("resuming a run", () => {
       "user: what page is this?",
     ]);
     expect(server.said(chat.threadId).at(-1)).toBe("assistant: the board");
+  });
+
+  it("sends the turns before it once with the turn after a page tool's", async () => {
+    const chat = await mountWithTurns();
+    chat.el.registerTool({
+      name: "page_title",
+      description: "The page's title",
+      parameters: { type: "object", properties: {} },
+      handler: () => "Board",
+    });
+    server.answers.push({ call: "page_title" }, { text: "the board" });
+    await chat.pick("resume", "three", "what page is this?");
+    await chat.say("go on");
+
+    const ids = server.posts.at(-1)?.messages.map((message) => message.id) ?? [];
+    expect(ids).toHaveLength(11);
+    expect(new Set(ids).size).toBe(11);
+  });
+
+  it("says the conversation could not be loaded when the runs cannot be read", async () => {
+    const chat = await mountWithTurns();
+    chat.el.openCheckpoints();
+    await settle();
+    server.runsDown = true;
+    chat.input.value = "go on";
+    (chat.root.querySelector(".checkpoint-resume") as HTMLButtonElement).click();
+    await settle();
+    expect(server.posts).toEqual([]);
+    expect(chat.input.value).toBe("go on");
+    expect(chat.hint()).toBe(DEFAULT_UI_STRINGS.conversationNotLoaded);
   });
 
   it("refuses a run another page has since moved past, and keeps the turn", async () => {

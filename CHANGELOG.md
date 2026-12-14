@@ -33,8 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Resume is offered on the newest run of the conversation on screen, and on no other.** Resuming
   an earlier run dropped the turns after it in the same way. The other rows offer Fork alone, and the
   index is asked again when Resume is pressed, so a conversation that moved on in another tab is
-  refused with the new string `resumeUnavailable`. No row offers Resume when the run index sends no
-  `thread_id` (django-ag-ui sends it). Host opt-in: none; a host that translates the strings has one
+  refused with the new string `resumeUnavailable`, or `conversationNotLoaded` when the server could
+  not be read. No row offers Resume when the run index sends no
+  `thread_id` (django-ag-ui sends it). Host opt-in: none; a host that translates the strings has two
   more to translate.
 - **`CheckpointMenu.setRuns` takes the run that may be resumed as a second argument**, and draws
   Resume on that row alone. Host opt-in: **a host that drives its own `CheckpointMenu` must pass it**,

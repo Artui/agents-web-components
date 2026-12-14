@@ -284,7 +284,8 @@ alone, and so does every row when the newest run has no snapshot, or when the in
 doesn't say which thread its runs belong to ([`thread_id`](contract/runs.md#what-a-server-may-add)).
 The index is asked again when Resume is pressed, because a panel can have been open
 while the conversation moved on in another tab: then nothing is sent, the composer
-keeps your turn and says why. The wording is the `resumeUnavailable` string.
+keeps your turn and says why. The wording is the `resumeUnavailable` string, or
+`conversationNotLoaded` when the index could not be read.
 
 ### What a fork opens
 
@@ -297,7 +298,9 @@ refused asks for the fork again.
 The run's own turns are on the server, so the element reads the new thread back from
 the [conversation store](contract/threads.md) once the first answer ends, and draws
 them above your turn. If that first run fails or is stopped, its notice stays on screen
-and the turns are read before the next request instead.
+and the turns are read before the next request instead. While the server can't be
+read, that request isn't sent, because the server would store the conversation without
+them: the transcript says so (`conversationNotLoaded`) and Retry asks again.
 
 That reading needs `data-threads-url`, or a `conversationStore` of your own that holds
 what the server stored. Without one, a fork works for its first answer, but the
