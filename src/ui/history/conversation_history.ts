@@ -754,7 +754,7 @@ export class ConversationHistory {
         // what it is sent, and refuses a thread the server holds already, so it
         // is asked again: for a run that failed before it was stored, and while
         // the server cannot be read.
-        return before === null || (fork.head === null && !started) ? null : before;
+        return fork.head === null && !started ? null : before;
       },
     };
     this.#fork = fork;

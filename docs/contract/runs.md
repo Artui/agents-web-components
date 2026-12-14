@@ -101,8 +101,10 @@ from the [threads surface](threads.md), so the forked thread has to be readable 
 
 When those turns can't be read there (the fork's run failed before it was stored, or the read
 failed), the component posts to `fork/<run>/` again under the same `threadId`, with everything said
-since the fork. Seed it as the first request, or answer `409` when the server already holds that
-thread, so that nothing it holds is overwritten.
+since the fork. Answer `409` when the server already holds that thread: without it, what the thread
+holds is written over. Otherwise seed it as the first request. django-ag-ui takes what was posted
+after the last assistant message, so there a fork whose run streamed part of an answer and was
+never stored goes on without its first turn.
 
 The
 inbox answers a parked run's approvals through `resume/<run>/` with empty `messages` and AG-UI's

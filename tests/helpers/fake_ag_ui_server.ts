@@ -41,7 +41,7 @@ function json(body: unknown, status = 200): Response {
  *
  * Each rule was read off a live server: an ordinary run's row is the list the client posted plus
  * the answer; a run seeded by `resume/` or `fork/` stores the named run's turns, then the posted
- * ones, so seeding the thread the run came from **cuts** it there; seeding a thread that already
+ * ones after the last answer among them, so seeding the thread the run came from **cuts** it there; seeding a thread that already
  * has a row of its own answers `409`; and a seeded request answering a call the snapshot does not
  * hold fails.
  */
@@ -136,7 +136,10 @@ export class FakeAgUiServer {
       const error = "resuming that run would overwrite this thread";
       return json({ error, run_id: seeded, thread_id: threadId }, 409);
     }
-    const history = [...(source?.snapshot ?? []), ...messages];
+    // A seeded run takes what was posted after the last answer, as `continued_history` does.
+    const answered = messages.map((message) => message.role).lastIndexOf("assistant");
+    const history =
+      source === undefined ? messages : [...source.snapshot, ...messages.slice(answered + 1)];
     const asked = String(history.filter((each) => each.role === "user").at(-1)?.content);
     const answer = this.answers.shift() ?? { text: "ok" };
     if ("refuse" in answer) {
