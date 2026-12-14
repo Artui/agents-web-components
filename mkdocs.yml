@@ -89,6 +89,7 @@ nav:
       - Agents and the inbox: agents.md
       - The editors on a page of their own: editors.md
       - One-click answers: answer.md
+      - Saved widgets: widget.md
       - Connectors: connectors.md
       - Wire extensions: extensions.md
   - Server contract:

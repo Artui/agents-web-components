@@ -383,6 +383,16 @@ export const SCENARIOS = [
     ],
   },
   {
+    slug: "widget",
+    group: "Server-drawn content",
+    title: "Saved widgets",
+    since: "0.43.0",
+    summary:
+      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when.",
+    prompts: [],
+    link: ["Open the widgets page", "/app/widget.html"],
+  },
+  {
     slug: "mcp-apps",
     group: "Server-drawn content",
     title: "MCP Apps",

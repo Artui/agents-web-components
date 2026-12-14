@@ -26,6 +26,7 @@ import { detachedRoute } from "./detached-runs.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
+import { widgetsRoute } from "./widgets.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
@@ -78,6 +79,7 @@ const BUNDLES = new Map([
   ["/skills.bundle.js", "agents-web-components.skills.bundle.js"],
   ["/answer.bundle.js", "agents-web-components.answer.bundle.js"],
   ["/connectors.bundle.js", "agents-web-components.connectors.bundle.js"],
+  ["/widget.bundle.js", "agents-web-components.widget.bundle.js"],
 ]);
 
 /** The page or file a GET path names, or undefined. */
@@ -2427,7 +2429,8 @@ const server = createServer((req, res) => {
     taskControlsRoute(req, res, path) ||
     agentsHomeRoute(req, res, path) ||
     routinesRoute(req, res, path) ||
-    answerRoute(req, res, path)
+    answerRoute(req, res, path) ||
+    widgetsRoute(req, res, path)
   ) {
     return;
   }
@@ -2635,6 +2638,7 @@ server.listen(PORT, HOST, () => {
   process.stdout.write(`  agents home: http://localhost:${PORT}/agents/\n`);
   process.stdout.write(`  editor elements: http://localhost:${PORT}/editors/\n`);
   process.stdout.write(`  answers: http://localhost:${PORT}/answer/\n`);
+  process.stdout.write(`  saved widgets: http://localhost:${PORT}/app/widget.html\n`);
   // Any wildcard bind reaches the LAN, so the addresses are worth printing for
   // both spellings rather than only the one this file happens to default to.
   if (HOST === "::" || HOST === "0.0.0.0") {

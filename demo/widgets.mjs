@@ -1,0 +1,279 @@
+// The server behind the widget demo: the routes of docs/contract/widgets.md that
+// <ag-ui-widget> calls, under /widgets/, for one viewer and two saved widgets.
+//
+// - GET    /widgets/<id>/          the widget; "gone" and any other id is a 404
+// - POST   /widgets/<id>/refresh/  two legs, a floor (429 with Retry-After), 409 for the snapshot
+// - POST   /widgets/<id>/actions/  ok, consent, failed or unavailable; 409 for the snapshot
+// - PUT    /widgets/<id>/pin/      and DELETE, each a 204
+//
+// "invoices" is live. Its /invoices and /collected are read again and change each time,
+// /delivery fails on every third read, /budget is refused, /note is held by the page, and
+// /currency and /message are frozen. "november" is a shared snapshot. A write needs the
+// X-CSRFToken header, as under Django's middleware.
+import { HOST_CATALOG } from "./app/host-catalog.js";
+
+const ROUTE = /^\/widgets\/([^/]+)\/(?:(refresh|actions|pin)\/)?$/;
+const FLOOR_SECONDS = 5;
+const CUSTOMERS = ["Almada Books", "Brook & Sons", "Corvo Travel", "Delgado Foods"];
+
+const text = (id, value, variant = "body") => ({ id, component: "Text", text: value, variant });
+const format = (value) => ({ "@call": "formatString", args: { value } });
+const button = (id, label, name, context) => [
+  { id, component: "Button", child: `${id}-label`, action: { event: { name, context } } },
+  { id: `${id}-label`, component: "Text", text: label },
+];
+
+const COMPONENTS = [
+  {
+    id: "root",
+    component: "Column",
+    children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons"],
+  },
+  text("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
+  { id: "rows", component: "List", children: { componentId: "row", path: "/invoices/open" } },
+  { id: "row", component: "Row", align: "center", justify: "spaceBetween", children: ["line", "pay"] },
+  { id: "line", component: "Column", children: ["who", "total"] },
+  text("who", format("**${number}** ${customer}")),
+  text("total", format("${total} ${/currency}"), "caption"),
+  ...button("pay", "Mark paid", "mark_paid", { invoice: { "@path": "number" } }),
+  {
+    id: "collected",
+    component: "Gauge",
+    label: "Collected this month",
+    value: { "@path": "/collected" },
+    max: 500,
+  },
+  text("budget", format("Budget left: ${/budget}")),
+  text("delivery", format("Next delivery: ${/delivery}")),
+  text("note", format("Note on this page: ${/note}")),
+  { id: "message", component: "TextField", label: "Reminder text", value: { "@path": "/message" } },
+  { id: "buttons", component: "Row", children: ["remind", "archive"] },
+  ...button("remind", "Send reminders", "send_reminders", { message: { "@path": "/message" } }),
+  ...button("archive", "Archive", "archive", {}),
+];
+
+const PATHS = [
+  { path: "/invoices", binding: "bound" },
+  { path: "/collected", binding: "bound" },
+  { path: "/budget", binding: "bound" },
+  { path: "/delivery", binding: "bound" },
+  { path: "/note", binding: "bound" },
+  { path: "/currency", binding: "frozen" },
+  { path: "/message", binding: "frozen" },
+];
+const NAMES = ["mark_paid", "send_reminders", "archive"];
+const FROZEN = { currency: "EUR", message: "Your invoice is due." };
+const SAVED = {
+  invoices: {
+    readAt: "16:30:00 UTC",
+    open: [
+      { number: 1012, customer: "Almada Books", total: 310 },
+      { number: 1019, customer: "Corvo Travel", total: 95 },
+    ],
+  },
+  collected: 455,
+  budget: 1200,
+  delivery: "in 2 days",
+  note: "Closed for the month",
+  ...FROZEN,
+};
+
+const open = [
+  { number: 1041, customer: CUSTOMERS[0], total: 120 },
+  { number: 1042, customer: CUSTOMERS[1], total: 640 },
+  { number: 1043, customer: CUSTOMERS[2], total: 75 },
+];
+const pinned = new Set(["invoices"]);
+/** What the last refresh read for this viewer, which a fetch answers with. */
+let kept = {};
+let reads = 0;
+let refreshedAt = Number.NEGATIVE_INFINITY;
+/** Set by an action that ended `ok`: one refresh passes the floor. */
+let early = false;
+/** The first leg a second one finishes: its call's id and what it read. */
+let waiting = null;
+
+function json(res, status, body, headers = {}) {
+  res.writeHead(status, { "Content-Type": "application/json", ...headers });
+  res.end(JSON.stringify(body));
+}
+
+function widget(id) {
+  const snapshot = id === "november";
+  const surfaceId = `widget-${id}`;
+  const { catalogId } = HOST_CATALOG;
+  return {
+    id,
+    title: snapshot ? "Invoices at the end of November" : "Open invoices",
+    scope: snapshot ? "shared" : "personal",
+    mode: snapshot ? "snapshot" : "live",
+    ...(snapshot ? { savedAt: "2026-11-30T16:30:00+00:00", savedBy: "Ana Sousa" } : {}),
+    pinned: pinned.has(id),
+    catalogId,
+    operations: [
+      {
+        version: "1.0",
+        createSurface: {
+          surfaceId,
+          catalogId,
+          components: COMPONENTS,
+          dataModel: snapshot ? SAVED : { ...FROZEN, ...kept },
+        },
+      },
+    ],
+    paths: snapshot ? [{ path: "", binding: "frozen" }] : PATHS,
+    actions: NAMES.map((name) => ({
+      name,
+      binding: snapshot || name === "archive" ? "unbound" : "bound",
+    })),
+    minRefreshSeconds: FLOOR_SECONDS,
+  };
+}
+
+/** One outcome per bound path, and what a later fetch answers with. */
+function answer(res, outcomes, extra = {}) {
+  kept = Object.fromEntries(
+    outcomes.filter(({ status }) => status === "ok").map(({ path, value }) => [path.slice(1), value]),
+  );
+  json(res, 200, { paths: outcomes, ...extra });
+}
+
+function firstLeg(res) {
+  const wait = Math.ceil(FLOOR_SECONDS - (Date.now() - refreshedAt) / 1000);
+  if (wait > 0 && !early) {
+    const error = "this widget was refreshed moments ago";
+    json(res, 429, { error }, { "Retry-After": String(wait) });
+    return;
+  }
+  reads += 1;
+  refreshedAt = Date.now();
+  // Not on the refresh that follows a payment, so that one shows the row gone.
+  if (!early && open.length < 4 && reads > 1) {
+    const number = 1042 + reads;
+    const customer = CUSTOMERS.find((name) => !open.some((invoice) => invoice.customer === name));
+    open.push({ number, customer, total: 40 + ((reads * 85) % 600) });
+  }
+  early = false;
+  const readAt = `${new Date().toISOString().slice(11, 19)} UTC`;
+  waiting = {
+    id: `c${reads}`,
+    outcomes: [
+      { path: "/invoices", status: "ok", value: { readAt, open: [...open] } },
+      { path: "/collected", status: "ok", value: 120 + ((reads * 45) % 380) },
+      { path: "/budget", status: "refused" },
+      reads % 3 === 0
+        ? { path: "/delivery", status: "failed" }
+        : { path: "/delivery", status: "ok", value: `in ${2 + (reads % 5)} days` },
+      { path: "/note", status: "client" },
+    ],
+  };
+  answer(res, waiting.outcomes, {
+    clientCalls: [{ id: waiting.id, tool: "read_page_note", args: { field: "note" } }],
+  });
+}
+
+function secondLeg(res, results) {
+  if (waiting === null) {
+    json(res, 409, { error: "no refresh is waiting for these results" });
+    return;
+  }
+  const { id, outcomes } = waiting;
+  waiting = null;
+  const note = results[id]?.note;
+  const read =
+    typeof note === "string"
+      ? { path: "/note", status: "ok", value: note }
+      : { path: "/note", status: "failed" };
+  answer(res, [...outcomes.filter(({ status }) => status !== "client"), read]);
+}
+
+/** The call an action is bound to, with its question, or the status that says why there is none. */
+function callOf({ name, context }) {
+  if (name === "mark_paid") {
+    const invoice = open.find(({ number }) => number === context.invoice);
+    return invoice === undefined
+      ? "failed"
+      : {
+          tool: "set_invoice_status",
+          arguments: { invoice: invoice.number, status: "paid" },
+          prompt: `Mark invoice ${invoice.number} of ${invoice.customer} as paid?`,
+        };
+  }
+  if (name === "send_reminders") {
+    // No question of its own: the element asks its plain one.
+    return typeof context.message === "string"
+      ? { tool: "send_reminders", arguments: { message: context.message, to: "every open invoice" } }
+      : "failed";
+  }
+  return "unavailable";
+}
+
+function act(res, action) {
+  const call = callOf(action);
+  if (typeof call === "string") {
+    json(res, 200, { status: call });
+    return;
+  }
+  // The token names this exact call, so one given for another asks again.
+  const token = encodeURIComponent(JSON.stringify(call));
+  if (action.consent !== token) {
+    json(res, 200, { status: "consent", consent: { token, ...call } });
+    return;
+  }
+  if (call.tool === "set_invoice_status") {
+    open.splice(
+      open.findIndex(({ number }) => number === call.arguments.invoice),
+      1,
+    );
+  }
+  early = true;
+  json(res, 200, { status: "ok" });
+}
+
+function post(res, snapshot, route, body) {
+  if (route === "actions") {
+    const { name, surfaceId, sourceComponentId, timestamp, context } = body;
+    const named = [name, surfaceId, sourceComponentId, timestamp].every((v) => typeof v === "string");
+    if (!named || context === null || typeof context !== "object") {
+      json(res, 400, { error: "this is not an A2UI action" });
+    } else if (snapshot) {
+      json(res, 409, { error: "a snapshot takes no actions" });
+    } else {
+      act(res, body);
+    }
+  } else if (snapshot) {
+    json(res, 409, { error: "a snapshot is never refreshed" });
+  } else if (body.clientResults !== undefined) {
+    secondLeg(res, body.clientResults);
+  } else {
+    firstLeg(res);
+  }
+}
+
+export function widgetsRoute(req, res, path) {
+  const match = ROUTE.exec(path);
+  if (match === null) {
+    return false;
+  }
+  const [, id, route] = match;
+  if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {
+    json(res, 403, { error: "CSRF token missing" });
+  } else if (id !== "invoices" && id !== "november") {
+    json(res, 404, { error: "no such widget" });
+  } else if (req.method === "GET" && route === undefined) {
+    json(res, 200, widget(id));
+  } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
+    pinned[req.method === "PUT" ? "add" : "delete"](id);
+    res.writeHead(204);
+    res.end();
+  } else if (req.method === "POST" && (route === "refresh" || route === "actions")) {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", () => post(res, id === "november", route, JSON.parse(raw || "{}")));
+  } else {
+    json(res, 405, { error: "method not allowed" });
+  }
+  return true;
+}
