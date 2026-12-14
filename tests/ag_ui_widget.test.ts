@@ -2070,6 +2070,26 @@ describe("refresh() while the widget is still loading", () => {
     expect(refreshes()).toBe(1);
   });
 
+  it("waits for the widget when asked in the task that put it on the page", async () => {
+    serve({ "GET 1/": [live({}, [BUDGET])], "POST 1/refresh/": [ALL_READ] });
+    const element = mount("1");
+    const asked = element.refresh();
+    element.setAttribute("refresh-seconds", "300");
+    await asked;
+    expect(component(element, "budget")).toBe("901");
+    expect(count("GET 1/")).toBe(1);
+    expect(refreshes()).toBe(1);
+  });
+
+  it("resolves when the widget is taken off the page before it was fetched", async () => {
+    serve({});
+    const element = mount("1");
+    const asked = element.refresh();
+    element.remove();
+    await asked;
+    expect(sent).toEqual([]);
+  });
+
   it("resolves once a snapshot is drawn", async () => {
     serve({ "GET 3/": [recorded.detailSnapshot] });
     const getting = hold("GET 3/");

@@ -260,6 +260,10 @@ export class AgUiWidget extends HTMLElement {
    * Nothing for a snapshot, or for a widget with no bound path.
    */
   refresh(): Promise<void> {
+    if (this.#scheduled) {
+      // The fetch starts when this task ends, ahead of this: join it then.
+      return Promise.resolve().then(() => this.refresh());
+    }
     if (!this.#retry.hidden) {
       return this.#load();
     }
