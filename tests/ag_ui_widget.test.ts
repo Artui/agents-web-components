@@ -1360,6 +1360,17 @@ describe("a pin of the same widget elsewhere on the page", () => {
     expect([one, same, other].map(pressed)).toEqual(["true", "true", "false"]);
   });
 
+  it("is not heard by a widget that has an id and no URL yet", async () => {
+    serve(routesOfTwo());
+    const [one, bare] = [mount("1"), mount("1")];
+    bare.removeAttribute("data-widgets-url");
+    await settle();
+    one.dispatchEvent(
+      new CustomEvent("ag-ui-widget-pinned", { detail: { id: "1", pinned: true }, bubbles: true }),
+    );
+    expect(pressed(bare)).toBe("false");
+  });
+
   it("waits for what a press of its own comes to, and hears nothing once off the page", async () => {
     serve(routesOfTwo());
     const [one, other] = [mount("1"), mount("1")];
