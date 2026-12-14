@@ -442,6 +442,8 @@ export class AgUiClient {
   #followUp: NonNullable<AgUiClientConfig["followUp"]> | null;
   /** Whether a request was made through {@link #agent}, and whether a run of one began. */
   #asked = false;
+  /** Whether {@link #agent} is being asked again, for a fork the server may hold by now. */
+  #repeats = false;
   /** Ends the wait for {@link AgUiClientConfig.followUp}, which a Stop cannot abort. */
   #stopWaiting: () => void = () => {};
   #started = false;
@@ -827,10 +829,11 @@ export class AgUiClient {
    *
    * `@ag-ui/client` rejects a non-2xx answer with an `Error` carrying `status`
    * and the parsed body as `payload`; django-ag-ui's refusal names the thread
-   * and the run that holds it.
+   * and the run that holds it. Its refusal to write a fork over a thread it
+   * holds names the run forked from instead, which is not one to join.
    */
   #holder(error: unknown): string | null {
-    if (!(error instanceof Error) || Reflect.get(error, "status") !== 409) {
+    if (this.#repeats || !(error instanceof Error) || Reflect.get(error, "status") !== 409) {
       return null;
     }
     const payload: unknown = Reflect.get(error, "payload");
@@ -996,6 +999,7 @@ export class AgUiClient {
         if (this.#cancelled) {
           return;
         }
+        this.#repeats = next === null;
         if (next !== null) {
           this.#agent = next;
           this.#followUp = null;

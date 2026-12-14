@@ -572,7 +572,7 @@ export class ConversationHistory {
         this.#refuse(refusal);
         return;
       }
-      await this.#sendResumed(index.resumeUrl(runId), content);
+      await this.#sendResumed(index.resumeUrl(runId), content, hold);
     } finally {
       hold.release();
     }
@@ -593,7 +593,7 @@ export class ConversationHistory {
   }
 
   /** Run the resume itself, as the run in flight from here. */
-  async #sendResumed(endpoint: string, content: string): Promise<void> {
+  async #sendResumed(endpoint: string, content: string, hold: RunHold): Promise<void> {
     const cleared = this.#cleared;
     // A fork still not loaded has nothing to load, and this is its next run.
     this.#fork = null;
@@ -674,6 +674,9 @@ export class ConversationHistory {
       // handing that dead client the shared state a host wrote.
       if (this.#continuation === client) {
         this.#continuation = null;
+        // Let go of first: a send that never started a run still holds the
+        // composer, and what queued behind it would be taken off and refused.
+        hold.release();
         this.#host.continuationEnded();
       }
     }
@@ -746,17 +749,12 @@ export class ConversationHistory {
       earlier: async (own, started) => {
         const before = await this.#storedBefore(threadId, own);
         fork.head = before?.[0]?.id ?? null;
-        // A run that never started and left nothing stored was never taken, so
-        // the turn is still the fork's to answer.
-        if (fork.head === null && !started) {
-          return null;
-        }
-        // Sent without the turns the server holds, the next run would be stored
-        // as the whole thread, and they would be gone.
-        if (before === null) {
-          throw new Error(this.#host.strings().conversationNotLoaded);
-        }
-        return before;
+        // Sent on without them, the next run would be stored as the whole
+        // thread, and they would be gone. The fork's endpoint puts them ahead of
+        // what it is sent, and refuses a thread the server holds already, so it
+        // is asked again: for a run that failed before it was stored, and while
+        // the server cannot be read.
+        return before === null || (fork.head === null && !started) ? null : before;
       },
     };
     this.#fork = fork;

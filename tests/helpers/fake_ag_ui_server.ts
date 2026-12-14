@@ -14,7 +14,7 @@ export type Answer =
   | { readonly text: string }
   | { readonly call: string }
   | { readonly approval: string }
-  | { readonly error: string }
+  | { readonly error: string; readonly unstored?: true }
   | { readonly refuse: number }
   | { readonly hang: true };
 
@@ -131,7 +131,8 @@ export class FakeAgUiServer {
     const seeded = /^\/agent\/(?:resume|fork)\/(.+)\/$/.exec(path)?.[1];
     const source = this.runs.find((run) => run.run_id === seeded);
     if (source !== undefined && source.thread_id !== threadId && this.threads.has(threadId)) {
-      return json({ error: "resuming that run would overwrite this thread" }, 409);
+      const error = "resuming that run would overwrite this thread";
+      return json({ error, run_id: seeded, thread_id: threadId }, 409);
     }
     const history = [...(source?.snapshot ?? []), ...messages];
     const asked = String(history.filter((each) => each.role === "user").at(-1)?.content);
@@ -162,7 +163,9 @@ export class FakeAgUiServer {
       return sse([start, { type: "RUN_ERROR", message: "The run failed." }]);
     }
     if ("error" in answer) {
-      this.#store(threadId, history, asked);
+      if (answer.unstored !== true) {
+        this.#store(threadId, history, asked);
+      }
       return sse([start, { type: "RUN_ERROR", message: answer.error }]);
     }
     if ("text" in answer) {

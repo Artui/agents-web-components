@@ -287,9 +287,11 @@ describe("forking a run", () => {
     ]);
   });
 
-  it("sends nothing while the turns it was forked from cannot be read", async () => {
-    // Posted without them, the server would store the fork without them for good.
+  it("asks the fork again while the turns it was forked from cannot be read", async () => {
+    // Posted to the ordinary endpoint, the server would store the fork without them for good.
     const chat = await mountWithTurns();
+    // The refusal names the run forked from, which a client that detaches must not join.
+    chat.el.setAttribute("data-detach-runs", "");
     chat.el.registerTool({
       name: "page_title",
       description: "The page's title",
@@ -301,10 +303,12 @@ describe("forking a run", () => {
     });
     server.answers.push({ call: "page_title" });
     await chat.pick("fork", "one", "what page is this?");
-    expect(server.posts).toHaveLength(1);
-    expect(chat.root.querySelector(".messages")?.textContent).toContain(
-      DEFAULT_UI_STRINGS.conversationNotLoaded,
-    );
+    expect(server.posts.map((post) => post.path)).toEqual([
+      `/agent/fork/${chat.oldest}/`,
+      `/agent/fork/${chat.oldest}/`,
+    ]);
+    expect(chat.root.querySelector(".messages")?.textContent).toContain("409");
+    expect(server.said(chat.el.threadId as string)).toHaveLength(4);
 
     server.threadsDown = false;
     await chat.say("go on");
@@ -316,38 +320,49 @@ describe("forking a run", () => {
     ]);
   });
 
-  it("sends nothing until the server has stored a fork it was told to stop", async () => {
+  it("goes on with the earlier turns when the server never stored the run", async () => {
     const chat = await mountWithTurns();
-    server.stoppedSaveMs = 80;
-    server.answers.push({ hang: true });
+    server.answers.push({ error: "The model is down.", unstored: true });
     await chat.pick("fork", "one", "instead");
-    // The run has to have begun, or the turn is still the fork's to answer.
-    await chat.el.stop();
     await chat.say("go on");
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(await chat.el.retryLastTurn()).toBe(true);
-    await settle();
-    expect(server.said(chat.el.threadId as string).slice(0, 3)).toEqual([
-      "user: one",
-      "assistant: first",
-      "user: instead",
-    ]);
-  });
-
-  it("asks the fork again on Retry when the server refused it", async () => {
-    const chat = await mountWithTurns();
-    server.answers.push({ refuse: 500 });
-    await chat.pick("fork", "one", "instead");
-    expect(server.said(chat.el.threadId as string)).toEqual([]);
-
-    expect(await chat.el.retryLastTurn()).toBe(true);
-    await settle();
+    await chat.say("and on");
     expect(server.posts.map((post) => post.path)).toEqual([
       `/agent/fork/${chat.oldest}/`,
       `/agent/fork/${chat.oldest}/`,
+      "/agent/",
     ]);
-    expect(chat.drawn()).toEqual(["one", "first", "instead", "ok"]);
+    expect(server.said(chat.el.threadId as string)).toEqual([
+      "user: one",
+      "assistant: first",
+      "user: instead",
+      "user: go on",
+      "assistant: ok",
+      "user: and on",
+      "assistant: ok",
+    ]);
+    expect(chat.drawn()).toEqual(["one", "first", "instead", "go on", "ok", "and on", "ok"]);
   });
+
+  it.each([
+    [true, ["one", "first", "instead", "ok"]],
+    [false, ["instead", "ok"]],
+  ])(
+    "asks the fork again on Retry when refused, with a list of threads: %s",
+    async (threads, drawn) => {
+      const chat = await mountWithTurns({ threads });
+      server.answers.push({ refuse: 500 });
+      await chat.pick("fork", "one", "instead");
+      expect(server.said(chat.el.threadId as string)).toEqual([]);
+
+      expect(await chat.el.retryLastTurn()).toBe(true);
+      await settle();
+      expect(server.posts.map((post) => post.path)).toEqual([
+        `/agent/fork/${chat.oldest}/`,
+        `/agent/fork/${chat.oldest}/`,
+      ]);
+      expect(chat.drawn()).toEqual(drawn);
+    },
+  );
 
   it("keeps a failed run's notice, and carries the earlier turns on the next send", async () => {
     const chat = await mountWithTurns();
@@ -438,24 +453,6 @@ describe("forking a run", () => {
       ...["one", "first", "instead", "ok"],
       ...["from the page", "ok", "typed", "ok"],
     ]);
-  });
-
-  it("leaves a turn the host sent as the run finished in reach of Stop", async () => {
-    const chat = await mountWithTurns();
-    chat.el.addEventListener(
-      RUN_FINISHED_EVENT,
-      () => {
-        server.answers.push({ hang: true });
-        void chat.el.sendMessage("at once");
-      },
-      { once: true },
-    );
-    await chat.pick("fork", "one", "instead");
-    expect(server.posts).toHaveLength(2);
-    const stored = server.runs.length;
-    await chat.el.stop();
-    await settle();
-    expect(server.runs).toHaveLength(stored + 1);
   });
 
   it("leaves a queued turn in reach of Stop", async () => {
@@ -685,6 +682,24 @@ describe("resuming a run", () => {
     expect(server.posts).toEqual([]);
     expect(chat.input.value).toBe("go on");
     expect(chat.hint()).toBe(DEFAULT_UI_STRINGS.conversationNotLoaded);
+  });
+
+  it("sends what queued behind a resume that failed before its run began", async () => {
+    const chat = await mountWithTurns();
+    typeWhileSending(chat, "more", "and then");
+    const store = chat.el.conversationStore;
+    const save = store.saveMessages.bind(store);
+    let refused = false;
+    store.saveMessages = (threadId, messages) => {
+      if (!refused && messages.some((message) => message.content === "more")) {
+        refused = true;
+        throw new Error("The store is full.");
+      }
+      return save(threadId, messages);
+    };
+    await chat.pick("resume", "three", "more");
+    expect(refused).toBe(true);
+    expect(server.posts.map((post) => post.messages.at(-1)?.content)).toEqual(["and then"]);
   });
 
   it("refuses a run another page has since moved past, and keeps the turn", async () => {
