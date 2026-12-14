@@ -24,7 +24,7 @@ A saved widget is presentation plus bindings, not a conversation.
   current by calling the tools that produced it, or `frozen`, kept as the snapshot taken at save.
 - **The mode** is `live` or `snapshot`, chosen at save and never changed. A `live` widget has
   data paths a refresh reads again. A `snapshot` keeps all of its data as it was saved: it is
-  never refreshed and [takes no actions](#actions). A body with no `mode` is a `live` widget's.
+  never refreshed and [takes no actions](#actions). Every body that describes a widget states it.
 - **The recipe** behind a bound path (which tools, with which arguments, on which toolset, and
   how their results are reshaped) is the server's own record. It **never goes on the wire**:
   no body on this page names a recipe, and an element needs none of it to draw or refresh a
@@ -72,8 +72,8 @@ request at fault, such as `mode`, so that an element can say it beside the right
 
 `scope` is `personal`, seen by the person who saved it, or `shared`, seen by everyone the server
 shows shared widgets to. `timezone` is the saver's (an IANA name): a recipe that reads a window
-such as "today" resolves it in this zone for every viewer. `mode` is `live` when it is left out.
-A body carries no binding and no recipe: the server works both out, and ignores any it is sent.
+such as "today" resolves it in this zone for every viewer. A request with no
+`mode` asks for `live`. It carries no binding and no recipe: the server works both out, and ignores any it is sent.
 
 The server answers `201` with the
 widget as it kept it, and which of its data paths are bound and which are frozen:

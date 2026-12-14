@@ -9,7 +9,7 @@
       "enum": ["personal", "shared"]
     },
     "mode": {
-      "description": "Whether a widget's data is read again (live) or stays as it was saved (snapshot). Absent means live.",
+      "description": "Whether a widget's data is read again (live) or stays as it was saved (snapshot). A save request without one asks for live; every other body states it.",
       "enum": ["live", "snapshot"]
     },
     "path": {
@@ -49,7 +49,7 @@
     "saved": {
       "description": "A 201 from the save: the new widget, and which of its data paths are bound and which are frozen.",
       "type": "object",
-      "required": ["id", "title", "scope", "paths"],
+      "required": ["id", "title", "scope", "mode", "paths"],
       "if": { "properties": { "mode": { "const": "snapshot" } }, "required": ["mode"] },
       "then": { "required": ["savedAt"] },
       "properties": {
@@ -67,7 +67,7 @@
     "row": {
       "description": "One widget in the list.",
       "type": "object",
-      "required": ["id", "title", "scope"],
+      "required": ["id", "title", "scope", "mode"],
       "if": { "properties": { "mode": { "const": "snapshot" } }, "required": ["mode"] },
       "then": { "required": ["savedAt"] },
       "properties": {
@@ -105,7 +105,7 @@
     "detail": {
       "description": "GET one widget: the A2UI operations that draw it and their catalog, each data path's binding, and the shortest time between two refreshes.",
       "type": "object",
-      "required": ["id", "title", "scope", "catalogId", "operations", "paths", "minRefreshSeconds"],
+      "required": ["id", "title", "scope", "mode", "catalogId", "operations", "paths", "minRefreshSeconds"],
       "if": { "properties": { "mode": { "const": "snapshot" } }, "required": ["mode"] },
       "then": { "required": ["savedAt"] },
       "properties": {

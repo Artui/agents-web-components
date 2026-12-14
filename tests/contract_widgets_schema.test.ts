@@ -37,16 +37,24 @@ const GOOD: Record<string, unknown[]> = {
     { ...SAVE, mode: "snapshot" },
   ],
   saved: [
-    { id: "w", title: "T", scope: "personal", paths: [] },
+    { id: "w", title: "T", scope: "personal", mode: "live", paths: [] },
     { ...SNAPSHOT, paths: [], actions: [] },
   ],
-  row: [{ id: "w", title: "T", scope: "shared" }, SNAPSHOT, { ...SNAPSHOT, savedBy: "Ana" }],
-  list: [{ widgets: [] }, { widgets: [{ id: "w", title: "T", scope: "personal", pinned: false }] }],
+  row: [
+    { id: "w", title: "T", scope: "shared", mode: "live" },
+    SNAPSHOT,
+    { ...SNAPSHOT, savedBy: "Ana" },
+  ],
+  list: [
+    { widgets: [] },
+    { widgets: [{ id: "w", title: "T", scope: "personal", mode: "live", pinned: false }] },
+  ],
   detail: [
     {
       id: "w",
       title: "T",
       scope: "personal",
+      mode: "live",
       catalogId: "c",
       operations: [{ version: "1.0" }],
       paths: [PATH],
@@ -106,30 +114,55 @@ const BAD: Record<string, [string, unknown][]> = {
     ["a mode outside the two", { ...SAVE, mode: "frozen" }],
   ],
   saved: [
+    ["no mode", { id: "w", title: "T", scope: "personal", paths: [] }],
     ["a snapshot with no date", { ...UNDATED, paths: [] }],
-    ["no paths", { id: "w", title: "T", scope: "personal" }],
+    ["no paths", { id: "w", title: "T", scope: "personal", mode: "live" }],
     [
       "a path without its binding",
-      { id: "w", title: "T", scope: "personal", paths: [{ path: "/a" }] },
+      { id: "w", title: "T", scope: "personal", mode: "live", paths: [{ path: "/a" }] },
     ],
   ],
   row: [
+    ["no mode", { id: "w", title: "T", scope: "shared" }],
     ["a snapshot with no date", UNDATED],
-    ["no id", { title: "T", scope: "shared" }],
-    ["a pinned that is not a boolean", { id: "w", title: "T", scope: "shared", pinned: "yes" }],
+    ["no id", { title: "T", scope: "shared", mode: "live" }],
+    [
+      "a pinned that is not a boolean",
+      { id: "w", title: "T", scope: "shared", mode: "live", pinned: "yes" },
+    ],
   ],
   list: [
     ["no widgets", {}],
-    ["a row without its title", { widgets: [{ id: "w", scope: "shared" }] }],
+    ["a row without its title", { widgets: [{ id: "w", scope: "shared", mode: "live" }] }],
   ],
   detail: [
+    [
+      "no mode",
+      {
+        id: "w",
+        title: "T",
+        scope: "personal",
+        catalogId: "c",
+        operations: [],
+        paths: [],
+        minRefreshSeconds: 1,
+      },
+    ],
     [
       "a snapshot with no date",
       { ...UNDATED, catalogId: "c", operations: [], paths: [], minRefreshSeconds: 60 },
     ],
     [
       "no minRefreshSeconds",
-      { id: "w", title: "T", scope: "personal", catalogId: "c", operations: [], paths: [] },
+      {
+        id: "w",
+        title: "T",
+        scope: "personal",
+        mode: "live",
+        catalogId: "c",
+        operations: [],
+        paths: [],
+      },
     ],
     [
       "a negative minRefreshSeconds",
@@ -137,6 +170,7 @@ const BAD: Record<string, [string, unknown][]> = {
         id: "w",
         title: "T",
         scope: "personal",
+        mode: "live",
         catalogId: "c",
         operations: [],
         paths: [],
@@ -145,7 +179,15 @@ const BAD: Record<string, [string, unknown][]> = {
     ],
     [
       "no catalogId",
-      { id: "w", title: "T", scope: "personal", operations: [], paths: [], minRefreshSeconds: 1 },
+      {
+        id: "w",
+        title: "T",
+        scope: "personal",
+        mode: "live",
+        operations: [],
+        paths: [],
+        minRefreshSeconds: 1,
+      },
     ],
     [
       "an operation that is not an object",
@@ -153,6 +195,7 @@ const BAD: Record<string, [string, unknown][]> = {
         id: "w",
         title: "T",
         scope: "personal",
+        mode: "live",
         catalogId: "c",
         operations: ["x"],
         paths: [],
