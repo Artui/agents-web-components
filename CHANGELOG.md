@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `data-widgets-url` (save, list, fetch, delete, refresh in two legs, actions and a per-viewer
   pin), each body, each refusal and each refresh status. Every widget states its `mode`: `live`, or a `snapshot` that
   keeps its data and names who saved it and when. An action that writes first answers `consent`
-  with the call to show the viewer. The surface sits beside the levels (level `null`), so it does
+  with the call to show the viewer, unless the server's own code says the click is enough. The surface sits beside the levels (level `null`), so it does
   not raise `contractVersion` and no server's conformance level moves. `agui-conformance` takes
   `--data-widgets-url` and probes it; with `--writes` it writes only to the widget it saved. A
   `429`'s `Retry-After` has to be exposed to be read from another origin. Host opt-in: none for the
@@ -32,8 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   load, on its Refresh button and every `refresh-seconds` while the document is visible, never
   sooner than the server's floor or a `429`'s `Retry-After`. Data the viewer may not read, or that
   could not be read, is emptied rather than left from before, and one line says so. A snapshot shows
-  when and by whom it was saved, has no Refresh and takes no action. An action that writes shows the
-  tool and every argument first, and goes through only when the viewer agrees. `registerTool`,
+  when and by whom it was saved, has no Refresh and takes no action. Where the server asks
+  before an action that writes, it shows the tool and every argument, and the action goes through only
+  when the viewer agrees. `registerTool`,
   `refresh()`, `strings`, `headers`, `getHeaders`, `credentials` and `trustedOrigins` are as on the
   other elements; it fires `ag-ui-widget-loaded`, `-refreshed`, `-acted`, `-pinned` and `-error`.
   See [Saved widgets](https://artui.github.io/agents-web-components/widget/). **Host opt-in: yes.**

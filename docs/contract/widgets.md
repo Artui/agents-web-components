@@ -343,7 +343,8 @@ messages for the renderer to apply, such as an updated data model.
 
 ### Consent
 
-An action that writes is never taken on the click alone. The first answer says what would run:
+By default a server asks before it takes an action that writes, and the first answer says what would
+run:
 
 <!-- def: actioned -->
 ```json
@@ -374,6 +375,9 @@ of its own. If the viewer agrees, the element posts the same action again with t
 }
 ```
 
+- **A server may answer `ok` to the first post**, where its own code, not a model and not the
+  request, chose the tool and said that the click is enough. An element must accept that, and draws
+  no card.
 - **The token names that exact call**: the widget as it is saved now, the viewer, the tool, its
   arguments and the prompt. If any of them changed since, nothing runs and the answer is another
   `consent`, to be shown again. An element never posts a token the viewer did not agree to.

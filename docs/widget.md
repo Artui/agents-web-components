@@ -125,10 +125,13 @@ no longer be done here." or "That did not work." After an action that worked, th
 
 ### Consent
 
-For an action that writes, the server first answers with the call it would make, and the element
-asks. It shows the server's question (or "Run this action?"), the name of the tool and every
+For an action that writes, a server by default first answers with the call it would make, and the
+element asks. It shows the server's question (or "Run this action?"), the name of the tool and every
 argument, with Agree and Decline. Nothing runs until the viewer agrees, and Decline sends nothing.
 If the call has changed by then, the server answers with the new one and the viewer is asked again.
+
+A server may also take the action on the click alone, where its own code chose the tool and said that
+this is enough. Then no question is shown: the line says "Done." and the widget refreshes.
 
 ## Snapshots
 
@@ -327,7 +330,7 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
 | `messages`, `withheld`, `unread`, `status` | The lines under the surface |
 | `frozen` | The line that names what is kept as saved |
-| `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question before an action that writes |
+| `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question the server asks before it takes an action |
 
 The list has five parts of its own, and passes on each card's parts above, so
 `ag-ui-widgets::part(title)` styles the title of every card. The A2UI parts inside `surface` are not

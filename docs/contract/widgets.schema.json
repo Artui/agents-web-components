@@ -195,7 +195,7 @@
       "additionalProperties": true
     },
     "actioned": {
-      "description": "A 200 from actions/: what became of the action, and any A2UI operations to apply. A consent is there exactly when the status is consent.",
+      "description": "A 200 from actions/: what became of the action, and any A2UI operations to apply. A consent is there exactly when the status is consent; a first answer may be ok without one, where the server takes the action on the click alone.",
       "type": "object",
       "required": ["status"],
       "if": { "properties": { "status": { "const": "consent" } } },

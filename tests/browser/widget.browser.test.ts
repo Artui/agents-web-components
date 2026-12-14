@@ -31,8 +31,8 @@ const SNAPSHOT = recorded.detailSnapshot.body;
 
 let sent: { route: string; body: Body | undefined }[];
 let routes: Record<string, Answer[]>;
-/** What the page does while a request is on its way, by route. */
-let meanwhile: Record<string, () => void>;
+/** What the page does while a request is on its way, by route; a promise holds the answer. */
+let meanwhile: Record<string, () => unknown>;
 
 const bodies = (route: string) =>
   sent.filter((each) => each.route === route).map(({ body }) => body);
@@ -118,7 +118,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const route = `${init.method} ${url.slice(BASE.length)}`;
     sent.push({ route, body: init.body ? JSON.parse(String(init.body)) : undefined });
-    meanwhile[route]?.();
+    await meanwhile[route]?.();
     const queue = routes[route] ?? [];
     const answer = queue.length > 1 ? queue.shift() : queue[0];
     if (answer === undefined) {
@@ -251,6 +251,33 @@ describe("<ag-ui-widget> in a browser", () => {
     expect(posts()[1]).not.toHaveProperty("consent");
     expect(posts()[2]).toEqual({ ...posts()[1], consent: "consent-token-1" });
     expect(element.shadowRoot?.activeElement).toBe(pay);
+  });
+
+  it("takes an action the server answers ok at once, with no question, one post and one refresh", async () => {
+    routes["POST 1/actions/"] = [recorded.actionOk];
+    const element = await refreshed("1");
+    const pay = control(element, "pay");
+    const before = refreshes().length;
+    let asked = false;
+    const watch = new MutationObserver(() => {
+      asked ||= part(element, "consent") !== null;
+    });
+    watch.observe(element.shadowRoot as ShadowRoot, { childList: true, subtree: true });
+    let answer = (): void => {};
+    meanwhile["POST 1/actions/"] = () => new Promise<void>((resolve) => (answer = resolve));
+    pay.click();
+    pay.click();
+    expect(pay.disabled).toBe(true);
+    await userEvent.click(pay, { force: true });
+    answer();
+    await vi.waitFor(() => expect(part(element, "status").textContent).toBe("Done."));
+    await pause(50);
+    watch.disconnect();
+    expect(bodies("POST 1/actions/")).toHaveLength(1);
+    expect(bodies("POST 1/actions/")[0]).not.toHaveProperty("consent");
+    expect(asked).toBe(false);
+    expect(refreshes()).toHaveLength(before + 1);
+    expect(pay.disabled).toBe(false);
   });
 
   it("takes no focus from the rest of the page, to ask or when it is done", async () => {
