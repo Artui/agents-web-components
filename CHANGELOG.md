@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **In the `<ag-ui-threads>` list, a conversation's delete button lines up with the run marks of
+  the other rows.** It sat 4px inside them. Pills are unchanged. Nothing for a host to do.
+
 ## [0.43.0] — 2026-12-14
 
 ### Added
