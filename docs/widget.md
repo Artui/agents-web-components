@@ -16,9 +16,8 @@ The server half is [the widgets contract](contract/widgets.md). django-ag-ui ser
 0.107.0: see [its widgets page](https://artui.github.io/django-ag-ui/widgets/). A server that
 checks CSRF, as Django does, also needs [the token](#authenticating) to refresh, act or pin.
 
-**There is no save control and no list of pinned widgets in the component yet.** This element
-shows a widget that is already saved, and can pin it. [Saving one](#saving-a-widget) is a request
-your page sends.
+This element shows a widget that is already saved, and can pin it. [Saving one](#saving-a-widget)
+is done from the chat that drew it.
 
 There are two kinds, chosen when the widget is saved:
 
@@ -144,27 +143,19 @@ a pin means is up to your page: `GET <url>?pinned=1` [lists the pinned ones](con
 
 ## Saving a widget
 
-Saving is one request, `POST <url>`, which names the chat message the surface was drawn in. The
-element does not send it; your page does:
+A chat that draws A2UI surfaces can offer the save itself: set `data-widgets-url` on it and each
+surface gets a "Save as a widget" button. See
+[saving a surface as a widget](server-pushed-ui.md#saving-a-surface-as-a-widget). The chat then
+fires `ag-ui-widget-saved` with the new id, which is all this element needs:
 
 ```js
-const response = await fetch("/agent/widgets/", {
-  method: "POST",
-  headers: { "Content-Type": "application/json", "X-CSRFToken": readCookie("csrftoken") },
-  body: JSON.stringify({
-    threadId,
-    messageId,
-    title: "Open invoices",
-    scope: "personal", // or "shared"
-    mode: "live", // or "snapshot"
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  }),
+chat.addEventListener("ag-ui-widget-saved", ({ detail }) => {
+  document.querySelector("ag-ui-widget").setAttribute("widget-id", detail.id);
 });
-const { id } = await response.json();
-document.querySelector("ag-ui-widget").setAttribute("widget-id", id);
 ```
 
-[The contract](contract/widgets.md#saving) has every answer, and the routes that list and delete.
+[The contract](contract/widgets.md#saving) has the request, for a page that sends its own, and the
+routes that list and delete.
 
 ## Your own components
 

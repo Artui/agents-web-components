@@ -236,6 +236,7 @@ describe("the package entries", () => {
       "WIDGET_LOADED_EVENT",
       "WIDGET_PINNED_EVENT",
       "WIDGET_REFRESHED_EVENT",
+      "WIDGET_SAVED_EVENT",
       "WIDGET_TAG",
       "defineWidget",
     ]);

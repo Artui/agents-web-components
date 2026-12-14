@@ -12,6 +12,7 @@ export {
   WIDGET_LOADED_EVENT,
   WIDGET_PINNED_EVENT,
   WIDGET_REFRESHED_EVENT,
+  WIDGET_SAVED_EVENT,
   WIDGET_TAG,
 } from "./constants.js";
 export type { ClientTool } from "./tools/client_tool_registry.js";

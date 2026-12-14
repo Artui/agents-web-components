@@ -1011,3 +1011,6 @@ export const WIDGET_PINNED_EVENT = "ag-ui-widget-pinned";
 
 /** A request of the widget failed, or was refused. `detail` is {@link WidgetErrorDetail}. */
 export const WIDGET_ERROR_EVENT = "ag-ui-widget-error";
+
+/** A surface in the chat was saved as a widget; fired on the chat. `detail` is {@link WidgetSavedDetail}. */
+export const WIDGET_SAVED_EVENT = "ag-ui-widget-saved";

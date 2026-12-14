@@ -25,10 +25,8 @@ const MAP = routeMap();
 // Routes defined ahead of any element that sends them, so there is nothing to pin them to;
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
 const AHEAD: ReadonlySet<string> = new Set([
-  "widgets GET ",
   "widgets GET ?scope=personal",
   "widgets GET ?pinned=1",
-  "widgets POST ",
   "widgets DELETE {widget}/",
 ]);
 
@@ -78,6 +76,7 @@ const ROUTINES = "src/ui/routines/routines_client.ts";
 const CONNECTORS = "src/connectors/connectors_view.ts";
 const ANSWER = "src/answer/ag_ui_answer.ts";
 const WIDGET = "src/widget/widget_client.ts";
+const SAVE = "src/a2ui/save_control.ts";
 
 // Each gate and route in the map, pinned to where the component reads it: never the schema.
 const GATES: Record<string, readonly [string, string]> = {
@@ -201,6 +200,8 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     ANSWER,
     "`${this.#answerUrl()}events/?subject=${subject}&after=0`",
   ],
+  "widgets GET ": [SAVE, 'this.#options.request(this.#url, {\n        method: "GET",'],
+  "widgets POST ": [SAVE, 'this.#options.request(this.#url, {\n        method: "POST",'],
   "widgets GET {widget}/": [
     WIDGET,
     'this.#json(this.#item, { method: "GET", signal }, readDetail)',
@@ -300,6 +301,11 @@ const BODIES: Record<string, readonly [string, string, (readonly string[])?]> = 
     "src/mcp_apps/server_route.ts",
     "body: JSON.stringify(request),",
     keysOf<McpAppsRouteRequest>({ serverId: true, method: true, params: true }),
+  ],
+  "widgets POST ": [
+    SAVE,
+    "const answer = await this.#post({",
+    ["threadId", "messageId", "title", "scope", "mode", "timezone"],
   ],
   "widgets POST {widget}/refresh/": [
     WIDGET,

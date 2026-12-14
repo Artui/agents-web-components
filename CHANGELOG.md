@@ -18,8 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not raise `contractVersion` and no server's conformance level moves. `agui-conformance` takes
   `--data-widgets-url` and probes it; with `--writes` it writes only to the widget it saved. A
   `429`'s `Retry-After` has to be exposed to be read from another origin. Host opt-in: none for the
-  contract itself; `<ag-ui-widget>` (below) reads one saved widget, and no element reads the save,
-  list and delete routes yet.
+  contract itself; `<ag-ui-widget>` and the save control (both below) are its readers.
+- **A surface the agent drew can be saved as a widget.** Under it, a button opens a form for the
+  title, who sees it and whether it stays live or keeps today's data, over the modes the server's
+  list offers. After a save it names the parts that stay frozen and the buttons that do nothing,
+  and the chat fires `ag-ui-widget-saved`. `registerA2ui` takes `strings` for its texts.
+  **Host opt-in: yes.** Set `data-widgets-url` on a chat that has `registerA2ui`; where
+  `data-capabilities-url` is set, its document must list `widgets`. A host that passes its own
+  object instead of the chat needs the new optional `A2uiHost` members.
 - **`<ag-ui-widget>` (`./widget`, `./widget/bundle`): one saved widget, drawn by its id with no chat
   on the page.** Set `data-widgets-url` and `widget-id`. It draws the surface with the A2UI
   renderers (and a host's own components, through `catalog`), and keeps a live widget current: on

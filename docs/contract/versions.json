@@ -17,5 +17,5 @@
     "transcribe.schema.json": "sha256:d99d512d34f0cb82668552e63c3e74662ddfc63ce681450559fd3567dbe9b62d",
     "widgets.schema.json": "sha256:18f01e91b8efbde53a7dccb8a2e0bda8003cf1ab99698ca83a5692415bc60cc5"
   },
-  "routeMap": "sha256:50e6be493652eba760393e1133bb421f53ef9498e90ed09d6f44301c3c9c2858"
+  "routeMap": "sha256:ac2b58ace2273b99eccb0044821afaa32f1bc887cc8da5343214bed0842f2fce"
 }

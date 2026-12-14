@@ -584,7 +584,8 @@
               "messageId": "{message}",
               "title": "agui-conformance",
               "scope": "personal",
-              "timezone": "UTC"
+              "timezone": "UTC",
+              "mode": "live"
             }
           }
         },

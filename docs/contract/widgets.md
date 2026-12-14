@@ -7,8 +7,9 @@ schema [`widgets.schema.json`](widgets.schema.json).
 [django-ag-ui](https://artui.github.io/django-ag-ui/widgets/) serves it from 0.107.0. The
 examples below are cut down from its answers, and `tests/contract_widgets_schema.test.ts`
 validates each against its `$defs` entry. `<ag-ui-widget>` reads `data-widgets-url`: it fetches
-one widget by its id, refreshes it, sends its actions and pins it. No element reads the save, list
-and delete routes yet. A server can be checked with the [conformance kit](conformance.md).
+one widget by its id, refreshes it, sends its actions and pins it. A chat with `registerA2ui`
+reads it to [save a surface](../server-pushed-ui.md#saving-a-surface-as-a-widget), and reads the
+list for the modes to offer. No element sends the delete or the filtered lists yet. A server can be checked with the [conformance kit](conformance.md).
 
 The surface sits beside the [levels](index.md#levels), as [answers](answers.md) and the
 [agents directory and inbox](agents.md) do: its level is `null`, so a server that serves it does

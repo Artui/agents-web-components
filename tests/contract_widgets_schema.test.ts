@@ -346,14 +346,24 @@ describe("the widgets entry in the route map", () => {
     expect(check("actionRequest", sent("POST", "{widget}/actions/"))).toBeNull();
   });
 
-  it("is read by one element, so another file that names its gate must pin its routes", () => {
+  it("is named by the element and the chat's save, so another file that reads its gate must pin its routes", () => {
     const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((name) =>
       name.endsWith(".ts"),
     );
     expect(files.length).toBeGreaterThan(100);
     const naming = files.filter((name) =>
-      readFileSync(`src/${name}`, "utf8").includes("data-widgets-url"),
+      readFileSync(`src/${name}`, "utf8").includes('getAttribute("data-widgets-url")'),
     );
-    expect(naming).toEqual(["widget/ag_ui_widget.ts"]);
+    expect(naming.sort()).toEqual(["a2ui.ts", "widget/ag_ui_widget.ts"]);
+  });
+
+  it("pins the save control's gate, list and save to its source, and its body to the schema", () => {
+    expect(readFileSync("src/a2ui.ts", "utf8")).toContain('chat.getAttribute("data-widgets-url")');
+    const control = readFileSync("src/a2ui/save_control.ts", "utf8");
+    expect(control).toContain('this.#options.request(this.#url, {\n        method: "GET",');
+    expect(control).toContain('this.#options.request(this.#url, {\n        method: "POST",');
+    const body = /this\.#post\(\{([^}]*)\}\)/.exec(control)?.[1] ?? "";
+    const sent = [...body.matchAll(/^\s*(\w+)/gm)].map(([, key]) => key);
+    expect(sent.sort()).toEqual(Object.keys(schema.$defs["saveRequest"].properties).sort());
   });
 });

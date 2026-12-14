@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/widgets.schema.json",
   "title": "Widgets surface",
-  "description": "The JSON bodies of the routes under data-widgets-url (widgets.md), one per $defs entry. <ag-ui-widget> reads one widget, refreshes it, acts on it and pins it; no element reads the save, list and delete routes yet. Only the required part is stated; every other key is allowed.",
+  "description": "The JSON bodies of the routes under data-widgets-url (widgets.md), one per $defs entry. <ag-ui-widget> reads one widget, refreshes it, acts on it and pins it; a chat with registerA2ui reads the list and saves one. Only the required part is stated; every other key is allowed.",
   "$defs": {
     "scope": {
       "description": "Who may see a saved widget: only its owner, or everyone the server shows shared widgets to.",

@@ -26,7 +26,7 @@ import { detachedRoute } from "./detached-runs.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
-import { widgetsRoute } from "./widgets.mjs";
+import { drewByHand, widgetsRoute } from "./widgets.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
@@ -996,9 +996,13 @@ async function handleAgent(res, body) {
   if (/\ba2ui\b/i.test(prompt)) {
     const gauge = /\bgauge\b/i.test(prompt);
     await streamText(res, id("msg"), [gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form."]);
+    const messageId = id("a2ui-surface");
+    if (gauge) {
+      drewByHand(messageId);
+    }
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
-      messageId: id("a2ui-surface"),
+      messageId,
       activityType: "a2ui-surface",
       replace: true,
       content: {

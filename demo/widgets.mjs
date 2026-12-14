@@ -1,6 +1,10 @@
 // The server behind the widget demo: the routes of docs/contract/widgets.md that
-// <ag-ui-widget> calls, under /widgets/, for one viewer and two saved widgets.
+// <ag-ui-widget> and the chat's save control call, under /widgets/, for one viewer and two
+// saved widgets.
 //
+// - GET    /widgets/               the modes the save form offers; a shared save is live only
+// - POST   /widgets/               a save, 400 for a live one of a surface with nothing to
+//                                  refresh; it is answered and not kept
 // - GET    /widgets/<id>/          the widget; "gone" and any other id is a 404
 // - POST   /widgets/<id>/refresh/  two legs, a floor (429 with Retry-After), 409 for the snapshot
 // - POST   /widgets/<id>/actions/  ok, consent, failed or unavailable; 409 for the snapshot
@@ -84,6 +88,8 @@ const open = [
   { number: 1043, customer: CUSTOMERS[2], total: 75 },
 ];
 const pinned = new Set(["invoices"]);
+/** The drawn surfaces whose data no tool call read, so nothing of them can stay live. */
+const handWritten = new Set();
 /** What the last refresh read for this viewer, which a fetch answers with. */
 let kept = {};
 let reads = 0;
@@ -250,7 +256,52 @@ function post(res, snapshot, route, body) {
   }
 }
 
+/** Note a surface the mock agent wrote by hand, for the save that may follow. */
+export function drewByHand(messageId) {
+  handWritten.add(messageId);
+}
+
+function save(res, { messageId, title, scope, mode }) {
+  const live = mode === "live";
+  if (live && handWritten.has(messageId)) {
+    json(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
+    return;
+  }
+  const paths = [
+    { path: "/release/channel", binding: "bound" },
+    { path: "/release/name", binding: "frozen" },
+    { path: "/release/notify", binding: "frozen" },
+  ];
+  json(res, 201, {
+    id: "saved",
+    title,
+    scope,
+    mode,
+    paths: live ? paths : [{ path: "", binding: "frozen" }],
+    actions: [
+      { name: handWritten.has(messageId) ? "inspect_disk" : "submit_release", binding: "unbound" },
+    ],
+  });
+}
+
+function readBody(req, then) {
+  let raw = "";
+  req.on("data", (chunk) => {
+    raw += chunk;
+  });
+  req.on("end", () => then(JSON.parse(raw || "{}")));
+}
+
 export function widgetsRoute(req, res, path) {
+  // The chat's page sends no CSRF token, so these two ask for none.
+  if (path === "/widgets/" && req.method === "GET") {
+    json(res, 200, { widgets: [], modes: { personal: ["live", "snapshot"], shared: ["live"] } });
+    return true;
+  }
+  if (path === "/widgets/" && req.method === "POST") {
+    readBody(req, (body) => save(res, body));
+    return true;
+  }
   const match = ROUTE.exec(path);
   if (match === null) {
     return false;
@@ -267,11 +318,7 @@ export function widgetsRoute(req, res, path) {
     res.writeHead(204);
     res.end();
   } else if (req.method === "POST" && (route === "refresh" || route === "actions")) {
-    let raw = "";
-    req.on("data", (chunk) => {
-      raw += chunk;
-    });
-    req.on("end", () => post(res, id === "november", route, JSON.parse(raw || "{}")));
+    readBody(req, (body) => post(res, id === "november", route, body));
   } else {
     json(res, 405, { error: "method not allowed" });
   }

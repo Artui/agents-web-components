@@ -7,7 +7,7 @@ import { idCounter } from "./a2ui/core/id_counter.js";
 import { hostCatalog } from "./a2ui/host_catalog.js";
 import { overContextCap } from "./a2ui/over_context_cap.js";
 import { SaveControl } from "./a2ui/save_control.js";
-import { RUN_FINISHED_EVENT } from "./constants.js";
+import { RUN_FINISHED_EVENT, WIDGET_SAVED_EVENT } from "./constants.js";
 import { randomRunId } from "./core/random_run_id.js";
 
 export type { A2uiComponentSchema } from "./a2ui/a2ui_component_schema.js";
@@ -20,9 +20,6 @@ export type { CheckFailure } from "./a2ui/core/check_failure.js";
 export type { ComponentRenderer } from "./a2ui/core/component_renderer.js";
 export type { SurfaceScope } from "./a2ui/core/surface_scope.js";
 export type { WidgetSavedDetail } from "./a2ui/save_control.js";
-
-/** Fired on the chat when a surface was saved as a widget; `detail` is `WidgetSavedDetail`. */
-const WIDGET_SAVED_EVENT = "ag-ui-widget-saved";
 
 /** The optional members of {@link A2uiHost} that saving a surface takes, all of them. */
 const SAVING_MEMBERS = [
