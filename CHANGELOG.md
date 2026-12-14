@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`ag-ui-thread` has the reason `fork`**, for the new conversation a fork opens (see Changed).
   Host opt-in: none. A host that switches on `reason` ignores one it does not know, as documented.
 - **`AgUiClient` takes `followUp`**, asked before every request but the first for the agent to send
-  it through: for an agent whose endpoint answers a single request. Host opt-in: nothing changes for
-  a client built without it.
+  it through: for an agent whose endpoint answers a single request. `notLoadedMessage` is the error
+  it reports when a request sent through that agent again is refused with a `409`. Host opt-in:
+  nothing changes for a client built without them.
 
 ### Changed
 
