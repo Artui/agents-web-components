@@ -26,7 +26,6 @@ const MAP = routeMap();
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
 const AHEAD: ReadonlySet<string> = new Set([
   "widgets GET ?scope=personal",
-  "widgets GET ?pinned=1",
   "widgets DELETE {widget}/",
 ]);
 
@@ -202,9 +201,13 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
   ],
   "widgets GET ": [SAVE, 'this.#options.request(this.#url, {\n        method: "GET",'],
   "widgets POST ": [SAVE, 'this.#options.request(this.#url, {\n        method: "POST",'],
+  "widgets GET ?pinned=1": [
+    WIDGET,
+    'json(request, pinned ? `${all}?pinned=1` : all, { method: "GET", signal }, readList)',
+  ],
   "widgets GET {widget}/": [
     WIDGET,
-    'this.#json(this.#item, { method: "GET", signal }, readDetail)',
+    'json(this.#request, this.#item, { method: "GET", signal }, readDetail)',
   ],
   "widgets PUT {widget}/pin/": [WIDGET, '`${this.#item}pin/`, { method: "PUT", signal }'],
   "widgets DELETE {widget}/pin/": [WIDGET, '`${this.#item}pin/`, { method: "DELETE", signal }'],

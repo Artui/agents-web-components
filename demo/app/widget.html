@@ -57,6 +57,10 @@
         flex: 1 1 200px;
         gap: 4px;
       }
+      .controls .check {
+        display: flex;
+        align-items: center;
+      }
       .controls :is(input, button) {
         min-width: 0;
         padding: 6px 10px;
@@ -79,10 +83,15 @@
     <main>
       <section class="intro">
         <h1>Saved widgets</h1>
-        Each card is one <code>&lt;ag-ui-widget&gt;</code>, drawn by its id from the mock server's
-        <code>/widgets/</code>. There is no chat on this page.
+        Each card below the list is one <code>&lt;ag-ui-widget&gt;</code>, drawn by its id from the mock
+        server's <code>/widgets/</code>; <code>&lt;ag-ui-widgets&gt;</code> draws the list. There is no chat on this page.
         <a href="/scenarios/widget/">Back to the demo</a>
         <ul>
+          <li>
+            <strong>The pinned ones.</strong> Unpin a card in the list and it goes. Pin or unpin one of
+            the cards below the list and the list follows, its other cards untouched: what is typed in
+            them stays. Clear "Only the pinned ones" and it shows both, pinned or not.
+          </li>
           <li>
             <strong>Refresh.</strong> The live one refreshes on load, on its button and every 30
             seconds, and no sooner than 5 seconds after the last time: the read time, the list and
@@ -103,6 +112,14 @@
             it may.
           </li>
         </ul>
+      </section>
+      <section class="intro">
+        <h2>Pinned</h2>
+        <div class="controls">
+          <label class="check"><input type="checkbox" id="pinned" checked /> Only the pinned ones</label>
+          <button type="button" id="reload">Read the list again</button>
+        </div>
+        <ag-ui-widgets data-widgets-url="/widgets/" pinned></ag-ui-widgets>
       </section>
       <section>
         <h2>Live</h2>

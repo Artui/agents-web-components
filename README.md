@@ -84,6 +84,8 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
   on a conforming server. [One-click answers](https://artui.github.io/agents-web-components/answer/).
 - **`<ag-ui-widget>`** (`./widget`): one saved widget, drawn by its id with no chat on the page and
   kept current. [Saved widgets](https://artui.github.io/agents-web-components/widget/).
+- **`<ag-ui-widgets>`** (`./widget`): the widgets a viewer pinned, or all they may see.
+  [A list of widgets](https://artui.github.io/agents-web-components/widget/#a-list-of-widgets).
 
 ## Topics
 

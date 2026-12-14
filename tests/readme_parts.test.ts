@@ -130,7 +130,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
   ],
   // ag_ui_threads #row: mark mark-<status>, one per row the store marks.
   "#row mark": ["mark", "mark-running", "mark-waiting", "mark-failed", "mark-unread"],
-  // ag_ui_widget part(): the element's own frame, one name per call.
+  // widget/utils part(): the frame of the widget and of the list of them, one name per call.
   "widget part()": [
     "widget",
     "header",
@@ -145,6 +145,11 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "status",
     "retry",
     "frozen",
+    "widgets",
+    "widgets-messages",
+    "widgets-status",
+    "widgets-empty",
+    "widgets-retry",
   ],
 };
 

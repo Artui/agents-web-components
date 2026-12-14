@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not raise `contractVersion` and no server's conformance level moves. `agui-conformance` takes
   `--data-widgets-url` and probes it; with `--writes` it writes only to the widget it saved. A
   `429`'s `Retry-After` has to be exposed to be read from another origin. Host opt-in: none for the
-  contract itself; `<ag-ui-widget>` and the save control (both below) are its readers.
+  contract itself; `<ag-ui-widget>`, `<ag-ui-widgets>` and the save control (all below) are its readers.
 - **A surface the agent drew can be saved as a widget.** Under it, a button opens a form for the
   title, who sees it and whether it stays live or keeps today's data, over the modes the server's
   list offers. After a save it names the parts that stay frozen and the buttons that do nothing,
@@ -39,6 +39,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   See [Saved widgets](https://artui.github.io/agents-web-components/widget/). **Host opt-in: yes.**
   Nothing changes until a page imports the entry, calls `defineWidget()` and places the element; the
   server has to serve the widgets contract.
+- **`<ag-ui-widgets>` (the same `./widget` and `./widget/bundle`): the list of a viewer's widgets, one
+  `<ag-ui-widget>` each.** With `pinned` it lists the ones they pinned (`?pinned=1`), and without it
+  every one they may see, in a grid that is one column where it is narrow. `headers`, `getHeaders`,
+  `credentials`, `trustedOrigins`, `catalog`, `strings`, `registerTool`, `refresh-seconds` and the
+  `data-csrf-*` attributes set on the list reach every card. Unpinning a card takes it off the pinned
+  list, and a pin or unpin of the same widgets URL elsewhere on the page reads the list again; a
+  reload keeps the cards that stay, with what is typed in them. It has `reload()`, fires
+  `ag-ui-widgets-loaded` with `{count}`, and says when the list is empty, refused or failed. See
+  [A list of widgets](https://artui.github.io/agents-web-components/widget/#a-list-of-widgets).
+  **Host opt-in: yes.** Call `defineWidgets()`, which defines `<ag-ui-widget>` too, and place the
+  element.
+- **A widget's Pin button shows its state in a pin: solid and upright while pinned, a tilted outline
+  while not**, beside the border it had, so the state does not rest on colour. Its name stays "Pin" and
+  `aria-pressed` says which. Host opt-in: none.
 - **`ClientTool` takes `refreshable`**, which lets a saved widget call the tool by itself each time
   it refreshes, with nobody asked. **Host opt-in: yes**, per tool, off by default: set it only on a
   tool that reads and changes nothing. A tool whose `parameters` carry `x-destructive` is never

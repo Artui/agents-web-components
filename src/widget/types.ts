@@ -43,6 +43,15 @@ export interface WidgetStrings {
   readonly consentTool: string;
   readonly consentAgree: string;
   readonly consentDecline: string;
+  /** `<ag-ui-widgets>` alone reads these: its list is on its way, failed, or was a `401` or `403`. */
+  readonly listLoading: string;
+  readonly listFailed: string;
+  readonly listForbidden: string;
+  /** Its list has no widget, with the `pinned` attribute and without it. */
+  readonly noPinnedWidgets: string;
+  readonly noWidgets: string;
+  /** Said when the viewer unpins a widget of the pinned list, `{title}`. */
+  readonly unpinned: string;
 }
 
 /** A host's replacements, merged over the English defaults. */
@@ -79,6 +88,11 @@ export interface WidgetPinnedDetail {
   readonly pinned: boolean;
 }
 
+/** `detail` of {@link WIDGETS_LOADED_EVENT}: how many widgets the list holds. */
+export interface WidgetsLoadedDetail {
+  readonly count: number;
+}
+
 /** `detail` of {@link WIDGET_ERROR_EVENT}. */
 export interface WidgetErrorDetail {
   readonly id: string;
@@ -108,6 +122,12 @@ export interface WidgetConsent {
   readonly tool: string;
   readonly arguments: Readonly<Record<string, unknown>>;
   readonly prompt: string | null;
+}
+
+/** One widget of the list, as far as a list element needs it. */
+export interface WidgetRow {
+  readonly id: string;
+  readonly title: string;
 }
 
 /** A fetched widget, its body read. */

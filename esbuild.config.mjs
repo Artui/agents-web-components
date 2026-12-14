@@ -13,7 +13,7 @@
 //   - dist/agents-web-components.skills.bundle.js — the skill editor alone, likewise
 //   - dist/agents-web-components.answer.bundle.js — the answer alone, likewise
 //   - dist/agents-web-components.connectors.bundle.js — the connectors panel alone, likewise
-//   - dist/agents-web-components.widget.bundle.js — one saved widget, likewise
+//   - dist/agents-web-components.widget.bundle.js — one saved widget and the list of them, likewise
 //   - dist/sandbox-proxy.html — the MCP Apps sandbox proxy page, its script inlined
 //   - dist/conformance.js and dist/agui-conformance.js — the conformance kit for Node, its
 //     library entry and its command, sharing one chunk under dist/conformance/
@@ -233,7 +233,7 @@ export const ANSWER_BUNDLE = {
 };
 
 /**
- * The saved widget as a tenth vendored file, for a page that draws one with no
+ * The saved widget and the list of them as a tenth vendored file, for a page that draws one with no
  * chat on it. It carries the A2UI renderers, which is most of its weight, and
  * none of the chat or the protocol packages (tests/entries.test.ts).
  *
@@ -412,7 +412,7 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.skills.bundle.js": { minified: 30_000, gzip: 10_000 },
   "dist/agents-web-components.answer.bundle.js": { minified: 117_000, gzip: 40_000 },
   "dist/agents-web-components.connectors.bundle.js": { minified: 52_000, gzip: 15_000 },
-  "dist/agents-web-components.widget.bundle.js": { minified: 181_000, gzip: 60_000 },
+  "dist/agents-web-components.widget.bundle.js": { minified: 189_000, gzip: 62_000 },
 };
 
 /**

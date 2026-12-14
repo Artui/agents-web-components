@@ -346,7 +346,7 @@ describe("the widgets entry in the route map", () => {
     expect(check("actionRequest", sent("POST", "{widget}/actions/"))).toBeNull();
   });
 
-  it("is named by the element and the chat's save, so another file that reads its gate must pin its routes", () => {
+  it("is named by the two elements and the chat's save, so another file that reads its gate must pin its routes", () => {
     const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((name) =>
       name.endsWith(".ts"),
     );
@@ -354,7 +354,7 @@ describe("the widgets entry in the route map", () => {
     const naming = files.filter((name) =>
       readFileSync(`src/${name}`, "utf8").includes('getAttribute("data-widgets-url")'),
     );
-    expect(naming.sort()).toEqual(["a2ui.ts", "widget/ag_ui_widget.ts"]);
+    expect(naming.sort()).toEqual(["a2ui.ts", "widget/ag_ui_widget.ts", "widget/ag_ui_widgets.ts"]);
   });
 
   it("pins the save control's gate, list and save to its source, and its body to the schema", () => {

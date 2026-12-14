@@ -11,17 +11,16 @@ import type { UserAction } from "../a2ui/core/user_action.js";
 import { BASIC_FUNCTIONS } from "../a2ui/functions/basic_functions.js";
 import { hostCatalog } from "../a2ui/host_catalog.js";
 import {
+  ICON_PIN,
   WIDGET_ACTED_EVENT,
   WIDGET_ERROR_EVENT,
   WIDGET_LOADED_EVENT,
   WIDGET_PINNED_EVENT,
   WIDGET_REFRESHED_EVENT,
 } from "../constants.js";
-import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { type ClientTool, ClientToolRegistry } from "../tools/client_tool_registry.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
-import { csrfHeaders } from "../ui/standalone/csrf_headers.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
 import { RefreshClock } from "./refresh_clock.js";
@@ -40,7 +39,7 @@ import type {
   WidgetStrings,
   WidgetStringsInput,
 } from "./types.js";
-import { pointerTokens } from "./utils.js";
+import { button, part, pointerTokens, requestAs } from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
@@ -132,6 +131,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #header = part("div", "header");
   readonly #title = part("h3", "title");
   readonly #pin = button("pin");
+  readonly #pinLabel = document.createElement("span");
   readonly #refresh = button("refresh");
   readonly #saved = part("time", "saved");
   readonly #surface = part("div", "surface");
@@ -150,6 +150,7 @@ export class AgUiWidget extends HTMLElement {
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
   #catalog: A2uiHostCatalog | null = null;
   #renderers: OperationsOptions["catalogs"] = hostCatalog(undefined).renderers;
+  #connected = false;
   #scheduled = false;
   /** Cancels everything the widget on screen, or on its way, asked for; aborted is superseded. */
   #life = new AbortController();
@@ -181,6 +182,8 @@ export class AgUiWidget extends HTMLElement {
     this.#messages.setAttribute("role", "status");
     this.#messages.setAttribute("aria-atomic", "false");
     this.#messages.append(this.#withheld, this.#unread, this.#status);
+    this.#pin.innerHTML = ICON_PIN;
+    this.#pin.append(this.#pinLabel);
     this.#header.append(this.#title, this.#pin, this.#refresh);
     this.#frame.append(
       this.#header,
@@ -266,11 +269,20 @@ export class AgUiWidget extends HTMLElement {
   }
 
   connectedCallback(): void {
+    if (this.#connected) {
+      return;
+    }
+    this.#connected = true;
     this.#clock.start();
     this.#schedule();
   }
 
   disconnectedCallback(): void {
+    // Moved within the page, it is connected again by now, and keeps what it shows.
+    if (this.isConnected) {
+      return;
+    }
+    this.#connected = false;
     this.#clock.stop();
     this.#clear();
   }
@@ -341,7 +353,7 @@ export class AgUiWidget extends HTMLElement {
     }
     const life = new AbortController();
     this.#life = life;
-    const client = new WidgetClient(url, id, (to, init) => this.#request(to, init));
+    const client = new WidgetClient(url, id, (to, init) => requestAs(this, this.#warned, to, init));
     this.#say("loading");
     const answer = await client.fetch(life.signal);
     if (life.signal.aborted) {
@@ -705,7 +717,7 @@ export class AgUiWidget extends HTMLElement {
     const detail = this.#shown?.detail;
     this.#header.hidden = detail === undefined;
     this.#title.textContent = detail?.title ?? "";
-    this.#pin.textContent = strings.pin;
+    this.#pinLabel.textContent = strings.pin;
     this.#setPinned(this.#pinned);
     this.#refresh.textContent = strings.refresh;
     this.#refresh.hidden = !this.#refreshable;
@@ -761,36 +773,6 @@ export class AgUiWidget extends HTMLElement {
   #fail(during: WidgetErrorDetail["during"], status: number | null): void {
     this.#emit<WidgetErrorDetail>(WIDGET_ERROR_EVENT, { id: this.#id, during, status });
   }
-
-  /** `fetch` with the host's headers and CSRF token, the request's own laid over them, and its cookie policy. */
-  async #request(url: string, init: RequestInit): Promise<Response> {
-    const headers = new Headers(this.headers);
-    // Set, not merged into one object: two spellings of a name there would be sent as a list.
-    const lay = (layer: HeadersInit): void =>
-      new Headers(layer).forEach((value, name) => {
-        headers.set(name, value);
-      });
-    lay((await this.getHeaders?.()) ?? {});
-    lay(csrfHeaders(this));
-    init.signal?.throwIfAborted();
-    warnOnCrossOriginCredentials(url, [...headers.keys()], this.trustedOrigins, this.#warned);
-    lay(init.headers ?? {});
-    return fetch(url, withCredentials({ ...init, headers }, this.credentials ?? undefined));
-  }
-}
-
-function part<K extends keyof HTMLElementTagNameMap>(tag: K, name: string) {
-  const element = document.createElement(tag);
-  element.className = name;
-  element.setAttribute("part", name);
-  return element;
-}
-
-function button(name: string): HTMLButtonElement {
-  const element = part("button", name);
-  element.type = "button";
-  element.classList.add("frame-button");
-  return element;
 }
 
 /** The data model the widget's paths point into: that of the one surface it draws. */

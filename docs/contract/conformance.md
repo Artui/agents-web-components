@@ -115,7 +115,7 @@ Which method and path answers which `$defs` is in
 attribute, schema and routes, each with its `method`, `path` (relative to the gate's URL), `def`,
 whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). Its test pins each
 route and body to the request the component sends (the routes of `widgets` no element
-sends yet, its delete and filtered lists, are held to their schema instead), and `scripts/check-contract` hashes it with
+sends yet, its delete and the list of one scope, are held to their schema instead), and `scripts/check-contract` hashes it with
 the schemas, so a newly required route raises the [contract version](index.md#version) as a
 schema change does.
 

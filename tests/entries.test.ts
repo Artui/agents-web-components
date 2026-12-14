@@ -228,9 +228,12 @@ describe("the package entries", () => {
     ).toEqual([]);
   });
 
-  it("publishes the widget as its own entry and its own vendored file", () => {
+  it("publishes the widget and the list of them as one entry and one vendored file", () => {
     expect(Object.keys(widget).sort()).toEqual([
       "AgUiWidget",
+      "AgUiWidgets",
+      "WIDGETS_LOADED_EVENT",
+      "WIDGETS_TAG",
       "WIDGET_ACTED_EVENT",
       "WIDGET_ERROR_EVENT",
       "WIDGET_LOADED_EVENT",
@@ -239,6 +242,7 @@ describe("the package entries", () => {
       "WIDGET_SAVED_EVENT",
       "WIDGET_TAG",
       "defineWidget",
+      "defineWidgets",
     ]);
     expect(Object.keys(index).filter((name) => name in widget)).toEqual([]);
     expect(MANIFEST.exports["./widget"]).toEqual({
@@ -308,6 +312,7 @@ describe("the package entries", () => {
     expect(customElements.get(inbox.INBOX_TAG)).toBeUndefined();
     expect(customElements.get(answer.ANSWER_TAG)).toBeUndefined();
     expect(customElements.get(widget.WIDGET_TAG)).toBeUndefined();
+    expect(customElements.get(widget.WIDGETS_TAG)).toBeUndefined();
   });
 
   it("declares itself free of import side effects", () => {

@@ -149,7 +149,9 @@ slugs (`pymdownx.slugs`), so links keep working across a move between pages.
    `src/connectors/` is a thirteenth, `<ag-ui-connectors>`, its own entry the same way; it
    extends `EditorElement`, and the chat draws its `ConnectorsView` in the panel, so the view
    and its strings sit there rather than under `ui/`. `src/widget/` is a fourteenth,
-   `<ag-ui-widget>`, its own entry the same way; it needs no chat, draws with the `src/a2ui/`
+   `<ag-ui-widget>` and the list of them, `<ag-ui-widgets>`, one entry the same way; the list
+   creates a widget per row and hands each what it was given before it connects, so it is fetched
+   once, and moves no card it can leave. It needs no chat, draws with the `src/a2ui/`
    modules by their leaf paths and carries their styles in its own sheet.
 
    Every rule above this one governs a *file*, so a package can obey all eight and still

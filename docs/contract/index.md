@@ -33,7 +33,7 @@ the [agents directory and inbox](agents.md) (`data-agents-url`, `data-inbox-url`
 [`agents.schema.json`](agents.schema.json)), [answers](answers.md) (`<ag-ui-answer src>`, schema
 [`answers.schema.json`](answers.schema.json)) and [widgets](widgets.md) (`data-widgets-url`, schema
 [`widgets.schema.json`](widgets.schema.json)), which belong to other elements. `<ag-ui-widget>`
-reads one saved widget, and a chat with `registerA2ui` saves one.
+reads one saved widget, `<ag-ui-widgets>` the list of them, and a chat with `registerA2ui` saves one.
 
 ## Levels
 

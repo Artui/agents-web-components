@@ -45,6 +45,7 @@ This package is the successor of `@artooi/ag-ui-web-component`. Coming from it? 
 | `<ag-ui-skills>` | `@artooi/agents-web-components/skills` | The stored-skill editor as an element of its own. See [the editors](editors.md#the-skills-element). |
 | `<ag-ui-answer>` | `@artooi/agents-web-components/answer` | A one-click answer about one subject, from an answers mount on a conforming server. See [one-click answers](answer.md). |
 | `<ag-ui-widget>` | `@artooi/agents-web-components/widget` | One saved widget, drawn by its id with no chat on the page and kept current. See [saved widgets](widget.md). |
+| `<ag-ui-widgets>` | `@artooi/agents-web-components/widget` | The saved widgets a viewer pinned, or all they may see, one card each. See [a list of them](widget.md#a-list-of-widgets). |
 
 Each entry also ships as a vendored `/bundle` file for hosts with no build step; see
 [install](install.md).

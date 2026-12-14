@@ -1,13 +1,14 @@
-// The widget demo: a live widget, a shared snapshot and one that is gone, with the
+// The widget demo: the list of the pinned widgets, a live widget, a shared snapshot and one that is gone, with the
 // host's catalog, its headers, a tool that reads the page, and a log of every request
 // the elements send and every event they fire.
 import {
-  defineWidget,
+  defineWidgets,
   WIDGET_ACTED_EVENT,
   WIDGET_ERROR_EVENT,
   WIDGET_LOADED_EVENT,
   WIDGET_PINNED_EVENT,
   WIDGET_REFRESHED_EVENT,
+  WIDGETS_LOADED_EVENT,
 } from "/widget.bundle.js";
 import { HOST_CATALOG } from "/app/host-catalog.js";
 
@@ -24,7 +25,7 @@ window.fetch = async (url, init) => {
   return response;
 };
 
-defineWidget();
+defineWidgets();
 
 for (const type of [
   WIDGET_LOADED_EVENT,
@@ -32,6 +33,7 @@ for (const type of [
   WIDGET_ACTED_EVENT,
   WIDGET_PINNED_EVENT,
   WIDGET_ERROR_EVENT,
+  WIDGETS_LOADED_EVENT,
 ]) {
   document.addEventListener(type, (event) => note(`${type} ${JSON.stringify(event.detail)}`));
 }
@@ -44,14 +46,21 @@ const READ_PAGE_NOTE = {
   handler: ({ field }) => ({ note: document.getElementById(field)?.value ?? null }),
 };
 
-// In the task that connects the element, so the widget is fetched once, with all of it.
+// In the task that connects the element, so the widget is fetched once, with all of it. A list
+// takes the same and hands it to each of its cards.
 function setUp(widget) {
   widget.catalog = HOST_CATALOG;
   widget.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
   widget.registerTool(READ_PAGE_NOTE);
 }
 
-document.querySelectorAll("ag-ui-widget").forEach(setUp);
+document.querySelectorAll("ag-ui-widgets, ag-ui-widget").forEach(setUp);
+
+const list = document.querySelector("ag-ui-widgets");
+document.getElementById("pinned").addEventListener("change", ({ target }) => {
+  list.toggleAttribute("pinned", target.checked);
+});
+document.getElementById("reload").addEventListener("click", () => list.reload());
 
 // A new element knows nothing of the last one's floor, so the server has to hold it back.
 document.getElementById("again").addEventListener("click", () => {

@@ -1,6 +1,6 @@
 import type { WidgetStrings } from "./types.js";
 
-/** The widget's English text; a host's `strings` is merged over it. */
+/** The English text of a widget and of their list; a host's `strings` is merged over it. */
 export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   loading: "Loading the widget...",
   failed: "Could not load the widget.",
@@ -30,4 +30,10 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   consentTool: "It runs {tool} with:",
   consentAgree: "Agree",
   consentDecline: "Decline",
+  listLoading: "Loading the widgets...",
+  listFailed: "Could not load the widgets.",
+  listForbidden: "You may not see these widgets.",
+  noPinnedWidgets: "No pinned widgets yet.",
+  noWidgets: "No widgets yet.",
+  unpinned: "{title} is no longer pinned.",
 };

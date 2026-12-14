@@ -8,7 +8,9 @@ import type {
   WidgetConsent,
   WidgetDetail,
   WidgetRefresh,
+  WidgetRow,
 } from "./types.js";
+import { withSlash } from "./utils.js";
 
 /** The server's floor where a fetch states none it can be held to. */
 const DEFAULT_FLOOR_SECONDS = 60;
@@ -16,26 +18,35 @@ const DEFAULT_FLOOR_SECONDS = 60;
 const STATUSES: readonly unknown[] = ["ok", "refused", "unavailable", "failed", "client"];
 const ENDED: readonly unknown[] = ["ok", "refused", "unavailable", "failed"];
 
+type Send = (url: string, init: RequestInit) => Promise<Response>;
+
 /**
- * The routes of one saved widget (`docs/contract/widgets.md`), under the
- * widgets URL. It never throws: a request that fails, is aborted or is
+ * The routes of one saved widget (`docs/contract/widgets.md`) under the
+ * widgets URL, and the list of them. It never throws: a request that fails, is aborted or is
  * answered with another shape comes back as an answer with no body.
  */
 export class WidgetClient {
   readonly #item: string;
-  readonly #request: (url: string, init: RequestInit) => Promise<Response>;
+  readonly #request: Send;
 
-  constructor(
-    url: string,
-    id: string,
-    request: (url: string, init: RequestInit) => Promise<Response>,
-  ) {
-    this.#item = `${url.endsWith("/") ? url : `${url}/`}${encodeURIComponent(id)}/`;
+  constructor(url: string, id: string, request: Send) {
+    this.#item = `${withSlash(url)}${encodeURIComponent(id)}/`;
     this.#request = request;
   }
 
+  /** The widgets this viewer may see, in the server's order: `pinned`, only the ones they pinned. */
+  static list(
+    url: string,
+    pinned: boolean,
+    request: Send,
+    signal: AbortSignal,
+  ): Promise<WidgetAnswer<readonly WidgetRow[]>> {
+    const all = withSlash(url);
+    return json(request, pinned ? `${all}?pinned=1` : all, { method: "GET", signal }, readList);
+  }
+
   fetch(signal: AbortSignal): Promise<WidgetAnswer<WidgetDetail>> {
-    return this.#json(this.#item, { method: "GET", signal }, readDetail);
+    return json(this.#request, this.#item, { method: "GET", signal }, readDetail);
   }
 
   /** The first leg: the server reads each bound path again. */
@@ -62,11 +73,11 @@ export class WidgetClient {
   }
 
   pin(signal: AbortSignal): Promise<WidgetAnswer<true>> {
-    return this.#answer(`${this.#item}pin/`, { method: "PUT", signal }, accepted);
+    return answer(this.#request, `${this.#item}pin/`, { method: "PUT", signal }, accepted);
   }
 
   unpin(signal: AbortSignal): Promise<WidgetAnswer<true>> {
-    return this.#answer(`${this.#item}pin/`, { method: "DELETE", signal }, accepted);
+    return answer(this.#request, `${this.#item}pin/`, { method: "DELETE", signal }, accepted);
   }
 
   #post<T>(
@@ -76,36 +87,41 @@ export class WidgetClient {
     read: (body: unknown) => T | null,
   ): Promise<WidgetAnswer<T>> {
     const headers = { "Content-Type": "application/json" };
-    return this.#json(url, { method: "POST", headers, body: JSON.stringify(body), signal }, read);
+    const init = { method: "POST", headers, body: JSON.stringify(body), signal };
+    return json(this.#request, url, init, read);
   }
+}
 
-  #json<T>(
-    url: string,
-    init: RequestInit,
-    read: (body: unknown) => T | null,
-  ): Promise<WidgetAnswer<T>> {
-    const headers = { Accept: "application/json", ...init.headers };
-    return this.#answer(url, { ...init, headers }, async (response) => read(await response.json()));
-  }
+function json<T>(
+  request: Send,
+  url: string,
+  init: RequestInit,
+  read: (body: unknown) => T | null,
+): Promise<WidgetAnswer<T>> {
+  const headers = { Accept: "application/json", ...init.headers };
+  return answer(request, url, { ...init, headers }, async (response) =>
+    read(await response.json()),
+  );
+}
 
-  async #answer<T>(
-    url: string,
-    init: RequestInit,
-    read: (response: Response) => Promise<T | null>,
-  ): Promise<WidgetAnswer<T>> {
-    let status: number | null = null;
-    try {
-      const response = await this.#request(url, init);
-      status = response.status;
-      const body = response.ok ? await read(response) : null;
-      if (body !== null) {
-        return { body };
-      }
-      const wait = response.headers.get("Retry-After") ?? "";
-      return { body: null, status, retryAfter: /^\d+$/.test(wait) ? Number(wait) : null };
-    } catch {
-      return { body: null, status, retryAfter: null };
+async function answer<T>(
+  request: Send,
+  url: string,
+  init: RequestInit,
+  read: (response: Response) => Promise<T | null>,
+): Promise<WidgetAnswer<T>> {
+  let status: number | null = null;
+  try {
+    const response = await request(url, init);
+    status = response.status;
+    const body = response.ok ? await read(response) : null;
+    if (body !== null) {
+      return { body };
     }
+    const wait = response.headers.get("Retry-After") ?? "";
+    return { body: null, status, retryAfter: /^\d+$/.test(wait) ? Number(wait) : null };
+  } catch {
+    return { body: null, status, retryAfter: null };
   }
 }
 
@@ -116,6 +132,21 @@ async function accepted(): Promise<true> {
 
 function text(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
+}
+
+/** A row with no id names no widget, and one named twice is drawn once. */
+function readList(body: unknown): readonly WidgetRow[] | null {
+  if (!isObject(body) || !Array.isArray(body["widgets"])) {
+    return null;
+  }
+  const rows = new Map<string, WidgetRow>();
+  for (const row of body["widgets"] as readonly unknown[]) {
+    const id = isObject(row) ? text(row["id"]) : null;
+    if (id !== null) {
+      rows.set(id, { id, title: text((row as { title?: unknown }).title) ?? id });
+    }
+  }
+  return [...rows.values()];
 }
 
 function readDetail(body: unknown): WidgetDetail | null {

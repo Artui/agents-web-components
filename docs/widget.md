@@ -2,7 +2,8 @@
 
 A widget is a surface an agent drew in a chat, saved on the server so it can be shown again
 somewhere else: on a dashboard, a start page, beside a record. `<ag-ui-widget>` draws one of them
-by its id. It needs no chat on the page, and starts no run.
+by its id. It needs no chat on the page, and starts no run. `<ag-ui-widgets>` draws
+[a list of them](#a-list-of-widgets): the ones a viewer pinned, or all they may see.
 
 ```html
 <ag-ui-widget data-widgets-url="/agent/widgets/" widget-id="42"></ag-ui-widget>
@@ -138,8 +139,73 @@ allow one.
 
 ## Pinning
 
-The Pin button pins or unpins the widget for this viewer alone, and the server remembers it. What
-a pin means is up to your page: `GET <url>?pinned=1` [lists the pinned ones](contract/widgets.md#listing).
+The Pin button pins or unpins the widget for this viewer alone, and the server remembers it. Its pin
+is solid and upright while the widget is pinned, a tilted outline while it is not; its name stays "Pin" and
+`aria-pressed` says which. [A pinned list](#a-list-of-widgets) shows the pinned ones.
+
+A widget drawn twice on one page has two buttons, and pressing one does not change the other until
+that one is fetched again.
+
+## A list of widgets
+
+`<ag-ui-widgets>` reads the server's list and draws an `<ag-ui-widget>` for each widget on it, newest
+first. With `pinned` it lists the ones this viewer pinned, and without it every widget they may see.
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/" pinned></ag-ui-widgets>
+<script type="module">
+  import { defineWidgets } from "@artooi/agents-web-components/widget";
+  defineWidgets();
+</script>
+```
+
+`defineWidgets()` defines `<ag-ui-widget>` too. The cards sit in as many columns as fit the element,
+and in one where it is narrow.
+
+| Attribute | What it is |
+| --- | --- |
+| `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
+| `pinned` | List only the widgets this viewer pinned. |
+| `refresh-seconds`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
+
+The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
+`catalog` and `strings`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
+and those that come later, so give them to the list and never to a card. Set them in the task that
+inserts the list, or each card is fetched again for a late `catalog`.
+
+| Method | What it does |
+| --- | --- |
+| `reload()` | Reads the list again. Returns a promise that resolves once it is drawn, has failed, or a newer read took its place; it does not reject. |
+| `registerTool(tool)` | Gives every card a tool your page holds. See [Data the page holds](#data-the-page-holds). |
+
+A reload keeps the card of every widget still listed, with what is typed in it and the focus on it. It
+does not refresh those cards: each refreshes by itself, as one widget does. Every card sends its own
+requests, so a long list is many of them.
+
+### As pins change
+
+Unpin a card in the pinned list and it goes, once the server has kept that. Focus moves from it to the
+next card, and a screen reader hears "Open invoices is no longer pinned."
+
+The pinned list also listens for `ag-ui-widget-pinned` on the document. When a widget of the same
+`data-widgets-url` is pinned or unpinned somewhere else on the page, it reads itself again, once. A
+list without `pinned` does neither: there, the Pin button only changes.
+
+### What the list says
+
+| The list | What the viewer sees |
+| --- | --- |
+| Is on its way for the first time | "Loading the widgets..." |
+| Has nothing on it | "No pinned widgets yet.", or "No widgets yet." without `pinned` |
+| Is refused, `401` or `403` | "You may not see these widgets." and Try again; the cards go |
+| Failed in any other way | "Could not load the widgets." and Try again; the cards that were there stay |
+
+It fires one event, `ag-ui-widgets-loaded` (`WIDGETS_LOADED_EVENT`), each time it has drawn the list,
+with `{count}` as its `detail`. The cards fire [their own](#events), which bubble through it. A list
+that fails fires none: `ag-ui-widget-error` is about one widget.
+
+Its own texts are the keys `listLoading`, `listFailed`, `listForbidden`, `noPinnedWidgets`, `noWidgets`
+and `unpinned` (with `{title}`) of the same [`strings`](#text-and-styling).
 
 ## Saving a widget
 
@@ -155,7 +221,7 @@ chat.addEventListener("ag-ui-widget-saved", ({ detail }) => {
 ```
 
 [The contract](contract/widgets.md#saving) has the request, for a page that sends its own, and the
-routes that list and delete.
+route that deletes.
 
 ## Your own components
 
@@ -263,9 +329,25 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | `frozen` | The line that names what is kept as saved |
 | `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question before an action that writes |
 
+The list has five parts of its own, and passes on each card's parts above, so
+`ag-ui-widgets::part(title)` styles the title of every card. The A2UI parts inside `surface` are not
+passed on: style those in a list with the tokens.
+
+| Parts | What they are |
+| --- | --- |
+| `widgets` | The grid of cards |
+| `widgets-messages`, `widgets-status`, `widgets-empty` | What is said in place of it, or under it |
+| `widgets-retry` | Its Try again button |
+
+Columns are at least 320px wide. Change that on the grid:
+
+```css
+ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
+```
+
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 175 KB
-minified (about 57 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 183 KB
+minified (about 60 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

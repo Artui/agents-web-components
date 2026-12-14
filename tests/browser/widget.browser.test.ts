@@ -1,11 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { A2UI_STYLES } from "../../src/a2ui/a2ui_styles.js";
-import { type AgUiWidget, type ClientTool, defineWidget, WIDGET_TAG } from "../../src/widget.js";
+import {
+  type AgUiWidget,
+  type AgUiWidgets,
+  type ClientTool,
+  defineWidgets,
+  WIDGET_TAG,
+  WIDGETS_TAG,
+} from "../../src/widget.js";
 import recorded from "../fixtures/widgets.json";
 
 /**
- * `<ag-ui-widget>` in a real engine, alone on the page: what is drawn, what is
+ * `<ag-ui-widget>` and the list of them in a real engine, alone on the page: what is drawn, what is
  * sent, where focus goes and how it lays out. The answers are recorded ones;
  * a test changes a copy to show what the recorded surface does not draw.
  */
@@ -69,7 +76,7 @@ function mount(id: string, attributes: Record<string, string> = {}, parent = doc
   return element;
 }
 
-function part(element: AgUiWidget, name: string): HTMLElement {
+function part(element: AgUiWidget | AgUiWidgets, name: string): HTMLElement {
   return element.shadowRoot?.querySelector(`[part="${name}"]`) as HTMLElement;
 }
 
@@ -100,7 +107,7 @@ async function refreshed(
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 beforeEach(() => {
-  defineWidget();
+  defineWidgets();
   sent = [];
   meanwhile = {};
   routes = {
@@ -388,5 +395,268 @@ describe("<ag-ui-widget> in a browser", () => {
     const { fontFamily, fontSize } = getComputedStyle(await refreshed("1"));
     document.body.style.cssText = "";
     expect([fontFamily, fontSize]).toEqual(["monospace", "14px"]);
+  });
+});
+
+describe("the Pin button", () => {
+  it.each(["light", "dark"])(
+    "shows a pin by its shape in the %s theme, under one name",
+    async (theme) => {
+      document.documentElement.style.colorScheme = theme;
+      routes["DELETE 1/pin/"] = [{ status: 200, retryAfter: null, body: {} }];
+      const element = await refreshed("1");
+      const pin = part(element, "pin");
+      const icon = pin.querySelector("svg") as SVGElement;
+      const look = () => {
+        const { fill, stroke, rotate } = getComputedStyle(icon);
+        return [fill, stroke, rotate];
+      };
+      const ink = getComputedStyle(pin).color;
+      expect(pin.getAttribute("aria-pressed")).toBe("true");
+      expect(look()).toEqual([ink, ink, "none"]);
+      expect(icon.getBoundingClientRect().width).toBeGreaterThan(10);
+      expect(icon.getBoundingClientRect().right).toBeLessThanOrEqual(
+        pin.getBoundingClientRect().right,
+      );
+
+      await userEvent.click(pin);
+      expect(pin.getAttribute("aria-pressed")).toBe("false");
+      expect(look()[0]).toBe("none");
+      expect(look()[1]).toBe(getComputedStyle(pin).color);
+      expect([pin.textContent, pin.ariaLabel, icon.ariaHidden]).toEqual(["Pin", null, "true"]);
+    },
+  );
+});
+
+describe("<ag-ui-widgets> in a browser", () => {
+  const LIST = "GET ?pinned=1";
+  const NOTE = { id: "memo", component: "TextField", label: "Memo", value: { "@path": "/memo" } };
+  const unpinned = { status: 200, retryAfter: null, body: {} };
+  const rows = (...ids: string[]): Answer => ({
+    status: 200,
+    retryAfter: null,
+    body: {
+      widgets: ids.map((id) => ({ id, title: `Widget ${id}`, scope: "personal", mode: "live" })),
+    },
+  });
+  const cards = (list: AgUiWidgets) => [...part(list, "widgets").children] as AgUiWidget[];
+  const ids = (list: AgUiWidgets) => cards(list).map((card) => card.getAttribute("widget-id"));
+  const focused = (list: AgUiWidgets) => list.shadowRoot?.activeElement;
+
+  /** A pinned list with each of its cards drawn and read. */
+  async function pinnedList(...listed: string[]): Promise<AgUiWidgets> {
+    for (const id of ["1", "2", "3", "4"]) {
+      routes[`GET ${id}/`] = [widget(DETAIL, { title: `Widget ${id}` }, [NOTE])];
+      routes[`POST ${id}/refresh/`] = [ok(8)];
+      routes[`DELETE ${id}/pin/`] = [unpinned];
+    }
+    routes[LIST] = [rows(...listed)];
+    const element = document.createElement(WIDGETS_TAG) as AgUiWidgets;
+    element.setAttribute("data-widgets-url", BASE);
+    element.setAttribute("pinned", "");
+    element.catalog = { catalogId: DETAIL.catalogId, components: {}, renderers: {} };
+    let read = 0;
+    element.addEventListener("ag-ui-widget-refreshed", () => {
+      read += 1;
+    });
+    document.body.append(element);
+    await vi.waitFor(() => expect(read).toBe(listed.length));
+    return element;
+  }
+
+  it("keeps the cards it has, what is typed in one and the focus on it, when their order changes", async () => {
+    const element = await pinnedList("1", "2", "3");
+    const [one, two, three] = cards(element) as [AgUiWidget, AgUiWidget, AgUiWidget];
+    const fetched = ["1", "2", "3"].map((id) => bodies(`GET ${id}/`).length);
+    await userEvent.fill(control(one, "memo"), "kept in one");
+    const field = control(two, "memo");
+    await userEvent.fill(field, "half typed");
+    field.setSelectionRange(4, 4);
+    let left = 0;
+    field.addEventListener("blur", () => {
+      left += 1;
+    });
+
+    routes[LIST] = [rows("4", "3", "2", "1")];
+    await element.reload();
+    expect(cards(element).slice(1)).toEqual([three, two, one]);
+    expect(focused(element)).toBe(two);
+    expect(two.shadowRoot?.activeElement).toBe(field);
+    expect([field.value, field.selectionStart, left]).toEqual(["half typed", 4, 0]);
+    expect(control(one, "memo").value).toBe("kept in one");
+    await vi.waitFor(() => expect(bodies("POST 4/refresh/")).toHaveLength(1));
+    expect(["1", "2", "3"].map((id) => bodies(`GET ${id}/`).length)).toEqual(fetched);
+    expect(fetched).toEqual([1, 1, 1]);
+
+    routes[LIST] = [rows("1", "2", "3", "4")];
+    await element.reload();
+    expect(ids(element)).toEqual(["1", "2", "3", "4"]);
+    expect([focused(element), left]).toEqual([two, 0]);
+  });
+
+  it("keeps every card when the page moves the list, and still hears the page", async () => {
+    const element = await pinnedList("1", "2");
+    const before = cards(element);
+    const other = document.createElement("main");
+    document.body.append(other);
+    other.append(element);
+    await pause(20);
+    expect(cards(element)).toEqual(before);
+    expect([bodies(LIST).length, bodies("GET 1/").length]).toEqual([1, 1]);
+    expect(drawn(before[0] as AgUiWidget, "memo")).not.toBeNull();
+    routes[LIST] = [rows("1")];
+    part(await refreshed("2"), "pin").click();
+    await vi.waitFor(() => expect(cards(element)).toEqual([before[0]]));
+  });
+
+  it("moves focus on from a card that is unpinned: to the next, the one before, then the line", async () => {
+    const element = await pinnedList("1", "2", "3");
+    const [one, two, three] = cards(element) as [AgUiWidget, AgUiWidget, AgUiWidget];
+    const on = (card: AgUiWidget) => [focused(element), card.shadowRoot?.activeElement];
+
+    await userEvent.click(part(two, "pin"));
+    await vi.waitFor(() => expect(ids(element)).toEqual(["1", "3"]));
+    expect(on(three)).toEqual([three, part(three, "widget")]);
+    await userEvent.click(part(three, "pin"));
+    await vi.waitFor(() => expect(ids(element)).toEqual(["1"]));
+    expect(on(one)).toEqual([one, part(one, "widget")]);
+    await userEvent.click(part(one, "pin"));
+    await vi.waitFor(() => expect(ids(element)).toEqual([]));
+    const messages = part(element, "widgets-messages");
+    expect(focused(element)).toBe(messages);
+    expect(messages.textContent).toBe("No pinned widgets yet.");
+    expect(messages.getBoundingClientRect().height).toBeGreaterThan(0);
+    const heard = element.shadowRoot?.querySelector(".heard") as HTMLElement;
+    expect([heard.getAttribute("role"), heard.textContent]).toEqual([
+      "status",
+      "Widget 1 is no longer pinned.",
+    ]);
+    expect(heard.checkVisibility({ visibilityProperty: true })).toBe(true);
+  });
+
+  it("leaves the focus alone when it was not in the card that goes", async () => {
+    const element = await pinnedList("1", "2");
+    const field = document.createElement("input");
+    document.body.append(field);
+    const [one, two] = cards(element) as [AgUiWidget, AgUiWidget];
+    part(one, "pin").click();
+    field.focus();
+    await vi.waitFor(() => expect(ids(element)).toEqual(["2"]));
+    expect(document.activeElement).toBe(field);
+    const memo = control(two, "memo");
+    memo.focus();
+    routes[LIST] = [rows("3", "2")];
+    await element.reload();
+    expect(two.shadowRoot?.activeElement).toBe(memo);
+  });
+
+  it("moves focus on from a card that a reload takes away, and from Try again", async () => {
+    const element = await pinnedList("1", "2");
+    const [one] = cards(element) as [AgUiWidget];
+    control(one, "memo").focus();
+    routes[LIST] = [rows("3")];
+    await element.reload();
+    expect(focused(element)).toBe(cards(element)[0]);
+
+    routes[LIST] = [{ ...rows(), status: 403 }];
+    await element.reload();
+    expect(focused(element)).toBe(part(element, "widgets-messages"));
+    await userEvent.click(part(element, "widgets-retry"));
+    expect(focused(element)).toBe(part(element, "widgets-messages"));
+    await vi.waitFor(() => expect(part(element, "widgets-retry").hidden).toBe(false));
+  });
+
+  it("follows a widget on its own that is unpinned and pinned elsewhere on the page", async () => {
+    const element = await pinnedList("1", "2");
+    const [one, two] = cards(element) as [AgUiWidget, AgUiWidget];
+    routes["PUT 2/pin/"] = [unpinned];
+    const alone = await refreshed("2", {}, document.body);
+    routes[LIST] = [rows("1")];
+    part(alone, "pin").click();
+    await vi.waitFor(() => expect(cards(element)).toEqual([one]));
+    routes[LIST] = [rows("2", "1")];
+    part(alone, "pin").click();
+    await vi.waitFor(() => expect(ids(element)).toEqual(["2", "1"]));
+    expect(cards(element)[1]).toBe(one);
+    expect(cards(element)[0]).not.toBe(two);
+    expect(bodies(LIST)).toHaveLength(3);
+  });
+
+  it.each(["light", "dark"])(
+    "is one column at 280px in the %s theme, and scrolls nowhere",
+    async (theme) => {
+      document.documentElement.style.colorScheme = theme;
+      const element = await pinnedList("1", "2", "3");
+      const column = document.createElement("div");
+      document.body.append(column);
+      column.append(element);
+      const grid = part(element, "widgets");
+      const lefts = () => new Set(cards(element).map((card) => card.getBoundingClientRect().left));
+      for (const [width, columns] of [
+        [280, 1],
+        [600, 1],
+        [700, 2],
+        [1100, 3],
+      ] as const) {
+        column.style.width = `${width}px`;
+        expect(lefts().size, `${width}`).toBe(columns);
+        const box = column.getBoundingClientRect();
+        for (const each of [element, grid, ...cards(element)]) {
+          expect(each.scrollWidth, `${width} ${each.className}`).toBeLessThanOrEqual(
+            each.clientWidth,
+          );
+          expect(each.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
+          expect(each.getBoundingClientRect().left).toBeGreaterThanOrEqual(box.left);
+        }
+      }
+      const [one, two] = cards(element) as [AgUiWidget, AgUiWidget];
+      column.style.width = "280px";
+      const gap = two.getBoundingClientRect().top - one.getBoundingClientRect().bottom;
+      expect(gap).toBeCloseTo(16, 1);
+      // The line under the cards leaves no blank space while it has nothing to say.
+      expect(element.getBoundingClientRect().bottom).toBeCloseTo(
+        grid.getBoundingClientRect().bottom,
+        1,
+      );
+    },
+  );
+
+  it("shows why there is no list, with no blank space for what is not there", async () => {
+    routes[LIST] = [{ ...rows(), status: 500 }];
+    const element = document.createElement(WIDGETS_TAG) as AgUiWidgets;
+    element.setAttribute("data-widgets-url", BASE);
+    element.setAttribute("pinned", "");
+    document.body.append(element);
+    const box = (name: string) => part(element, name).getBoundingClientRect();
+    await vi.waitFor(() => expect(box("widgets-retry").height).toBeGreaterThan(0));
+    expect(box("widgets-status").top).toBeCloseTo(element.getBoundingClientRect().top, 1);
+    expect(box("widgets-retry").top - box("widgets-status").bottom).toBeCloseTo(10, 1);
+    expect(box("widgets").height).toBe(0);
+    expect(box("widgets-retry").width).toBeLessThan(150);
+  });
+
+  it("lets the page style a card's parts through the list", async () => {
+    const sheet = document.createElement("style");
+    sheet.textContent = `${WIDGETS_TAG}::part(title) { color: rgb(1, 2, 3); }`;
+    document.head.append(sheet);
+    const element = await pinnedList("1");
+    const [card] = cards(element) as [AgUiWidget];
+    expect(getComputedStyle(part(card, "title")).color).toBe("rgb(1, 2, 3)");
+    sheet.remove();
+    const own = [...(card.shadowRoot?.querySelectorAll("[part]") ?? [])]
+      .filter(
+        (each) => each.closest('[part="surface"]') === null || each.matches('[part="surface"]'),
+      )
+      .map((each) => each.getAttribute("part"));
+    expect(own.length).toBeGreaterThan(10);
+    expect(
+      own.filter(
+        (name) =>
+          !card
+            .getAttribute("exportparts")
+            ?.split(", ")
+            .includes(name ?? ""),
+      ),
+    ).toEqual([]);
   });
 });

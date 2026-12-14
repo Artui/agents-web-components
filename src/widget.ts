@@ -1,4 +1,5 @@
-// The ./widget entry: one saved widget, drawn by id from a widgets mount with no chat on the page.
+// The ./widget entry: one saved widget, drawn by id from a widgets mount with no chat on the page,
+// and the list of the ones a viewer pinned or may see.
 
 export type { A2uiComponentSchema } from "./a2ui/a2ui_component_schema.js";
 export type { A2uiHostCatalog } from "./a2ui/a2ui_host_catalog.js";
@@ -14,10 +15,14 @@ export {
   WIDGET_REFRESHED_EVENT,
   WIDGET_SAVED_EVENT,
   WIDGET_TAG,
+  WIDGETS_LOADED_EVENT,
+  WIDGETS_TAG,
 } from "./constants.js";
 export type { ClientTool } from "./tools/client_tool_registry.js";
 export { AgUiWidget } from "./widget/ag_ui_widget.js";
+export { AgUiWidgets } from "./widget/ag_ui_widgets.js";
 export { defineWidget } from "./widget/define_widget.js";
+export { defineWidgets } from "./widget/define_widgets.js";
 export type {
   WidgetActedDetail,
   WidgetErrorDetail,
@@ -26,4 +31,5 @@ export type {
   WidgetRefreshedDetail,
   WidgetStrings,
   WidgetStringsInput,
+  WidgetsLoadedDetail,
 } from "./widget/types.js";

@@ -102,6 +102,23 @@ const HOST_STYLES = `
   background: var(--_wash);
   color: var(--_fg);
 }
+/* Pinned or not shows in the pin's shape, a tilted outline or solid and upright, so not by colour alone. */
+.pin-icon {
+  width: 1.1em;
+  height: 1.1em;
+  margin-inline-end: 4px;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  rotate: 45deg;
+}
+[aria-pressed="true"] > .pin-icon {
+  fill: currentColor;
+  rotate: none;
+}
 .retry {
   align-self: flex-start;
 }

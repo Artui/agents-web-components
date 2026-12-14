@@ -1,8 +1,9 @@
 // The server behind the widget demo: the routes of docs/contract/widgets.md that
-// <ag-ui-widget> and the chat's save control call, under /widgets/, for one viewer and two
+// <ag-ui-widget>, the list of them and the chat's save control call, under /widgets/, for one viewer and two
 // saved widgets.
 //
-// - GET    /widgets/               the modes the save form offers; a shared save is live only
+// - GET    /widgets/               both widgets, or with ?pinned=1 the pinned ones, and the modes
+//                                  the save form offers; a shared save is live only
 // - POST   /widgets/               a save, 400 for a live one of a surface with nothing to
 //                                  refresh; it is answered and not kept
 // - GET    /widgets/<id>/          the widget; "gone" and any other id is a 404
@@ -87,7 +88,9 @@ const open = [
   { number: 1042, customer: CUSTOMERS[1], total: 640 },
   { number: 1043, customer: CUSTOMERS[2], total: 75 },
 ];
-const pinned = new Set(["invoices"]);
+const pinned = new Set(["invoices", "november"]);
+/** When each widget was saved, newest first, as the list has them. */
+const CREATED = { invoices: "2026-12-07T09:00:00+00:00", november: "2026-11-30T16:30:00+00:00" };
 /** The drawn surfaces whose data no tool call read, so nothing of them can stay live. */
 const handWritten = new Set();
 /** What the last refresh read for this viewer, which a fetch answers with. */
@@ -104,6 +107,12 @@ function json(res, status, body, headers = {}) {
   res.end(JSON.stringify(body));
 }
 
+function row(id) {
+  const { title, scope, mode, savedAt, savedBy } = widget(id);
+  const at = { createdAt: CREATED[id], updatedAt: CREATED[id] };
+  return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at };
+}
+
 function widget(id) {
   const snapshot = id === "november";
   const surfaceId = `widget-${id}`;
@@ -113,7 +122,7 @@ function widget(id) {
     title: snapshot ? "Invoices at the end of November" : "Open invoices",
     scope: snapshot ? "shared" : "personal",
     mode: snapshot ? "snapshot" : "live",
-    ...(snapshot ? { savedAt: "2026-11-30T16:30:00+00:00", savedBy: "Ana Sousa" } : {}),
+    ...(snapshot ? { savedAt: CREATED[id], savedBy: "Ana Sousa" } : {}),
     pinned: pinned.has(id),
     catalogId,
     operations: [
@@ -295,7 +304,11 @@ function readBody(req, then) {
 export function widgetsRoute(req, res, path) {
   // The chat's page sends no CSRF token, so these two ask for none.
   if (path === "/widgets/" && req.method === "GET") {
-    json(res, 200, { widgets: [], modes: { personal: ["live", "snapshot"], shared: ["live"] } });
+    const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
+    json(res, 200, {
+      widgets: Object.keys(CREATED).filter((id) => !only || pinned.has(id)).map(row),
+      modes: { personal: ["live", "snapshot"], shared: ["live"] },
+    });
     return true;
   }
   if (path === "/widgets/" && req.method === "POST") {
