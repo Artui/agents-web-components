@@ -13,6 +13,21 @@ import type { MessageActionDetail } from "../src/core/events/message_action_deta
 import type { MessageAction } from "../src/core/message_action.js";
 import fixture from "./fixtures/model_fallback.json";
 
+const unparsed = vi.hoisted(() => ({ icon: false }));
+
+// DOMPurify answers null for input it cannot parse, only when a test asks for that.
+vi.mock("dompurify", async (importOriginal) => {
+  const { default: original } = await importOriginal<typeof import("dompurify")>();
+  const create = (...args: Parameters<typeof original>) => {
+    const purifier = original(...args);
+    if (unparsed.icon) {
+      purifier.sanitize = (() => null) as unknown as typeof purifier.sanitize;
+    }
+    return purifier;
+  };
+  return { default: Object.assign(create, original) };
+});
+
 defineChat();
 
 const USER: Message = { id: "u1", role: "user", content: "hi" };
@@ -293,6 +308,18 @@ describe("a host's own buttons in an answer's action row", () => {
     const [button] = hostButtons(el);
     expect(button?.querySelector(".message-action-label")?.textContent).toBe("Create a ticket");
     expect(button?.querySelector(".message-action-icon")).toBeNull();
+  });
+
+  it("draws the label when DOMPurify cannot parse the icon", async () => {
+    unparsed.icon = true;
+    try {
+      const el = await restored(hosted([{ ...TICKET, icon: "<svg></svg>" }]));
+      const [button] = hostButtons(el);
+      expect(button?.querySelector(".message-action-label")?.textContent).toBe("Create a ticket");
+      expect(button?.querySelector(".message-action-icon")).toBeNull();
+    } finally {
+      unparsed.icon = false;
+    }
   });
 });
 

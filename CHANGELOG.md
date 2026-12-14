@@ -51,6 +51,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the run failed, and the turn was lost from the stored thread. It now goes to `endpoint` with the whole
   conversation. Host opt-in: none.
 
+### Fixed
+
+- **A host action's icon that DOMPurify cannot parse no longer throws.** The button draws its
+  label, as for an icon with no `<svg>`. Host opt-in: none.
+
+### Changed
+
+- **The answer bundle's size ceiling rises to 117,000 bytes minified and 40,000 gzipped**, its
+  size with dompurify 3.5.1 and marked 18.4.0 plus 3%. Host opt-in: none.
+
 ## [0.41.0] — 2026-12-12
 
 ### Added
