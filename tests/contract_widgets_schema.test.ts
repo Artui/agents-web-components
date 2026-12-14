@@ -22,18 +22,23 @@ const PATH = { path: "/invoices", binding: "bound" };
 const SAVE = { threadId: "t", messageId: "m", title: "T", scope: "personal", timezone: "UTC" };
 const SNAPSHOT = { id: "w", title: "T", scope: "shared", mode: "snapshot", savedAt: "t" };
 const UNDATED = { id: "w", title: "T", scope: "shared", mode: "snapshot" };
+const CONSENT = { token: "5f0c", tool: "pay", arguments: {} };
 const GOOD: Record<string, unknown[]> = {
   scope: ["personal", "shared"],
   mode: ["live", "snapshot"],
   modes: [{}, { personal: ["live", "snapshot"], shared: [] }],
   path: [PATH, { path: "/currency", binding: "frozen", note: "extra keys are allowed" }],
+  action: [
+    { name: "mark_paid", binding: "bound" },
+    { name: "archive", binding: "unbound" },
+  ],
   saveRequest: [
     { threadId: "t", messageId: "m", title: "Open invoices", scope: "shared", timezone: "UTC" },
     { ...SAVE, mode: "snapshot" },
   ],
   saved: [
     { id: "w", title: "T", scope: "personal", paths: [] },
-    { ...SNAPSHOT, paths: [] },
+    { ...SNAPSHOT, paths: [], actions: [] },
   ],
   row: [{ id: "w", title: "T", scope: "shared" }, SNAPSHOT, { ...SNAPSHOT, savedBy: "Ana" }],
   list: [{ widgets: [] }, { widgets: [{ id: "w", title: "T", scope: "personal", pinned: false }] }],
@@ -65,9 +70,15 @@ const GOOD: Record<string, unknown[]> = {
       timestamp: "t",
       context: {},
       userMessage: "",
+      consent: "5f0c",
     },
   ],
-  actioned: [{ status: "ok" }, { status: "unavailable", operations: [] }],
+  consent: [CONSENT, { ...CONSENT, prompt: "Pay?" }],
+  actioned: [
+    { status: "ok" },
+    { status: "unavailable", operations: [] },
+    { status: "consent", consent: CONSENT },
+  ],
   error: [{ error: "no" }, { error: "no", field: "mode" }],
 };
 
@@ -169,9 +180,32 @@ const BAD: Record<string, [string, unknown][]> = {
   actionRequest: [
     ["no context", { name: "n", surfaceId: "s", sourceComponentId: "c", timestamp: "t" }],
     ["no name", { surfaceId: "s", sourceComponentId: "c", timestamp: "t", context: {} }],
+    [
+      "a consent that is not a token",
+      {
+        name: "n",
+        surfaceId: "s",
+        sourceComponentId: "c",
+        timestamp: "t",
+        context: {},
+        consent: true,
+      },
+    ],
+  ],
+  action: [
+    ["no name", { binding: "bound" }],
+    ["a binding outside bound and unbound", { name: "n", binding: "frozen" }],
+  ],
+  consent: [
+    ["no token", { tool: "pay", arguments: {} }],
+    ["no tool", { token: "5f0c", arguments: {} }],
+    ["no arguments", { token: "5f0c", tool: "pay" }],
+    ["a prompt that is no text", { ...CONSENT, prompt: null }],
   ],
   actioned: [
     ["no status", { operations: [] }],
+    ["a consent status with no card", { status: "consent" }],
+    ["a card under another status", { status: "ok", consent: CONSENT }],
     ["a status of client", { status: "client" }],
   ],
   error: [

@@ -91,6 +91,10 @@ widget as it kept it, and which of its data paths are bound and which are frozen
     { "path": "/budget", "binding": "bound" },
     { "path": "/rate", "binding": "bound" },
     { "path": "/currency", "binding": "frozen" }
+  ],
+  "actions": [
+    { "name": "mark_paid", "binding": "bound" },
+    { "name": "archive", "binding": "unbound" }
   ]
 }
 ```
@@ -99,8 +103,13 @@ A server decides which paths it can bind. A path it cannot bind stays `frozen`, 
 refuse to save a `shared` widget with a frozen path, since each viewer would see the saver's
 snapshot (a `400` `{"error"}` whose `field` is `scope`).
 
-A server **never turns one mode into the other**. A `live` save none of whose paths it can bind is
-not saved: it is a `400` whose `field` is `mode`, and an element may then offer a snapshot where
+`actions` lists each action the surface's components send, once by name, and whether the widget
+binds it. An `unbound` one does nothing, so an element disables its control and may say so at the
+save. What an action is bound to is not here: [a consent](#consent) names it. With no `actions`, an
+element learns of an unbound one from the answer to it. On a snapshot every action is `unbound`.
+
+A server **never turns one mode into the other**. A `live` save with no path and no action it can
+bind is not saved: it is a `400` whose `field` is `mode`, and an element may then offer a snapshot where
 [the list says it can](#which-modes-to-offer). When the server could not find out, because what
 works the bindings out failed or ran out of time, it is a `503`, and the same save may succeed
 later. A message the server holds no surface for, in a thread of the caller's, is a `404`.
@@ -191,6 +200,7 @@ snapshot. It is a hint for drawing a form: the save is checked again, and may st
     { "path": "/rate", "binding": "bound" },
     { "path": "/currency", "binding": "frozen" }
   ],
+  "actions": [{ "name": "mark_paid", "binding": "bound" }],
   "minRefreshSeconds": 60
 }
 ```
@@ -202,6 +212,7 @@ snapshot. It is a hint for drawing a form: the save is checked again, and may st
   `operations`. A `bound` path's value in `operations` is what the server last refreshed for this
   viewer, or absent: **never the saver's value**, unless the viewer is the saver. The path `""`
   is the whole of the data.
+- `actions` lists each action's `binding`, as [the save's answer](#saving) does.
 - `minRefreshSeconds` is the shortest time the server allows between two refreshes of this widget
   by this viewer. An element asks no more often, and never for a snapshot.
 
@@ -272,7 +283,8 @@ once the floor allows it. A result under an id that was not in `clientCalls` is 
 A refresh asked again for the same widget and viewer sooner than `minRefreshSeconds` after the
 last one is a `429` with a `Retry-After` header (whole seconds) and `{"error": "..."}`. A server
 may raise the floor for one widget, and says so in the next fetch. The floor is per widget and
-per viewer: another viewer's refresh does not spend it.
+per viewer: another viewer's refresh does not spend it. **One refresh passes early** after each of
+this viewer's [actions](#actions) on the widget that ended `ok`.
 
 <!-- def: error -->
 ```json
@@ -297,18 +309,67 @@ actions: on one, the answer is a `409`, so an element draws a snapshot's control
 ```
 
 `name`, `surfaceId`, `sourceComponentId`, `timestamp` and `context` are required; `userMessage`
-is optional. The server finds what the widget binds to that action and answers `200`:
+and `consent` are optional. The server finds what the widget binds to that `name`, and takes from
+`context` only the values that binding reads. **A body never says what to call**: a tool or a
+binding it carries is ignored. The answer is a `200`:
 
 <!-- def: actioned -->
 ```json
-{ "status": "ok", "operations": [] }
+{ "status": "ok" }
 ```
 
-`status` is `ok`, `refused`, `unavailable` or `failed`, as for a refresh path: an action the
-widget binds nothing to is `unavailable`, and one the viewer may not take is `refused`. The
-answer is a `200` for each, so a server that binds nothing is told apart from one that is down.
-`operations` is optional: A2UI messages for the renderer to apply, such as an updated data model.
-A server may hold an action that writes until the viewer has confirmed it.
+| Status | Meaning |
+| --- | --- |
+| `ok` | The action was taken. |
+| `consent` | Nothing ran yet: the viewer is asked first, about the call in `consent`. |
+| `refused` | The viewer may not take it. |
+| `unavailable` | The widget binds nothing to it, or what it was bound to is gone or has changed. |
+| `failed` | It was attempted and failed, or `context` lacks a value it needs. |
+
+Each is a `200`, so a server that binds nothing is told apart from one that is down.
+
+After an `ok` the element [refreshes](#refreshing) the widget, and the floor lets that refresh
+through. The answer carries no data of its own, except that a server may send `operations`: A2UI
+messages for the renderer to apply, such as an updated data model.
+
+### Consent
+
+An action that writes is never taken on the click alone. The first answer says what would run:
+
+<!-- def: actioned -->
+```json
+{
+  "status": "consent",
+  "consent": {
+    "token": "5f0c7d",
+    "tool": "set_invoice_status",
+    "arguments": { "invoice": 7, "status": "paid" },
+    "prompt": "Mark this invoice as paid?"
+  }
+}
+```
+
+The element shows the viewer the prompt, the tool and **all** of the arguments: they may hold a
+value the person who saved the widget chose. `prompt` is absent where the server has no question
+of its own. If the viewer agrees, the element posts the same action again with the token:
+
+<!-- def: actionRequest -->
+```json
+{
+  "name": "mark_paid",
+  "surfaceId": "invoices",
+  "sourceComponentId": "pay-7",
+  "timestamp": "2026-01-01T00:00:00Z",
+  "context": { "invoice": 7 },
+  "consent": "5f0c7d"
+}
+```
+
+- **The token names that exact call**: the widget as it is saved now, the viewer, the tool, its
+  arguments and the prompt. If any of them changed since, nothing runs and the answer is another
+  `consent`, to be shown again. An element never posts a token the viewer did not agree to.
+- **It is not a secret and not single use.** Posting it twice takes the action twice, so an
+  element disables the control while a request is in flight.
 
 ## Pinning
 
