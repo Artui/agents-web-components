@@ -2,9 +2,9 @@ import type { ActivityRenderer } from "../core/activity_renderer.js";
 import { A2UI_STYLES } from "./a2ui_styles.js";
 import type { A2uiErrorMessage } from "./core/a2ui_error_message.js";
 import { applyOperations } from "./core/apply_operations.js";
+import { drawSurfaces } from "./core/draw_surfaces.js";
 import { idCounter } from "./core/id_counter.js";
 import { isObject } from "./core/is_object.js";
-import { notice } from "./core/notice.js";
 import type { OperationsOptions } from "./core/operations_options.js";
 import type { Surface } from "./core/surface.js";
 import type { UserAction } from "./core/user_action.js";
@@ -60,17 +60,10 @@ export function a2uiRenderer(
     const style = document.createElement("style");
     style.textContent = A2UI_STYLES;
     node.append(style);
-    const surfaces: Surface[] = [];
-    for (const { surface, catalogId } of set.values()) {
-      if (surface === null) {
-        node.append(
-          notice(`This surface uses the catalog ${catalogId}, which cannot be drawn here.`),
-        );
-      } else {
-        surfaces.push(surface);
-        node.append(surface.draw());
-      }
-    }
+    node.append(...drawSurfaces(set));
+    const surfaces = [...set.values()].flatMap(({ surface }) =>
+      surface === null ? [] : [surface],
+    );
     drawn.set(node, { key, surfaces });
     return node;
   };

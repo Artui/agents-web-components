@@ -6,8 +6,9 @@ schema [`widgets.schema.json`](widgets.schema.json).
 
 [django-ag-ui](https://artui.github.io/django-ag-ui/widgets/) serves it from 0.107.0. The
 examples below are cut down from its answers, and `tests/contract_widgets_schema.test.ts`
-validates each against its `$defs` entry. No element reads `data-widgets-url` yet, so a host has
-nothing to opt into; a server can be checked with the [conformance kit](conformance.md).
+validates each against its `$defs` entry. `<ag-ui-widget>` reads `data-widgets-url`: it fetches
+one widget by its id, refreshes it, sends its actions and pins it. No element reads the save, list
+and delete routes yet. A server can be checked with the [conformance kit](conformance.md).
 
 The surface sits beside the [levels](index.md#levels), as [answers](answers.md) and the
 [agents directory and inbox](agents.md) do: its level is `null`, so a server that serves it does
@@ -51,8 +52,10 @@ caller the server will not serve is its own `401` or `403`.
 Every body sent is JSON, under `Content-Type: application/json`; a server may answer any other
 type `415`. A `400` (a body that is not what the route takes), a `403`, a `404`, a `409`, a `429`
 and a `503` are `{"error": "..."}` (`$defs/error`). A `429` carries `Retry-After`, in whole
-seconds. A `400` may add `field`, the key of the
-request at fault, such as `mode`, so that an element can say it beside the right control.
+seconds; a server on another origin than the page has to name it in
+`Access-Control-Expose-Headers`, or the browser hides it from the element. A `400` may add
+`field`, the key of the request at fault, such as `mode`, so that an element can say it beside the
+right control.
 
 ## Saving
 

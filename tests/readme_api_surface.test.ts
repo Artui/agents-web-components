@@ -100,6 +100,8 @@ const AGENTS_DIR = join("src", "agents");
 const INBOX_DIR = join("src", "inbox");
 /** The answer element is documented on its own page, not in a README section. */
 const ANSWER_DIR = join("src", "answer");
+/** The widget element, likewise. */
+const WIDGET_DIR = join("src", "widget");
 
 /** The editor elements, likewise: their shared base, the routines element, and the skills element's files beside the chat's. */
 const EDITOR_BASE = [join("src", "ui", "standalone")];
@@ -126,6 +128,7 @@ const OWN_SECTIONS = [
   AGENTS_DIR,
   INBOX_DIR,
   ANSWER_DIR,
+  WIDGET_DIR,
   ...EDITOR_BASE,
   ...ROUTINES_ELEMENT,
   ...SKILLS_ELEMENT,

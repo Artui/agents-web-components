@@ -9,7 +9,9 @@ const KINDS = ["createSurface", "updateComponents", "updateDataModel", "deleteSu
 
 /**
  * Apply A2UI 1.0 agent-to-renderer messages in order and return the surfaces
- * they leave.
+ * they leave, starting from `drawn`, the surfaces an earlier list left, when
+ * given. A surface already drawn takes a data model update as it stands; one
+ * whose components changed is to be drawn again by the caller.
  *
  * A message that cannot be applied is skipped and reported: a version other
  * than `1.0`, a kind this renderer does not take, a surface created twice
@@ -18,8 +20,9 @@ const KINDS = ["createSurface", "updateComponents", "updateDataModel", "deleteSu
 export function applyOperations(
   operations: readonly unknown[],
   options: OperationsOptions,
+  drawn?: SurfaceSet,
 ): SurfaceSet {
-  const surfaces = new Map<string, { surface: Surface | null; catalogId: string }>();
+  const surfaces = new Map<string, { surface: Surface | null; catalogId: string }>(drawn);
   const report = (error: A2uiError): void => options.onError(error);
   const nextId = options.nextId ?? idCounter();
   for (const [i, operation] of operations.entries()) {

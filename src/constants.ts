@@ -990,3 +990,24 @@ export const ANSWER_REGENERATED_EVENT = "ag-ui-answer-regenerated";
 
 /** A written answer was stopped by `stop()` or its Stop control; its partial text stays drawn. */
 export const ANSWER_STOPPED_EVENT = "ag-ui-answer-stopped";
+
+/** The Custom Element tag name registered by {@link defineWidget}. */
+export const WIDGET_TAG = "ag-ui-widget";
+
+/** A saved widget was fetched and drawn. `detail` is {@link WidgetLoadedDetail}. */
+export const WIDGET_LOADED_EVENT = "ag-ui-widget-loaded";
+
+/** A refresh ended, its browser calls answered too. `detail` is {@link WidgetRefreshedDetail}. */
+export const WIDGET_REFRESHED_EVENT = "ag-ui-widget-refreshed";
+
+/**
+ * The server said what became of an action; being asked for consent first, or
+ * declining it, fires nothing. `detail` is {@link WidgetActedDetail}.
+ */
+export const WIDGET_ACTED_EVENT = "ag-ui-widget-acted";
+
+/** The viewer pinned or unpinned the widget, and the server kept it. `detail` is {@link WidgetPinnedDetail}. */
+export const WIDGET_PINNED_EVENT = "ag-ui-widget-pinned";
+
+/** A request of the widget failed, or was refused. `detail` is {@link WidgetErrorDetail}. */
+export const WIDGET_ERROR_EVENT = "ag-ui-widget-error";

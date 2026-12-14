@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { RunAgentInput } from "@ag-ui/core";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
 import { afterEach, describe, expect, it } from "vitest";
+import type { UserAction } from "../src/a2ui/core/user_action.js";
 import type { Route } from "../src/conformance/types.js";
 import { validateBody } from "../src/conformance/validate.js";
 import type { McpAppsRouteRequest } from "../src/mcp_apps/types.js";
@@ -21,9 +22,15 @@ import {
 
 const MAP = routeMap();
 
-// Surfaces defined ahead of any element that reads them: nothing in src names their gate, so
-// nothing is pinned; contract_widgets_schema.test.ts fails the day a source file does.
-const AHEAD: ReadonlySet<string> = new Set(["widgets"]);
+// Routes defined ahead of any element that sends them, so there is nothing to pin them to;
+// contract_widgets_schema.test.ts fails the day another source file names their gate.
+const AHEAD: ReadonlySet<string> = new Set([
+  "widgets GET ",
+  "widgets GET ?scope=personal",
+  "widgets GET ?pinned=1",
+  "widgets POST ",
+  "widgets DELETE {widget}/",
+]);
 
 let replay: Replay | undefined;
 
@@ -70,6 +77,7 @@ const SKILL_EDITOR = "src/skills/skill_editor_client.ts";
 const ROUTINES = "src/ui/routines/routines_client.ts";
 const CONNECTORS = "src/connectors/connectors_view.ts";
 const ANSWER = "src/answer/ag_ui_answer.ts";
+const WIDGET = "src/widget/widget_client.ts";
 
 // Each gate and route in the map, pinned to where the component reads it: never the schema.
 const GATES: Record<string, readonly [string, string]> = {
@@ -88,6 +96,7 @@ const GATES: Record<string, readonly [string, string]> = {
   "data-agents-url": ["src/agents/ag_ui_agents.ts", 'this.getAttribute("data-agents-url")'],
   "data-inbox-url": ["src/agents/ag_ui_agents.ts", 'this.getAttribute("data-inbox-url")'],
   src: [ANSWER, 'const src = this.getAttribute("src") ?? "";'],
+  "data-widgets-url": ["src/widget/ag_ui_widget.ts", 'this.getAttribute("data-widgets-url")'],
 };
 
 // biome-ignore-start lint/suspicious/noTemplateCurlyInString: source text found in src, not a template
@@ -192,6 +201,20 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     ANSWER,
     "`${this.#answerUrl()}events/?subject=${subject}&after=0`",
   ],
+  "widgets GET {widget}/": [
+    WIDGET,
+    'this.#json(this.#item, { method: "GET", signal }, readDetail)',
+  ],
+  "widgets PUT {widget}/pin/": [WIDGET, '`${this.#item}pin/`, { method: "PUT", signal }'],
+  "widgets DELETE {widget}/pin/": [WIDGET, '`${this.#item}pin/`, { method: "DELETE", signal }'],
+  "widgets POST {widget}/refresh/": [
+    WIDGET,
+    "this.#post(`${this.#item}refresh/`, {}, signal, readRefresh)",
+  ],
+  "widgets POST {widget}/actions/": [
+    WIDGET,
+    "this.#post(`${this.#item}actions/`, body, signal, readActed)",
+  ],
 };
 
 const TASKS = "src/core/task_controls.ts";
@@ -278,6 +301,21 @@ const BODIES: Record<string, readonly [string, string, (readonly string[])?]> = 
     "body: JSON.stringify(request),",
     keysOf<McpAppsRouteRequest>({ serverId: true, method: true, params: true }),
   ],
+  "widgets POST {widget}/refresh/": [
+    WIDGET,
+    "this.#post(`${this.#item}refresh/`, {}, signal, readRefresh)",
+  ],
+  "widgets POST {widget}/actions/": [
+    WIDGET,
+    "const body = consent === null ? action : { ...action, consent };",
+    keysOf<Omit<UserAction, "userMessage">>({
+      name: true,
+      surfaceId: true,
+      sourceComponentId: true,
+      timestamp: true,
+      context: true,
+    }),
+  ],
 };
 
 // biome-ignore-end lint/suspicious/noTemplateCurlyInString: the source text ends here
@@ -290,6 +328,8 @@ const BARE: Record<string, readonly [string, string]> = {
   ],
   "threads POST {thread}/read/": [STORE, 'this.#mutate(threadId, "POST", undefined, "read/")'],
   "threads DELETE {thread}/": [STORE, 'this.#mutate(threadId, "DELETE")'],
+  "widgets PUT {widget}/pin/": [WIDGET, 'pin/`, { method: "PUT", signal }'],
+  "widgets DELETE {widget}/pin/": [WIDGET, 'pin/`, { method: "DELETE", signal }'],
 };
 
 // The drafts' values, held to the schema's draft as the keys are held to the component.
@@ -302,9 +342,12 @@ const DRAFTS: Record<string, string> = {
 
 describe("the route map", () => {
   const surfaces = Object.entries(MAP.surfaces);
-  const read = surfaces.filter(([name]) => !AHEAD.has(name));
-  const keys = read.flatMap(([name, surface]) =>
-    surface.routes.map((route) => `${name} ${route.method} ${route.path}`),
+  const routes = new Map<string, Route>(
+    surfaces
+      .flatMap(([name, surface]) =>
+        surface.routes.map((route) => [`${name} ${route.method} ${route.path}`, route] as const),
+      )
+      .filter(([key]) => !AHEAD.has(key)),
   );
 
   it("names each surface's level as the contract index does", () => {
@@ -331,14 +374,14 @@ describe("the route map", () => {
   });
 
   it("pins every gate to where the component reads it", () => {
-    expect(Object.keys(GATES).sort()).toEqual([...new Set(read.map(([, s]) => s.gate))].sort());
+    expect(Object.keys(GATES).sort()).toEqual([...new Set(surfaces.map(([, s]) => s.gate))].sort());
     for (const [gate, [file, text]] of Object.entries(GATES)) {
       expect(readFileSync(file, "utf8"), gate).toContain(text);
     }
   });
 
   it("pins every route to the component's request, and nothing it does not send", () => {
-    expect(Object.keys(ROUTES).sort()).toEqual([...keys].sort());
+    expect(Object.keys(ROUTES).sort()).toEqual([...routes.keys()].sort());
     for (const [key, [file, ...texts]] of Object.entries(ROUTES)) {
       const source = readFileSync(file, "utf8");
       for (const text of texts) {
@@ -346,12 +389,6 @@ describe("the route map", () => {
       }
     }
   });
-
-  const routes = new Map<string, Route>(
-    read.flatMap(([name, surface]) =>
-      surface.routes.map((route) => [`${name} ${route.method} ${route.path}`, route] as const),
-    ),
-  );
 
   it("sends each JSON body the keys the component sends", () => {
     const withJson = [...routes].filter(([, route]) => route.request?.json !== undefined);
@@ -384,10 +421,12 @@ describe("the route map", () => {
     }
   });
 
-  it("holds the surfaces no element reads yet to a short list", () => {
-    expect([...AHEAD]).toEqual(["widgets"]);
-    for (const name of AHEAD) {
-      expect(MAP.surfaces[name]?.level, name).toBeNull();
+  it("holds the routes no element sends yet to routes the map has, beside the levels", () => {
+    for (const key of AHEAD) {
+      const [name = "", method, path] = key.split(" ");
+      const surface = MAP.surfaces[name];
+      expect(surface?.level, key).toBeNull();
+      expect(surface?.routes.filter((r) => r.method === method && r.path === path)).toHaveLength(1);
     }
   });
 

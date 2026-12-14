@@ -1,0 +1,33 @@
+import type { WidgetStrings } from "./types.js";
+
+/** The widget's English text; a host's `strings` is merged over it. */
+export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
+  loading: "Loading the widget...",
+  failed: "Could not load the widget.",
+  forbidden: "You may not see this widget.",
+  notFound: "This widget could not be found.",
+  retry: "Try again",
+  refresh: "Refresh",
+  refreshing: "Refreshing...",
+  refreshed: "Refreshed.",
+  refreshFailed: "Could not refresh. This is the data read before.",
+  refreshSoon: "Refreshed moments ago. It refreshes again in {seconds} seconds.",
+  pin: "Pin",
+  pinFailed: "Could not change the pin.",
+  savedAt: "Saved {time}",
+  savedBy: "Saved {time} by {name}",
+  withheld: "Some of this data is not shown: you may not read it.",
+  unread: "Some of this data could not be read.",
+  frozen: "Kept as saved, not refreshed: {names}",
+  frozenMany: "Kept as saved, not refreshed: {count} parts",
+  frozenAll: "all of the data",
+  acting: "Working...",
+  actionOk: "Done.",
+  actionRefused: "You may not do this.",
+  actionUnavailable: "This can no longer be done here.",
+  actionFailed: "That did not work.",
+  consentPrompt: "Run this action?",
+  consentTool: "It runs {tool} with:",
+  consentAgree: "Agree",
+  consentDecline: "Decline",
+};

@@ -82,6 +82,8 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
   chat opens the same panel. [Connectors](https://artui.github.io/agents-web-components/connectors/).
 - **`<ag-ui-answer>`** (`./answer`): a one-click answer about one subject, from an answers mount
   on a conforming server. [One-click answers](https://artui.github.io/agents-web-components/answer/).
+- **`<ag-ui-widget>`** (`./widget`): one saved widget, drawn by its id with no chat on the page and
+  kept current. [Saved widgets](https://artui.github.io/agents-web-components/widget/).
 
 ## Topics
 

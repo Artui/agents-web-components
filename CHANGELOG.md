@@ -16,8 +16,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keeps its data and names who saved it and when. An action that writes first answers `consent`
   with the call to show the viewer. The surface sits beside the levels (level `null`), so it does
   not raise `contractVersion` and no server's conformance level moves. `agui-conformance` takes
-  `--data-widgets-url` and probes it; with `--writes` it writes only to the widget it saved. Host
-  opt-in: none, since no element reads `data-widgets-url` yet.
+  `--data-widgets-url` and probes it; with `--writes` it writes only to the widget it saved. A
+  `429`'s `Retry-After` has to be exposed to be read from another origin. Host opt-in: none for the
+  contract itself; `<ag-ui-widget>` (below) reads one saved widget, and no element reads the save,
+  list and delete routes yet.
+- **`<ag-ui-widget>` (`./widget`, `./widget/bundle`): one saved widget, drawn by its id with no chat
+  on the page.** Set `data-widgets-url` and `widget-id`. It draws the surface with the A2UI
+  renderers (and a host's own components, through `catalog`), and keeps a live widget current: on
+  load, on its Refresh button and every `refresh-seconds` while the document is visible, never
+  sooner than the server's floor or a `429`'s `Retry-After`. Data the viewer may not read, or that
+  could not be read, is emptied rather than left from before, and one line says so. A snapshot shows
+  when and by whom it was saved, has no Refresh and takes no action. An action that writes shows the
+  tool and every argument first, and goes through only when the viewer agrees. `registerTool`,
+  `refresh()`, `strings`, `headers`, `getHeaders`, `credentials` and `trustedOrigins` are as on the
+  other elements; it fires `ag-ui-widget-loaded`, `-refreshed`, `-acted`, `-pinned` and `-error`.
+  See [Saved widgets](https://artui.github.io/agents-web-components/widget/). **Host opt-in: yes.**
+  Nothing changes until a page imports the entry, calls `defineWidget()` and places the element; the
+  server has to serve the widgets contract.
+- **`ClientTool` takes `refreshable`**, which lets a saved widget call the tool by itself each time
+  it refreshes, with nobody asked. **Host opt-in: yes**, per tool, off by default: set it only on a
+  tool that reads and changes nothing. A tool whose `parameters` carry `x-destructive` is never
+  called this way. The chat ignores it, and it is not sent to the agent.
+- **`SurfaceScope` has `gate(action, apply)`**, for an A2UI component that sends an action: it says
+  whether the surface lets that action through now, and again when that changes, as the basic
+  `Button` uses it to disable itself. Host opt-in: a host component with a control of its own should
+  call it, so the control looks disabled when it is; the surface refuses the action either way. In a
+  chat every action is let through, as before.
 - **`scripts/check-contract` lets a surface at level `null` through without a version bump** when
   its gate is one no existing surface uses. A repository check only: nothing for a host.
 

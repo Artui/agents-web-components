@@ -395,6 +395,9 @@ components alone.
 sent it and a `SurfaceScope`, and returns an element. Read a bindable property
 through `scope.watch`, which calls back now and after each change; place
 children with `scope.child` or `scope.children`; send an action with `scope.act`.
+Draw the control that sends it disabled while `scope.gate(component.action, apply)`
+passes `false`: a saved widget takes no action it binds to nothing, and one at a
+time. In a chat it always passes `true`.
 Set text as `textContent`: the values come from the agent, and nothing sanitises
 markup a host writes itself. A conforming server checks that the required
 properties are there, not their types, so take any value without throwing: a

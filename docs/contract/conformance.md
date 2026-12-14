@@ -114,8 +114,8 @@ Which method and path answers which `$defs` is in
 [`surfaces.json`](surfaces.json), shipped beside the schemas: per surface its level, gate
 attribute, schema and routes, each with its `method`, `path` (relative to the gate's URL), `def`,
 whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). Its test pins each
-route and body to the request the component sends (a surface no element reads yet, `widgets`, is
-held to its schema instead, and the test fails the day a source file names its gate), and `scripts/check-contract` hashes it with
+route and body to the request the component sends (the routes of `widgets` no element
+sends yet, its save, list and delete, are held to their schema instead), and `scripts/check-contract` hashes it with
 the schemas, so a newly required route raises the [contract version](index.md#version) as a
 schema change does.
 

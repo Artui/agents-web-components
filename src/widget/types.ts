@@ -1,0 +1,150 @@
+/** The element's text. A `{token}` is filled by the element. */
+export interface WidgetStrings {
+  readonly loading: string;
+  /** The widget could not be fetched or drawn. */
+  readonly failed: string;
+  /** A `401` or `403` to the fetch. */
+  readonly forbidden: string;
+  /** A `404` to the fetch. */
+  readonly notFound: string;
+  readonly retry: string;
+  readonly refresh: string;
+  /** Said once a viewer asked for a refresh, then when it is done. */
+  readonly refreshing: string;
+  readonly refreshed: string;
+  readonly refreshFailed: string;
+  /** Asked inside the server's floor: the refresh is sent in `{seconds}`, when the floor lets it. */
+  readonly refreshSoon: string;
+  /** The toggle's name, pressed while the widget is pinned. */
+  readonly pin: string;
+  readonly pinFailed: string;
+  /** A snapshot's line; `{time}` is when its data was saved. */
+  readonly savedAt: string;
+  /** The same, with `{name}`, the person who saved it. */
+  readonly savedBy: string;
+  /** The notice for data the viewer may not read. */
+  readonly withheld: string;
+  /** The notice for data whose source is gone or whose read failed. */
+  readonly unread: string;
+  /** The frozen paths of a live widget, in `{names}`. */
+  readonly frozen: string;
+  /** The same when there are too many for a line: the list's summary, `{count}` of them. */
+  readonly frozenMany: string;
+  /** What the path that is the whole of the data is called. */
+  readonly frozenAll: string;
+  readonly acting: string;
+  readonly actionOk: string;
+  readonly actionRefused: string;
+  readonly actionUnavailable: string;
+  readonly actionFailed: string;
+  /** The question before an action that writes, where the server asks none. */
+  readonly consentPrompt: string;
+  /** The line naming the tool that would run, `{tool}`. */
+  readonly consentTool: string;
+  readonly consentAgree: string;
+  readonly consentDecline: string;
+}
+
+/** A host's replacements, merged over the English defaults. */
+export type WidgetStringsInput = Partial<WidgetStrings>;
+
+/** `detail` of {@link WIDGET_LOADED_EVENT}. */
+export interface WidgetLoadedDetail {
+  readonly id: string;
+  readonly mode: "live" | "snapshot";
+  readonly pinned: boolean;
+}
+
+/** `detail` of {@link WIDGET_REFRESHED_EVENT}: how many paths ended each way, never which or what. */
+export interface WidgetRefreshedDetail {
+  readonly id: string;
+  readonly ok: number;
+  /** Paths this viewer may not read. */
+  readonly refused: number;
+  /** Paths that are unavailable or failed. */
+  readonly unread: number;
+}
+
+/** `detail` of {@link WIDGET_ACTED_EVENT}. */
+export interface WidgetActedDetail {
+  readonly id: string;
+  /** The A2UI action's name. */
+  readonly name: string;
+  readonly status: "ok" | "refused" | "unavailable" | "failed";
+}
+
+/** `detail` of {@link WIDGET_PINNED_EVENT}. */
+export interface WidgetPinnedDetail {
+  readonly id: string;
+  readonly pinned: boolean;
+}
+
+/** `detail` of {@link WIDGET_ERROR_EVENT}. */
+export interface WidgetErrorDetail {
+  readonly id: string;
+  readonly during: "load" | "refresh" | "action" | "pin";
+  /** The HTTP status, a `200` whose body is no such answer included; `null` when none came. */
+  readonly status: number | null;
+}
+
+/** One data path's outcome, as a refresh answers it. */
+export interface PathOutcome {
+  readonly path: string;
+  readonly status: "ok" | "refused" | "unavailable" | "failed" | "client";
+  /** Present exactly when `status` is `ok`. */
+  readonly value?: unknown;
+}
+
+/** A call the browser makes for a path whose data it holds. */
+export interface ClientCall {
+  readonly id: string;
+  readonly tool: string;
+  readonly args: Record<string, unknown>;
+}
+
+/** What the server asks the viewer to agree to. */
+export interface WidgetConsent {
+  readonly token: string;
+  readonly tool: string;
+  readonly arguments: Readonly<Record<string, unknown>>;
+  readonly prompt: string | null;
+}
+
+/** A fetched widget, its body read. */
+export interface WidgetDetail {
+  readonly title: string;
+  readonly live: boolean;
+  readonly savedAt: string | null;
+  readonly savedBy: string | null;
+  readonly pinned: boolean;
+  readonly operations: readonly unknown[];
+  readonly bound: readonly string[];
+  readonly frozen: readonly string[];
+  /** The actions the widget binds to nothing. */
+  readonly unbound: readonly string[];
+  readonly minRefreshSeconds: number;
+}
+
+/** One leg's answer, read. */
+export interface WidgetRefresh {
+  readonly outcomes: readonly PathOutcome[];
+  readonly calls: readonly ClientCall[];
+}
+
+/** What became of an action, read. */
+export type WidgetActed =
+  | { readonly status: "consent"; readonly consent: WidgetConsent }
+  | { readonly status: WidgetActedDetail["status"]; readonly operations: readonly unknown[] };
+
+/**
+ * What a request came to: the body it was for, or why there is none. `status`
+ * is the HTTP status, `null` when no answer came.
+ */
+export type WidgetAnswer<T> =
+  | { readonly body: T }
+  | {
+      readonly body: null;
+      readonly status: number | null;
+      /** A `429`'s wait in seconds, when it named one the page may read. */
+      readonly retryAfter: number | null;
+    };

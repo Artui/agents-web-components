@@ -108,15 +108,15 @@ slugs (`pymdownx.slugs`), so links keep working across a move between pages.
    (`./fill_field.ts`), never from an entry file. A new entry is a line in `LIBRARY` in
    `esbuild.config.mjs`, an `exports` key in `package.json`, and a row in
    `tests/entries.test.ts`; a root export reaches `src/bundle_root.ts` by `export *`. The exceptions are `src/a2ui/`, `src/mcp_apps/`,
-   `src/threads/`, `src/inbox/`, `src/answer/`, `src/connectors/`, and the editor elements
+   `src/threads/`, `src/inbox/`, `src/answer/`, `src/connectors/`, `src/widget/`, and the editor elements
    (`src/routines.ts`, `src/skills.ts`):
    each its own entry (`./a2ui` and `./a2ui/bundle`, `./mcp-apps` and `./mcp-apps/bundle`,
    `./threads` and `./threads/bundle`, `./inbox` and `./inbox/bundle`, `./routines` and
    `./routines/bundle`, `./skills` and `./skills/bundle`, `./answer` and `./answer/bundle`, `./connectors` and
-   `./connectors/bundle`),
+   `./connectors/bundle`, `./widget` and `./widget/bundle`),
    deliberately absent from
    `src/bundle.ts` so the main bundle carries none of them, reaching the element only through
-   the `chat` it is handed or bound to; `tests/entries.test.ts` enforces all eight.
+   the `chat` it is handed or bound to; `tests/entries.test.ts` enforces all nine.
    `src/conformance.ts` is the `./conformance` entry, a Node module: `CONFORMANCE` in
    `esbuild.config.mjs` builds it and the `agui-conformance` command (`bin`) from one shared
    chunk, outside `LIBRARY`, and `tsconfig.conformance.json` emits its declarations with
@@ -148,7 +148,9 @@ slugs (`pymdownx.slugs`), so links keep working across a move between pages.
    it needs no chat and reads a django-ag-ui answers mount over `fetch` alone.
    `src/connectors/` is a thirteenth, `<ag-ui-connectors>`, its own entry the same way; it
    extends `EditorElement`, and the chat draws its `ConnectorsView` in the panel, so the view
-   and its strings sit there rather than under `ui/`.
+   and its strings sit there rather than under `ui/`. `src/widget/` is a fourteenth,
+   `<ag-ui-widget>`, its own entry the same way; it needs no chat, draws with the `src/a2ui/`
+   modules by their leaf paths and carries their styles in its own sheet.
 
    Every rule above this one governs a *file*, so a package can obey all eight and still
    put everything it owns in one flat directory — which is what `src/ui/` was at 37

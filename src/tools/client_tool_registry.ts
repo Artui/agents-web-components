@@ -35,6 +35,15 @@ export interface ClientTool {
    * Return `null` for arguments that say nothing worth drawing.
    */
   render?: ChartRenderer;
+  /**
+   * Let a saved widget call this tool by itself, each time it refreshes.
+   *
+   * `<ag-ui-widget>` alone reads it, for data the page holds: with nobody
+   * asked and no chat on the page, so set it only on a tool that reads and
+   * changes nothing. One whose `parameters` carry `x-destructive` is never
+   * called this way, whatever this says. It is not sent to the agent.
+   */
+  refreshable?: boolean;
 }
 
 /**

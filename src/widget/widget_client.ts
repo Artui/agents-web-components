@@ -1,0 +1,205 @@
+import { isObject } from "../a2ui/core/is_object.js";
+import type { UserAction } from "../a2ui/core/user_action.js";
+import type {
+  ClientCall,
+  PathOutcome,
+  WidgetActed,
+  WidgetAnswer,
+  WidgetConsent,
+  WidgetDetail,
+  WidgetRefresh,
+} from "./types.js";
+
+/** The server's floor where a fetch states none it can be held to. */
+const DEFAULT_FLOOR_SECONDS = 60;
+
+const STATUSES: readonly unknown[] = ["ok", "refused", "unavailable", "failed", "client"];
+const ENDED: readonly unknown[] = ["ok", "refused", "unavailable", "failed"];
+
+/**
+ * The routes of one saved widget (`docs/contract/widgets.md`), under the
+ * widgets URL. It never throws: a request that fails, is aborted or is
+ * answered with another shape comes back as an answer with no body.
+ */
+export class WidgetClient {
+  readonly #item: string;
+  readonly #request: (url: string, init: RequestInit) => Promise<Response>;
+
+  constructor(
+    url: string,
+    id: string,
+    request: (url: string, init: RequestInit) => Promise<Response>,
+  ) {
+    this.#item = `${url.endsWith("/") ? url : `${url}/`}${encodeURIComponent(id)}/`;
+    this.#request = request;
+  }
+
+  fetch(signal: AbortSignal): Promise<WidgetAnswer<WidgetDetail>> {
+    return this.#json(this.#item, { method: "GET", signal }, readDetail);
+  }
+
+  /** The first leg: the server reads each bound path again. */
+  refresh(signal: AbortSignal): Promise<WidgetAnswer<WidgetRefresh>> {
+    return this.#post(`${this.#item}refresh/`, {}, signal, readRefresh);
+  }
+
+  /** The second leg: the browser's results, without the ones it does not have. */
+  finishRefresh(
+    clientResults: Readonly<Record<string, unknown>>,
+    signal: AbortSignal,
+  ): Promise<WidgetAnswer<WidgetRefresh>> {
+    return this.#post(`${this.#item}refresh/`, { clientResults }, signal, readRefresh);
+  }
+
+  /** Send `action`, with the token of the consent the viewer gave, if one was asked for. */
+  act(
+    action: UserAction,
+    consent: string | null,
+    signal: AbortSignal,
+  ): Promise<WidgetAnswer<WidgetActed>> {
+    const body = consent === null ? action : { ...action, consent };
+    return this.#post(`${this.#item}actions/`, body, signal, readActed);
+  }
+
+  pin(signal: AbortSignal): Promise<WidgetAnswer<true>> {
+    return this.#answer(`${this.#item}pin/`, { method: "PUT", signal }, accepted);
+  }
+
+  unpin(signal: AbortSignal): Promise<WidgetAnswer<true>> {
+    return this.#answer(`${this.#item}pin/`, { method: "DELETE", signal }, accepted);
+  }
+
+  #post<T>(
+    url: string,
+    body: object,
+    signal: AbortSignal,
+    read: (body: unknown) => T | null,
+  ): Promise<WidgetAnswer<T>> {
+    const headers = { "Content-Type": "application/json" };
+    return this.#json(url, { method: "POST", headers, body: JSON.stringify(body), signal }, read);
+  }
+
+  #json<T>(
+    url: string,
+    init: RequestInit,
+    read: (body: unknown) => T | null,
+  ): Promise<WidgetAnswer<T>> {
+    const headers = { Accept: "application/json", ...init.headers };
+    return this.#answer(url, { ...init, headers }, async (response) => read(await response.json()));
+  }
+
+  async #answer<T>(
+    url: string,
+    init: RequestInit,
+    read: (response: Response) => Promise<T | null>,
+  ): Promise<WidgetAnswer<T>> {
+    let status: number | null = null;
+    try {
+      const response = await this.#request(url, init);
+      status = response.status;
+      const body = response.ok ? await read(response) : null;
+      if (body !== null) {
+        return { body };
+      }
+      const wait = response.headers.get("Retry-After") ?? "";
+      return { body: null, status, retryAfter: /^\d+$/.test(wait) ? Number(wait) : null };
+    } catch {
+      return { body: null, status, retryAfter: null };
+    }
+  }
+}
+
+/** A `204`: there is no body to read. */
+async function accepted(): Promise<true> {
+  return true;
+}
+
+function text(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+function readDetail(body: unknown): WidgetDetail | null {
+  if (!isObject(body) || !Array.isArray(body["operations"])) {
+    return null;
+  }
+  const named = (key: string, name: string, binding: string): string[] =>
+    (Array.isArray(body[key]) ? body[key] : []).flatMap((entry: unknown) =>
+      isObject(entry) && entry["binding"] === binding && typeof entry[name] === "string"
+        ? [entry[name]]
+        : [],
+    );
+  const floor = body["minRefreshSeconds"];
+  return {
+    title: text(body["title"]) ?? "",
+    // Only a widget that says it is live refreshes and acts.
+    live: body["mode"] === "live",
+    savedAt: text(body["savedAt"]),
+    savedBy: text(body["savedBy"]),
+    pinned: body["pinned"] === true,
+    operations: body["operations"],
+    bound: named("paths", "path", "bound"),
+    frozen: named("paths", "path", "frozen"),
+    unbound: named("actions", "name", "unbound"),
+    minRefreshSeconds: typeof floor === "number" && floor >= 0 ? floor : DEFAULT_FLOOR_SECONDS,
+  };
+}
+
+function readRefresh(body: unknown): WidgetRefresh | null {
+  if (!isObject(body) || !Array.isArray(body["paths"])) {
+    return null;
+  }
+  const calls: readonly unknown[] = Array.isArray(body["clientCalls"]) ? body["clientCalls"] : [];
+  return { outcomes: body["paths"].flatMap(readOutcome), calls: calls.filter(isCall) };
+}
+
+/** An entry that names a path and no outcome this element knows reads as failed, so the path is emptied. */
+function readOutcome(entry: unknown): PathOutcome[] {
+  if (!isObject(entry) || typeof entry["path"] !== "string") {
+    return [];
+  }
+  const path = entry["path"];
+  const status = entry["status"];
+  if (status === "ok" && "value" in entry) {
+    return [{ path, status, value: entry["value"] }];
+  }
+  const known = status !== "ok" && STATUSES.includes(status);
+  return [{ path, status: known ? (status as PathOutcome["status"]) : "failed" }];
+}
+
+function isCall(entry: unknown): entry is ClientCall {
+  return (
+    isObject(entry) &&
+    typeof entry["id"] === "string" &&
+    typeof entry["tool"] === "string" &&
+    isObject(entry["args"])
+  );
+}
+
+function readActed(body: unknown): WidgetActed | null {
+  if (!isObject(body)) {
+    return null;
+  }
+  const status = body["status"];
+  if (status === "consent") {
+    const consent = readConsent(body["consent"]);
+    return consent === null ? null : { status, consent };
+  }
+  if (!ENDED.includes(status)) {
+    return null;
+  }
+  return {
+    status: status as Exclude<WidgetActed["status"], "consent">,
+    operations: Array.isArray(body["operations"]) ? body["operations"] : [],
+  };
+}
+
+/** A consent that does not name its call in full is none: there is nothing to agree to. */
+function readConsent(consent: unknown): WidgetConsent | null {
+  if (!isObject(consent) || !isObject(consent["arguments"])) {
+    return null;
+  }
+  const { token, tool } = consent;
+  return typeof token === "string" && typeof tool === "string"
+    ? { token, tool, arguments: consent["arguments"], prompt: text(consent["prompt"]) }
+    : null;
+}
