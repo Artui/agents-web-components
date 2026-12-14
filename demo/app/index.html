@@ -667,10 +667,6 @@
               <em>Slow store</em> ticked, type and send while it loads: the turn queues as
               <em>Waiting to send</em> and goes under the restored conversation.
             </li>
-            <li>
-              <strong>Resume and fork.</strong> The header's checkpoint control lists the server's
-              stored runs; continue one or fork from it.
-            </li>
           </ul>
         </div>
       </section>
@@ -1449,6 +1445,57 @@
               <strong>Run context.</strong> <em>Show the context</em> lists what the run carried: the
               place, the page map, and the entry registered here. Untick the box and press it again: the
               function <code>registerContext</code> returned has removed it.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="resume-and-fork" hidden>
+        <div class="panel">
+          <h2>The stored conversation</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Open it</span>
+              <span class="inline">
+                <button type="button" id="fork-open">chat.switchThread("launch")</button>
+              </span>
+            </div>
+            <label class="ctl"
+              ><span>Placement</span>
+              <select id="fork-placement">
+                <option value="floating">floating</option>
+                <option value="embedded">embedded</option>
+              </select></label
+            >
+            <div class="ctl wide"><span>ag-ui-thread</span><output id="fork-state">-</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Fork an early run.</strong> Open the stored conversation, type a turn, open the
+              header's checkpoint control and press Fork on <em>Plan a launch for the spring</em>. A
+              new conversation opens (<code>ag-ui-thread</code> with reason <code>fork</code>); once
+              the answer ends, the first exchange is drawn above your turn.
+            </li>
+            <li>
+              <strong>The original is whole.</strong> History lists both conversations; the stored
+              one still holds its three turns, after a reload of the tab too.
+            </li>
+            <li>
+              <strong>Resume is on one row.</strong> Only the newest run of the conversation on
+              screen offers it. Resume it and the turn is added to that conversation; open the panel
+              again and the new run is the one that offers it.
+            </li>
+            <li>
+              <strong>A panel left open.</strong> Open the panel, add a turn to the same conversation
+              in another tab, then press Resume here: the composer says the run can't be resumed, and
+              keeps what you typed.
+            </li>
+            <li>
+              <strong>Both widths.</strong> At about 360px the buttons wrap under the label and stay
+              on one line, whether a row has one or two.
             </li>
           </ul>
         </div>

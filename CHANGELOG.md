@@ -12,6 +12,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The demo is hosted beside the docs**, at
   <https://artui.github.io/agents-web-components/demo/>, with its scripted server running in a
   service worker. Each release publishes it. Host opt-in: none; the package is unchanged.
+- **`ag-ui-thread` has the reason `fork`**, for the new conversation a fork opens (see Changed).
+  Host opt-in: none. A host that switches on `reason` ignores one it does not know, as documented.
+- **`AgUiClient` takes `followUp`**, asked before every request but the first for the agent to send
+  it through: for an agent whose endpoint answers a single request. Host opt-in: nothing changes for
+  a client built without it.
+
+### Changed
+
+- **Fork opens a new conversation, and the one it came from keeps every turn.** It used to send the
+  fork under the thread on screen, and a server that stores threads then rewrote that thread as the
+  forked run left it, dropping the turns after it: the loss showed at the next reload. A fork now
+  starts a thread of its own, fires `ag-ui-thread` with the reason `fork`, appears in the
+  conversation list, and draws the turns it was forked from once its first answer ends. Host opt-in:
+  none to get it, but **a host that relied on forking in place has to follow the thread**: after a
+  fork `chat.threadId` is the new one, and `ag-ui-submit` and the run events are about it. Follow
+  `ag-ui-thread`. A host that sets `data-runs-url` without `data-threads-url` (or a
+  `conversationStore` that holds what the server stored) should add it: without it a fork's
+  conversation shows, and later sends, only what was said since the fork.
+- **Resume is offered on the newest run of the conversation on screen, and on no other.** Resuming
+  an earlier run dropped the turns after it in the same way. The other rows offer Fork alone, and the
+  index is asked again when Resume is pressed, so a conversation that moved on in another tab is
+  refused with the new string `resumeUnavailable`. No row offers Resume when the run index sends no
+  `thread_id` (django-ag-ui sends it). Host opt-in: none; a host that translates the strings has one
+  more to translate.
+- **`CheckpointMenu.setRuns` takes the run that may be resumed as a second argument**, and draws
+  Resume on that row alone. Host opt-in: **a host that drives its own `CheckpointMenu` must pass it**,
+  or no row offers Resume.
+
+### Fixed
+
+- **A resumed or forked run that calls a page tool, or asks for an approval, gets its answer.** The
+  answer was posted to the `resume/` or `fork/` endpoint again, where django-ag-ui holds no such call:
+  the run failed, and the turn was lost from the stored thread. It now goes to `endpoint` with the whole
+  conversation. Host opt-in: none.
 
 ## [0.41.0] — 2026-12-12
 

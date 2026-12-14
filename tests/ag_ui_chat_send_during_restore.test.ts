@@ -34,6 +34,7 @@ import type {
 import { defineChat } from "../src/core/define_chat.js";
 import type { RunRow } from "../src/core/run_index.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import { shownThread } from "./helpers/shown_thread.js";
 
 defineChat();
 
@@ -155,7 +156,9 @@ function stored(messages: readonly Message[]): [string, unknown][] {
 
 const RUN: RunRow = {
   run_id: "r1",
-  thread_id: "t1",
+  get thread_id() {
+    return shownThread();
+  },
   parent_run_id: null,
   started_at: "2026-07-27T12:00:00+00:00",
   continuable: true,

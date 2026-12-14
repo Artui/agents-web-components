@@ -166,6 +166,8 @@ export interface UiStrings extends ConnectorsStrings {
    * conversation is still loading.
    */
   continueWhileLoading: string;
+  /** Composer hint when the run picked to resume is not its conversation's newest any more. */
+  resumeUnavailable: string;
 
   // ── Composer ────────────────────────────────────────────────────────────────
   /** `aria-label` of the message textarea. */
@@ -798,6 +800,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   continueNeedsTurn: "Type the next turn in the composer first, then pick a run to continue.",
   continueWhileRunning: "Wait for the current answer or stop it, then pick a run to continue.",
   continueWhileLoading: "Wait for the conversation to finish loading, then pick a run to continue.",
+  resumeUnavailable:
+    "That run can't be resumed any more. Fork it to continue from there in a new conversation.",
   skillNeeds: "“{title}” needs {fields} — fill it in below, then send.",
 
   message: "Message",

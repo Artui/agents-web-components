@@ -16,6 +16,7 @@ import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import { type Emit, type FakeAgentHandle, makeFakeAgent } from "./helpers/fake_agent.js";
 import { type FakeXhrController, installFakeXhr } from "./helpers/fake_xhr.js";
 import { settleChunks } from "./helpers/settle_chunks.js";
+import { shownThread } from "./helpers/shown_thread.js";
 
 const REF: AttachmentRef = { id: "a1", name: "notes.txt", mime: "text/plain", size: 5 };
 const REF_JSON = JSON.stringify(REF);
@@ -422,7 +423,9 @@ describe("a send is in flight from the moment it is taken", () => {
 describe("a Retry and a checkpoint pick count a held send", () => {
   const RUN: RunRow = {
     run_id: "r1",
-    thread_id: "t1",
+    get thread_id() {
+      return shownThread();
+    },
     parent_run_id: null,
     started_at: "2026-07-27T12:00:00+00:00",
     continuable: true,

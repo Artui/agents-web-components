@@ -23,6 +23,7 @@ import { RemoteConversationStore } from "../src/core/remote_conversation_store.j
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { installFakeMedia } from "./helpers/fake_media.js";
 import { settleChunks } from "./helpers/settle_chunks.js";
+import { shownThread } from "./helpers/shown_thread.js";
 
 function mount(attrs: Record<string, string> = {}): AgUiChat {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
@@ -155,7 +156,9 @@ function holdRuns(events: readonly Record<string, unknown>[]): {
             runs: [
               {
                 run_id: "r1",
-                thread_id: "t1",
+                get thread_id() {
+                  return shownThread();
+                },
                 parent_run_id: null,
                 started_at: "2026-07-27T12:00:00+00:00",
                 continuable: true,

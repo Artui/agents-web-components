@@ -16,6 +16,7 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type { ClientConversationStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
+import { shownThread } from "./helpers/shown_thread.js";
 
 function mount(
   attrs: Record<string, string> = {},
@@ -453,7 +454,9 @@ describe("the send that leaves the empty state", () => {
           runs: [
             {
               run_id: "r1",
-              thread_id: "t1",
+              get thread_id() {
+                return shownThread();
+              },
               parent_run_id: null,
               started_at: "2026-07-27T12:00:00+00:00",
               continuable: true,

@@ -1345,6 +1345,16 @@ function mount(pathname, restart) {
     }
   }
 
+  // ── Resume and fork a run ────────────────────────────────────────────────────
+
+  $("fork-open").addEventListener("click", () => void chat.switchThread("launch"), { signal });
+  $("fork-placement").addEventListener("change", (event) => {
+    chat.setAttribute("placement", event.target.value);
+  }, { signal });
+  chat.addEventListener("ag-ui-thread", (event) => {
+    $("fork-state").textContent = `${event.detail.reason}: ${event.detail.threadId}`;
+  }, { signal });
+
   // ── Runs that outlive their connection ───────────────────────────────────────
 
   $("det-a").addEventListener("click", () => void chat.switchThread("detached-a"), { signal });

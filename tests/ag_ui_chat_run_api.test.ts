@@ -6,6 +6,7 @@ import type { ClientConversationStore } from "../src/core/conversation_store.js"
 import { defineChat } from "../src/core/define_chat.js";
 import type { SubmitDetail } from "../src/core/events/submit_detail.js";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
+import { shownThread } from "./helpers/shown_thread.js";
 
 /**
  * `chat.run` and `chat.registerContext`, read off the body of the request the
@@ -376,7 +377,9 @@ describe("AgUiChat.registerContext", () => {
                 runs: [
                   {
                     run_id: "r1",
-                    thread_id: "t1",
+                    get thread_id() {
+                      return shownThread();
+                    },
                     parent_run_id: null,
                     started_at: "2026-07-27T12:00:00+00:00",
                     continuable: true,

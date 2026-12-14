@@ -13,6 +13,7 @@ import type { SubmitDetail } from "../src/core/events/submit_detail.js";
 import type { RunRow } from "../src/core/run_index.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import { type Emit, type FakeAgentHandle, makeFakeAgent } from "./helpers/fake_agent.js";
+import { shownThread } from "./helpers/shown_thread.js";
 
 beforeAll(() => {
   defineChat();
@@ -21,7 +22,9 @@ beforeAll(() => {
 function row(overrides: Partial<RunRow> = {}): RunRow {
   return {
     run_id: "r1",
-    thread_id: "t1",
+    get thread_id() {
+      return shownThread();
+    },
     parent_run_id: null,
     started_at: "2026-07-27T12:00:00+00:00",
     continuable: true,
@@ -1466,7 +1469,7 @@ describe("a continued turn is drawn like any other", () => {
     { id: "a1", role: "assistant", content: "three cards" },
   ];
 
-  it.each(["resume", "fork"] as const)(
+  it.each(["resume"] as const)(
     "puts the turn on screen ahead of its answer, after a %s",
     async (verb) => {
       // The continuation sent the turn and streamed the answer, and the
@@ -1509,7 +1512,7 @@ describe("a continued turn is drawn like any other", () => {
     },
   );
 
-  it.each(["resume", "fork"] as const)("shows what a reload restores after a %s", async (verb) => {
+  it.each(["resume"] as const)("shows what a reload restores after a %s", async (verb) => {
     // The save already held the turn, so a reload brought back a question the
     // live transcript had never shown. Both views are asserted, and asserted
     // equal, so neither can drift from the other again.

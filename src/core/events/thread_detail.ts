@@ -13,6 +13,7 @@ export interface ThreadDetail {
    * What changed it:
    *
    * - `new`: `newChat()` or the built-in New chat button.
+   * - `fork`: a run picked to fork in the checkpoint panel opened a new thread.
    * - `switch`: `switchThread()` or a row picked in the conversation list.
    * - `delete`: the active thread was deleted, and a fresh one took its place.
    * - `restore`: the stored thread was replayed, on connect or by `reload()`.
@@ -22,5 +23,5 @@ export interface ThreadDetail {
    * A closed set today; a host should ignore a reason it does not know, so a
    * later one can be added without breaking it.
    */
-  readonly reason: "new" | "switch" | "delete" | "restore" | "rescope";
+  readonly reason: "new" | "fork" | "switch" | "delete" | "restore" | "rescope";
 }
