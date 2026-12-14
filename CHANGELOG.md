@@ -65,6 +65,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`scripts/check-contract` lets a surface at level `null` through without a version bump** when
   its gate is one no existing surface uses. A repository check only: nothing for a host.
 
+### Changed
+
+- **A link in the inbox's `footer` slot reads as part of the popover**, in its text colour and
+  without an underline until hovered, not as the browser's blue link. Host opt-in: none; your own
+  styles for the link still win.
+- **A resting `<ag-ui-threads>` row gives its full width to the title and mark.** The hidden rename
+  and delete buttons held their space, so marks ended short of the row's edge and titles were cut
+  early; they now take it on hover or focus. Host opt-in: none.
+- **The agents home demo and recipe layer the header over the rail over the chat**, so the rail's
+  shadow falls on the chat. The demo also gains an agent switcher, aligned sections and a "Demo
+  tools" drawer. Host opt-in: a page copied from the recipe takes the new `z-index` values,
+  the rail's background and shadow, and `--ag-ui-shadow: none`.
+
+### Fixed
+
+- **`<ag-ui-inbox>`, `<ag-ui-threads>` and `<ag-ui-answer>` draw at their own 14px when
+  `--ag-ui-font` is not set.** The whole `font` declaration was dropped, so they took the page's size
+  and line height, usually 16px. Host opt-in: none, but **the text gets smaller on such a page**;
+  set `font-size` on the element to keep the old size.
+- **The inbox badge's icon stays visible on a dark bar when hovered or open.** Its background is now
+  a tint of the badge's own text colour, not `--ag-ui-hover`, which suits the popover's surface. Host
+  opt-in: none; restyle it through `::part(badge)`.
+
 ## [0.42.0] — 2026-12-14
 
 ### Added
