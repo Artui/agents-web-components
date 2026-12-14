@@ -354,7 +354,13 @@ describe("the widgets entry in the route map", () => {
     const naming = files.filter((name) =>
       readFileSync(`src/${name}`, "utf8").includes('getAttribute("data-widgets-url")'),
     );
-    expect(naming.sort()).toEqual(["a2ui.ts", "widget/ag_ui_widget.ts", "widget/ag_ui_widgets.ts"]);
+    expect(naming.sort()).toEqual([
+      "a2ui.ts",
+      "widget/ag_ui_widget.ts",
+      "widget/ag_ui_widgets.ts",
+      // Only compares the URL an event came from with another: it has no route to pin.
+      "widget/utils.ts",
+    ]);
   });
 
   it("pins the save control's gate, list and save to its source, and its body to the schema", () => {
