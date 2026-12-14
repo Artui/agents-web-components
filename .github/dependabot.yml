@@ -21,6 +21,10 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    ignore:
+      # `@ag-ui/client` pins rxjs exactly, and a second copy's types do not match its
+      # own. `tests/rxjs_pin.test.ts` fails when the client moves, which is when to raise it.
+      - dependency-name: "rxjs"
     groups:
       npm:
         patterns: ["*"]
