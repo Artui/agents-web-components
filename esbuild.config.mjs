@@ -13,6 +13,7 @@
 //   - dist/agents-web-components.skills.bundle.js — the skill editor alone, likewise
 //   - dist/agents-web-components.answer.bundle.js — the answer alone, likewise
 //   - dist/agents-web-components.connectors.bundle.js — the connectors panel alone, likewise
+//   - dist/agents-web-components.widget.bundle.js — one saved widget and the list of them, likewise
 //   - dist/sandbox-proxy.html — the MCP Apps sandbox proxy page, its script inlined
 //   - dist/conformance.js and dist/agui-conformance.js — the conformance kit for Node, its
 //     library entry and its command, sharing one chunk under dist/conformance/
@@ -83,6 +84,7 @@ export const LIBRARY = {
     "src/skills.ts",
     "src/answer.ts",
     "src/connectors.ts",
+    "src/widget.ts",
   ],
   outdir: "dist",
   splitting: true,
@@ -230,6 +232,20 @@ export const ANSWER_BUNDLE = {
   minify: true,
 };
 
+/**
+ * The saved widget and the list of them as a tenth vendored file, for a page that draws one with no
+ * chat on it. It carries the A2UI renderers, which is most of its weight, and
+ * none of the chat or the protocol packages (tests/entries.test.ts).
+ *
+ * @type {import("esbuild").BuildOptions}
+ */
+export const WIDGET_BUNDLE = {
+  ...SHARED,
+  entryPoints: ["src/widget.ts"],
+  outfile: "dist/agents-web-components.widget.bundle.js",
+  minify: true,
+};
+
 /** Where the build writes the sandbox proxy page, as `package.json` exports it. */
 export const SANDBOX_PROXY_PAGE = "dist/sandbox-proxy.html";
 
@@ -360,6 +376,7 @@ export const VENDORED_BUNDLES = [
   SKILLS_BUNDLE,
   ANSWER_BUNDLE,
   CONNECTORS_BUNDLE,
+  WIDGET_BUNDLE,
 ];
 
 /** The budget row every chunk loaded by `import()` alone is held to, one chunk at a time. */
@@ -387,7 +404,7 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.bundle.js": { minified: 712_000, gzip: 200_000 },
   "dist/agents-web-components.root.bundle.js": { minified: 426_000, gzip: 129_000 },
   [LAZY_CHUNK]: { minified: 28_000, gzip: 9_000 },
-  "dist/agents-web-components.a2ui.bundle.js": { minified: 156_000, gzip: 52_000 },
+  "dist/agents-web-components.a2ui.bundle.js": { minified: 177_000, gzip: 59_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 20_000, gzip: 8_000 },
   "dist/agents-web-components.threads.bundle.js": { minified: 72_000, gzip: 22_000 },
   "dist/agents-web-components.inbox.bundle.js": { minified: 18_000, gzip: 7_000 },
@@ -395,6 +412,7 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.skills.bundle.js": { minified: 30_000, gzip: 10_000 },
   "dist/agents-web-components.answer.bundle.js": { minified: 117_000, gzip: 40_000 },
   "dist/agents-web-components.connectors.bundle.js": { minified: 52_000, gzip: 15_000 },
+  "dist/agents-web-components.widget.bundle.js": { minified: 189_000, gzip: 62_000 },
 };
 
 /**

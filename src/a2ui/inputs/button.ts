@@ -6,7 +6,7 @@ const VARIANTS: readonly unknown[] = ["default", "primary", "borderless"];
  * The basic catalog's `Button`: its child inside a native button that runs
  * `action` through the surface on a click. Any failing `@checks` rule disables
  * it at once, as the spec says, and its message shows under the button so the
- * user can see why.
+ * user can see why. An action the surface's gate holds back disables it too.
  */
 export const button: ComponentRenderer = (component, scope) => {
   const root = document.createElement("div");
@@ -17,7 +17,6 @@ export const button: ComponentRenderer = (component, scope) => {
   control.setAttribute("part", "a2ui-button-control");
   control.setAttribute("data-a2ui-control", "");
   control.type = "button";
-  control.disabled = !scope.live;
   control.append(scope.child(component["child"]));
 
   const message = document.createElement("div");
@@ -26,8 +25,18 @@ export const button: ComponentRenderer = (component, scope) => {
   message.hidden = true;
   root.append(control, message);
 
+  let allowed = true;
+  let failing = false;
+  const enable = (): void => {
+    control.disabled = !scope.live || failing || !allowed;
+  };
+  scope.gate(component["action"], (next) => {
+    allowed = next;
+    enable();
+  });
   scope.checks(component, (failures) => {
-    control.disabled = !scope.live || failures.length > 0;
+    failing = failures.length > 0;
+    enable();
     message.textContent = failures
       .map((failure) => failure.message)
       .filter((text) => text !== "")

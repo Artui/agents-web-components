@@ -1,0 +1,481 @@
+import type { A2uiHostCatalog } from "../a2ui/a2ui_host_catalog.js";
+import { hostCatalog } from "../a2ui/host_catalog.js";
+import { WIDGET_PINNED_EVENT, WIDGET_TAG, WIDGETS_LOADED_EVENT } from "../constants.js";
+import type { MaybeAsync } from "../core/when_ready.js";
+import type { ClientTool } from "../tools/client_tool_registry.js";
+import { fillUiString } from "../ui/fill_ui_string.js";
+import type { AgUiWidget } from "./ag_ui_widget.js";
+import type {
+  WidgetPinnedDetail,
+  WidgetRow,
+  WidgetStrings,
+  WidgetStringsInput,
+  WidgetsLoadedDetail,
+} from "./types.js";
+import { button, isOfMount, part, requestAs } from "./utils.js";
+import { WidgetClient } from "./widget_client.js";
+import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
+import { WIDGET_STYLES } from "./widget_styles.js";
+import { WIDGETS_STYLES } from "./widgets_styles.js";
+
+/** The attributes each card carries as the list does. */
+const PASSED: readonly string[] = [
+  "refresh-seconds",
+  "data-csrf-token",
+  "data-csrf-cookie",
+  "data-csrf-header",
+];
+
+/** A card's own parts, styled through the list's `::part()` under the same names. */
+const CARD_PARTS = [
+  "widget",
+  "header",
+  "title",
+  "pin",
+  "refresh",
+  "saved",
+  "surface",
+  "messages",
+  "withheld",
+  "unread",
+  "status",
+  "retry",
+  "frozen",
+  "consent",
+  "consent-prompt",
+  "consent-tool",
+  "consent-arguments",
+  "consent-decline",
+  "consent-agree",
+].join(", ");
+
+/** What each state says under the cards; `drawn` says only that there are none. */
+const SAID = {
+  unasked: null,
+  loading: "listLoading",
+  failed: "listFailed",
+  forbidden: "listForbidden",
+  drawn: null,
+} as const satisfies Record<string, keyof WidgetStrings | null>;
+
+interface Card {
+  readonly row: WidgetRow;
+  readonly element: AgUiWidget;
+}
+
+/**
+ * `<ag-ui-widgets data-widgets-url pinned refresh-seconds>`: the saved widgets
+ * a viewer may see, or with `pinned` the ones they pinned, each an
+ * `<ag-ui-widget>` of its own, in the server's order.
+ *
+ * What is set on the list reaches every card: before a new one connects, so it
+ * is fetched once, and whenever it changes. Reading the list again keeps the
+ * cards that stay, with what is typed in them and the focus on them.
+ *
+ * The pinned list takes away a card its viewer unpins, and reads itself again
+ * when a widget of the same URL is pinned or unpinned elsewhere on the page.
+ */
+export class AgUiWidgets extends HTMLElement {
+  static readonly observedAttributes = ["data-widgets-url", "pinned", ...PASSED];
+
+  readonly #root: ShadowRoot;
+  readonly #grid = part("div", "widgets");
+  readonly #messages = part("div", "widgets-messages");
+  readonly #status = part("p", "widgets-status");
+  readonly #empty = part("p", "widgets-empty");
+  readonly #retry = button("widgets-retry");
+  readonly #heard = document.createElement("div");
+
+  readonly #tools = new Map<string, ClientTool>();
+  readonly #warned = new Set<string>();
+  #headers: Record<string, string> = {};
+  #getHeaders: (() => MaybeAsync<Record<string, string>>) | null = null;
+  #credentials: RequestCredentials | null = null;
+  #trustedOrigins: readonly string[] = [];
+  #catalog: A2uiHostCatalog | null = null;
+  #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
+  #connected = false;
+  #scheduled = false;
+  /** The read of the list on its way; aborted is superseded. */
+  #reading: AbortController | null = null;
+  #state: keyof typeof SAID = "unasked";
+  /** The cards on screen by their widget's id, in order. */
+  #cards: ReadonlyMap<string, Card> = new Map();
+  /** The widget last unpinned here, until the list has it again. */
+  #unpinned: WidgetRow | null = null;
+
+  constructor() {
+    super();
+    this.#root = this.attachShadow({ mode: "open" });
+    this.#root.adoptedStyleSheets = [WIDGET_STYLES, WIDGETS_STYLES].map((styles) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(styles);
+      return sheet;
+    });
+    this.#grid.setAttribute("role", "list");
+    this.#messages.classList.add("messages");
+    this.#messages.setAttribute("role", "status");
+    this.#messages.setAttribute("aria-atomic", "false");
+    // Focus waits here when the card or the button it was on goes and no card is left.
+    this.#messages.tabIndex = -1;
+    this.#status.classList.add("status");
+    this.#retry.classList.add("retry");
+    this.#heard.className = "heard";
+    this.#heard.setAttribute("role", "status");
+    this.#messages.append(this.#status, this.#empty);
+    const list = document.createElement("div");
+    list.className = "list";
+    list.append(this.#grid, this.#messages, this.#retry, this.#heard);
+    this.#root.append(list);
+    this.#retry.addEventListener("click", () => void this.#load());
+    this.#root.addEventListener(WIDGET_PINNED_EVENT, (event) =>
+      this.#pinnedHere((event as CustomEvent<WidgetPinnedDetail>).detail),
+    );
+    this.#say();
+  }
+
+  /** Static request headers, sent with the list's request and every card's. */
+  get headers(): Record<string, string> {
+    return this.#headers;
+  }
+
+  set headers(headers: Record<string, string>) {
+    this.#headers = headers;
+    this.#each((card) => {
+      card.headers = headers;
+    });
+  }
+
+  /** Live request headers, read per request and laid over {@link headers} (a rotating token). */
+  get getHeaders(): (() => MaybeAsync<Record<string, string>>) | null {
+    return this.#getHeaders;
+  }
+
+  set getHeaders(getHeaders: (() => MaybeAsync<Record<string, string>>) | null) {
+    this.#getHeaders = getHeaders;
+    this.#each((card) => {
+      card.getHeaders = getHeaders;
+    });
+  }
+
+  /** The cookie policy, as `fetch`'s own `credentials`; unset keeps the browser default. */
+  get credentials(): RequestCredentials | null {
+    return this.#credentials;
+  }
+
+  set credentials(credentials: RequestCredentials | null) {
+    this.#credentials = credentials;
+    this.#each((card) => {
+      card.credentials = credentials;
+    });
+  }
+
+  /** Origins besides the page's that may receive the headers without a console notice. */
+  get trustedOrigins(): readonly string[] {
+    return this.#trustedOrigins;
+  }
+
+  set trustedOrigins(origins: readonly string[]) {
+    this.#trustedOrigins = origins;
+    this.#each((card) => {
+      card.trustedOrigins = origins;
+    });
+  }
+
+  /**
+   * The host's own components, as a single widget's `catalog`. A later change
+   * fetches every card again. Throws on a catalog `registerA2ui` would refuse.
+   */
+  get catalog(): A2uiHostCatalog | null {
+    return this.#catalog;
+  }
+
+  set catalog(catalog: A2uiHostCatalog | null) {
+    hostCatalog(catalog ?? undefined, "ag-ui-widgets catalog");
+    this.#catalog = catalog;
+    this.#each((card) => {
+      card.catalog = catalog;
+    });
+  }
+
+  /** The text of the list and its cards: the English default with a host's overrides merged over it. */
+  get strings(): WidgetStrings {
+    return this.#strings;
+  }
+
+  set strings(input: WidgetStringsInput) {
+    this.#strings = { ...DEFAULT_WIDGET_STRINGS, ...input };
+    this.#say();
+    this.#each((card) => {
+      card.strings = input;
+    });
+  }
+
+  /** Hand every card a tool the page holds, now and later, as a single widget's `registerTool` does. */
+  registerTool(tool: ClientTool): void {
+    this.#tools.set(tool.name, tool);
+    this.#each((card) => card.registerTool(tool));
+  }
+
+  /**
+   * Read the list again, and resolve once it is drawn, has failed, or was left
+   * for a newer read. A card whose widget is still listed stays as it is.
+   */
+  reload(): Promise<void> {
+    return this.#load();
+  }
+
+  connectedCallback(): void {
+    if (this.#connected) {
+      return;
+    }
+    this.#connected = true;
+    document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    this.#schedule();
+  }
+
+  disconnectedCallback(): void {
+    // Moved within the page, it is connected again by now, and so are its cards.
+    if (this.isConnected) {
+      return;
+    }
+    this.#connected = false;
+    document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    this.#clear();
+  }
+
+  attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    if (old === value) {
+      return;
+    }
+    if (PASSED.includes(name)) {
+      this.#each((card) => this.#pass(card, name));
+      return;
+    }
+    if (name === "data-widgets-url") {
+      this.#clear();
+    }
+    this.#schedule();
+  }
+
+  get #url(): string {
+    return this.getAttribute("data-widgets-url") ?? "";
+  }
+
+  get #pinned(): boolean {
+    return this.hasAttribute("pinned");
+  }
+
+  #each(change: (card: AgUiWidget) => void): void {
+    for (const { element } of this.#cards.values()) {
+      change(element);
+    }
+  }
+
+  #pass(card: AgUiWidget, name: string): void {
+    const value = this.getAttribute(name);
+    if (value === null) {
+      card.removeAttribute(name);
+    } else {
+      card.setAttribute(name, value);
+    }
+  }
+
+  /** Read once this task ends, so what is set or pinned together counts as one change. */
+  #schedule(): void {
+    // Nothing read before the change is drawn after it.
+    this.#reading?.abort();
+    if (this.#scheduled) {
+      return;
+    }
+    this.#scheduled = true;
+    queueMicrotask(() => {
+      if (this.#scheduled) {
+        void this.#load();
+      }
+    });
+  }
+
+  /** Drop every card and what was asked for. */
+  #clear(): void {
+    this.#reading?.abort();
+    this.#reading = null;
+    this.#state = "unasked";
+    this.#unpinned = null;
+    this.#draw([]);
+    this.#say();
+  }
+
+  async #load(): Promise<void> {
+    this.#scheduled = false;
+    this.#reading?.abort();
+    this.#reading = null;
+    if (!this.isConnected || this.#url === "") {
+      return;
+    }
+    const reading = new AbortController();
+    this.#reading = reading;
+    if (this.#cards.size === 0 || !this.#retry.hidden) {
+      this.#state = "loading";
+      this.#say();
+    }
+    const answer = await WidgetClient.list(
+      this.#url,
+      this.#pinned,
+      (to, init) => requestAs(this, this.#warned, to, init),
+      reading.signal,
+    );
+    if (reading.signal.aborted) {
+      return;
+    }
+    this.#reading = null;
+    if (answer.body === null) {
+      const refused = answer.status === 401 || answer.status === 403;
+      this.#state = refused ? "forbidden" : "failed";
+      if (refused) {
+        // The server no longer serves this viewer, so nothing of the last answer stays.
+        this.#draw([]);
+      }
+      this.#say();
+      return;
+    }
+    this.#state = "drawn";
+    this.#draw(answer.body);
+    if (this.#unpinned !== null && this.#cards.has(this.#unpinned.id)) {
+      this.#unpinned = null;
+    }
+    this.#say();
+    this.dispatchEvent(
+      new CustomEvent<WidgetsLoadedDetail>(WIDGETS_LOADED_EVENT, {
+        detail: { count: this.#cards.size },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  /** A card's own pin was kept by the server: unpinned, it leaves the pinned list. */
+  #pinnedHere({ id, pinned }: WidgetPinnedDetail): void {
+    const card = this.#cards.get(id);
+    if (pinned || !this.#pinned || card === undefined) {
+      return;
+    }
+    this.#draw([...this.#cards.values()].flatMap(({ row }) => (row === card.row ? [] : [row])));
+    this.#unpinned = card.row;
+    this.#say();
+  }
+
+  /**
+   * A widget of this URL was pinned or unpinned on the page: read the list
+   * again where it differs, as it does not once {@link #pinnedHere} took a card
+   * of its own away, or where the list on its way may be from before that.
+   */
+  readonly #pinnedOnPage = (event: Event): void => {
+    if (!this.#pinned || !isOfMount(event, this.#url)) {
+      return;
+    }
+    const { id, pinned } = (event as CustomEvent<WidgetPinnedDetail>).detail;
+    if (this.#reading !== null || pinned !== this.#cards.has(id)) {
+      this.#schedule();
+    }
+  };
+
+  /** Show a card for each row, in order: one that was there stays the element it was. */
+  #draw(rows: readonly WidgetRow[]): void {
+    const before = [...this.#cards.values()].map(({ element }) => element);
+    this.#cards = new Map(
+      rows.map((row) => {
+        const element = this.#cards.get(row.id)?.element ?? this.#card(row.id);
+        return [row.id, { row, element }];
+      }),
+    );
+    const cards = [...this.#cards.values()].map(({ element }) => element);
+    const focused = this.#root.activeElement;
+    const left = before.findIndex((card) => card === focused && !cards.includes(card));
+    for (const card of before) {
+      if (!cards.includes(card)) {
+        card.remove();
+      }
+    }
+    this.#place(cards);
+    this.#grid.hidden = cards.length === 0;
+    if (left !== -1) {
+      // The focus went with its card: on to the next one that stays, else the last one before it.
+      const near = [...before.slice(left), ...before.slice(0, left).reverse(), ...cards];
+      (frameOf(near.find((card) => cards.includes(card))) ?? this.#messages).focus();
+    }
+  }
+
+  /**
+   * Put the cards in order, moving only those out of place. A card keeps what
+   * it shows when it is moved but not the focus, so the one that has it is
+   * left where it is and the others go around it.
+   */
+  #place(cards: readonly AgUiWidget[]): void {
+    const { children } = this.#grid;
+    const held = this.#root.activeElement;
+    cards.forEach((card, at) => {
+      if (card === held) {
+        while (children[at] !== card) {
+          this.#grid.append(children[at] as Element);
+        }
+      } else if (children[at] !== card) {
+        this.#grid.insertBefore(card, children[at] ?? null);
+      }
+    });
+  }
+
+  /** A new card with all the list was given, set before it connects so that it is fetched once. */
+  #card(id: string): AgUiWidget {
+    const card = document.createElement(WIDGET_TAG) as AgUiWidget;
+    card.setAttribute("role", "listitem");
+    card.setAttribute("exportparts", CARD_PARTS);
+    card.setAttribute("data-widgets-url", this.#url);
+    card.setAttribute("widget-id", id);
+    for (const name of PASSED) {
+      this.#pass(card, name);
+    }
+    card.headers = this.#headers;
+    card.getHeaders = this.#getHeaders;
+    card.credentials = this.#credentials;
+    card.trustedOrigins = this.#trustedOrigins;
+    card.catalog = this.#catalog;
+    card.strings = this.#strings;
+    for (const tool of this.#tools.values()) {
+      card.registerTool(tool);
+    }
+    return card;
+  }
+
+  /** The lines under the cards, the one that is only heard, and the button. */
+  #say(): void {
+    const strings = this.#strings;
+    const key = SAID[this.#state];
+    const failed = this.#state === "failed" || this.#state === "forbidden";
+    const none = this.#state === "drawn" && this.#cards.size === 0;
+    write(this.#status, key === null ? "" : strings[key]);
+    write(this.#empty, none ? strings[this.#pinned ? "noPinnedWidgets" : "noWidgets"] : "");
+    this.#status.hidden = key === null;
+    this.#empty.hidden = !none;
+    const gone = this.#unpinned;
+    write(this.#heard, gone === null ? "" : fillUiString(strings.unpinned, { title: gone.title }));
+    this.#messages.toggleAttribute("data-failed", failed);
+    this.#retry.textContent = strings.retry;
+    if (!failed && this.#root.activeElement === this.#retry) {
+      this.#messages.focus();
+    }
+    this.#retry.hidden = !failed;
+  }
+}
+
+/** What of a card takes focus: not its Pin button, which a key still held down would press. */
+function frameOf(card: AgUiWidget | undefined): HTMLElement | null {
+  return card?.shadowRoot?.querySelector<HTMLElement>(".widget") ?? null;
+}
+
+/** Change a line only when what it says changed: a live region reads out every write. */
+function write(line: HTMLElement, text: string): void {
+  if (line.textContent !== text) {
+    line.textContent = text;
+  }
+}

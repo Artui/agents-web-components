@@ -581,6 +581,9 @@ export const ICON_ATTACH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="
 /** The voice-input glyph (a microphone on its stand). */
 export const ICON_VOICE = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z"/><path d="M5 11v1a7 7 0 0 0 14 0v-1"/><path d="M12 19v3"/></svg>`;
 
+/** A pushpin on a widget's Pin toggle: an outline, which the stylesheet fills and stands up while it is pinned. */
+export const ICON_PIN = `<svg class="pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9.5 3v7L6 14.5h12L14.5 10V3M12 14.5V21"/></svg>`;
+
 /** The place chip's mark when the place brings no icon of its own (a map pin). */
 export const ICON_PLACE = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>`;
 
@@ -990,3 +993,33 @@ export const ANSWER_REGENERATED_EVENT = "ag-ui-answer-regenerated";
 
 /** A written answer was stopped by `stop()` or its Stop control; its partial text stays drawn. */
 export const ANSWER_STOPPED_EVENT = "ag-ui-answer-stopped";
+
+/** The Custom Element tag name registered by {@link defineWidget}. */
+export const WIDGET_TAG = "ag-ui-widget";
+
+/** A saved widget was fetched and drawn. `detail` is {@link WidgetLoadedDetail}. */
+export const WIDGET_LOADED_EVENT = "ag-ui-widget-loaded";
+
+/** A refresh ended, its browser calls answered too. `detail` is {@link WidgetRefreshedDetail}. */
+export const WIDGET_REFRESHED_EVENT = "ag-ui-widget-refreshed";
+
+/**
+ * The server said what became of an action; being asked for consent first, or
+ * declining it, fires nothing. `detail` is {@link WidgetActedDetail}.
+ */
+export const WIDGET_ACTED_EVENT = "ag-ui-widget-acted";
+
+/** The viewer pinned or unpinned the widget, and the server kept it. `detail` is {@link WidgetPinnedDetail}. */
+export const WIDGET_PINNED_EVENT = "ag-ui-widget-pinned";
+
+/** A request of the widget failed, or was refused. `detail` is {@link WidgetErrorDetail}. */
+export const WIDGET_ERROR_EVENT = "ag-ui-widget-error";
+
+/** The Custom Element tag name registered by {@link defineWidgets}. */
+export const WIDGETS_TAG = "ag-ui-widgets";
+
+/** A list of saved widgets was read and its cards are drawn. `detail` is {@link WidgetsLoadedDetail}. */
+export const WIDGETS_LOADED_EVENT = "ag-ui-widgets-loaded";
+
+/** A surface in the chat was saved as a widget; fired on the chat. `detail` is {@link WidgetSavedDetail}. */
+export const WIDGET_SAVED_EVENT = "ag-ui-widget-saved";

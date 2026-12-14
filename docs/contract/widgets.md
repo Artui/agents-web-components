@@ -1,0 +1,408 @@
+# The widgets contract
+
+A widget is a surface an agent drew in the chat, saved and shown outside it. `data-widgets-url`
+points at a server that keeps them. This page is the contract that server answers, with the
+schema [`widgets.schema.json`](widgets.schema.json).
+
+[django-ag-ui](https://artui.github.io/django-ag-ui/widgets/) serves it from 0.107.0. The
+examples below are cut down from its answers, and `tests/contract_widgets_schema.test.ts`
+validates each against its `$defs` entry. `<ag-ui-widget>` reads `data-widgets-url`: it fetches
+one widget by its id, refreshes it, sends its actions and pins it. `<ag-ui-widgets>` reads the list,
+whole or the viewer's pinned ones, and draws one of those for each row. A chat with `registerA2ui`
+reads it to [save a surface](../server-pushed-ui.md#saving-a-surface-as-a-widget), and reads the
+list for the modes to offer. No element sends the delete or the list of one scope yet. A server can be checked with the [conformance kit](conformance.md).
+
+The surface sits beside the [levels](index.md#levels), as [answers](answers.md) and the
+[agents directory and inbox](agents.md) do: its level is `null`, so a server that serves it does
+not move the level it reaches, and a server that serves none of it conforms as before. A server
+that serves it names it `widgets` in the [capabilities document](capabilities.md).
+
+## What a widget is
+
+A saved widget is presentation plus bindings, not a conversation.
+
+- **The presentation** is the A2UI 1.0 operations of one surface and the `catalogId` they were
+  drawn under. They replay on their own.
+- **A data path** is a JSON Pointer into the surface's data model. Each is either `bound`, kept
+  current by calling the tools that produced it, or `frozen`, kept as the snapshot taken at save.
+- **The mode** is `live` or `snapshot`, chosen at save and never changed. A `live` widget has
+  data paths a refresh reads again. A `snapshot` keeps all of its data as it was saved: it is
+  never refreshed and [takes no actions](#actions). Every body that describes a widget states it.
+- **The recipe** behind a bound path (which tools, with which arguments, on which toolset, and
+  how their results are reshaped) is the server's own record. It **never goes on the wire**:
+  no body on this page names a recipe, and an element needs none of it to draw or refresh a
+  widget. A server may keep it however it likes.
+
+## Routes
+
+`<url>` is `data-widgets-url`, ending in a slash; `<id>` is the widget's id, URL-encoded. Every
+request carries the host's [headers and credentials](../authentication.md), and every answer to a
+caller the server will not serve is its own `401` or `403`.
+
+| Route | Answers | Schema |
+| --- | --- | --- |
+| `POST <url>` with `{"threadId", "messageId", "title", "scope", "timezone", "mode"}` | `201` the saved widget; `400`; `403`; `404`; `429`; `503` | `$defs/saveRequest`, `$defs/saved` |
+| `GET <url>` (`?scope=personal` or `shared`, `?pinned=1`) | `200 {"widgets": [row, ...]}` | `$defs/list` |
+| `GET <url><id>/` | `200` the widget; `404` | `$defs/detail` |
+| `DELETE <url><id>/` | `204`; `403`; `404` | none |
+| `POST <url><id>/refresh/` | `200` each bound path's outcome; `409` for a snapshot; `429` inside the floor | `$defs/refresh` |
+| `POST <url><id>/refresh/` with `{"clientResults": {...}}` | `200`, as above; the second leg; `409` when no refresh waits for it | `$defs/refreshRequest`, `$defs/refresh` |
+| `POST <url><id>/actions/` with an A2UI action | `200` what became of it; `400`; `409` for a snapshot | `$defs/actionRequest`, `$defs/actioned` |
+| `PUT <url><id>/pin/` | `204`; `404` | none |
+| `DELETE <url><id>/pin/` | `204`; `404` | none |
+
+Every body sent is JSON, under `Content-Type: application/json`; a server may answer any other
+type `415`. A `400` (a body that is not what the route takes), a `403`, a `404`, a `409`, a `429`
+and a `503` are `{"error": "..."}` (`$defs/error`). A `429` carries `Retry-After`, in whole
+seconds; a server on another origin than the page has to name it in
+`Access-Control-Expose-Headers`, or the browser hides it from the element. A `400` may add
+`field`, the key of the request at fault, such as `mode`, so that an element can say it beside the
+right control.
+
+## Saving
+
+`POST <url>` names the message whose surface to save, in its thread, and how to file it:
+
+<!-- def: saveRequest -->
+```json
+{
+  "threadId": "thread-1",
+  "messageId": "message-3",
+  "title": "Open invoices",
+  "scope": "personal",
+  "timezone": "Europe/Lisbon",
+  "mode": "live"
+}
+```
+
+`scope` is `personal`, seen by the person who saved it, or `shared`, seen by everyone the server
+shows shared widgets to. `timezone` is the saver's (an IANA name): a recipe that reads a window
+such as "today" resolves it in this zone for every viewer. A request with no
+`mode` asks for `live`. It carries no binding and no recipe: the server works both out, and ignores any it is sent.
+
+The server answers `201` with the
+widget as it kept it, and which of its data paths are bound and which are frozen:
+
+<!-- def: saved -->
+```json
+{
+  "id": "widget-1",
+  "title": "Open invoices",
+  "scope": "personal",
+  "mode": "live",
+  "paths": [
+    { "path": "/budget", "binding": "bound" },
+    { "path": "/invoices", "binding": "bound" },
+    { "path": "/rate", "binding": "bound" },
+    { "path": "/currency", "binding": "frozen" }
+  ],
+  "actions": [
+    { "name": "mark_paid", "binding": "bound" },
+    { "name": "archive", "binding": "unbound" }
+  ]
+}
+```
+
+A server decides which paths it can bind. A path it cannot bind stays `frozen`, and a server may
+refuse to save a `shared` widget with a frozen path, since each viewer would see the saver's
+snapshot (a `400` `{"error"}` whose `field` is `scope`).
+
+`actions` lists each action the surface's components send, once by name, and whether the widget
+binds it. An `unbound` one does nothing, so an element disables its control and may say so at the
+save. What an action is bound to is not here: [a consent](#consent) names it, where the server asks.
+With no `actions`, an element learns of an unbound one from the answer to it. On a snapshot every
+action is `unbound`.
+
+A server **never turns one mode into the other**. A `live` save with no path and no action it can
+bind is not saved: it is a `400` whose `field` is `mode`, and an element may then offer a snapshot where
+[the list says it can](#which-modes-to-offer). When the server could not find out, because what
+works the bindings out failed or ran out of time, it is a `503`, and the same save may succeed
+later. A message the server holds no surface for, in a thread of the caller's, is a `404`. A surface
+drawn in another version of A2UI than 1.0 is a `400` with no `field`, live or snapshot.
+
+A caller the server does not let save in that scope and mode is a `403`. Working the bindings out
+costs the server work, so it may limit how many live saves a caller makes: one too many is a `429`
+with `Retry-After`. Nothing is stored by any of these refusals.
+
+### Snapshots
+
+A `snapshot` save reads no tool and works nothing out. Its one path is `""`, the whole of the
+data, `frozen`:
+
+<!-- def: saved -->
+```json
+{
+  "id": "widget-2",
+  "title": "Invoices at the end of March",
+  "scope": "personal",
+  "mode": "snapshot",
+  "savedAt": "2026-01-01T00:00:00+00:00",
+  "savedBy": "Ana Sousa",
+  "paths": [{ "path": "", "binding": "frozen" }]
+}
+```
+
+`savedAt` is when the data was saved and `savedBy` the display name of who saved it. Every body
+that describes a snapshot (this one, a row, a fetch) carries `savedAt`, and `savedBy` unless that
+person is gone. An element shows both, because the data is as that person saw it then.
+
+A `shared` snapshot shows every viewer the saver's own data, so a server refuses one with a `403`
+unless its operator allows it.
+
+## Listing
+
+`GET <url>` answers `{"widgets": [...]}`, the widgets the caller may see, newest first. `?scope=`
+keeps one scope, and `?pinned=1` only the widgets the caller has pinned; any other value of
+either filters nothing. A row:
+
+<!-- def: row -->
+```json
+{
+  "id": "widget-1",
+  "title": "Open invoices",
+  "scope": "personal",
+  "mode": "live",
+  "pinned": true,
+  "createdAt": "2026-01-01T00:00:00+00:00",
+  "updatedAt": "2026-01-01T00:00:00+00:00"
+}
+```
+
+`pinned` is the caller's own: [a pin is per viewer](#pinning).
+
+### Which modes to offer
+
+The list may say which modes this caller may save in each scope, as `modes`:
+
+<!-- def: list -->
+```json
+{
+  "widgets": [],
+  "modes": { "personal": ["live", "snapshot"], "shared": ["live"] }
+}
+```
+
+An element offers only what is listed, and no save where both lists are empty. With no `modes` it
+offers `live` in both scopes and no snapshot. It is a hint for drawing a form: the save is checked again, and may still be refused.
+
+## Fetching
+
+`GET <url><id>/` answers what an element needs to draw the widget and keep it current:
+
+<!-- def: detail -->
+```json
+{
+  "id": "widget-1",
+  "title": "Open invoices",
+  "scope": "personal",
+  "mode": "live",
+  "pinned": true,
+  "catalogId": "https://example.test/catalogs/invoices/v1",
+  "operations": [
+    {
+      "version": "1.0",
+      "createSurface": { "surfaceId": "invoices", "catalogId": "https://example.test/catalogs/invoices/v1" }
+    }
+  ],
+  "paths": [
+    { "path": "/budget", "binding": "bound" },
+    { "path": "/invoices", "binding": "bound" },
+    { "path": "/rate", "binding": "bound" },
+    { "path": "/currency", "binding": "frozen" }
+  ],
+  "actions": [{ "name": "mark_paid", "binding": "bound" }],
+  "minRefreshSeconds": 60
+}
+```
+
+- `operations` are A2UI 1.0 agent-to-renderer messages, in order, for the renderer to apply as it
+  would a chat's. `catalogId` is the catalog they were drawn under; the renderer draws a notice
+  for one it does not serve.
+- `paths` lists each data path's `binding`. A `frozen` path's value is the saved snapshot, in
+  `operations`. A `bound` path's value in `operations` is what the server last refreshed for this
+  viewer, or absent: **never the saver's value**, unless the viewer is the saver. The path `""`
+  is the whole of the data.
+- `actions` lists each action's `binding`, as [the save's answer](#saving) does.
+- `minRefreshSeconds` is the shortest time the server allows between two refreshes of this widget
+  by this viewer. An element asks no more often, and never for a snapshot.
+
+## Refreshing
+
+Only a `live` widget refreshes: a snapshot's refresh is a `409`, however often it is asked.
+`POST <url><id>/refresh/` (an empty JSON object) re-reads every bound path and answers `200` with
+one entry per **bound** path, in the order `paths` lists them; a frozen path is never in it:
+
+<!-- def: refresh -->
+```json
+{
+  "paths": [
+    { "path": "/budget", "status": "refused" },
+    { "path": "/invoices", "status": "ok", "value": [{ "number": 7, "total": 120 }] },
+    { "path": "/rate", "status": "client" }
+  ],
+  "clientCalls": [{ "id": "c1", "tool": "read_selection", "args": { "scope": "page" } }]
+}
+```
+
+### What each status means
+
+| Status | Meaning | `value` |
+| --- | --- | --- |
+| `ok` | The path was read again. | present: the path's new data, which may be `null` |
+| `refused` | The viewer may not read what feeds this path. | absent |
+| `unavailable` | What feeds this path is gone or has changed, so the server will not call it. | absent |
+| `failed` | The read was attempted and failed. | absent |
+| `client` | The browser holds this path's data: its call is in `clientCalls`. | absent until the second leg |
+
+A refused path **carries no data from the person who saved it**: its entry has no `value`, and
+neither the refresh nor a later fetch fills the path from the saver's snapshot. An element
+empties a refused path rather than keeping what it drew before, and may say once, under the
+surface, that something was withheld. One path's status never changes another's: a refresh with
+a refused path and an ok one is still a `200`. The schema holds the rule: a `value` on any status
+but `ok` fails `$defs/refreshPath`.
+
+**Refresh replays read-only tools only.** A tool that writes, or that the server does not know to
+be read-only, is never called by a refresh, whoever asks: its path is `frozen` at save, or
+`refused` or `unavailable` at refresh. Acting on a write is [an action](#actions), never a refresh.
+
+### Client calls
+
+Some data lives in the browser: a tool the page registers, not one the server runs. For such a
+path the server answers `client` and lists the call to make in `clientCalls`:
+`{"id", "tool", "args"}`. `tool` and `args` name a tool the **client** holds and the arguments
+to call it with; they are part of the page's own tool surface, not the recipe, which (the server
+tools, their arguments, their toolset ids, and the reshaping of results) stays on the server.
+
+The refresh has two legs. The element runs each call and posts the results to the same route:
+
+<!-- def: refreshRequest -->
+```json
+{ "clientResults": { "c1": { "selection": "invoice 7" } } }
+```
+
+keyed by the call's `id`. The server evaluates them against the recipe and answers `200` in the
+same shape: the `client` paths now `ok` (or `failed`, when a call's result is missing or
+unusable), with no `clientCalls` left. The second leg is **not counted against the floor**: it
+finishes a refresh already counted. A server keeps what the first leg read for a few minutes and
+for one second leg. With nothing kept (no first leg, too late, already finished, or the widget was
+saved again in between) the second leg is a `409`, and an element starts over with a first leg
+once the floor allows it. A result under an id that was not in `clientCalls` is ignored.
+
+### The floor
+
+A refresh asked again for the same widget and viewer sooner than `minRefreshSeconds` after the
+last one is a `429` with a `Retry-After` header (whole seconds) and `{"error": "..."}`. A server
+may raise the floor for one widget, and says so in the next fetch. The floor is per widget and
+per viewer: another viewer's refresh does not spend it. **One refresh passes early** after each of
+this viewer's [actions](#actions) on the widget that ended `ok`.
+
+<!-- def: error -->
+```json
+{ "error": "this widget was refreshed moments ago" }
+```
+
+## Actions
+
+`POST <url><id>/actions/` carries an A2UI action a viewer took on the drawn surface, as the
+renderer reports it (the renderer-to-agent `action` message of A2UI 1.0). A snapshot takes no
+actions: on one, the answer is a `409`, so an element draws a snapshot's controls inert.
+
+<!-- def: actionRequest -->
+```json
+{
+  "name": "mark_paid",
+  "surfaceId": "invoices",
+  "sourceComponentId": "pay-7",
+  "timestamp": "2026-01-01T00:00:00Z",
+  "context": { "invoice": 7 }
+}
+```
+
+`name`, `surfaceId`, `sourceComponentId`, `timestamp` and `context` are required; `userMessage`
+and `consent` are optional. The server finds what the widget binds to that `name`, and takes from
+`context` only the values that binding reads. **A body never says what to call**: a tool or a
+binding it carries is ignored. The answer is a `200`:
+
+<!-- def: actioned -->
+```json
+{ "status": "ok" }
+```
+
+| Status | Meaning |
+| --- | --- |
+| `ok` | The action was taken. |
+| `consent` | Nothing ran yet: the viewer is asked first, about the call in `consent`. |
+| `refused` | The viewer may not take it. |
+| `unavailable` | The widget binds nothing to it, or what it was bound to is gone or has changed. |
+| `failed` | It was attempted and failed, or `context` lacks a value it needs. |
+
+Each is a `200`, so a server that binds nothing is told apart from one that is down.
+
+After an `ok` the element [refreshes](#refreshing) the widget, and the floor lets that refresh
+through. The answer carries no data of its own, except that a server may send `operations`: A2UI
+messages for the renderer to apply, such as an updated data model.
+
+### Consent
+
+By default a server asks before it takes an action that writes, and the first answer says what would
+run:
+
+<!-- def: actioned -->
+```json
+{
+  "status": "consent",
+  "consent": {
+    "token": "5f0c7d",
+    "tool": "set_invoice_status",
+    "arguments": { "invoice": 7, "status": "paid" },
+    "prompt": "Mark this invoice as paid?"
+  }
+}
+```
+
+The element shows the viewer the prompt, the tool and **all** of the arguments: they may hold a
+value the person who saved the widget chose. `prompt` is absent where the server has no question
+of its own. If the viewer agrees, the element posts the same action again with the token:
+
+<!-- def: actionRequest -->
+```json
+{
+  "name": "mark_paid",
+  "surfaceId": "invoices",
+  "sourceComponentId": "pay-7",
+  "timestamp": "2026-01-01T00:00:00Z",
+  "context": { "invoice": 7 },
+  "consent": "5f0c7d"
+}
+```
+
+- **A server may answer `ok` to the first post**, where its own code, not a model and not the
+  request, chose the tool and said that the click is enough. An element must accept that, and draws
+  no card.
+- **The token names that exact call**: the widget as it is saved now, the viewer, the tool, its
+  arguments and the prompt. If any of them changed since, nothing runs and the answer is another
+  `consent`, to be shown again. An element never posts a token the viewer did not agree to.
+- **It is not a secret and not single use.** Posting it twice takes the action twice, so an
+  element disables the control while a request is in flight.
+
+## Pinning
+
+`PUT <url><id>/pin/` pins the widget and `DELETE` unpins it, each `204` with no body and each
+repeatable. **A pin is per viewer**: pinning a shared widget changes it for the caller alone,
+and `pinned` in a row or a fetch is the caller's. `404` for a widget the caller may not see.
+
+## Deleting
+
+`DELETE <url><id>/` answers `204`. Whether a caller may delete a shared widget the caller did not
+save is the server's rule; a refusal is `403` `{"error"}`.
+
+## The conformance kit
+
+The kit's `widgets` surface sends `GET` on the list (plain, `?scope=personal`, `?pinned=1`)
+without `--writes`. With `--writes` it saves a widget from the run's thread and the message
+`--param message=<id>` names, then fetches, pins, refreshes, sends one action named
+`agui-conformance`, unpins and deletes it. Without a `{message}` the save reads `skipped`, and
+so does everything after it that names the widget; give `--param widget=<id>` to read an
+existing widget with no writes (under `--writes` the walk uses the widget it saved, never that
+one). A server that does not bind that action answers it `unavailable`
+and passes. The surface has no level, so it never changes the level a server reaches.

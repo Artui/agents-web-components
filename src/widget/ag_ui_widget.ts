@@ -1,0 +1,888 @@
+import type { A2uiHostCatalog } from "../a2ui/a2ui_host_catalog.js";
+import { ActionGate } from "../a2ui/core/action_gate.js";
+import { applyOperations } from "../a2ui/core/apply_operations.js";
+import type { DataModel } from "../a2ui/core/data_model.js";
+import { drawSurfaces } from "../a2ui/core/draw_surfaces.js";
+import { idCounter } from "../a2ui/core/id_counter.js";
+import { isObject } from "../a2ui/core/is_object.js";
+import type { OperationsOptions } from "../a2ui/core/operations_options.js";
+import type { SurfaceSet } from "../a2ui/core/surface_set.js";
+import type { UserAction } from "../a2ui/core/user_action.js";
+import { BASIC_FUNCTIONS } from "../a2ui/functions/basic_functions.js";
+import { hostCatalog } from "../a2ui/host_catalog.js";
+import {
+  ICON_PIN,
+  WIDGET_ACTED_EVENT,
+  WIDGET_ERROR_EVENT,
+  WIDGET_LOADED_EVENT,
+  WIDGET_PINNED_EVENT,
+  WIDGET_REFRESHED_EVENT,
+} from "../constants.js";
+import type { MaybeAsync } from "../core/when_ready.js";
+import { type ClientTool, ClientToolRegistry } from "../tools/client_tool_registry.js";
+import { fillUiString } from "../ui/fill_ui_string.js";
+import { applyOutcomes } from "./apply_outcomes.js";
+import { consentCard } from "./consent_card.js";
+import { RefreshClock } from "./refresh_clock.js";
+import { runClientCalls } from "./run_client_calls.js";
+import type {
+  PathOutcome,
+  WidgetActedDetail,
+  WidgetAnswer,
+  WidgetConsent,
+  WidgetDetail,
+  WidgetErrorDetail,
+  WidgetLoadedDetail,
+  WidgetPinnedDetail,
+  WidgetRefresh,
+  WidgetRefreshedDetail,
+  WidgetStrings,
+  WidgetStringsInput,
+} from "./types.js";
+import { button, isOfMount, part, pointerTokens, requestAs } from "./utils.js";
+import { WidgetClient } from "./widget_client.js";
+import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
+import { WIDGET_STYLES } from "./widget_styles.js";
+
+/** The longest one leg of a refresh may take before it counts as failed. */
+const LEG_TIMEOUT_MS = 60_000;
+
+/** The most frozen paths named in a line; more are a list to open. */
+const FROZEN_IN_LINE = 3;
+
+/** What became of an action, said under the surface. */
+const ACTED = {
+  ok: "actionOk",
+  refused: "actionRefused",
+  unavailable: "actionUnavailable",
+  failed: "actionFailed",
+} as const satisfies Record<WidgetActedDetail["status"], keyof WidgetStrings>;
+
+/** The messages the next refresh that succeeds answers with "refreshed". */
+const UNSETTLED: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
+  "refreshing",
+  "refreshSoon",
+  "refreshFailed",
+]);
+
+const FAILURES: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
+  "refreshFailed",
+  "pinFailed",
+  "actionRefused",
+  "actionUnavailable",
+  "actionFailed",
+  "actionUnanswered",
+]);
+
+/** The line under the surface, kept as its key so a change of `strings` redraws it. */
+interface Message {
+  readonly key: keyof WidgetStrings;
+  readonly values: Readonly<Record<string, number>>;
+}
+
+/** The widget on screen; a new one, or none, takes its place whole. */
+interface Shown {
+  readonly client: WidgetClient;
+  readonly detail: WidgetDetail;
+  readonly options: OperationsOptions;
+  readonly gate: ActionGate;
+  surfaces: SurfaceSet;
+}
+
+/** A control of the surface, to find again once a redraw replaced it. */
+interface Place {
+  readonly control: Element;
+  readonly id: string;
+  readonly at: number;
+}
+
+/**
+ * `<ag-ui-widget data-widgets-url widget-id refresh-seconds>`: one saved
+ * widget, drawn with no chat on the page (`docs/contract/widgets.md`).
+ *
+ * It fetches the widget, draws its surface with the a2ui renderers and, for a
+ * live one, refreshes its bound paths on load, every `refresh-seconds` while
+ * the document is visible, and on its button: never sooner than the server's
+ * floor, and into the same surface, so what is being typed stays. A path that
+ * was not read again is emptied, and one line says so. A snapshot is drawn
+ * with when and by whom it was saved, inert, and is never refreshed.
+ *
+ * A path whose data the browser holds is read through a tool registered with
+ * {@link registerTool} that says `refreshable: true`. An action is posted to
+ * the server; one that writes is first shown to the viewer with the tool and
+ * every argument, and posted again only once they agree.
+ *
+ * Each `ag-ui-widget-*` event bubbles and is composed, and carries no data of
+ * the widget's.
+ */
+export class AgUiWidget extends HTMLElement {
+  static readonly observedAttributes = ["data-widgets-url", "widget-id", "refresh-seconds"];
+
+  /** Static request headers, sent with every request. */
+  headers: Record<string, string> = {};
+  /** Live request headers, read per request and laid over {@link headers} (a rotating token). */
+  getHeaders: (() => MaybeAsync<Record<string, string>>) | null = null;
+  /** The cookie policy, as `fetch`'s own `credentials`; unset keeps the browser default. */
+  credentials: RequestCredentials | null = null;
+  /** Origins besides the page's that may receive the headers without a console notice. */
+  trustedOrigins: readonly string[] = [];
+
+  readonly #root: ShadowRoot;
+  readonly #frame = part("section", "widget");
+  readonly #header = part("div", "header");
+  readonly #title = part("h3", "title");
+  readonly #pin = button("pin");
+  readonly #pinLabel = document.createElement("span");
+  readonly #refresh = button("refresh");
+  readonly #saved = part("time", "saved");
+  readonly #surface = part("div", "surface");
+  readonly #asking = document.createElement("div");
+  readonly #messages = part("div", "messages");
+  readonly #withheld = part("p", "withheld");
+  readonly #unread = part("p", "unread");
+  readonly #status = part("p", "status");
+  readonly #retry = button("retry");
+  readonly #frozen = part("div", "frozen");
+
+  readonly #tools = new ClientToolRegistry();
+  readonly #clock = new RefreshClock(() => void this.refresh());
+  readonly #nextId = idCounter();
+  readonly #warned = new Set<string>();
+  #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
+  #catalog: A2uiHostCatalog | null = null;
+  #renderers: OperationsOptions["catalogs"] = hostCatalog(undefined).renderers;
+  #connected = false;
+  #scheduled = false;
+  /** Cancels everything the widget on screen, or on its way, asked for; aborted is superseded. */
+  #life = new AbortController();
+  #shown: Shown | null = null;
+  #pinned = false;
+  #pinning = false;
+  /** The refresh in flight, which a newer one or an action that ended `ok` replaces. */
+  #run: AbortController | null = null;
+  #reading: Promise<void> = Promise.resolve();
+  /** The fetch and first refresh of the widget on its way, which a refresh asked for meanwhile joins. */
+  #loading: Promise<void> | null = null;
+  /** The last pin heard while this one was fetching or pressing, which a later answer must not undo. */
+  #heardPin: boolean | null = null;
+  /** The `client` paths whose second leg has not come, so what they show is from before. */
+  #owed: readonly string[] = [];
+  /** Set while a second leg the server had nothing kept for is started over, which is done once. */
+  #restarted = false;
+  #message: Message | null = null;
+  /** The control last clicked in the surface, to give focus back to. */
+  #clicked: Place | null = null;
+
+  constructor() {
+    super();
+    this.#root = this.attachShadow({ mode: "open" });
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(WIDGET_STYLES);
+    this.#root.adoptedStyleSheets = [sheet];
+    this.#frame.tabIndex = -1;
+    this.#asking.className = "asking";
+    this.#title.id = "title";
+    this.#frame.setAttribute("aria-labelledby", "title");
+    // One live region that is always there: only a line whose text changed is said.
+    this.#messages.setAttribute("role", "status");
+    this.#messages.setAttribute("aria-atomic", "false");
+    this.#messages.append(this.#withheld, this.#unread, this.#status);
+    this.#pin.innerHTML = ICON_PIN;
+    this.#pin.append(this.#pinLabel);
+    this.#header.append(this.#title, this.#pin, this.#refresh);
+    this.#frame.append(
+      this.#header,
+      this.#saved,
+      this.#surface,
+      this.#asking,
+      this.#messages,
+      this.#retry,
+      this.#frozen,
+    );
+    this.#root.append(this.#frame);
+    this.#pin.addEventListener("click", () => void this.#togglePin());
+    this.#refresh.addEventListener("click", () => this.#askRefresh());
+    this.#retry.addEventListener("click", () => {
+      // The button goes as the fetch starts, so focus waits on the frame.
+      this.#frame.focus();
+      void this.#load();
+    });
+    this.#surface.addEventListener(
+      "click",
+      (event) => {
+        this.#clicked = this.#placeOf(event.target as Element);
+      },
+      { capture: true },
+    );
+    this.#clear();
+  }
+
+  /**
+   * The host's own components, the object `registerA2ui` takes as `catalog`, so
+   * a surface saved under its id can be drawn. Set it before the widget is
+   * fetched, in the same task as the element; a later change fetches again.
+   * Throws on a catalog `registerA2ui` would refuse.
+   */
+  get catalog(): A2uiHostCatalog | null {
+    return this.#catalog;
+  }
+
+  set catalog(catalog: A2uiHostCatalog | null) {
+    this.#renderers = hostCatalog(catalog ?? undefined, "ag-ui-widget catalog").renderers;
+    this.#catalog = catalog;
+    this.#schedule();
+  }
+
+  /** The element's text: the English default with a host's overrides merged over it. */
+  get strings(): WidgetStrings {
+    return this.#strings;
+  }
+
+  set strings(input: WidgetStringsInput) {
+    this.#strings = { ...DEFAULT_WIDGET_STRINGS, ...input };
+    this.#drawFrame();
+    this.#drawMessages();
+  }
+
+  /**
+   * Hand the widget a tool the page holds, as `<ag-ui-chat>`'s `registerTool`
+   * does, replacing one of the same name. A refresh runs it only when it says
+   * `refreshable: true` and its `parameters` do not carry `x-destructive`.
+   */
+  registerTool(tool: ClientTool): void {
+    this.#tools.register(tool);
+  }
+
+  /**
+   * Read the widget's data again, and resolve once it is drawn or has failed.
+   * Inside the server's floor it resolves at once, and the refresh is sent when
+   * the floor lets it. A widget that could not be fetched is fetched again.
+   * Nothing for a snapshot, or for a widget with no bound path.
+   */
+  refresh(): Promise<void> {
+    if (this.#scheduled) {
+      // The fetch starts when this task ends, ahead of this: join it then.
+      return Promise.resolve().then(() => this.refresh());
+    }
+    if (!this.#retry.hidden) {
+      return this.#load();
+    }
+    if (this.#loading !== null) {
+      return this.#loading;
+    }
+    if (this.#run !== null || !this.#refreshable) {
+      return this.#reading;
+    }
+    if (this.#clock.wait > 0) {
+      this.#clock.plan(0);
+      return this.#reading;
+    }
+    return this.#read();
+  }
+
+  connectedCallback(): void {
+    if (this.#connected) {
+      return;
+    }
+    this.#connected = true;
+    document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    this.#clock.start();
+    this.#schedule();
+  }
+
+  disconnectedCallback(): void {
+    // Moved within the page, it is connected again by now, and keeps what it shows.
+    if (this.isConnected) {
+      return;
+    }
+    this.#connected = false;
+    document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    this.#clock.stop();
+    this.#clear();
+  }
+
+  attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    if (old === value) {
+      return;
+    }
+    if (name === "refresh-seconds") {
+      this.#planNext();
+      return;
+    }
+    // Another widget: nothing of the last one stays, its floor included.
+    this.#clear();
+    this.#clock.hold(0);
+    this.#schedule();
+  }
+
+  /** Whether there is anything to refresh: never for a snapshot, or a surface not drawn. */
+  get #refreshable(): boolean {
+    const shown = this.#shown;
+    return (
+      shown?.detail.live === true && shown.detail.bound.length > 0 && modelOf(shown) !== undefined
+    );
+  }
+
+  /** Fetch once this task ends, so attributes and properties set together count as one change. */
+  #schedule(): void {
+    if (this.#scheduled) {
+      return;
+    }
+    this.#scheduled = true;
+    queueMicrotask(() => {
+      this.#scheduled = false;
+      if (this.isConnected) {
+        void this.#load();
+      }
+    });
+  }
+
+  /** Drop the widget on screen and everything it asked for. */
+  #clear(): void {
+    this.#life.abort();
+    this.#run?.abort();
+    this.#run = null;
+    this.#clock.plan(null);
+    this.#shown = null;
+    this.#loading = null;
+    this.#heardPin = null;
+    this.#pinning = false;
+    this.#owed = [];
+    this.#restarted = false;
+    this.#message = null;
+    this.#clicked = null;
+    this.#retry.hidden = true;
+    this.#surface.replaceChildren();
+    this.#asking.replaceChildren();
+    this.#withheld.hidden = true;
+    this.#unread.hidden = true;
+    this.#drawFrame();
+    this.#drawMessages();
+  }
+
+  #load(): Promise<void> {
+    const loading = this.#fetchWidget();
+    this.#loading = loading;
+    return loading;
+  }
+
+  async #fetchWidget(): Promise<void> {
+    this.#clear();
+    const url = this.getAttribute("data-widgets-url") ?? "";
+    const id = this.#id;
+    if (url === "" || id === "") {
+      return;
+    }
+    const life = new AbortController();
+    this.#life = life;
+    const client = new WidgetClient(url, id, (to, init) => requestAs(this, this.#warned, to, init));
+    this.#say("loading");
+    const answer = await client.fetch(life.signal);
+    if (life.signal.aborted) {
+      return;
+    }
+    if (answer.body === null) {
+      this.#notLoaded(answer.status);
+      return;
+    }
+    const detail = answer.body;
+    const gate = new ActionGate(detail.unbound);
+    const options: OperationsOptions = {
+      catalogs: this.#renderers,
+      functions: BASIC_FUNCTIONS,
+      live: detail.live,
+      gate,
+      nextId: this.#nextId,
+      onAction: (action) => {
+        if (this.#shown === shown) {
+          // A copy: a field edited before the viewer agrees must not change what they agreed to.
+          void this.#act(shown, structuredClone(action), null);
+        }
+      },
+      onError: (error) => console.warn("ag-ui-widget: A2UI error", error),
+    };
+    const surfaces = applyOperations(detail.operations, options);
+    const shown: Shown = { client, detail, options, gate, surfaces };
+    if (surfaces.size === 0 || !this.#draw(() => this.#drawSurfaces(surfaces))) {
+      this.#notLoaded(200);
+      return;
+    }
+    this.#shown = shown;
+    // A pin heard while this was fetching is newer than what the fetch read.
+    this.#pinned = this.#heardPin ?? detail.pinned;
+    this.#heardPin = null;
+    this.#say(null);
+    this.#drawFrame();
+    this.#emit<WidgetLoadedDetail>(WIDGET_LOADED_EVENT, {
+      id,
+      mode: detail.live ? "live" : "snapshot",
+      pinned: this.#pinned,
+    });
+    if (!life.signal.aborted) {
+      this.#loading = null;
+      await this.refresh();
+    }
+  }
+
+  #notLoaded(status: number | null): void {
+    this.#surface.replaceChildren();
+    this.#retry.hidden = false;
+    this.#say(
+      status === 401 || status === 403 ? "forbidden" : status === 404 ? "notFound" : "failed",
+    );
+    this.#fail("load", status);
+  }
+
+  /** The refresh button: say what comes of it, since a floor may hold it back. */
+  #askRefresh(): void {
+    const wait = this.#clock.wait;
+    if (this.#run === null && wait > 0) {
+      this.#say("refreshSoon", { seconds: Math.ceil(wait / 1000) });
+    } else {
+      this.#say("refreshing");
+    }
+    void this.refresh();
+  }
+
+  /** Start a refresh, in place of one in flight; `acted` when an action that ended `ok` asks for it. */
+  #read(acted = false): Promise<void> {
+    this.#run?.abort();
+    this.#run = new AbortController();
+    this.#clock.plan(null);
+    this.#reading = this.#readLegs(this.#shown as Shown, this.#run, acted);
+    return this.#reading;
+  }
+
+  async #readLegs(shown: Shown, run: AbortController, acted: boolean): Promise<void> {
+    const floor = shown.detail.minRefreshSeconds;
+    // From the request, and again from its answer: the server counts from somewhere between.
+    this.#clock.hold(floor);
+    let answer = await inTime(run, shown.client.refresh(run.signal));
+    if (this.#run !== run) {
+      return;
+    }
+    this.#clock.hold(floor);
+    let second = false;
+    const first = answer.body;
+    if (first !== null && (first.calls.length > 0 || first.outcomes.some(isClient))) {
+      this.#take(shown, first.outcomes);
+      const results = await runClientCalls(first.calls, this.#tools);
+      second = true;
+      // Nothing is sent for a refresh that was put aside meanwhile: its signal is aborted.
+      answer = await inTime(run, shown.client.finishRefresh(results, run.signal));
+      if (this.#run !== run) {
+        return;
+      }
+    }
+    this.#run = null;
+    if (answer.body === null) {
+      this.#notRefreshed(shown, answer, second);
+      return;
+    }
+    const ended = this.#take(shown, answer.body.outcomes.map(settled));
+    this.#restarted = false;
+    const key = this.#message?.key;
+    if (UNSETTLED.has(key)) {
+      this.#say("refreshed");
+    } else if (key === "refreshed" || (key === "actionOk" && !acted)) {
+      // The action's own refresh leaves its outcome to be read; the next one takes it down.
+      this.#say(null);
+    }
+    this.#planNext();
+    this.#emit<WidgetRefreshedDetail>(WIDGET_REFRESHED_EVENT, { id: this.#id, ...ended });
+  }
+
+  /** A refresh request that failed keeps what is drawn, less a `client` path whose data never came. */
+  #notRefreshed(
+    shown: Shown,
+    answer: Extract<WidgetAnswer<WidgetRefresh>, { body: null }>,
+    second: boolean,
+  ): void {
+    if (this.#owed.length > 0) {
+      this.#write(
+        shown,
+        this.#owed.map((path) => ({ path, status: "failed" })),
+      );
+      this.#owed = [];
+      this.#unread.hidden = false;
+    }
+    if (answer.status === 429) {
+      // No failure: the server read this data for the viewer moments ago. Ask when it says.
+      this.#clock.hold(Math.max(1, answer.retryAfter ?? shown.detail.minRefreshSeconds));
+      if (this.#message?.key === "refreshing" || (this.#message === null && this.#blank(shown))) {
+        this.#say("refreshSoon", { seconds: Math.ceil(this.#clock.wait / 1000) });
+      }
+      this.#clock.plan(0);
+      return;
+    }
+    this.#say("refreshFailed");
+    if (second && answer.status === 409 && !this.#restarted) {
+      // The server kept nothing of the first leg: start over, once, when the floor allows.
+      this.#restarted = true;
+      this.#clock.plan(0);
+    } else {
+      this.#planNext();
+    }
+    this.#fail("refresh", answer.status);
+  }
+
+  /** Whether a bound path shows nothing: withheld or unread before this fetch, and not yet read again. */
+  #blank(shown: Shown): boolean {
+    const model = modelOf(shown) as DataModel;
+    return shown.detail.bound.some((path) => model.get(path) == null);
+  }
+
+  /** Plan the interval's next refresh, from now; none without `refresh-seconds`. */
+  #planNext(): void {
+    const seconds = Number(this.getAttribute("refresh-seconds"));
+    if (this.#run === null) {
+      const every = Number.isFinite(seconds) && seconds > 0 && this.#refreshable;
+      this.#clock.plan(every ? Math.max(1, seconds) : null);
+    }
+  }
+
+  /**
+   * Take one leg's outcomes into the surface and its notices. A bound path the
+   * answer leaves out was not read either, so it is emptied as a failed one is.
+   * One that is not bound is passed over, so no answer touches what is kept as saved.
+   */
+  #take(
+    shown: Shown,
+    outcomes: readonly PathOutcome[],
+  ): Pick<WidgetRefreshedDetail, "ok" | "refused" | "unread"> {
+    const all = shown.detail.bound.map(
+      (path): PathOutcome =>
+        outcomes.find((outcome) => outcome.path === path) ?? { path, status: "failed" },
+    );
+    const count = (...statuses: PathOutcome["status"][]): number =>
+      all.filter(({ status }) => statuses.includes(status)).length;
+    this.#write(shown, all);
+    this.#owed = all.filter(isClient).map(({ path }) => path);
+    const ended = {
+      ok: count("ok"),
+      refused: count("refused"),
+      unread: count("unavailable", "failed"),
+    };
+    const waiting = this.#owed.length > 0;
+    for (const [notice, paths] of [
+      [this.#withheld, ended.refused],
+      [this.#unread, ended.unread],
+    ] as const) {
+      // While a second leg is awaited a notice is never taken down, or each refresh would say it again.
+      notice.hidden = paths === 0 && (notice.hidden || !waiting);
+    }
+    return ended;
+  }
+
+  /**
+   * Write outcomes into the surface's own model, at once, so every control on
+   * it stays. Where a host's renderer throws, the rest of the surface may still
+   * show what was there before: it is drawn again, or else not at all.
+   */
+  #write(shown: Shown, outcomes: readonly PathOutcome[]): void {
+    const model = modelOf(shown) as DataModel;
+    const written = this.#draw(() => model.set("", applyOutcomes(model.get(""), outcomes)));
+    if (!written && !this.#draw(() => this.#drawSurfaces(shown.surfaces))) {
+      this.#surface.replaceChildren();
+    }
+  }
+
+  /** Post `action`, with the token of the consent the viewer gave, and do what the answer says. */
+  async #act(shown: Shown, action: UserAction, token: string | null): Promise<void> {
+    const { signal } = this.#life;
+    shown.gate.hold(true);
+    this.#say("acting");
+    const answer = await shown.client.act(action, token, signal);
+    if (signal.aborted) {
+      return;
+    }
+    if (answer.body === null) {
+      this.#release(shown);
+      this.#say(unanswered(answer.status) ? "actionUnanswered" : "actionFailed");
+      this.#fail("action", answer.status);
+      return;
+    }
+    const acted = answer.body;
+    if (acted.status === "consent") {
+      this.#askConsent(shown, action, acted.consent);
+      return;
+    }
+    this.#release(shown);
+    this.#say(ACTED[acted.status]);
+    if (acted.status === "ok") {
+      this.#applyTo(shown, acted.operations);
+      // The server lets one refresh through after an action, so one in flight, read before it, goes.
+      this.#clock.hold(0);
+      if (this.#refreshable) {
+        void this.#read(true);
+      }
+    }
+    this.#emit<WidgetActedDetail>(WIDGET_ACTED_EVENT, {
+      id: this.#id,
+      name: action.name,
+      status: acted.status,
+    });
+  }
+
+  /** Ask the viewer about the exact call; only their Agree posts its token. */
+  #askConsent(shown: Shown, action: UserAction, consent: WidgetConsent): void {
+    this.#say(null);
+    const card = consentCard(consent, this.#strings, (agreed) => {
+      card.remove();
+      if (agreed) {
+        void this.#act(shown, action, consent.token);
+      } else {
+        this.#release(shown);
+      }
+    });
+    this.#asking.replaceChildren(card);
+    if (!this.#elsewhere) {
+      card.focus();
+    }
+  }
+
+  /** Let the surface's controls work again, and focus return to the one that was used. */
+  #release(shown: Shown): void {
+    shown.gate.hold(false);
+    this.#refocus(this.#clicked);
+  }
+
+  /** Apply the messages an action's answer carried; a data model update needs no redraw. */
+  #applyTo(shown: Shown, operations: readonly unknown[]): void {
+    this.#draw(() => {
+      shown.surfaces = applyOperations(operations, shown.options, shown.surfaces);
+      if (!operations.every((operation) => isObject(operation) && "updateDataModel" in operation)) {
+        this.#drawSurfaces(shown.surfaces);
+      }
+    });
+    // A surface the operations deleted leaves nothing to refresh, so the button goes.
+    this.#drawFrame();
+  }
+
+  #drawSurfaces(surfaces: SurfaceSet): void {
+    this.#surface.replaceChildren(...drawSurfaces(surfaces));
+  }
+
+  /**
+   * Run a change to what is drawn, and put focus back where the change took it
+   * from. A host's renderer that throws is reported, and answers `false`.
+   */
+  #draw(change: () => void): boolean {
+    const focused = this.#root.activeElement;
+    const held =
+      focused !== null && this.#surface.contains(focused) ? this.#placeOf(focused) : null;
+    try {
+      change();
+      return true;
+    } catch (error) {
+      console.warn("ag-ui-widget: a component could not be drawn", error);
+      return false;
+    } finally {
+      this.#refocus(held);
+    }
+  }
+
+  #placeOf(target: Element): Place {
+    const control = target.closest("[data-a2ui-control]") ?? target;
+    const owner = control.closest("[data-a2ui-id]");
+    const id = owner?.getAttribute("data-a2ui-id") ?? "";
+    return { control, id, at: this.#drawnAs(id).indexOf(owner as Element) };
+  }
+
+  /** Every component drawn under this id: a list template draws one per item. */
+  #drawnAs(id: string): Element[] {
+    return [...this.#surface.querySelectorAll("[data-a2ui-id]")].filter(
+      (element) => element.getAttribute("data-a2ui-id") === id,
+    );
+  }
+
+  /** Focus `place` again, unless the viewer's focus is somewhere by now. */
+  #refocus(place: Place | null): void {
+    if (place === null || this.#root.activeElement !== null || this.#elsewhere) {
+      return;
+    }
+    const control = place.control.isConnected
+      ? place.control
+      : this.#drawnAs(place.id)[place.at]?.querySelector("[data-a2ui-control]");
+    (control as HTMLElement | null | undefined)?.focus();
+  }
+
+  /** Whether focus is on something else of the page, and not to be taken from it. */
+  get #elsewhere(): boolean {
+    const focused = document.activeElement;
+    return focused !== null && focused !== document.body && this.#root.activeElement === null;
+  }
+
+  async #togglePin(): Promise<void> {
+    const shown = this.#shown as Shown;
+    if (this.#pinning) {
+      return;
+    }
+    const { signal } = this.#life;
+    const pinned = !this.#pinned;
+    this.#pinning = true;
+    this.#setPinned(pinned);
+    if (this.#message?.key === "pinFailed") {
+      this.#say(null);
+    }
+    const answer = await (pinned ? shown.client.pin(signal) : shown.client.unpin(signal));
+    if (signal.aborted) {
+      return;
+    }
+    this.#pinning = false;
+    const heard = this.#heardPin;
+    this.#heardPin = null;
+    if (answer.body === null) {
+      // Back to what was heard meanwhile, which the press did not change, else to what it was.
+      this.#setPinned(heard ?? !pinned);
+      this.#say("pinFailed");
+      this.#fail("pin", answer.status);
+      return;
+    }
+    this.#emit<WidgetPinnedDetail>(WIDGET_PINNED_EVENT, { id: this.#id, pinned });
+  }
+
+  /** The server kept a pin of this widget drawn elsewhere on the page: this one shows it too. */
+  readonly #pinnedOnPage = (event: Event): void => {
+    const { id, pinned } = (event as CustomEvent<WidgetPinnedDetail>).detail;
+    if (id !== this.#id || !isOfMount(event, this.getAttribute("data-widgets-url") ?? "")) {
+      return;
+    }
+    // One on its way from here says what it came to itself; a fetch on its way reads before this.
+    if (this.#pinning || this.#shown === null) {
+      this.#heardPin = pinned;
+    } else {
+      this.#setPinned(pinned);
+    }
+  };
+
+  #setPinned(pinned: boolean): void {
+    this.#pinned = pinned;
+    this.#pin.setAttribute("aria-pressed", String(pinned));
+  }
+
+  /** What stands around the surface: the title, the buttons, the saved line and the frozen paths. */
+  #drawFrame(): void {
+    const strings = this.#strings;
+    const detail = this.#shown?.detail;
+    this.#header.hidden = detail === undefined;
+    this.#title.textContent = detail?.title ?? "";
+    this.#pinLabel.textContent = strings.pin;
+    this.#setPinned(this.#pinned);
+    this.#refresh.textContent = strings.refresh;
+    this.#refresh.hidden = !this.#refreshable;
+    this.#retry.textContent = strings.retry;
+    this.#withheld.textContent = strings.withheld;
+    this.#unread.textContent = strings.unread;
+    const savedAt = detail === undefined || detail.live ? null : detail.savedAt;
+    this.#saved.hidden = savedAt === null;
+    this.#saved.dateTime = savedAt ?? "";
+    this.#saved.textContent =
+      savedAt === null
+        ? ""
+        : fillUiString(detail?.savedBy ? strings.savedBy : strings.savedAt, {
+            time: inWords(savedAt),
+            name: detail?.savedBy ?? "",
+          });
+    const frozen = detail?.live ? detail.frozen.map((path) => this.#nameOf(path)) : [];
+    this.#frozen.hidden = frozen.length === 0;
+    this.#frozen.replaceChildren(...frozenLine(frozen, strings));
+  }
+
+  #nameOf(path: string): string {
+    return pointerTokens(path).join(" / ") || this.#strings.frozenAll;
+  }
+
+  #say(key: keyof WidgetStrings | null, values: Message["values"] = {}): void {
+    this.#message = key === null ? null : { key, values };
+    this.#drawMessages();
+  }
+
+  #drawMessages(): void {
+    const message = this.#message;
+    const text = message === null ? "" : fillUiString(this.#strings[message.key], message.values);
+    // Written only when it changed, so a refresh that says the same again is not read out again.
+    if (this.#status.textContent !== text) {
+      this.#status.textContent = text;
+    }
+    this.#status.hidden = text === "";
+    this.#messages.toggleAttribute(
+      "data-failed",
+      FAILURES.has(message?.key) || !this.#retry.hidden,
+    );
+  }
+
+  get #id(): string {
+    return this.getAttribute("widget-id") ?? "";
+  }
+
+  #emit<T>(type: string, detail: T): void {
+    this.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true }));
+  }
+
+  #fail(during: WidgetErrorDetail["during"], status: number | null): void {
+    this.#emit<WidgetErrorDetail>(WIDGET_ERROR_EVENT, { id: this.#id, during, status });
+  }
+}
+
+/** The data model the widget's paths point into: that of the one surface it draws. */
+function modelOf(shown: Shown) {
+  return [...shown.surfaces.values()].find(({ surface }) => surface !== null)?.surface?.model;
+}
+
+function isClient({ status }: PathOutcome): boolean {
+  return status === "client";
+}
+
+/** Whether a write's answer left it open that the server ran it: none came, or a gateway's, or an unreadable one. */
+function unanswered(status: number | null): boolean {
+  return status === null || status === 502 || status === 504 || (status >= 200 && status < 300);
+}
+
+/** The last leg's outcome: a path still left to the browser then was not read. */
+function settled(outcome: PathOutcome): PathOutcome {
+  return isClient(outcome) ? { path: outcome.path, status: "failed" } : outcome;
+}
+
+/** The leg's answer, or none once it takes too long, its request then aborted through `run`. */
+async function inTime<T>(
+  run: AbortController,
+  leg: Promise<WidgetAnswer<T>>,
+): Promise<WidgetAnswer<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<WidgetAnswer<T>>((resolve) => {
+    timer = setTimeout(() => {
+      resolve({ body: null, status: null, retryAfter: null });
+      run.abort();
+    }, LEG_TIMEOUT_MS);
+  });
+  const answer = await Promise.race([leg, late]);
+  clearTimeout(timer);
+  return answer;
+}
+
+/** A time in the viewer's locale and zone, or as it was sent when it is no date. */
+function inWords(time: string): string {
+  const date = new Date(time);
+  return Number.isNaN(date.getTime())
+    ? time
+    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+/** The frozen paths' names in a line, or behind a summary when there are many. */
+function frozenLine(names: readonly string[], strings: WidgetStrings): Node[] {
+  if (names.length <= FROZEN_IN_LINE) {
+    return [document.createTextNode(fillUiString(strings.frozen, { names: names.join(", ") }))];
+  }
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = fillUiString(strings.frozenMany, { count: names.length });
+  const list = document.createElement("ul");
+  for (const name of names) {
+    const item = document.createElement("li");
+    item.textContent = name;
+    list.append(item);
+  }
+  details.append(summary, list);
+  return [details];
+}

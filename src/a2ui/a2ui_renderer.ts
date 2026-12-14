@@ -2,9 +2,9 @@ import type { ActivityRenderer } from "../core/activity_renderer.js";
 import { A2UI_STYLES } from "./a2ui_styles.js";
 import type { A2uiErrorMessage } from "./core/a2ui_error_message.js";
 import { applyOperations } from "./core/apply_operations.js";
+import { drawSurfaces } from "./core/draw_surfaces.js";
 import { idCounter } from "./core/id_counter.js";
 import { isObject } from "./core/is_object.js";
-import { notice } from "./core/notice.js";
 import type { OperationsOptions } from "./core/operations_options.js";
 import type { Surface } from "./core/surface.js";
 import type { UserAction } from "./core/user_action.js";
@@ -22,16 +22,19 @@ interface Drawn {
  * live draw only, errors to `onError`.
  *
  * The same content drawn again returns the node already on screen, so a
- * surface being typed into keeps its values.
+ * surface being typed into keeps its values. `controlFor` is asked for what
+ * stands under the message's surfaces once one of them drew; while it answers
+ * with the element already there, a redraw replaces the surfaces around it.
  */
 export function a2uiRenderer(
   catalogs: OperationsOptions["catalogs"],
   onAction: (action: UserAction) => void,
   onError: (message: A2uiErrorMessage) => void,
+  controlFor: (messageId: string) => HTMLElement | null = () => null,
 ): ActivityRenderer {
   const drawn = new WeakMap<Node, Drawn>();
   const nextId = idCounter();
-  return (content, { previous, live }) => {
+  return (content, { messageId, previous, live }) => {
     const key = `${live}:${JSON.stringify(content)}`;
     const last = previous === null ? undefined : drawn.get(previous);
     if (previous !== null && last?.key === key) {
@@ -56,22 +59,35 @@ export function a2uiRenderer(
         }
       },
     });
-    const node = document.createElement("div");
+    const surfaces = [...set.values()].flatMap(({ surface }) =>
+      surface === null ? [] : [surface],
+    );
     const style = document.createElement("style");
     style.textContent = A2UI_STYLES;
-    node.append(style);
-    const surfaces: Surface[] = [];
-    for (const { surface, catalogId } of set.values()) {
-      if (surface === null) {
-        node.append(
-          notice(`This surface uses the catalog ${catalogId}, which cannot be drawn here.`),
-        );
-      } else {
-        surfaces.push(surface);
-        node.append(surface.draw());
+    const parts = [style, ...drawSurfaces(set)];
+    const control = parts.some(drewSomething) ? controlFor(messageId) : null;
+    if (previous !== null && control !== null && control.parentNode === previous) {
+      // Moving the control would take the focus out of its form, so it is drawn around.
+      for (const child of [...previous.childNodes]) {
+        if (child !== control) {
+          child.remove();
+        }
       }
+      control.before(...parts);
+      drawn.set(previous, { key, surfaces });
+      return previous;
+    }
+    const node = document.createElement("div");
+    node.append(...parts);
+    if (control !== null) {
+      node.append(control);
     }
     drawn.set(node, { key, surfaces });
     return node;
   };
+}
+
+/** Whether a surface's root is a component, not a notice or the place of one yet to come. */
+function drewSomething(part: HTMLElement): boolean {
+  return part.querySelector(":scope > [data-a2ui-id]") !== null;
 }

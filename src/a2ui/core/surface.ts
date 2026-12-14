@@ -1,6 +1,7 @@
 import type { A2uiComponent } from "./a2ui_component.js";
 import type { A2uiError } from "./a2ui_error.js";
 import type { A2uiFunction } from "./a2ui_function.js";
+import type { ActionGate } from "./action_gate.js";
 import type { CheckFailure } from "./check_failure.js";
 import type { ComponentRenderer } from "./component_renderer.js";
 import { DataModel } from "./data_model.js";
@@ -26,6 +27,8 @@ export interface SurfaceOptions {
   readonly onError: (error: A2uiError) => void;
   /** Where {@link SurfaceScope.nextId} draws from; surfaces sharing one never repeat an id. */
   readonly nextId?: (prefix: string) => string;
+  /** Holds back events by name; absent, a live surface sends every one. */
+  readonly gate?: ActionGate;
 }
 
 interface Watcher {
@@ -69,6 +72,7 @@ export class Surface {
     this.#nextId = options.nextId ?? idCounter();
     this.model = model;
     model.subscribe(() => this.#refresh());
+    options.gate?.subscribe(() => this.#refresh());
   }
 
   get surfaceId(): string {
@@ -375,6 +379,13 @@ export class Surface {
     );
   }
 
+  /** Whether the gate lets `action` through: it holds back named events alone. */
+  #allows(action: unknown): boolean {
+    const event = isObject(action) ? action["event"] : undefined;
+    const name = isObject(event) ? event["name"] : undefined;
+    return typeof name !== "string" || (this.#options.gate?.allows(name) ?? true);
+  }
+
   #act(place: Place, action: unknown, component: A2uiComponent): void {
     if (!this.#options.live || !isObject(action)) {
       return;
@@ -383,6 +394,9 @@ export class Surface {
     if (isObject(event)) {
       if (typeof event["name"] !== "string") {
         this.report("EXECUTION_ERROR", `the action of ${component.id} has no name`);
+        return;
+      }
+      if (!this.#allows(action)) {
         return;
       }
       const userMessage =
@@ -421,6 +435,12 @@ export class Surface {
       child: (id) => this.#child(place, id),
       children: (list, container) => this.#children(place, list, container),
       act: (action, component) => this.#act(place, action, component),
+      gate: (action, apply) =>
+        this.#watch(
+          place,
+          () => this.#allows(action),
+          (allowed) => apply(allowed as boolean),
+        ),
       checks: (component, apply) => this.#checks(place, component, apply),
       nextId: (prefix) => this.#nextId(prefix),
     };

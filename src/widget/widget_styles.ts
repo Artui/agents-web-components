@@ -1,0 +1,208 @@
+import { A2UI_STYLES } from "../a2ui/a2ui_styles.js";
+
+// The widget's shadow stylesheet, then the a2ui rules its surface is drawn
+// with. Public --ag-ui-* tokens are read into --_* aliases on :host only, as
+// the answer does, so a theme set on an ancestor reaches it too; every alias
+// the a2ui rules use is declared here (a test holds that), since no chat is
+// around to declare it. It sets no color-scheme: it sits in the host's page.
+const HOST_STYLES = `
+:host {
+  --_fg: var(--ag-ui-fg, light-dark(#1b1b1d, #ececee));
+  --_bg: var(--ag-ui-bg, light-dark(#ffffff, #161618));
+  --_accent: var(--ag-ui-accent, light-dark(#232326, #f0f0f2));
+  --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
+  --_ink-2: var(--ag-ui-ink-2, color-mix(in oklch, var(--_fg) 78%, var(--_bg)));
+  --_ink-3: var(--ag-ui-ink-3, color-mix(in oklch, var(--_fg) 64%, var(--_bg)));
+  --_line: var(--ag-ui-line, color-mix(in oklch, var(--_fg) 11%, var(--_bg)));
+  --_line-strong: var(--ag-ui-line-strong, color-mix(in oklch, var(--_fg) 20%, var(--_bg)));
+  --_border: var(--ag-ui-border, var(--_line));
+  --_wash: var(--ag-ui-wash, color-mix(in oklch, var(--_fg) 4.5%, var(--_bg)));
+  --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
+  --_input-bg: var(--ag-ui-input-bg, var(--_bg));
+  --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
+  --_danger: var(--ag-ui-danger, light-dark(#b42318, #f97066));
+  --_radius: var(--ag-ui-radius, 8px);
+  --_font: var(--ag-ui-font, inherit);
+  --_code-font: var(--ag-ui-code-font, ui-monospace, "SF Mono", Menlo, monospace);
+  --_text-xs: var(--ag-ui-text-xs, 11.5px);
+  --_text-sm: var(--ag-ui-text-sm, 12.5px);
+  --_leading: var(--ag-ui-leading, 1.55);
+  --_space: var(--ag-ui-space, 10px);
+  --_pad: var(--ag-ui-pad, 16px);
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--_fg);
+  /* Not the shorthand: with no font token the alias is empty, and would take the size with it. */
+  font-family: var(--_font);
+  font-size: 14px;
+  line-height: 1.45;
+}
+:host([hidden]) {
+  display: none;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--_space);
+  min-width: 0;
+  padding: var(--_pad);
+  border: 1px solid var(--_line);
+  border-radius: var(--_radius);
+  background: var(--_bg);
+  overflow-wrap: anywhere;
+}
+.widget:focus,
+.consent:focus {
+  outline: none;
+}
+.widget:focus-visible,
+.consent:focus-visible,
+.frame-button:focus-visible,
+.frozen summary:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: 2px;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.title {
+  flex: 1 1 8em;
+  min-width: 0;
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+}
+.frame-button {
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--_line);
+  border-radius: var(--_radius);
+  background: transparent;
+  color: var(--_ink-2);
+  font: inherit;
+  font-size: var(--_text-sm);
+  cursor: pointer;
+}
+.frame-button:hover {
+  background: var(--_hover);
+}
+.frame-button[aria-pressed="true"] {
+  border-color: var(--_accent);
+  background: var(--_wash);
+  color: var(--_fg);
+}
+/* Pinned or not shows in the pin's shape, a tilted outline or solid and upright, so not by colour alone. */
+.pin-icon {
+  width: 1.1em;
+  height: 1.1em;
+  margin-inline-end: 4px;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  rotate: 45deg;
+}
+[aria-pressed="true"] > .pin-icon {
+  fill: currentColor;
+  rotate: none;
+}
+.retry {
+  align-self: flex-start;
+}
+.surface {
+  min-width: 0;
+  overflow-x: auto;
+}
+.saved,
+.frozen,
+.messages,
+.messages p {
+  margin: 0;
+  color: var(--_ink-3);
+  font-size: var(--_text-sm);
+}
+.surface:empty,
+.asking:empty {
+  display: none;
+}
+/* The live region is always laid out, or its first line may not be read out. Empty, it takes
+   back the gap before it; its first line that shows puts that gap in again. */
+.messages {
+  margin-top: calc(-1 * var(--_space));
+}
+.messages p:not([hidden]) {
+  margin-top: var(--_space);
+}
+.messages p:not([hidden]) ~ p:not([hidden]) {
+  margin-top: 0;
+}
+.frozen ul {
+  margin: 4px 0 0;
+  padding-inline-start: 1.4em;
+}
+.frozen summary {
+  cursor: pointer;
+}
+.messages[data-failed] .status {
+  color: var(--_danger);
+}
+.consent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: var(--_space);
+  border: 1px solid var(--_line-strong);
+  border-radius: var(--_radius);
+  background: var(--_wash);
+}
+.consent p {
+  margin: 0;
+}
+.consent-prompt {
+  font-weight: 600;
+}
+.consent-arguments {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--_line);
+  border-radius: 6px;
+  background: var(--_bg);
+  font: var(--_text-sm) / 1.45 var(--_code-font);
+  white-space: pre-wrap;
+}
+.consent-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.frame-button.agree {
+  border-color: var(--_accent);
+  background: var(--_accent);
+  color: var(--_on-accent);
+}
+[hidden] {
+  display: none !important;
+}
+@media (pointer: coarse) {
+  .frame-button {
+    min-height: 44px;
+  }
+}
+`;
+
+export const WIDGET_STYLES: string = [HOST_STYLES, A2UI_STYLES].join("\n");

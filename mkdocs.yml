@@ -89,6 +89,7 @@ nav:
       - Agents and the inbox: agents.md
       - The editors on a page of their own: editors.md
       - One-click answers: answer.md
+      - Saved widgets: widget.md
       - Connectors: connectors.md
       - Wire extensions: extensions.md
   - Server contract:
@@ -108,6 +109,7 @@ nav:
       - The capabilities document: contract/capabilities.md
       - The agents directory and inbox: contract/agents.md
       - The answers contract: contract/answers.md
+      - The widgets contract: contract/widgets.md
       - The django-ag-ui profile: contract/django-ag-ui-profile.md
       - The conformance kit: contract/conformance.md
   - Hosting:

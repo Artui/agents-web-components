@@ -1,0 +1,628 @@
+{
+  "detail": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "id": "1",
+      "title": "Open invoices",
+      "scope": "personal",
+      "mode": "live",
+      "pinned": true,
+      "catalogId": "https://example.test/catalogs/invoices/v1",
+      "operations": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "invoices",
+            "catalogId": "https://example.test/catalogs/invoices/v1",
+            "components": [
+              {
+                "id": "root",
+                "component": "Column",
+                "children": [
+                  "rows",
+                  "note",
+                  "pay",
+                  "hide"
+                ]
+              },
+              {
+                "id": "rows",
+                "component": "List",
+                "children": {
+                  "componentId": "row",
+                  "path": "/invoices"
+                }
+              },
+              {
+                "id": "row",
+                "component": "Text",
+                "text": {
+                  "@path": "number"
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": {
+                  "@path": "/currency"
+                }
+              },
+              {
+                "id": "t",
+                "component": "Text",
+                "text": "Paid"
+              },
+              {
+                "id": "pay",
+                "component": "Button",
+                "child": "t",
+                "action": {
+                  "event": {
+                    "name": "mark_paid",
+                    "context": {
+                      "invoice": 7
+                    }
+                  }
+                }
+              },
+              {
+                "id": "hide",
+                "component": "Button",
+                "child": "t",
+                "action": {
+                  "event": {
+                    "name": "archive",
+                    "context": {
+                      "invoice": 7
+                    }
+                  }
+                }
+              }
+            ],
+            "dataModel": {
+              "invoices": [
+                {
+                  "number": 7,
+                  "total": 120
+                }
+              ],
+              "budget": 900,
+              "rate": 1.08,
+              "currency": "EUR"
+            }
+          }
+        }
+      ],
+      "paths": [
+        {
+          "path": "/budget",
+          "binding": "bound"
+        },
+        {
+          "path": "/invoices",
+          "binding": "bound"
+        },
+        {
+          "path": "/rate",
+          "binding": "bound"
+        },
+        {
+          "path": "/currency",
+          "binding": "frozen"
+        }
+      ],
+      "actions": [
+        {
+          "name": "mark_paid",
+          "binding": "bound"
+        },
+        {
+          "name": "archive",
+          "binding": "unbound"
+        }
+      ],
+      "minRefreshSeconds": 91
+    }
+  },
+  "detailSnapshot": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "id": "3",
+      "title": "Invoices at the end of March",
+      "scope": "personal",
+      "mode": "snapshot",
+      "savedAt": "2026-12-14T11:49:11.603427+00:00",
+      "savedBy": "Ana Sousa",
+      "pinned": false,
+      "catalogId": "https://example.test/catalogs/invoices/v1",
+      "operations": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "invoices",
+            "catalogId": "https://example.test/catalogs/invoices/v1",
+            "components": [
+              {
+                "id": "root",
+                "component": "Column",
+                "children": [
+                  "rows",
+                  "note",
+                  "pay",
+                  "hide"
+                ]
+              },
+              {
+                "id": "rows",
+                "component": "List",
+                "children": {
+                  "componentId": "row",
+                  "path": "/invoices"
+                }
+              },
+              {
+                "id": "row",
+                "component": "Text",
+                "text": {
+                  "@path": "number"
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": {
+                  "@path": "/currency"
+                }
+              },
+              {
+                "id": "t",
+                "component": "Text",
+                "text": "Paid"
+              },
+              {
+                "id": "pay",
+                "component": "Button",
+                "child": "t",
+                "action": {
+                  "event": {
+                    "name": "mark_paid",
+                    "context": {
+                      "invoice": 7
+                    }
+                  }
+                }
+              },
+              {
+                "id": "hide",
+                "component": "Button",
+                "child": "t",
+                "action": {
+                  "event": {
+                    "name": "archive",
+                    "context": {
+                      "invoice": 7
+                    }
+                  }
+                }
+              }
+            ],
+            "dataModel": {
+              "invoices": [
+                {
+                  "number": 7,
+                  "total": 120
+                }
+              ],
+              "budget": 900,
+              "rate": 1.08,
+              "currency": "EUR"
+            }
+          }
+        }
+      ],
+      "paths": [
+        {
+          "path": "",
+          "binding": "frozen"
+        }
+      ],
+      "actions": [
+        {
+          "name": "mark_paid",
+          "binding": "unbound"
+        },
+        {
+          "name": "archive",
+          "binding": "unbound"
+        }
+      ],
+      "minRefreshSeconds": 91
+    }
+  },
+  "refresh": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "paths": [
+        {
+          "path": "/budget",
+          "status": "refused"
+        },
+        {
+          "path": "/invoices",
+          "status": "ok",
+          "value": [
+            {
+              "number": 7,
+              "total": 120
+            }
+          ]
+        },
+        {
+          "path": "/rate",
+          "status": "client"
+        }
+      ],
+      "clientCalls": [
+        {
+          "id": "c3",
+          "tool": "read_selection",
+          "args": {
+            "scope": "page"
+          }
+        }
+      ]
+    }
+  },
+  "refreshTooSoon": {
+    "status": 429,
+    "retryAfter": "91",
+    "body": {
+      "error": "this widget was refreshed moments ago"
+    }
+  },
+  "secondLeg": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "paths": [
+        {
+          "path": "/budget",
+          "status": "refused"
+        },
+        {
+          "path": "/invoices",
+          "status": "ok",
+          "value": [
+            {
+              "number": 7,
+              "total": 120
+            }
+          ]
+        },
+        {
+          "path": "/rate",
+          "status": "ok",
+          "value": 1.09
+        }
+      ]
+    }
+  },
+  "secondLegAgain": {
+    "status": 409,
+    "retryAfter": null,
+    "body": {
+      "error": "no refresh is waiting for these results"
+    }
+  },
+  "detailAfterRefresh": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "id": "1",
+      "title": "Open invoices",
+      "scope": "personal",
+      "mode": "live",
+      "pinned": true,
+      "catalogId": "https://example.test/catalogs/invoices/v1",
+      "operations": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "invoices",
+            "catalogId": "https://example.test/catalogs/invoices/v1",
+            "components": [
+              {
+                "id": "root",
+                "component": "Column",
+                "children": [
+                  "rows",
+                  "note",
+                  "pay",
+                  "hide"
+                ]
+              },
+              {
+                "id": "rows",
+                "component": "List",
+                "children": {
+                  "componentId": "row",
+                  "path": "/invoices"
+                }
+              },
+              {
+                "id": "row",
+                "component": "Text",
+                "text": {
+                  "@path": "number"
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": {
+                  "@path": "/currency"
+                }
+              },
+              {
+                "id": "t",
+                "component": "Text",
+                "text": "Paid"
+              },
+              {
+                "id": "pay",
+                "component": "Button",
+                "child": "t",
+                "action": {
+                  "event": {
+                    "name": "mark_paid",
+                    "context": {
+                      "invoice": 7
+                    }
+                  }
+                }
+              },
+              {
+                "id": "hide",
+                "component": "Button",
+                "child": "t",
+                "action": {
+                  "event": {
+                    "name": "archive",
+                    "context": {
+                      "invoice": 7
+                    }
+                  }
+                }
+              }
+            ],
+            "dataModel": {
+              "invoices": [
+                {
+                  "number": 7,
+                  "total": 120
+                }
+              ],
+              "rate": 1.09,
+              "currency": "EUR"
+            }
+          }
+        }
+      ],
+      "paths": [
+        {
+          "path": "/budget",
+          "binding": "bound"
+        },
+        {
+          "path": "/invoices",
+          "binding": "bound"
+        },
+        {
+          "path": "/rate",
+          "binding": "bound"
+        },
+        {
+          "path": "/currency",
+          "binding": "frozen"
+        }
+      ],
+      "actions": [
+        {
+          "name": "mark_paid",
+          "binding": "bound"
+        },
+        {
+          "name": "archive",
+          "binding": "unbound"
+        }
+      ],
+      "minRefreshSeconds": 91
+    }
+  },
+  "detailSharedUnread": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "id": "2",
+      "title": "Open invoices",
+      "scope": "shared",
+      "mode": "live",
+      "pinned": false,
+      "catalogId": "https://example.test/catalogs/invoices/v1",
+      "operations": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "invoices",
+            "catalogId": "https://example.test/catalogs/invoices/v1",
+            "components": [
+              {
+                "id": "root",
+                "component": "Column",
+                "children": [
+                  "rows",
+                  "note",
+                  "pay",
+                  "hide"
+                ]
+              },
+              {
+                "id": "rows",
+                "component": "List",
+                "children": {
+                  "componentId": "row",
+                  "path": "/invoices"
+                }
+              },
+              {
+                "id": "row",
+                "component": "Text",
+                "text": {
+                  "@path": "number"
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": {
+                  "@path": "/currency"
+                }
+              },
+              {
+                "id": "t",
+                "component": "Text",
+                "text": "Paid"
+              },
+              {
+                "id": "pay",
+                "component": "Button",
+                "child": "t",
+                "action": {
+                  "event": {
+                    "name": "mark_paid",
+                    "context": {
+                      "invoice": 7
+                    }
+                  }
+                }
+              },
+              {
+                "id": "hide",
+                "component": "Button",
+                "child": "t",
+                "action": {
+                  "event": {
+                    "name": "archive",
+                    "context": {
+                      "invoice": 7
+                    }
+                  }
+                }
+              }
+            ],
+            "dataModel": {}
+          }
+        }
+      ],
+      "paths": [
+        {
+          "path": "/budget",
+          "binding": "bound"
+        },
+        {
+          "path": "/invoices",
+          "binding": "bound"
+        },
+        {
+          "path": "/rate",
+          "binding": "bound"
+        }
+      ],
+      "actions": [
+        {
+          "name": "mark_paid",
+          "binding": "bound"
+        },
+        {
+          "name": "archive",
+          "binding": "unbound"
+        }
+      ],
+      "minRefreshSeconds": 91
+    }
+  },
+  "consent": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "status": "consent",
+      "consent": {
+        "token": "consent-token-1",
+        "tool": "set_invoice_status",
+        "arguments": {
+          "status": "paid",
+          "invoice": 7
+        }
+      }
+    }
+  },
+  "actionOk": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "status": "ok"
+    }
+  },
+  "actionUnavailable": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "status": "unavailable"
+    }
+  },
+  "refreshAfterAction": {
+    "status": 200,
+    "retryAfter": null,
+    "body": {
+      "paths": [
+        {
+          "path": "/budget",
+          "status": "refused"
+        },
+        {
+          "path": "/invoices",
+          "status": "ok",
+          "value": [
+            {
+              "number": 7,
+              "total": 120
+            }
+          ]
+        },
+        {
+          "path": "/rate",
+          "status": "client"
+        }
+      ],
+      "clientCalls": [
+        {
+          "id": "c3",
+          "tool": "read_selection",
+          "args": {
+            "scope": "page"
+          }
+        }
+      ]
+    }
+  },
+  "snapshotRefresh": {
+    "status": 409,
+    "retryAfter": null,
+    "body": {
+      "error": "a snapshot is never refreshed"
+    }
+  }
+}

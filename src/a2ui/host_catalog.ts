@@ -13,16 +13,20 @@ export interface RegisteredCatalog {
 /**
  * The basic catalog, joined by the host's components under the host's id. One
  * catalog is posted because a server reads one; surfaces under the basic id
- * keep the basic renderers. Throws on a catalog that could not work.
+ * keep the basic renderers. Throws on a catalog that could not work, naming
+ * `caller`, where the host gave it.
  */
-export function hostCatalog(host: A2uiHostCatalog | undefined): RegisteredCatalog {
+export function hostCatalog(
+  host: A2uiHostCatalog | undefined,
+  caller = "registerA2ui",
+): RegisteredCatalog {
   const basic = [A2UI_CATALOG.catalogId, CATALOG_COMPONENTS] as const;
   if (host === undefined) {
     return { posted: A2UI_CATALOG, renderers: new Map([basic]) };
   }
   const problem = problemOf(host);
   if (problem !== null) {
-    throw new Error(`registerA2ui: ${problem}`);
+    throw new Error(`${caller}: ${problem}`);
   }
   return {
     posted: {

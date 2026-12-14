@@ -78,6 +78,7 @@ await check("every page loads cold, with no server", async () => {
     "agents/alone.html?piece=inbox",
     "editors/",
     "answer/",
+    "app/widget.html",
   ]) {
     const page = await visit(path);
     await page.waitForFunction(() =>

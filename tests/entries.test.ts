@@ -18,6 +18,7 @@ import {
   THREADS_BUNDLE,
   VENDORED_BUNDLE,
   VENDORED_BUNDLES,
+  WIDGET_BUNDLE,
 } from "../esbuild.config.mjs";
 import * as a2ui from "../src/a2ui.js";
 import * as answer from "../src/answer.js";
@@ -32,6 +33,7 @@ import * as mcpApps from "../src/mcp_apps.js";
 import * as routines from "../src/routines.js";
 import * as skills from "../src/skills.js";
 import * as threads from "../src/threads.js";
+import * as widget from "../src/widget.js";
 
 interface Manifest {
   readonly exports: Record<string, { readonly types?: string; readonly import: string }>;
@@ -226,29 +228,91 @@ describe("the package entries", () => {
     ).toEqual([]);
   });
 
-  it("reaches no @ag-ui import from the library answer entry, through its chunks", async () => {
-    const result = await build({ ...LIBRARY, write: false, metafile: true });
-    const outputs = result.metafile.outputs;
-    const entry = Object.keys(outputs).find((path) => path.endsWith("/answer.js"));
-    expect(entry).toBeDefined();
-    const reached = new Set<string>();
-    const walk = (path: string): void => {
-      if (reached.has(path)) return;
-      reached.add(path);
-      for (const edge of outputs[path]?.imports ?? []) {
-        if (edge.kind === "import-statement" || edge.kind === "dynamic-import") walk(edge.path);
-      }
-    };
-    walk(entry as string);
-    expect(reached.size).toBeGreaterThan(1);
-    expect([...reached].filter((path) => path.includes("@ag-ui/"))).toEqual([]);
+  it("publishes the widget and the list of them as one entry and one vendored file", () => {
+    expect(Object.keys(widget).sort()).toEqual([
+      "AgUiWidget",
+      "AgUiWidgets",
+      "WIDGETS_LOADED_EVENT",
+      "WIDGETS_TAG",
+      "WIDGET_ACTED_EVENT",
+      "WIDGET_ERROR_EVENT",
+      "WIDGET_LOADED_EVENT",
+      "WIDGET_PINNED_EVENT",
+      "WIDGET_REFRESHED_EVENT",
+      "WIDGET_SAVED_EVENT",
+      "WIDGET_TAG",
+      "defineWidget",
+      "defineWidgets",
+    ]);
+    expect(Object.keys(index).filter((name) => name in widget)).toEqual([]);
+    expect(MANIFEST.exports["./widget"]).toEqual({
+      types: "./dist/widget.d.ts",
+      import: "./dist/widget.js",
+    });
+    expect(LIBRARY.entryPoints).toContain("src/widget.ts");
+    expect(WIDGET_BUNDLE.entryPoints).toEqual(["src/widget.ts"]);
+    expect(MANIFEST.exports["./widget/bundle"]).toEqual({
+      types: "./dist/widget.d.ts",
+      import: `./${WIDGET_BUNDLE.outfile}`,
+    });
   });
+
+  it("keeps the widget out of the main bundle", async () => {
+    expect(Object.keys(bundle)).not.toContain("defineWidget");
+    const result = await build({ ...VENDORED_BUNDLE, write: false, metafile: true });
+    const inputs = Object.keys(result.metafile.inputs);
+    expect(inputs.filter((path) => path.startsWith("src/widget"))).toEqual([]);
+  });
+
+  it("keeps the chat and the protocol packages out of the widget bundle", async () => {
+    const result = await build({ ...WIDGET_BUNDLE, write: false, metafile: true });
+    const inputs = Object.keys(result.metafile.inputs);
+    expect(inputs).toContain("src/widget.ts");
+    expect(
+      inputs.filter(
+        (path) =>
+          path === "src/index.ts" ||
+          path === "src/chat.ts" ||
+          path === "src/a2ui.ts" ||
+          path === "src/core/ag_ui_chat.ts" ||
+          path === "src/agents/ag_ui_agents.ts" ||
+          path === "src/ui/ui_strings.ts" ||
+          path.startsWith("src/mcp_apps") ||
+          path.startsWith("src/threads") ||
+          path.startsWith("src/inbox") ||
+          path.includes("@ag-ui"),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each(["answer", "widget"])(
+    "reaches no @ag-ui import from the library %s entry, through its chunks",
+    async (name) => {
+      const result = await build({ ...LIBRARY, write: false, metafile: true });
+      const outputs = result.metafile.outputs;
+      const entry = Object.keys(outputs).find((path) => path.endsWith(`/${name}.js`));
+      expect(entry).toBeDefined();
+      const reached = new Set<string>();
+      const walk = (path: string): void => {
+        if (reached.has(path)) return;
+        reached.add(path);
+        for (const edge of outputs[path]?.imports ?? []) {
+          if (edge.kind === "import-statement" || edge.kind === "dynamic-import") walk(edge.path);
+        }
+      };
+      walk(entry as string);
+      expect(reached.size).toBeGreaterThan(1);
+      expect([...reached].filter((path) => path.includes("@ag-ui/"))).toEqual([]);
+    },
+  );
 
   it("defines nothing at import", () => {
     expect(customElements.get(ELEMENT_TAG)).toBeUndefined();
     expect(customElements.get(threads.THREADS_TAG)).toBeUndefined();
     expect(customElements.get(inbox.INBOX_TAG)).toBeUndefined();
     expect(customElements.get(answer.ANSWER_TAG)).toBeUndefined();
+    expect(customElements.get(widget.WIDGET_TAG)).toBeUndefined();
+    expect(customElements.get(widget.WIDGETS_TAG)).toBeUndefined();
   });
 
   it("declares itself free of import side effects", () => {

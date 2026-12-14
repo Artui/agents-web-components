@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] — 2026-12-14
+
+### Added
+
+- **The `widgets` contract surface: a surface an agent drew, saved and shown outside the chat.**
+  `docs/contract/widgets.md` and `widgets.schema.json` state the routes under a new
+  `data-widgets-url` (save, list, fetch, delete, refresh in two legs, actions and a per-viewer pin),
+  each body, each refusal and each refresh status. Every widget states its `mode`: `live`, or a
+  `snapshot` that keeps its data and names who saved it and when. An action that writes first
+  answers `consent` with the call to show the viewer, unless the server's own code says the click is
+  enough. The surface sits beside the levels (level `null`), so it does not raise `contractVersion`
+  and no server's conformance level moves. `agui-conformance` takes `--data-widgets-url` and probes
+  it; with `--writes` it writes only to the widget it saved. A `429`'s `Retry-After` has to be
+  exposed to be read from another origin. Host opt-in: none for the contract itself;
+  `<ag-ui-widget>`, `<ag-ui-widgets>` and the save control (all below) are its readers.
+- **A surface the agent drew can be saved as a widget.** Under it, a button opens a form for the
+  title, who sees it and whether it stays live or keeps today's data, over the modes the server's
+  list offers. After a save it names the parts that stay frozen and the buttons that do nothing,
+  and the chat fires `ag-ui-widget-saved`. `registerA2ui` takes `strings` for its texts.
+  **Host opt-in: yes.** Set `data-widgets-url` on a chat that has `registerA2ui`; where
+  `data-capabilities-url` is set, its document must list `widgets`. A host that passes its own
+  object instead of the chat needs the new optional `A2uiHost` members.
+- **`<ag-ui-widget>` (`./widget`, `./widget/bundle`): one saved widget, drawn by its id with no chat
+  on the page.** Set `data-widgets-url` and `widget-id`. It draws the surface with the A2UI
+  renderers (and a host's own components, through `catalog`), and keeps a live widget current: on
+  load, on its Refresh button and every `refresh-seconds` while the document is visible, never
+  sooner than the server's floor or a `429`'s `Retry-After`. Data the viewer may not read, or that
+  could not be read, is emptied rather than left from before, and one line says so. A snapshot shows
+  when and by whom it was saved, has no Refresh and takes no action. Where the server asks before an
+  action that writes, it shows the tool and every argument, and the action goes through only when
+  the viewer agrees. `registerTool`, `refresh()`, `strings`, `headers`, `getHeaders`, `credentials`
+  and `trustedOrigins` are as on the other elements; it fires `ag-ui-widget-loaded`, `-refreshed`,
+  `-acted`, `-pinned` and `-error`. See [Saved
+  widgets](https://artui.github.io/agents-web-components/widget/). **Host opt-in: yes.** Nothing
+  changes until a page imports the entry, calls `defineWidget()` and places the element; the server
+  has to serve the widgets contract.
+- **`<ag-ui-widgets>` (the same `./widget` and `./widget/bundle`): the list of a viewer's widgets, one
+  `<ag-ui-widget>` each.** With `pinned` it lists the ones they pinned (`?pinned=1`), and without it
+  every one they may see, in a grid that is one column where it is narrow. `headers`, `getHeaders`,
+  `credentials`, `trustedOrigins`, `catalog`, `strings`, `registerTool`, `refresh-seconds` and the
+  `data-csrf-*` attributes set on the list reach every card. Unpinning a card takes it off the pinned
+  list, and a pin or unpin of the same widgets URL elsewhere on the page reads the list again; a
+  reload keeps the cards that stay, with what is typed in them. It has `reload()`, fires
+  `ag-ui-widgets-loaded` with `{count}`, and says when the list is empty, refused or failed. See
+  [A list of widgets](https://artui.github.io/agents-web-components/widget/#a-list-of-widgets).
+  **Host opt-in: yes.** Call `defineWidgets()`, which defines `<ag-ui-widget>` too, and place the
+  element.
+- **A widget's Pin button shows its state in a pin: solid and upright while pinned, a tilted outline
+  while not**, beside the border it had, so the state does not rest on colour. Its name stays "Pin" and
+  `aria-pressed` says which. Host opt-in: none.
+- **`ClientTool` takes `refreshable`**, which lets a saved widget call the tool by itself each time
+  it refreshes, with nobody asked. **Host opt-in: yes**, per tool, off by default: set it only on a
+  tool that reads and changes nothing. A tool whose `parameters` carry `x-destructive` is never
+  called this way. The chat ignores it, and it is not sent to the agent.
+- **`SurfaceScope` has `gate(action, apply)`**, for an A2UI component that sends an action: it says
+  whether the surface lets that action through now, and again when that changes, as the basic
+  `Button` uses it to disable itself. Host opt-in: a host component with a control of its own should
+  call it, so the control looks disabled when it is; the surface refuses the action either way. In a
+  chat every action is let through, as before.
+- **`scripts/check-contract` lets a surface at level `null` through without a version bump** when
+  its gate is one no existing surface uses. A repository check only: nothing for a host.
+
 ### Changed
 
 - **A link in the inbox's `footer` slot reads as part of the popover**, in its text colour and
@@ -2228,7 +2290,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/Artui/agents-web-components/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/Artui/agents-web-components/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/Artui/agents-web-components/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/Artui/agents-web-components/compare/v0.39.0...v0.40.0

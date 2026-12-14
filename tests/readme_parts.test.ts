@@ -130,6 +130,27 @@ const DYNAMIC: Record<string, readonly string[]> = {
   ],
   // ag_ui_threads #row: mark mark-<status>, one per row the store marks.
   "#row mark": ["mark", "mark-running", "mark-waiting", "mark-failed", "mark-unread"],
+  // widget/utils part(): the frame of the widget and of the list of them, one name per call.
+  "widget part()": [
+    "widget",
+    "header",
+    "title",
+    "pin",
+    "refresh",
+    "saved",
+    "surface",
+    "messages",
+    "withheld",
+    "unread",
+    "status",
+    "retry",
+    "frozen",
+    "widgets",
+    "widgets-messages",
+    "widgets-status",
+    "widgets-empty",
+    "widgets-retry",
+  ],
 };
 
 /**
@@ -137,7 +158,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 20, variable: 1 };
+const RUNTIME_ASSEMBLED = { template: 20, variable: 2 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
