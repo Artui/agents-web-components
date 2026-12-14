@@ -8,7 +8,8 @@ import { type AgUiInbox, defineInbox, INBOX_TAG } from "../../src/inbox.js";
 
 /**
  * The "An agents home" stylesheet, read from its docs page (docs/agents.md): a fixed header is its
- * own stacking context, so the inbox popover in it must out-rank the page chat to stay visible.
+ * own stacking context, so the inbox popover in it must out-rank the page chat and the rail to
+ * stay visible, and the rail must out-rank the chat for its shadow to fall on it.
  */
 
 function recipeCss(): string {
@@ -60,6 +61,7 @@ describe("the README's agents home page", () => {
     const header = document.createElement("header");
     const inbox = document.createElement(INBOX_TAG) as AgUiInbox;
     header.append(inbox);
+    const rail = document.createElement("aside");
     const chat = document.createElement(ELEMENT_TAG);
     chat.setAttribute("endpoint", "/agent/");
     chat.setAttribute("placement", "page");
@@ -69,7 +71,7 @@ describe("the README's agents home page", () => {
       agents: [],
       openThread: () => Promise.resolve(),
     });
-    document.body.append(header, chat, provider);
+    document.body.append(header, rail, chat, provider);
     (inbox as unknown as { provider: unknown }).provider = provider;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     inbox.open = true;
@@ -83,5 +85,8 @@ describe("the README's agents home page", () => {
     const y = popover.bottom - 4;
     expect(y).toBeGreaterThan(chatTop);
     expect(document.elementFromPoint(popover.left + popover.width / 2, y)).toBe(inbox);
+    const layer = (element: Element): number => Number(getComputedStyle(element).zIndex);
+    expect(layer(rail)).toBeGreaterThan(layer(chat));
+    expect(layer(header)).toBeGreaterThan(layer(rail));
   });
 });

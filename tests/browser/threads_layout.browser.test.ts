@@ -133,6 +133,7 @@ describe("rows in a narrow rail", () => {
     const list = await mount("list", 220, rows(2));
     const row = all(list, ".row")[0] as HTMLElement;
     const remove = all(list, ".delete")[0] as HTMLElement;
+    (all(list, ".row-main")[0] as HTMLElement).focus();
 
     expect(remove.getBoundingClientRect().right).toBeLessThanOrEqual(
       row.getBoundingClientRect().right,

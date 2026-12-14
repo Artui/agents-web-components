@@ -22,7 +22,10 @@ export const ANSWER_STYLES: string = `
   min-width: 0;
   max-width: 100%;
   color: var(--_fg);
-  font: 14px/1.45 var(--_font);
+  /* Longhands: an inherit fallback inside the font shorthand drops the whole of it. */
+  font-family: var(--_font);
+  font-size: 14px;
+  line-height: 1.45;
 }
 :host([hidden]) {
   display: none;

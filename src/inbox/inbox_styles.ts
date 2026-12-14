@@ -19,7 +19,10 @@ export const INBOX_STYLES: string = `
   box-sizing: border-box;
   min-width: 0;
   color: var(--_fg);
-  font: 14px/1.35 var(--_font);
+  /* Longhands: an inherit fallback inside the font shorthand drops the whole of it. */
+  font-family: var(--_font);
+  font-size: 14px;
+  line-height: 1.35;
 }
 :host([variant="list"]) {
   display: block;
@@ -50,11 +53,16 @@ export const INBOX_STYLES: string = `
   border-radius: var(--_radius);
   background: none;
   color: inherit;
+  font: inherit;
   cursor: pointer;
 }
-.badge:hover,
+/* The badge sits in the host's bar, whose colour only its text tells: tint from that,
+   not from the popover's own surface, or the icon is lost on a dark bar. */
+.badge:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
 .badge[aria-expanded="true"] {
-  background: var(--_hover);
+  background: color-mix(in srgb, currentColor 20%, transparent);
 }
 .badge svg,
 .badge ::slotted(:is(svg, img)) {
@@ -238,6 +246,19 @@ export const INBOX_STYLES: string = `
   margin-block-start: 4px;
   padding: 8px 10px;
   border-block-start: 1px solid var(--_line);
+}
+.footer ::slotted(a) {
+  color: var(--_fg);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.footer ::slotted(a:hover) {
+  text-decoration: underline;
+}
+.footer ::slotted(a:focus-visible) {
+  outline: 2px solid var(--_ring);
+  outline-offset: -2px;
 }
 .footer ::slotted([hidden]) {
   display: none;
