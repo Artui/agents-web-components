@@ -307,7 +307,9 @@ describe("forking a run", () => {
       `/agent/fork/${chat.oldest}/`,
       `/agent/fork/${chat.oldest}/`,
     ]);
-    expect(chat.root.querySelector(".messages")?.textContent).toContain("409");
+    expect(chat.root.querySelector(".messages")?.textContent).toContain(
+      DEFAULT_UI_STRINGS.conversationNotLoaded,
+    );
     expect(server.said(chat.el.threadId as string)).toHaveLength(4);
 
     server.threadsDown = false;
@@ -317,6 +319,36 @@ describe("forking a run", () => {
       "user: one",
       "assistant: first",
       "user: what page is this?",
+    ]);
+  });
+
+  it("says the server's own words when it refuses the fork again for another reason", async () => {
+    const chat = await mountWithTurns();
+    server.answers.push({ refuse: 500 }, { refuse: 500 });
+    await chat.pick("fork", "one", "instead");
+    await chat.el.retryLastTurn();
+    await settle();
+    const shown = chat.root.querySelector(".messages")?.textContent;
+    expect(shown).toContain("500");
+    expect(shown).not.toContain(DEFAULT_UI_STRINGS.conversationNotLoaded);
+  });
+
+  it("keeps a turn sent before the server stored the fork it was told to stop", async () => {
+    const chat = await mountWithTurns();
+    server.answers.push({ hang: true, started: true });
+    await chat.pick("fork", "one", "instead");
+    server.stoppedSaveMs = 10;
+    server.runMs = 40;
+    await chat.el.stop();
+    await chat.say("go on");
+    await vi.waitFor(() => expect(chat.drawn().at(-1)).toBe("ok"));
+    expect(server.runs.length).toBe(5);
+    expect(server.said(chat.el.threadId as string)).toEqual([
+      "user: one",
+      "assistant: first",
+      "user: instead",
+      "user: go on",
+      "assistant: ok",
     ]);
   });
 

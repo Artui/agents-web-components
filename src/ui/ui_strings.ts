@@ -168,7 +168,10 @@ export interface UiStrings extends ConnectorsStrings {
   continueWhileLoading: string;
   /** Composer hint when the run picked to resume is not its conversation's newest any more. */
   resumeUnavailable: string;
-  /** Composer hint when a run could not be resumed because the server could not be read. */
+  /**
+   * Said when a turn was not taken because the conversation it continues could not be read from
+   * the server: a composer hint for a resume, and the run's error in a fork.
+   */
   conversationNotLoaded: string;
 
   // ── Composer ────────────────────────────────────────────────────────────────

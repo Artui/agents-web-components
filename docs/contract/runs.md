@@ -99,6 +99,11 @@ posted to the run endpoint with the whole conversation, which for a fork the com
 from the [threads surface](threads.md), so the forked thread has to be readable there, the turns of
 `<run>` included, by the time its `RUN_FINISHED` is sent.
 
+When those turns can't be read there (the fork's run failed before it was stored, or the read
+failed), the component posts to `fork/<run>/` again under the same `threadId`, with everything said
+since the fork. Seed it as the first request, or answer `409` when the server already holds that
+thread, so that nothing it holds is overwritten.
+
 The
 inbox answers a parked run's approvals through `resume/<run>/` with empty `messages` and AG-UI's
 `resume` list, one entry per interrupt of the row. Both routes answered `200` with

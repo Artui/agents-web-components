@@ -16,7 +16,7 @@ export type Answer =
   | { readonly approval: string }
   | { readonly error: string; readonly unstored?: true }
   | { readonly refuse: number }
-  | { readonly hang: true };
+  | { readonly hang: true; readonly started?: true };
 
 interface StoredRun extends RunRow {
   readonly thread_id: string;
@@ -50,6 +50,8 @@ export class FakeAgUiServer {
   readonly runs: StoredRun[] = [];
   readonly posts: PostedRun[] = [];
   readonly answers: Answer[] = [];
+  /** How long each run takes to finish and be stored, in milliseconds. */
+  runMs = 0;
   /** Set to make every thread read fail, as an unreachable server does. */
   threadsDown = false;
   /** Set to make the run index fail. */
@@ -140,6 +142,19 @@ export class FakeAgUiServer {
     if ("refuse" in answer) {
       return json({ error: "refused" }, answer.refuse);
     }
+    const start = { type: "RUN_STARTED", threadId, runId };
+    if ("hang" in answer && answer.started === true) {
+      const body = new ReadableStream({
+        start: (controller) => {
+          controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(start)}\n\n`));
+          signal?.addEventListener("abort", () => {
+            setTimeout(() => this.#store(threadId, history, asked), this.stoppedSaveMs);
+            controller.error(new DOMException("aborted", "AbortError"));
+          });
+        },
+      });
+      return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+    }
     if ("hang" in answer) {
       // Stopped before a byte was sent: the server keeps the turn once the request closes.
       return new Promise<Response>((_, reject) => {
@@ -149,7 +164,9 @@ export class FakeAgUiServer {
         });
       });
     }
-    const start = { type: "RUN_STARTED", threadId, runId };
+    if (this.runMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, this.runMs));
+    }
     const finished = { type: "RUN_FINISHED", threadId, runId };
     this.#made += 1;
     const id = `m-${this.#made}`;

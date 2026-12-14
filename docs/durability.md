@@ -301,8 +301,8 @@ them above your turn. If that first run fails or is stopped, its notice stays on
 and the turns are read before the next request instead. When they aren't there to read,
 because the server can't be reached or never stored that run, the request goes to the
 fork's endpoint again with everything said since. The server puts the earlier turns
-ahead of it, or refuses with a `409` if it does hold the conversation, and Retry then
-reads it again. Either way the conversation is never stored without them.
+ahead of it, or refuses with a `409` if it does hold the conversation: the transcript
+then says it couldn't be loaded (`conversationNotLoaded`), and Retry reads it again. Either way the conversation is never stored without them.
 
 That reading needs `data-threads-url`, or a `conversationStore` of your own that holds
 what the server stored. Without one, a fork works for its first answer, but the

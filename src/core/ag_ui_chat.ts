@@ -5817,6 +5817,7 @@ export class AgUiChat extends HTMLElement {
         }
       },
       connectionLostMessage: this.#strings.connectionLost,
+      notLoadedMessage: this.#strings.conversationNotLoaded,
       unfinishedMessage: this.#strings.callNotFinished,
       declinedMessage: this.#strings.declinedAction,
       maxToolRounds: readMaxToolRounds(this),

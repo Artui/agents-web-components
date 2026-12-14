@@ -374,6 +374,13 @@ export interface AgUiClientConfig extends AgUiRunInputs {
    */
   connectionLostMessage?: string;
   /**
+   * Error text when a request {@link followUp} sent through `agent` again is
+   * refused with a `409`: the server holds the conversation, whose earlier
+   * messages could not be read. Defaults to an English sentence; the host
+   * passes its localized string.
+   */
+  notLoadedMessage?: string;
+  /**
    * Result content for a tool call the conversation moved past without one: a
    * Stop while the stream was arriving, a round that ended on `RUN_ERROR`, a
    * call no {@link executeTool} answered, or history restored with a call still
@@ -461,6 +468,7 @@ export class AgUiClient {
    */
   readonly #closedMessageIds = new Set<string>();
   readonly #connectionLostMessage: string;
+  readonly #notLoadedMessage: string;
   readonly #unfinishedMessage: string;
   readonly #declinedMessage: string;
   readonly #maxToolRounds: number;
@@ -490,6 +498,8 @@ export class AgUiClient {
     this.#resolveInterrupts = config.resolveInterrupts ?? null;
     this.#onPersist = config.onPersist ?? (() => {});
     this.#connectionLostMessage = config.connectionLostMessage ?? "Connection lost";
+    this.#notLoadedMessage =
+      config.notLoadedMessage ?? "The conversation couldn't be loaded, so nothing was sent.";
     this.#unfinishedMessage =
       config.unfinishedMessage ??
       "Not finished: the run ended or moved on before this tool call returned a result.";
@@ -769,9 +779,10 @@ export class AgUiClient {
       if (this.#cancelled || isAbortError(error)) {
         this.#onCancelled();
       } else {
-        const message = error instanceof Error ? error.message : String(error);
         const refusal = codedRefusal(error);
         const status = refusedStatus(error);
+        const reason = error instanceof Error ? error.message : String(error);
+        const message = this.#repeats && status === 409 ? this.#notLoadedMessage : reason;
         const info = {
           ...(refusal === null ? {} : { code: refusal.code }),
           ...(status === null ? {} : { status }),
