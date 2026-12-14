@@ -19,7 +19,10 @@ export const THREADS_STYLES: string = `
   box-sizing: border-box;
   min-width: 0;
   color: var(--_fg);
-  font: 14px/1.35 var(--_font);
+  /* Longhands: an inherit fallback inside the font shorthand drops the whole of it. */
+  font-family: var(--_font);
+  font-size: 14px;
+  line-height: 1.35;
 }
 :host([hidden]) {
   display: none;
@@ -165,6 +168,7 @@ export const THREADS_STYLES: string = `
   width: 28px;
   height: 28px;
   margin-inline-end: 4px;
+  padding: 0;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -175,6 +179,13 @@ export const THREADS_STYLES: string = `
 }
 .rename {
   margin-inline-end: 0;
+}
+/* At rest they hold no width, so every row's mark ends at the same edge; they stay
+   focusable, and the negative margin takes back the row's gap. */
+.row:not(:hover, :focus-within) :is(.rename, .delete) {
+  width: 0;
+  margin-inline: -4px 0;
+  overflow: hidden;
 }
 .row:hover .rename,
 .row:focus-within .rename,

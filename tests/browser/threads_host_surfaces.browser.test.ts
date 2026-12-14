@@ -118,6 +118,7 @@ describe("rename", () => {
     const row = one(list, ".row");
     const rename = one(list, ".rename");
     const remove = one(list, ".delete");
+    one(list, ".row-main").focus();
 
     inside(rename, row);
     inside(remove, row);

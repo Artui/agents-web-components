@@ -163,13 +163,18 @@ page, or only the pieces you need, each imported from its own entry.
   header {
     position: fixed; inset: 0 0 auto 0; height: 52px;
     display: flex; justify-content: flex-end; align-items: center;
-    z-index: calc(var(--ag-ui-z-index, 2147483000) + 1);
+    z-index: calc(var(--ag-ui-z-index, 2147483000) + 2);
   }
-  aside { position: fixed; inset: 52px auto 0 0; width: 292px; overflow-y: auto; }
+  aside {
+    position: fixed; inset: 52px auto 0 0; width: 292px; overflow-y: auto;
+    z-index: calc(var(--ag-ui-z-index, 2147483000) + 1);
+    background: #fff; box-shadow: 4px 0 20px rgb(0 0 0 / 12%);
+  }
   ag-ui-chat {
     --ag-ui-inset: 52px 0 0 292px;
     --ag-ui-width: calc(100vw - 292px);
     --ag-ui-height: calc(100dvh - 52px);
+    --ag-ui-shadow: none;
   }
   @media (max-width: 640px) {
     aside { inset: 52px 0 auto 0; width: auto; height: 220px; }
@@ -196,7 +201,10 @@ page, or only the pieces you need, each imported from its own entry.
 - **Each piece stays its own entry.** Drop the inbox and leave out `./inbox`; drop the list and
   leave out `./threads`; a lone chat needs no provider. The inbox list and the threads need the
   provider only for the agents and the inbox they read.
-- **The header sits above the chat, its badge at the far end.** A fixed header is its own stacking context, so it takes one more than the chat's `--ag-ui-z-index`, or the page chat paints over the inbox popover, which opens toward the start from the badge, so the header pushes the badge to the end.
+- **The header sits above the chat, its badge at the far end.** A fixed header is its own stacking context, so it takes two more than the chat's `--ag-ui-z-index`, or the page chat or the rail paints over the inbox popover, which opens toward the start from the badge, so the header pushes the badge to the end.
+- **The rail sits between them.** It takes one more than the chat's `--ag-ui-z-index`, so its
+  shadow falls on the chat, and `--ag-ui-shadow: none` drops the chat's own, which would fall on
+  the rail.
 - **The chat is the page, fixed to the viewport.** `placement="page"` sizes itself to the
   viewport whatever `--ag-ui-inset` says, so state the box you leave with the inset, width and
   height tokens together, as above, and set `data-greeting="off"` where the page has its own
@@ -264,8 +272,8 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   is drawn at the tray's 20px; the tray is the fallback, so your navbar's own icon set can supply
   the mark). **`slot="empty"`** replaces the empty text, which stays its fallback. A child in
   **`slot="footer"`** sits under the list, in the badge's popover and in the list variant: a "See
-  all" link to your own page, say. It gets a rule above it and the rows' inset, which your own
-  styles override, and keyboard focus can reach it without closing the popover. Nothing is in
+  all" link to your own page, say. It gets a rule above it and the rows' inset, and a link takes
+  the popover's text colour with no underline until hovered, all of which your own styles override, and keyboard focus can reach it without closing the popover. Nothing is in
   the footer by default.
 
   ```html

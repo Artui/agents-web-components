@@ -14,43 +14,119 @@
         color: #1a1a2e;
         background: #f7f7fb;
       }
+      /* Three layers over the page: the chat at the bottom, the rail above it, and the
+         header above both, since the inbox popover opens out of the header. */
       header {
+        position: relative;
+        z-index: calc(var(--ag-ui-z-index, 2147483000) + 2);
         height: 52px;
         display: flex;
-        flex-wrap: nowrap;
         align-items: center;
-        gap: 8px 12px;
-        padding: 10px 20px;
+        gap: 16px;
+        padding: 0 16px 0 20px;
         background: #15151f;
         color: #fff;
-      }
-      header button[aria-pressed="true"] {
-        background: #9cc2ff;
-        color: #15151f;
-      }
-      aside {
-        position: fixed;
-        inset: 52px auto 0 0;
-        width: 292px;
-        padding: 0 16px 16px 20px;
-        overflow-y: auto;
-      }
-      @media (max-width: 640px) {
-        aside {
-          inset: 52px 0 auto 0;
-          width: auto;
-          height: 220px;
-          padding: 0 20px 8px;
-          border-bottom: 1px solid #d8d8e4;
-        }
-      }
-      aside h2 {
-        font-size: 0.9rem;
-        margin: 12px 0 6px;
       }
       header ag-ui-inbox {
         margin-inline-start: auto;
         color: #fff;
+      }
+      .switcher {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 10px;
+        background: rgb(255 255 255 / 10%);
+      }
+      .switcher button {
+        min-height: 28px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        color: rgb(255 255 255 / 72%);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .switcher button:hover {
+        color: #fff;
+      }
+      .switcher button[aria-pressed="true"] {
+        background: #fff;
+        color: #15151f;
+        box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+      }
+      .switcher button:focus-visible {
+        outline: 2px solid #9cc2ff;
+        outline-offset: 1px;
+      }
+      aside {
+        position: fixed;
+        z-index: calc(var(--ag-ui-z-index, 2147483000) + 1);
+        inset: 52px auto 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        width: 292px;
+        padding: 16px 10px;
+        overflow-y: auto;
+        background: #fff;
+        box-shadow: 0 0 0 1px rgb(21 21 31 / 6%), 4px 0 20px rgb(21 21 31 / 12%);
+      }
+      /* The rows inset their own content by 10px; headings and the demo's tools match it. */
+      aside h2 {
+        margin: 0 0 4px;
+        padding: 0 10px;
+        color: #62626f;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      .tools {
+        margin-top: auto;
+        padding: 12px 10px 0;
+        border-top: 1px solid #e6e6ee;
+        color: #62626f;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .tools summary {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .tools label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .tools input {
+        margin: 0;
+      }
+      .tools nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+      }
+      .tools a {
+        color: inherit;
+        text-underline-offset: 2px;
+      }
+      .tools a:hover {
+        color: #15151f;
+      }
+      .tools p {
+        margin: 12px 0 4px;
+        font-weight: 600;
+      }
+      .log {
+        margin: 0;
+        padding: 0;
+        font: 11px/1.5 ui-monospace, monospace;
+        list-style: none;
+        overflow-wrap: anywhere;
       }
       /* placement="page" is fixed to the viewport and sizes itself to it, so the
          host states the box it leaves: inset, width and height together. The rail is
@@ -59,27 +135,20 @@
         --ag-ui-inset: 52px 0 0 292px;
         --ag-ui-width: calc(100vw - 292px);
         --ag-ui-height: calc(100dvh - 52px);
+        --ag-ui-shadow: none;
       }
       @media (max-width: 640px) {
+        aside {
+          inset: 52px 0 auto 0;
+          width: auto;
+          height: 220px;
+          box-shadow: 0 0 0 1px rgb(21 21 31 / 6%), 0 4px 16px rgb(21 21 31 / 12%);
+        }
         ag-ui-chat {
           --ag-ui-inset: 272px 0 0 0;
           --ag-ui-width: 100vw;
           --ag-ui-height: calc(100dvh - 272px);
         }
-      }
-      nav a {
-        margin-inline-end: 8px;
-        font-size: 0.85rem;
-      }
-      .own-row {
-        display: block;
-        margin: 6px 0;
-        font-size: 0.85rem;
-      }
-      .log {
-        font: 12px ui-monospace, monospace;
-        padding: 0 0 0 16px;
-        overflow-wrap: anywhere;
       }
     </style>
   </head>
@@ -92,7 +161,7 @@
     >
       <header>
         <strong>Agents home</strong>
-        <span id="agents" role="group" aria-label="Agents"></span>
+        <span id="agents" class="switcher" role="group" aria-label="Agents"></span>
         <ag-ui-inbox id="badge">
           <svg
             slot="icon"
@@ -107,25 +176,30 @@
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
           </svg>
-          <a slot="footer" href="#">See all</a>
+          <a slot="footer" href="/agents/alone.html?piece=inbox">See all</a>
         </ag-ui-inbox>
       </header>
-        <aside>
-          <h2>Needs you, every agent</h2>
+      <aside>
+        <section aria-labelledby="needs-you">
+          <h2 id="needs-you">Needs you, every agent</h2>
           <ag-ui-inbox id="rail-inbox" variant="list" data-row-detail></ag-ui-inbox>
-          <label class="own-row">
-            <input type="checkbox" id="render-row" /> Draw each row myself
-          </label>
-          <h2>This agent's conversations</h2>
+        </section>
+        <section aria-labelledby="conversations">
+          <h2 id="conversations">This agent's conversations</h2>
           <ag-ui-threads></ag-ui-threads>
+        </section>
+        <details class="tools">
+          <summary>Demo tools</summary>
+          <label><input type="checkbox" id="render-row" /> Draw each inbox row myself</label>
           <nav aria-label="Each piece alone">
-            <a href="/agents/alone.html?piece=inbox">inbox alone</a>
-            <a href="/agents/alone.html?piece=threads">threads alone</a>
-            <a href="/agents/alone.html?piece=chat">chat alone</a>
+            <a href="/agents/alone.html?piece=inbox">Inbox alone</a>
+            <a href="/agents/alone.html?piece=threads">Threads alone</a>
+            <a href="/agents/alone.html?piece=chat">Chat alone</a>
           </nav>
-          <h2>Provider events</h2>
+          <p>Provider events</p>
           <ol class="log" id="log" aria-label="Provider events"></ol>
-        </aside>
+        </details>
+      </aside>
       <ag-ui-chat placement="page" data-greeting="off" data-start-open></ag-ui-chat>
     </ag-ui-agents>
     <script type="module" src="/agents/agents.js"></script>
