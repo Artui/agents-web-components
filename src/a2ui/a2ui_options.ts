@@ -1,6 +1,55 @@
 import type { A2uiHostCatalog } from "./a2ui_host_catalog.js";
 import type { A2uiErrorMessage } from "./core/a2ui_error_message.js";
 
+/** What the save control under a surface says; `A2uiOptions.strings` replaces any of it. */
+export interface A2uiStrings {
+  /** The button under the surface, and the form's name. */
+  readonly saveOpen: string;
+  /** The button once the surface was saved, since another save makes another widget. */
+  readonly saveAgain: string;
+  readonly saveChecking: string;
+  readonly saveUnavailable: string;
+  readonly saveTitle: string;
+  /** The title a surface with no text of its own starts with. */
+  readonly saveUntitled: string;
+  readonly saveScope: string;
+  readonly savePersonal: string;
+  readonly saveShared: string;
+  readonly saveMode: string;
+  readonly saveLive: string;
+  readonly saveSnapshot: string;
+  /** Said where a snapshot is about to be shared. */
+  readonly saveSharedSnapshot: string;
+  readonly saveSubmit: string;
+  readonly saveClose: string;
+  /** A save pressed while the run that draws the surface again is going. */
+  readonly saveWaiting: string;
+  readonly saveWorkingLive: string;
+  readonly saveWorkingSnapshot: string;
+  readonly saveDoneLive: string;
+  readonly saveDoneSnapshot: string;
+  /** Above the list of data paths a live widget keeps as they were saved. */
+  readonly saveFrozen: string;
+  /** A frozen path that is the whole of the data. */
+  readonly saveFrozenAll: string;
+  /** Above the list of actions the widget binds nothing to. */
+  readonly saveUnbound: string;
+  readonly saveTitleMissing: string;
+  readonly saveScopeRefused: string;
+  readonly saveModeRefused: string;
+  /** The button that picks a snapshot after a live save was refused for its mode. */
+  readonly saveOfferSnapshot: string;
+  readonly saveForbidden: string;
+  readonly saveNotFound: string;
+  readonly saveTooMany: string;
+  /** `{minutes}` is the wait the server asked for, rounded up. */
+  readonly saveTooManyUntil: string;
+  readonly saveBusy: string;
+  /** No answer came, so whether the widget was saved is not known. */
+  readonly saveUnanswered: string;
+  readonly saveFailed: string;
+}
+
 /** How `registerA2ui` is set up. */
 export interface A2uiOptions {
   /**
@@ -16,4 +65,6 @@ export interface A2uiOptions {
    * goes to the host; the default is `console.warn`.
    */
   readonly onError?: (message: A2uiErrorMessage) => void;
+  /** Words for the control that saves a surface as a widget, merged over the English ones. */
+  readonly strings?: Partial<A2uiStrings>;
 }

@@ -318,7 +318,8 @@ It returns the function that stops posting the catalog.
 
 The entry also exports the types a host writes against: `A2uiOptions`,
 `A2uiHostCatalog`, `A2uiComponentSchema`, `ComponentRenderer`, `SurfaceScope`,
-`A2uiComponent`, `CheckFailure`, `A2uiErrorMessage` and `A2uiHost`.
+`A2uiComponent`, `CheckFailure`, `A2uiErrorMessage`, `A2uiHost`, `A2uiStrings`
+and `WidgetSavedDetail`.
 
 The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
@@ -418,6 +419,62 @@ or change what a property means, take a new `catalogId`. A surface under an id
 no longer registered draws the "cannot be drawn here" notice rather than
 something wrong.
 
+### Saving a surface as a widget
+
+With `data-widgets-url` on the chat, each surface that drew gets a "Save as a
+widget" button under it, and the person keeps the surface outside the
+conversation. The attribute names a server that answers the
+[widgets contract](contract/widgets.md), such as django-ag-ui's `widgets/`:
+
+```html
+<ag-ui-chat endpoint="/ag-ui/" data-widgets-url="/ag-ui/widgets/"></ag-ui-chat>
+```
+
+Without the attribute, or with it empty, nothing is drawn and nothing is asked.
+With `data-capabilities-url` set too, the document has to list `widgets` in its
+`surfaces`. A `chat` object of your own needs every optional member of
+`A2uiHost`; an `<ag-ui-chat>` has them. Set the attribute before the
+conversation draws: a surface reads it when it is drawn.
+
+The button shows once the run that draws the surface has ended, and on a restored
+surface as well: a save sends the agent nothing and repeats no action. It opens
+a form that asks for:
+
+- a title, which starts as the surface's first heading, or else its first text;
+- who can see it: only the saver, or everyone who can see shared widgets;
+- what it shows later: it keeps up to date (`live`), or stays as it is now
+  (`snapshot`).
+
+Opening the form reads the list at `data-widgets-url` once, and the form offers only
+the [modes it names](contract/widgets.md#which-modes-to-offer) for each scope. A
+shared snapshot therefore appears only where the server allows one, and the form
+says that everyone will see the data as the saver sees it. The save and the list
+go through the chat's `request`, with its headers and credentials.
+
+A live save can take up to a minute, and nothing is posted twice meanwhile. Then
+the control lists the data that stays as it was saved and the buttons the widget
+cannot run, and its button reads "Save another widget", since each save makes one. When nothing can be kept
+up to date, the form says so and offers a snapshot, which it never picks by
+itself. Any refusal leaves the form open with what was typed, and a redraw of the
+surface leaves the form as it is.
+
+A save fires `ag-ui-widget-saved` on the chat, bubbling and composed. Its `detail`
+is `{ id, scope, mode }` as the server kept them, with no title and no data:
+
+```js
+chat.addEventListener("ag-ui-widget-saved", ({ detail }) => {
+  board.add(detail.id); // your own page
+});
+```
+
+`options.strings` replaces any of the control's words; `A2uiStrings` lists them:
+
+```js
+registerA2ui(chat, {
+  strings: { saveOpen: "Pin to my board", savePersonal: "Just me" },
+});
+```
+
 ### The server's context cap
 
 The catalog is posted as client context, and a server may cut that short for the
@@ -468,6 +525,13 @@ lands on the component's native control where it has one (the `<button>`, the
   `a2ui-choice-picker-options`, `a2ui-choice-picker-option`,
   `a2ui-choice-picker-input`, `a2ui-choice-picker-option-text`,
   `a2ui-choice-picker-message`.
+
+The control that [saves a surface](#saving-a-surface-as-a-widget) is an
+`a2ui-save` part after the surfaces, with `a2ui-save-button`, `a2ui-save-form`,
+`a2ui-save-fields`, `a2ui-save-label`, `a2ui-save-input`, `a2ui-save-group`,
+`a2ui-save-option`, `a2ui-save-note`, `a2ui-save-error`, `a2ui-save-offer`,
+`a2ui-save-buttons`, `a2ui-save-submit`, `a2ui-save-close` and
+`a2ui-save-status` inside it.
 
 The surfaces read the element's theme tokens, so a theme set on `<ag-ui-chat>`
 reaches them.

@@ -1,0 +1,304 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { A2UI_CATALOG } from "../../src/a2ui/a2ui_catalog.js";
+import { registerA2ui } from "../../src/a2ui.js";
+import { ELEMENT_TAG } from "../../src/constants.js";
+import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
+import { defineChat } from "../../src/core/define_chat.js";
+import { type Emit, makeFakeAgent } from "../helpers/fake_agent.js";
+
+/**
+ * Saving a surface from a real chat: its own requests, its focus, its layout.
+ * The bodies are the ones django-ag-ui's widgets tests recorded.
+ */
+const WIDGETS = "/ag-ui/widgets/";
+const MESSAGE = "a2ui-surface-draw-1";
+
+const PERSONAL_BOTH = { personal: ["live", "snapshot"], shared: ["live"] };
+const EVERYTHING = { personal: ["live", "snapshot"], shared: ["live", "snapshot"] };
+const SAVED_LIVE = {
+  id: "22",
+  title: "Orders",
+  scope: "personal",
+  mode: "live",
+  paths: [
+    { path: "/total", binding: "bound" },
+    { path: "/title", binding: "frozen" },
+  ],
+  actions: [
+    { name: "mark_paid", binding: "bound" },
+    { name: "archive", binding: "unbound" },
+  ],
+};
+const SAVED_SNAPSHOT = {
+  id: "177",
+  title: "Orders",
+  scope: "shared",
+  mode: "snapshot",
+  savedAt: "2026-12-14T11:48:18.178795+00:00",
+  savedBy: "press",
+  paths: [{ path: "", binding: "frozen" }],
+  actions: [],
+};
+
+function orders(text: string) {
+  return {
+    a2ui_operations: [
+      {
+        version: "1.0",
+        createSurface: {
+          surfaceId: "orders",
+          catalogId: A2UI_CATALOG.catalogId,
+          dataModel: { title: text },
+          components: [{ id: "root", component: "Text", text: { "@path": "/title" } }],
+        },
+      },
+    ],
+  };
+}
+
+beforeAll(() => {
+  defineChat();
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
+
+interface Setup {
+  readonly modes?: object;
+  readonly saved?: object;
+  readonly status?: number;
+  readonly width?: number;
+  readonly attributes?: Record<string, string>;
+}
+
+async function drawn({
+  modes = PERSONAL_BOTH,
+  saved = SAVED_LIVE,
+  status = 201,
+  width = 375,
+  attributes = {},
+}: Setup = {}) {
+  const posts: { body: Record<string, unknown>; headers: Headers }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    if (url !== WIDGETS) {
+      return new Response("{}", { status: 404 });
+    }
+    if (init.method === "GET") {
+      return new Response(JSON.stringify({ widgets: [], modes }));
+    }
+    posts.push({ body: JSON.parse(String(init.body)), headers: new Headers(init.headers) });
+    return new Response(JSON.stringify(saved), { status });
+  });
+  let text = "## Orders";
+  let release: () => void = () => {};
+  const handle = makeFakeAgent({
+    script: async (emit: Emit) => {
+      emit.runStart();
+      emit.activity("a2ui-surface", orders(text), MESSAGE);
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      emit.runEnd();
+    },
+  });
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  for (const [name, value] of Object.entries({
+    endpoint: "/agent/",
+    placement: "embedded",
+    "data-widgets-url": WIDGETS,
+    ...attributes,
+  })) {
+    el.setAttribute(name, value);
+  }
+  el.style.cssText = `width: ${width}px; height: 640px`;
+  el.headers = { "X-CSRFToken": "token" };
+  el.agentFactory = () => handle.agent;
+  registerA2ui(el);
+  document.body.append(el);
+  const root = el.shadowRoot as ShadowRoot;
+  const find = <T extends HTMLElement>(part: string) =>
+    root.querySelector<T>(`[part~="a2ui-save${part}"]`) as T;
+  const option = (words: string) =>
+    [...root.querySelectorAll<HTMLElement>('[part~="a2ui-save-option"]')].find(
+      (label) => label.textContent === words,
+    );
+  const run = async (again = "## Orders") => {
+    text = again;
+    void el.sendMessage("draw the orders");
+    await vi.waitUntil(() =>
+      root.querySelector('[part~="a2ui-text"]')?.textContent?.includes(again.slice(3)),
+    );
+  };
+  const finish = async () => {
+    release();
+    await vi.waitUntil(() => !el.running);
+  };
+  const open = async () => {
+    await userEvent.click(find("-button"));
+    await vi.waitUntil(() => find("-form") !== null);
+  };
+  const lines = () =>
+    [...find("-status").querySelectorAll("p, li")].map((line) => line.textContent);
+  await run();
+  return { el, root, posts, find, option, run, finish, open, lines };
+}
+
+const visible = (element: Element) => element.getClientRects().length > 0;
+
+describe("saving a surface from the chat", () => {
+  it("appears when the run ends, saves it live, and shows the parts that stay frozen", async () => {
+    const { el, find, finish, open, lines, posts } = await drawn();
+    expect(visible(find("-button"))).toBe(false);
+    await finish();
+    expect(visible(find("-button"))).toBe(true);
+    const heard: Event[] = [];
+    document.addEventListener("ag-ui-widget-saved", (event) => heard.push(event), { once: true });
+
+    await open();
+    expect(el.shadowRoot?.activeElement).toBe(find("-input"));
+    await userEvent.keyboard("{Enter}");
+    await vi.waitUntil(() => lines()[0] === "Saved.");
+
+    expect(lines()).toEqual([
+      "Saved.",
+      "These parts stay as they are now and will not update:",
+      "title",
+      "These buttons will not work in the saved widget:",
+      "Archive",
+    ]);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.body).toEqual({
+      threadId: el.threadId,
+      messageId: MESSAGE,
+      title: "Orders",
+      scope: "personal",
+      mode: "live",
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+    expect(posts[0]?.headers.get("X-CSRFToken")).toBe("token");
+    expect((heard[0] as CustomEvent).detail).toEqual({
+      id: "22",
+      scope: "personal",
+      mode: "live",
+    });
+    expect(heard[0]?.target).toBe(el);
+    expect(el.shadowRoot?.activeElement).toBe(find("-button"));
+  });
+
+  it("lets the saver pick live or a snapshot, and offers a shared snapshot only where it is listed", async () => {
+    const here = await drawn();
+    await here.finish();
+    await here.open();
+    const words = () =>
+      [...here.root.querySelectorAll('[part~="a2ui-save-option"]')]
+        .filter(visible)
+        .map((label) => label.textContent);
+    const scopes = ["Only me", "Everyone who can see shared widgets"];
+    expect(words()).toEqual([...scopes, "Keeps up to date", "Stays as it is now"]);
+    await userEvent.click(here.option("Stays as it is now") as HTMLElement);
+    await userEvent.click(here.option("Everyone who can see shared widgets") as HTMLElement);
+    expect(words()).toEqual([...scopes, "Keeps up to date"]);
+    expect(visible(here.find("-note"))).toBe(false);
+    await userEvent.click(here.option("Only me") as HTMLElement);
+    await userEvent.click(here.find("-submit"));
+    await vi.waitUntil(() => here.posts.length === 1);
+    expect(here.posts[0]?.body).toMatchObject({ scope: "personal", mode: "snapshot" });
+  });
+
+  it("shares a snapshot where the server lists it, and says whose data that shows", async () => {
+    const { finish, open, option, find, posts, lines } = await drawn({
+      modes: EVERYTHING,
+      saved: SAVED_SNAPSHOT,
+    });
+    await finish();
+    await open();
+    await userEvent.click(option("Everyone who can see shared widgets") as HTMLElement);
+    await userEvent.click(option("Stays as it is now") as HTMLElement);
+    expect(visible(find("-note"))).toBe(true);
+    expect(find("-note").textContent).toContain("as you see it now");
+    await userEvent.click(find("-submit"));
+    await vi.waitUntil(() => lines().length > 0 && lines()[0] !== "Saving...");
+    expect(posts[0]?.body).toMatchObject({ scope: "shared", mode: "snapshot" });
+    expect(lines()).toEqual(["Saved. It keeps the data as it is now."]);
+  });
+
+  it("keeps the caret and the words when a later run draws the surface again", async () => {
+    const { el, root, find, run, finish, open } = await drawn();
+    await finish();
+    await open();
+    const input = find<HTMLInputElement>("-input");
+    await userEvent.keyboard("!");
+    input.setSelectionRange(2, 2);
+    const typed = input.value;
+    await run("## Orders today");
+    expect(find("-input")).toBe(input);
+    expect([input.value, input.selectionStart]).toEqual([typed, 2]);
+    expect(root.querySelectorAll('[part~="a2ui-surface"]')).toHaveLength(1);
+    await finish();
+    expect(el.running).toBe(false);
+  });
+
+  it("closes on Escape, which the chat does not hear", async () => {
+    const { el, find, finish, open } = await drawn();
+    await finish();
+    await open();
+    const heard = vi.fn();
+    el.addEventListener("keydown", heard);
+    await userEvent.keyboard("{Escape}");
+    expect(visible(find("-form"))).toBe(false);
+    expect(el.shadowRoot?.activeElement).toBe(find("-button"));
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it.each(["light", "dark"])("fits a chat 280 pixels wide in the %s theme", async (theme) => {
+    const { root, find, option, finish, open, lines } = await drawn({
+      modes: EVERYTHING,
+      width: 280,
+      attributes: { theme },
+      status: 400,
+      saved: { error: "nothing in this widget can be refreshed or acted on", field: "mode" },
+    });
+    await finish();
+    await open();
+    const inside = () => {
+      const box = find("").getBoundingClientRect();
+      const all = [...find("").querySelectorAll("*")].filter(visible);
+      expect(all.length).toBeGreaterThan(0);
+      for (const child of all) {
+        const { left, right } = child.getBoundingClientRect();
+        expect(left).toBeGreaterThanOrEqual(box.left - 0.5);
+        expect(right).toBeLessThanOrEqual(box.right + 0.5);
+      }
+      expect(box.right).toBeLessThanOrEqual(280);
+      expect(find("").scrollWidth).toBeLessThanOrEqual(find("").clientWidth);
+    };
+    inside();
+    expect(getComputedStyle(find("-form")).color).toBe(
+      getComputedStyle(root.querySelector('[part~="a2ui-surface"]') as Element).color,
+    );
+    await userEvent.click(find("-submit"));
+    await vi.waitUntil(() => find("-offer") !== null);
+    expect(root.activeElement).toBe(find("-offer"));
+    inside();
+    await userEvent.click(option("Everyone who can see shared widgets") as HTMLElement);
+    await userEvent.click(option("Stays as it is now") as HTMLElement);
+    inside();
+    expect(lines()).toEqual([]);
+  });
+
+  it("wraps a frozen path longer than the chat is wide", async () => {
+    const path = `/${"unbroken".repeat(12)}`;
+    const { find, finish, open, lines } = await drawn({
+      width: 280,
+      saved: { ...SAVED_LIVE, paths: [{ path, binding: "frozen" }] },
+    });
+    await finish();
+    await open();
+    await userEvent.click(find("-submit"));
+    await vi.waitUntil(() => lines().includes(path.slice(1)));
+    expect(find("").scrollWidth).toBeLessThanOrEqual(find("").clientWidth);
+  });
+});

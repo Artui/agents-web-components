@@ -1,21 +1,41 @@
 import { A2UI_CONTEXT_DESCRIPTION } from "./a2ui/a2ui_context_description.js";
 import type { A2uiHost } from "./a2ui/a2ui_host.js";
-import type { A2uiOptions } from "./a2ui/a2ui_options.js";
+import type { A2uiOptions, A2uiStrings } from "./a2ui/a2ui_options.js";
 import { a2uiRenderer } from "./a2ui/a2ui_renderer.js";
 import { actionRequest } from "./a2ui/action_request.js";
+import { idCounter } from "./a2ui/core/id_counter.js";
 import { hostCatalog } from "./a2ui/host_catalog.js";
 import { overContextCap } from "./a2ui/over_context_cap.js";
+import { SaveControl } from "./a2ui/save_control.js";
+import { RUN_FINISHED_EVENT } from "./constants.js";
 import { randomRunId } from "./core/random_run_id.js";
 
 export type { A2uiComponentSchema } from "./a2ui/a2ui_component_schema.js";
 export type { A2uiHost } from "./a2ui/a2ui_host.js";
 export type { A2uiHostCatalog } from "./a2ui/a2ui_host_catalog.js";
-export type { A2uiOptions } from "./a2ui/a2ui_options.js";
+export type { A2uiOptions, A2uiStrings } from "./a2ui/a2ui_options.js";
 export type { A2uiComponent } from "./a2ui/core/a2ui_component.js";
 export type { A2uiErrorMessage } from "./a2ui/core/a2ui_error_message.js";
 export type { CheckFailure } from "./a2ui/core/check_failure.js";
 export type { ComponentRenderer } from "./a2ui/core/component_renderer.js";
 export type { SurfaceScope } from "./a2ui/core/surface_scope.js";
+export type { WidgetSavedDetail } from "./a2ui/save_control.js";
+
+/** Fired on the chat when a surface was saved as a widget; `detail` is `WidgetSavedDetail`. */
+const WIDGET_SAVED_EVENT = "ag-ui-widget-saved";
+
+/** The optional members of {@link A2uiHost} that saving a surface takes, all of them. */
+const SAVING_MEMBERS = [
+  "addEventListener",
+  "dispatchEvent",
+  "getAttribute",
+  "getCapabilities",
+  "request",
+  "running",
+  "threadId",
+] as const;
+
+type SavingHost = A2uiHost & Required<Pick<A2uiHost, (typeof SAVING_MEMBERS)[number]>>;
 
 /**
  * Draw A2UI 1.0 surfaces in `chat` and send their actions back.
@@ -25,6 +45,10 @@ export type { SurfaceScope } from "./a2ui/core/surface_scope.js";
  * entry the server reads its components from, and starts a run with
  * `forwardedProps.a2uiAction` for each action a live surface sends.
  * Returns the function that stops posting the catalog.
+ *
+ * Under a surface of a chat with `data-widgets-url` it offers to save the
+ * surface as a widget, when the chat's capabilities document, if it names one,
+ * lists `widgets`. A save fires `ag-ui-widget-saved` on the chat.
  *
  * When the server's capabilities document states `maxContextChars` and the
  * catalog is longer, the console is warned once, at the first run; the catalog
@@ -43,6 +67,7 @@ export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => v
       console.warn(problem);
     }
   };
+  const saves = canSave(chat) ? surfaceSaves(chat, options.strings) : undefined;
   chat.registerActivityRenderer({
     type: "a2ui-surface",
     render: a2uiRenderer(
@@ -51,7 +76,9 @@ export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => v
         void chat.run(actionRequest(action, randomRunId()));
       },
       onError,
+      saves?.controlFor,
     ),
+    ...(saves === undefined ? {} : { dispose: saves.dispose }),
   });
   return chat.registerContext(() => {
     // Read at a run, not here: the host may set the URL or its headers after registering.
@@ -59,4 +86,73 @@ export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => v
     compare().catch(() => {});
     return [{ description: A2UI_CONTEXT_DESCRIPTION, value: catalog }];
   });
+}
+
+function canSave(chat: A2uiHost): chat is SavingHost {
+  return SAVING_MEMBERS.every((member) => member in chat);
+}
+
+/** The save controls of one chat, each kept while its message is drawn or its form is in use. */
+function surfaceSaves(chat: SavingHost, strings: Partial<A2uiStrings> = {}) {
+  const controls = new Map<string, SaveControl>();
+  const nextId = idCounter();
+  const declared = async (): Promise<boolean> => {
+    // Only the attribute tells a chat with no document from one whose document could not be read.
+    if (!chat.getAttribute("data-capabilities-url")) {
+      return true;
+    }
+    const surfaces: unknown = (await chat.getCapabilities())?.surfaces;
+    return Array.isArray(surfaces) && surfaces.includes("widgets");
+  };
+  // Fires once the run is settled, for a run of another thread too, which `running` tells apart.
+  chat.addEventListener(RUN_FINISHED_EVENT, () => {
+    for (const control of controls.values()) {
+      control.hold(chat.running);
+    }
+  });
+  return {
+    controlFor: (messageId: string): HTMLElement | null => {
+      const url = chat.getAttribute("data-widgets-url");
+      const threadId = chat.threadId;
+      if (!url || threadId === null) {
+        return null;
+      }
+      const key = JSON.stringify([threadId, messageId]);
+      let control = controls.get(key);
+      if (control === undefined) {
+        const made = new SaveControl({
+          url,
+          threadId,
+          messageId,
+          request: (to, init) => chat.request(to, init),
+          strings,
+          nextId,
+          onSaved: (detail) => {
+            chat.dispatchEvent(
+              new CustomEvent(WIDGET_SAVED_EVENT, { detail, bubbles: true, composed: true }),
+            );
+          },
+        });
+        controls.set(key, made);
+        declared().then(
+          (yes) => {
+            if (yes) {
+              made.offer();
+            }
+          },
+          () => {},
+        );
+        control = made;
+      }
+      control.hold(chat.running);
+      return control.element;
+    },
+    dispose: (node: Node): void => {
+      for (const [key, control] of controls) {
+        if (node.contains(control.element) && !control.inUse) {
+          controls.delete(key);
+        }
+      }
+    },
+  };
 }
