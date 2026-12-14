@@ -112,7 +112,8 @@ A server **never turns one mode into the other**. A `live` save with no path and
 bind is not saved: it is a `400` whose `field` is `mode`, and an element may then offer a snapshot where
 [the list says it can](#which-modes-to-offer). When the server could not find out, because what
 works the bindings out failed or ran out of time, it is a `503`, and the same save may succeed
-later. A message the server holds no surface for, in a thread of the caller's, is a `404`.
+later. A message the server holds no surface for, in a thread of the caller's, is a `404`. A surface
+drawn in another version of A2UI than 1.0 is a `400` with no `field`, live or snapshot.
 
 ### Snapshots
 
