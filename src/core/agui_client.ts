@@ -347,6 +347,11 @@ export interface AgUiClientConfig extends AgUiRunInputs {
    * rejection sends nothing, and is the interaction's error.
    */
   followUp?: (messages: readonly Message[], started: boolean) => Promise<AbstractAgent | null>;
+  /**
+   * Whether the first request through `agent` is itself a repeat, for a fork an earlier
+   * page asked for: its `409` is {@link notLoadedMessage}, and no run to rejoin.
+   */
+  repeats?: boolean;
   handlers: AgUiClientHandlers;
   /** Executes frontend tool calls. Omit for server-only tool sets. */
   executeTool?: ExecuteTool;
@@ -450,7 +455,7 @@ export class AgUiClient {
   /** Whether a request was made through {@link #agent}, and whether a run of one began. */
   #asked = false;
   /** Whether {@link #agent} is being asked again, for a fork the server may hold by now. */
-  #repeats = false;
+  #repeats: boolean;
   /** Ends the wait for {@link AgUiClientConfig.followUp}, which a Stop cannot abort. */
   #stopWaiting: () => void = () => {};
   #started = false;
@@ -490,6 +495,7 @@ export class AgUiClient {
   constructor(config: AgUiClientConfig) {
     this.#agent = config.agent;
     this.#followUp = config.followUp ?? null;
+    this.#repeats = config.repeats ?? false;
     this.#onStateChanged = config.onStateChanged;
     this.#handlers = config.handlers;
     this.#getTools = config.getTools ?? (() => []);

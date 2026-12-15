@@ -5850,6 +5850,7 @@ export class AgUiChat extends HTMLElement {
     let follows = seed.follows;
     return new AgUiClient({
       agent,
+      repeats: seed.restored === true,
       ...(earlier === undefined
         ? {}
         : {

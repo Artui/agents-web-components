@@ -37,4 +37,10 @@ export interface ClientSeed {
     own: readonly Message[],
     started: boolean,
   ) => Promise<readonly Message[] | null>;
+  /**
+   * Whether `endpoint` was already asked for this conversation by an earlier page, so the
+   * client's first request is a repeat: a `409` to it means the server holds the conversation
+   * and could not read it, as it does for a later one.
+   */
+  readonly restored?: boolean;
 }
