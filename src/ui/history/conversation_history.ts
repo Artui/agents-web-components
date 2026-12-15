@@ -294,6 +294,8 @@ export class ConversationHistory {
   #loading: (() => void) | null = null;
   /** The fork on screen until its earlier turns are drawn, or `null`. */
   #fork: Fork | null = null;
+  /** Set while {@link drawFork} lets go of its hold, which sends the turn it read for. */
+  #forkRead = false;
   /** The thread switch under way and the promise that settles it, or `null`. */
   #switching: { readonly threadId: string; readonly done: Promise<void> } | null = null;
 
@@ -904,7 +906,12 @@ export class ConversationHistory {
     try {
       await this.loadFork();
     } finally {
+      // The release sends what the composer parked before it returns. Read or not, that
+      // turn is not waited for twice: a second read of a server still down would take it
+      // off the queue and hold it nowhere on screen.
+      this.#forkRead = true;
       hold.release();
+      this.#forkRead = false;
       if (this.#loading === waiting) {
         this.#endWait();
       }
@@ -914,10 +921,11 @@ export class ConversationHistory {
   /**
    * Whether the fork on screen was read back from this tab, and is read from the
    * server ahead of every request until it is whole: the first request of a
-   * client built for one would go to the fork's endpoint without asking.
+   * client built for one would go to the fork's endpoint without asking. Not
+   * for the turn {@link drawFork} sends as it ends, which that read was for.
    */
   get forkRestored(): boolean {
-    return this.#fork?.restored === true;
+    return this.#fork?.restored === true && !this.#forkRead;
   }
 
   /**
