@@ -214,10 +214,14 @@ export class AgUiWidget extends HTMLElement {
     this.#pin.addEventListener("click", () => void this.#togglePin());
     this.#refresh.addEventListener("click", () => this.#askRefresh());
     this.#chatAbout.addEventListener("click", () => {
+      // Hidden on a card that holds no widget, where a script can still click it.
+      if (this.#shown === null) {
+        return;
+      }
       const id = this.#id;
       this.#emit<WidgetReference>(CHAT_ABOUT_EVENT, {
         id,
-        title: (this.#shown as Shown).detail.title || id,
+        title: this.#shown.detail.title || id,
         include: includeOf(this.getAttribute("chat-about")),
       });
     });

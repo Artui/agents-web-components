@@ -2327,6 +2327,8 @@ export class AgUiChat extends HTMLElement {
       this.#changePrincipal(held, this.userKey);
     }
     this.#principalKey = this.userKey;
+    // A first connect handed nothing over, though a widget may have been given before it.
+    this.#reference.heldFor(this.userKey);
     // Namespace the built-in default store too (a host-injected store is used
     // verbatim). Must precede #wireThreadStore, which wraps the current store.
     this.conversationStore = this.#storage.scopeStore(this.#unwrappedStore(), this.userKey);
@@ -3276,9 +3278,8 @@ export class AgUiChat extends HTMLElement {
     }
   }
 
-  /** Put the widget's chip in the composer, and take it away with the conversation or the user it was for. */
+  /** Put the widget's chip in the composer, and take it away with the conversation it was for. */
   #mountReference(signal: AbortSignal): void {
-    this.#reference.heldFor(this.userKey);
     this.#reference.mount(this.#place.element, signal, this.#strings, () => this.#input.focus());
     // Ahead of a host's own listener, which may make the new conversation about another widget.
     this.addEventListener(
@@ -3295,9 +3296,6 @@ export class AgUiChat extends HTMLElement {
       },
       { signal, capture: true },
     );
-    const handover = new MutationObserver(() => this.#reference.heldFor(this.userKey));
-    handover.observe(this, { attributeFilter: ["user-key"] });
-    signal.addEventListener("abort", () => handover.disconnect());
   }
 
   /**
@@ -3980,6 +3978,7 @@ export class AgUiChat extends HTMLElement {
    */
   #changePrincipal(previousKey: string, nextKey: string): void {
     this.#principalKey = nextKey;
+    this.#reference.heldFor(nextKey);
     const live = this.#connected;
     const previous = this.#storage.conversationNamespace(previousKey);
     const next = this.#storage.conversationNamespace(nextKey);

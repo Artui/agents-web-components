@@ -4,11 +4,12 @@
  */
 
 import type { Context, Message } from "@ag-ui/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { WidgetReference } from "../src/ui/place/widget_reference.js";
+import { FakeAgUiServer } from "./helpers/fake_ag_ui_server.js";
 import { type FakeRunParams, makeFakeAgent } from "./helpers/fake_agent.js";
 
 const INVOICES: WidgetReference = { id: "42", title: "Open invoices", include: "both" };
@@ -26,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   document.body.replaceChildren();
   sessionStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 function create(attributes: Record<string, string> = {}): AgUiChat {
@@ -212,19 +214,71 @@ describe("when a chat stops being about a widget", () => {
     expect(label(el)).toBe("Stock");
   });
 
-  it("stays through a reload and a move of the same conversation", async () => {
+  it("stays where a fork goes on with the conversation", async () => {
+    const server = new FakeAgUiServer();
+    vi.stubGlobal("fetch", server.fetch);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-runs-url", "/agent/runs/");
+    document.body.append(el);
+    await settle();
+    await el.sendMessage("one");
+    await settle();
+    const forked = el.threadId;
+    el.chatAbout(INVOICES);
+    el.openCheckpoints();
+    await settle();
+    find<HTMLTextAreaElement>(el, ".input").value = "instead";
+    find(el, ".checkpoint-fork").click();
+    await settle();
+    expect(el.threadId).not.toBe(forked);
+    expect(label(el)).toBe("Open invoices");
+  });
+
+  it("goes with the conversation when it is deleted, and stays when another is", async () => {
     const el = mount();
     await send(el);
+    el.conversationStore.saveMessages("t1", [turn("u1")]);
     el.chatAbout(INVOICES);
-    await el.reload();
-    expect(label(el)).toBe("Open invoices");
-    const box = document.createElement("div");
-    document.body.append(box);
-    box.append(el);
+    el.deleteThread("t1");
     await flush();
     expect(label(el)).toBe("Open invoices");
-    expect(chip(el).previousElementSibling).toBe(find(el, ".place"));
+    el.deleteThread(el.threadId as string);
+    await flush();
+    expect(label(el)).toBeNull();
   });
+
+  it("lapses when the chat comes back to the page on another conversation", async () => {
+    const el = mount({ id: "sales" });
+    await send(el);
+    el.chatAbout(INVOICES);
+    el.remove();
+    el.id = "stock";
+    document.body.append(el);
+    await flush();
+    expect(label(el)).toBeNull();
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["nobody in particular", {}],
+    ["one user", { "user-key": "ana" }],
+  ])(
+    "stays through a reload and a move of the same conversation, for %s",
+    async (_, attributes) => {
+      const el = mount(attributes);
+      await send(el);
+      el.chatAbout(INVOICES);
+      await el.reload();
+      expect(label(el)).toBe("Open invoices");
+      const box = document.createElement("div");
+      document.body.append(box);
+      box.append(el);
+      await flush();
+      expect(label(el)).toBe("Open invoices");
+      expect(chip(el).previousElementSibling).toBe(find(el, ".place"));
+    },
+  );
 
   it("keeps one given before it connected, a new chat asked for first included", async () => {
     const el = create();
@@ -243,7 +297,7 @@ describe("when a chat stops being about a widget", () => {
     await flush();
     expect(label(el)).toBe("Open invoices");
     el.setAttribute("user-key", "rui");
-    await Promise.resolve();
+    // At once, not a moment later: nothing may read it as theirs in between.
     expect(label(el)).toBeNull();
     // Given to the new user in the same task, it is theirs.
     el.setAttribute("user-key", "eva");
@@ -251,8 +305,27 @@ describe("when a chat stops being about a widget", () => {
     await flush();
     expect(label(el)).toBe("Stock");
     el.removeAttribute("user-key");
-    await flush();
     expect(label(el)).toBeNull();
+  });
+
+  it("goes with a user renamed by a listener while the chat first connects", async () => {
+    const el = create({ "user-key": "ana", placement: "floating", "collapse-to": "none" });
+    el.chatAbout(INVOICES);
+    el.addEventListener("ag-ui-toggle", () => el.setAttribute("user-key", "rui"), { once: true });
+    document.body.append(el);
+    expect(el.userKey).toBe("rui");
+    expect(label(el)).toBeNull();
+  });
+
+  it("is never sent as the next user's, though they ask in the task that named them", async () => {
+    const el = mount({ "user-key": "ana" });
+    await flush();
+    el.chatAbout(INVOICES);
+    el.setAttribute("user-key", "rui");
+    await send(el);
+    // The send went out, so this is not the silence of a run that never started.
+    expect(rounds).toHaveLength(1);
+    expect(entries(rounds[0])).toEqual([]);
   });
 
   it("goes with the user who left while the chat was off the page", async () => {
@@ -263,6 +336,13 @@ describe("when a chat stops being about a widget", () => {
     el.setAttribute("user-key", "rui");
     document.body.append(el);
     expect(label(el)).toBeNull();
+  });
+
+  it("is left alone by a thread event a page dispatches with no detail", () => {
+    const el = mount();
+    el.chatAbout(INVOICES);
+    el.dispatchEvent(new CustomEvent("ag-ui-thread"));
+    expect(label(el)).toBe("Open invoices");
   });
 
   it("is not kept for another element of the same conversation", async () => {

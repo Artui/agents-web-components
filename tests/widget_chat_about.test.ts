@@ -135,6 +135,16 @@ describe("the Chat about this button", () => {
     expect(shown(element)).toBe(false);
   });
 
+  it("says nothing when a script clicks it on a card that holds no widget", async () => {
+    const element = await mount("gone", "");
+    const thrown = vi.fn((event: ErrorEvent) => event.preventDefault());
+    window.addEventListener("error", thrown);
+    find(element, "chat-about")?.click();
+    window.removeEventListener("error", thrown);
+    expect(thrown).not.toHaveBeenCalled();
+    expect(heard).toEqual([]);
+  });
+
   it("is passed on by the list, as it is and as it changes, and heard outside it", async () => {
     const list = document.createElement("ag-ui-widgets") as AgUiWidgets;
     list.setAttribute("data-widgets-url", BASE);

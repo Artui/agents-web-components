@@ -215,8 +215,11 @@ export interface UiStrings extends ConnectorsStrings {
   referenceShared: string;
   /** The name of the chip's list of what the agent is to look at. */
   referenceInclude: string;
+  /** A choice of that list: the widget as it is built, and its data. */
   referenceBoth: string;
+  /** A choice of that list: the widget as it is built, without its data. */
   referenceWidget: string;
+  /** A choice of that list: the data, without how it is drawn. */
   referenceData: string;
   /** The chip's button that takes it away. Token: `{title}`. */
   referenceRemove: string;

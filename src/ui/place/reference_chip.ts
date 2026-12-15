@@ -32,11 +32,15 @@ export class ReferenceChip {
 
   constructor() {
     this.element.className = "reference";
+    this.element.setAttribute("part", "reference");
     this.element.setAttribute("role", "group");
     this.#icon.className = "reference-icon";
+    this.#icon.setAttribute("part", "reference-icon");
     this.#icon.innerHTML = ICON_WIDGET;
     this.#label.className = "reference-label";
+    this.#label.setAttribute("part", "reference-label");
     this.#include.className = "reference-include";
+    this.#include.setAttribute("part", "reference-include");
     this.#include.append(
       ...WIDGET_INCLUDES.map((include) => {
         const option = document.createElement("option");
@@ -45,13 +49,10 @@ export class ReferenceChip {
       }),
     );
     this.#remove.className = "reference-remove";
+    this.#remove.setAttribute("part", "reference-remove");
     this.#remove.type = "button";
     this.#remove.textContent = "✕";
-    const parts = [this.#icon, this.#label, this.#include, this.#remove];
-    for (const element of [this.element, ...parts]) {
-      element.setAttribute("part", element.className);
-    }
-    this.element.append(...parts);
+    this.element.append(this.#icon, this.#label, this.#include, this.#remove);
   }
 
   /** Stand after `place` and wire the controls for one connection, with the strings it resolved. */
