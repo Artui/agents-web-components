@@ -154,7 +154,9 @@ JavaScript rounds an integer past 2<sup>53</sup>: `9007199254740993` would be sh
 `9007199254740992`. So a call that holds an integer it would show as another one is never asked
 about. There is no Agree button, nothing runs, and the line says "Not done: it holds a number too large
 to be shown exactly, so there is no way to check it here." A server whose tool takes such a number,
-a 64-bit id for one, should send it as a string, which is shown as it is.
+a 64-bit id for one, should send it as a string, which is shown as it is. The same holds for the
+data an action's `context` carries back: an id past 2<sup>53</sup> in it is rounded when the data is
+read, so the action would name another record. Send it as a string there too.
 
 A server may also take the action on the click alone, where its own code chose the tool and said that
 this is enough. Then no question is shown: the line says "Done." and the widget refreshes.
