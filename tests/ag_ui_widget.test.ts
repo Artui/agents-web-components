@@ -1772,6 +1772,97 @@ describe("consentCard", () => {
   });
 });
 
+describe("a refresh the server refuses whole", () => {
+  async function refuse(first: Recorded[], attributes: Record<string, string> = {}) {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 }, [BUDGET])],
+      "POST 1/refresh/": [ALL_READ, ...first],
+    });
+    const element = mount("1", attributes);
+    const errors = heard(element, "ag-ui-widget-error");
+    await settle();
+    expect(component(element, "budget")).toBe("901");
+    find(element, "refresh").click();
+    await settle();
+    return { element, errors };
+  }
+
+  it.each([
+    [403, "You may not see this widget."],
+    [404, "This widget could not be found."],
+  ])("empties the card on a %i: access, or the widget, is gone", async (status, line) => {
+    const { element, errors } = await refuse([failure(status)], { "refresh-seconds": "10" });
+    expect(find(element, "surface").childElementCount).toBe(0);
+    expect(find(element, "header").hidden).toBe(true);
+    expect(find(element, "title").textContent).toBe("");
+    expect(said(element)).toBe(line);
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
+    expect(find(element, "retry").hidden).toBe(false);
+    expect(errors).toEqual([{ id: "1", during: "refresh", status }]);
+    // Nothing asks by itself after that, as after a load that was refused.
+    const before = sent.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(before);
+  });
+
+  it("keeps the data on a 401, which is often only a sign-in that expired", async () => {
+    const { element, errors } = await refuse([failure(401)]);
+    expect(component(element, "budget")).toBe("901");
+    expect(find(element, "header").hidden).toBe(false);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(errors).toEqual([{ id: "1", during: "refresh", status: 401 }]);
+  });
+
+  it("empties it as well when the second leg is refused", async () => {
+    const first = read(
+      [{ path: "/rate", status: "client" }],
+      [{ id: "c1", tool: "read_rate", args: {} }],
+    );
+    const { element, errors } = await refuse([first, failure(403)]);
+    expect(refreshes()).toBe(3);
+    expect(find(element, "surface").childElementCount).toBe(0);
+    expect(find(element, "unread").hidden).toBe(true);
+    expect(errors).toEqual([{ id: "1", during: "refresh", status: 403 }]);
+  });
+
+  it("takes a question that was open away with the data it shows", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 }, [BUDGET])],
+      "POST 1/refresh/": [ALL_READ, failure(404)],
+      "POST 1/actions/": [recorded.consent],
+    });
+    const element = mount("1");
+    await settle();
+    (find(element, "surface").querySelector("button") as HTMLButtonElement).click();
+    await settle();
+    expect(find(element, "consent")).not.toBeNull();
+    find(element, "refresh").click();
+    await settle();
+    expect(find(element, "consent")).toBeNull();
+  });
+
+  it("fetches the widget again on Try again, and keeps the focus that was on its button", async () => {
+    const { element } = await refuse([failure(403), ALL_READ]);
+    find(element, "retry").click();
+    await settle();
+    expect(component(element, "budget")).toBe("901");
+    find(element, "refresh").focus();
+    serve({ "POST 1/refresh/": [failure(403)] });
+    find(element, "refresh").click();
+    await settle();
+    expect(element.shadowRoot?.activeElement).toBe(find(element, "widget"));
+  });
+
+  it("takes no focus that is elsewhere on the page", async () => {
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    const { element } = await refuse([failure(403)]);
+    expect(find(element, "retry").hidden).toBe(false);
+    expect(document.activeElement).toBe(field);
+  });
+});
+
 describe("a consent holding an integer that JavaScript rounds", () => {
   /** The recorded consent, its invoice written as `json`. */
   const asking = (json: string): Recorded => ({

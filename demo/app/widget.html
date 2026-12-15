@@ -61,7 +61,7 @@
         display: flex;
         align-items: center;
       }
-      .controls :is(input, button) {
+      .controls :is(input, select, button) {
         min-width: 0;
         padding: 6px 10px;
         font: inherit;
@@ -115,6 +115,11 @@
             action on one is followed by a refresh of the other, within about 6 seconds.
           </li>
           <li>
+            <strong>A refusal.</strong> Pick an answer beside the note, then press Refresh on a card: a
+            401 keeps its data, a 403 or a 404 empties it. Pick "as usual" and press Try again to have
+            it back.
+          </li>
+          <li>
             <strong>The floor.</strong> Mount again puts a new element in place of the live one. Within
             5 seconds of a refresh the server answers its first one with a 429, and it asks again when
             it may.
@@ -133,6 +138,15 @@
         <h2>Live</h2>
         <div class="controls">
           <label>A note on this page <input id="note" value="Call Brook &amp; Sons on Monday" /></label>
+          <label
+            >The server answers
+            <select id="refuse">
+              <option value="">as usual</option>
+              <option>401</option>
+              <option>403</option>
+              <option>404</option>
+            </select>
+          </label>
           <button type="button" id="again">Mount again</button>
         </div>
         <ag-ui-widget

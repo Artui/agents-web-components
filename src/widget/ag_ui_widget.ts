@@ -424,13 +424,13 @@ export class AgUiWidget extends HTMLElement {
     }
   }
 
-  #notLoaded(status: number | null): void {
+  #notLoaded(status: number | null, during: "load" | "refresh" = "load"): void {
     this.#surface.replaceChildren();
     this.#retry.hidden = false;
     this.#say(
       status === 401 || status === 403 ? "forbidden" : status === 404 ? "notFound" : "failed",
     );
-    this.#fail("load", status);
+    this.#fail(during, status);
   }
 
   /** The refresh button: say what comes of it, since a floor may hold it back. */
@@ -498,12 +498,26 @@ export class AgUiWidget extends HTMLElement {
     this.#emit<WidgetRefreshedDetail>(WIDGET_REFRESHED_EVENT, { id: this.#id, ...ended });
   }
 
-  /** A refresh request that failed keeps what is drawn, less a `client` path whose data never came. */
+  /**
+   * A refresh request that failed keeps what is drawn, less a `client` path
+   * whose data never came: a `401` too, often a sign-in that only expired. A
+   * `403` or `404` empties the card, since access or the widget is gone.
+   */
   #notRefreshed(
     shown: Shown,
     answer: Extract<WidgetAnswer<WidgetRefresh>, { body: null }>,
     second: boolean,
   ): void {
+    if (answer.status === 403 || answer.status === 404) {
+      const focused = this.#root.activeElement !== null;
+      this.#clear();
+      if (focused) {
+        // What had it is gone, so it waits on the frame, as on Try again.
+        this.#frame.focus();
+      }
+      this.#notLoaded(answer.status, "refresh");
+      return;
+    }
     if (this.#owed.length > 0) {
       this.#write(
         shown,

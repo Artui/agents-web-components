@@ -50,7 +50,10 @@ const READ_PAGE_NOTE = {
 // takes the same and hands it to each of its cards.
 function setUp(widget) {
   widget.catalog = HOST_CATALOG;
-  widget.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
+  widget.getHeaders = () => ({
+    "X-CSRFToken": "demo-token",
+    "X-Demo-Refuse": document.getElementById("refuse").value,
+  });
   widget.registerTool(READ_PAGE_NOTE);
 }
 

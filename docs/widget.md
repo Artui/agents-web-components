@@ -91,7 +91,14 @@ Each part of a widget's data ends a refresh in one of these ways. One part never
 
 Data that is refused or could not be read is emptied, so an old value is never taken for a new one.
 When the whole request fails, the card keeps what it showed and says "Could not refresh. This is
-the data read before."; data the page was still to supply is emptied.
+the data read before."; data the page was still to supply is emptied. That includes a `401`, which is
+often only a sign-in that expired.
+
+A `403` or a `404` to the whole request is different: this viewer lost access, or the widget is gone.
+The card empties, title and buttons too, and says "You may not see this widget." or "This widget could
+not be found." with Try again, which fetches it anew. It asks nothing by itself after that. Django
+also answers a missing or stale CSRF token with `403`, so a page that sends none loses the card at
+its first refresh: see [Authenticating](#authenticating).
 
 ## Data the page holds
 
@@ -295,7 +302,8 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 | Loading, `401` or `403` | "You may not see this widget." and Try again |
 | Loading, `404` | "This widget could not be found." and Try again |
 | Loading, anything else | "Could not load the widget." and Try again |
-| Refreshing | The data read before, and a line that says so |
+| Refreshing, `403` or `404` | Nothing of the widget: the line of a load that failed the same way, and Try again |
+| Refreshing, anything else, a `401` included | The data read before, and a line that says so |
 | An action, no answer, `502`, `504` or an unreadable success | "No answer came back, so it may have been done. Check before you try again."; nothing is sent again |
 | An action that asks about [a number it cannot show](#consent) | "Not done: it holds a number too large to be shown exactly, so there is no way to check it here."; nothing is sent again |
 | An action, anything else | "That did not work."; nothing is sent again |
