@@ -1006,6 +1006,67 @@ describe("the key of a save", () => {
   });
 });
 
+describe("the key of a save, across a redraw in another key order", () => {
+  const lost = () => new Response("", { status: 504 });
+  const saved = () => json(SAVED_LIVE, 201);
+  const keys = (chat: Chat) => chat.posts.map(({ saveKey }) => saveKey);
+
+  const reversed = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(reversed)
+      : typeof value === "object" && value !== null
+        ? Object.fromEntries(
+            Object.entries(value)
+              .reverse()
+              .map(([key, member]) => [key, reversed(member)]),
+          )
+        : value;
+
+  const two = (first: string, second: string): unknown => ({
+    a2ui_operations: [
+      {
+        version: "1.0",
+        createSurface: {
+          surfaceId: "orders",
+          catalogId: A2UI_CATALOG.catalogId,
+          components: [
+            { id: "root", component: "Column", children: ["a", "b"] },
+            { id: "a", component: "Text", text: first },
+            { id: "b", component: "Text", text: second },
+          ],
+        },
+      },
+    ],
+  });
+
+  async function drawn(content: unknown) {
+    return opened(
+      (chat) => {
+        chat.saves = [lost, saved];
+      },
+      {},
+      content,
+    );
+  }
+
+  it("is kept for the same surface drawn again with its object keys in another order", async () => {
+    const { chat, node, submit } = await drawn(two("One", "Two"));
+    await submit();
+    drawIn(chat, reversed(two("One", "Two")), node);
+    await submit();
+    expect(keys(chat)).toHaveLength(2);
+    expect(new Set(keys(chat)).size).toBe(1);
+  });
+
+  it("is new once an array is in another order, which is another surface", async () => {
+    const { chat, node, submit } = await drawn(two("One", "Two"));
+    await submit();
+    drawIn(chat, two("Two", "One"), node);
+    await submit();
+    expect(new Set(keys(chat)).size).toBe(2);
+  });
+});
+
 describe("closing the form", () => {
   function pressEscape(
     target: Element,
