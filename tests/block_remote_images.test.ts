@@ -18,7 +18,10 @@ afterEach(() => {
 });
 
 describe("the posted catalog", () => {
-  it.each([undefined, GAUGE_CATALOG])("is the same with the option and without", (catalog) => {
+  it.each([
+    ["the basic catalog", undefined],
+    ["a host's catalog", GAUGE_CATALOG],
+  ])("is the same with the option and without, for %s", (_, catalog) => {
     const posted = (blockRemoteImages?: boolean): unknown => {
       let read: unknown = null;
       const chat: A2uiHost = {
@@ -71,26 +74,24 @@ describe("block-remote-images set on a drawn widget", () => {
     widget.setAttribute("data-widgets-url", "/w/");
     widget.setAttribute("widget-id", "1");
     widget.catalog = { catalogId: recorded.detail.body.catalogId, components: {}, renderers: {} };
-    const loaded = () =>
-      new Promise((resolve) =>
-        widget.addEventListener("ag-ui-widget-loaded", resolve, { once: true }),
-      );
+    let loads = 0;
+    widget.addEventListener("ag-ui-widget-loaded", () => {
+      loads += 1;
+    });
     document.body.append(widget);
     await new Promise((resolve) =>
       widget.addEventListener("ag-ui-widget-refreshed", resolve, { once: true }),
     );
     expect(sent).toEqual(["/w/1/", "/w/1/refresh/"]);
 
-    const again = loaded();
     widget.setAttribute("block-remote-images", "");
-    await again;
+    await vi.waitFor(() => expect(loads).toBe(2));
     await widget.refresh();
     expect(sent).toEqual(["/w/1/", "/w/1/refresh/", "/w/1/"]);
 
     // Another widget has a floor of its own.
-    const other = loaded();
     widget.setAttribute("widget-id", "2");
-    await other;
+    await vi.waitFor(() => expect(loads).toBe(3));
     await widget.refresh();
     expect(sent.slice(3)).toEqual(["/w/2/", "/w/2/refresh/"]);
   });

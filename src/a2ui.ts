@@ -53,9 +53,8 @@ type SavingHost = A2uiHost & Required<Pick<A2uiHost, (typeof SAVING_MEMBERS)[num
  */
 export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => void {
   const onError = options.onError ?? ((message) => console.warn("A2UI error", message));
-  const { posted, renderers } = hostCatalog(options.catalog, "registerA2ui", () =>
-    Boolean(options.blockRemoteImages),
-  );
+  const blocked = Boolean(options.blockRemoteImages);
+  const { posted, renderers } = hostCatalog(options.catalog, "registerA2ui", () => blocked);
   const catalog = JSON.stringify(posted);
   let reported = false;
   const compare = async (): Promise<void> => {
