@@ -7,15 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Saving a surface again after a lost answer makes no second widget, on a server that keeps the
+  key.** A live save can take a minute, and when its answer is lost the form cannot tell whether it
+  was made. The chat now sends an optional `saveKey` with each save and the same one with a repeat;
+  "Save another widget" sends a new one. [The widgets
+  contract](https://artui.github.io/agents-web-components/contract/widgets/#saving-once) says what
+  a server does with it: for 24 hours, per person, a repeat is a `200` with the widget already made,
+  and a `409` while the first save still runs or where the body differs. The form words each `409`,
+  which `registerA2ui`'s `strings` can replace (`saveStillRunning`, `saveAlreadyMade`). The key does
+  not raise `contractVersion`, and the form still says to check first, since a server without it
+  saves again as before. The contract also says that the save's answer may leave out `pinned`,
+  `createdAt` and `updatedAt`. Host opt-in: none in the page, but a host that
+  translates the form adds those two strings, or they show in English. The server half is separate:
+  a repeat still makes a second widget until the server keeps the key.
+
 ### Security
 
 - **The vendored bundles are built from zod 4.6, which closes
   [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).** zod checks each event
   a run streams, and a large array that failed the check could exhaust the tab's memory; no zod 3
   has the fix. Only the chat's files changed, `agents-web-components.bundle.js`,
-  `agents-web-components.root.bundle.js` and their chunks: each is about 24 KB larger, 7 KB gzipped (the chat 699,330 to
-  723,496 bytes, the package root 418,390 to 442,556). zod 4's JSON Schema code,
-  which nothing here calls, is left out. A rejected event reads as before.
+  `agents-web-components.root.bundle.js` and their chunks: each is about 24 KB larger, 7 KB gzipped
+  (the chat 699,330 to 723,496 bytes, the package root 418,390 to 442,556). zod 4's JSON Schema
+  code, which nothing here calls, is left out. A rejected event reads as before.
   A host that vendors the files gets the fix by vendoring this release. A host that installs the
   package from npm has its own zod: check that its lock has 4.6.6 or later, and drop an override
   that holds zod at 3, which the install page used to suggest. Host opt-in: none.

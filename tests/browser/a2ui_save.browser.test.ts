@@ -177,6 +177,7 @@ describe("saving a surface from the chat", () => {
       scope: "personal",
       mode: "live",
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      saveKey: expect.any(String),
     });
     expect(posts[0]?.headers.get("X-CSRFToken")).toBe("token");
     expect((heard[0] as CustomEvent).detail).toEqual({
