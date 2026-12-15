@@ -37,6 +37,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   itself, which then moves its own dependency to `^4.6.6`. An app that pins an `@ag-ui` package below
   1.0.4 raises that pin. A host that vendors the files has nothing to do.
 
+### Fixed
+
+- **`agui-conformance --writes` writes only to the thread it asked for.** The kit took as its own
+  whatever thread the run's `RUN_STARTED` named, so a server whose stream named a standing thread had
+  that thread cancelled, renamed, marked read and deleted. It now writes to the run's thread only when
+  the stream names the `threadId` the kit posted. Otherwise those writes read `skipped`, with a reason
+  that names both ids, and the kit still reads the thread. A server that echoes the id is probed as
+  before. Host opt-in: none.
+- **`agui-conformance --writes` does not fail a server for refusing its test file's type.** The kit
+  uploads a `text/plain` file, and the attachments contract lets a server refuse a type with `415`. A
+  `415` with the contract's `error` body now reads `skipped` and names the type the kit sent. A `415`
+  without that body, and any other error, still fails. Host opt-in: none.
+
 ## [0.45.0] — 2026-12-15
 
 ### Added
