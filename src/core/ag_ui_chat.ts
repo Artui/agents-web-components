@@ -3284,10 +3284,12 @@ export class AgUiChat extends HTMLElement {
     this.addEventListener(
       THREAD_EVENT,
       (event) => {
-        const { threadId, previousThreadId, reason } = (event as CustomEvent<ThreadDetail>).detail;
+        // A page may dispatch the name itself, with no detail: that is no move.
+        const { threadId, previousThreadId, reason } =
+          (event as CustomEvent<ThreadDetail | null>).detail ?? ({} as Partial<ThreadDetail>);
         // A fork goes on with the conversation; a rescope's reference is settled by who the user is.
         const goesOn = reason === "fork" || reason === "rescope";
-        if (!goesOn && previousThreadId !== null && previousThreadId !== threadId) {
+        if (!goesOn && typeof previousThreadId === "string" && previousThreadId !== threadId) {
           this.#reference.show(null);
         }
       },
