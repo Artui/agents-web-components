@@ -1106,6 +1106,8 @@ export class AgUiChat extends HTMLElement {
   #builtSurfaces = "";
   /** A document landed mid-run: it is applied when the run settles. */
   #applyAfterRun = false;
+  /** Set while {@link #applyCapabilities} takes the element out and puts it back. */
+  #applying = false;
   /**
    * The send {@link sendMessage} or the retry {@link retryLastTurn} has taken
    * whose run has not started yet; null otherwise. `running` turns on only a
@@ -2378,7 +2380,10 @@ export class AgUiChat extends HTMLElement {
     // of that should trip the connect-time warning.
     this.#connected = true;
     this.#reportMaximized();
-    this.#focusOnOpen();
+    // A remount of the element's own opens nothing: it gives back the focus it took, and no more.
+    if (!this.#applying) {
+      this.#focusOnOpen();
+    }
     if (this.#newChatOnConnect) {
       this.#newChatOnConnect = false;
       // After the restore above has started: starting the chat stops it, so
@@ -3203,8 +3208,18 @@ export class AgUiChat extends HTMLElement {
     // Connected, so it has a parent: the remount a provider does, done in place.
     const parent = this.parentNode as Node;
     const next = this.nextSibling;
+    // Leaving the page drops focus, and what is typed next would go nowhere. The field
+    // keeps its text and selection by itself, but not how far a long draft was scrolled.
+    const typing = this.#root.activeElement === this.#input;
+    const { scrollTop } = this.#input;
+    this.#applying = true;
     this.remove();
     parent.insertBefore(this, next);
+    this.#applying = false;
+    if (typing) {
+      this.focusComposer();
+      this.#input.scrollTop = scrollTop;
+    }
   }
 
   /** Apply a document that landed mid-run, now that the run settled. */
