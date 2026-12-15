@@ -76,13 +76,15 @@ describe("the fork under --writes", () => {
   const RESUME = "runs POST ../resume/{run}/";
   const FORK = "runs POST ../fork/{run}/";
   const HELD = "../fork/{run}/ (held thread)";
-  const THREAD = "thread-recorded";
   const DELETE = "threads DELETE {thread}/";
   const refusal: Recorded = { status: 409, body: { error: "the thread is held" } };
 
   function serve(held: Recorded): void {
     replay.set(RESUME, recordedRun("ordinary"));
-    replay.set(FORK, byThread(THREAD, held, recordedRun("ordinary")));
+    replay.set(
+      FORK,
+      byThread(() => replay.thread(), held, recordedRun("ordinary")),
+    );
   }
 
   async function walk(
@@ -128,10 +130,10 @@ describe("the fork under --writes", () => {
     await walk();
     const [fresh, again, ...rest] = posted("/agent/fork/");
     expect(rest).toEqual([]);
-    expect(fresh?.threadId).not.toBe(THREAD);
+    expect(fresh?.threadId).not.toBe(replay.thread());
     expect(fresh?.threadId).not.toBe(fresh?.runId);
     expect(fresh?.threadId).not.toBe("run-ordinary");
-    expect(again?.threadId).toBe(THREAD);
+    expect(again?.threadId).toBe(replay.thread());
     expect(again?.runId).not.toBe(fresh?.runId);
   });
 
@@ -165,8 +167,10 @@ describe("the fork under --writes", () => {
 
   it("fails a held-thread request that cannot be sent", async () => {
     serve(refusal);
+    const onRunThread = (body: unknown) =>
+      replay.requests.length > 0 && String(body).includes(replay.thread());
     const fetcher: typeof fetch = (input, init) =>
-      String(init?.body).includes(THREAD) && String(input).includes("/fork/")
+      onRunThread(init?.body) && String(input).includes("/fork/")
         ? Promise.reject(new Error("reset"))
         : fetch(input, init);
     const report = await walk({ fetch: fetcher });
@@ -195,17 +199,20 @@ describe("the fork under --writes", () => {
       reason: "the fork above read fail",
     });
     expect(posted("/agent/fork/")).toHaveLength(1);
-    expect(deleted()).toEqual([`/agent/threads/${THREAD}/`]);
+    expect(deleted()).toEqual([`/agent/threads/${replay.thread()}/`]);
   });
 
   it("deletes the fork's thread after the run's own, and only that", async () => {
     serve(refusal);
     await walk();
     const [fresh] = posted("/agent/fork/");
-    expect(deleted()).toEqual([`/agent/threads/${THREAD}/`, `/agent/threads/${fresh?.threadId}/`]);
+    expect(deleted()).toEqual([
+      `/agent/threads/${replay.thread()}/`,
+      `/agent/threads/${fresh?.threadId}/`,
+    ]);
     const order = replay.requests.map((request) => `${request.method} ${request.path}`);
     const forks = order.flatMap((entry, at) => (entry.startsWith("POST /agent/fork/") ? [at] : []));
-    const own = order.indexOf(`DELETE /agent/threads/${THREAD}/`);
+    const own = order.indexOf(`DELETE /agent/threads/${replay.thread()}/`);
     const theirs = order.indexOf(`DELETE /agent/threads/${fresh?.threadId}/`);
     expect(own).toBeGreaterThan(Math.max(...forks));
     expect(theirs).toBeGreaterThan(own);
@@ -221,7 +228,9 @@ describe("the fork under --writes", () => {
   it("warns, without failing, when the fork's thread cannot be deleted", async () => {
     serve(refusal);
     replay.set(DELETE, (request) =>
-      request.path.includes(THREAD) ? { status: 204 } : { status: 500, body: { error: "no" } },
+      request.path.includes(replay.thread())
+        ? { status: 204 }
+        : { status: 500, body: { error: "no" } },
     );
     const report = await walk();
     const [fresh] = posted("/agent/fork/");
@@ -238,7 +247,7 @@ describe("the fork under --writes", () => {
   it("warns with what was thrown when the delete cannot be sent", async () => {
     serve(refusal);
     const fetcher: typeof fetch = (input, init) =>
-      init?.method === "DELETE" && !String(input).includes(THREAD)
+      init?.method === "DELETE" && !String(input).includes(replay.thread())
         ? Promise.reject(new Error("reset"))
         : fetch(input, init);
     const report = await walk({ fetch: fetcher });
@@ -256,7 +265,10 @@ describe("the fork under --writes", () => {
     const [fresh] = posted("/agent/fork/");
     expect(forkOf(report)).toMatchObject({ state: "fail", status: 200 });
     expect(forkOf(report, HELD)).toMatchObject({ state: "skipped" });
-    expect(deleted()).toEqual([`/agent/threads/${THREAD}/`, `/agent/threads/${fresh?.threadId}/`]);
+    expect(deleted()).toEqual([
+      `/agent/threads/${replay.thread()}/`,
+      `/agent/threads/${fresh?.threadId}/`,
+    ]);
   });
 
   it("never deletes a thread named with --param forked", async () => {
@@ -275,12 +287,12 @@ describe("the fork under --writes", () => {
       replay.set(RESUME, recordedRun("ordinary"));
       replay.set(FORK, refusal);
       await walk(named());
-      expect(deleted()).toEqual([`/agent/threads/${THREAD}/`]);
+      expect(deleted()).toEqual([`/agent/threads/${replay.thread()}/`]);
     });
 
     it("never deletes the named thread when the run surface is not tried", async () => {
       replay.set(RESUME, recordedRun("ordinary"));
-      replay.set(FORK, byThread(THREAD, refusal, recordedRun("ordinary")));
+      replay.set(FORK, byThread("thread-recorded", refusal, recordedRun("ordinary")));
       await walk({ ...named(), run: false }, ["data-threads-url"]);
       expect(posted("/agent/fork/")).toEqual([]);
       expect(deleted()).toEqual([]);

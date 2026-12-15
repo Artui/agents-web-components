@@ -88,7 +88,7 @@ describe("the widgets surface under the probe", () => {
       "DELETE /widgets/widget-1/",
     ]);
     const save = JSON.parse(sent[3]?.body ?? "") as Record<string, unknown>;
-    expect(save).toMatchObject({ threadId: "thread-recorded", messageId: "message-3" });
+    expect(save).toMatchObject({ threadId: (replay as Replay).thread(), messageId: "message-3" });
   });
 
   it("writes only to the widget it saved, not one the params name", async () => {

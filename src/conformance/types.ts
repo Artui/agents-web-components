@@ -135,8 +135,9 @@ export interface ProbeReport {
   readonly errors: readonly string[];
 }
 
-/** An answer as read off the wire: the body parsed as JSON when it is JSON. */
+/** An answer as read off the wire: the body parsed as JSON when it is JSON; `asked` is the `threadId` the request carried. */
 export interface Answer {
+  readonly asked?: string;
   readonly url: string;
   readonly status: number;
   readonly contentType: string;
