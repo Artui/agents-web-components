@@ -1,3 +1,4 @@
+import type { Message } from "@ag-ui/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, SUBMIT_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
@@ -268,9 +269,32 @@ describe("a turn sent in a fork a reload brought back unread", () => {
     const chat = await mount({ detach: true });
     expect(chat.root.textContent).toContain("couldn't be loaded from the server");
     expect(chat.root.textContent).not.toContain("HTTP 409");
+    // A call neither side has a result for is still answered as not finished.
+    const [thread, stored] = [...server.threads].at(-1) as [string, readonly Message[]];
+    const open = stored.at(-1) as Extract<Message, { role: "assistant" }>;
+    const other = { id: "c-other", type: "function", function: { name: "other", arguments: "{}" } };
+    server.threads.set(thread, [
+      ...stored.slice(0, -1),
+      { ...open, toolCalls: [...(open.toolCalls ?? []), other] } as Message,
+    ]);
     server.threadsDown = false;
     await chat.say("go on");
-    expect(server.posts.at(-1)?.path).toBe("/agent/");
+    const last = server.posts.at(-1);
+    expect(last?.path).toBe("/agent/");
+    expect(last?.messages.map(({ role }) => role)).toEqual([
+      "user",
+      "assistant",
+      "user",
+      "assistant",
+      "tool",
+      "tool",
+      "user",
+    ]);
+    const results = last?.messages.flatMap((each) =>
+      each.role === "tool" ? [String(each.content)] : [],
+    );
+    expect(results?.filter((each) => each.includes('"navigated"'))).toHaveLength(1);
+    expect(results?.filter((each) => each.includes("Not finished"))).toHaveLength(1);
   });
 
   it("stays in the queue while the read is made again behind a run that left it unread", async () => {

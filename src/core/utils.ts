@@ -217,7 +217,7 @@ export function answerUnansweredCalls(
  * stored conversation may be hand-edited or written by an older version. A throw
  * here would cost the whole request, so a shapeless entry is passed over.
  */
-function toolCallIds(value: unknown): string[] {
+export function toolCallIds(value: unknown): string[] {
   // `Object()` boxes a `null` or a primitive entry into something with no `id`,
   // so one read covers every shape without a branch per shape.
   return Array.isArray(value)

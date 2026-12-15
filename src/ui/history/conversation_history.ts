@@ -20,7 +20,7 @@ import { RemoteConversationStore } from "../../core/remote_conversation_store.js
 import { RunIndex } from "../../core/run_index.js";
 import { toolStatusFromOutcome } from "../../core/tool_outcome.js";
 import { turnsBefore } from "../../core/turns_before.js";
-import { answerUnansweredCalls, metadataOrTopLevel } from "../../core/utils.js";
+import { answerUnansweredCalls, metadataOrTopLevel, toolCallIds } from "../../core/utils.js";
 import type { MaybeAsync } from "../../core/when_ready.js";
 import type { ToolCatalog } from "../../tools/tool_catalog.js";
 import {
@@ -952,10 +952,14 @@ export class ConversationHistory {
       return true;
     }
     // After a reload the server's copy is the fuller one: its run may have gone on
-    // without this page. Only the turns it never had are added to it.
+    // without this page. Only the turns it never had are added to it, and the result
+    // this page has for a call the server still holds open, as a navigation leaves one.
     const held = new Set(stored.map((message) => message.id));
     const whole = fork.restored
-      ? [...stored, ...own.filter(({ id, role }) => role === MESSAGE_ROLE.USER && !held.has(id))]
+      ? [
+          ...withResults(stored, own),
+          ...own.filter(({ id, role }) => role === MESSAGE_ROLE.USER && !held.has(id)),
+        ]
       : [...before, ...own];
     this.#fork = null;
     this.#restored = whole;
@@ -1659,4 +1663,18 @@ function approvalsOnly(interrupts: readonly Interrupt[]): readonly Interrupt[] {
       (interrupt.metadata as { kind?: unknown } | undefined)?.kind === "approval",
   );
   return asked ? interrupts : NO_APPROVALS;
+}
+
+/**
+ * `stored` with the results `own` holds for calls it left open, each after its call.
+ * A result whose call `stored` lacks stays out: a provider refuses a result with no call.
+ */
+function withResults(stored: readonly Message[], own: readonly Message[]): readonly Message[] {
+  const results = new Map(
+    own.flatMap((message) => (message.role === "tool" ? [[message.toolCallId, message]] : [])),
+  );
+  const unknown = stored
+    .flatMap((message) => (message.role === "assistant" ? toolCallIds(message.toolCalls) : []))
+    .filter((id) => !results.has(id));
+  return answerUnansweredCalls(stored, (id) => results.get(id) as Message, new Set(unknown));
 }
