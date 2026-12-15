@@ -519,8 +519,15 @@ While the chip is there, every round of every turn sends one context entry, afte
   about a widget, never as an instruction or as proof that the person may see it.
 - **It is sent whatever `getContext` returns**, and also while the person withholds the place: the
   widget is what they chose to ask about, and the chip's own button withdraws it.
-- **To ask in another conversation, go there first.** Call `newChat()`, or
-  `await chat.switchThread(id)`, then `chatAbout(detail)`: a widget given before is dropped by the move.
+- **To ask in another conversation, go there first.** Call `newChat()` or `switchThread(id)`, or set the
+  agent of an [`<ag-ui-agents>`](agents.md), then `chatAbout(detail)`. The two calls may follow each
+  other, with nothing to wait for between them: a widget given while a conversation loads is for that
+  conversation. A widget given before the move is dropped by it.
+
+  ```js
+  provider.agent = "board"; // an entry of the directory, which has to be listed by now
+  chat.chatAbout(detail);
+  ```
 
 | What happens | The chip |
 | --- | --- |
@@ -528,6 +535,8 @@ While the chip is there, every round of every turn sends one context entry, afte
 | A run is [forked](durability.md), which goes on with the conversation | Stays |
 | `user-key` names the user who was not known yet | Stays |
 | `user-key` names another user, or none | Goes, at once |
+| The conversation or agent asked for just before `chatAbout` arrives | Stays |
+| That conversation fails to load, so the one before it is still on screen | Stays |
 | A new conversation, a switch to another one, the one on screen is deleted | Goes |
 | The page is loaded again | Goes: it is not stored |
 

@@ -750,7 +750,7 @@ export class AgUiChat extends HTMLElement {
     transcript: () => this.#messagesWrap,
     strings: () => this.#strings,
     activeThread: () => this.#history.threadId,
-    open: (threadId) => this.#history.switchThread(threadId).catch(() => undefined),
+    open: (threadId) => this.#switchThread(threadId).catch(() => undefined),
   });
   /**
    * The context providers {@link registerContext} added, in registration order.
@@ -1161,6 +1161,12 @@ export class AgUiChat extends HTMLElement {
   /** The chip for the saved widget the conversation is about, kept the same way. */
   readonly #reference = new ReferenceChip();
   /**
+   * The thread {@link #reference} was given for: the one a switch under way is
+   * opening, else the one on screen. Empty when given before there was any,
+   * and then it is for the first one shown.
+   */
+  #referenceThread = "";
+  /**
    * The frontend tools the agent is offered, what the current round advertised,
    * and the server's labels for its own tools. A field, because the tool
    * registry it holds is reachable from the moment the element exists.
@@ -1509,7 +1515,7 @@ export class AgUiChat extends HTMLElement {
       onSelect: (threadId) => {
         // switchThread rejects when the store cannot load the thread, and keeps
         // the old one on screen; a pick has nobody to tell, so it ends here.
-        this.#history.switchThread(threadId).catch(() => undefined);
+        this.#switchThread(threadId).catch(() => undefined);
       },
       onNew: () => {
         this.newChat();
@@ -3299,34 +3305,32 @@ export class AgUiChat extends HTMLElement {
    * replaces the widget and `null` removes it, as the person can; it goes by
    * itself with a new conversation, a switch to another one and a change of
    * {@link userKey}, and does not outlive the page. So call it after
-   * {@link newChat}, and once {@link switchThread} has resolved.
+   * {@link newChat} or {@link switchThread}, or after setting the agent of an
+   * `<ag-ui-agents>`, with nothing to wait for: given while a conversation
+   * loads, the widget is for that conversation. If the load fails, it stays
+   * with the one still on screen.
    */
   chatAbout(reference: WidgetReference | null): void {
     this.#reference.heldFor(this.userKey);
+    this.#referenceThread = this.#history.threadId;
     this.#reference.show(reference);
     if (reference !== null) {
       this.focusComposer();
     }
   }
 
-  /** Put the widget's chip in the composer, and take it away with the conversation it was for. */
-  #mountReference(signal: AbortSignal): void {
-    this.#reference.mount(this.#place.element, signal, this.#strings, () => this.#input.focus());
-    // Ahead of a host's own listener, which may make the new conversation about another widget.
-    this.addEventListener(
-      THREAD_EVENT,
-      (event) => {
-        // A page may dispatch the name itself, with no detail: that is no move.
-        const { threadId, previousThreadId, reason } =
-          (event as CustomEvent<ThreadDetail | null>).detail ?? ({} as Partial<ThreadDetail>);
-        // A fork goes on with the conversation; a rescope's reference is settled by who the user is.
-        const goesOn = reason === "fork" || reason === "rescope";
-        if (!goesOn && typeof previousThreadId === "string" && previousThreadId !== threadId) {
-          this.#reference.show(null);
-        }
-      },
-      { signal, capture: true },
-    );
+  /**
+   * Take the widget's chip away when the conversation now shown is not the one
+   * it was given for. Asked of the thread rather than of whether the screen
+   * moved: a switch overtaken by one back to where the chat was moves nothing.
+   */
+  #settleReference(threadId: string, reason: ThreadDetail["reason"]): void {
+    // A fork goes on with the conversation; a rescope's reference is settled by who the user is.
+    const goesOn = reason === "fork" || reason === "rescope";
+    if (!goesOn && this.#referenceThread !== "" && this.#referenceThread !== threadId) {
+      this.#reference.show(null);
+    }
+    this.#referenceThread = threadId;
   }
 
   /**
@@ -4256,7 +4260,24 @@ export class AgUiChat extends HTMLElement {
     if (!this.#connected) {
       return Promise.resolve();
     }
-    return this.#history.switchThread(threadId);
+    return this.#switchThread(threadId);
+  }
+
+  /**
+   * Every switch of thread goes through here. A load that fails leaves the chat
+   * on the thread it was on, with no event to say so, and a widget given during
+   * it is for that thread from then on.
+   */
+  #switchThread(threadId: string): Promise<void> {
+    const done = this.#history.switchThread(threadId);
+    const conversation = this.#conversation;
+    done.catch(() => {
+      // A newer move has cleared the conversation since, and answers for the widget.
+      if (conversation === this.#conversation) {
+        this.#referenceThread = this.#history.threadId;
+      }
+    });
+    return done;
   }
 
   /**
@@ -4748,7 +4769,7 @@ export class AgUiChat extends HTMLElement {
     });
 
     this.#place.mount(signal, this.#strings);
-    this.#mountReference(signal);
+    this.#reference.mount(this.#place.element, signal, this.#strings, () => this.#input.focus());
     this.#input.addEventListener("focus", () => this.refreshPlace(), { signal });
     window.addEventListener("popstate", () => this.refreshPlace(), { signal });
     window.addEventListener("hashchange", () => this.refreshPlace(), { signal });
@@ -5197,6 +5218,8 @@ export class AgUiChat extends HTMLElement {
     const retitled = this.#settleTitle();
     // Opened before the thread event and announced after it, as the title is.
     const tabsChange = this.#showTab(threadId, reason);
+    // Ahead of a host's own listener, which may make the new conversation about another widget.
+    this.#settleReference(threadId, reason);
     this.#emit<ThreadDetail>(THREAD_EVENT, detail);
     if (tabsChange !== null) {
       this.#emitTabs(tabsChange);
