@@ -53,6 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   transcript was scrolled up, the answer to Save, saved or refused, could be drawn below what was on
   screen, so the form seemed to do nothing. The line now scrolls into view, as the routine form's
   error does. Host opt-in: none.
+- **A button's label on a saved widget's card breaks inside a word only when the word alone is wider
+  than the card.** The card lets any word break anywhere, which its buttons inherited and which let
+  them shrink below a word. The card's own buttons and the surface's, with their labels, now break
+  only where a word does not fit; the card's text keeps breaking anywhere, and a very long unbroken
+  label still stays inside the card. Host opt-in: none.
 - **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept
   showing what it had drawn, though the viewer had lost access or the widget was deleted. It now says
   what a load refused the same way says, with Try again, and stops refreshing by itself; a `401`,

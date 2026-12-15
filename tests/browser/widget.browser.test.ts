@@ -378,6 +378,77 @@ describe("<ag-ui-widget> in a browser", () => {
     expect(box(live, "frozen").top - box(live, "status").bottom).toBeCloseTo(space, 1);
   });
 
+  describe("a button's label on a narrow card", () => {
+    /** The lines a button's label is drawn on, as the browser broke them. */
+    function lines(button: HTMLElement): string[] {
+      const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      const text = walker.nextNode() as Text;
+      const range = document.createRange();
+      const rows = new Map<number, string>();
+      for (const [index, char] of [...text.data].entries()) {
+        range.setStart(text, index);
+        range.setEnd(text, index + 1);
+        const top = Math.round(range.getBoundingClientRect().top);
+        rows.set(top, `${rows.get(top) ?? ""}${char}`);
+      }
+      return [...rows.values()].map((row) => row.trim());
+    }
+
+    async function narrow(width: number, label: string) {
+      const column = document.createElement("div");
+      column.style.width = `${width}px`;
+      document.body.append(column);
+      routes["GET 1/"] = [
+        widget(DETAIL, { minRefreshSeconds: 0 }, [
+          { id: "label", component: "Text", text: label, inRow: true },
+          {
+            id: "big",
+            component: "Button",
+            child: "label",
+            action: { event: { name: "go" } },
+          },
+        ]),
+      ];
+      const element = await refreshed("1", { "chat-about": "" }, column);
+      return { element, frame: part(element, "widget") };
+    }
+
+    it("sets a button's label to break inside a word only for a word wider than the card", async () => {
+      const { element } = await narrow(190, "Archive invoices");
+      for (const button of [part(element, "chat-about"), control(element, "big")]) {
+        expect(getComputedStyle(button).overflowWrap).toBe("break-word");
+      }
+      const label = control(element, "big").querySelector('[part~="a2ui-text"]') as HTMLElement;
+      expect(getComputedStyle(label).overflowWrap).toBe("break-word");
+      expect(getComputedStyle(part(element, "title")).overflowWrap).toBe("anywhere");
+    });
+
+    it.each([160, 190, 240, 300])(
+      "breaks between words, not inside one, at %ipx",
+      async (width) => {
+        const { element } = await narrow(width, "Archive invoices everywhere");
+        const labels = new Map([
+          [part(element, "chat-about"), "Chat about this"],
+          [control(element, "big"), "Archive invoices everywhere"],
+        ]);
+        for (const [button, label] of labels) {
+          const broken = lines(button).flatMap((row) => row.split(/\s+/));
+          expect(broken, `${width} ${label}`).toEqual(label.split(" "));
+        }
+      },
+    );
+
+    it("still keeps a label with an unbroken run inside the card", async () => {
+      const { element, frame } = await narrow(190, "unbroken".repeat(12));
+      const card = frame.getBoundingClientRect();
+      for (const button of [part(element, "chat-about"), control(element, "big")]) {
+        const box = button.getBoundingClientRect();
+        expect(box.right).toBeLessThanOrEqual(card.right + 0.5);
+        expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
+      }
+    });
+  });
+
   it.each(["light", "dark"])("fits a 280px column in the %s theme", async (theme) => {
     document.documentElement.style.colorScheme = theme;
     const column = document.createElement("div");
