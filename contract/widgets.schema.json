@@ -42,12 +42,17 @@
         "title": { "type": "string" },
         "scope": { "$ref": "#/$defs/scope" },
         "timezone": { "type": "string" },
-        "mode": { "$ref": "#/$defs/mode" }
+        "mode": { "$ref": "#/$defs/mode" },
+        "saveKey": {
+          "description": "Made by the client once per save and sent again with a repeat of it, so that the repeat makes no second widget.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        }
       },
       "additionalProperties": true
     },
     "saved": {
-      "description": "A 201 from the save: the new widget, and which of its data paths are bound and which are frozen.",
+      "description": "A 201 from the save, or the 200 of a repeat under its saveKey: the widget, and which of its data paths are bound and which are frozen. It is not a list row: pinned, createdAt and updatedAt may be left out.",
       "type": "object",
       "required": ["id", "title", "scope", "mode", "paths"],
       "if": { "properties": { "mode": { "const": "snapshot" } }, "required": ["mode"] },
@@ -59,6 +64,9 @@
         "mode": { "$ref": "#/$defs/mode" },
         "savedAt": { "type": "string" },
         "savedBy": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
         "paths": { "type": "array", "items": { "$ref": "#/$defs/path" } },
         "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } }
       },
@@ -214,7 +222,11 @@
       "required": ["error"],
       "properties": {
         "error": { "type": "string" },
-        "field": { "type": "string" }
+        "field": { "type": "string" },
+        "reason": {
+          "description": "On a 409 to a save under a saveKey: still_saving, the first save has not ended, or body_changed, it was made from another body.",
+          "type": "string"
+        }
       },
       "additionalProperties": true
     }

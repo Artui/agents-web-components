@@ -2631,6 +2631,11 @@ paths.</p>
 <td>Where the user is: what <code>getPlace</code> returns and the chip draws.</td>
 </tr>
 <tr>
+<td><code>WidgetReference</code> / <code>WidgetInclude</code></td>
+<td>type</td>
+<td>The saved widget a conversation is about, <code>{id, title, include}</code>: what <code>chatAbout</code> takes and <code>ag-ui-chat-about</code> carries. <code>include</code> is <code>"widget"</code>, <code>"data"</code> or <code>"both"</code>.</td>
+</tr>
+<tr>
 <td><code>createPageStateTools(binding)</code></td>
 <td>function</td>
 <td>Build <code>read_&lt;name&gt;</code> / <code>set_&lt;name&gt;</code> tools.</td>
@@ -2836,6 +2841,11 @@ paths.</p>
 <td><code>NavigationCheckpoint</code></td>
 <td>type</td>
 <td>The pre-reload checkpoint marker.</td>
+</tr>
+<tr>
+<td><code>ForkRecord</code></td>
+<td>type</td>
+<td>What the tab keeps of a fork whose earlier turns are not read yet: <code>{ run, first }</code>.</td>
 </tr>
 <tr>
 <td><code>RunIndex</code></td>

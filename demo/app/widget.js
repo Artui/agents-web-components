@@ -1,7 +1,9 @@
 // The widget demo: the list of the pinned widgets, a live widget, a shared snapshot and one that is gone, with the
 // host's catalog, its headers, a tool that reads the page, and a log of every request
 // the elements send and every event they fire.
+import { defineChat } from "/agents-web-components/demo/bundle.js";
 import {
+  CHAT_ABOUT_EVENT,
   defineWidgets,
   WIDGET_ACTED_EVENT,
   WIDGET_ERROR_EVENT,
@@ -20,12 +22,27 @@ const note = (line) => {
 const send = window.fetch;
 window.fetch = async (url, init) => {
   const response = await send(url, init);
+  if (!String(url).includes("/agents-web-components/demo/widgets/")) {
+    return response; // The chat's own.
+  }
   const wait = response.headers.get("Retry-After");
   note(`${init.method} ${url}: ${response.status}${wait === null ? "" : `, Retry-After ${wait}`}`);
   return response;
 };
 
 defineWidgets();
+defineChat();
+
+// Chat about this: the page decides which chat. It starts a new one first where asked to, since
+// a new conversation is about nothing.
+const chat = document.querySelector("ag-ui-chat");
+document.addEventListener(CHAT_ABOUT_EVENT, ({ detail }) => {
+  chat.setCollapsed(false);
+  if (document.getElementById("new-chat").checked) {
+    chat.newChat();
+  }
+  chat.chatAbout(detail);
+});
 
 for (const type of [
   WIDGET_LOADED_EVENT,
@@ -34,6 +51,7 @@ for (const type of [
   WIDGET_PINNED_EVENT,
   WIDGET_ERROR_EVENT,
   WIDGETS_LOADED_EVENT,
+  CHAT_ABOUT_EVENT,
 ]) {
   document.addEventListener(type, (event) => note(`${type} ${JSON.stringify(event.detail)}`));
 }
@@ -50,7 +68,10 @@ const READ_PAGE_NOTE = {
 // takes the same and hands it to each of its cards.
 function setUp(widget) {
   widget.catalog = HOST_CATALOG;
-  widget.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
+  widget.getHeaders = () => ({
+    "X-CSRFToken": "demo-token",
+    "X-Demo-Refuse": document.getElementById("refuse").value,
+  });
   widget.registerTool(READ_PAGE_NOTE);
 }
 

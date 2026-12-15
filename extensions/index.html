@@ -2357,6 +2357,12 @@ opened and only on the origin of its connectors URL.</p>
 <td>when a place is shown and not excluded</td>
 <td><code>src/ui/place/place_chip.ts</code>, <code>src/constants.ts</code> (<code>PLACE_CONTEXT</code>)</td>
 </tr>
+<tr>
+<td><code>widget</code></td>
+<td><code>{ id, title, include }</code> (<code>include</code> is <code>widget</code>, <code>data</code> or <code>both</code>), never the widget's data</td>
+<td>while <code>chatAbout()</code> has set a widget and its chip is shown; not withheld with the place</td>
+<td><code>src/ui/place/reference_chip.ts</code>, <code>src/constants.ts</code> (<code>WIDGET_CONTEXT</code>)</td>
+</tr>
 </tbody>
 </table>
 <h2 id="tool-schema-keys">Tool schema keys<a class="headerlink" href="#tool-schema-keys" title="Permanent link">&para;</a></h2>

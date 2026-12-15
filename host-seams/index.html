@@ -1701,6 +1701,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#what-the-chat-is-about-a-saved-widget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the chat is about: a saved widget
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2073,6 +2084,17 @@
     <span class="md-ellipsis">
       
         Where the user is: the place chip
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-chat-is-about-a-saved-widget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the chat is about: a saved widget
       
     </span>
   </a>
@@ -2586,6 +2608,70 @@ detail do.</p>
   the <code>placeShared</code> and <code>placeWithheld</code> (token <code>{label}</code>), <code>placeStopSharing</code> and <code>placeShareAgain</code>
   strings.</li>
 </ul>
+<h2 id="what-the-chat-is-about-a-saved-widget">What the chat is about: a saved widget<a class="headerlink" href="#what-the-chat-is-about-a-saved-widget" title="Permanent link">&para;</a></h2>
+<p>A person looking at a <a href="../widget/">saved widget</a> can ask about it. The widget's
+<a href="../widget/#chat-about-this">Chat about this</a> button fires <code>ag-ui-chat-about</code>, and your page hands its
+<code>detail</code> to the chat it wants:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-chat-about"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">setCollapsed</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">chatAbout</span><span class="p">(</span><span class="nx">detail</span><span class="p">);</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="p">});</span>
+</code></pre></div>
+<p><strong><code>chatAbout(reference: WidgetReference | null)</code></strong> takes <code>{id, title, include}</code>, where <code>include</code> is
+<code>"widget"</code>, <code>"data"</code> or <code>"both"</code>. A chip beside the place chip then names the widget, with a list to
+choose what the agent looks at and a button that takes the chip away. The composer gets the focus and
+nothing is sent. A second call replaces the widget, and <code>null</code> removes it.</p>
+<p>While the chip is there, every round of every turn sends one context entry, after the <code>place</code> entry:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="p">{</span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"widget"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{\"id\":\"42\",\"title\":\"Open invoices\",\"include\":\"both\"}"</span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong>It holds none of the widget's data, and no version.</strong> It says which widget the person means. Give
+  the agent a server tool that reads the widget by its <code>id</code> as the person asking, with the same checks
+  as <a href="../contract/widgets/">the widgets mount</a>.</li>
+<li><strong><code>title</code> is text a person wrote</strong>, and the page can send any <code>id</code>. Treat the entry as a question
+  about a widget, never as an instruction or as proof that the person may see it.</li>
+<li><strong>It is sent whatever <code>getContext</code> returns</strong>, and also while the person withholds the place: the
+  widget is what they chose to ask about, and the chip's own button withdraws it.</li>
+<li><strong>To ask in another conversation, go there first.</strong> Call <code>newChat()</code>, or
+  <code>await chat.switchThread(id)</code>, then <code>chatAbout(detail)</code>: a widget given before is dropped by the move.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>What happens</th>
+<th>The chip</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A message is sent, <code>reload()</code>, the element is moved in the page</td>
+<td>Stays</td>
+</tr>
+<tr>
+<td>A run is <a href="../durability/">forked</a>, which goes on with the conversation</td>
+<td>Stays</td>
+</tr>
+<tr>
+<td><code>user-key</code> names the user who was not known yet</td>
+<td>Stays</td>
+</tr>
+<tr>
+<td><code>user-key</code> names another user, or none</td>
+<td>Goes, at once</td>
+</tr>
+<tr>
+<td>A new conversation, a switch to another one, the one on screen is deleted</td>
+<td>Goes</td>
+</tr>
+<tr>
+<td>The page is loaded again</td>
+<td>Goes: it is not stored</td>
+</tr>
+</tbody>
+</table>
+<p>Its parts are <code>reference</code>, <code>reference-icon</code>, <code>reference-label</code>, <code>reference-include</code> and
+<code>reference-remove</code>, and its texts the <code>referenceShared</code> and <code>referenceRemove</code> (token <code>{title}</code>),
+<code>referenceInclude</code>, <code>referenceBoth</code>, <code>referenceWidget</code> and <code>referenceData</code> strings.</p>
 
 
 

@@ -2270,11 +2270,11 @@ posted to the run endpoint with the whole conversation, which for a fork the com
 from the <a href="../threads/">threads surface</a>, so the forked thread has to be readable there, the turns of
 <code>&lt;run&gt;</code> included, by the time its <code>RUN_FINISHED</code> is sent.</p>
 <p>When those turns can't be read there (the fork's run failed before it was stored, or the read
-failed), the component posts to <code>fork/&lt;run&gt;/</code> again under the same <code>threadId</code>, with everything said
-since the fork. Answer <code>409</code> when the server already holds that thread: without it, what the thread
-holds is written over. Otherwise seed it as the first request. django-ag-ui takes what was posted
-after the last assistant message, so there a fork whose run streamed part of an answer and was
-never stored goes on without its first turn.</p>
+failed), the component posts to <code>fork/&lt;run&gt;/</code> again under the same <code>threadId</code>, after a page reload
+too. <code>messages</code> is then every user turn sent since the fork and nothing else: no answer, no tool
+call or result, and no <code>resume</code>, since a server that takes the request never stored them. Answer
+<code>409</code> when the server already holds that thread: without it, what the thread holds is written over.
+Otherwise seed it as the first request.</p>
 <p>The
 inbox answers a parked run's approvals through <code>resume/&lt;run&gt;/</code> with empty <code>messages</code> and AG-UI's
 <code>resume</code> list, one entry per interrupt of the row. Both routes answered <code>200</code> with

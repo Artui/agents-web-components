@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-673B36J3.js", "/agents-web-components.chunks/chunk-D2FFGAOT.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-KN7WQTBY.js", "/agents-web-components.chunks/chunk-LW3Z3UTR.js", "/agents-web-components.chunks/chunk-QIZ5RSNF.js", "/agents-web-components.chunks/chunk-RMTFSG6S.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-VF64RSCK.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-7LIQYGYT.js", "/agents-web-components.chunks/routines_panel-PYSDPGFW.js", "/agents-web-components.chunks/skill_editor_panel-SXVOF33B.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-ADAZBLQN.js", "/agents-web-components.chunks/upload_tray-KGB33TBW.js", "/agents-web-components.chunks/voice_mic-B6REXRFW.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-DVHNHARK.js", "/agents-web-components.chunks/chunk-E5DN2TWH.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-U5XJRCWW.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-WV5Q5HOJ.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-DH7LUQKP.js", "/agents-web-components.chunks/routines_panel-ZJECEJV3.js", "/agents-web-components.chunks/skill_editor_panel-ACX4WJBB.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-ETHELKRE.js", "/agents-web-components.chunks/upload_tray-UGRPUHQZ.js", "/agents-web-components.chunks/voice_mic-RKENLGLB.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/pages/node-shims.mjs
   var process = { env: { DEMO_BASE: BASE }, stdout: { write() {
@@ -1389,7 +1389,7 @@ data: ${body2}
     {
       id: "root",
       component: "Column",
-      children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons"]
+      children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons", "transfers"]
     },
     text2("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
     { id: "rows", component: "List", children: { componentId: "row", path: "/invoices/open" } },
@@ -1411,7 +1411,9 @@ data: ${body2}
     { id: "message", component: "TextField", label: "Reminder text", value: { "@path": "/message" } },
     { id: "buttons", component: "Row", children: ["remind", "archive"] },
     ...button("remind", "Send reminders", "send_reminders", { message: { "@path": "/message" } }),
-    ...button("archive", "Archive", "archive", {})
+    ...button("archive", "Archive", "archive", {}),
+    { id: "transfers", component: "Row", children: ["match"] },
+    ...button("match", "Match a transfer", "match_transfer", {})
   ];
   var PATHS = [
     { path: "/invoices", binding: "bound" },
@@ -1422,7 +1424,7 @@ data: ${body2}
     { path: "/currency", binding: "frozen" },
     { path: "/message", binding: "frozen" }
   ];
-  var NAMES = ["mark_paid", "send_reminders", "archive"];
+  var NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
   var FROZEN = { currency: "EUR", message: "Your invoice is due." };
   var SAVED = {
     invoices: {
@@ -1450,6 +1452,8 @@ data: ${body2}
   var MAX_SAVED = 5;
   var CHANNELS = ["stable", "beta"];
   var savedCount = 0;
+  var saveKeys = /* @__PURE__ */ new Map();
+  var LOST_SAVE_MS = 8e3;
   var kept = {};
   var reads = 0;
   var refreshedAt = Number.NEGATIVE_INFINITY;
@@ -1591,7 +1595,13 @@ data: ${body2}
     }
     return "unavailable";
   }
+  var TRANSFER_CONSENT = '{"status":"consent","consent":{"token":"transfer","tool":"match_transfer","arguments":{"transfer":9007199254740993}}}';
   function act(res, action) {
+    if (action.name === "match_transfer") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(TRANSFER_CONSENT);
+      return;
+    }
     const call = callOf(action);
     if (typeof call === "string") {
       json3(res, 200, { status: call });
@@ -1633,7 +1643,22 @@ data: ${body2}
   function drew(messageId, operations, byHand) {
     surfaces.set(messageId, { operations, byHand });
   }
-  function save(res, { messageId, title, scope, mode }) {
+  function save(res, { saveKey, ...asked }) {
+    const { messageId, title, scope, mode } = asked;
+    const body2 = JSON.stringify(Object.entries(asked).sort());
+    const first = saveKeys.get(saveKey);
+    if (first !== void 0 && first.id === void 0) {
+      json3(res, 409, { error: "this save is still running", reason: "still_saving" });
+      return;
+    }
+    if (saves.has(first?.id)) {
+      if (first.body === body2) {
+        json3(res, 200, savedAnswer(first.id));
+      } else {
+        json3(res, 409, { error: "this key saved another body", reason: "body_changed" });
+      }
+      return;
+    }
     const surface = surfaces.get(messageId);
     if (surface === void 0) {
       json3(res, 404, { error: "no such surface" });
@@ -1643,6 +1668,26 @@ data: ${body2}
       json3(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
       return;
     }
+    const made = { body: body2 };
+    if (saveKey !== void 0) {
+      saveKeys.set(saveKey, made);
+    }
+    const finish = () => {
+      made.id = keep(surface, { title, scope, mode });
+    };
+    if (/\blost\b/i.test(title)) {
+      setTimeout(finish, LOST_SAVE_MS);
+      json3(res, 504, { error: "the answer was lost on the way" });
+      return;
+    }
+    finish();
+    json3(res, 201, savedAnswer(made.id));
+  }
+  function savedAnswer(id2) {
+    const { title, scope, mode, savedAt, savedBy } = savedWidget(id2);
+    return { id: id2, title, scope, mode, savedAt, savedBy, ...bindings(id2) };
+  }
+  function keep(surface, { title, scope, mode }) {
     savedCount += 1;
     const id2 = `saved-${savedCount}`;
     const createdAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -1653,7 +1698,7 @@ data: ${body2}
       saves.delete(oldest);
       pinned.delete(oldest);
     }
-    json3(res, 201, { id: id2, title, scope, mode, ...bindings(id2) });
+    return id2;
   }
   function answerSaved(res, id2, route) {
     if (route === "actions") {
@@ -1689,7 +1734,10 @@ data: ${body2}
       return false;
     }
     const [, id2, route] = match;
-    if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {
+    const refusal = { 401: 401, 403: 403, 404: 404 }[req.headers["x-demo-refuse"]];
+    if (refusal !== void 0) {
+      json3(res, refusal, { error: "refused, as the page asked" });
+    } else if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {
       json3(res, 403, { error: "CSRF token missing" });
     } else if (id2 !== "invoices" && id2 !== "november" && !saves.has(id2)) {
       json3(res, 404, { error: "no such widget" });
@@ -2639,6 +2687,13 @@ data: ${body2}
         `Added ${approved.length} of ${resume.length}`,
         approved.length === resume.length ? " \u2014 all of them." : ", and left the rest alone."
       ]);
+    } else if (aboutWidget(input.context) !== void 0) {
+      const { id: widget2, title, include } = JSON.parse(aboutWidget(input.context).value);
+      const what = { both: "the widget and its data", widget: "the widget alone", data: "its data alone" };
+      await streamText(res, id("msg"), [
+        `You are asking about **${title}** (\`${widget2}\`): ${what[include]}. `,
+        "I was told only that, and none of the data."
+      ]);
     } else if (/\bwhere am i\b/i.test(prompt)) {
       const context = Array.isArray(input.context) ? input.context : [];
       const entry = context.find((item) => item.description === "place");
@@ -3129,6 +3184,9 @@ data: ${body2}
     res.end();
   }
   var BASIC_CATALOG_ID = "https://raw.githubusercontent.com/Artui/agents-web-components/main/a2ui/v1/catalog.json";
+  function aboutWidget(context) {
+    return (context ?? []).find((entry) => entry.description === "widget");
+  }
   function postedCatalogId(context) {
     const posted = (context ?? []).find((entry) => entry.description.startsWith("A2UI Component Schema"));
     return posted === void 0 ? "unknown" : JSON.parse(posted.value).catalogId;

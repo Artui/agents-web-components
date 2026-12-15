@@ -2421,8 +2421,8 @@ sensitive removes it on sign-out:</p>
 </code></pre></div>
 <p>(Include the <code>@&lt;namespace&gt;</code> suffix if the element has an <code>id</code>, <code>user-key</code> or agent scope.) A
 <code>RemoteConversationStore</code> keeps its thread pointer and checkpoint in its <code>local</code> store, a
-<code>SessionStorageStore</code> by default; pass a <code>MemoryStore</code> as its third argument to keep those off
-the client as well.</p>
+<code>SessionStorageStore</code> by default, and so is the run a <a href="#what-a-fork-opens">fork</a> not read yet came
+from; pass a <code>MemoryStore</code> as its third argument to keep those off the client as well.</p>
 <h2 id="resuming-a-run">Resuming a run<a class="headerlink" href="#resuming-a-run" title="Permanent link">&para;</a></h2>
 <p>When the server persists run checkpoints (a step store), a run
 that stopped part-way can be <strong>continued</strong> rather than restarted. Point the
@@ -2471,13 +2471,23 @@ the <a href="../contract/threads/">conversation store</a> once the first answer 
 them above your turn. If that first run fails or is stopped, its notice stays on screen
 and the turns are read before the next request instead. When they aren't there to read,
 because the server can't be reached or never stored that run, the request goes to the
-fork's endpoint again with everything said since. The server puts the earlier turns
-ahead of it, or refuses with a <code>409</code> if it does hold the conversation: the transcript
-then says it couldn't be loaded (<code>conversationNotLoaded</code>), and Retry reads it again.</p>
-<p>Reload the page before those turns were read and the element no longer knows that they are
-missing. If the server still can't be read, or never stored the run, the conversation shows
-only what was said since the fork, and the next send stores it that way. The conversation it
-was forked from isn't affected.</p>
+fork's endpoint again with every turn you sent since. The answers you saw meanwhile are left
+out, a page tool's call with its result, because the server never stored them. It puts the
+earlier turns ahead of yours, or refuses with a <code>409</code> if it does hold the conversation, and
+then nothing is written over: the transcript says why, and Retry or the next send reads it again.</p>
+<p>With the default store, this survives a reload, a switch to another conversation and back, and
+duplicating the tab.
+Until the earlier turns are read, the tab's <code>sessionStorage</code> keeps the id of the run you forked
+beside the conversation, and the element reads the server again before each send. A turn you
+type meanwhile waits above the composer, as during a restore, and goes once they are read. The address is
+taken from the page's own <code>data-runs-url</code> each time and is never stored. On a page without that
+attribute, a send the server can't be read for isn't made, and the transcript says the
+conversation couldn't be loaded.</p>
+<p>Only the default <code>SessionStorageStore</code>, or a <code>RemoteConversationStore</code> over one, remembers the
+fork this way, and it needs <code>data-threads-url</code>. A <code>conversationStore</code> of your own does not
+remember it over a reload: if the server never stored the run, or can't be read, the conversation
+then shows only what was said since the fork, and the next send stores it that way. The
+conversation it was forked from isn't affected.</p>
 <p>That reading needs <code>data-threads-url</code>, or a <code>conversationStore</code> of your own that holds
 what the server stored. Without one, a fork works for its first answer, but the
 conversation shows only what was said since the fork, and later turns are sent without

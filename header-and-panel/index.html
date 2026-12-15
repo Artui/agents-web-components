@@ -2713,6 +2713,10 @@ itself with <code>sendMessage()</code> is the host's call and is not limited.</p
   panel mounts open. Being an attribute, it works for a host that opens the panel before the
   element is upgraded, when no method exists yet to call.</li>
 </ul>
+<p>While the panel opens, the composer is tried again each frame, for ten frames. If your page
+moves focus to another control in that time (<code>chat.setCollapsed(false); chat.focusComposer();
+button.focus()</code>), the retry stops and the control keeps focus. Focus falling to the page body,
+as it does when the launcher hides, is not such a move.</p>
 <p>Without one of these, opening the panel leaves focus where it was, on the launcher or in
 your page.</p>
 <h3 id="collapsing-to-the-launcher">Collapsing to the launcher<a class="headerlink" href="#collapsing-to-the-launcher" title="Permanent link">&para;</a></h3>

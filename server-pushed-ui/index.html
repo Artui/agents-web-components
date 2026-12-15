@@ -2818,10 +2818,15 @@ says that everyone will see the data as the saver sees it. The save and the list
 go through the chat's <code>request</code>, with its headers and credentials.</p>
 <p>A live save can take up to a minute, and nothing is posted twice meanwhile. Then
 the control lists the data that stays as it was saved and the buttons the widget
-cannot run, and its button reads "Save another widget", since each save makes one. When nothing can be kept
-up to date, the form says so and offers a snapshot, which it never picks by
-itself. Any refusal leaves the form open with what was typed, and a redraw of the
-surface leaves the form as it is.</p>
+cannot run, and its button reads "Save another widget", since each save makes one.</p>
+<p>When no answer comes back, the form says that the widget may have been saved, and to check first.
+Saving again from that form sends the same <a href="../contract/widgets/#saving-once"><code>saveKey</code></a>, so a server
+that keeps it makes no second widget. The control then says that it was saved, that the save is
+still running, or, where the form was changed meanwhile, that the first one was saved. A server
+that does not keep the key saves again.</p>
+<p>When nothing can be kept up to date, the form says so and offers a snapshot,
+which it never picks by itself. Any refusal leaves the form open with what was
+typed, and a redraw of the surface leaves the form as it is.</p>
 <p>A save fires <code>ag-ui-widget-saved</code> on the chat, bubbling and composed. Its <code>detail</code>
 is <code>{ id, scope, mode }</code> as the server kept them, with no title and no data:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
