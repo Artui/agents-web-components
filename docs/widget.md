@@ -15,10 +15,10 @@ by its id. It needs no chat on the page, and starts no run. `<ag-ui-widgets>` dr
 
 The server half is [the widgets contract](contract/widgets.md). django-ag-ui serves it from
 0.107.0: see [its widgets page](https://artui.github.io/django-ag-ui/widgets/). A server that
-checks CSRF, as Django does, also needs [the token](#authenticating) to refresh, act or pin.
+checks CSRF, as Django does, also needs [the token](#authenticating) to refresh, act, pin or delete.
 
 This element shows a widget that is already saved, and can pin it. [Saving one](#saving-a-widget)
-is done from the chat that drew it.
+is done from the chat that drew it, and [deleting one](#deleting) from the list.
 
 There are two kinds, chosen when the widget is saved:
 
@@ -79,7 +79,7 @@ in a field whose data the refresh does not read. The interval waits while the pa
 a refresh that came due meanwhile is sent when the page is shown again.
 
 Every request a widget or a list sends is given up after 60 seconds, as if no answer came: a
-refresh, an action, a pin, and the loading of either, which then offers Try again.
+refresh, an action, a pin, a delete, and the loading of either, which then offers Try again.
 
 ### What the viewer sees
 
@@ -98,7 +98,7 @@ the data read before."; data the page was still to supply is emptied. That inclu
 often only a sign-in that expired.
 
 A `403` or a `404` to the whole request is different: this viewer lost access, or the widget is gone.
-The card empties, title and buttons too, and says "You may not see this widget." or "This widget could
+The card empties, title and buttons too (a list's [Delete](#deleting) stays), and says "You may not see this widget." or "This widget could
 not be found." with Try again, which fetches it anew. It asks nothing by itself after that. If an
 action was on its way, the card drops its request and the line is the one an action without an answer
 gets, "No answer came back, so it may have been done. Check before you try again." Django
@@ -264,6 +264,7 @@ and in one where it is narrow.
 | --- | --- |
 | `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
 | `pinned` | List only the widgets this viewer pinned. |
+| `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
 | `refresh-seconds`, `chat-about`, `block-remote-images`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
@@ -279,6 +280,38 @@ inserts the list, or each card is fetched again for a late `catalog`.
 A reload keeps the card of every widget still listed, with what is typed in it and the focus on it. It
 does not refresh those cards: each refreshes by itself, as one widget does. Every card sends its own
 requests, so a long list is many of them.
+
+### Deleting
+
+Each card in the list has a Delete button. A widget on its own has none. Pressing it asks first, in the
+card: `Delete "Open invoices"?`, with Cancel and Delete. For a shared widget the question adds "It is
+shared: deleting it takes it away from everyone." Cancel and Escape send nothing. While the request is on
+its way the card says "Deleting...", and it cannot be cancelled or sent twice.
+
+| The server answers | What the viewer sees |
+| --- | --- |
+| `204`, or `404`: it was gone already | The card goes |
+| `403` | The card stays and says "You may not delete this widget." |
+| Anything else, or nothing for 60 seconds | The card stays and says "Could not delete the widget."; deleting it again is safe |
+
+Who may delete a shared widget is your server's rule, and the list does not know it beforehand, so the
+button is on every card. Django also answers a missing or stale CSRF token with `403`: see
+[Authenticating](#authenticating).
+
+When the card goes, focus moves from it to the next card, else the one before it, else the line that says
+the list is empty, and a screen reader hears "Open invoices is deleted." A card that could not be loaded
+has the button too, so a widget that can no longer be drawn does not stay for good. Reading the list again
+keeps an open question open.
+
+To have no button, write the attribute. A server template can do it with no script:
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/" pinned data-delete-button="false"></ag-ui-widgets>
+```
+
+A widget deleted from the list is not taken off the rest of the page. The same one drawn in an
+`<ag-ui-widget>` says "This widget could not be found." at its next refresh, and a snapshot stays until the
+page is loaded again. Another list shows it until it is read again, with `reload()`.
 
 ### As pins change
 
@@ -299,11 +332,13 @@ list without `pinned` does neither: there, the Pin button only changes.
 | Failed in any other way | "Could not load the widgets." and Try again; the cards that were there stay |
 
 It fires one event, `ag-ui-widgets-loaded` (`WIDGETS_LOADED_EVENT`), each time it has drawn the list,
-with `{count}` as its `detail`. The cards fire [their own](#events), which bubble through it. A list
-that fails fires none: `ag-ui-widget-error` is about one widget.
+with `{count}` as its `detail`. The cards fire [their own](#events), which bubble through it, and a
+delete that failed is one of them. A list that fails fires none: `ag-ui-widget-error` is about one widget.
 
-Its own texts are the keys `listLoading`, `listFailed`, `listForbidden`, `noPinnedWidgets`, `noWidgets`
-and `unpinned` (with `{title}`) of the same [`strings`](#text-and-styling).
+Its own texts are keys of the same [`strings`](#text-and-styling): `listLoading`, `listFailed`,
+`listForbidden`, `noPinnedWidgets`, `noWidgets` and `unpinned` (with `{title}`); and for the delete
+`delete`, `deletePrompt` (with `{title}`), `deleteShared`, `deleteCancel`, `deleting`, `deleteForbidden`,
+`deleteFailed` and `deleted` (with `{title}`).
 
 ## Saving a widget
 
@@ -318,8 +353,7 @@ chat.addEventListener("ag-ui-widget-saved", ({ detail }) => {
 });
 ```
 
-[The contract](contract/widgets.md#saving) has the request, for a page that sends its own, and the
-route that deletes.
+[The contract](contract/widgets.md#saving) has the request, for a page that sends its own.
 
 ## Your own components
 
@@ -354,7 +388,7 @@ carries the widget's data.
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
 | `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |
 | `ag-ui-chat-about` | [Chat about this](#chat-about-this) was pressed. | `{id, title, include}`; `include` is `widget`, `data` or `both` |
-| `ag-ui-widget-error` | A request failed. | `{id, during, status}`; `during` is `load`, `refresh`, `action` or `pin` |
+| `ag-ui-widget-error` | A request failed. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` |
 
 The names are exported as `WIDGET_LOADED_EVENT`, `WIDGET_REFRESHED_EVENT`, `WIDGET_ACTED_EVENT`,
 `WIDGET_PINNED_EVENT`, `CHAT_ABOUT_EVENT` and `WIDGET_ERROR_EVENT`, and the details as the types
@@ -380,6 +414,7 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 | An action that asks about [a number it cannot show](#consent) | "Not done: it holds a number too large to be shown exactly, so there is no way to check it here."; nothing is sent again |
 | An action, anything else | "That did not work."; nothing is sent again |
 | Pinning | The button goes back, and "Could not change the pin." |
+| Deleting, in a list | The card stays, with [why](#deleting) |
 
 `status` in `ag-ui-widget-error` is the HTTP status, or `null` when no answer came. It is `200`
 when the answer was not what the contract says, the surface could not be drawn, or an action asked
@@ -414,7 +449,7 @@ See [Authenticating requests](authentication.md) for another origin.
 ## Text and styling
 
 `strings` takes any of the keys of `WidgetStrings` and keeps the English for the rest. Keep the
-`{time}`, `{name}`, `{names}`, `{count}`, `{seconds}` and `{tool}` a text holds.
+`{time}`, `{name}`, `{names}`, `{count}`, `{seconds}`, `{tool}` and `{title}` a text holds.
 
 ```js
 widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" };
@@ -433,7 +468,7 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | `frozen` | The line that names what is kept as saved |
 | `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question the server asks before it takes an action |
 
-The list has five parts of its own, and passes on each card's parts above, so
+The list has the parts below of its own, and passes on each card's parts above, so
 `ag-ui-widgets::part(title)` styles the title of every card. The A2UI parts inside `surface` are not
 passed on: style those in a list with the tokens.
 
@@ -442,6 +477,9 @@ passed on: style those in a list with the tokens.
 | `widgets` | The grid of cards |
 | `widgets-messages`, `widgets-status`, `widgets-empty` | What is said in place of it, or under it |
 | `widgets-retry` | Its Try again button |
+| `delete` | The Delete button on each card |
+| `delete-question`, `delete-prompt`, `delete-shared`, `delete-cancel`, `delete-agree` | What it asks, the line for a shared widget, and the two buttons |
+| `delete-status` | The line under the header: on its way, or why the widget is still there |
 
 Columns are at least 320px wide. Change that on the grid:
 
@@ -452,6 +490,6 @@ ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 186 KB
-minified (about 61 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 191 KB
+minified (about 62 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

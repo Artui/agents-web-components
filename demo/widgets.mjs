@@ -12,6 +12,9 @@
 // - POST   /widgets/<id>/refresh/  two legs, a floor (429 with Retry-After), 409 for the snapshot
 // - POST   /widgets/<id>/actions/  ok, consent, failed or unavailable; 409 for the snapshot
 // - PUT    /widgets/<id>/pin/      and DELETE, each a 204
+// - DELETE /widgets/<id>/          a 204, and it is gone; a 403 for "november", which this
+//                                  server lets only Ana Sousa delete. A list asked for with
+//                                  X-Demo-Restore has the three first ones again
 //
 // "invoices" is live. Its /invoices and /collected are read again and change each time,
 // /delivery fails on every third read, /budget is refused, /note is held by the page, and
@@ -95,6 +98,8 @@ const open = [
   { number: 1043, customer: CUSTOMERS[2], total: 75 },
 ];
 const pinned = new Set(["invoices", "november"]);
+/** Which of the three that start here the viewer deleted. */
+const deleted = new Set();
 /** When each widget was saved, newest first, as the list has them. */
 const CREATED = {
   invoices: "2026-12-07T09:00:00+00:00",
@@ -431,6 +436,19 @@ function answerSaved(res, id, route) {
   json(res, 200, { paths: [{ path: "/release/channel", status: "ok", value: [saved.channel] }] });
 }
 
+function remove(res, id) {
+  if (id === "november") {
+    json(res, 403, { error: "only Ana Sousa may delete this widget" });
+    return;
+  }
+  if (!saves.delete(id)) {
+    deleted.add(id);
+  }
+  pinned.delete(id);
+  res.writeHead(204);
+  res.end();
+}
+
 function readBody(req, then) {
   let raw = "";
   req.on("data", (chunk) => {
@@ -442,9 +460,17 @@ function readBody(req, then) {
 export function widgetsRoute(req, res, path) {
   // The chat's page sends no CSRF token, so these two ask for none.
   if (path === "/widgets/" && req.method === "GET") {
+    if (req.headers["x-demo-restore"] !== undefined) {
+      if (deleted.has("invoices")) {
+        pinned.add("invoices");
+      }
+      deleted.clear();
+    }
     const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
     json(res, 200, {
-      widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id) => !only || pinned.has(id)).map(row),
+      widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)]
+        .filter((id) => !deleted.has(id) && (!only || pinned.has(id)))
+        .map(row),
       modes: { personal: ["live", "snapshot"], shared: ["live"] },
     });
     return true;
@@ -464,10 +490,12 @@ export function widgetsRoute(req, res, path) {
     json(res, refusal, { error: "refused, as the page asked" });
   } else if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {
     json(res, 403, { error: "CSRF token missing" });
-  } else if (!Object.hasOwn(CREATED, id) && !saves.has(id)) {
+  } else if (deleted.has(id) || (!Object.hasOwn(CREATED, id) && !saves.has(id))) {
     json(res, 404, { error: "no such widget" });
   } else if (req.method === "GET" && route === undefined) {
     json(res, 200, widget(id, req.headers.host));
+  } else if (req.method === "DELETE" && route === undefined) {
+    remove(res, id);
   } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
     pinned[req.method === "PUT" ? "add" : "delete"](id);
     res.writeHead(204);

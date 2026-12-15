@@ -208,7 +208,6 @@ export class AgUiWidget extends HTMLElement {
     this.#messages.append(this.#withheld, this.#unread, this.#status);
     this.#pin.innerHTML = ICON_PIN;
     this.#pin.append(this.#pinLabel);
-    this.#chatAbout.hidden = true;
     this.#header.append(this.#title, this.#pin, this.#refresh, this.#chatAbout);
     this.#frame.append(
       this.#header,
@@ -344,7 +343,7 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     if (name === "chat-about") {
-      this.#chatAbout.hidden = value === null;
+      this.#chatAbout.hidden = value === null || this.#shown === null;
       return;
     }
     this.#clear();
@@ -563,11 +562,11 @@ export class AgUiWidget extends HTMLElement {
     second: boolean,
   ): void {
     if (answer.status === 403 || answer.status === 404) {
-      const focused = this.#root.activeElement !== null;
+      const held = this.#root.activeElement;
       // Read before the clear, which aborts the action's request and drops its line.
       const acting = this.#message?.key === "acting";
       this.#clear();
-      if (focused) {
+      if (held !== null && held.closest(".delete, .delete-question") === null) {
         // What had it is gone, so it waits on the frame, as on Try again.
         this.#frame.focus();
       }
@@ -875,7 +874,12 @@ export class AgUiWidget extends HTMLElement {
   #drawFrame(): void {
     const strings = this.#strings;
     const detail = this.#shown?.detail;
-    this.#header.hidden = detail === undefined;
+    const none = detail === undefined;
+    this.#title.hidden = none;
+    this.#pin.hidden = none;
+    this.#chatAbout.hidden = none || !this.hasAttribute("chat-about");
+    // A list's Delete stays: a widget that cannot be drawn may be deleted too.
+    this.#header.hidden = none && this.#header.querySelector(".delete:not([hidden])") === null;
     this.#title.textContent = detail?.title ?? "";
     this.#pinLabel.textContent = strings.pin;
     this.#setPinned(this.#pinned);

@@ -40,4 +40,12 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   noPinnedWidgets: "No pinned widgets yet.",
   noWidgets: "No widgets yet.",
   unpinned: "{title} is no longer pinned.",
+  delete: "Delete",
+  deletePrompt: 'Delete "{title}"?',
+  deleteShared: "It is shared: deleting it takes it away from everyone.",
+  deleteCancel: "Cancel",
+  deleting: "Deleting...",
+  deleteForbidden: "You may not delete this widget.",
+  deleteFailed: "Could not delete the widget.",
+  deleted: "{title} is deleted.",
 };

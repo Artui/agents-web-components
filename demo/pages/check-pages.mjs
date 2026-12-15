@@ -100,6 +100,22 @@ await check("Chat about this on a hosted widget puts a chip in the chat", async 
   await page.context().close();
 });
 
+await check("a hosted list deletes one widget and says why it keeps another", async () => {
+  const page = await visit("app/widget.html");
+  const list = page.locator("ag-ui-widgets");
+  const destroy = async (id) => {
+    const card = list.locator(`ag-ui-widget[widget-id="${id}"]`);
+    await card.locator('[part~="delete"]').click({ timeout: 15_000 });
+    await card.locator('[part~="delete-agree"]').click();
+    return card;
+  };
+  const kept = await destroy("november");
+  await kept.getByText("You may not delete this widget.").waitFor({ timeout: 10_000 });
+  const gone = await destroy("invoices");
+  await gone.waitFor({ state: "detached", timeout: 10_000 });
+  await page.context().close();
+});
+
 await check("an answer streams rather than landing whole", async () => {
   const page = await visit("answer/");
   const chunks = await page.evaluate(async () => {

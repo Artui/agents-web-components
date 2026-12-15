@@ -563,6 +563,296 @@ describe("pinning and the list", () => {
   });
 });
 
+describe("deleting a widget", () => {
+  const gone = (status: number): Answer => ({ status, body: { error: "no" } });
+  const card = (element: AgUiWidgets, id: string) =>
+    cards(element).find((each) => each.getAttribute("widget-id") === id) as AgUiWidget;
+  const route = (id: string) => `DELETE ${BASE}${id}/`;
+  /** What a card offers and asks: no button is null, as is a question that is not open. */
+  const shown = (each: AgUiWidget) => ({
+    button: seen(each, "delete"),
+    question: seen(each, "delete-question"),
+    status: find(each, "delete-status")?.textContent,
+  });
+
+  function seen(each: AgUiWidget, name: string): string | null {
+    const element = find(each, name);
+    return element === null || element.closest("[hidden]") !== null ? null : element.textContent;
+  }
+
+  /** Open the question of a card, and press one of its buttons or neither. */
+  function press(each: AgUiWidget, ...names: string[]): void {
+    for (const name of names) {
+      expect(seen(each, name), name).not.toBeNull();
+      find(each, name).click();
+    }
+  }
+
+  it("asks first, names the widget, and sends nothing until it is told to", async () => {
+    const element = mount();
+    await settle();
+    const first = card(element, "1");
+    expect(shown(first)).toEqual({ button: "Delete", question: null, status: "" });
+    press(first, "delete");
+    expect(shown(first).question).toBe('Delete "Open invoices"?CancelDelete');
+    const question = find(first, "delete-question");
+    expect(question.getAttribute("role")).toBe("group");
+    const id = question.getAttribute("aria-labelledby");
+    expect(first.shadowRoot?.getElementById(id ?? "")?.textContent).toBe('Delete "Open invoices"?');
+    press(first, "delete-cancel");
+    expect(shown(first).question).toBeNull();
+    await settle();
+    expect(asked(route("1"))).toBe(0);
+    expect(shown(card(element, "2")).question).toBeNull();
+  });
+
+  it("says that a shared widget goes from everyone, and only of a shared one", async () => {
+    routes[ALL] = [list({ ...row("1"), scope: "shared" }, { ...row("2"), scope: "personal" })];
+    const element = mount({});
+    await settle();
+    const told = "It is shared: deleting it takes it away from everyone.";
+    for (const [id, words] of [
+      ["1", told],
+      ["2", ""],
+    ] as const) {
+      press(card(element, id), "delete");
+      const shared = find(card(element, id), "delete-shared");
+      expect([shared.textContent, shared.hidden]).toEqual([words, words === ""]);
+    }
+    expect(find(card(element, "1"), "delete-question").getAttribute("aria-describedby")).toBe(
+      find(card(element, "1"), "delete-shared").id,
+    );
+  });
+
+  it.each([204, 404])("takes the card off the list once the server answers %i", async (status) => {
+    routes[route("1")] = [gone(status)];
+    const errors = vi.fn();
+    const element = mount({ pinned: "", "data-csrf-token": "token" }, (each) => {
+      each.credentials = "include";
+      each.getHeaders = () => ({ Authorization: "Bearer 1" });
+    });
+    element.addEventListener("ag-ui-widget-error", errors);
+    await settle();
+    const left = cards(element).slice(1);
+    press(card(element, "1"), "delete", "delete-agree");
+    expect(shown(card(element, "1")).status).toBe("Deleting...");
+    await settle();
+
+    expect(cards(element)).toEqual(left);
+    expect(heard(element)).toBe("Open invoices is deleted.");
+    expect(errors).not.toHaveBeenCalled();
+    expect([asked(route("1")), asked(PINNED)]).toEqual([1, 1]);
+    const { init } = sent.find((each) => each.route === route("1")) as { init: RequestInit };
+    const headers = init.headers as Headers;
+    expect(init.credentials).toBe("include");
+    expect(headers.get("X-CSRFToken")).toBe("token");
+    expect(headers.get("Authorization")).toBe("Bearer 1");
+  });
+
+  it("says the list is empty once its last widget is deleted", async () => {
+    routes[ALL] = [list(row("1"))];
+    routes[route("1")] = [gone(204)];
+    const element = mount({});
+    await settle();
+    press(card(element, "1"), "delete", "delete-agree");
+    await settle();
+    expect(said(element)).toEqual({ status: "", empty: "No widgets yet.", retry: false });
+  });
+
+  it.each([
+    [403, "You may not delete this widget."],
+    [401, "Could not delete the widget."],
+    [500, "Could not delete the widget."],
+  ])("keeps the card on a %i, says why, and can be asked again", async (status, why) => {
+    routes[route("1")] = [gone(status), gone(204)];
+    const element = mount();
+    const errors: unknown[] = [];
+    element.addEventListener("ag-ui-widget-error", (event) => errors.push(event));
+    await settle();
+    const first = card(element, "1");
+    press(first, "delete", "delete-agree");
+    await settle();
+
+    expect(ids(element)).toEqual(["1", "2", "3"]);
+    expect(shown(first)).toEqual({ button: "Delete", question: null, status: why });
+    expect(find(first, "delete-status").getAttribute("role")).toBe("status");
+    expect(find(first, "surface").textContent).not.toBe("");
+    expect(errors.map((event) => (event as CustomEvent).detail)).toEqual([
+      { id: "1", during: "delete", status },
+    ]);
+    expect((errors[0] as Event).composed).toBe(true);
+    const line = find(first, "delete-status").firstChild;
+    await element.reload();
+    // Not written again, or it would be read out again.
+    expect(find(first, "delete-status").firstChild).toBe(line);
+
+    press(first, "delete");
+    expect(shown(first).status).toBe("");
+    press(first, "delete-agree");
+    await settle();
+    expect(ids(element)).toEqual(["2", "3"]);
+  });
+
+  it("gives up on a delete that is never answered after a minute", async () => {
+    const element = mount();
+    await settle();
+    holding = route("1");
+    press(card(element, "1"), "delete", "delete-agree");
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(shown(card(element, "1")).status).toBe("Deleting...");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(shown(card(element, "1")).status).toBe("Could not delete the widget.");
+  });
+
+  it("sends one request however often it is pressed, and cannot be cancelled once sent", async () => {
+    routes[route("1")] = [gone(204)];
+    const element = mount();
+    await settle();
+    holding = route("1");
+    const first = card(element, "1");
+    press(first, "delete", "delete-agree", "delete-agree", "delete-cancel", "delete");
+    find(first, "delete-question").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    press(first, "delete-agree");
+    await settle();
+    expect(asked(route("1"))).toBe(1);
+    expect(shown(first)).toMatchObject({
+      question: expect.stringContaining("Open invoices"),
+      status: "Deleting...",
+    });
+    for (const name of ["delete-agree", "delete-cancel"]) {
+      expect(find(first, name).getAttribute("aria-disabled")).toBe("true");
+    }
+    press(card(element, "2"), "delete");
+    expect(find(card(element, "2"), "delete-agree").getAttribute("aria-disabled")).toBe("false");
+    held[0]?.();
+    await settle();
+    expect(ids(element)).toEqual(["2", "3"]);
+    expect(shown(card(element, "2")).question).not.toBeNull();
+  });
+
+  it("keeps the question through a read of the list, in the words the list has now", async () => {
+    const element = mount();
+    await settle();
+    const first = card(element, "1");
+    press(first, "delete");
+    routes[PINNED] = [list(row("2"), { ...row("1", "Renamed"), scope: "shared" })];
+    routes[route("1")] = [gone(204)];
+    await element.reload();
+    expect(card(element, "1")).toBe(first);
+    expect(shown(first).question).toContain('Delete "Renamed"?It is shared');
+    press(first, "delete-agree");
+    await settle();
+    expect(ids(element)).toEqual(["2"]);
+  });
+
+  it("reads the list again after a delete that a read was already on its way for", async () => {
+    const element = mount();
+    await settle();
+    routes[route("1")] = [gone(204)];
+    holding = PINNED;
+    void element.reload();
+    await settle();
+    press(card(element, "1"), "delete", "delete-agree");
+    await settle();
+    expect(ids(element)).toEqual(["2", "3"]);
+    holding = null;
+    held[0]?.(); // Read before the delete, so it still has the widget.
+    routes[PINNED] = [list(row("2"), row("3"))];
+    await settle();
+    expect(asked(PINNED)).toBe(3);
+    expect(ids(element)).toEqual(["2", "3"]);
+    expect(heard(element)).toBe("Open invoices is deleted.");
+  });
+
+  it("leaves the list as it is where a read took the card away before the answer", async () => {
+    const element = mount();
+    await settle();
+    routes[route("1")] = [gone(204)];
+    holding = route("1");
+    press(card(element, "1"), "delete", "delete-agree");
+    await settle();
+    routes[PINNED] = [list(row("3"))];
+    await element.reload();
+    held[0]?.();
+    await settle();
+    expect(ids(element)).toEqual(["3"]);
+    expect(heard(element)).toBe("");
+  });
+
+  it("offers it on a card that could not be drawn, by itself", async () => {
+    routes[`GET ${BASE}1/`] = [gone(500)];
+    routes[route("1")] = [gone(204)];
+    const element = mount({ pinned: "", "chat-about": "" });
+    await settle();
+    const first = card(element, "1");
+    expect(["title", "pin", "chat-about", "delete"].map((name) => seen(first, name))).toEqual([
+      null,
+      null,
+      null,
+      "Delete",
+    ]);
+    press(first, "delete", "delete-agree");
+    await settle();
+    expect(ids(element)).toEqual(["2", "3"]);
+  });
+
+  it("is turned off and on by the host, on a card that could not be drawn too", async () => {
+    routes[`GET ${BASE}2/`] = [gone(500)];
+    const element = mount({ pinned: "", "data-delete-button": "false" });
+    await settle();
+    const all = () => cards(element).map((each) => seen(each, "delete"));
+    const header = () => find(card(element, "2"), "header").hidden;
+    expect([all(), header()]).toEqual([[null, null, null], true]);
+    expect(seen(card(element, "1"), "pin")).toBe("Pin");
+    element.removeAttribute("data-delete-button");
+    expect([all(), header()]).toEqual([["Delete", "Delete", "Delete"], false]);
+    press(card(element, "1"), "delete");
+    element.setAttribute("data-delete-button", "false");
+    expect([all(), header()]).toEqual([[null, null, null], true]);
+    expect(shown(card(element, "1")).question).toBeNull();
+    expect(seen(card(element, "1"), "pin")).toBe("Pin");
+    element.setAttribute("data-delete-button", "");
+    expect(all()).toEqual(["Delete", "Delete", "Delete"]);
+    expect(asked(PINNED)).toBe(1);
+  });
+
+  it("says it in the host's words, changed while the question is open too", async () => {
+    routes[route("1")] = [gone(403)];
+    const element = mount({ pinned: "" }, (each) => {
+      each.strings = { delete: "Apagar" };
+    });
+    await settle();
+    const first = card(element, "1");
+    press(first, "delete");
+    element.strings = {
+      delete: "Eliminar",
+      deletePrompt: "Eliminar {title}?",
+      deleteCancel: "Cancelar",
+      deleteForbidden: "Sem permissao.",
+    };
+    expect(shown(first)).toMatchObject({
+      button: "Eliminar",
+      question: "Eliminar Open invoices?CancelarEliminar",
+    });
+    press(first, "delete-agree");
+    await settle();
+    expect(shown(first).status).toBe("Sem permissao.");
+  });
+
+  it("is not on a widget that stands by itself", async () => {
+    defineWidget();
+    const alone = document.createElement(WIDGET_TAG) as AgUiWidget;
+    alone.setAttribute("data-widgets-url", BASE);
+    alone.setAttribute("widget-id", "1");
+    document.body.append(alone);
+    await settle();
+    expect(find(alone, "title").hidden).toBe(false);
+    expect(find(alone, "delete")).toBeNull();
+  });
+});
+
 describe("defineWidgets", () => {
   it("throws naming the tag when another class holds it, and defines nothing over it", () => {
     const get = vi.spyOn(customElements, "get");

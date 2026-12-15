@@ -10,7 +10,7 @@ validates each against its `$defs` entry. `<ag-ui-widget>` reads `data-widgets-u
 one widget by its id, refreshes it, sends its actions and pins it. `<ag-ui-widgets>` reads the list,
 whole or the viewer's pinned ones, and draws one of those for each row. A chat with `registerA2ui`
 reads it to [save a surface](../server-pushed-ui.md#saving-a-surface-as-a-widget), and reads the
-list for the modes to offer. No element sends the delete or the list of one scope yet. A server can be checked with the [conformance kit](conformance.md).
+list for the modes to offer. `<ag-ui-widgets>` also sends [the delete](#deleting). No element sends the list of one scope yet. A server can be checked with the [conformance kit](conformance.md).
 
 The surface sits beside the [levels](index.md#levels), as [answers](answers.md) and the
 [agents directory and inbox](agents.md) do: its level is `null`, so a server that serves it does
@@ -464,7 +464,14 @@ and `pinned` in a row or a fetch is the caller's. `404` for a widget the caller 
 ## Deleting
 
 `DELETE <url><id>/` answers `204`. Whether a caller may delete a shared widget the caller did not
-save is the server's rule; a refusal is `403` `{"error"}`.
+save is the server's rule; a refusal is `403` `{"error"}`. `404` for a widget the caller may not see,
+or one that is already gone.
+
+`<ag-ui-widgets>` sends it from [each card's Delete button](../widget.md#deleting), with no body, once
+the viewer has answered its question. It does not know beforehand what the server allows. It takes the
+card away on a `204` and on a `404`, and keeps it on a `403`, saying that this viewer may not delete it,
+and on anything else. `scope` in the [row](#listing) is what lets it say that a widget is shared. It
+waits 60 seconds for the answer.
 
 ## The conformance kit
 

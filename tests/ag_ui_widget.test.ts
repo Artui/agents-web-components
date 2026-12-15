@@ -1761,6 +1761,7 @@ describe("WidgetClient", () => {
     expect(await client.act({ name: "go" } as never, null, signal)).toEqual(gone);
     expect(await client.pin(signal)).toEqual(gone);
     expect(await client.unpin(signal)).toEqual(gone);
+    expect(await client.remove(signal)).toEqual(gone);
     expect(request).not.toHaveBeenCalled();
   });
 
