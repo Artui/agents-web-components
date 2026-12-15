@@ -919,6 +919,20 @@ describe("turns a reload has to remember are missing", () => {
     });
   });
 
+  it("asks for a run by its whole id, whatever is in it, before and after a reload", async () => {
+    const chat = await mountWithTurns();
+    const picked = server.runs.find(({ run_id }) => run_id === chat.oldest) as { run_id: string };
+    picked.run_id = "a/b c%2Fd?e";
+    server.threadsDown = true;
+    server.answers.push({ error: "down", unstored: true });
+    await chat.pick("fork", "one", "instead");
+    await (await mount()).say("go on");
+    expect(server.posts.slice(-2).map(({ path }) => path)).toEqual([
+      "/agent/fork/a%2Fb%20c%252Fd%3Fe/",
+      "/agent/fork/a%2Fb%20c%252Fd%3Fe/",
+    ]);
+  });
+
   it("follows the index when the page names another", async () => {
     const chat = await mountWithTurns();
     chat.el.openCheckpoints();
