@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The install page's zod 4 commands now work from an older lock.** The 0.44.0 entry told an npm app to
+  run `pnpm add zod@^4.6.6 && pnpm remove zod` or `npm update zod` to get the fix for
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). In a lock that holds
+  `@ag-ui/client` 1.0.0 to 1.0.3, which depends on zod 3 itself, both leave zod 3 in place, and a pnpm
+  app that had zod 4 can go back to zod 3 when it raises this package. Move the `@ag-ui` packages
+  in the same step: `pnpm update "@ag-ui/*" && pnpm add zod@^4.6.6 && pnpm remove zod`, or
+  `npm update @ag-ui/client @ag-ui/core zod`. A fresh install already resolves zod 4, and the
+  vendored files are not affected. See [Bundling the npm
+  package](https://artui.github.io/agents-web-components/install/#bundling-the-npm-package).
+  **Host action:** run `pnpm why zod` or `npm ls zod`; if any line reads below 4.6.6, run the command.
+
 ## [0.45.0] — 2026-12-15
 
 ### Added
