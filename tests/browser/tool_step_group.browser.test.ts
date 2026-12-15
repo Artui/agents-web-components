@@ -1,5 +1,5 @@
 import type { Interrupt } from "@ag-ui/core";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cdp, userEvent } from "vitest/browser";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
@@ -60,14 +60,17 @@ function all(el: AgUiChat, selector: string): HTMLElement[] {
   return [...shadow(el).querySelectorAll<HTMLElement>(selector)];
 }
 
-/** Long enough for the run's microtasks and the group's mutation callbacks. */
-async function settle(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 30));
-}
-
-async function send(el: AgUiChat, text: string): Promise<void> {
+/**
+ * Send a turn and wait until it has ended; a turn the script holds open takes
+ * `ready`, the state its test is about to read, and waits for that instead.
+ */
+async function send(el: AgUiChat, text: string, ready?: () => void): Promise<void> {
+  if (ready === undefined) {
+    await el.sendMessage(text);
+    return;
+  }
   void el.sendMessage(text);
-  await settle();
+  await vi.waitFor(ready);
 }
 
 function height(node: Element): number {
@@ -101,7 +104,7 @@ function gate(): { wait: Promise<void>; open: () => void } {
   return { wait, open };
 }
 
-/** Long enough for a mutation callback to run and the row to be redrawn. */
+/** A wait for a test that asserts nothing changed: there is no state to wait for. */
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 
 function approvalFor(toolCallId: string): Interrupt {
@@ -203,7 +206,9 @@ describe("a run's tool calls under the default display", () => {
       await held;
       emit.runEnd();
     });
-    await send(el, "fill the form");
+    await send(el, "fill the form", () => {
+      expect(part(shadow(el), ".tool-group-meta").textContent).toContain("Fill field (2)");
+    });
 
     const group = part(shadow(el), ".tool-group");
     expect(group.getAttribute("data-state")).toBe("running");
@@ -236,7 +241,7 @@ describe("a run's tool calls under the default display", () => {
       },
     });
     await send(el, "draw two");
-    await settle();
+    await vi.waitFor(() => expect(all(el, ".drawn")).toHaveLength(2));
 
     const group = part(shadow(el), ".tool-group");
     const drawn = all(el, ".drawn");
@@ -270,7 +275,7 @@ describe("a group that waits on the user", () => {
       }
       emit.runEnd();
     });
-    await send(el, "import two");
+    await send(el, "import two", () => expect(all(el, ".approval")).toHaveLength(2));
 
     const group = part(shadow(el), ".tool-group");
     const head = part(group, ".tool-group-head");
@@ -290,8 +295,9 @@ describe("a group that waits on the user", () => {
     head.click();
     expect(head.getAttribute("aria-expanded")).toBe("false");
     part(prompts[0] as HTMLElement, ".approval-btn--approve").click();
-    await settle();
-    expect(part(group, ".tool-group-meta").textContent).toContain("1 waiting for you");
+    await vi.waitFor(() => {
+      expect(part(group, ".tool-group-meta").textContent).toContain("1 waiting for you");
+    });
     expect(head.getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -310,18 +316,22 @@ describe("a group that waits on the user", () => {
       }
       emit.runEnd();
     });
-    await send(el, "import");
-    // The scroll that focus causes is smooth, so give it time to land.
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    await send(el, "import", () => part(shadow(el), ".approval-btn--approve"));
 
     // The group was folded when the prompt rendered, so focus had nothing on
-    // screen to land on unless the group opened first, synchronously.
-    const approve = part(shadow(el), ".approval-btn--approve");
-    expect(shadow(el).activeElement).toBe(approve);
-    const button = approve.getBoundingClientRect();
-    const list = part(shadow(el), ".messages").getBoundingClientRect();
-    expect(button.top).toBeGreaterThanOrEqual(list.top);
-    expect(button.bottom).toBeLessThanOrEqual(list.bottom);
+    // screen to land on unless the group opened first, synchronously. The
+    // scroll that focus causes is smooth, so the button is waited for.
+    await vi.waitFor(
+      () => {
+        const approve = part(shadow(el), ".approval-btn--approve");
+        expect(shadow(el).activeElement).toBe(approve);
+        const button = approve.getBoundingClientRect();
+        const list = part(shadow(el), ".messages").getBoundingClientRect();
+        expect(button.top).toBeGreaterThanOrEqual(list.top);
+        expect(button.bottom).toBeLessThanOrEqual(list.bottom);
+      },
+      { timeout: 5000 },
+    );
   });
 
   it("leaves a question in view beside the folded group", async () => {
@@ -337,7 +347,7 @@ describe("a group that waits on the user", () => {
       emit.runEnd();
     });
     el.askUser = true;
-    await send(el, "when is it due");
+    await send(el, "when is it due", () => part(shadow(el), ".question"));
 
     const group = part(shadow(el), ".tool-group");
     expect(group.getAttribute("data-open")).toBe("false");
@@ -368,21 +378,21 @@ describe("a second wait in the same group", () => {
       }
       emit.runEnd();
     });
-    await send(el, "two waits");
+    await send(el, "two waits", () => part(shadow(el), ".approval-btn--approve"));
     const group = part(shadow(el), ".tool-group");
     const head = part(group, ".tool-group-head");
     expect(head.getAttribute("aria-expanded")).toBe("true");
     part(shadow(el), ".approval-btn--approve").click();
-    await tick();
+    await vi.waitFor(() => expect(group.getAttribute("data-state")).not.toBe("waiting"));
     head.click();
     expect(head.getAttribute("aria-expanded")).toBe("false");
 
     second.open();
-    await tick();
-    await tick();
-    expect(all(el, ".tool-group")).toHaveLength(1);
-    expect(group.getAttribute("data-state")).toBe("waiting");
-    expect(head.getAttribute("aria-expanded")).toBe("true");
+    await vi.waitFor(() => {
+      expect(all(el, ".tool-group")).toHaveLength(1);
+      expect(group.getAttribute("data-state")).toBe("waiting");
+      expect(head.getAttribute("aria-expanded")).toBe("true");
+    });
   });
 });
 
@@ -423,11 +433,13 @@ describe("a group whose step is asking the user", () => {
     expect(group.getAttribute("data-open")).toBe("false");
   }
 
-  function expectDone(el: AgUiChat): void {
-    const group = part(shadow(el), ".tool-group");
-    expect(group.getAttribute("data-state")).toBe("done");
-    expect(part(group, ".tool-group-label").textContent).toBe("Worked through 2 steps");
-    expect(part(group, ".tool-group-meta").textContent).not.toContain("waiting for you");
+  function expectDone(el: AgUiChat): Promise<void> {
+    return vi.waitFor(() => {
+      const group = part(shadow(el), ".tool-group");
+      expect(group.getAttribute("data-state")).toBe("done");
+      expect(part(group, ".tool-group-label").textContent).toBe("Worked through 2 steps");
+      expect(part(group, ".tool-group-meta").textContent).not.toContain("waiting for you");
+    });
   }
 
   it("reads as waiting while a question is open, and as done once it is answered", async () => {
@@ -435,14 +447,12 @@ describe("a group whose step is asking the user", () => {
       emit.toolCall("q1", "ask_user", { question: "Which date?", options: ["Friday", "Monday"] }),
     );
     el.askUser = true;
-    await send(el, "when is it due");
-    expectWaiting(el);
+    await send(el, "when is it due", () => expectWaiting(el));
 
     const friday = part(shadow(el), ".question-choice input");
     friday.click();
     part(shadow(el), ".question-btn").click();
-    await settle();
-    expectDone(el);
+    await expectDone(el);
   });
 
   it("stops reading as waiting when a Stop abandons the question", async () => {
@@ -450,34 +460,28 @@ describe("a group whose step is asking the user", () => {
       emit.toolCall("q1", "ask_user", { question: "Which date?", options: ["Friday", "Monday"] }),
     );
     el.askUser = true;
-    await send(el, "when is it due");
-    expectWaiting(el);
+    await send(el, "when is it due", () => expectWaiting(el));
 
     part(shadow(el), ".send").click();
-    await settle();
-    expectDone(el);
+    await expectDone(el);
   });
 
   it("reads as waiting while a confirmation is open, and not once it is declined", async () => {
     const el = askAfterLookup((emit) => emit.toolCall("x1", "wipe", {}));
     wipeTool(el);
-    await send(el, "wipe it");
-    expectWaiting(el);
+    await send(el, "wipe it", () => expectWaiting(el));
 
     part(shadow(el), ".confirm-btn--cancel").click();
-    await settle();
-    expectDone(el);
+    await expectDone(el);
   });
 
   it("reads as waiting while a confirmation is open, and not after a Stop", async () => {
     const el = askAfterLookup((emit) => emit.toolCall("x1", "wipe", {}));
     wipeTool(el);
-    await send(el, "wipe it");
-    expectWaiting(el);
+    await send(el, "wipe it", () => expectWaiting(el));
 
     part(shadow(el), ".send").click();
-    await settle();
-    expectDone(el);
+    await expectDone(el);
   });
 });
 
@@ -501,7 +505,9 @@ describe("a group whose step delegated to a sub-agent", () => {
       },
       { width: NARROW },
     );
-    await send(el, "summarise refunds");
+    await send(el, "summarise refunds", () => {
+      expect(part(shadow(el), ".tool-group-meta").textContent).toContain("Delegated to researcher");
+    });
 
     const group = part(shadow(el), ".tool-group");
     expect(group.getAttribute("data-open")).toBe("false");
@@ -521,8 +527,9 @@ describe("a group whose step delegated to a sub-agent", () => {
     }
 
     release();
-    await settle();
-    expect(part(group, ".tool-group-meta").textContent).not.toContain("researcher");
+    await vi.waitFor(() => {
+      expect(part(group, ".tool-group-meta").textContent).not.toContain("researcher");
+    });
   });
 });
 
@@ -548,9 +555,10 @@ describe("the folded row follows a sub-agent frame by frame", () => {
       await gates[2].wait;
       emit.runEnd();
     });
-    await send(el, "go");
+    const meta = (): string => part(shadow(el), ".tool-group-meta").textContent ?? "";
+    await send(el, "go", () => expect(meta()).toContain("Delegate task"));
     return {
-      meta: () => part(shadow(el), ".tool-group-meta").textContent ?? "",
+      meta,
       step: (n) => gates[n]?.open(),
     };
   }
@@ -559,8 +567,7 @@ describe("the folded row follows a sub-agent frame by frame", () => {
     const { meta, step } = await delegation(() => {});
     expect(meta()).not.toContain("researcher");
     step(0);
-    await tick();
-    expect(meta()).toContain("Delegated to researcher");
+    await vi.waitFor(() => expect(meta()).toContain("Delegated to researcher"));
     step(1);
     step(2);
   });
@@ -572,8 +579,9 @@ describe("the folded row follows a sub-agent frame by frame", () => {
         emit.custom(FIXTURE_CUSTOM_NAME, { ...frame, delegationId: "s2" });
       });
       step(0);
-      await tick();
+      await vi.waitFor(() => expect(meta()).toContain("Delegated to"));
       step(1);
+      // Nothing is drawn for the frame, so only a wait shows it changed nothing.
       await tick();
       expect(meta()).toContain("Delegated to");
       step(2);
@@ -583,22 +591,18 @@ describe("the folded row follows a sub-agent frame by frame", () => {
   it("drops the name once the sub-agent finishes, before the call settles", async () => {
     const { meta, step } = await delegation((emit) => emit.subAgentFinished("sub-1"));
     step(0);
-    await tick();
-    expect(meta()).toContain("researcher");
+    await vi.waitFor(() => expect(meta()).toContain("researcher"));
     step(1);
-    await tick();
-    expect(meta()).not.toContain("researcher");
+    await vi.waitFor(() => expect(meta()).not.toContain("researcher"));
     step(2);
   });
 
   it("drops the name once the delegating call settles, even with the panel unfinished", async () => {
     const { meta, step } = await delegation((emit) => emit.toolResult("s2", "summary"));
     step(0);
-    await tick();
-    expect(meta()).toContain("researcher");
+    await vi.waitFor(() => expect(meta()).toContain("researcher"));
     step(1);
-    await tick();
-    expect(meta()).not.toContain("researcher");
+    await vi.waitFor(() => expect(meta()).not.toContain("researcher"));
     step(2);
   });
 });
@@ -674,10 +678,11 @@ describe("a one-step group", () => {
       await held.wait;
       emit.runEnd();
     });
-    await send(el, "fill the title");
+    await send(el, "fill the title", () => {
+      expect(part(shadow(el), ".tool-group").getAttribute("data-state")).toBe("running");
+    });
 
     const group = part(shadow(el), ".tool-group");
-    expect(group.getAttribute("data-state")).toBe("running");
     expect(part(group, ".tool-group-label").textContent).toBe("Fill field");
     // The running step is the only step, so a note naming it would say the same
     // thing twice in one line.
@@ -722,8 +727,7 @@ describe("a one-step group's opened list", () => {
       expect(labelsShown(el)).toBe(1);
 
       part(shadow(el), ".tool-group-head").click();
-      await settle();
-      expect(labelsShown(el)).toBe(1);
+      await vi.waitFor(() => expect(labelsShown(el)).toBe(1));
     });
   }
 
@@ -741,8 +745,9 @@ describe("a one-step group's opened list", () => {
     const el = mountInner("compact");
     await send(el, "fill the title");
     part(shadow(el), ".tool-group-head").click();
-    await settle();
-    expect(height(part(shadow(el), ".tool-call-toggle"))).toBeGreaterThan(0);
+    await vi.waitFor(() => {
+      expect(height(part(shadow(el), ".tool-call-toggle"))).toBeGreaterThan(0);
+    });
   });
 
   it("brings both card heads back when a run grows to two calls", async () => {
@@ -756,17 +761,20 @@ describe("a one-step group's opened list", () => {
       emit.toolResult("c2", "ok");
       emit.runEnd();
     });
-    await send(el, "fill");
+    await send(el, "fill", () => expect(all(el, ".tool-call")).toHaveLength(1));
     const head = part(shadow(el), ".tool-group-head");
     head.click();
-    await settle();
     const cardHeads = all(el, ".tool-call-head");
+    await vi.waitFor(() => {
+      expect(part(shadow(el), ".tool-group").getAttribute("data-open")).toBe("true");
+    });
     expect(cardHeads.map(height)).toEqual([0]);
 
     held.open();
-    await settle();
-    expect(part(shadow(el), ".tool-group-label").textContent).toBe("Worked through 2 steps");
-    expect(all(el, ".tool-call-head").map((node) => height(node) > 0)).toEqual([true, true]);
+    await vi.waitFor(() => {
+      expect(part(shadow(el), ".tool-group-label").textContent).toBe("Worked through 2 steps");
+      expect(all(el, ".tool-call-head").map((node) => height(node) > 0)).toEqual([true, true]);
+    });
   });
 
   for (const inner of [undefined, "minimal"] as const) {
@@ -780,14 +788,14 @@ describe("a one-step group's opened list", () => {
         }
         emit.runEnd();
       });
-      await send(el, "import one");
-      await settle();
-
-      const group = part(shadow(el), ".tool-group");
-      expect(group.getAttribute("data-open")).toBe("true");
-      const approve = part(shadow(el), ".approval-btn--approve");
-      expect(height(approve)).toBeGreaterThan(0);
-      expect(shadow(el).activeElement).toBe(approve);
+      await send(el, "import one", () => part(shadow(el), ".approval-btn--approve"));
+      await vi.waitFor(() => {
+        const group = part(shadow(el), ".tool-group");
+        expect(group.getAttribute("data-open")).toBe("true");
+        const approve = part(shadow(el), ".approval-btn--approve");
+        expect(height(approve)).toBeGreaterThan(0);
+        expect(shadow(el).activeElement).toBe(approve);
+      });
     });
   }
 
@@ -823,7 +831,9 @@ describe("a step with nothing behind it", () => {
     el.setAttribute("data-tool-group-display", "compact");
     await send(el, "fill");
     part(shadow(el), ".tool-group-head").click();
-    await settle();
+    await vi.waitFor(() => {
+      expect(part(shadow(el), ".tool-group").getAttribute("data-open")).toBe("true");
+    });
 
     const blank = all(el, ".tool-call")[0];
     expect(blank?.hasAttribute("data-has-result")).toBe(false);
@@ -925,11 +935,10 @@ describe("a lone row follows the inner display for what counts as a detail", () 
       emit.runEnd();
     });
     el.setAttribute("data-tool-group-display", "inline");
-    await send(el, "fetch");
+    await send(el, "fetch", () => expect(all(el, ".tool-group-head")).toHaveLength(1));
     expect(offered(el)).toBe(false);
     held.open();
-    await settle();
-    expect(offered(el)).toBe(true);
+    await vi.waitFor(() => expect(offered(el)).toBe(true));
   });
 
   it("never offers a settled step under minimal, result or not", async () => {
@@ -985,8 +994,7 @@ describe("client tool rounds", () => {
       handler: () => "ticked",
     });
     await send(el, "tick");
-    await settle();
-    await settle();
+    await vi.waitFor(() => expect(shadow(el).textContent).toContain("done"));
 
     // The dots come back at the foot of the turn between rounds, and a call
     // takes them down before it draws its card, so they never split the group.
@@ -1005,7 +1013,9 @@ describe("the step group's row", () => {
       await held.wait;
       emit.runEnd();
     });
-    await send(el, "fill the form");
+    await send(el, "fill the form", () => {
+      expect(part(shadow(el), ".tool-group").getAttribute("data-state")).toBe("running");
+    });
     const icon = part(shadow(el), ".tool-group-icon");
     expect(getComputedStyle(icon).animationName).toBe("ag-ui-tool-spin");
 
