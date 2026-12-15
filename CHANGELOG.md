@@ -23,6 +23,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   translates the form adds those two strings, or they show in English. The server half is separate:
   a repeat still makes a second widget until the server keeps the key.
 
+- **Chat about this: from a saved widget to a chat.** With the new `chat-about` attribute,
+  `<ag-ui-widget>` and each card of `<ag-ui-widgets>` has a button that fires `ag-ui-chat-about` with
+  `{id, title, include}`: which widget, and what of it to look at (`widget`, `data` or `both`), with
+  none of its data. The new `chat.chatAbout(detail)` shows it as a chip beside the place chip, where
+  the person can change what the agent looks at or take it away, and every round sends it as one
+  `widget` context entry. The chip goes with a new conversation, a switch to another one and a change
+  of user, and is not stored. See [What the chat is
+  about](https://artui.github.io/agents-web-components/host-seams/#what-the-chat-is-about-a-saved-widget).
+  **Host opt-in: yes.** Set `chat-about` on the widget or the list, and hand the event's `detail` to
+  `chatAbout`; without the attribute there is no button. For the answer to use the widget, the agent
+  needs a server tool that reads it by its id as the person asking. A host that translates the
+  elements adds `chatAbout` to the widget's strings and the six `reference...` strings to the chat's.
+
 ### Fixed
 
 - **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept

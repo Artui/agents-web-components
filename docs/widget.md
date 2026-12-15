@@ -33,6 +33,7 @@ There are two kinds, chosen when the widget is saved:
 | `data-widgets-url` | The widgets mount, such as `/agent/widgets/`. The element asks `<url><id>/` and the routes under it. |
 | `widget-id` | The saved widget's id. `.` and `..` name no widget: it says "This widget could not be found." and sends nothing. |
 | `refresh-seconds` | Refresh a live widget this many seconds after the last refresh ended. Unset, or not a positive number, sets no interval. |
+| `chat-about` | Show the [Chat about this](#chat-about-this) button. Its value is what the agent looks at to begin with, `widget`, `data` or `both`; empty, or anything else, is `both`. |
 | `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | The CSRF token, or the cookie to read it from, and the header to send it in (`X-CSRFToken` by default). See [Authenticating](#authenticating). |
 
 Nothing is sent until both `data-widgets-url` and `widget-id` are set. Changing either clears the
@@ -174,6 +175,33 @@ of its own `data-widgets-url` and `widget-id` on the document. A pin heard while
 fetched, or while its own press is on its way, is kept: the fetch shows it, and a press that fails
 goes back to it.
 
+## Chat about this
+
+With `chat-about` a drawn widget, a snapshot too, has a Chat about this button. Without the attribute
+there is none, since the widget cannot know whether the page has a chat to ask.
+
+```html
+<ag-ui-widget data-widgets-url="/agent/widgets/" widget-id="42" chat-about></ag-ui-widget>
+<ag-ui-chat endpoint="/agent/" placement="floating"></ag-ui-chat>
+```
+
+Pressing it does one thing: the widget fires `ag-ui-chat-about` with `{id, title, include}`. That is
+which widget, what it is called (its id when it has no title) and what of it to look at, and none of
+its data. Your page picks the chat and hands it over:
+
+```js
+document.addEventListener("ag-ui-chat-about", ({ detail }) => {
+  const chat = document.querySelector("ag-ui-chat");
+  chat.setCollapsed(false);
+  chat.chatAbout(detail);
+});
+```
+
+The chat shows the widget as a chip in its composer and tells the agent about it on every turn. What
+the agent is sent, and when the chip goes, is in
+[What the chat is about](host-seams.md#what-the-chat-is-about-a-saved-widget). The agent needs a tool of your
+server's to read the widget.
+
 ## A list of widgets
 
 `<ag-ui-widgets>` reads the server's list and draws an `<ag-ui-widget>` for each widget on it, newest
@@ -194,7 +222,7 @@ and in one where it is narrow.
 | --- | --- |
 | `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
 | `pinned` | List only the widgets this viewer pinned. |
-| `refresh-seconds`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
+| `refresh-seconds`, `chat-about`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
 `catalog` and `strings`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
@@ -283,11 +311,13 @@ carries the widget's data.
 | `ag-ui-widget-refreshed` | A refresh was answered and drawn. | `{id, ok, refused, unread}`, how many parts ended each way |
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
 | `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |
+| `ag-ui-chat-about` | [Chat about this](#chat-about-this) was pressed. | `{id, title, include}`; `include` is `widget`, `data` or `both` |
 | `ag-ui-widget-error` | A request failed. | `{id, during, status}`; `during` is `load`, `refresh`, `action` or `pin` |
 
 The names are exported as `WIDGET_LOADED_EVENT`, `WIDGET_REFRESHED_EVENT`, `WIDGET_ACTED_EVENT`,
-`WIDGET_PINNED_EVENT` and `WIDGET_ERROR_EVENT`, and the details as the types `WidgetLoadedDetail`,
-`WidgetRefreshedDetail`, `WidgetActedDetail`, `WidgetPinnedDetail` and `WidgetErrorDetail`.
+`WIDGET_PINNED_EVENT`, `CHAT_ABOUT_EVENT` and `WIDGET_ERROR_EVENT`, and the details as the types
+`WidgetLoadedDetail`, `WidgetRefreshedDetail`, `WidgetActedDetail`, `WidgetPinnedDetail`,
+`WidgetReference` and `WidgetErrorDetail`.
 
 ```js
 document.addEventListener("ag-ui-widget-error", (event) => {
@@ -354,7 +384,7 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | Parts | What they are |
 | --- | --- |
 | `widget`, `header`, `title` | The card, its top row and its title |
-| `pin`, `refresh`, `retry` | The buttons |
+| `pin`, `refresh`, `chat-about`, `retry` | The buttons |
 | `saved` | A snapshot's line: when and by whom |
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
 | `messages`, `withheld`, `unread`, `status` | The lines under the surface |
@@ -380,6 +410,6 @@ ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 183 KB
-minified (about 60 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 186 KB
+minified (about 61 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

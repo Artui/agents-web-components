@@ -1763,12 +1763,12 @@ async function handleAgent(res, body) {
 
 const BASIC_CATALOG_ID = "https://raw.githubusercontent.com/Artui/agents-web-components/main/a2ui/v1/catalog.json";
 
-/** The id of the catalog the page posted, which a server creates its surfaces under. */
 /** The entry naming the saved widget this chat is about, which the chip in the composer sends. */
 function aboutWidget(context) {
   return (context ?? []).find((entry) => entry.description === "widget");
 }
 
+/** The id of the catalog the page posted, which a server creates its surfaces under. */
 function postedCatalogId(context) {
   const posted = (context ?? []).find((entry) => entry.description.startsWith("A2UI Component Schema"));
   return posted === undefined ? "unknown" : JSON.parse(posted.value).catalogId;

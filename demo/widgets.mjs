@@ -34,7 +34,7 @@ const COMPONENTS = [
   {
     id: "root",
     component: "Column",
-    children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons"],
+    children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons", "transfers"],
   },
   text("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
   { id: "rows", component: "List", children: { componentId: "row", path: "/invoices/open" } },
@@ -54,10 +54,11 @@ const COMPONENTS = [
   text("delivery", format("Next delivery: ${/delivery}")),
   text("note", format("Note on this page: ${/note}")),
   { id: "message", component: "TextField", label: "Reminder text", value: { "@path": "/message" } },
-  { id: "buttons", component: "Row", children: ["remind", "match", "archive"] },
+  { id: "buttons", component: "Row", children: ["remind", "archive"] },
   ...button("remind", "Send reminders", "send_reminders", { message: { "@path": "/message" } }),
-  ...button("match", "Match a transfer", "match_transfer", {}),
   ...button("archive", "Archive", "archive", {}),
+  { id: "transfers", component: "Row", children: ["match"] },
+  ...button("match", "Match a transfer", "match_transfer", {}),
 ];
 
 const PATHS = [
