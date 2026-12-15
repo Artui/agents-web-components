@@ -68,10 +68,15 @@ as long as `Retry-After` says and asks again; that is not an error and fires no 
 another origin unless the server lists it in `Access-Control-Expose-Headers`; without it the
 element waits the widget's own limit.
 
+When the same widget stands on the page twice, an action taken on one is followed by a refresh of
+the other as soon as the limit allows.
+
 A refresh changes the values on the card and leaves the rest: focus stays, and so does text typed
 in a field whose data the refresh does not read. The interval waits while the page is hidden, and
-a refresh that came due meanwhile is sent when the page is shown again. Each request of a refresh
-is given up after 60 seconds.
+a refresh that came due meanwhile is sent when the page is shown again.
+
+Every request a widget or a list sends is given up after 60 seconds, as if no answer came: a
+refresh, an action, a pin, and the loading of either, which then offers Try again.
 
 ### What the viewer sees
 
@@ -123,7 +128,8 @@ A button on a live widget sends its action to the server, which decides what it 
 button whose action the widget binds to nothing is disabled, and every one is while an action is
 on its way. The line under the card says how it ended: "Done.", "You may not do this.", "This can
 no longer be done here.", or "That did not work." When no answer came back (no response, a `502`
-or `504`, or a success whose body could not be read), the server may have run it, so the line says
+or `504`, a success whose body could not be read, or nothing for 60 seconds), the server may have
+run it, so the line says
 "No answer came back, so it may have been done. Check before you try again." After an action that
 worked, the widget refreshes.
 

@@ -2,6 +2,9 @@ import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js"
 import type { MaybeAsync } from "../core/when_ready.js";
 import { csrfHeaders } from "../ui/standalone/csrf_headers.js";
 
+/** The longest a request may take before it counts as unanswered. */
+const ANSWER_TIMEOUT_MS = 60_000;
+
 /** An element whose own properties and `data-csrf-*` attributes authenticate its requests. */
 interface Requester extends Element {
   readonly headers: Record<string, string>;
@@ -32,6 +35,35 @@ export async function requestAs(
   warnOnCrossOriginCredentials(url, [...headers.keys()], element.trustedOrigins, warned);
   lay(init.headers ?? {});
   return fetch(url, withCredentials({ ...init, headers }, element.credentials ?? undefined));
+}
+
+/** What an answer that never came stands as. */
+export const UNANSWERED = { body: null, status: null, retryAfter: null } as const;
+
+/** What `ask` is answered, or `none` once it takes too long; either way `signal` still cancels it. */
+export async function inTime<T>(
+  signal: AbortSignal,
+  ask: (signal: AbortSignal) => Promise<T>,
+  none: T,
+  ms = ANSWER_TIMEOUT_MS,
+): Promise<T> {
+  const own = new AbortController();
+  const stop = (): void => own.abort();
+  if (signal.aborted) {
+    stop();
+  }
+  signal.addEventListener("abort", stop);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(none);
+      stop();
+    }, ms);
+  });
+  const answer = await Promise.race([ask(own.signal), late]);
+  clearTimeout(timer);
+  signal.removeEventListener("abort", stop);
+  return answer;
 }
 
 /** Whether an id is a path segment that climbs or stays, which would leave the widgets URL. */

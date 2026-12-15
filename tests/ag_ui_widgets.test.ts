@@ -228,6 +228,21 @@ describe("<ag-ui-widgets>", () => {
     expect(said(element).empty).toBe("No widgets yet.");
   });
 
+  it("gives up on a list that is never answered after a minute, and offers it again", async () => {
+    holding = PINNED;
+    const element = mount();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(said(element)).toEqual({
+      status: "Could not load the widgets.",
+      empty: "",
+      retry: true,
+    });
+    holding = null;
+    find(element, "widgets-retry").click();
+    await settle();
+    expect(ids(element)).toEqual(["1", "2", "3"]);
+  });
+
   it.each([401, 403])("says a %d is refused, with none of the cards left", async (status) => {
     routes[PINNED] = [list(row("1")), failure(status), list(row("1"))];
     const element = mount();

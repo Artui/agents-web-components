@@ -232,6 +232,41 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("a request that is never answered", () => {
+  const never = () => new Promise<Response>(() => {});
+
+  it("gives up on what may be saved after a minute, and asks again on the next press", async () => {
+    vi.useFakeTimers();
+    const chat = new Chat();
+    chat.lists = [never, () => json(PERSONAL_BOTH)];
+    registerA2ui(chat as unknown as A2uiHost, {});
+    const save = parts(drawIn(chat, surface("# Orders")));
+    await vi.advanceTimersByTimeAsync(0);
+    save.must("-button").click();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save.status()).toBe("Saving is not available.");
+    save.must("-button").click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save.find("-form")).not.toBeNull();
+  });
+
+  it("gives the form back when a save has no answer after two minutes", async () => {
+    const save = await opened((chat) => {
+      chat.saves = [never];
+    });
+    save.type("Orders");
+    vi.useFakeTimers();
+    save.must("-form").dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.advanceTimersByTimeAsync(119_999);
+    expect(save.must("-submit").getAttribute("aria-disabled")).toBe("true");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(save.must("-submit").getAttribute("aria-disabled")).toBe("false");
+    expect(save.status()).toBe(
+      "No answer came back, so it may have been saved. Check before you try again.",
+    );
+  });
+});
+
 const PERSONAL = "Only me";
 const SHARED = "Everyone who can see shared widgets";
 const LIVE = "Keeps up to date";

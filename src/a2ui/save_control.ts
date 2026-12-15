@@ -1,6 +1,6 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
-import { pointerTokens } from "../widget/utils.js";
+import { inTime, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
 import { isObject } from "./core/is_object.js";
 
@@ -86,6 +86,12 @@ interface Refusal {
   /** The `Retry-After`, in seconds. */
   readonly wait: number | null;
 }
+
+const NO_MODES: Modes = { personal: [], shared: [] };
+const NO_ANSWER: Refusal = { status: null, error: null, field: null, wait: null };
+
+/** Longer than a live save may take, which its own line puts at up to a minute. */
+const SAVE_TIMEOUT_MS = 120_000;
 
 /** The form while it is open, or closed with something typed in it. */
 interface Form {
@@ -212,7 +218,11 @@ export class SaveControl {
     const strings = this.#strings;
     this.#reading = true;
     this.#say(strings.saveChecking);
-    const modes = await this.#readModes();
+    const modes = await inTime(
+      new AbortController().signal,
+      (signal) => this.#readModes(signal),
+      NO_MODES,
+    );
     this.#reading = false;
     const scope = SCOPES.find((name) => modes[name].length > 0);
     if (scope === undefined) {
@@ -235,11 +245,12 @@ export class SaveControl {
   }
 
   /** What the list says may be saved; nothing at all when it is refused or cannot be read. */
-  async #readModes(): Promise<Modes> {
+  async #readModes(signal: AbortSignal): Promise<Modes> {
     try {
       const response = await this.#options.request(this.#url, {
         method: "GET",
         headers: { Accept: "application/json" },
+        signal,
       });
       const body: unknown = response.ok ? await response.json() : null;
       if (isObject(body)) {
@@ -248,7 +259,7 @@ export class SaveControl {
     } catch {
       // Said below, as a refusal is.
     }
-    return { personal: [], shared: [] };
+    return NO_MODES;
   }
 
   /** The mode the form stands at: the one picked, or the other one where the scope does not offer it. */
@@ -433,22 +444,34 @@ export class SaveControl {
     form.submit.setAttribute("aria-disabled", String(saving));
   }
 
-  async #post(body: Readonly<Record<string, string>>): Promise<Saved | Refusal> {
-    const none: Refusal = { status: null, error: null, field: null, wait: null };
+  #post(body: Readonly<Record<string, string>>): Promise<Saved | Refusal> {
+    return inTime(
+      new AbortController().signal,
+      (signal) => this.#send(body, signal),
+      NO_ANSWER,
+      SAVE_TIMEOUT_MS,
+    );
+  }
+
+  async #send(
+    body: Readonly<Record<string, string>>,
+    signal: AbortSignal,
+  ): Promise<Saved | Refusal> {
     let response: Response;
     try {
       response = await this.#options.request(this.#url, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal,
       });
     } catch {
-      return none;
+      return NO_ANSWER;
     }
     const answer: unknown = await response.json().catch(() => null);
     if (response.ok) {
       // An answer that does not say what was kept leaves as much open as none at all.
-      return readSaved(answer) ?? none;
+      return readSaved(answer) ?? NO_ANSWER;
     }
     const said = isObject(answer) ? answer : {};
     const wait = response.headers.get("Retry-After") ?? "";
