@@ -325,4 +325,74 @@ describe("saving a surface from the chat", () => {
       expect(shown.bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
     },
   );
+
+  describe("opening the form", () => {
+    const shown = (root: ShadowRoot, element: Element) => {
+      const box = element.getBoundingClientRect();
+      const frame = (root.querySelector(".messages") as HTMLElement).getBoundingClientRect();
+      return box.top >= frame.top - 0.5 && box.bottom <= frame.bottom + 0.5;
+    };
+    const spacer = (transcript: HTMLElement, where: "prepend" | "append") => {
+      const filler = document.createElement("div");
+      filler.style.cssText = "flex: none; height: 400px";
+      transcript[where](filler);
+    };
+
+    it("shows its submit button in a chat scrolled to its end, with the focus on the title", async () => {
+      const { el, root, find, finish } = await drawn({ width: 375, height: 460 });
+      await finish();
+      const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+      spacer(transcript, "prepend");
+      transcript.scrollTop = transcript.scrollHeight;
+      expect(transcript.scrollTop).toBeGreaterThan(0);
+      await userEvent.click(find("-button"));
+      await vi.waitUntil(() => find("-form") !== null);
+      expect(shown(root, find("-submit"))).toBe(true);
+      expect(shown(root, find("-input"))).toBe(true);
+      expect(el.shadowRoot?.activeElement).toBe(find("-input"));
+    });
+
+    it("shows the whole form again when it is opened a second time", async () => {
+      const { root, find, finish, open } = await drawn({ width: 375, height: 460 });
+      await finish();
+      const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+      spacer(transcript, "prepend");
+      await open();
+      await userEvent.click(find("-close"));
+      transcript.scrollTop = transcript.scrollHeight;
+      await userEvent.click(find("-button"));
+      await vi.waitUntil(() => visible(find("-submit")));
+      expect(shown(root, find("-submit"))).toBe(true);
+    });
+
+    it("does not move a chat whose form is already in view", async () => {
+      const { el, root, find, finish } = await drawn({ width: 375, height: 800 });
+      await finish();
+      const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+      spacer(transcript, "append");
+      spacer(transcript, "prepend");
+      transcript.scrollTop = 200;
+      expect(transcript.scrollTop).toBe(200);
+      const page = window.scrollY;
+      await userEvent.click(find("-button"));
+      await vi.waitUntil(() => find("-form") !== null);
+      expect(shown(root, find("-submit"))).toBe(true);
+      expect(transcript.scrollTop).toBe(200);
+      expect(window.scrollY).toBe(page);
+      expect(el.shadowRoot?.activeElement).toBe(find("-input"));
+    });
+
+    it("keeps the title in view when the form is taller than the chat", async () => {
+      const { el, root, find, finish } = await drawn({ width: 375, height: 300 });
+      await finish();
+      const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+      spacer(transcript, "prepend");
+      transcript.scrollTop = transcript.scrollHeight;
+      await userEvent.click(find("-button"));
+      await vi.waitUntil(() => find("-form") !== null);
+      expect(find("-form").getBoundingClientRect().height).toBeGreaterThan(transcript.clientHeight);
+      expect(shown(root, find("-input"))).toBe(true);
+      expect(el.shadowRoot?.activeElement).toBe(find("-input"));
+    });
+  });
 });

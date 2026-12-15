@@ -236,6 +236,7 @@ export class SaveControl {
   async #show(): Promise<void> {
     this.#setOpen(true);
     if (this.#form !== null) {
+      this.#reveal(this.#form);
       this.#form.title.focus();
       return;
     }
@@ -266,9 +267,17 @@ export class SaveControl {
     this.#draw(form);
     this.#status.replaceChildren();
     // Only while the person waits here: they may have closed it, or gone on to type elsewhere.
-    if (this.#open && this.#toggle.matches(":focus")) {
-      form.title.focus();
+    if (this.#open) {
+      this.#reveal(form);
+      if (this.#toggle.matches(":focus")) {
+        form.title.focus();
+      }
     }
+  }
+
+  /** Bring the whole form into view, moving nothing that is in view; focusing the title follows it. */
+  #reveal(form: Form): void {
+    form.element.scrollIntoView({ block: "nearest" });
   }
 
   /** What the list says may be saved; nothing at all when it is refused or cannot be read. */
