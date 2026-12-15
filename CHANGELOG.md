@@ -7,18 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+### Changed
 
-- **The install page's zod 4 commands now work from an older lock.** The 0.44.0 entry told an npm app to
-  run `pnpm add zod@^4.6.6 && pnpm remove zod` or `npm update zod` to get the fix for
-  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). In a lock that holds
-  `@ag-ui/client` 1.0.0 to 1.0.3, which depends on zod 3 itself, both leave zod 3 in place, and a pnpm
-  app that had zod 4 can go back to zod 3 when it raises this package. Move the `@ag-ui` packages
-  in the same step: `pnpm update "@ag-ui/*" && pnpm add zod@^4.6.6 && pnpm remove zod`, or
-  `npm update @ag-ui/client @ag-ui/core zod`. A fresh install already resolves zod 4, and the
-  vendored files are not affected. See [Bundling the npm
+- **The package needs `@ag-ui/client` and `@ag-ui/core` 1.0.4 or later, so raising it no longer brings
+  back zod 3.** Both were admitted from 1.0.0, and `@ag-ui/client` 1.0.0 to 1.0.3 depends on zod 3
+  itself, which has no fix for
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). An app with one of those
+  in its lock stayed on zod 3, and one already on zod 4 went back to zod 3 when it raised this
+  package. Neither command in the 0.44.0 entry helped there. Now an npm app moves to zod 4 with the
+  raise, and an app on zod 4 stays on it. The vendored files are unchanged. See [Bundling the npm
   package](https://artui.github.io/agents-web-components/install/#bundling-the-npm-package).
-  **Host action:** run `pnpm why zod` or `npm ls zod`; if any line reads below 4.6.6, run the command.
+  **Host action:** raise the package, then run `pnpm why zod` or `npm ls zod`. A pnpm app whose lock
+  held zod 3 still has it: run `pnpm add zod@^4.6.6 && pnpm remove zod`, unless the app depends on zod
+  itself, which then moves its own dependency to `^4.6.6`. An app that pins an `@ag-ui` package below
+  1.0.4 raises that pin. A host that vendors the files has nothing to do.
 
 ## [0.45.0] — 2026-12-15
 

@@ -168,8 +168,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@ag-ui/client": ">=1.0.0 <2",
-    "@ag-ui/core": ">=1.0.0 <2",
+    "@ag-ui/client": ">=1.0.4 <2",
+    "@ag-ui/core": ">=1.0.4 <2",
     "dompurify": "^3.4.13",
     "marked": "^18.0.9"
   },

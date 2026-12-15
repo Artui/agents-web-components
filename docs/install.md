@@ -93,34 +93,34 @@ comparison, the vendored chat in 0.39.0 is 690,987 bytes (193,619 gzipped) by th
 | esbuild 0.28 | 3.25 | 970,912 B (236,528 gz) | 681,754 B (189,471 gz) |
 | Vite 8.4 | 3.25 | 768,924 B (198,616 gz) | 671,850 B (183,765 gz) |
 
-zod reaches your install through `@ag-ui/core` and `@ag-ui/client`. From 1.0.4 both take zod 3.25 or
-4 as a peer, and a fresh npm or pnpm install resolves the newest zod 4. `@ag-ui/client` 1.0.0 to
-1.0.3 depends on zod 3 itself, so a lock that still holds one of those keeps zod 3, or goes back to
-it when you raise this package. From zod 4.2, every schema constructor calls into part of zod's JSON
+zod reaches your install as a peer of `@ag-ui/core` and `@ag-ui/client`, which admit zod 3.25 or 4. A
+fresh npm or pnpm install resolves the newest zod 4. From 0.46.0 this package needs both `@ag-ui`
+packages at 1.0.4 or later, because `@ag-ui/client` 1.0.0 to 1.0.3 depends on zod 3 itself. From zod 4.2, every schema constructor calls into part of zod's JSON
 Schema code, so about 18 KB of it stays whatever the bundler does. The vendored bundle replaces that
 part with a stub. The package does not export the stub, because a schema of your own in the same
 bundle would lose its `toJSONSchema()`.
 
 Do not hold zod at 3 to save those bytes, as this page suggested until 0.44.0: no zod 3 has the
 fix for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and neither has
-a zod 4 below 4.6.6. If your lock still has one, remove any override that holds zod at 3. Then, in
-an app that does not depend on zod itself, move the locked `@ag-ui` packages and zod:
+a zod 4 below 4.6.6. If your lock still has one, remove any override that holds zod at 3 and
+raise this package to 0.46.0 or later. npm then moves a zod 3 to zod 4 by itself. pnpm keeps the zod
+its lock holds, and npm keeps an older zod 4, so in an app that does not depend on zod itself, move
+the locked copy after the raise:
 
 ```sh
-# pnpm
-pnpm update "@ag-ui/*" && pnpm add zod@^4.6.6 && pnpm remove zod
-# npm
-npm update @ag-ui/client @ag-ui/core zod
+pnpm add zod@^4.6.6 && pnpm remove zod   # pnpm: the lock keeps 4.6.x
+npm update zod                           # npm
 ```
 
-The `@ag-ui` packages have to move too: while the lock holds `@ag-ui/client` 1.0.3 or older, pnpm
-goes back to zod 3 as soon as zod is removed again, and `npm update zod` changes nothing. An override
-of `zod: ^4.6.6` in `pnpm-workspace.yaml` is not a replacement. pnpm applies it to the older
-`@ag-ui/client`, but not to a zod 3 already locked beside 1.0.4 or later.
+With 0.45.0 or older the lock can hold an `@ag-ui/client` that brings zod 3 back, so move those
+packages first: `pnpm update "@ag-ui/*"`, or `npm update @ag-ui/client @ag-ui/core zod`. Do not rely
+on an override of `zod: ^4.6.6` in `pnpm-workspace.yaml`: pnpm does not apply it to a zod 3 that is
+already locked as a peer.
 
 Check with `pnpm why zod` or `npm ls zod`, now and after each raise of this package: every line
 should read 4.6.6 or later. An app that does depend on zod shares that one copy, so move its own
-dependency to `^4.6.6`, after the same `@ag-ui` update; zod 4 still ships the zod 3 API at `zod/v3` (`import { z } from "zod/v3"`).
+dependency to `^4.6.6` instead; zod 4 still ships the zod 3 API at `zod/v3`
+(`import { z } from "zod/v3"`).
 
 ## The vendored file set
 

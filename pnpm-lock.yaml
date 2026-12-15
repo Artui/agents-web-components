@@ -16,10 +16,10 @@ importers:
   .:
     dependencies:
       '@ag-ui/client':
-        specifier: '>=1.0.0 <2'
+        specifier: '>=1.0.4 <2'
         version: 1.0.5(zod@4.6.7)
       '@ag-ui/core':
-        specifier: '>=1.0.0 <2'
+        specifier: '>=1.0.4 <2'
         version: 1.0.5(zod@4.6.7)
       dompurify:
         specifier: ^3.4.13
