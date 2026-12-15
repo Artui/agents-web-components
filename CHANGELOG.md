@@ -65,8 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whatever thread the run's `RUN_STARTED` named, so a server whose stream named a standing thread had
   that thread cancelled, renamed, marked read and deleted. It now writes to the run's thread only when
   the stream names the `threadId` the kit posted. Otherwise those writes read `skipped`, with a reason
-  that names both ids, and the kit still reads the thread. A server that echoes the id is probed as
-  before. Host opt-in: none.
+  that names both ids, and the kit still reads the thread. The run is resumed and forked only when
+  its stream also names the `runId` the kit posted: a stream that echoes the thread but names a
+  standing run reads `skipped` on the resume and the fork, with a reason naming both run ids, while
+  the thread's own writes go ahead. A server that echoes both ids is probed as before. Host
+  opt-in: none.
 - **`agui-conformance --writes` does not fail a server for refusing its test file's type.** The kit
   uploads a `text/plain` file, and the attachments contract lets a server refuse a type with `415`. A
   `415` with the contract's `error` body now reads `skipped` and names the type the kit sent. A `415`

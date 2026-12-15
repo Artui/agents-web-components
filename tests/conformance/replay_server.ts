@@ -38,6 +38,8 @@ export interface Replay {
   readonly requests: ReceivedRequest[];
   /** The thread id the run's POST carried, which its recorded stream was answered with. */
   thread(): string;
+  /** The run id the run's POST carried, which its recorded stream was answered with. */
+  run(): string;
   /** Replace or add one route's answer while the server runs. */
   set(key: RouteKey, answer: Recorded | Responder | undefined): void;
   close(): Promise<void>;
@@ -207,13 +209,22 @@ function pattern(origin: string, gate: string, path: string): RegExp {
 /** The thread the recordings name, which a server echoing the run's posted thread would not. */
 const RECORDED_THREAD = "thread-recorded";
 
-/** A recorded run stream answered with the thread id the request posted, as a server echoes it. */
+/** A recorded run stream answered with the thread and run ids the request posted, as a server echoes them. */
 function echoed(recorded: Recorded | undefined, request: string): Recorded | undefined {
-  const id = (JSON.parse(request || "{}") as { threadId?: unknown }).threadId;
-  if (recorded === undefined || typeof recorded.body !== "string" || typeof id !== "string") {
+  const { threadId, runId } = JSON.parse(request || "{}") as {
+    threadId?: unknown;
+    runId?: unknown;
+  };
+  if (recorded === undefined || typeof recorded.body !== "string" || typeof threadId !== "string") {
     return recorded;
   }
-  return { ...recorded, body: recorded.body.split(RECORDED_THREAD).join(id) };
+  const thread = recorded.body.split(RECORDED_THREAD).join(threadId);
+  // Only the recordings' own `run-` ids are rewritten: a test's own run id is left as it wrote it.
+  const body =
+    typeof runId === "string"
+      ? thread.replace(/"runId":"run-[^"]*"/g, `"runId":"${runId}"`)
+      : thread;
+  return { ...recorded, body };
 }
 
 function send(response: ServerResponse, recorded: Recorded): void {
@@ -280,6 +291,14 @@ export async function startReplay(
       urls[surface.gate] = `${origin}${MOUNTS[surface.gate]}`;
     }
   }
+  const posted = (field: "threadId" | "runId"): string => {
+    const run = requests.find((request) => request.method === "POST" && request.path === "/agent/");
+    const id = (JSON.parse(run?.body ?? "{}") as Record<string, string | undefined>)[field];
+    if (id === undefined) {
+      throw new Error("the run was not posted");
+    }
+    return id;
+  };
   return {
     url: origin,
     urls,
@@ -291,14 +310,10 @@ export async function startReplay(
     },
     requests,
     thread() {
-      const run = requests.find(
-        (request) => request.method === "POST" && request.path === "/agent/",
-      );
-      const id = (JSON.parse(run?.body ?? "{}") as { threadId?: string }).threadId;
-      if (id === undefined) {
-        throw new Error("the run was not posted");
-      }
-      return id;
+      return posted("threadId");
+    },
+    run() {
+      return posted("runId");
     },
     set(key, answered) {
       if (answered === undefined) {

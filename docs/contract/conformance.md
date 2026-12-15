@@ -73,10 +73,13 @@ body (`read/`, the thread's `cancel/`, `DELETE`) is sent without one. Without
 a run (`--no-run`, or a run whose stream named no thread) every write to a `{thread}` or `{run}`
 reads `skipped`: a thread read from the list, or given with `--param`, is never written to. So is
 a run whose `RUN_STARTED` names a thread other than the `threadId` the kit posted: the kit owns the
-thread and run only when the server echoes the id it asked for, so a server that answers on a
-thread of its own (a standing one, say) is read but never cancelled, renamed, marked read,
-resumed, forked or deleted. Each such write reads `skipped`, and its reason names both ids: the
-thread the run was posted on and the one its stream named. A
+thread only when the server echoes the id it asked for, so a server that answers on a thread of its
+own (a standing one, say) is read but never cancelled, renamed, marked read, resumed, forked or
+deleted. It owns the run only when `RUN_STARTED` also names the `runId` the kit posted, so a stream
+that echoes the thread but names a standing run is never resumed or forked, though the thread's own
+writes go ahead. Each such write reads `skipped`, and its reason names both ids: the thread (or run)
+the kit posted and the one its stream named. A fork that reads `skipped` creates no thread, so
+the kit deletes none for it, and the held-thread request after it reads `skipped` too. A
 skill or routine named with `--param` is not written either.
 
 A [widget](widgets.md#the-conformance-kit) is saved from the kit's own run thread and deleted at
