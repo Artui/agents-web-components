@@ -50,6 +50,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ag-ui-widget-error` fires with `during: "action"` and `status: 200`. The text is the new string
   `consentInexact`. Host opt-in: none, but a server whose tool takes such an id should send it as a
   string, or the action can no longer be taken here.
+- **A forked conversation keeps its earlier turns after a reload.** Reload the page, switch
+  conversations or duplicate the tab before the turns it was forked from had been read, and the
+  next message could store the fork without them, even over a complete copy on the server. The tab
+  now remembers the run it was forked from until they are read, and reads the server before it
+  sends. The conversation it was forked from was never affected.
+  Host opt-in: none. It needs `data-threads-url`, as reading those turns always did.
+- **A fork asked for again sends your turns alone.** When the server never stored the fork's first
+  run, the request was repeated with the answers it had streamed, and django-ag-ui then dropped
+  every turn before the last one. Those answers are now left out, a page tool's call together with
+  its result, so the model may call the tool again. Host opt-in: none.
+- **The checkpoint panel follows a changed `data-runs-url`.** A chat moved to another agent went on
+  listing, resuming and forking the runs of the first one. Host opt-in: none.
 
 ### Security
 

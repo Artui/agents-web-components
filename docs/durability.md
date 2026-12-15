@@ -239,8 +239,8 @@ sessionStorage.removeItem("agents-web-components.open-threads");
 
 (Include the `@<namespace>` suffix if the element has an `id`, `user-key` or agent scope.) A
 `RemoteConversationStore` keeps its thread pointer and checkpoint in its `local` store, a
-`SessionStorageStore` by default; pass a `MemoryStore` as its third argument to keep those off
-the client as well.
+`SessionStorageStore` by default, and so is the run a [fork](#what-a-fork-opens) not read yet came
+from; pass a `MemoryStore` as its third argument to keep those off the client as well.
 
 ## Resuming a run
 
@@ -300,14 +300,17 @@ the [conversation store](contract/threads.md) once the first answer ends, and dr
 them above your turn. If that first run fails or is stopped, its notice stays on screen
 and the turns are read before the next request instead. When they aren't there to read,
 because the server can't be reached or never stored that run, the request goes to the
-fork's endpoint again with everything said since. The server puts the earlier turns
-ahead of it, or refuses with a `409` if it does hold the conversation: the transcript
-then says it couldn't be loaded (`conversationNotLoaded`), and Retry reads it again.
+fork's endpoint again with every turn you sent since. The answers you saw meanwhile are left
+out, a page tool's call with its result, because the server never stored them. It puts the
+earlier turns ahead of yours, or refuses with a `409` if it does hold the conversation, and
+then nothing is written over: the transcript says why, and Retry or the next send reads it again.
 
-Reload the page before those turns were read and the element no longer knows that they are
-missing. If the server still can't be read, or never stored the run, the conversation shows
-only what was said since the fork, and the next send stores it that way. The conversation it
-was forked from isn't affected.
+This survives a reload, a switch to another conversation and back, and duplicating the tab.
+Until the earlier turns are read, the tab's `sessionStorage` keeps the id of the run you forked
+beside the conversation, and the element reads the server again before each send. The address is
+taken from the page's own `data-runs-url` each time and is never stored. On a page without that
+attribute, a send the server can't be read for isn't made, and the transcript says the
+conversation couldn't be loaded.
 
 That reading needs `data-threads-url`, or a `conversationStore` of your own that holds
 what the server stored. Without one, a fork works for its first answer, but the

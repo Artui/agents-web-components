@@ -784,3 +784,457 @@ describe("resuming a run", () => {
     expect(chat.drawn().slice(-2)).toEqual(["go on", "ok"]);
   });
 });
+
+describe("turns a reload has to remember are missing", () => {
+  const WHOLE = ["user: one", "assistant: first", "user: instead"];
+
+  it("asks the fork again after a reload, for a run never stored", async () => {
+    const chat = await mountWithTurns();
+    server.answers.push({ error: "down", unstored: true });
+    await chat.pick("fork", "one", "instead");
+    const again = await mount();
+    await again.say("go on");
+    expect(server.said(again.el.threadId as string).slice(0, 4)).toEqual([...WHOLE, "user: go on"]);
+  });
+
+  it("keeps a stored fork whole when the reload could not read it", async () => {
+    const chat = await mountWithTurns();
+    server.threadsDown = true;
+    await chat.pick("fork", "one", "instead");
+    const again = await mount();
+    server.threadsDown = false;
+    const stored = server.said(again.el.threadId as string);
+    expect(stored.slice(0, 3)).toEqual(WHOLE);
+    await again.say("go on");
+    expect(server.said(again.el.threadId as string).slice(0, stored.length)).toEqual(stored);
+  });
+
+  it("keeps the fork's first turn when its partial answer was never stored", async () => {
+    const chat = await mountWithTurns();
+    server.answers.push({ error: "down", unstored: true, partial: "half an ans" });
+    await chat.pick("fork", "one", "instead");
+    await chat.say("go on");
+    expect(server.said(chat.el.threadId as string).slice(0, 3)).toEqual(WHOLE);
+  });
+
+  /** The tab's records of forks still missing their earlier turns, by key. */
+  const records = () => Object.keys(sessionStorage).filter((key) => key.includes(":fork:"));
+
+  /** A fork of the run "one" the server never stored, under "instead". */
+  async function unstoredFork() {
+    const chat = await mountWithTurns();
+    server.answers.push({ error: "down", unstored: true });
+    await chat.pick("fork", "one", "instead");
+    return chat;
+  }
+
+  it("is remembered before the first request, and until the turns are drawn", async () => {
+    const chat = await mountWithTurns();
+    let asked: readonly string[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        asked = records();
+      }
+      return server.fetch(input, init);
+    });
+    await chat.pick("fork", "one", "instead");
+    expect(asked).toEqual([`agents-web-components@/agent/:fork:${chat.el.threadId}`]);
+    expect(chat.drawn()).toEqual(["one", "first", "instead", "ok"]);
+    expect(records()).toEqual([]);
+  });
+
+  it("is forgotten once a reload reads them, which this tab then keeps", async () => {
+    const chat = await mountWithTurns();
+    server.threadsDown = true;
+    await chat.pick("fork", "one", "instead");
+    expect(records()).toHaveLength(1);
+
+    server.threadsDown = false;
+    expect((await mount()).drawn()).toEqual(["one", "first", "instead", "ok"]);
+    expect(records()).toEqual([]);
+    server.threadsDown = true;
+    expect((await mount()).drawn()).toEqual(["one", "first", "instead", "ok"]);
+  });
+
+  it("goes with the thread when that is deleted", async () => {
+    const chat = await unstoredFork();
+    expect(records()).toHaveLength(1);
+    chat.el.deleteThread(chat.el.threadId as string);
+    expect(records()).toEqual([]);
+  });
+
+  it("moves with a conversation a first user-key adopts, and goes at a handover", async () => {
+    const chat = await unstoredFork();
+    const threadId = chat.el.threadId as string;
+    chat.el.userKey = "ada";
+    await settle();
+    expect(records()).toEqual([`agents-web-components@/agent/#ada:fork:${threadId}`]);
+    await chat.say("go on");
+    expect(server.said(threadId).slice(0, 3)).toEqual(WHOLE);
+
+    server.answers.push({ error: "down", unstored: true });
+    await chat.pick("fork", "one", "again");
+    expect(records()).toHaveLength(1);
+    chat.el.userKey = "bob";
+    await settle();
+    expect(records()).toEqual([]);
+    await chat.say("hello");
+    expect(server.posts.at(-1)?.path).toBe("/agent/");
+  });
+
+  it("is not kept where no server has threads to read them from", async () => {
+    const chat = await mountWithTurns({ threads: false });
+    server.answers.push({ refuse: 500 });
+    await chat.pick("fork", "one", "instead");
+    expect(records()).toEqual([]);
+  });
+
+  it("asks the fork again on coming back to the thread from another", async () => {
+    const chat = await unstoredFork();
+    const fork = chat.el.threadId as string;
+    await chat.el.switchThread(chat.threadId);
+    await chat.say("four");
+    expect(server.posts.at(-1)).toMatchObject({ path: "/agent/", threadId: chat.threadId });
+
+    await chat.el.switchThread(fork);
+    await chat.say("go on");
+    expect(server.said(fork).slice(0, 4)).toEqual([...WHOLE, "user: go on"]);
+  });
+
+  it("asks at the address this page names, never one written in the tab", async () => {
+    const chat = await unstoredFork();
+    const [key] = records();
+    const record = JSON.parse(sessionStorage.getItem(key as string) as string);
+    sessionStorage.setItem(
+      key as string,
+      JSON.stringify({ ...record, run: "//evil.test/x", endpoint: "https://evil.test/" }),
+    );
+    const again = await mount();
+    again.el.setAttribute("data-runs-url", "/moved/runs/");
+    await settle();
+    await again.say("go on");
+    expect(server.posts.at(-1)).toMatchObject({
+      path: "/moved/fork/%2F%2Fevil.test%2Fx/",
+      threadId: chat.el.threadId,
+    });
+  });
+
+  it("asks for a run by its whole id, whatever is in it, before and after a reload", async () => {
+    const chat = await mountWithTurns();
+    const picked = server.runs.find(({ run_id }) => run_id === chat.oldest) as { run_id: string };
+    picked.run_id = "a/b c%2Fd?e";
+    server.threadsDown = true;
+    server.answers.push({ error: "down", unstored: true });
+    await chat.pick("fork", "one", "instead");
+    await (await mount()).say("go on");
+    expect(server.posts.slice(-2).map(({ path }) => path)).toEqual([
+      "/agent/fork/a%2Fb%20c%252Fd%3Fe/",
+      "/agent/fork/a%2Fb%20c%252Fd%3Fe/",
+    ]);
+  });
+
+  it("follows the index when the page names another", async () => {
+    const chat = await mountWithTurns();
+    chat.el.openCheckpoints();
+    await settle();
+    chat.el.setAttribute("data-runs-url", "/moved/runs/");
+    await settle();
+    const asked = vi.fn(server.fetch);
+    vi.stubGlobal("fetch", asked);
+    chat.el.openCheckpoints();
+    await settle();
+    expect(asked.mock.calls.map(([url]) => String(url))).toContain("/moved/runs/");
+  });
+
+  it("sends nothing from a page that names no index, and goes on from one that does", async () => {
+    const chat = await unstoredFork();
+    const again = await mount();
+    again.el.removeAttribute("data-runs-url");
+    await settle();
+    const posted = server.posts.length;
+    await again.say("go on");
+    expect(server.posts).toHaveLength(posted);
+    expect(again.root.querySelector(".messages")?.textContent).toContain(
+      DEFAULT_UI_STRINGS.conversationNotLoaded,
+    );
+
+    await (await mount()).say("and on");
+    expect(server.said(chat.el.threadId as string).slice(0, 5)).toEqual([
+      ...WHOLE,
+      "user: go on",
+      "user: and on",
+    ]);
+  });
+
+  it.each(["{", "{}", '{"run":""}', "null"])(
+    "takes a record it cannot read as none: %s",
+    async (written) => {
+      await unstoredFork();
+      sessionStorage.setItem(records()[0] as string, written);
+      await (await mount()).say("go on");
+      expect(server.posts.at(-1)?.path).toBe("/agent/");
+    },
+  );
+
+  it.each([
+    ["a fork never stored", false],
+    ["a fork the server holds", true],
+  ])("reads the first turn off the tab when the record lacks it: %s", async (_, stored) => {
+    const chat = await mountWithTurns();
+    server.threadsDown = true;
+    server.answers.push(stored ? { text: "ok" } : { error: "down", unstored: true });
+    await chat.pick("fork", "one", "instead");
+    const key = records()[0] as string;
+    const { run } = JSON.parse(sessionStorage.getItem(key) as string);
+    sessionStorage.setItem(key, JSON.stringify({ run }));
+    const again = await mount();
+    server.threadsDown = false;
+    await again.say("go on");
+    expect(server.said(chat.el.threadId as string).slice(0, 3)).toEqual(WHOLE);
+  });
+
+  it("asks the fork when the page went before anything was sent in it", async () => {
+    const chat = await mountWithTurns();
+    onFork(chat.el, (el) => el.remove());
+    await chat.pick("fork", "one", "instead");
+    const again = await mount();
+    expect(again.el.threadId).toBe(chat.el.threadId);
+    await again.say("later");
+    expect(server.posts.map((post) => post.path)).toEqual([`/agent/fork/${chat.oldest}/`]);
+    expect(again.drawn()).toEqual(["one", "first", "later", "ok"]);
+  });
+
+  it("keeps an answer that came after the page went", async () => {
+    const chat = await mountWithTurns();
+    server.threadsDown = true;
+    await chat.pick("fork", "one", "instead");
+    const threadId = chat.el.threadId as string;
+    const again = await mount();
+    server.threads.set(threadId, [
+      ...(server.threads.get(threadId) ?? []),
+      { id: "late", role: "assistant", content: "late" },
+    ]);
+    // Refused by the fork, which the server holds, with nothing written over.
+    await again.say("too soon");
+    expect(server.said(threadId)).toEqual([...WHOLE, "assistant: ok", "assistant: late"]);
+
+    server.threadsDown = false;
+    await again.say("go on");
+    expect(server.said(threadId)).toEqual([
+      ...WHOLE,
+      "assistant: ok",
+      "assistant: late",
+      "user: too soon",
+      "user: go on",
+      "assistant: ok",
+    ]);
+    expect(again.drawn()).toEqual([
+      ...["one", "first", "instead", "ok", "late"],
+      ...["too soon", "go on", "ok"],
+    ]);
+  });
+
+  it("reads the server ahead of a Retry", async () => {
+    const chat = await mountWithTurns();
+    server.threadsDown = true;
+    await chat.pick("fork", "one", "instead");
+    const again = await mount();
+    server.threadsDown = false;
+    expect(await again.el.retryLastTurn()).toBe(true);
+    expect(server.posts.at(-1)?.path).toBe("/agent/");
+    expect(again.drawn()).toEqual(["one", "first", "instead", "ok"]);
+  });
+
+  it.each([
+    ["a send", (el: AgUiChat) => el.sendMessage("go on")],
+    ["a Retry", (el: AgUiChat) => el.retryLastTurn()],
+  ])("sends nothing for %s a new chat overtakes while the server is read", async (_, act) => {
+    const chat = await mountWithTurns();
+    server.threadsDown = true;
+    await chat.pick("fork", "one", "instead");
+    const again = await mount();
+    let open: () => void = () => {};
+    server.gate = new Promise((resolve) => {
+      open = resolve;
+    });
+    const posted = server.posts.length;
+    const acted = act(again.el);
+    again.el.newChat();
+    open();
+    expect(await acted).toBe(false);
+    await settle();
+    expect(server.posts).toHaveLength(posted);
+    expect(again.drawn()).toEqual([]);
+  });
+
+  it("keeps the answer a Retry would replace when stopped while the server is read", async () => {
+    const chat = await mountWithTurns();
+    server.threadsDown = true;
+    await chat.pick("fork", "one", "instead");
+    const again = await mount();
+    server.threadsDown = false;
+    let open: () => void = () => {};
+    server.gate = new Promise((resolve) => {
+      open = resolve;
+    });
+    const retried = again.el.retryLastTurn();
+    void again.el.stop();
+    open();
+    expect(await retried).toBe(false);
+    await again.say("go on");
+    expect(server.posts.at(-1)?.messages.map(({ content }) => content)).toEqual([
+      ...["one", "first", "instead", "ok", "go on"],
+    ]);
+  });
+
+  it("takes the server's word for what was answered, not the tab's", async () => {
+    const chat = await mountWithTurns();
+    server.threadsDown = true;
+    // Stored with the turn, and without the part of an answer that was streamed.
+    server.answers.push({ error: "down", partial: "half an ans" });
+    await chat.pick("fork", "one", "instead");
+    const again = await mount();
+    expect(again.drawn()).toEqual(["instead", "half an ans"]);
+    server.threadsDown = false;
+    await again.say("go on");
+    expect(again.drawn()).toEqual(["one", "first", "instead", "go on", "ok"]);
+    expect(server.posts.at(-1)?.messages.map(({ content }) => content)).toEqual([
+      ...["one", "first", "instead", "go on"],
+    ]);
+  });
+
+  it("goes on asking the fork on a page that names no threads", async () => {
+    const chat = await unstoredFork();
+    const again = await mount({ threads: false });
+    server.answers.push({ error: "down", unstored: true });
+    await again.say("go on");
+    await again.say("and on");
+    expect(server.said(chat.el.threadId as string).slice(0, 5)).toEqual([
+      ...WHOLE,
+      "user: go on",
+      "user: and on",
+    ]);
+  });
+
+  it("loses nothing stored where the tab keeps no messages", async () => {
+    const chat = await mountWithTurns();
+    chat.el.setAttribute("data-threads-cache", "false");
+    await settle();
+    server.threadsDown = true;
+    await chat.pick("fork", "one", "instead");
+    const threadId = chat.el.threadId as string;
+    const again = await mount();
+    again.el.setAttribute("data-threads-cache", "false");
+    await settle();
+    await again.say("too soon");
+    expect(server.said(threadId)).toEqual([...WHOLE, "assistant: ok"]);
+    server.threadsDown = false;
+    await again.say("go on");
+    expect(server.said(threadId).slice(0, 4)).toEqual([...WHOLE, "assistant: ok"]);
+  });
+});
+
+describe("answers the server never stored", () => {
+  const PAGE_TITLE = {
+    name: "page_title",
+    description: "The page's title",
+    parameters: { type: "object", properties: {} },
+  } as const;
+
+  /** What the last request said, by role and words. */
+  const lastPost = () =>
+    server.posts.at(-1)?.messages.map(({ role, content }) => `${role}: ${String(content ?? "")}`);
+
+  it("leaves out part of an answer, on the wire and after", async () => {
+    const chat = await mountWithTurns();
+    server.answers.push({ error: "down", unstored: true, partial: "half an ans" });
+    await chat.pick("fork", "one", "instead");
+    await chat.say("go on");
+    expect(server.posts.at(-1)?.path).toBe(`/agent/fork/${chat.oldest}/`);
+    expect(lastPost()).toEqual(["user: instead", "user: go on"]);
+    expect(chat.drawn()).toEqual(["one", "first", "instead", "go on", "ok"]);
+
+    await chat.say("and on");
+    expect(lastPost()).not.toContain("assistant: half an ans");
+    expect(lastPost()).toHaveLength(6);
+  });
+
+  it("leaves out a page tool's call and its result", async () => {
+    const chat = await mountWithTurns();
+    chat.el.registerTool({
+      ...PAGE_TITLE,
+      handler: () => {
+        // The run answered, and the server lost it before the result was sent.
+        server.threads.delete(chat.el.threadId as string);
+        return "Board";
+      },
+    });
+    server.answers.push({ call: "page_title" }, { text: "the board" });
+    await chat.pick("fork", "one", "what page is this?");
+    expect(server.posts.map((post) => post.path)).toEqual([
+      `/agent/fork/${chat.oldest}/`,
+      `/agent/fork/${chat.oldest}/`,
+    ]);
+    expect(lastPost()).toEqual(["user: what page is this?"]);
+    expect(chat.drawn()).toEqual(["one", "first", "what page is this?", "the board"]);
+
+    await chat.say("go on");
+    const roles = server.posts.at(-1)?.messages.map((message) => message.role);
+    expect(roles).toEqual(["user", "assistant", "user", "assistant", "user"]);
+  });
+
+  it("leaves them out after a reload too", async () => {
+    const chat = await mountWithTurns();
+    chat.el.registerTool({
+      ...PAGE_TITLE,
+      handler: () => {
+        server.threads.delete(chat.el.threadId as string);
+        return "Board";
+      },
+    });
+    server.answers.push({ call: "page_title" }, { error: "down", unstored: true });
+    await chat.pick("fork", "one", "what page is this?");
+    await (await mount()).say("go on");
+    expect(lastPost()).toEqual(["user: what page is this?", "user: go on"]);
+    expect(server.said(chat.el.threadId as string)).toEqual([
+      ...["user: one", "assistant: first"],
+      ...["user: what page is this?", "user: go on", "assistant: ok"],
+    ]);
+  });
+
+  it("leaves out an approval with the call it answers", async () => {
+    const chat = await mountWithTurns();
+    server.answers.push({ approval: "delete_card" }, { text: "deleted" });
+    await chat.pick("fork", "one", "delete it");
+    server.threads.delete(chat.el.threadId as string);
+    (chat.root.querySelector(".approval-btn--approve") as HTMLButtonElement).click();
+    await settle();
+    expect(server.posts.at(-1)).toMatchObject({ path: `/agent/fork/${chat.oldest}/` });
+    expect(server.posts.at(-1)?.resume).toBeUndefined();
+    expect(lastPost()).toEqual(["user: delete it"]);
+    expect(chat.drawn()).toEqual(["one", "first", "delete it", "deleted"]);
+  });
+
+  it("keeps the call and its result when the fork is refused, as the server has the call", async () => {
+    const chat = await mountWithTurns();
+    chat.el.registerTool({
+      ...PAGE_TITLE,
+      handler: () => {
+        server.threadsDown = true;
+        return "Board";
+      },
+    });
+    server.answers.push({ call: "page_title" });
+    await chat.pick("fork", "one", "what page is this?");
+    expect(lastPost()).toEqual(["user: what page is this?"]);
+    server.threadsDown = false;
+    await chat.say("go on");
+    expect(server.posts.at(-1)?.path).toBe("/agent/");
+    expect(lastPost()?.slice(2)).toEqual([
+      "user: what page is this?",
+      "assistant: ",
+      `tool: ${JSON.stringify("Board")}`,
+      "user: go on",
+    ]);
+  });
+});
