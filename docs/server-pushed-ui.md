@@ -373,7 +373,9 @@ It does not cover:
   loads, so check any URL it takes from the agent.
 - **A redirect.** The browser follows an address on your site that redirects to another server. An
   open redirect on your site therefore defeats it.
-- **Links and `openUrl`.** They go wherever the agent says, but only once a person clicks.
+- **Links and `openUrl`.** They go wherever the agent says, but only once a person clicks. On a page
+  served over plain `http:`, a browser may look up a link's host name before the click, and a host
+  name can carry a little data.
 - **Anything outside a drawn surface**, such as images in the chat's own messages. Those are off
   unless you set [`allowImages`](quickstart.md).
 

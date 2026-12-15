@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A host can stop drawn surfaces from loading images from other servers.** An A2UI Image loads any
+  `http:` or `https:` address the agent names as soon as it is drawn, with no click, so text planted
+  in what the agent reads can make it draw an image whose address carries private data to another
+  server. With the new `blockRemoteImages` option of `registerA2ui`, and the new
+  `block-remote-images` attribute of `<ag-ui-widget>` and `<ag-ui-widgets>`, an image on another
+  origin than the page's is hidden and nothing is requested. The page's own images and `data:` images
+  still load. It holds for new, redrawn and restored surfaces and for an address that arrives later
+  in the data. It does not cover a component of the host's own catalog, an address on the site that
+  redirects elsewhere, or a link a person clicks; a Content-Security-Policy `img-src` is the stronger
+  guard and works beside it. See [Images from other
+  servers](https://artui.github.io/agents-web-components/server-pushed-ui/#images-from-other-servers).
+  **Host opt-in: yes.** It is off by default and nothing changes without it. Pass
+  `registerA2ui(chat, { blockRemoteImages: true })`, and write `block-remote-images` on the widget or
+  the list, which a server template can do with no script. Do both if your agent reads anything a
+  stranger can write to.
+
 ### Fixed
 
 - **`agui-conformance --writes` forks into a thread of its own, as the runs contract says.** It posted
