@@ -234,6 +234,11 @@ describe("when a chat stops being about a widget", () => {
     await settle();
     expect(el.threadId).not.toBe(forked);
     expect(label(el)).toBe("Open invoices");
+    // It is the fork's from here on: a reload of it keeps the widget, the thread it came from does not.
+    await el.reload();
+    expect(label(el)).toBe("Open invoices");
+    await el.switchThread(forked as string);
+    expect(label(el)).toBeNull();
   });
 
   it("goes with the conversation when it is deleted, and stays when another is", async () => {
@@ -336,6 +341,17 @@ describe("when a chat stops being about a widget", () => {
     el.setAttribute("user-key", "rui");
     document.body.append(el);
     expect(label(el)).toBeNull();
+  });
+
+  it("stays with the user who arrived while the chat was off the page, given to them there", async () => {
+    const el = mount({ "user-key": "ana" });
+    await send(el);
+    el.remove();
+    el.setAttribute("user-key", "rui");
+    el.chatAbout(STOCK);
+    document.body.append(el);
+    await flush();
+    expect(label(el)).toBe("Stock");
   });
 
   it("is left alone by a thread event a page dispatches with no detail", () => {
