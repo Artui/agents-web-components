@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **An agent's directory entry can carry its widgets URL.** On an agents home, `<ag-ui-agents>` gave
+  the chat each agent's URLs except the one for saved widgets, so no agent offered Save unless the
+  page set `data-widgets-url` itself. An entry's new optional `widgets_url` now fills that attribute
+  when the chat is mounted on the agent, and `null` removes it, so Save follows the agent in front.
+  An entry without the key leaves the attribute as it is, as with `connectors_url`: a page's own
+  value stays with a server that does not send it. The key is in [the directory
+  contract](https://artui.github.io/agents-web-components/contract/agents/#route-urls) and does not
+  raise `contractVersion`. See [URLs an older server does not
+  send](https://artui.github.io/agents-web-components/agents/#urls-an-older-server-does-not-send).
+  Host opt-in: none beyond the `registerA2ui(chat)` that Save already needs. Nothing changes until
+  the server sends the key, which django-ag-ui does not do yet. Once it does, a `data-widgets-url`
+  the page wrote on the chat is replaced by each entry's URL, and removed on an entry at `null`.
+
 ### Changed
 
 - **The package needs `@ag-ui/client` and `@ag-ui/core` 1.0.4 or later, so raising it no longer brings
