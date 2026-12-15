@@ -125,9 +125,10 @@ function notSent(each: RouteResult, reason: string): RouteResult {
   return { surface, method, path, state: "skipped", reason, errors: [], warnings: [] };
 }
 
-function theirs(names: readonly string[], declined?: string): string {
+function theirs(names: readonly string[], declined: ReadonlyMap<string, string>): string {
   const what = `a write to ${names.map((name) => `{${name}}`).join(", ")}, which the kit's own run did not start`;
-  return declined === undefined ? what : `${what}: ${declined}`;
+  const why = [...new Set(names.flatMap((name) => declined.get(name) ?? []))];
+  return why.length === 0 ? what : `${what}: ${why.join("; ")}`;
 }
 
 function fill(text: string, vars: ReadonlyMap<string, string>, encode: boolean): string {
@@ -274,7 +275,7 @@ function context(
     async send(route, request = route.request) {
       const others = foreign(route, vars, owned);
       if (others.length > 0) {
-        const why = theirs(others, declined.get("thread"));
+        const why = theirs(others, declined);
         refused.set(`${route.method} ${route.path}`, why);
         throw new Error(why);
       }
@@ -300,9 +301,12 @@ function context(
       const response = await fetcher(url, init);
       const text = await response.text();
       const contentType = response.headers.get("content-type") ?? "";
-      const asked = (request?.json as { threadId?: unknown } | undefined)?.threadId;
+      const posted = request?.json as { threadId?: unknown; runId?: unknown } | undefined;
+      const asked = posted?.threadId;
+      const askedRun = posted?.runId;
       return {
         ...(typeof asked === "string" ? { asked: fill(asked, vars, false) } : {}),
+        ...(typeof askedRun === "string" ? { askedRun: fill(askedRun, vars, false) } : {}),
         url,
         status: response.status,
         contentType,
@@ -332,10 +336,19 @@ function context(
           vars.set("thread", started.threadId);
           vars.set("run", started.runId);
           if (started.threadId === answer.asked) {
-            owned.set("thread", started.threadId).set("run", started.runId);
+            owned.set("thread", started.threadId);
+            if (started.runId === answer.askedRun) {
+              owned.set("run", started.runId);
+            } else {
+              declined.set(
+                "run",
+                `the run was posted with runId ${answer.askedRun} and its stream named run ${started.runId}`,
+              );
+            }
           } else {
             const posted = `the run was posted on thread ${answer.asked}`;
-            declined.set("thread", `${posted} and its stream named thread ${started.threadId}`);
+            const why = `${posted} and its stream named thread ${started.threadId}`;
+            declined.set("thread", why).set("run", why);
           }
         }
         return result(name, route, stream.errors.length > 0 ? "fail" : "pass", {
@@ -379,7 +392,7 @@ function context(
       }
       const others = foreign(route, vars, owned);
       if (others.length > 0) {
-        return result(name, route, "skipped", { reason: theirs(others, declined.get("thread")) });
+        return result(name, route, "skipped", { reason: theirs(others, declined) });
       }
       const missing = unfilled(route, vars);
       if (missing.length > 0) {

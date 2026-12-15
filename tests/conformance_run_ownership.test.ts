@@ -11,6 +11,7 @@ import {
 } from "./conformance/replay_server.js";
 
 const STANDING = "standing-thread";
+const STANDING_RUN = "standing-run";
 
 let replay: Replay;
 
@@ -25,6 +26,11 @@ afterEach(async () => {
 function naming(thread: string): Recorded {
   const run = recordedRun("ordinary");
   return { ...run, body: String(run.body).split("thread-recorded").join(thread) };
+}
+
+function namingRun(run: string): Recorded {
+  const recorded = recordedRun("ordinary");
+  return { ...recorded, body: String(recorded.body).split("run-ordinary").join(run) };
 }
 
 function written(): string[] {
@@ -86,5 +92,35 @@ describe("the thread a run names", () => {
     const deletes = written().filter((each) => each.startsWith("DELETE /agent/threads/"));
     expect(deletes).toHaveLength(2);
     expect(deletes.filter((each) => each.includes(STANDING))).toEqual([]);
+  });
+});
+
+describe("the run a stream names", () => {
+  it("is not resumed or forked when it is not the one the kit posted, though its thread is", async () => {
+    replay.set("run POST ", namingRun(STANDING_RUN));
+    const report = await probe({ urls: replay.urls, params: replay.params, writes: true });
+    const sent = written();
+    expect(sent.filter((each) => each.includes(STANDING_RUN))).toEqual([]);
+    expect(sent.filter((each) => each.includes("/resume/") || each.includes("/fork/"))).toEqual([]);
+    const posted = replay.run();
+    for (const [path, label] of [
+      ["../resume/{run}/", "resume"],
+      ["../fork/{run}/", "fork"],
+    ] as const) {
+      const each = route(report, "runs", "POST", path);
+      expect([label, each.state]).toEqual([label, "skipped"]);
+      expect(each.reason).toContain(`runId ${posted}`);
+      expect(each.reason).toContain(`run ${STANDING_RUN}`);
+    }
+    expect(route(report, "runs", "POST", "../fork/{run}/ (held thread)").state).toBe("skipped");
+    const thread = replay.thread();
+    expect(sent).toEqual(
+      expect.arrayContaining([
+        `PATCH /agent/threads/${thread}/`,
+        `POST /agent/threads/${thread}/read/`,
+        `DELETE /agent/threads/${thread}/`,
+      ]),
+    );
+    expect(sent.filter((each) => each.startsWith("DELETE /agent/threads/"))).toHaveLength(1);
   });
 });

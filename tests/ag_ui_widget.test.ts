@@ -32,7 +32,7 @@ const CATALOG = {
 
 /** A fresh `Response` carrying what the server sent. */
 function reply({ status, retryAfter, body, raw }: Recorded): Response {
-  return new Response(raw ?? JSON.stringify(body), {
+  return new Response(status === 204 ? null : (raw ?? JSON.stringify(body)), {
     status,
     headers: {
       "Content-Type": "application/json",
@@ -1300,7 +1300,7 @@ describe("acting", () => {
 
 describe("pinning", () => {
   it("pins and unpins for the viewer, one request at a time", async () => {
-    const done = { status: 200, retryAfter: null, body: {} };
+    const done = { status: 204, retryAfter: null, body: null };
     serve({
       "GET 1/": [recorded.detail],
       "POST 1/refresh/": [ALL_READ],
@@ -1353,11 +1353,34 @@ describe("pinning", () => {
     expect(errors).toHaveLength(1);
     expect(pin.getAttribute("aria-pressed")).toBe("false");
   });
+
+  it.each([
+    ["unpin", "DELETE 1/pin/", true],
+    ["pin", "PUT 1/pin/", false],
+  ])("does not take a 200 page for a saved %s, and puts the button back", async (_, route, was) => {
+    const login = { status: 200, retryAfter: null, body: null, raw: "<html>Sign in</html>" };
+    serve({
+      "GET 1/": [live({ pinned: was })],
+      "POST 1/refresh/": [ALL_READ],
+      [route]: [login],
+    });
+    const element = mount("1");
+    const errors = heard(element, "ag-ui-widget-error");
+    const pinned = heard(element, "ag-ui-widget-pinned");
+    await settle();
+    const pin = find(element, "pin");
+    pin.click();
+    await settle();
+    expect(pin.getAttribute("aria-pressed")).toBe(String(was));
+    expect(said(element)).toBe("Could not change the pin.");
+    expect(errors).toEqual([{ id: "1", during: "pin", status: 200 }]);
+    expect(pinned).toEqual([]);
+  });
 });
 
 describe("a pin of the same widget elsewhere on the page", () => {
   const pressed = (element: AgUiWidget) => find(element, "pin").getAttribute("aria-pressed");
-  const done = { status: 200, retryAfter: null, body: {} };
+  const done = { status: 204, retryAfter: null, body: null };
   const routesOfTwo = () => ({
     "GET 1/": [recorded.detail],
     "GET 3/": [recorded.detailSnapshot],
@@ -1430,7 +1453,7 @@ describe("a request that is never answered", () => {
       "GET 1/": [live({ minRefreshSeconds: 0 })],
       "POST 1/refresh/": [ALL_READ],
       "POST 1/actions/": [recorded.actionOk],
-      "DELETE 1/pin/": [{ status: 200, retryAfter: null, body: {} }],
+      "DELETE 1/pin/": [{ status: 204, retryAfter: null, body: null }],
     });
   const payIn = (element: AgUiWidget) =>
     find(element, "surface").querySelector("button") as HTMLButtonElement;
@@ -2228,7 +2251,7 @@ describe("a pin heard while this drawing is busy with its own", () => {
     );
   };
   const pressed = (element: AgUiWidget) => find(element, "pin").getAttribute("aria-pressed");
-  const done = { status: 200, retryAfter: null, body: {} };
+  const done = { status: 204, retryAfter: null, body: null };
 
   it("is shown once the fetch it was heard during is drawn, and loaded says the same", async () => {
     serve({ "GET 1/": [recorded.detail], "POST 1/refresh/": [ALL_READ] });

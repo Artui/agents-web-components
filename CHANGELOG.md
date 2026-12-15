@@ -65,8 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whatever thread the run's `RUN_STARTED` named, so a server whose stream named a standing thread had
   that thread cancelled, renamed, marked read and deleted. It now writes to the run's thread only when
   the stream names the `threadId` the kit posted. Otherwise those writes read `skipped`, with a reason
-  that names both ids, and the kit still reads the thread. A server that echoes the id is probed as
-  before. Host opt-in: none.
+  that names both ids, and the kit still reads the thread. The run is resumed and forked only when
+  its stream also names the `runId` the kit posted: a stream that echoes the thread but names a
+  standing run reads `skipped` on the resume and the fork, with a reason naming both run ids, while
+  the thread's own writes go ahead. A server that echoes both ids is probed as before. Host
+  opt-in: none.
 - **`agui-conformance --writes` does not fail a server for refusing its test file's type.** The kit
   uploads a `text/plain` file, and the attachments contract lets a server refuse a type with `415`. A
   `415` with the contract's `error` body now reads `skipped` and names the type the kit sent. A `415`
@@ -79,10 +82,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   agent of an `<ag-ui-agents>` and called `chatAbout` in one go saw the chip appear and then go when
   the agent's conversation arrived, so the question went out without the widget. The same happened to
   a call made while `switchThread` was loading. The widget now belongs to the conversation being
-  opened, so the two calls may follow each other with nothing to wait for. A widget given before the
-  move still goes with it, and a later switch or a new chat still takes it away. If the conversation
-  fails to load, the widget stays with the one still on screen. Host opt-in: none; a wait between the
-  two calls can go.
+  opened, so the two calls may follow each other, once the agents directory is listed, with nothing
+  else to wait for. An agent set before the listing is mounted when the listing arrives, after the
+  call, and that switch still takes the widget away. A widget given before the move still goes with
+  it, and a later switch or a new chat still takes it away. If the conversation fails to load, the
+  widget stays with the one still on screen. Host opt-in: none; a wait between the two calls can go
+  once the directory is listed.
+- **Pin and Unpin keep a pin only on the `204` the contract names.** The Pin button, which shipped
+  in 0.45.0, took any `2xx` for a saved pin, so a `200` page from a sign-in redirect left the button
+  showing a pin the server never kept. Only a `204` counts now. Anything else puts the button back,
+  says "Could not change the pin." and fires `ag-ui-widget-error` with `during: "pin"`. A server that
+  answers the contract's `204` is unaffected. Host opt-in: none.
 - **The composer keeps focus when the capabilities answer arrives.** With `data-capabilities-url`, or
   an agent whose entry has a `capabilities_url`, the chat rebuilds itself when the answer names other
   surfaces than it drew, and focus fell to the page, so what a person typed went nowhere. The composer

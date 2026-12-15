@@ -417,9 +417,9 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 | Deleting, in a list | The card stays, with [why](#deleting) |
 
 `status` in `ag-ui-widget-error` is the HTTP status, or `null` when no answer came. It is `200`
-when the answer was not what the contract says, the surface could not be drawn, or an action asked
-about a number that cannot be shown. An error inside
-the surface itself is logged to the console.
+when the answer was not what the contract says (a pin or a delete answered with a `200` page, where
+the contract says `204`), the surface could not be drawn, or an action asked about a number that
+cannot be shown. An error inside the surface itself is logged to the console.
 
 ## Authenticating
 

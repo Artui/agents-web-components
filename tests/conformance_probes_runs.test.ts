@@ -120,8 +120,8 @@ describe("the fork under --writes", () => {
     expect(forkOf(report, HELD)).toMatchObject({ state: "pass", status: 409, warnings: [] });
     expect(report.surfaces.find((each) => each.name === "runs")?.state).toBe("pass");
     expect(report.level).toBe(2);
-    expect(formatReport(report)).toMatch(
-      /\/agent\/fork\/run-ordinary\/ \(held thread\) 409 {2}pass\n/,
+    expect(formatReport(report)).toContain(
+      `/agent/fork/${replay.run()}/ (held thread) 409  pass\n`,
     );
   });
 
@@ -132,7 +132,7 @@ describe("the fork under --writes", () => {
     expect(rest).toEqual([]);
     expect(fresh?.threadId).not.toBe(replay.thread());
     expect(fresh?.threadId).not.toBe(fresh?.runId);
-    expect(fresh?.threadId).not.toBe("run-ordinary");
+    expect(fresh?.threadId).not.toBe(replay.run());
     expect(again?.threadId).toBe(replay.thread());
     expect(again?.runId).not.toBe(fresh?.runId);
   });

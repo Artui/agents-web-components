@@ -124,7 +124,7 @@ beforeEach(() => {
     if (answer === undefined) {
       throw new TypeError(`no answer for ${route}`);
     }
-    return new Response(JSON.stringify(answer.body), {
+    return new Response(answer.status === 204 ? null : JSON.stringify(answer.body), {
       status: answer.status,
       headers: { "Content-Type": "application/json" },
     });
@@ -442,7 +442,7 @@ describe("the Pin button", () => {
     "shows a pin by its shape in the %s theme, under one name",
     async (theme) => {
       document.documentElement.style.colorScheme = theme;
-      routes["DELETE 1/pin/"] = [{ status: 200, retryAfter: null, body: {} }];
+      routes["DELETE 1/pin/"] = [{ status: 204, retryAfter: null, body: null }];
       const element = await refreshed("1");
       const pin = part(element, "pin");
       const icon = pin.querySelector("svg") as SVGElement;
@@ -470,7 +470,7 @@ describe("the Pin button", () => {
 describe("<ag-ui-widgets> in a browser", () => {
   const LIST = "GET ?pinned=1";
   const NOTE = { id: "memo", component: "TextField", label: "Memo", value: { "@path": "/memo" } };
-  const unpinned = { status: 200, retryAfter: null, body: {} };
+  const unpinned = { status: 204, retryAfter: null, body: null };
   const rows = (...ids: string[]): Answer => ({
     status: 200,
     retryAfter: null,

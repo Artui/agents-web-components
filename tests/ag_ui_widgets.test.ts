@@ -661,6 +661,7 @@ describe("deleting a widget", () => {
 
   it.each([
     [403, "You may not delete this widget."],
+    [200, "Could not delete the widget."],
     [401, "Could not delete the widget."],
     [500, "Could not delete the widget."],
   ])("keeps the card on a %i, says why, and can be asked again", async (status, why) => {
@@ -796,6 +797,30 @@ describe("deleting a widget", () => {
     press(first, "delete", "delete-agree");
     await settle();
     expect(ids(element)).toEqual(["2", "3"]);
+  });
+
+  it("keeps the focus on Delete when a refresh finds the widget gone", async () => {
+    routes[`GET ${BASE}1/`] = [recorded.detail];
+    routes[`POST ${BASE}1/refresh/`] = [{ status: 200, body: { paths: [] } }, gone(404)];
+    const element = mount();
+    await settle();
+    const first = card(element, "1");
+    const button = find(first, "delete");
+    button.focus();
+    expect(first.shadowRoot?.activeElement).toBe(button);
+    await first.refresh();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(find(first, "status").textContent).toBe("This widget could not be found.");
+    expect(first.shadowRoot?.activeElement).toBe(button);
+  });
+
+  it("offers no Chat about this on a card that could not be drawn, whatever the list is told later", async () => {
+    routes[`GET ${BASE}1/`] = [gone(500)];
+    const element = mount();
+    await settle();
+    const first = card(element, "1");
+    element.setAttribute("chat-about", "");
+    expect(["chat-about", "delete"].map((name) => seen(first, name))).toEqual([null, "Delete"]);
   });
 
   it("is turned off and on by the host, on a card that could not be drawn too", async () => {
