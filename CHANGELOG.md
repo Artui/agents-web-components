@@ -44,11 +44,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `chat.setCollapsed(false); chat.focusComposer()` left focus where it was: the composer is hidden
   for the first frames while the panel opens, and nothing asked again. It now tries each frame until
   the composer takes focus, as `data-autofocus` does. Host opt-in: none.
+- **A control focused just after `focusComposer()` keeps focus.** While a panel opens, the composer
+  is tried again each frame, so `chat.setCollapsed(false); chat.focusComposer(); button.focus()`
+  ended in the composer. The retry now stops, and forgets the request, once focus has moved to
+  another control since its last try. Focus falling to the page body, or moving inside the panel as
+  it opens, is not such a move. Host opt-in: none.
+- **The save form's result line is brought into view.** In a short or phone-sized chat whose
+  transcript was scrolled up, the answer to Save, saved or refused, could be drawn below what was on
+  screen, so the form seemed to do nothing. The line now scrolls into view, as the routine form's
+  error does. Host opt-in: none.
 - **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept
   showing what it had drawn, though the viewer had lost access or the widget was deleted. It now says
   what a load refused the same way says, with Try again, and stops refreshing by itself; a `401`,
-  often only an expired sign-in, still keeps the data. `ag-ui-widget-error` fires as before, with
-  `during: "refresh"`. Host opt-in: none, but Django answers a missing or stale CSRF token
+  often only an expired sign-in, still keeps the data. With an action on its way, the line is the
+  one an action without an answer gets (it may have been done), since the card drops its request.
+  `ag-ui-widget-error` fires as before, with `during: "refresh"`. Host opt-in: none, but Django answers a missing or stale CSRF token
   with `403` too: a page that sends none now loses the card at its first refresh, where it showed
   old data before.
 - **`<ag-ui-widget>` never asks about a number it would show as another one.** JavaScript rounds an

@@ -1819,6 +1819,31 @@ describe("a refresh the server refuses whole", () => {
     expect(sent).toHaveLength(before);
   });
 
+  it.each([403, 404])(
+    "says an action in flight may have been done when a %i empties the card",
+    async (status) => {
+      serve({
+        "GET 1/": [live({ minRefreshSeconds: 0 }, [BUDGET])],
+        "POST 1/refresh/": [ALL_READ, failure(status)],
+        "POST 1/actions/": [recorded.actionOk],
+      });
+      const element = mount("1");
+      const errors = heard(element, "ag-ui-widget-error");
+      await settle();
+      hold("POST 1/actions/");
+      (find(element, "surface").querySelector("button") as HTMLButtonElement).click();
+      await settle();
+      expect(said(element)).toBe("Working...");
+      find(element, "refresh").click();
+      await settle();
+      expect(find(element, "surface").childElementCount).toBe(0);
+      expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.actionUnanswered);
+      expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
+      expect(find(element, "retry").hidden).toBe(false);
+      expect(errors).toEqual([{ id: "1", during: "refresh", status }]);
+    },
+  );
+
   it("keeps the data on a 401, which is often only a sign-in that expired", async () => {
     const { element, errors } = await refuse([failure(401)]);
     expect(component(element, "budget")).toBe("901");

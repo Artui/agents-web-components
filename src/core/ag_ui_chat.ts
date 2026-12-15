@@ -2603,16 +2603,45 @@ export class AgUiChat extends HTMLElement {
    * On connect or open: honour a pending {@link focusComposer}, or `data-autofocus`.
    * An opening panel's visibility transition starts from hidden and turns
    * visible a frame or two on, so a refused focus is tried again each frame,
-   * for at most {@link FOCUS_RETRY_FRAMES}, while the panel stays open.
+   * for at most {@link FOCUS_RETRY_FRAMES}, while the panel stays open. A retry
+   * stops, and the wish with it, once focus has moved to another control since
+   * the last try: the host's own `focus()` call wins over the one it asked for.
+   * `seen` is what had focus after the last try.
    */
-  #focusOnOpen(framesLeft = FOCUS_RETRY_FRAMES): void {
+  #focusOnOpen(framesLeft = FOCUS_RETRY_FRAMES, seen?: Element | null): void {
     if (!this.#focusPending && !this.hasAttribute("data-autofocus")) {
+      return;
+    }
+    if (seen !== undefined && this.#focusMovedFrom(seen)) {
+      this.#focusPending = false;
       return;
     }
     this.#focusPending = !this.#tryFocusComposer();
     if (this.#focusPending && framesLeft > 0 && this.#connected && !this.collapsed) {
-      requestAnimationFrame(() => this.#focusOnOpen(framesLeft - 1));
+      const now = this.#focusedElement();
+      requestAnimationFrame(() => this.#focusOnOpen(framesLeft - 1, now));
     }
+  }
+
+  /** The element holding focus, looking through every open shadow root. */
+  #focusedElement(): Element | null {
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement;
+    }
+    return active;
+  }
+
+  /**
+   * Whether focus is on another control than `seen`. Falling to the body or nowhere, as a
+   * launcher does when it hides, and anything inside this panel, which its opening moves
+   * focus to, are not a move.
+   */
+  #focusMovedFrom(seen: Element | null): boolean {
+    const now = this.#focusedElement();
+    return (
+      now !== seen && now !== null && now !== document.body && this.#root.activeElement === null
+    );
   }
 
   /** Mirror `maxlength` onto the field, whose own cap stops typing and paste. */
@@ -5850,6 +5879,7 @@ export class AgUiChat extends HTMLElement {
     let follows = seed.follows;
     return new AgUiClient({
       agent,
+      repeats: seed.restored === true,
       ...(earlier === undefined
         ? {}
         : {

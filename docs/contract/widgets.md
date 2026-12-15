@@ -380,7 +380,10 @@ actions: on one, the answer is a `409`, so an element draws a snapshot's control
 `name`, `surfaceId`, `sourceComponentId`, `timestamp` and `context` are required; `userMessage`
 and `consent` are optional. The server finds what the widget binds to that `name`, and takes from
 `context` only the values that binding reads. **A body never says what to call**: a tool or a
-binding it carries is ignored. The answer is a `200`:
+binding it carries is ignored. **Hold an integer past 2<sup>53</sup> as a string in the data a
+`context` may carry back**, a 64-bit id for one: JavaScript rounds such a number when the element
+reads the data, so `context` would carry another record's id and the action would name that one. The
+answer is a `200`:
 
 <!-- def: actioned -->
 ```json
