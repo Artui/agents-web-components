@@ -7,6 +7,18 @@ export const INPUT_STYLES: string = `
   gap: 4px;
   min-width: 0;
 }
+/*
+ * A button's label in a Row that holds buttons keeps a word whole while it can:
+ * break-word, unlike anywhere, leaves the word's width in the min-content size, so the
+ * control is capped at the card for a word wider than it. Each rule stands alone, as the
+ * Row's wrapping does: a browser without :has() drops them and keeps today's look.
+ */
+[part~="a2ui-row"]:has(> [part~="a2ui-button"]) > [part~="a2ui-button"] > [part~="a2ui-button-control"] {
+  max-width: 100%;
+}
+[part~="a2ui-row"]:has(> [part~="a2ui-button"]) > [part~="a2ui-button"] > [part~="a2ui-button-control"] [part~="a2ui-text"] {
+  overflow-wrap: break-word;
+}
 [part~="a2ui-button-control"] {
   padding: 6px 14px;
   border: 1px solid var(--_border);
