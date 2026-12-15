@@ -606,6 +606,9 @@ export class SaveControl {
     line.textContent = text;
     this.#status.toggleAttribute("data-failed", failed);
     this.#status.replaceChildren(line);
+    if (failed) {
+      this.#status.scrollIntoView({ block: "nearest" });
+    }
   }
 
   #tell({ mode, frozen, unbound }: Saved): void {
@@ -617,6 +620,7 @@ export class SaveControl {
       this.#list(strings.saveFrozen, names);
     }
     this.#list(strings.saveUnbound, unbound.map(prettifyToolName));
+    this.#status.scrollIntoView({ block: "nearest" });
   }
 
   #list(heading: string, names: readonly string[]): void {

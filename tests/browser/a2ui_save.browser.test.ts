@@ -71,6 +71,7 @@ interface Setup {
   readonly saved?: object;
   readonly status?: number;
   readonly width?: number;
+  readonly height?: number;
   readonly attributes?: Record<string, string>;
 }
 
@@ -79,6 +80,7 @@ async function drawn({
   saved = SAVED_LIVE,
   status = 201,
   width = 375,
+  height = 640,
   attributes = {},
 }: Setup = {}) {
   const posts: { body: Record<string, unknown>; headers: Headers }[] = [];
@@ -113,7 +115,7 @@ async function drawn({
   })) {
     el.setAttribute(name, value);
   }
-  el.style.cssText = `width: ${width}px; height: 640px`;
+  el.style.cssText = `width: ${width}px; height: ${height}px`;
   el.headers = { "X-CSRFToken": "token" };
   el.agentFactory = () => handle.agent;
   registerA2ui(el);
@@ -302,4 +304,25 @@ describe("saving a surface from the chat", () => {
     await vi.waitUntil(() => lines().includes(path.slice(1)));
     expect(find("").scrollWidth).toBeLessThanOrEqual(find("").clientWidth);
   });
+
+  it.each([
+    ["the result", 201, SAVED_LIVE],
+    ["a refusal", 500, { error: "boom" }],
+  ])(
+    "brings %s into view in a phone-sized chat whose transcript was scrolled up",
+    async (_, status, saved) => {
+      const { root, find, finish, open } = await drawn({ width: 375, height: 360, status, saved });
+      await finish();
+      await open();
+      const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+      transcript.scrollTop = 0;
+      expect(transcript.scrollHeight).toBeGreaterThan(transcript.clientHeight);
+      await userEvent.click(find("-submit"));
+      await vi.waitUntil(() => find("-status").textContent !== "");
+      const shown = find("-status").getBoundingClientRect();
+      const frame = transcript.getBoundingClientRect();
+      expect(shown.top).toBeGreaterThanOrEqual(frame.top - 0.5);
+      expect(shown.bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
+    },
+  );
 });

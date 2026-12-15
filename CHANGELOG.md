@@ -49,6 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ended in the composer. The retry now stops, and forgets the request, once focus has moved to
   another control since its last try. Focus falling to the page body, or moving inside the panel as
   it opens, is not such a move. Host opt-in: none.
+- **The save form's result line is brought into view.** In a short or phone-sized chat whose
+  transcript was scrolled up, the answer to Save, saved or refused, could be drawn below what was on
+  screen, so the form seemed to do nothing. The line now scrolls into view, as the routine form's
+  error does. Host opt-in: none.
 - **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept
   showing what it had drawn, though the viewer had lost access or the widget was deleted. It now says
   what a load refused the same way says, with Try again, and stops refreshing by itself; a `401`,
