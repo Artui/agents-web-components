@@ -92,6 +92,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its own dependency to `^4.6.6`; zod 4 still ships the zod 3 API at `zod/v3`.
   Host opt-in: none.
 
+### Documentation
+
+- **The README opens with the tag, a recording of the panel driving a page, and the live demo.**
+
 ## [0.43.1] — 2026-12-15
 
 ### Fixed
