@@ -2516,7 +2516,8 @@ right control.</p>
 <p><code>scope</code> is <code>personal</code>, seen by the person who saved it, or <code>shared</code>, seen by everyone the server
 shows shared widgets to. <code>timezone</code> is the saver's (an IANA name): a recipe that reads a window
 such as "today" resolves it in this zone for every viewer. A request with no
-<code>mode</code> asks for <code>live</code>. It carries no binding and no recipe: the server works both out, and ignores any it is sent.</p>
+<code>mode</code> asks for <code>live</code>. It carries no binding and no recipe: the server works both out, and ignores any it is sent.
+The component waits two minutes for a save's answer.</p>
 <p>The server answers <code>201</code> with the
 widget as it kept it, and which of its data paths are bound and which are frozen:</p>
 <!-- def: saved -->
@@ -2773,7 +2774,9 @@ binding it carries is ignored. The answer is a <code>200</code>:</p>
 </tr>
 </tbody>
 </table>
-<p>Each is a <code>200</code>, so a server that binds nothing is told apart from one that is down.</p>
+<p>Each is a <code>200</code>, so a server that binds nothing is told apart from one that is down.
+The component waits 60 seconds for an answer, then says that the action may have been done: a
+server whose action takes longer should start it and answer <code>ok</code>.</p>
 <p>After an <code>ok</code> the element <a href="#refreshing">refreshes</a> the widget, and the floor lets that refresh
 through. The answer carries no data of its own, except that a server may send <code>operations</code>: A2UI
 messages for the renderer to apply, such as an updated data model.</p>

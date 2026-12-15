@@ -1445,7 +1445,11 @@ data: ${body2}
   ];
   var pinned = /* @__PURE__ */ new Set(["invoices", "november"]);
   var CREATED = { invoices: "2026-12-07T09:00:00+00:00", november: "2026-11-30T16:30:00+00:00" };
-  var handWritten = /* @__PURE__ */ new Set();
+  var surfaces = /* @__PURE__ */ new Map();
+  var saves = /* @__PURE__ */ new Map();
+  var MAX_SAVED = 5;
+  var CHANNELS = ["stable", "beta"];
+  var savedCount = 0;
   var kept = {};
   var reads = 0;
   var refreshedAt = Number.NEGATIVE_INFINITY;
@@ -1457,10 +1461,45 @@ data: ${body2}
   }
   function row(id2) {
     const { title, scope, mode, savedAt, savedBy } = widget(id2);
-    const at3 = { createdAt: CREATED[id2], updatedAt: CREATED[id2] };
+    const created = saves.get(id2)?.createdAt ?? CREATED[id2];
+    const at3 = { createdAt: created, updatedAt: created };
     return { id: id2, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id2), ...at3 };
   }
+  function savedWidget(id2) {
+    const { title, scope, mode, createdAt, operations, channel } = saves.get(id2);
+    const snapshot = mode === "snapshot";
+    const [{ createSurface }] = operations;
+    const read = { path: "/release/channel", value: [channel] };
+    const update = { version: "1.0", updateDataModel: { surfaceId: createSurface.surfaceId, ...read } };
+    return {
+      id: id2,
+      title,
+      scope,
+      mode,
+      ...snapshot ? { savedAt: createdAt, savedBy: "You" } : {},
+      pinned: pinned.has(id2),
+      catalogId: createSurface.catalogId,
+      operations: snapshot ? operations : [...operations, update],
+      ...bindings(id2),
+      minRefreshSeconds: FLOOR_SECONDS
+    };
+  }
+  function bindings(id2) {
+    const { mode, byHand } = saves.get(id2);
+    const live2 = [
+      { path: "/release/channel", binding: "bound" },
+      { path: "/release/name", binding: "frozen" },
+      { path: "/release/notify", binding: "frozen" }
+    ];
+    return {
+      paths: mode === "live" ? live2 : [{ path: "", binding: "frozen" }],
+      actions: [{ name: byHand ? "inspect_disk" : "submit_release", binding: "unbound" }]
+    };
+  }
   function widget(id2) {
+    if (saves.has(id2)) {
+      return savedWidget(id2);
+    }
     const snapshot = id2 === "november";
     const surfaceId = `widget-${id2}`;
     const { catalogId } = HOST_CATALOG;
@@ -1591,30 +1630,39 @@ data: ${body2}
       firstLeg(res);
     }
   }
-  function drewByHand(messageId) {
-    handWritten.add(messageId);
+  function drew(messageId, operations, byHand) {
+    surfaces.set(messageId, { operations, byHand });
   }
   function save(res, { messageId, title, scope, mode }) {
-    const live2 = mode === "live";
-    if (live2 && handWritten.has(messageId)) {
+    const surface = surfaces.get(messageId);
+    if (surface === void 0) {
+      json3(res, 404, { error: "no such surface" });
+      return;
+    }
+    if (mode === "live" && surface.byHand) {
       json3(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
       return;
     }
-    const paths = [
-      { path: "/release/channel", binding: "bound" },
-      { path: "/release/name", binding: "frozen" },
-      { path: "/release/notify", binding: "frozen" }
-    ];
-    json3(res, 201, {
-      id: "saved",
-      title,
-      scope,
-      mode,
-      paths: live2 ? paths : [{ path: "", binding: "frozen" }],
-      actions: [
-        { name: handWritten.has(messageId) ? "inspect_disk" : "submit_release", binding: "unbound" }
-      ]
-    });
+    savedCount += 1;
+    const id2 = `saved-${savedCount}`;
+    const createdAt = (/* @__PURE__ */ new Date()).toISOString();
+    saves.set(id2, { ...surface, title, scope, mode, createdAt, channel: CHANNELS[0] });
+    pinned.add(id2);
+    if (saves.size > MAX_SAVED) {
+      const [oldest] = saves.keys();
+      saves.delete(oldest);
+      pinned.delete(oldest);
+    }
+    json3(res, 201, { id: id2, title, scope, mode, ...bindings(id2) });
+  }
+  function answerSaved(res, id2, route) {
+    if (route === "actions") {
+      json3(res, 200, { status: "unavailable" });
+      return;
+    }
+    const saved = saves.get(id2);
+    saved.channel = CHANNELS.find((channel) => channel !== saved.channel);
+    json3(res, 200, { paths: [{ path: "/release/channel", status: "ok", value: [saved.channel] }] });
   }
   function readBody2(req, then) {
     let raw = "";
@@ -1627,7 +1675,7 @@ data: ${body2}
     if (path === "/widgets/" && req.method === "GET") {
       const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
       json3(res, 200, {
-        widgets: Object.keys(CREATED).filter((id3) => !only || pinned.has(id3)).map(row),
+        widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id3) => !only || pinned.has(id3)).map(row),
         modes: { personal: ["live", "snapshot"], shared: ["live"] }
       });
       return true;
@@ -1643,7 +1691,7 @@ data: ${body2}
     const [, id2, route] = match;
     if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {
       json3(res, 403, { error: "CSRF token missing" });
-    } else if (id2 !== "invoices" && id2 !== "november") {
+    } else if (id2 !== "invoices" && id2 !== "november" && !saves.has(id2)) {
       json3(res, 404, { error: "no such widget" });
     } else if (req.method === "GET" && route === void 0) {
       json3(res, 200, widget(id2));
@@ -1652,7 +1700,14 @@ data: ${body2}
       res.writeHead(204);
       res.end();
     } else if (req.method === "POST" && (route === "refresh" || route === "actions")) {
-      readBody2(req, (body2) => post(res, id2 === "november", route, body2));
+      readBody2(req, (body2) => {
+        const snapshot = widget(id2).mode === "snapshot";
+        if (!snapshot && saves.has(id2)) {
+          answerSaved(res, id2, route);
+        } else {
+          post(res, snapshot, route, body2);
+        }
+      });
     } else {
       json3(res, 405, { error: "method not allowed" });
     }
@@ -2470,17 +2525,14 @@ data: ${body2}
       const gauge = /\bgauge\b/i.test(prompt);
       await streamText(res, id("msg"), [gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form."]);
       const messageId = id("a2ui-surface");
-      if (gauge) {
-        drewByHand(messageId);
-      }
+      const operations = gauge ? a2uiGauge(input.context) : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
+      drew(messageId, operations, gauge);
       emit2(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId,
         activityType: "a2ui-surface",
         replace: true,
-        content: {
-          a2ui_operations: gauge ? a2uiGauge(input.context) : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context))
-        }
+        content: { a2ui_operations: operations }
       });
       emit2(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
@@ -3140,6 +3192,12 @@ data: ${body2}
         component: "Button",
         child: "send-label",
         variant: "primary",
+        "@checks": [
+          {
+            condition: { "@call": "required", args: { value: { "@path": "/release/name" } } },
+            message: "A release needs a name."
+          }
+        ],
         action: {
           event: {
             name: "submit_release",
