@@ -7,7 +7,7 @@ const TOKENS = /"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
  * text: the parsed number no longer says what it was.
  */
 export function roundsAnInteger(json: string): boolean {
-  return (json.match(TOKENS) ?? []).some((token) => {
+  return [...json.matchAll(TOKENS)].some(([token]) => {
     if (token.startsWith('"')) {
       return false;
     }
