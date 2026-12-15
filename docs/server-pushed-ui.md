@@ -453,10 +453,17 @@ go through the chat's `request`, with its headers and credentials.
 
 A live save can take up to a minute, and nothing is posted twice meanwhile. Then
 the control lists the data that stays as it was saved and the buttons the widget
-cannot run, and its button reads "Save another widget", since each save makes one. When nothing can be kept
-up to date, the form says so and offers a snapshot, which it never picks by
-itself. Any refusal leaves the form open with what was typed, and a redraw of the
-surface leaves the form as it is.
+cannot run, and its button reads "Save another widget", since each save makes one.
+
+When no answer comes back, the form says that the widget may have been saved, and to check first.
+Saving again from that form sends the same [`saveKey`](contract/widgets.md#saving-once), so a server
+that keeps it makes no second widget. The control then says that it was saved, that the save is
+still running, or, where the form was changed meanwhile, that the first one was saved. A server
+that does not keep the key saves again.
+
+When nothing can be kept up to date, the form says so and offers a snapshot,
+which it never picks by itself. Any refusal leaves the form open with what was
+typed, and a redraw of the surface leaves the form as it is.
 
 A save fires `ag-ui-widget-saved` on the chat, bubbling and composed. Its `detail`
 is `{ id, scope, mode }` as the server kept them, with no title and no data:

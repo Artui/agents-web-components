@@ -1,23 +1,26 @@
-import { randomUUID } from "@ag-ui/client";
+import { type AbstractAgent, randomUUID } from "@ag-ui/client";
 import { contentToText, type Interrupt, type Message } from "@ag-ui/core";
 import { MESSAGE_ROLE, TOOL_CALL_STATUS, TOOL_OUTCOME } from "../../constants.js";
 import type { ActivityRegistry } from "../../core/activity_registry.js";
 import type { AgUiClient } from "../../core/agui_client.js";
 import { messageAttachments } from "../../core/attachment.js";
 import type { ClientSeed } from "../../core/client_seed.js";
-import type {
-  ClientConversationStore,
-  NavigationCheckpoint,
-  ThreadMeta,
-  ThreadStatus,
+import {
+  type ClientConversationStore,
+  type ForkRecord,
+  type NavigationCheckpoint,
+  SessionStorageStore,
+  type ThreadMeta,
+  type ThreadStatus,
 } from "../../core/conversation_store.js";
 import type { ThreadDetail } from "../../core/events/thread_detail.js";
 import type { MessageRole } from "../../core/message_role.js";
 import { mintThread } from "../../core/mint_thread.js";
+import { RemoteConversationStore } from "../../core/remote_conversation_store.js";
 import { RunIndex } from "../../core/run_index.js";
 import { toolStatusFromOutcome } from "../../core/tool_outcome.js";
 import { turnsBefore } from "../../core/turns_before.js";
-import { answerUnansweredCalls, metadataOrTopLevel } from "../../core/utils.js";
+import { answerUnansweredCalls, metadataOrTopLevel, toolCallIds } from "../../core/utils.js";
 import type { MaybeAsync } from "../../core/when_ready.js";
 import type { ToolCatalog } from "../../tools/tool_catalog.js";
 import {
@@ -34,6 +37,7 @@ import { renderCitations } from "../transcript/render_citations.js";
 import type { Transcript } from "../transcript/transcript.js";
 import type { UiStrings } from "../ui_strings.js";
 import type { CheckpointMenu, CheckpointVerb } from "./checkpoint_menu.js";
+import { postToFork } from "./post_to_fork.js";
 import type { RelativeTimeFormatter } from "./relative_time.js";
 import { resumableRun } from "./resumable_run.js";
 import type { ThreadDrawer } from "./thread_drawer.js";
@@ -204,8 +208,14 @@ interface RunHold {
  * client is built with in place of the ordinary seed.
  */
 interface Fork extends Required<Pick<ClientSeed, "endpoint" | "earlier">> {
-  /** The id of the first turn it was forked from, once read: a history starting there is whole. */
-  head: string | null;
+  /** The run it was forked from. */
+  readonly run: string;
+  /** The id of the first turn sent in it, once there is one: a history with turns ahead of it is whole. */
+  first: string | null;
+  /** Whether it was read back from this tab, so the server may hold answers this page has not seen. */
+  readonly restored: boolean;
+  /** Make an agent sending to {@link endpoint} post what the fork takes. */
+  readonly prepare: (agent: AbstractAgent) => void;
 }
 
 /**
@@ -262,8 +272,10 @@ export class ConversationHistory {
    * conversation moves that on. See `#forgetStopped` for the one reader.
    */
   #claim: RestoreClaim | null = null;
-  /** Built lazily from `data-runs-url`; `null` when the host didn't opt in. */
+  /** Built lazily from `data-runs-url`, again when that changes; `null` when the host didn't opt in. */
   #runIndex: RunIndex | null = null;
+  /** The URL {@link #runIndex} was built from. */
+  #runsUrl = "";
   /**
    * The checkpoint continuation in flight, so stopping the conversation's run
    * reaches it. `null` when none is running.
@@ -282,6 +294,8 @@ export class ConversationHistory {
   #loading: (() => void) | null = null;
   /** The fork on screen until its earlier turns are drawn, or `null`. */
   #fork: Fork | null = null;
+  /** Set while {@link drawFork} lets go of its hold, which sends the turn it read for. */
+  #forkRead = false;
   /** The thread switch under way and the promise that settles it, or `null`. */
   #switching: { readonly threadId: string; readonly done: Promise<void> } | null = null;
 
@@ -369,13 +383,14 @@ export class ConversationHistory {
     }
   }
 
-  /** The run index, built once from `data-runs-url`; `null` when unset. */
+  /** The run index, built once per `data-runs-url`; `null` when unset. */
   runs(): RunIndex | null {
     const url = this.#host.surfaceUrl();
     if (url === null || url === "") {
       return null;
     }
-    if (this.#runIndex === null) {
+    if (this.#runIndex === null || this.#runsUrl !== url) {
+      this.#runsUrl = url;
       this.#runIndex = new RunIndex(
         url,
         () => this.#host.headersFor(url),
@@ -584,7 +599,7 @@ export class ConversationHistory {
     const runs = await index.list();
     // A fork stopped or failed before it was drawn has turns only the store
     // holds, and the resume saves the conversation from what is here.
-    const whole = await this.#loadFork();
+    const whole = await this.loadFork();
     // An index that listed the picked run and now lists none could not be read.
     if (!whole || runs.length === 0) {
       return strings.conversationNotLoaded;
@@ -595,7 +610,8 @@ export class ConversationHistory {
   /** Run the resume itself, as the run in flight from here. */
   async #sendResumed(endpoint: string, content: string, hold: RunHold): Promise<void> {
     const cleared = this.#cleared;
-    // A fork still not loaded has nothing to load, and this is its next run.
+    // A fork still not loaded has nothing to load, and this is its next run. Nothing was
+    // kept in the tab for it: that is done only where the server's threads are read.
     this.#fork = null;
     const follows = this.#host.client()?.messages ?? this.#restored;
     const client = this.#host.buildClient({
@@ -743,21 +759,11 @@ export class ConversationHistory {
     this.#host.leaveThread();
     this.startThread();
     const threadId = this.#threadId;
-    const fork: Fork = {
-      endpoint,
-      head: null,
-      earlier: async (own, started) => {
-        const before = await this.#storedBefore(threadId, own);
-        fork.head = before?.[0]?.id ?? null;
-        // Sent on without them, the next run would be stored as the whole
-        // thread, and they would be gone. The fork's endpoint puts them ahead of
-        // what it is sent, and refuses a thread the server holds already, so it
-        // is asked again: for a run that failed before it was stored, and while
-        // the server cannot be read.
-        return fork.head === null && !started ? null : before;
-      },
-    };
+    // The run alone is kept: `fork/<run>/` is derived again wherever it is asked.
+    const run = decodeURIComponent(endpoint.split("/").at(-2) as string);
+    const fork = this.#forkOf(threadId, { run, first: null }, false);
     this.#fork = fork;
+    this.#rememberFork(threadId, fork);
     this.#host.threadChanged(threadId, "fork");
     if (this.#threadId !== threadId) {
       return;
@@ -773,25 +779,106 @@ export class ConversationHistory {
     this.#host.recordTurn(content);
     this.#host.input.value = "";
     this.#host.autoGrow();
-    await this.#host.send(content);
+    const sent = this.#host.send(content);
+    // The send has added its turn by the time it returns.
+    this.#noteFirst(threadId, fork, this.#host.client()?.messages ?? []);
+    await sent;
+  }
+
+  /** The fork `record` describes, as the client of `threadId` is built with it. */
+  #forkOf(threadId: string, record: ForkRecord, restored: boolean): Fork {
+    const history = this;
+    const fork: Fork = {
+      run: record.run,
+      first: record.first,
+      restored,
+      // Derived when it is used, from the index this page names: a restored fork has no other
+      // address, and none at all while the page names no index.
+      get endpoint() {
+        return history.runs()?.forkUrl(record.run) ?? "";
+      },
+      prepare: (agent) =>
+        postToFork(agent, fork.endpoint, this.#host.strings().conversationNotLoaded),
+      earlier: async (own, started) => {
+        const stored = await this.#readFork(threadId, fork, own);
+        const before = stored === null ? null : turnsBefore(stored, own);
+        // Sent on without them, the next run would be stored as the whole
+        // thread, and they would be gone. The fork's endpoint puts them ahead of
+        // what it is sent, and refuses a thread the server holds already, so it
+        // is asked again: for a run that failed before it was stored, and while
+        // the server cannot be read.
+        return before?.length === 0 && !started ? null : before;
+      },
+    };
+    return fork;
+  }
+
+  /** The store that keeps this tab's thread, under the server's or alone; `null` for a host's own. */
+  #tabStore(): SessionStorageStore | null {
+    const store = this.#host.conversationStore();
+    const local = store instanceof RemoteConversationStore ? store.local : store;
+    return local instanceof SessionStorageStore ? local : null;
+  }
+
+  /** Keep `fork` in this tab for a reload, where the server's threads can give its earlier turns. */
+  #rememberFork(threadId: string, { run, first }: ForkRecord): void {
+    if (this.#host.readsServerThreads()) {
+      this.#tabStore()?.saveFork(threadId, { run, first });
+    }
+  }
+
+  /** Note which turn `fork` begins with, from `own`, the turns sent in it. */
+  #noteFirst(threadId: string, fork: Fork, own: readonly Message[]): void {
+    const first = own[0]?.id;
+    if (fork.first === null && first !== undefined) {
+      fork.first = first;
+      this.#rememberFork(threadId, fork);
+    }
   }
 
   /**
-   * What the store holds of the fork `threadId` ahead of `own`, the turns sent
-   * from here, or `null` when that could not be read.
+   * Settle a fork read back from the tab against what the store `loaded` for its
+   * thread: with its earlier turns there it is an ordinary thread from here on,
+   * and without them it is still a fork, which the next client is built for.
    *
-   * The server's copy of a fork always has something ahead. Finding nothing
-   * means the request failed and the browser's copy of `own` answered for it, or
-   * the server has not stored the run yet. Any other store is taken at its word.
+   * What was loaded is the server's copy, or this tab's when that could not be
+   * read. The tab's begins with the first turn sent in the fork, unless a run
+   * since has saved the thread whole.
    */
-  async #storedBefore(
+  #restoreFork(threadId: string, loaded: readonly Message[]): void {
+    const fork = this.#fork;
+    if (fork === null || loaded.length === 0 || loaded[0]?.id === fork.first) {
+      return;
+    }
+    this.#fork = null;
+    // The browser's copy first: it may hold the fork's own turns alone, and nothing says so after.
+    // In the store in use now, which a `user-key` adopted since the load has moved.
+    this.#host.conversationStore().saveMessages(threadId, loaded);
+    this.#tabStore()?.saveFork(threadId, null);
+  }
+
+  /**
+   * What the store holds of the fork `threadId`, or `null` when that could not
+   * be read. `own`, the turns sent from here, when those are the whole of it.
+   *
+   * The server's copy of a fork always has something ahead of `own`. Finding
+   * nothing means the request failed and the browser's copy of `own` answered
+   * for it, or the server has not stored the run yet. Any other store is taken
+   * at its word, unless the fork was kept in the tab, which says a server has it.
+   */
+  async #readFork(
     threadId: string,
+    fork: Fork,
     own: readonly Message[],
   ): Promise<readonly Message[] | null> {
+    this.#noteFirst(threadId, fork, own);
+    if (own.findIndex((message) => message.id === fork.first) > 0) {
+      return own;
+    }
     try {
-      const stored = await this.#host.conversationStore().loadMessages(threadId);
-      const before = turnsBefore(stored ?? [], own);
-      return before.length === 0 && this.#host.readsServerThreads() ? null : before;
+      const stored = (await this.#host.conversationStore().loadMessages(threadId)) ?? [];
+      const nothing = turnsBefore(stored, own).length === 0;
+      return nothing && (fork.restored || this.#host.readsServerThreads()) ? null : stored;
     } catch {
       return null;
     }
@@ -817,9 +904,14 @@ export class ConversationHistory {
     const waiting = this.#loading;
     const hold = this.#host.holdRun(restored);
     try {
-      await this.#loadFork();
+      await this.loadFork();
     } finally {
+      // The release sends what the composer parked before it returns. Read or not, that
+      // turn is not waited for twice: a second read of a server still down would take it
+      // off the queue and hold it nowhere on screen.
+      this.#forkRead = true;
       hold.release();
+      this.#forkRead = false;
       if (this.#loading === waiting) {
         this.#endWait();
       }
@@ -827,28 +919,53 @@ export class ConversationHistory {
   }
 
   /**
+   * Whether the fork on screen was read back from this tab, and is read from the
+   * server ahead of every request until it is whole: the first request of a
+   * client built for one would go to the fork's endpoint without asking. Not
+   * for the turn {@link drawFork} sends as it ends, which that read was for.
+   */
+  get forkRestored(): boolean {
+    return this.#fork?.restored === true && !this.#forkRead;
+  }
+
+  /**
    * {@link drawFork} for a caller already holding the composer. `false` when the
    * conversation here still lacks turns that could not be read.
    */
-  async #loadFork(): Promise<boolean> {
+  async loadFork(): Promise<boolean> {
     const fork = this.#fork;
     if (fork === null) {
       return true;
     }
     const generation = this.#generation;
+    const threadId = this.#threadId;
     const own = this.#host.ensureClient().messages;
-    const before = await this.#storedBefore(this.#threadId, own);
+    const stored = await this.#readFork(threadId, fork, own);
     if (!this.#restoring(generation)) {
       return true;
     }
-    const whole = [...(before ?? []), ...own];
-    if (whole.length === own.length && own[0]?.id !== fork.head) {
-      return before !== null;
+    if (stored === null) {
+      return false;
     }
+    const before = turnsBefore(stored, own);
+    if (before.length === 0 && stored !== own) {
+      return true;
+    }
+    // After a reload the server's copy is the fuller one: its run may have gone on
+    // without this page. Only the turns it never had are added to it, and the result
+    // this page has for a call the server still holds open, as a navigation leaves one.
+    const held = new Set(stored.map((message) => message.id));
+    const whole = fork.restored
+      ? [
+          ...withResults(stored, own),
+          ...own.filter(({ id, role }) => role === MESSAGE_ROLE.USER && !held.has(id)),
+        ]
+      : [...before, ...own];
     this.#fork = null;
     this.#restored = whole;
     // The browser's copy too, which a reload draws when the server cannot be read.
-    this.#host.conversationStore().saveMessages(this.#threadId, whole);
+    this.#host.conversationStore().saveMessages(threadId, whole);
+    this.#tabStore()?.saveFork(threadId, null);
     this.#host.releaseClient();
     this.#host.redraw(whole);
     return true;
@@ -973,6 +1090,11 @@ export class ConversationHistory {
     // `#claimedByCurrent`.
     this.#claim = { generation, store, threadId };
     const checkpoint = store.loadCheckpoint(threadId);
+    // Before the load, so a client built during it is the fork's.
+    const kept = this.#tabStore()?.loadFork(threadId) ?? null;
+    if (kept !== null) {
+      this.#fork = this.#forkOf(threadId, kept, true);
+    }
     // Asked beside the load rather than after it, and not at all when the
     // restore resumes a navigating call, which is the run then, nor of a
     // thread nothing was sent in, which cannot have one.
@@ -1027,6 +1149,7 @@ export class ConversationHistory {
         this.#forgetStopped(store, threadId, checkpoint);
         return;
       }
+      this.#restoreFork(threadId, messages ?? []);
       // Before any message is drawn, so a stored load of an offered guide reads as one.
       this.#offerStoredGuides(threadId, store.guidesOffered?.(threadId) ?? null);
       if (messages !== null) {
@@ -1540,4 +1663,18 @@ function approvalsOnly(interrupts: readonly Interrupt[]): readonly Interrupt[] {
       (interrupt.metadata as { kind?: unknown } | undefined)?.kind === "approval",
   );
   return asked ? interrupts : NO_APPROVALS;
+}
+
+/**
+ * `stored` with the results `own` holds for calls it left open, each after its call.
+ * A result whose call `stored` lacks stays out: a provider refuses a result with no call.
+ */
+function withResults(stored: readonly Message[], own: readonly Message[]): readonly Message[] {
+  const results = new Map(
+    own.flatMap((message) => (message.role === "tool" ? [[message.toolCallId, message]] : [])),
+  );
+  const unknown = stored
+    .flatMap((message) => (message.role === "assistant" ? toolCallIds(message.toolCalls) : []))
+    .filter((id) => !results.has(id));
+  return answerUnansweredCalls(stored, (id) => results.get(id) as Message, new Set(unknown));
 }

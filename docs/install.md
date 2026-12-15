@@ -96,10 +96,23 @@ comparison, the vendored chat in 0.39.0 is 690,987 bytes (193,619 gzipped) by th
 zod reaches your install as a peer of `@ag-ui/core` and `@ag-ui/client`, which admit zod 3.25 or
 4. A fresh npm or pnpm install resolves the newest zod 4. From zod 4.2, every schema
 constructor calls into part of zod's JSON Schema code, so about 18 KB of it stays whatever the
-bundler does. The vendored bundle is built from zod 3.25, where none of it is reachable. If your
-app has no other use for zod 4, holding it at 3 closes the rest of the gap: an `overrides` entry
-`"zod": "^3.25.18"` in `package.json` (npm), or the same under `pnpm.overrides` or
-`pnpm-workspace.yaml`'s `overrides` (pnpm).
+bundler does. The vendored bundle replaces that part with a stub. The package does not export the
+stub, because a schema of your own in the same bundle would lose its `toJSONSchema()`.
+
+Do not hold zod at 3 to save those bytes, as this page suggested until 0.44.0: no zod 3 has the
+fix for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and neither has
+a zod 4 below 4.6.6. If your lock still has one, raise it. Removing an override does not: the
+lock keeps the zod it holds. Remove the override, then, in an app that does not depend on zod
+itself, move the locked copy:
+
+```sh
+pnpm add zod@^4.6.6 && pnpm remove zod   # pnpm: the lock keeps 4.6.x
+npm update zod                           # npm
+```
+
+Check with `pnpm why zod` or `npm ls zod`: every line should read 4.6.6 or later. An app that
+does depend on zod shares that one copy, so move its own dependency to `^4.6.6` instead; zod 4
+still ships the zod 3 API at `zod/v3` (`import { z } from "zod/v3"`).
 
 ## The vendored file set
 

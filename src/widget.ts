@@ -8,6 +8,7 @@ export type { CheckFailure } from "./a2ui/core/check_failure.js";
 export type { ComponentRenderer } from "./a2ui/core/component_renderer.js";
 export type { SurfaceScope } from "./a2ui/core/surface_scope.js";
 export {
+  CHAT_ABOUT_EVENT,
   WIDGET_ACTED_EVENT,
   WIDGET_ERROR_EVENT,
   WIDGET_LOADED_EVENT,
@@ -19,6 +20,7 @@ export {
   WIDGETS_TAG,
 } from "./constants.js";
 export type { ClientTool } from "./tools/client_tool_registry.js";
+export type { WidgetInclude, WidgetReference } from "./ui/place/widget_reference.js";
 export { AgUiWidget } from "./widget/ag_ui_widget.js";
 export { AgUiWidgets } from "./widget/ag_ui_widgets.js";
 export { defineWidget } from "./widget/define_widget.js";

@@ -20,10 +20,10 @@
  * bundle by 254 KB, and 155 KB of that was zod code neither package calls: every
  * locale zod ships, and its JSON Schema generator. zod is a peer of the
  * protocol packages that this package does not declare, so the zod the bundle
- * is built from is whatever the install resolved: the lock's 3.25, or the
- * newest 4.x for the scheduled unpinned resolve. From zod 4.2.0 part of the
- * JSON Schema code is called by every schema and stays, about 42 KB minified. The build now resolves zod's
- * namespace statically so that code drops (`zodNamespaceImport` says how), which
+ * is built from is whatever the install resolved: the lock's, or the newest 4.x
+ * for the scheduled unpinned resolve. The build resolves zod's namespace
+ * statically so that code drops (`zodNamespaceImport` says how), and stubs the
+ * part every schema class names from zod 4.2 on (`zodJsonSchemaStub`), which
  * is only safe if everything the protocol packages do call survives -- the
  * decode, the enforcement stage that strips undeclared keys, the schema check
  * that rejects a malformed event, and the English messages a rejection is
@@ -124,34 +124,17 @@ describe("what the bundle carries", () => {
     expect(inject("vendoredZodVersions")).toHaveLength(1);
   });
 
-  it("carries only the JSON Schema code zod's own schemas call", () => {
-    const [version = ""] = inject("vendoredZodVersions");
-    const jsonSchema = bundledZod()
-      .filter((path) => /json-schema/.test(path))
-      .map((path) => path.replace(/^.*[\\/]zod[\\/]/, ""))
-      .sort();
-    // From zod 4.2.0 every schema's constructor attaches its Standard JSON
-    // Schema method and its own JSON Schema processor (classic/schemas.js
-    // imports both), so the two modules are live code and no build can drop
-    // them. The generator class and the from-JSON-Schema parser are not, and
-    // still drop. Before 4.2.0 none of it is reachable.
-    expect(jsonSchema).toEqual(
-      zodSchemasCallJsonSchema(version)
-        ? ["v4/core/json-schema-processors.js", "v4/core/to-json-schema.js"]
-        : [],
-    );
+  it("carries none of zod's JSON Schema code", () => {
+    expect(bundledZod().filter((path) => /json-schema/.test(path))).toEqual([]);
+    expect(
+      inject("vendoredBundleInputs").some((path) => /zod_json_schema_stub\.ts$/.test(path)),
+    ).toBe(true);
   });
 });
 
 /** Every bundled module under a zod package. */
 function bundledZod(): string[] {
   return inject("vendoredBundleInputs").filter((path) => /[\\/]zod[\\/]/.test(path));
-}
-
-/** Whether a zod version's schema constructors reach its JSON Schema code. */
-function zodSchemasCallJsonSchema(version: string): boolean {
-  const [major = 0, minor = 0] = version.split(".").map(Number);
-  return major > 4 || (major === 4 && minor >= 2);
 }
 
 describe("a recorded run, through the bundle's own HttpAgent", () => {

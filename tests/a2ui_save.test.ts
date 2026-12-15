@@ -61,6 +61,9 @@ const NOTHING_LIVE = {
 };
 const CANNOT_FREEZE = { error: 'A shared live widget cannot freeze "/title".', field: "scope" };
 
+const STILL_SAVING = { error: "this save is still running", reason: "still_saving" };
+const BODY_CHANGED = { error: "this key saved another body", reason: "body_changed" };
+
 type Reply = Response | Error | Promise<Response>;
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -576,6 +579,7 @@ describe("saving", () => {
         scope: "personal",
         mode: "live",
         timezone: "Europe/Lisbon",
+        saveKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
       },
     ]);
     expect(validatorFor(schema as never)("saveRequest", chat.posts[0])).toBeNull();
@@ -808,6 +812,7 @@ describe("a save that is refused", () => {
     expect(await focusAfter(NOTHING_LIVE, true)).toBe("elsewhere");
   });
 
+  const FAILED = "It could not be saved.";
   const UNANSWERED = "No answer came back, so it may have been saved. Check before you try again.";
 
   it.each<[string, () => Reply, string]>([
@@ -836,6 +841,18 @@ describe("a save that is refused", () => {
     ["500", () => json({ error: "boom", field: "title" }, 500), "It could not be saved."],
     ["502", () => new Response("", { status: 502 }), UNANSWERED],
     ["504", () => new Response("", { status: 504 }), UNANSWERED],
+    [
+      "409 while the first still runs",
+      () => json(STILL_SAVING, 409),
+      "It is still being saved. Try again in a moment: that does not save it twice.",
+    ],
+    [
+      "409 for a changed form",
+      () => json(BODY_CHANGED, 409),
+      "It was already saved, as it was before you changed the form. Save again to make another widget.",
+    ],
+    ["409 with a reason of its own", () => json({ error: "no", reason: "other" }, 409), FAILED],
+    ["409 with no reason", () => json({ error: "no" }, 409), FAILED],
     ["no network", () => new Error("down"), UNANSWERED],
     ["a 201 that names no widget", () => json({}, 201), UNANSWERED],
     ["a 201 that is not JSON", () => new Response("", { status: 201 }), UNANSWERED],
@@ -894,6 +911,159 @@ describe("a save that is refused", () => {
     expect(must("-form").parentElement?.hidden).toBe(false);
     expect(errors()[2]).toContain("Nothing here");
     expect(document.activeElement).toBe(must("-button"));
+  });
+});
+
+describe("the key of a save", () => {
+  const lost = () => new Response("", { status: 504 });
+  const saved = () => json(SAVED_LIVE, 201);
+  const keys = (chat: Chat) => chat.posts.map(({ saveKey }) => saveKey);
+
+  async function answered(...saves: (() => Reply)[]) {
+    return opened((chat) => {
+      chat.saves = saves;
+    });
+  }
+
+  it.each<[string, () => Reply]>([
+    ["no network", () => new Error("down")],
+    ["a 504", lost],
+    ["a 500", () => json({ error: "boom" }, 500)],
+    ["a 201 that names no widget", () => json({}, 201)],
+    ["a 409 while it still runs", () => json(STILL_SAVING, 409)],
+  ])("is sent again, with the same body, after %s", async (_name, reply) => {
+    const { chat, submit, status } = await answered(reply, () => json(SAVED_LIVE, 200));
+    await submit();
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      timeZone: "Asia/Tokyo",
+    } as Intl.ResolvedDateTimeFormatOptions);
+    await submit();
+    expect(chat.posts[0]).toHaveProperty("saveKey");
+    expect(chat.posts[1]).toEqual(chat.posts[0]);
+    expect(status()).toContain("Saved.");
+    expect(chat.saved).toHaveLength(1);
+  });
+
+  it("is new for another widget, saved on purpose", async () => {
+    const { chat, submit, open } = await answered(lost, saved);
+    await submit();
+    await submit();
+    await open();
+    await submit();
+    const [first, repeat, another] = keys(chat);
+    expect(repeat).toBe(first);
+    expect(another).toEqual(expect.any(String));
+    expect(another).not.toBe(first);
+  });
+
+  it("is new after a refusal, which stored nothing", async () => {
+    const { chat, submit, must } = await answered(() => json(NOTHING_LIVE, 400), saved);
+    await submit();
+    must("-offer").click();
+    await submit();
+    expect(new Set(keys(chat)).size).toBe(2);
+  });
+
+  it("outlives a refusal of the repeat, which says nothing of the save that was lost", async () => {
+    const { chat, submit } = await answered(lost, () => json({ error: "sign in" }, 401), saved);
+    await submit();
+    await submit();
+    await submit();
+    expect(keys(chat)).toEqual(Array(3).fill(expect.any(String)));
+    expect(new Set(keys(chat)).size).toBe(1);
+  });
+
+  it("stays with a form changed after a lost answer, and is new once the first is known saved", async () => {
+    const { chat, submit, type } = await answered(lost, () => json(BODY_CHANGED, 409), saved);
+    await submit();
+    type("Other orders");
+    await submit();
+    await submit();
+    const [first, changed, another] = keys(chat);
+    expect(changed).toBe(first);
+    expect(another).not.toBe(first);
+    expect(chat.posts[2]).toMatchObject({ title: "Other orders" });
+  });
+
+  it("is kept with the closed form when the transcript is drawn again", async () => {
+    const { chat, node, submit, must } = await answered(lost, saved);
+    await submit();
+    must("-close").click();
+    chat.registration?.dispose?.(node);
+    const again = parts(drawIn(chat, surface("# Orders"), null));
+    await again.open();
+    await again.submit();
+    expect(keys(chat)).toEqual(Array(2).fill(expect.any(String)));
+    expect(new Set(keys(chat)).size).toBe(1);
+  });
+
+  it("is new for a surface that was drawn differently since", async () => {
+    const { chat, node, submit } = await answered(lost, saved);
+    await submit();
+    drawIn(chat, surface("# Orders today"), node);
+    await submit();
+    expect(new Set(keys(chat)).size).toBe(2);
+  });
+});
+
+describe("the key of a save, across a redraw in another key order", () => {
+  const lost = () => new Response("", { status: 504 });
+  const saved = () => json(SAVED_LIVE, 201);
+  const keys = (chat: Chat) => chat.posts.map(({ saveKey }) => saveKey);
+
+  const reversed = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(reversed)
+      : typeof value === "object" && value !== null
+        ? Object.fromEntries(
+            Object.entries(value)
+              .reverse()
+              .map(([key, member]) => [key, reversed(member)]),
+          )
+        : value;
+
+  const two = (first: string, second: string): unknown => ({
+    a2ui_operations: [
+      {
+        version: "1.0",
+        createSurface: {
+          surfaceId: "orders",
+          catalogId: A2UI_CATALOG.catalogId,
+          components: [
+            { id: "root", component: "Column", children: ["a", "b"] },
+            { id: "a", component: "Text", text: first },
+            { id: "b", component: "Text", text: second },
+          ],
+        },
+      },
+    ],
+  });
+
+  async function drawn(content: unknown) {
+    return opened(
+      (chat) => {
+        chat.saves = [lost, saved];
+      },
+      {},
+      content,
+    );
+  }
+
+  it("is kept for the same surface drawn again with its object keys in another order", async () => {
+    const { chat, node, submit } = await drawn(two("One", "Two"));
+    await submit();
+    drawIn(chat, reversed(two("One", "Two")), node);
+    await submit();
+    expect(keys(chat)).toHaveLength(2);
+    expect(new Set(keys(chat)).size).toBe(1);
+  });
+
+  it("is new once an array is in another order, which is another surface", async () => {
+    const { chat, node, submit } = await drawn(two("One", "Two"));
+    await submit();
+    drawIn(chat, two("Two", "One"), node);
+    await submit();
+    expect(new Set(keys(chat)).size).toBe(2);
   });
 });
 

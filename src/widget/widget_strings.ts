@@ -12,6 +12,7 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   refreshed: "Refreshed.",
   refreshFailed: "Could not refresh. This is the data read before.",
   refreshSoon: "It refreshes again in {seconds} seconds.",
+  chatAbout: "Chat about this",
   pin: "Pin",
   pinFailed: "Could not change the pin.",
   savedAt: "Saved {time}",
@@ -27,6 +28,8 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   actionUnavailable: "This can no longer be done here.",
   actionFailed: "That did not work.",
   actionUnanswered: "No answer came back, so it may have been done. Check before you try again.",
+  consentInexact:
+    "Not done: it holds a number too large to be shown exactly, so there is no way to check it here.",
   consentPrompt: "Run this action?",
   consentTool: "It runs {tool} with:",
   consentAgree: "Agree",

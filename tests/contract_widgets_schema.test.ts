@@ -35,10 +35,13 @@ const GOOD: Record<string, unknown[]> = {
   saveRequest: [
     { threadId: "t", messageId: "m", title: "Open invoices", scope: "shared", timezone: "UTC" },
     { ...SAVE, mode: "snapshot" },
+    { ...SAVE, saveKey: "save-1" },
+    { ...SAVE, saveKey: "a".repeat(128) },
   ],
   saved: [
     { id: "w", title: "T", scope: "personal", mode: "live", paths: [] },
     { ...SNAPSHOT, paths: [], actions: [] },
+    { ...SNAPSHOT, paths: [], pinned: false, createdAt: "t", updatedAt: "t" },
   ],
   row: [
     { id: "w", title: "T", scope: "shared", mode: "live" },
@@ -87,7 +90,7 @@ const GOOD: Record<string, unknown[]> = {
     { status: "unavailable", operations: [] },
     { status: "consent", consent: CONSENT },
   ],
-  error: [{ error: "no" }, { error: "no", field: "mode" }],
+  error: [{ error: "no" }, { error: "no", field: "mode" }, { error: "no", reason: "still_saving" }],
 };
 
 const BAD: Record<string, [string, unknown][]> = {
@@ -112,6 +115,10 @@ const BAD: Record<string, [string, unknown][]> = {
     ),
     ["a scope outside the two", { ...SAVE, scope: "public" }],
     ["a mode outside the two", { ...SAVE, mode: "frozen" }],
+    ["an empty saveKey", { ...SAVE, saveKey: "" }],
+    ["a saveKey over 128 characters", { ...SAVE, saveKey: "a".repeat(129) }],
+    ["a saveKey with a space", { ...SAVE, saveKey: "a key" }],
+    ["a saveKey that is not a string", { ...SAVE, saveKey: 7 }],
   ],
   saved: [
     ["no mode", { id: "w", title: "T", scope: "personal", paths: [] }],
@@ -254,6 +261,7 @@ const BAD: Record<string, [string, unknown][]> = {
   error: [
     ["no error", {}],
     ["a field that is not a key", { error: "no", field: 1 }],
+    ["a reason that is not a string", { error: "no", reason: 409 }],
   ],
 };
 
@@ -314,6 +322,27 @@ describe("widgets.schema.json", () => {
       (def) => pageExamples().find((each) => each.def === def)?.body as { paths: unknown },
     );
     expect(saved?.paths).toEqual(detail?.paths);
+  });
+});
+
+describe("saving once, on the contract page", () => {
+  const page = readFileSync("docs/contract/widgets.md", "utf8");
+  const section = /### Saving once\n([\s\S]*?)\n##/.exec(page)?.[1] ?? "";
+
+  it("states the key, how long it is kept, and both 409s by the reasons the chat reads", () => {
+    expect(section).toContain("`saveKey`");
+    expect(section).toContain("24 hours");
+    const control = readFileSync("src/a2ui/save_control.ts", "utf8");
+    for (const reason of ["still_saving", "body_changed"]) {
+      expect(section).toContain(`\`${reason}\``);
+      expect(control).toContain(`"${reason}"`);
+      expect(schema.$defs.error.properties.reason.description).toContain(reason);
+    }
+  });
+
+  it("leaves the key optional", () => {
+    expect(schema.$defs.saveRequest.properties).toHaveProperty("saveKey");
+    expect(schema.$defs.saveRequest.required).not.toContain("saveKey");
   });
 });
 

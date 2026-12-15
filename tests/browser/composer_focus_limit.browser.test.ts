@@ -88,6 +88,120 @@ describe("focus into the composer", () => {
     expect(focused(el)).toBe(part(el, "textarea"));
   });
 
+  it("focusComposer() straight after opening a collapsed panel lands in the composer", async () => {
+    const el = mount();
+    await settle();
+    expect(el.collapsed).toBe(true);
+    el.setCollapsed(false);
+    el.focusComposer();
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
+  it("chatAbout() straight after opening a collapsed panel lands in the composer", async () => {
+    const el = mount();
+    await settle();
+    expect(el.collapsed).toBe(true);
+    el.setCollapsed(false);
+    el.chatAbout({ id: "7", title: "Stock", include: "both" });
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
+  it("a control focused straight after asking for the composer keeps focus", async () => {
+    const el = mount();
+    await settle();
+    el.setCollapsed(false);
+    el.focusComposer();
+    const other = pageButton();
+    await frames(12);
+    expect(document.activeElement).toBe(other);
+    // The wish was dropped with the retry, not kept for the next open.
+    el.setCollapsed(true);
+    other.focus();
+    el.setCollapsed(false);
+    await frames();
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("a control inside another element's shadow root keeps focus the same way", async () => {
+    const el = mount();
+    await settle();
+    const host = document.createElement("div");
+    const inner = document.createElement("button");
+    host.attachShadow({ mode: "open" }).append(inner);
+    document.body.prepend(host);
+    el.setCollapsed(false);
+    el.focusComposer();
+    inner.focus();
+    await frames(12);
+    expect(host.shadowRoot?.activeElement).toBe(inner);
+  });
+
+  it("focus reported nowhere for a frame is not a move", async () => {
+    const el = mount();
+    await settle();
+    pageButton();
+    el.setCollapsed(false);
+    el.focusComposer();
+    Object.defineProperty(document, "activeElement", { get: () => null, configurable: true });
+    await settle();
+    Reflect.deleteProperty(document, "activeElement");
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
+  it("focus falling to the page body is not a move", async () => {
+    const el = mount();
+    await settle();
+    const other = pageButton();
+    el.setCollapsed(false);
+    el.focusComposer();
+    other.blur();
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
+  it("focus moving inside the panel is not a move", async () => {
+    const el = mount();
+    await settle();
+    const box = part<HTMLTextAreaElement>(el, "textarea");
+    box.disabled = true;
+    pageButton();
+    el.setCollapsed(false);
+    el.focusComposer();
+    await frames(3);
+    part<HTMLButtonElement>(el, ".header-btn").focus();
+    expect(focused(el)).toBe(part(el, ".header-btn"));
+    box.disabled = false;
+    await frames();
+    expect(focused(el)).toBe(box);
+  });
+
+  it("opening from the focused launcher button still lands in the composer", async () => {
+    const el = mount();
+    await settle();
+    part<HTMLButtonElement>(el, ".launcher").focus();
+    el.setCollapsed(false);
+    el.focusComposer();
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
+  it("chatAbout() from a button in a widget's shadow root lands in the composer", async () => {
+    const el = mount();
+    await settle();
+    const host = document.createElement("div");
+    const press = document.createElement("button");
+    host.attachShadow({ mode: "open" }).append(press);
+    document.body.prepend(host);
+    press.focus();
+    el.setCollapsed(false);
+    el.chatAbout({ id: "7", title: "Stock", include: "both" });
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
   it("mounting and moving the element take no focus", async () => {
     const button = pageButton();
     const el = mount({ "data-start-open": "" });

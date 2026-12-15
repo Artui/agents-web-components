@@ -75,6 +75,9 @@ import { type QuestionRenderer } from "../ui/interrupts/question_card.js";
 import { type Place } from "../ui/place/place.js";
 import { PlaceChip } from "../ui/place/place_chip.js";
 import { placeFromRoute } from "../ui/place/place_from_route.js";
+import { ReferenceChip } from "../ui/place/reference_chip.js";
+// biome-ignore lint/style/useImportType: the emitted declaration file copies this form
+import { type WidgetReference } from "../ui/place/widget_reference.js";
 import { BottomSheet } from "../ui/placement/bottom_sheet.js";
 import { buildSheetStrip, type SheetStrip } from "../ui/placement/build_sheet_strip.js";
 import { PanelPlacement } from "../ui/placement/panel_placement.js";
@@ -944,8 +947,9 @@ export class AgUiChat extends HTMLElement {
   /** What the user has sent this session, newest first, for arrow-key recall. */
   readonly #sentDrafts: string[] = [];
   /**
-   * Typed while a run was in flight, oldest first; sent when it settles. Only a
-   * turn a refused start gave back carries attachments: Send leaves them in the tray.
+   * Typed while a run was in flight or a fork was being read, oldest first; sent when
+   * it settles. Attachments come with a turn a refused start gave back and one sent
+   * while idle: Send behind a run leaves them in the tray.
    */
   readonly #queued: { readonly content: string; readonly attachments: readonly AttachmentRef[] }[] =
     [];
@@ -1154,6 +1158,8 @@ export class AgUiChat extends HTMLElement {
   readonly #decision = new PendingDecision();
   /** The place chip, kept across connections like the composer it sits in. */
   readonly #place = new PlaceChip();
+  /** The chip for the saved widget the conversation is about, kept the same way. */
+  readonly #reference = new ReferenceChip();
   /**
    * The frontend tools the agent is offered, what the current round advertised,
    * and the server's labels for its own tools. A field, because the tool
@@ -1463,7 +1469,7 @@ export class AgUiChat extends HTMLElement {
         void this.sendMessage(content);
       },
       submit: () => {
-        void this.#submit();
+        this.#submit();
       },
       autoGrow: () => this.#fitComposer(),
     });
@@ -2322,6 +2328,8 @@ export class AgUiChat extends HTMLElement {
       this.#changePrincipal(held, this.userKey);
     }
     this.#principalKey = this.userKey;
+    // A first connect handed nothing over, though a widget may have been given before it.
+    this.#reference.heldFor(this.userKey);
     // Namespace the built-in default store too (a host-injected store is used
     // verbatim). Must precede #wireThreadStore, which wraps the current store.
     this.conversationStore = this.#storage.scopeStore(this.#unwrappedStore(), this.userKey);
@@ -2569,7 +2577,8 @@ export class AgUiChat extends HTMLElement {
    * composer can take focus: on connect, or when the panel opens.
    */
   focusComposer(): void {
-    this.#focusPending = !this.#tryFocusComposer();
+    this.#focusPending = true;
+    this.#focusOnOpen();
   }
 
   /**
@@ -2594,16 +2603,45 @@ export class AgUiChat extends HTMLElement {
    * On connect or open: honour a pending {@link focusComposer}, or `data-autofocus`.
    * An opening panel's visibility transition starts from hidden and turns
    * visible a frame or two on, so a refused focus is tried again each frame,
-   * for at most {@link FOCUS_RETRY_FRAMES}, while the panel stays open.
+   * for at most {@link FOCUS_RETRY_FRAMES}, while the panel stays open. A retry
+   * stops, and the wish with it, once focus has moved to another control since
+   * the last try: the host's own `focus()` call wins over the one it asked for.
+   * `seen` is what had focus after the last try.
    */
-  #focusOnOpen(framesLeft = FOCUS_RETRY_FRAMES): void {
+  #focusOnOpen(framesLeft = FOCUS_RETRY_FRAMES, seen?: Element | null): void {
     if (!this.#focusPending && !this.hasAttribute("data-autofocus")) {
+      return;
+    }
+    if (seen !== undefined && this.#focusMovedFrom(seen)) {
+      this.#focusPending = false;
       return;
     }
     this.#focusPending = !this.#tryFocusComposer();
     if (this.#focusPending && framesLeft > 0 && this.#connected && !this.collapsed) {
-      requestAnimationFrame(() => this.#focusOnOpen(framesLeft - 1));
+      const now = this.#focusedElement();
+      requestAnimationFrame(() => this.#focusOnOpen(framesLeft - 1, now));
     }
+  }
+
+  /** The element holding focus, looking through every open shadow root. */
+  #focusedElement(): Element | null {
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement;
+    }
+    return active;
+  }
+
+  /**
+   * Whether focus is on another control than `seen`. Falling to the body or nowhere, as a
+   * launcher does when it hides, and anything inside this panel, which its opening moves
+   * focus to, are not a move.
+   */
+  #focusMovedFrom(seen: Element | null): boolean {
+    const now = this.#focusedElement();
+    return (
+      now !== seen && now !== null && now !== document.body && this.#root.activeElement === null
+    );
   }
 
   /** Mirror `maxlength` onto the field, whose own cap stops typing and paste. */
@@ -3251,9 +3289,51 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
+   * Make the conversation about a saved widget: what a host calls with the
+   * `detail` of a widget's `ag-ui-chat-about`. A chip beside the place chip
+   * names it, with what the agent is to look at, and every round sends it as
+   * one `widget` context entry, `{id, title, include}`. The widget's data is
+   * never in it: the agent reads that on the server.
+   *
+   * Like {@link quote} it sends nothing and focuses the composer. A second call
+   * replaces the widget and `null` removes it, as the person can; it goes by
+   * itself with a new conversation, a switch to another one and a change of
+   * {@link userKey}, and does not outlive the page. So call it after
+   * {@link newChat}, and once {@link switchThread} has resolved.
+   */
+  chatAbout(reference: WidgetReference | null): void {
+    this.#reference.heldFor(this.userKey);
+    this.#reference.show(reference);
+    if (reference !== null) {
+      this.focusComposer();
+    }
+  }
+
+  /** Put the widget's chip in the composer, and take it away with the conversation it was for. */
+  #mountReference(signal: AbortSignal): void {
+    this.#reference.mount(this.#place.element, signal, this.#strings, () => this.#input.focus());
+    // Ahead of a host's own listener, which may make the new conversation about another widget.
+    this.addEventListener(
+      THREAD_EVENT,
+      (event) => {
+        // A page may dispatch the name itself, with no detail: that is no move.
+        const { threadId, previousThreadId, reason } =
+          (event as CustomEvent<ThreadDetail | null>).detail ?? ({} as Partial<ThreadDetail>);
+        // A fork goes on with the conversation; a rescope's reference is settled by who the user is.
+        const goesOn = reason === "fork" || reason === "rescope";
+        if (!goesOn && typeof previousThreadId === "string" && previousThreadId !== threadId) {
+          this.#reference.show(null);
+        }
+      },
+      { signal, capture: true },
+    );
+  }
+
+  /**
    * A round's context: the host's, then its registered providers', then the
-   * place. A withheld place withholds the page map too, so it is filtered out
-   * of whatever the host returned.
+   * place, then the widget the conversation is about. A withheld place
+   * withholds the page map too, so it is filtered out of whatever the host
+   * returned.
    */
   #roundContext(): Context[] {
     const context = [
@@ -3263,7 +3343,7 @@ export class AgUiChat extends HTMLElement {
     const kept = this.#place.withheld
       ? context.filter((entry) => entry.description !== PAGE_MAP_CONTEXT)
       : context;
-    return [...kept, ...this.#place.context()];
+    return [...kept, ...this.#place.context(), ...this.#reference.context()];
   }
 
   /**
@@ -3929,6 +4009,7 @@ export class AgUiChat extends HTMLElement {
    */
   #changePrincipal(previousKey: string, nextKey: string): void {
     this.#principalKey = nextKey;
+    this.#reference.heldFor(nextKey);
     const live = this.#connected;
     const previous = this.#storage.conversationNamespace(previousKey);
     const next = this.#storage.conversationNamespace(nextKey);
@@ -4438,6 +4519,12 @@ export class AgUiChat extends HTMLElement {
     const hold = {};
     this.#sending = hold;
     try {
+      if (this.#history.forkRestored) {
+        await this.#history.loadFork();
+        if (this.#sending !== hold) {
+          return false;
+        }
+      }
       const client = this.#ensureClient();
       const last = this.#lastRun;
       if (last !== null) {
@@ -4655,12 +4742,13 @@ export class AgUiChat extends HTMLElement {
           void this.stop();
           return;
         }
-        void this.#submit();
+        this.#submit();
       },
       onFilesPicked: () => this.#attachments.onFilesPicked(),
     });
 
     this.#place.mount(signal, this.#strings);
+    this.#mountReference(signal);
     this.#input.addEventListener("focus", () => this.refreshPlace(), { signal });
     window.addEventListener("popstate", () => this.refreshPlace(), { signal });
     window.addEventListener("hashchange", () => this.refreshPlace(), { signal });
@@ -4952,7 +5040,7 @@ export class AgUiChat extends HTMLElement {
     }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      void this.#submit();
+      this.#submit();
       return;
     }
     this.#recallHistory(event);
@@ -5367,6 +5455,14 @@ export class AgUiChat extends HTMLElement {
     // Every way the chat goes idle comes through here, so a list it was busy for is asked again.
     this.#follower.idled();
     this.#applyDeferredCapabilities();
+    // A fork a reload brought back unread is read ahead of its next turn, which
+    // stays in the row meanwhile as behind a restore. The end of that read comes
+    // back here, with the turn the next thing to go.
+    if (this.#queued.length > 0 && this.#history.forkRestored) {
+      this.#renderQueued();
+      void this.#history.drawFork();
+      return;
+    }
     const next = this.#queued.shift();
     this.#renderQueued();
     if (next !== undefined) {
@@ -5424,7 +5520,7 @@ export class AgUiChat extends HTMLElement {
     this.#recallIndex = null;
   }
 
-  async #submit(): Promise<void> {
+  #submit(): void {
     const content = this.#input.value.trim();
     const attachments = this.#attachments.readyRefs();
     // Allow an attachments-only message (no typed text), but nothing empty.
@@ -5473,7 +5569,9 @@ export class AgUiChat extends HTMLElement {
     // The refs ride the message from here; drop the settled chips, keep any
     // still uploading for a follow-up message.
     this.#attachments.clearReady();
-    await this.sendMessage(content, attachments);
+    // Through the queue, which sends it now unless something has to be read first.
+    this.#queued.push({ content, attachments });
+    this.#flushQueued();
   }
 
   /**
@@ -5515,7 +5613,8 @@ export class AgUiChat extends HTMLElement {
    * that is when the restore learns it was stopped. A first `user-key` on an
    * anonymous conversation adopts it rather than replacing it, and stops
    * nothing. A second call while one waits is
-   * refused, as a second call in the same task is. Under {@link detachRuns}, a
+   * refused, as a second call in the same task is. It waits the same way while
+   * a fork's earlier turns are read for a turn the composer holds. Under {@link detachRuns}, a
    * restore that finds its thread's run still going joins it, and the send
    * waits for that run to end as well, then goes out ahead of anything the
    * composer parked meanwhile; a Stop, or anything that reaches one, during
@@ -5636,6 +5735,15 @@ export class AgUiChat extends HTMLElement {
     const send = {};
     this.#sending = send;
     try {
+      // Ahead of the bubble, as a restore is: the turns are drawn above it. A
+      // host's own send, which waits here as behind a restore; the queue has
+      // read the fork already for a turn it sends, and kept it on screen.
+      if (this.#history.forkRestored) {
+        await this.#history.loadFork();
+        if (this.#sending !== send) {
+          return false;
+        }
+      }
       // Only a send travels. Every other way out of the empty state -- a
       // restored transcript, a thread picked from the drawer, a resumed
       // checkpoint -- is a change of context rather than a continuation of what
@@ -5765,10 +5873,13 @@ export class AgUiChat extends HTMLElement {
     // it has to be, since an adoption rescopes it under a run that keeps going.
     const tenure = this.#tenure;
     const agent = this.#buildAgent(threadId, seed.endpoint, seed.initialMessages);
+    // A resumed run forgets the fork first, so this is the fork's own client.
+    this.#history.fork?.prepare(agent);
     const { earlier } = seed;
     let follows = seed.follows;
     return new AgUiClient({
       agent,
+      repeats: seed.restored === true,
       ...(earlier === undefined
         ? {}
         : {

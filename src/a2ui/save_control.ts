@@ -1,7 +1,9 @@
+import { randomRunId } from "../core/random_run_id.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 import { inTime, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
+import { canonicalJson } from "./canonical_json.js";
 import { isObject } from "./core/is_object.js";
 
 /** The most characters of a surface's own text offered as a title. */
@@ -49,6 +51,9 @@ const DEFAULT_STRINGS: A2uiStrings = {
   saveTooManyUntil: "Too many saves. Try again in {minutes} min.",
   saveBusy: "It could not be saved just now. Try again.",
   saveUnanswered: "No answer came back, so it may have been saved. Check before you try again.",
+  saveStillRunning: "It is still being saved. Try again in a moment: that does not save it twice.",
+  saveAlreadyMade:
+    "It was already saved, as it was before you changed the form. Save again to make another widget.",
   saveFailed: "It could not be saved.",
 };
 
@@ -83,12 +88,26 @@ interface Refusal {
   readonly status: number | null;
   readonly error: string | null;
   readonly field: string | null;
+  /** Which of a save's two 409s it is. */
+  readonly reason: string | null;
   /** The `Retry-After`, in seconds. */
   readonly wait: number | null;
 }
 
 const NO_MODES: Modes = { personal: [], shared: [] };
-const NO_ANSWER: Refusal = { status: null, error: null, field: null, wait: null };
+const NO_ANSWER: Refusal = { status: null, error: null, field: null, reason: null, wait: null };
+
+/** One save, as each repeat of it is sent: what the person chose may change, and this may not. */
+interface Attempt {
+  readonly saveKey: string;
+  readonly timezone: string;
+  /** The surface as it was drawn, which the server takes from its own store. */
+  readonly surface: string;
+}
+
+/** The `reason` of each 409, which only a server that keeps the key sends. */
+const STILL_SAVING = "still_saving";
+const BODY_CHANGED = "body_changed";
 
 /** Longer than a live save may take, which its own line puts at up to a minute. */
 const SAVE_TIMEOUT_MS = 120_000;
@@ -132,6 +151,9 @@ export class SaveControl {
   #reading = false;
   #saving = false;
   #saved = false;
+  #surface = "";
+  /** The save that may have been made without this hearing of it; a repeat carries its key. */
+  #unsettled: Attempt | null = null;
 
   constructor(options: SaveControlOptions) {
     this.#options = options;
@@ -171,14 +193,19 @@ export class SaveControl {
     this.#layout();
   }
 
-  /** Whether a redraw of the transcript must keep it: it is open, working, or saved something. */
+  /** Whether a redraw of the transcript must keep it: it is open, working, saved something, or may have. */
   get inUse(): boolean {
-    return this.#open || this.#saving || this.#saved;
+    return this.#open || this.#saving || this.#saved || this.#unsettled !== null;
   }
 
   /** Show it: the server may save widgets. */
   offer(): void {
     this.element.hidden = false;
+  }
+
+  /** Take what the surface shows now: drawn differently, it is another save; key order is not. */
+  drew(content: unknown): void {
+    this.#surface = canonicalJson(content);
   }
 
   /** Hold it back while the run that draws the surface is going; an open form stays, and waits. */
@@ -408,19 +435,27 @@ export class SaveControl {
     fault(form.title, form.titleError, "");
     this.#working(form, true);
     this.#say(mode === "live" ? strings.saveWorkingLive : strings.saveWorkingSnapshot);
+    const attempt = this.#attempt();
     const answer = await this.#post({
       threadId,
       messageId,
       title,
       scope,
       mode,
-      timezone: timezone(),
+      timezone: attempt.timezone,
+      saveKey: attempt.saveKey,
     });
     this.#working(form, false);
     if ("status" in answer) {
+      if (leavesOpen(answer)) {
+        this.#unsettled = attempt;
+      } else if (answer.reason === BODY_CHANGED) {
+        this.#unsettled = null;
+      }
       this.#refused(form, answer, mode);
       return;
     }
+    this.#unsettled = null;
     const focused = form.element.querySelector(":focus") !== null;
     this.#form = null;
     this.#slot.replaceChildren();
@@ -432,6 +467,14 @@ export class SaveControl {
     this.#toggle.textContent = strings.saveAgain;
     this.#tell(answer);
     onSaved({ id: answer.id, scope: answer.scope, mode: answer.mode });
+  }
+
+  /** The unsettled save again, whatever the form says now, unless the surface is another. */
+  #attempt(): Attempt {
+    const surface = this.#surface;
+    return this.#unsettled?.surface === surface
+      ? this.#unsettled
+      : { saveKey: randomRunId(), timezone: timezone(), surface };
   }
 
   /** Stop the form from changing under a save, keeping the focus where it can still be seen. */
@@ -479,6 +522,7 @@ export class SaveControl {
       status: response.status,
       error: typeof said["error"] === "string" ? said["error"] : null,
       field: typeof said["field"] === "string" ? said["field"] : null,
+      reason: typeof said["reason"] === "string" ? said["reason"] : null,
       wait: /^\d+$/.test(wait) ? Number(wait) : null,
     };
   }
@@ -526,8 +570,14 @@ export class SaveControl {
     return offer;
   }
 
-  #reason({ status, error, wait }: Refusal): string {
+  #reason({ status, error, reason, wait }: Refusal): string {
     const strings = this.#strings;
+    if (reason === STILL_SAVING) {
+      return strings.saveStillRunning;
+    }
+    if (reason === BODY_CHANGED) {
+      return strings.saveAlreadyMade;
+    }
     switch (status) {
       case 400:
         return error ?? strings.saveFailed;
@@ -556,6 +606,9 @@ export class SaveControl {
     line.textContent = text;
     this.#status.toggleAttribute("data-failed", failed);
     this.#status.replaceChildren(line);
+    if (failed) {
+      this.#status.scrollIntoView({ block: "nearest" });
+    }
   }
 
   #tell({ mode, frozen, unbound }: Saved): void {
@@ -567,6 +620,7 @@ export class SaveControl {
       this.#list(strings.saveFrozen, names);
     }
     this.#list(strings.saveUnbound, unbound.map(prettifyToolName));
+    this.#status.scrollIntoView({ block: "nearest" });
   }
 
   #list(heading: string, names: readonly string[]): void {
@@ -583,6 +637,11 @@ export class SaveControl {
     }
     this.#status.append(line, list);
   }
+}
+
+/** Whether a refusal leaves it unknown if the widget was made; any other stored nothing. */
+function leavesOpen({ status, reason }: Refusal): boolean {
+  return status === null || status >= 500 || reason === STILL_SAVING;
 }
 
 function group(name: string): HTMLFieldSetElement {

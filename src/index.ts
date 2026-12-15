@@ -87,6 +87,7 @@ export { type AttachmentRef, messageAttachments } from "./core/attachment.js";
 export type { CapabilitiesDocument } from "./core/capabilities_document.js";
 export {
   type ClientConversationStore,
+  type ForkRecord,
   type NavigationCheckpoint,
   SessionStorageStore,
   type ThreadMeta,
@@ -263,6 +264,7 @@ export {
   requestQuestion,
 } from "./ui/interrupts/question_card.js";
 export type { Place } from "./ui/place/place.js";
+export type { WidgetInclude, WidgetReference } from "./ui/place/widget_reference.js";
 export { prettifyToolName } from "./ui/progress/prettify_tool_name.js";
 export type { PayloadDisplay } from "./ui/progress/readable_payload.js";
 export {

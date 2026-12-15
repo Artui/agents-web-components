@@ -7,6 +7,103 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] — 2026-12-15
+
+### Added
+
+- **Saving a surface again after a lost answer makes no second widget, on a server that keeps the
+  key.** A live save can take a minute, and when its answer is lost the form cannot tell whether it
+  was made. The chat now sends an optional `saveKey` with each save and the same one with a repeat;
+  "Save another widget" sends a new one. [The widgets
+  contract](https://artui.github.io/agents-web-components/contract/widgets/#saving-once) says what
+  a server does with it: for 24 hours, per person, a repeat is a `200` with the widget already made,
+  and a `409` while the first save still runs or where the body differs. The form words each `409`,
+  which `registerA2ui`'s `strings` can replace (`saveStillRunning`, `saveAlreadyMade`). The key does
+  not raise `contractVersion`, and the form still says to check first, since a server without it
+  saves again as before. The contract also says that the save's answer may leave out `pinned`,
+  `createdAt` and `updatedAt`. Host opt-in: none in the page, but a host that
+  translates the form adds those two strings, or they show in English. The server half is separate:
+  a repeat still makes a second widget until the server keeps the key.
+
+- **Chat about this: from a saved widget to a chat.** With the new `chat-about` attribute,
+  `<ag-ui-widget>` and each card of `<ag-ui-widgets>` has a button that fires `ag-ui-chat-about` with
+  `{id, title, include}`: which widget, and what of it to look at (`widget`, `data` or `both`), with
+  none of its data. The new `chat.chatAbout(detail)` shows it as a chip beside the place chip, where
+  the person can change what the agent looks at or take it away, and every round sends it as one
+  `widget` context entry. The chip goes with a new conversation, a switch to another one and a change
+  of user, and is not stored. See [What the chat is
+  about](https://artui.github.io/agents-web-components/host-seams/#what-the-chat-is-about-a-saved-widget).
+  **Host opt-in: yes.** Set `chat-about` on the widget or the list, and hand the event's `detail` to
+  `chatAbout`; without the attribute there is no button. For the answer to use the widget, the agent
+  needs a server tool that reads it by its id as the person asking. A host that translates the
+  elements adds `chatAbout` to the widget's strings and the six `reference...` strings to the chat's.
+- **The package root exports the `ForkRecord` type**, what a conversation store keeps of a fork whose
+  earlier turns are not read yet, as it does `NavigationCheckpoint`. Host opt-in: none.
+
+### Fixed
+
+- **`focusComposer()` puts the caret in the composer of a panel opened a moment before.**
+  `chat.setCollapsed(false); chat.focusComposer()` left focus where it was: the composer is hidden
+  for the first frames while the panel opens, and nothing asked again. It now tries each frame until
+  the composer takes focus, as `data-autofocus` does. Host opt-in: none.
+- **A control your page focuses while the panel opens keeps focus.** Where the panel opens with
+  `data-autofocus`, or after a `focusComposer()` called while it was collapsed, the composer is tried
+  again each frame, so a `button.focus()` made straight after opening ended in the composer. The
+  retry now stops once focus has moved to another control. Focus falling to the page body, or moving
+  inside the panel, is not such a move. Host opt-in: none.
+- **The save form's result line is brought into view.** In a short or phone-sized chat whose
+  transcript was scrolled up, the answer to Save, saved or refused, could be drawn below what was on
+  screen, so the form seemed to do nothing. The line now scrolls into view, as the routine form's
+  error does. Host opt-in: none.
+- **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept
+  showing what it had drawn, though the viewer had lost access or the widget was deleted. It now says
+  what a load refused the same way says, with Try again, and stops refreshing by itself; a `401`,
+  often only an expired sign-in, still keeps the data. With an action on its way, the line is the
+  one an action without an answer gets (it may have been done), since the card drops its request.
+  `ag-ui-widget-error` fires as before, with `during: "refresh"`. Host opt-in: none, but Django
+  answers a missing or stale CSRF token with `403` too: a page that sends none now loses the card at
+  its first refresh, where it showed old data before.
+- **`<ag-ui-widget>` never asks about a number it would show as another one.** JavaScript rounds an
+  integer past 2^53, so a consent to an action on 9007199254740993 showed 9007199254740992, and Agree
+  ran the first. Such a consent now has no Agree button: the line says why, nothing runs, and
+  `ag-ui-widget-error` fires with `during: "action"` and `status: 200`. The text is the new string
+  `consentInexact`; a host that translates the widget adds it to the widget's strings.
+  Host opt-in: none, but a server whose tool takes such an id should send it as a string, or the
+  action can no longer be taken here.
+- **A forked conversation keeps its earlier turns after a reload.** Reload the page, switch
+  conversations or duplicate the tab before the turns it was forked from had been read, and the
+  next message could store the fork without them, even over a complete copy on the server. The tab
+  now remembers the run it was forked from until they are read, and reads the server before it
+  sends. The conversation it was forked from was never affected.
+  Host opt-in: none. It needs `data-threads-url`, as reading those turns always did, and the
+  default store or a `RemoteConversationStore` over one: a `conversationStore` of a host's own does
+  not remember the fork over a reload.
+- **A fork asked for again sends your turns alone.** When the server never stored the fork's first
+  run, the request was repeated with the answers it had streamed, and django-ag-ui then dropped
+  every turn before the last one. Those answers are now left out, a page tool's call together with
+  its result, so the model may call the tool again. Host opt-in: none.
+- **The checkpoint panel follows a changed `data-runs-url`.** A chat moved to another agent went on
+  listing, resuming and forking the runs of the first one. Host opt-in: none.
+
+### Security
+
+- **The vendored bundles are built from zod 4.6, which closes
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).** zod checks each event
+  a run streams, and a large array that failed the check could exhaust the tab's memory; no zod 3
+  has the fix. Only the chat's files hold zod, `agents-web-components.bundle.js`,
+  `agents-web-components.root.bundle.js` and their chunks, and it makes each about 24 KB larger,
+  7 KB gzipped. With the rest of this release the chat goes from 699,330 to 730,618 bytes (205,111
+  gzipped) and the package root from 418,390 to 443,445 (135,803). zod 4's JSON Schema
+  code, which nothing here calls, is left out. A rejected event reads as before.
+  A host that vendors the files gets the fix by vendoring this release. A host that installs the
+  package from npm has its own zod: check that its lock has 4.6.6 or later, and drop an override
+  that holds zod at 3, which the install page used to suggest. Dropping the override moves no
+  locked copy. In an app that does not depend on zod itself, run
+  `pnpm add zod@^4.6.6 && pnpm remove zod` (pnpm) or `npm update zod` (npm), and check with
+  `pnpm why zod` or `npm ls zod`. An app that does depend on it shares that one copy, so it moves
+  its own dependency to `^4.6.6`; zod 4 still ships the zod 3 API at `zod/v3`.
+  Host opt-in: none.
+
 ### Documentation
 
 - **The README opens with the tag, a recording of the panel driving a page, and the live demo.**
@@ -2311,7 +2408,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.43.1...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.44.0...HEAD
+[0.44.0]: https://github.com/Artui/agents-web-components/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/Artui/agents-web-components/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/Artui/agents-web-components/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/Artui/agents-web-components/compare/v0.41.0...v0.42.0
