@@ -227,7 +227,9 @@ An image on another origin than the page's is then hidden and nothing is request
 images and `data:` images still load. On the list it reaches every card, those already drawn too.
 
 Like `blockRemoteImages` in a chat, it does not cover your own components, an address on your site
-that redirects elsewhere, or a link a person clicks.
+that redirects elsewhere or fetches a URL it is given (an image proxy, which even a
+Content-Security-Policy does not stop, since your server makes the request), or a link a person
+clicks.
 [The chat's page](server-pushed-ui.md#images-from-other-servers) says more about each, and about a
 Content-Security-Policy, which is the stronger guard.
 

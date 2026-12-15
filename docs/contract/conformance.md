@@ -61,7 +61,7 @@ each an AG-UI run input with a fresh `runId` and one user turn, so each is anoth
 each answer is checked as the run's stream is. The resume is posted on the run's own thread. The
 fork is posted on a thread id the server has not seen, which the fork creates, and then posted
 again on the run's own thread, which the server holds: that second request must be answered `409`
-and is reported as `../fork/{run}/ (held thread)`. Any other 2xx is not a failure, since a server
+and is reported as `../fork/{run}/ (held thread)`. A 2xx is not a failure, since a server
 that allows it still serves the chat, but the result reads `skipped` with a warning that the server
 forked into a thread it already holds. That server ran the model once more and added a turn to
 the kit's own thread, which the next steps then rename and delete. Any other status fails. The

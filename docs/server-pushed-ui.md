@@ -371,8 +371,10 @@ It does not cover:
 
 - **Your own components.** A renderer in your [`catalog`](#a-hosts-own-components) loads what it
   loads, so check any URL it takes from the agent.
-- **A redirect.** The browser follows an address on your site that redirects to another server. An
-  open redirect on your site therefore defeats it.
+- **A redirect, or a proxy.** The browser follows an address on your site that redirects to another
+  server, so an open redirect on your site defeats it. So does an address on your site that fetches
+  a URL it is given, such as an image proxy: the image then comes from your own origin, and a
+  Content-Security-Policy does not stop that one either, since your server makes the request.
 - **Links and `openUrl`.** They go wherever the agent says, but only once a person clicks. On a page
   served over plain `http:`, a browser may look up a link's host name before the click, and a host
   name can carry a little data.

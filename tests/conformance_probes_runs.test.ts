@@ -249,10 +249,41 @@ describe("the fork under --writes", () => {
     expect(own?.warnings[0]).toMatch(/was not deleted: reset$/);
   });
 
+  it("deletes the fork's thread when the fork answered 200 with a stream that does not pass", async () => {
+    replay.set(RESUME, recordedRun("ordinary"));
+    replay.set(FORK, { status: 200, contentType: "text/event-stream", body: "data: nope\n\n" });
+    const report = await walk();
+    const [fresh] = posted("/agent/fork/");
+    expect(forkOf(report)).toMatchObject({ state: "fail", status: 200 });
+    expect(forkOf(report, HELD)).toMatchObject({ state: "skipped" });
+    expect(deleted()).toEqual([`/agent/threads/${THREAD}/`, `/agent/threads/${fresh?.threadId}/`]);
+  });
+
   it("never deletes a thread named with --param forked", async () => {
     serve(refusal);
     await walk({ params: { ...replay.params, forked: "theirs" } });
     expect(deleted().some((path) => path.includes("theirs"))).toBe(false);
     expect(deleted()).toHaveLength(2);
+  });
+
+  describe("where no fork of the kit's sets the thread", () => {
+    function named() {
+      return { params: { ...replay.params, forked: "theirs" } };
+    }
+
+    it("never deletes the named thread when the fork answers 409", async () => {
+      replay.set(RESUME, recordedRun("ordinary"));
+      replay.set(FORK, refusal);
+      await walk(named());
+      expect(deleted()).toEqual([`/agent/threads/${THREAD}/`]);
+    });
+
+    it("never deletes the named thread when the run surface is not tried", async () => {
+      replay.set(RESUME, recordedRun("ordinary"));
+      replay.set(FORK, byThread(THREAD, refusal, recordedRun("ordinary")));
+      await walk({ ...named(), run: false }, ["data-threads-url"]);
+      expect(posted("/agent/fork/")).toEqual([]);
+      expect(deleted()).toEqual([]);
+    });
   });
 });

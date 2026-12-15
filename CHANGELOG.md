@@ -38,8 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Buttons side by side in a drawn surface no longer break a word.** In a narrow chat or widget
   "Archive" was split into "Archi" and "ve". A Row that holds buttons now wraps onto another line, and
   a label breaks inside a word only when that one word is wider than the card. A button beside a long
-  text moves under it. A Row without a button is unchanged, and so is a browser without `:has()`
-  (Firefox before 121). Host opt-in: none.
+  text or a large image moves under it. A Row without a button is unchanged, and so is a browser
+  without `:has()` (Firefox before 121). Host opt-in: none.
 
 ## [0.44.0] — 2026-12-15
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { A2UI_CATALOG } from "../src/a2ui/a2ui_catalog.js";
 import { hostCatalog } from "../src/a2ui/host_catalog.js";
 import { type A2uiHost, registerA2ui } from "../src/a2ui.js";
 import type { AgUiWidget } from "../src/widget/ag_ui_widget.js";
@@ -94,5 +95,62 @@ describe("block-remote-images set on a drawn widget", () => {
     await vi.waitFor(() => expect(loads).toBe(3));
     await widget.refresh();
     expect(sent.slice(3)).toEqual(["/w/2/", "/w/2/refresh/"]);
+  });
+});
+
+describe("block-remote-images on a drawn image", () => {
+  const OTHER = "https://other.example/picture.png";
+
+  async function drawn(url: unknown, attribute: string | null): Promise<HTMLImageElement> {
+    defineWidget();
+    const operations = [
+      {
+        version: "1.0",
+        createSurface: {
+          surfaceId: "pictures",
+          catalogId: A2UI_CATALOG.catalogId,
+          components: [
+            { id: "root", component: "Column", children: ["image"] },
+            { id: "image", component: "Image", url },
+          ],
+          dataModel: {},
+        },
+      },
+    ];
+    const detail = { ...recorded.detail.body, catalogId: A2UI_CATALOG.catalogId, operations };
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(detail), { status: 200 }));
+    const widget = document.createElement("ag-ui-widget") as AgUiWidget;
+    widget.setAttribute("data-widgets-url", "/w/");
+    widget.setAttribute("widget-id", "1");
+    if (attribute !== null) {
+      widget.setAttribute("block-remote-images", attribute);
+    }
+    document.body.append(widget);
+    const find = () => widget.shadowRoot?.querySelector<HTMLImageElement>('[part="a2ui-image"]');
+    await vi.waitFor(() => expect(find()).toBeTruthy());
+    return find() as HTMLImageElement;
+  }
+
+  it("shows a remote image when the attribute is absent", async () => {
+    const image = await drawn(OTHER, null);
+    expect(image.hidden).toBe(false);
+    expect(image.getAttribute("src")).toBe(OTHER);
+  });
+
+  it.each(["", "false", "true"])("is on for the value %j, by presence", async (value) => {
+    const image = await drawn(OTHER, value);
+    expect(image.hidden).toBe(true);
+    expect(image.hasAttribute("src")).toBe(false);
+  });
+
+  it.each([
+    ["a javascript: URL", "javascript:alert(1)"],
+    ["null", null],
+    ["an empty string", ""],
+    ["a number", 7],
+  ])("draws nothing for %s and does not throw", async (_, url) => {
+    const image = await drawn(url, "");
+    expect(image.hidden).toBe(true);
+    expect(image.hasAttribute("src")).toBe(false);
   });
 });
