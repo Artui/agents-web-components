@@ -20,3 +20,5 @@ overrides:
   # no locked copy: zod is an auto-installed peer, so change its entries in the lock by hand
   # and check them with a frozen install into an empty node_modules.
   zod: "^4.6.6"
+  # GHSA-37g9-w4hg-h9qr, below 8.23.0: tests only, through happy-dom; ws@8.23.1 is locked already.
+  ws: ">=8.23.0 <9"
