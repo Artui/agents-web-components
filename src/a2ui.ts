@@ -65,16 +65,21 @@ export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => v
     }
   };
   const saves = canSave(chat) ? surfaceSaves(chat, options.strings) : undefined;
+  const draw = a2uiRenderer(
+    renderers,
+    (action) => {
+      void chat.run(actionRequest(action, randomRunId()));
+    },
+    onError,
+    saves?.controlFor,
+  );
   chat.registerActivityRenderer({
     type: "a2ui-surface",
-    render: a2uiRenderer(
-      renderers,
-      (action) => {
-        void chat.run(actionRequest(action, randomRunId()));
-      },
-      onError,
-      saves?.controlFor,
-    ),
+    render: (content, context) => {
+      const node = draw(content, context);
+      saves?.drew(context.messageId, content);
+      return node;
+    },
     ...(saves === undefined ? {} : { dispose: saves.dispose }),
   });
   return chat.registerContext(() => {
@@ -107,14 +112,18 @@ function surfaceSaves(chat: SavingHost, strings: Partial<A2uiStrings> = {}) {
       control.hold(chat.running);
     }
   });
+  const keyOf = (messageId: string): string => JSON.stringify([chat.threadId, messageId]);
   return {
+    drew: (messageId: string, content: unknown): void => {
+      controls.get(keyOf(messageId))?.drew(content);
+    },
     controlFor: (messageId: string): HTMLElement | null => {
       const url = chat.getAttribute("data-widgets-url");
       const threadId = chat.threadId;
       if (!url || threadId === null) {
         return null;
       }
-      const key = JSON.stringify([threadId, messageId]);
+      const key = keyOf(messageId);
       let control = controls.get(key);
       if (control === undefined) {
         const made = new SaveControl({

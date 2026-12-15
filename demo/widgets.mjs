@@ -5,7 +5,9 @@
 // - GET    /widgets/               every widget, or with ?pinned=1 the pinned ones, and the modes
 //                                  the save form offers; a shared save is live only
 // - POST   /widgets/               a save, 400 for a live one of a surface with nothing to
-//                                  refresh; it is kept, pinned, until the server stops
+//                                  refresh; it is kept, pinned, until the server stops. A
+//                                  title with "lost" in it loses the answer: a 504 at once,
+//                                  and the save ends 8 seconds later
 // - GET    /widgets/<id>/          the widget; "gone" and any other id is a 404
 // - POST   /widgets/<id>/refresh/  two legs, a floor (429 with Retry-After), 409 for the snapshot
 // - POST   /widgets/<id>/actions/  ok, consent, failed or unavailable; 409 for the snapshot
@@ -99,6 +101,9 @@ const saves = new Map();
 const MAX_SAVED = 5;
 const CHANNELS = ["stable", "beta"];
 let savedCount = 0;
+/** Each save's body by its saveKey, and the widget it made, or no id while it runs. */
+const saveKeys = new Map();
+const LOST_SAVE_MS = 8000;
 /** What the last refresh read for this viewer, which a fetch answers with. */
 let kept = {};
 let reads = 0;
@@ -324,7 +329,22 @@ export function drew(messageId, operations, byHand) {
   surfaces.set(messageId, { operations, byHand });
 }
 
-function save(res, { messageId, title, scope, mode }) {
+function save(res, { saveKey, ...asked }) {
+  const { messageId, title, scope, mode } = asked;
+  const body = JSON.stringify(Object.entries(asked).sort());
+  const first = saveKeys.get(saveKey);
+  if (first !== undefined && first.id === undefined) {
+    json(res, 409, { error: "this save is still running", reason: "still_saving" });
+    return;
+  }
+  if (saves.has(first?.id)) {
+    if (first.body === body) {
+      json(res, 200, savedAnswer(first.id));
+    } else {
+      json(res, 409, { error: "this key saved another body", reason: "body_changed" });
+    }
+    return;
+  }
   const surface = surfaces.get(messageId);
   if (surface === undefined) {
     json(res, 404, { error: "no such surface" });
@@ -334,6 +354,29 @@ function save(res, { messageId, title, scope, mode }) {
     json(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
     return;
   }
+  const made = { body };
+  if (saveKey !== undefined) {
+    saveKeys.set(saveKey, made);
+  }
+  const finish = () => {
+    made.id = keep(surface, { title, scope, mode });
+  };
+  if (/\blost\b/i.test(title)) {
+    setTimeout(finish, LOST_SAVE_MS);
+    json(res, 504, { error: "the answer was lost on the way" });
+    return;
+  }
+  finish();
+  json(res, 201, savedAnswer(made.id));
+}
+
+function savedAnswer(id) {
+  const { title, scope, mode, savedAt, savedBy } = savedWidget(id);
+  return { id, title, scope, mode, savedAt, savedBy, ...bindings(id) };
+}
+
+/** Keep one more widget, and its id. */
+function keep(surface, { title, scope, mode }) {
   savedCount += 1;
   const id = `saved-${savedCount}`;
   const createdAt = new Date().toISOString();
@@ -344,7 +387,7 @@ function save(res, { messageId, title, scope, mode }) {
     saves.delete(oldest);
     pinned.delete(oldest);
   }
-  json(res, 201, { id, title, scope, mode, ...bindings(id) });
+  return id;
 }
 
 /** A saved form's one bound path, which changes at every read. */

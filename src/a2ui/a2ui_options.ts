@@ -47,6 +47,10 @@ export interface A2uiStrings {
   readonly saveBusy: string;
   /** No answer came, so whether the widget was saved is not known. */
   readonly saveUnanswered: string;
+  /** The server is still working on the save whose answer was lost. */
+  readonly saveStillRunning: string;
+  /** The save whose answer was lost was made, and the form was changed since. */
+  readonly saveAlreadyMade: string;
   readonly saveFailed: string;
 }
 

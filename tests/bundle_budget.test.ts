@@ -222,8 +222,8 @@ describe("forbiddenInputs", () => {
       [`${PNPM_ZOD}/locales/index.js`]: 300,
     });
     expect(forbiddenInputs(vendored)).toEqual([
-      `${PNPM_ZOD}/core/to-json-schema.js (zod's JSON Schema code, from a build against zod 4.2 or later)`,
-      `${PNPM_ZOD}/core/json-schema-processors.js (zod's JSON Schema code, from a build against zod 4.2 or later)`,
+      `${PNPM_ZOD}/core/to-json-schema.js (zod's JSON Schema code, which zod_json_schema_stub.ts replaces)`,
+      `${PNPM_ZOD}/core/json-schema-processors.js (zod's JSON Schema code, which zod_json_schema_stub.ts replaces)`,
       `${PNPM_ZOD}/locales/de.js (a zod locale other than en)`,
       `${PNPM_ZOD}/locales/index.js (a zod locale other than en)`,
     ]);
