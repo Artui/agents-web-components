@@ -48,7 +48,7 @@ earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit c
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
 answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
 each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. The
-fork's `threadId` is a fresh UUID too, one the kit keeps to delete the thread afterwards. A
+fork's `threadId` is a fresh UUID too, one the kit keeps to delete the thread afterwards, never a thread id the fork's stream names. A
 route with a placeholder nobody filled reads `skipped`, naming it.
 
 By default the kit sends only reads and the one run, which is a real model call on the server. A
@@ -71,7 +71,12 @@ deleted after it, from the same [threads surface](threads.md), with a warning on
 it fails. Without a configured threads surface the forked thread stays on the server. A write the chat sends without a
 body (`read/`, the thread's `cancel/`, `DELETE`) is sent without one. Without
 a run (`--no-run`, or a run whose stream named no thread) every write to a `{thread}` or `{run}`
-reads `skipped`: a thread read from the list, or given with `--param`, is never written to. A
+reads `skipped`: a thread read from the list, or given with `--param`, is never written to. So is
+a run whose `RUN_STARTED` names a thread other than the `threadId` the kit posted: the kit owns the
+thread and run only when the server echoes the id it asked for, so a server that answers on a
+thread of its own (a standing one, say) is read but never cancelled, renamed, marked read,
+resumed, forked or deleted. Each such write reads `skipped`, and its reason names both ids: the
+thread the run was posted on and the one its stream named. A
 skill or routine named with `--param` is not written either.
 
 A [widget](widgets.md#the-conformance-kit) is saved from the kit's own run thread and deleted at
