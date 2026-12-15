@@ -89,6 +89,17 @@ await check("every page loads cold, with no server", async () => {
   }
 });
 
+await check("Chat about this on a hosted widget puts a chip in the chat", async () => {
+  const page = await visit("app/widget.html");
+  const press = page.locator('ag-ui-widgets [part="chat-about"]').first();
+  await press.waitFor({ timeout: 15_000 });
+  await press.click();
+  const chip = page.locator('ag-ui-chat [part~="reference"]');
+  await chip.waitFor({ state: "visible", timeout: 10_000 });
+  expect((await chip.textContent()).trim() !== "", "the chip names nothing");
+  await page.context().close();
+});
+
 await check("an answer streams rather than landing whole", async () => {
   const page = await visit("answer/");
   const chunks = await page.evaluate(async () => {
