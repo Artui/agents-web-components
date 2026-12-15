@@ -16,11 +16,13 @@ beforeEach(() => {
   sessionStorage.clear();
   server = new FakeAgUiServer();
   asked = [];
-  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === "POST") {
       asked.push("run");
     } else if (/^\/agent\/threads\/.+\/$/.test(String(input))) {
       asked.push("read");
+      // A task apart, as a real request is, so reads made without end fail a test, not hang it.
+      await new Promise((resolve) => setTimeout(resolve, 0));
     }
     return server.fetch(input, init);
   });
