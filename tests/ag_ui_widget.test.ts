@@ -1505,9 +1505,12 @@ describe("an action on the same widget elsewhere on the page", () => {
     other.setAttribute("data-widgets-url", URL_BASE);
     document.body.append(other);
     await settle();
+    const refreshed = vi.fn();
+    void element.refresh().then(refreshed);
     acted(other);
     before();
     await settle();
+    expect(refreshed).toHaveBeenCalledTimes(1);
     expect(component(element, "budget")).not.toBe("901");
     await vi.advanceTimersByTimeAsync(6_000);
     expect(component(element, "budget")).toBe("902");

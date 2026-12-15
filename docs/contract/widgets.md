@@ -79,6 +79,7 @@ right control.
 shows shared widgets to. `timezone` is the saver's (an IANA name): a recipe that reads a window
 such as "today" resolves it in this zone for every viewer. A request with no
 `mode` asks for `live`. It carries no binding and no recipe: the server works both out, and ignores any it is sent.
+The component waits two minutes for a save's answer.
 
 The server answers `201` with the
 widget as it kept it, and which of its data paths are bound and which are frozen:
@@ -337,6 +338,8 @@ binding it carries is ignored. The answer is a `200`:
 | `failed` | It was attempted and failed, or `context` lacks a value it needs. |
 
 Each is a `200`, so a server that binds nothing is told apart from one that is down.
+The component waits 60 seconds for an answer, then says that the action may have been done: a
+server whose action takes longer should start it and answer `ok`.
 
 After an `ok` the element [refreshes](#refreshing) the widget, and the floor lets that refresh
 through. The answer carries no data of its own, except that a server may send `operations`: A2UI
