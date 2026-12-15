@@ -49,6 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   uploads a `text/plain` file, and the attachments contract lets a server refuse a type with `415`. A
   `415` with the contract's `error` body now reads `skipped` and names the type the kit sent. A `415`
   without that body, and any other error, still fails. Host opt-in: none.
+- **Opening the save form brings all of it into view.** In a chat scrolled to its end, the form that
+  Save as a widget opens landed below the visible part, so reaching its Save button took a scroll. The
+  form now scrolls into view each time it opens. A form already in view does not move the page, and
+  the title keeps the focus. Host opt-in: none.
 
 ## [0.45.0] — 2026-12-15
 
