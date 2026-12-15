@@ -23,6 +23,7 @@ import { childSessionsRoute } from "./child-sessions.mjs";
 import { agentsHomeRoute } from "./agents-home.mjs";
 import { answerRoute } from "./answer.mjs";
 import { detachedRoute } from "./detached-runs.mjs";
+import { imagesRoute, imageComponents } from "./remote-images.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
@@ -738,7 +739,7 @@ const RUN_ERROR_PROMPTS = [
  * Dispatches on the latest user turn so each scenario can exercise its
  * surface on its own, rather than replaying one canned script for everything.
  */
-async function handleAgent(res, body) {
+async function handleAgent(res, body, host) {
   const input = JSON.parse(body);
   const { threadId, runId, messages } = input;
   const prompt = lastUserText(messages);
@@ -995,12 +996,20 @@ async function handleAgent(res, body) {
   }
   if (/\ba2ui\b/i.test(prompt)) {
     const gauge = /\bgauge\b/i.test(prompt);
-    await streamText(res, id("msg"), [gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form."]);
+    const images = /\bimages\b/i.test(prompt);
+    const said = images
+      ? "Here are two images, one of this site's and one of another server's."
+      : gauge
+        ? "Here is the disk, on this page's own gauge."
+        : "Here is a small A2UI form.";
+    await streamText(res, id("msg"), [said]);
     const messageId = id("a2ui-surface");
-    const operations = gauge
-      ? a2uiGauge(input.context)
-      : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
-    drew(messageId, operations, gauge);
+    const operations = images
+      ? a2uiImages(postedCatalogId(input.context), host)
+      : gauge
+        ? a2uiGauge(input.context)
+        : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
+    drew(messageId, operations, gauge || images);
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
       messageId,
@@ -1800,6 +1809,13 @@ function a2uiGauge(context) {
   ];
 }
 
+/** A surface with an image of this site's and one of another server's. */
+function a2uiImages(catalogId, host) {
+  const surfaceId = id("images");
+  const components = imageComponents(host, DEMO_BASE);
+  return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
+}
+
 /** The operations of the demo's A2UI form, under one catalog id. */
 function a2uiSurface(catalogId) {
   const surfaceId = id("release");
@@ -2451,7 +2467,8 @@ const server = createServer((req, res) => {
     agentsHomeRoute(req, res, path) ||
     routinesRoute(req, res, path) ||
     answerRoute(req, res, path) ||
-    widgetsRoute(req, res, path)
+    widgetsRoute(req, res, path) ||
+    imagesRoute(req, res, path)
   ) {
     return;
   }
@@ -2476,7 +2493,7 @@ const server = createServer((req, res) => {
       body += chunk;
     });
     req.on("end", () => {
-      handleAgent(res, body).catch((error) => {
+      handleAgent(res, body, req.headers.host).catch((error) => {
         res.writeHead(500);
         res.end(String(error));
       });

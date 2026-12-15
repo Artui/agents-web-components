@@ -9,6 +9,7 @@
 // Written by the build: the demo's path on its host, without the last slash, and the
 // published paths, which the network answers.
 import { BASE, FILES } from "demo:published";
+import { REMOTE_ORIGIN } from "../remote-images.mjs";
 
 export const process = { env: { DEMO_BASE: BASE }, stdout: { write() {} } };
 
@@ -110,6 +111,12 @@ export function createServer(handler) {
       });
       self.addEventListener("fetch", (event) => {
         const url = new URL(event.request.url);
+        if (url.origin === REMOTE_ORIGIN) {
+          // The other server of the remote image scenarios, which nothing else answers for.
+          const res = new DemoResponse();
+          event.respondWith(respond(handler, event.request, url.pathname + url.search, res));
+          return;
+        }
         if (url.origin !== self.location.origin || !url.pathname.startsWith(`${BASE}/`)) return;
         const path = url.pathname.slice(BASE.length);
         if (FILES.includes(path)) return;

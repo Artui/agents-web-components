@@ -40,6 +40,12 @@ export const DISPLAY_STYLES: string = `
   align-items: stretch;
 }
 [part~="a2ui-row"] { flex-direction: row; }
+/*
+ * A Row that holds buttons directly wraps onto another line rather than squeeze them
+ * until a label breaks inside a word. Alone in its rule: a browser without :has()
+ * drops it and lays the Row out as before.
+ */
+[part~="a2ui-row"]:has(> [part~="a2ui-button"]) { flex-wrap: wrap; }
 [part~="a2ui-column"] { flex-direction: column; }
 [part~="a2ui-list"] {
   flex-direction: column;

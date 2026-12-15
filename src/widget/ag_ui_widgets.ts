@@ -22,6 +22,7 @@ import { WIDGETS_STYLES } from "./widgets_styles.js";
 const PASSED: readonly string[] = [
   "refresh-seconds",
   "chat-about",
+  "block-remote-images",
   "data-csrf-token",
   "data-csrf-cookie",
   "data-csrf-header",
@@ -66,8 +67,8 @@ interface Card {
 }
 
 /**
- * `<ag-ui-widgets data-widgets-url pinned refresh-seconds chat-about>`: the saved widgets
- * a viewer may see, or with `pinned` the ones they pinned, each an
+ * `<ag-ui-widgets data-widgets-url pinned refresh-seconds chat-about block-remote-images>`:
+ * the saved widgets a viewer may see, or with `pinned` the ones they pinned, each an
  * `<ag-ui-widget>` of its own, in the server's order.
  *
  * What is set on the list reaches every card: before a new one connects, so it

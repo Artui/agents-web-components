@@ -34,10 +34,12 @@ There are two kinds, chosen when the widget is saved:
 | `widget-id` | The saved widget's id. `.` and `..` name no widget: it says "This widget could not be found." and sends nothing. |
 | `refresh-seconds` | Refresh a live widget this many seconds after the last refresh ended. Unset, or not a positive number, sets no interval. |
 | `chat-about` | Show the [Chat about this](#chat-about-this) button. Its value is what the agent looks at to begin with, `widget`, `data` or `both`; empty, or anything else, is `both`. |
+| `block-remote-images` | Load no image from another origin than the page's. See [Images from other servers](#images-from-other-servers). |
 | `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | The CSRF token, or the cookie to read it from, and the header to send it in (`X-CSRFToken` by default). See [Authenticating](#authenticating). |
 
 Nothing is sent until both `data-widgets-url` and `widget-id` are set. Changing either clears the
-card and fetches the new widget.
+card and fetches the new widget. Setting or removing `block-remote-images` fetches the same widget
+again.
 
 ## Properties
 
@@ -206,6 +208,31 @@ the agent is sent, and when the chip goes, is in
 [What the chat is about](host-seams.md#what-the-chat-is-about-a-saved-widget). The agent needs a tool of your
 server's to read the widget.
 
+## Images from other servers
+
+**By default a widget loads any image its surface names, from any server, as soon as it is drawn.**
+An agent wrote the surface, and the data a refresh reads can name an image too. Text planted in what
+the agent read, or in that data, can put private data in an image's address, and drawing the image
+sends it to the other server. A shared widget does so in the browser of everyone who opens it.
+
+Set `block-remote-images` to stop it. It is a boolean attribute, so a server template can write it
+with no script, and it is on whatever its value is, `"false"` included:
+
+```html
+<ag-ui-widget data-widgets-url="/agent/widgets/" widget-id="42" block-remote-images></ag-ui-widget>
+<ag-ui-widgets data-widgets-url="/agent/widgets/" pinned block-remote-images></ag-ui-widgets>
+```
+
+An image on another origin than the page's is then hidden and nothing is requested. The page's own
+images and `data:` images still load. On the list it reaches every card, those already drawn too.
+
+Like `blockRemoteImages` in a chat, it does not cover your own components, an address on your site
+that redirects elsewhere or fetches a URL it is given (an image proxy, which even a
+Content-Security-Policy does not stop, since your server makes the request), or a link a person
+clicks.
+[The chat's page](server-pushed-ui.md#images-from-other-servers) says more about each, and about a
+Content-Security-Policy, which is the stronger guard.
+
 ## A list of widgets
 
 `<ag-ui-widgets>` reads the server's list and draws an `<ag-ui-widget>` for each widget on it, newest
@@ -226,7 +253,7 @@ and in one where it is narrow.
 | --- | --- |
 | `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
 | `pinned` | List only the widgets this viewer pinned. |
-| `refresh-seconds`, `chat-about`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
+| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
 `catalog` and `strings`, and so is `registerTool(tool)`. Each reaches every card, those already drawn

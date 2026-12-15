@@ -15,9 +15,11 @@
 //
 // "invoices" is live. Its /invoices and /collected are read again and change each time,
 // /delivery fails on every third read, /budget is refused, /note is held by the page, and
-// /currency and /message are frozen. "november" is a shared snapshot. A write needs the
-// X-CSRFToken header, as under Django's middleware.
+// /currency and /message are frozen. "november" is a shared snapshot, and so is "images",
+// with an image of another server's. A write needs the X-CSRFToken header, as under
+// Django's middleware.
 import { HOST_CATALOG } from "./app/host-catalog.js";
+import { imageComponents } from "./remote-images.mjs";
 
 const ROUTE = /^\/widgets\/([^/]+)\/(?:(refresh|actions|pin)\/)?$/;
 const FLOOR_SECONDS = 5;
@@ -94,7 +96,11 @@ const open = [
 ];
 const pinned = new Set(["invoices", "november"]);
 /** When each widget was saved, newest first, as the list has them. */
-const CREATED = { invoices: "2026-12-07T09:00:00+00:00", november: "2026-11-30T16:30:00+00:00" };
+const CREATED = {
+  invoices: "2026-12-07T09:00:00+00:00",
+  november: "2026-11-30T16:30:00+00:00",
+  images: "2026-11-12T10:15:00+00:00",
+};
 /** Each surface the mock agent drew, by its message: `byHand` when no tool call read its data, so nothing of it can stay live. */
 const surfaces = new Map();
 /** The widgets saved from the chat, by id, newest last; the oldest goes once there are more than MAX_SAVED. */
@@ -161,9 +167,32 @@ function bindings(id) {
   };
 }
 
-function widget(id) {
+/** A shared snapshot with an image of this site's and one of another server's. */
+function imagesWidget(host) {
+  const { catalogId } = HOST_CATALOG;
+  const components = imageComponents(host, process.env.DEMO_BASE ?? "");
+  return {
+    id: "images",
+    title: "Two images",
+    scope: "shared",
+    mode: "snapshot",
+    savedAt: CREATED.images,
+    savedBy: "Ana Sousa",
+    pinned: pinned.has("images"),
+    catalogId,
+    operations: [{ version: "1.0", createSurface: { surfaceId: "widget-images", catalogId, components } }],
+    paths: [],
+    actions: [],
+    minRefreshSeconds: FLOOR_SECONDS,
+  };
+}
+
+function widget(id, host) {
   if (saves.has(id)) {
     return savedWidget(id);
+  }
+  if (id === "images") {
+    return imagesWidget(host);
   }
   const snapshot = id === "november";
   const surfaceId = `widget-${id}`;
@@ -435,10 +464,10 @@ export function widgetsRoute(req, res, path) {
     json(res, refusal, { error: "refused, as the page asked" });
   } else if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {
     json(res, 403, { error: "CSRF token missing" });
-  } else if (id !== "invoices" && id !== "november" && !saves.has(id)) {
+  } else if (!Object.hasOwn(CREATED, id) && !saves.has(id)) {
     json(res, 404, { error: "no such widget" });
   } else if (req.method === "GET" && route === undefined) {
-    json(res, 200, widget(id));
+    json(res, 200, widget(id, req.headers.host));
   } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
     pinned[req.method === "PUT" ? "add" : "delete"](id);
     res.writeHead(204);

@@ -299,6 +299,7 @@ import { registerA2ui } from "@artooi/agents-web-components/a2ui";
 const chat = document.querySelector("ag-ui-chat");
 registerA2ui(chat, {
   onError: (message) => console.warn(message), // the default
+  blockRemoteImages: true, // see Images from other servers
 });
 ```
 
@@ -329,6 +330,7 @@ formatNumber, formatCurrency, formatDate, pluralize, openUrl, and, or, not).
 An Image loads only an `http:` or `https:` URL, an image `data:` URL, or a
 relative path on the page's own host; `openUrl` takes the same, minus `data:`.
 Anything else the agent names draws no image and opens nothing.
+[Other servers' images](#images-from-other-servers) load unless you block them.
 
 A surface restored from a stored conversation is drawn inert: its buttons do
 nothing and its inputs are disabled, because acting on it would send an action
@@ -343,6 +345,48 @@ yet. So a live surface hands each error, as the spec's
 content reports again. It draws a notice where it could not draw, and starts
 no run. A component or a catalog this renderer does not hold is drawn as an
 `a2ui-notice`.
+
+### Images from other servers
+
+**By default an Image loads from any server the agent names, as soon as it is drawn and with no
+click.** The address of an image can carry data. Text that someone planted in a record, a ticket or
+a page the agent reads can make it draw an image whose address holds private data from the
+conversation, and drawing it sends that data to the other server.
+
+If your agent reads anything a stranger can write to, set `blockRemoteImages`:
+
+```js
+registerA2ui(chat, { blockRemoteImages: true });
+```
+
+An Image on another origin than the page's is then hidden and nothing is requested. Another port,
+or `http:` on an `https:` page, is another origin. The page's own images and `data:` images still
+load. It holds for every surface this chat draws: a new one, one drawn again, one restored from
+history, and an address that arrives later in the surface's data.
+
+It is off by default, so an update changes no page. A saved widget has the same switch, the
+[`block-remote-images`](widget.md#images-from-other-servers) attribute.
+
+It does not cover:
+
+- **Your own components.** A renderer in your [`catalog`](#a-hosts-own-components) loads what it
+  loads, so check any URL it takes from the agent.
+- **A redirect, or a proxy.** The browser follows an address on your site that redirects to another
+  server, so an open redirect on your site defeats it. So does an address on your site that fetches
+  a URL it is given, such as an image proxy: the image then comes from your own origin, and a
+  Content-Security-Policy does not stop that one either, since your server makes the request.
+- **Links and `openUrl`.** They go wherever the agent says, but only once a person clicks. On a page
+  served over plain `http:`, a browser may look up a link's host name before the click, and a host
+  name can carry a little data.
+- **Anything outside a drawn surface**, such as images in the chat's own messages. Those are off
+  unless you set [`allowImages`](quickstart.md).
+
+A Text never loads an image, with the option or without it.
+
+A [Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/img-src)
+with an `img-src` of the servers you trust is the stronger guard: the browser applies it to the
+whole page, your own components and redirects included. Use it where you can, with this option
+beside it.
 
 ### A host's own components
 
@@ -400,7 +444,8 @@ Draw the control that sends it disabled while `scope.gate(component.action, appl
 passes `false`: a saved widget takes no action it binds to nothing, and one at a
 time. In a chat it always passes `true`.
 Set text as `textContent`: the values come from the agent, and nothing sanitises
-markup a host writes itself. A conforming server checks that the required
+markup a host writes itself. Check a URL before you load it, since
+[`blockRemoteImages`](#images-from-other-servers) does not reach your renderer. A conforming server checks that the required
 properties are there, not their types, so take any value without throwing: a
 renderer that throws loses its whole surface to a console warning.
 

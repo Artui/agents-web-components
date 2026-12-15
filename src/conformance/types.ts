@@ -89,7 +89,10 @@ export interface Validation {
 
 export type RouteState = "pass" | "fail" | "absent" | "skipped";
 
-/** One route's outcome. `reason` says why a route was skipped or failed without a body. */
+/**
+ * One route's outcome. `reason` says why a route was skipped or failed without a body. A probe's
+ * second check of a route reports under its path and a label in parentheses.
+ */
 export interface RouteResult {
   readonly surface: string;
   readonly method: HttpMethod;

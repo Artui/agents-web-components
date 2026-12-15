@@ -11,6 +11,7 @@ import { formatReport } from "../src/conformance/report.js";
 import { probe, UNDECLARED } from "../src/conformance/run_probe.js";
 import type { ProbeConfig, ProbeReport, Route, RouteResult } from "../src/conformance/types.js";
 import {
+  byThread,
   djangoAgUiRecordings,
   goServicesRecordings,
   mutated,
@@ -291,7 +292,11 @@ describe("probe over django-ag-ui's recordings", () => {
     }
     expect(routeOf(report, "runs", "POST", "../fork/{run}/")).toMatchObject({
       state: "skipped",
-      reason: "a write to {thread}, {run}, which the kit's own run did not start",
+      reason: "a write to {run}, which the kit's own run did not start",
+    });
+    expect(routeOf(report, "runs", "POST", "../fork/{run}/ (held thread)")).toMatchObject({
+      state: "skipped",
+      reason: "the fork above read skipped",
     });
     const sent = replay.requests.filter((request) => request.method !== "GET");
     expect(sent.filter((request) => request.path.startsWith("/agent/"))).toEqual([]);
@@ -455,7 +460,7 @@ describe("resume and fork under writes", () => {
     return found;
   }
 
-  it("sends each a RunAgentInput on the run's thread, with its own run id and one turn", async () => {
+  it("sends each a RunAgentInput, a resume on the run's thread and a fork on one of its own", async () => {
     replay.set(RESUME, recordedRun("ordinary"));
     replay.set(FORK, recordedRun("ordinary"));
     await probe(config({ writes: true }));
@@ -465,8 +470,9 @@ describe("resume and fork under writes", () => {
       expect(request.headers["accept"], path).toBe("text/event-stream");
       const body = JSON.parse(request.body) as Record<string, unknown>;
       expect(RunAgentInputSchema.parse(body), path).toEqual(body);
+      const fork = path.includes("/fork/");
+      expect(body["threadId"] === "thread-recorded", path).toBe(!fork);
       expect(body, path).toMatchObject({
-        threadId: "thread-recorded",
         messages: [{ role: "user" }],
         tools: [],
         context: [],
@@ -578,7 +584,10 @@ describe("agui-conformance", () => {
 
   it("passes runs under --writes when resume and fork answer as the recorded runs do", async () => {
     replay.set("runs POST ../resume/{run}/", recordedRun("deferred"));
-    replay.set("runs POST ../fork/{run}/", recordedRun("usage"));
+    replay.set(
+      "runs POST ../fork/{run}/",
+      byThread("thread-recorded", { status: 409, body: { error: "held" } }, recordedRun("usage")),
+    );
     await main([...flags(), ...params(), "--writes", "--json"], io);
     const report = JSON.parse(out.join("")) as ProbeReport;
     const runs = report.surfaces.find((each) => each.name === "runs");
@@ -586,9 +595,31 @@ describe("agui-conformance", () => {
       ["", "pass"],
       ["../resume/{run}/", "pass"],
       ["../fork/{run}/", "pass"],
+      ["../fork/{run}/ (held thread)", "pass"],
     ]);
     expect(runs?.state).toBe("pass");
     expect(report.level).toBe(3);
+  });
+
+  it("prints the warning, and still exits 0, for a server that forks into a held thread", async () => {
+    replay.set("runs POST ../resume/{run}/", recordedRun("deferred"));
+    replay.set("runs POST ../fork/{run}/", recordedRun("usage"));
+    const warning =
+      "the server forked into a thread it already holds, which the contract answers with 409";
+    const gates = ["endpoint", "data-runs-url", "data-threads-url"];
+    const own = gates.flatMap((gate) => [`--${gate}`, replay.urls[gate] ?? ""]);
+    expect(await main([...own, ...params(), "--writes"], io)).toBe(0);
+    expect(out.join("")).toContain(
+      `    POST ${replay.url}/agent/fork/run-ordinary/ (held thread) 200  skipped\n      answered 200, not 409\n      warning: ${warning}`,
+    );
+    out.length = 0;
+    await main([...own, ...params(), "--writes", "--json"], io);
+    const report = JSON.parse(out.join("")) as ProbeReport;
+    const held = report.surfaces
+      .find((each) => each.name === "runs")
+      ?.routes.find((route) => route.path.endsWith("(held thread)"));
+    expect(held?.warnings).toEqual([warning]);
+    expect(report.ok).toBe(true);
   });
 
   it("takes a config of the element's attributes, the flags winning, and prints JSON", async () => {

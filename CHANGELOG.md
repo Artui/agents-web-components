@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] — 2026-12-15
+
+### Added
+
+- **A host can stop drawn surfaces from loading images from other servers.** An A2UI Image loads any
+  `http:` or `https:` address the agent names as soon as it is drawn, with no click, so text planted
+  in what the agent reads can make it draw an image whose address carries private data to another
+  server. With the new `blockRemoteImages` option of `registerA2ui`, and the new
+  `block-remote-images` attribute of `<ag-ui-widget>` and `<ag-ui-widgets>`, an image on another
+  origin than the page's is hidden and nothing is requested. The page's own images and `data:` images
+  still load. It holds for new, redrawn and restored surfaces and for an address that arrives later
+  in the data. It does not cover a component of the host's own catalog, an address on the site that
+  redirects elsewhere, or a link a person clicks; a Content-Security-Policy `img-src` is the stronger
+  guard and works beside it. See [Images from other
+  servers](https://artui.github.io/agents-web-components/server-pushed-ui/#images-from-other-servers).
+  **Host opt-in: yes.** It is off by default and nothing changes without it. Pass
+  `registerA2ui(chat, { blockRemoteImages: true })`, and write `block-remote-images` on the widget or
+  the list, which a server template can do with no script. Do both if your agent reads anything a
+  stranger can write to.
+
+### Fixed
+
+- **`agui-conformance --writes` forks into a thread of its own, as the runs contract says.** It posted
+  the fork to the run's own thread, which the contract answers with `409`, so a server that followed
+  the contract failed the kit. The fork now goes to a thread id the server has not seen, and a second
+  request, reported as `../fork/{run}/ (held thread)`, checks that the run's own thread is refused
+  with `409`. A server that still runs it does not fail and keeps its level: the result reads
+  `skipped`, with a warning. Any other status fails. The thread the fork made is deleted after the
+  run's own, when the threads surface is configured. Host opt-in: none. The chat and the contract
+  version are unchanged; a server author sees one more result under `--writes`.
+- **Buttons side by side in a drawn surface no longer break a word.** In a narrow chat or widget
+  "Archive" was split into "Archi" and "ve". A Row that holds buttons now wraps onto another line, and
+  a label breaks inside a word only when that one word is wider than the card. A button beside a long
+  text or a large image moves under it. A Row without a button is unchanged, and so is a browser
+  without `:has()` (Firefox before 121). Host opt-in: none.
+
 ## [0.44.0] — 2026-12-15
 
 ### Added
@@ -2408,7 +2444,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.44.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.45.0...HEAD
+[0.45.0]: https://github.com/Artui/agents-web-components/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/Artui/agents-web-components/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/Artui/agents-web-components/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/Artui/agents-web-components/compare/v0.42.0...v0.43.0

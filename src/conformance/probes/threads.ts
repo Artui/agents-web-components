@@ -22,11 +22,34 @@ async function list(ctx: ProbeContext, route: Route): Promise<RouteResult> {
   return ctx.check(route, answer);
 }
 
+/** The thread the runs probe's fork left, deleted after the run's own; a failure is a warning on that delete. */
+async function forkGone(
+  ctx: ProbeContext,
+  route: Route,
+  deleted: RouteResult,
+): Promise<RouteResult> {
+  const id = ctx.vars.get("forked");
+  if (id === undefined) {
+    return deleted;
+  }
+  ctx.vars.delete("forked");
+  const answer = await ctx
+    .send({ ...route, path: `${encodeURIComponent(id)}/` })
+    .catch((error: Error) => error);
+  if (!(answer instanceof Error) && Math.floor(answer.status / 100) === 2) {
+    return deleted;
+  }
+  const why = answer instanceof Error ? answer.message : `answered ${answer.status}`;
+  const warning = `the thread the kit's fork created, ${id}, was not deleted: ${why}`;
+  return { ...deleted, warnings: [...deleted.warnings, warning] };
+}
+
 /** The threads surface: the default over its routes, the listing checked row by row. */
 export const threadsProbe: Probe = async (ctx) => {
   const results: RouteResult[] = [];
   for (const route of ctx.surface.routes) {
-    results.push(route.def === "list" ? await list(ctx, route) : await ctx.route(route));
+    const each = route.def === "list" ? await list(ctx, route) : await ctx.route(route);
+    results.push(route.method === "DELETE" ? await forkGone(ctx, route, each) : each);
   }
   return results;
 };
