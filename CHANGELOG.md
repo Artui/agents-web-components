@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   action gives the buttons back and says it may have been done, a pin goes back to what it was, and
   a widget or a list that was loading offers Try again. Until then "Working..." stays: a refresh
   that ended meanwhile took its place, so the buttons were off with nothing to say why.
+  Saving a surface from the chat gives up the same way: after a minute on what may be saved, and
+  after two on the save itself.
   Host opt-in: none.
 - **An action on a widget now reaches its other copies on the page.** With one widget drawn twice,
   say on its own and in `<ag-ui-widgets>`, the other copy kept showing what the action changed, and

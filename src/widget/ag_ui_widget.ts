@@ -39,7 +39,7 @@ import type {
   WidgetStrings,
   WidgetStringsInput,
 } from "./types.js";
-import { button, inTime, isOfMount, part, pointerTokens, requestAs } from "./utils.js";
+import { button, inTime, isOfMount, part, pointerTokens, requestAs, UNANSWERED } from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
@@ -376,7 +376,7 @@ export class AgUiWidget extends HTMLElement {
     this.#life = life;
     const client = new WidgetClient(url, id, (to, init) => requestAs(this, this.#warned, to, init));
     this.#say("loading");
-    const answer = await inTime(life.signal, (signal) => client.fetch(signal));
+    const answer = await inTime(life.signal, (signal) => client.fetch(signal), UNANSWERED);
     if (life.signal.aborted) {
       return;
     }
@@ -458,7 +458,7 @@ export class AgUiWidget extends HTMLElement {
     const floor = shown.detail.minRefreshSeconds;
     // From the request, and again from its answer: the server counts from somewhere between.
     this.#clock.hold(floor);
-    let answer = await inTime(run.signal, (signal) => shown.client.refresh(signal));
+    let answer = await inTime(run.signal, (signal) => shown.client.refresh(signal), UNANSWERED);
     if (this.#run !== run) {
       return;
     }
@@ -470,7 +470,11 @@ export class AgUiWidget extends HTMLElement {
       const results = await runClientCalls(first.calls, this.#tools);
       second = true;
       // Nothing is sent for a refresh that was put aside meanwhile: its signal is aborted.
-      answer = await inTime(run.signal, (signal) => shown.client.finishRefresh(results, signal));
+      answer = await inTime(
+        run.signal,
+        (signal) => shown.client.finishRefresh(results, signal),
+        UNANSWERED,
+      );
       if (this.#run !== run) {
         return;
       }
@@ -595,7 +599,7 @@ export class AgUiWidget extends HTMLElement {
     const { signal } = this.#life;
     shown.gate.hold(true);
     this.#say("acting");
-    const answer = await inTime(signal, (its) => shown.client.act(action, token, its));
+    const answer = await inTime(signal, (its) => shown.client.act(action, token, its), UNANSWERED);
     if (signal.aborted) {
       return;
     }
@@ -728,8 +732,10 @@ export class AgUiWidget extends HTMLElement {
     if (this.#message?.key === "pinFailed") {
       this.#say(null);
     }
-    const answer = await inTime(signal, (its) =>
-      pinned ? shown.client.pin(its) : shown.client.unpin(its),
+    const answer = await inTime(
+      signal,
+      (its) => (pinned ? shown.client.pin(its) : shown.client.unpin(its)),
+      UNANSWERED,
     );
     if (signal.aborted) {
       return;

@@ -1,7 +1,6 @@
 import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { csrfHeaders } from "../ui/standalone/csrf_headers.js";
-import type { WidgetAnswer } from "./types.js";
 
 /** The longest a request may take before it counts as unanswered. */
 const ANSWER_TIMEOUT_MS = 60_000;
@@ -38,11 +37,16 @@ export async function requestAs(
   return fetch(url, withCredentials({ ...init, headers }, element.credentials ?? undefined));
 }
 
-/** What `ask` is answered, or no answer once it takes too long; either way `signal` still cancels it. */
+/** What an answer that never came stands as. */
+export const UNANSWERED = { body: null, status: null, retryAfter: null } as const;
+
+/** What `ask` is answered, or `none` once it takes too long; either way `signal` still cancels it. */
 export async function inTime<T>(
   signal: AbortSignal,
-  ask: (signal: AbortSignal) => Promise<WidgetAnswer<T>>,
-): Promise<WidgetAnswer<T>> {
+  ask: (signal: AbortSignal) => Promise<T>,
+  none: T,
+  ms = ANSWER_TIMEOUT_MS,
+): Promise<T> {
   const own = new AbortController();
   const stop = (): void => own.abort();
   if (signal.aborted) {
@@ -50,11 +54,11 @@ export async function inTime<T>(
   }
   signal.addEventListener("abort", stop);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<WidgetAnswer<T>>((resolve) => {
+  const late = new Promise<T>((resolve) => {
     timer = setTimeout(() => {
-      resolve({ body: null, status: null, retryAfter: null });
+      resolve(none);
       stop();
-    }, ANSWER_TIMEOUT_MS);
+    }, ms);
   });
   const answer = await Promise.race([ask(own.signal), late]);
   clearTimeout(timer);
