@@ -947,8 +947,9 @@ export class AgUiChat extends HTMLElement {
   /** What the user has sent this session, newest first, for arrow-key recall. */
   readonly #sentDrafts: string[] = [];
   /**
-   * Typed while a run was in flight, oldest first; sent when it settles. Only a
-   * turn a refused start gave back carries attachments: Send leaves them in the tray.
+   * Typed while a run was in flight or a fork was being read, oldest first; sent when
+   * it settles. Attachments come with a turn a refused start gave back and one sent
+   * while idle: Send behind a run leaves them in the tray.
    */
   readonly #queued: { readonly content: string; readonly attachments: readonly AttachmentRef[] }[] =
     [];
@@ -1468,7 +1469,7 @@ export class AgUiChat extends HTMLElement {
         void this.sendMessage(content);
       },
       submit: () => {
-        void this.#submit();
+        this.#submit();
       },
       autoGrow: () => this.#fitComposer(),
     });
@@ -4712,7 +4713,7 @@ export class AgUiChat extends HTMLElement {
           void this.stop();
           return;
         }
-        void this.#submit();
+        this.#submit();
       },
       onFilesPicked: () => this.#attachments.onFilesPicked(),
     });
@@ -5010,7 +5011,7 @@ export class AgUiChat extends HTMLElement {
     }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      void this.#submit();
+      this.#submit();
       return;
     }
     this.#recallHistory(event);
@@ -5425,6 +5426,14 @@ export class AgUiChat extends HTMLElement {
     // Every way the chat goes idle comes through here, so a list it was busy for is asked again.
     this.#follower.idled();
     this.#applyDeferredCapabilities();
+    // A fork a reload brought back unread is read ahead of its next turn, which
+    // stays in the row meanwhile as behind a restore. The end of that read comes
+    // back here, with the turn the next thing to go.
+    if (this.#queued.length > 0 && this.#history.forkRestored) {
+      this.#renderQueued();
+      void this.#history.drawFork();
+      return;
+    }
     const next = this.#queued.shift();
     this.#renderQueued();
     if (next !== undefined) {
@@ -5482,7 +5491,7 @@ export class AgUiChat extends HTMLElement {
     this.#recallIndex = null;
   }
 
-  async #submit(): Promise<void> {
+  #submit(): void {
     const content = this.#input.value.trim();
     const attachments = this.#attachments.readyRefs();
     // Allow an attachments-only message (no typed text), but nothing empty.
@@ -5531,7 +5540,9 @@ export class AgUiChat extends HTMLElement {
     // The refs ride the message from here; drop the settled chips, keep any
     // still uploading for a follow-up message.
     this.#attachments.clearReady();
-    await this.sendMessage(content, attachments);
+    // Through the queue, which sends it now unless something has to be read first.
+    this.#queued.push({ content, attachments });
+    this.#flushQueued();
   }
 
   /**
@@ -5573,7 +5584,8 @@ export class AgUiChat extends HTMLElement {
    * that is when the restore learns it was stopped. A first `user-key` on an
    * anonymous conversation adopts it rather than replacing it, and stops
    * nothing. A second call while one waits is
-   * refused, as a second call in the same task is. Under {@link detachRuns}, a
+   * refused, as a second call in the same task is. It waits the same way while
+   * a fork's earlier turns are read for a turn the composer holds. Under {@link detachRuns}, a
    * restore that finds its thread's run still going joins it, and the send
    * waits for that run to end as well, then goes out ahead of anything the
    * composer parked meanwhile; a Stop, or anything that reaches one, during
@@ -5694,7 +5706,9 @@ export class AgUiChat extends HTMLElement {
     const send = {};
     this.#sending = send;
     try {
-      // Ahead of the bubble, as a restore is: the turns are drawn above it.
+      // Ahead of the bubble, as a restore is: the turns are drawn above it. A
+      // host's own send, which waits here as behind a restore; the queue has
+      // read the fork already for a turn it sends, and kept it on screen.
       if (this.#history.forkRestored) {
         await this.#history.loadFork();
         if (this.#sending !== send) {
