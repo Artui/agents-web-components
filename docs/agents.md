@@ -107,9 +107,10 @@ them does not say the agent lacks the route, so the chat's attribute stays:
   `data-widgets-url` or `data-connectors-url` the page writes on the chat stays through every
   switch.
 - **A directory that mixes the two carries a URL over.** After a switch from an entry with the key
-  to one without it, the chat keeps the first agent's URL, and the page's own value does not come
-  back. One server sends the key in every entry or in none; if you compose a directory from several,
-  write `null` in the entries that lack it.
+  to one without it, the chat keeps the first agent's URL, so Save there asks the first agent's
+  server, and the page's own value does not come back. A server normally sends the key in every
+  entry or in none; if you compose a directory from several, write `null` in the entries that lack
+  it.
 
 ## A lone chat's capabilities document
 
