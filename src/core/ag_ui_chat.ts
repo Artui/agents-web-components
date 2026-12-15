@@ -3321,9 +3321,10 @@ export class AgUiChat extends HTMLElement {
    * itself with a new conversation, a switch to another one and a change of
    * {@link userKey}, and does not outlive the page. So call it after
    * {@link newChat} or {@link switchThread}, or after setting the agent of an
-   * `<ag-ui-agents>`, with nothing to wait for: given while a conversation
-   * loads, the widget is for that conversation. If the load fails, it stays
-   * with the one still on screen.
+   * `<ag-ui-agents>` whose directory is already listed, with nothing to wait
+   * for: given while a conversation loads, the widget is for that conversation.
+   * Before the listing the switch comes later and takes the widget away. If the
+   * load fails, it stays with the one still on screen.
    */
   chatAbout(reference: WidgetReference | null): void {
     this.#reference.heldFor(this.userKey);

@@ -522,10 +522,12 @@ While the chip is there, every round of every turn sends one context entry, afte
 - **To ask in another conversation, go there first.** Call `newChat()` or `switchThread(id)`, or set the
   agent of an [`<ag-ui-agents>`](agents.md), then `chatAbout(detail)`. The two calls may follow each
   other, with nothing to wait for between them: a widget given while a conversation loads is for that
-  conversation. A widget given before the move is dropped by it.
+  conversation. For the agent, that holds only once the directory is listed: set before the
+  listing, the agent is mounted when the listing arrives, after the call, and that switch drops the
+  widget. A widget given before the move is dropped by it.
 
 ```js
-provider.agent = "board"; // an entry of the directory, which has to be listed by now
+provider.agent = "board"; // an entry of a directory that is already listed
 chat.chatAbout(detail);
 ```
 

@@ -43,7 +43,10 @@ agent at a time.
   **`ag-ui-agent-change`** (`AGENT_CHANGE_EVENT`, detail `{ agent }`) fires each time. The
   getter answers the id of the entry the chat is on.
   A page may set `agent` and call the chat's
-  [`chatAbout()`](host-seams.md#what-the-chat-is-about-a-saved-widget) in the same task: the widget is for the conversation the switch opens.
+  [`chatAbout()`](host-seams.md#what-the-chat-is-about-a-saved-widget) in the same task, once the
+  directory is listed (`ag-ui-agents-change` has fired, or `agents` is not empty): the widget is for the
+  conversation the switch opens. Before the listing the switch waits for it, and the widget, given to the
+  conversation on screen, goes when the switch arrives.
 - **What the agent declares.** **`getCapabilities()`** resolves the mounted entry's
   `capabilities`, AG-UI's `AgentCapabilities` as `AbstractAgent.getCapabilities()` answers it,
   or `undefined` before a listing and for an entry from a server that predates them. A host can

@@ -82,10 +82,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   agent of an `<ag-ui-agents>` and called `chatAbout` in one go saw the chip appear and then go when
   the agent's conversation arrived, so the question went out without the widget. The same happened to
   a call made while `switchThread` was loading. The widget now belongs to the conversation being
-  opened, so the two calls may follow each other with nothing to wait for. A widget given before the
-  move still goes with it, and a later switch or a new chat still takes it away. If the conversation
-  fails to load, the widget stays with the one still on screen. Host opt-in: none; a wait between the
-  two calls can go.
+  opened, so the two calls may follow each other, once the agents directory is listed, with nothing
+  else to wait for. An agent set before the listing is mounted when the listing arrives, after the
+  call, and that switch still takes the widget away. A widget given before the move still goes with
+  it, and a later switch or a new chat still takes it away. If the conversation fails to load, the
+  widget stays with the one still on screen. Host opt-in: none; a wait between the two calls can go
+  once the directory is listed.
 - **Pin and Unpin keep a pin only on the `204` the contract names.** The Pin button, which shipped
   in 0.45.0, took any `2xx` for a saved pin, so a `200` page from a sign-in redirect left the button
   showing a pin the server never kept. Only a `204` counts now. Anything else puts the button back,
