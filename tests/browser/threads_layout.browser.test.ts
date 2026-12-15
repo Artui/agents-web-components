@@ -129,6 +129,18 @@ describe("a run mark", () => {
 });
 
 describe("rows in a narrow rail", () => {
+  it.each(["ltr", "rtl"])("centre the delete under the other rows' marks in %s", async (dir) => {
+    const listed = rows(2).map((row) => ({ ...row, status: "waiting" as const }));
+    const list = await mount("list", 220, listed);
+    list.dir = dir;
+    (all(list, ".row-main")[0] as HTMLElement).focus();
+    const remove = (all(list, ".delete")[0] as HTMLElement).getBoundingClientRect();
+    const mark = (all(list, ".mark")[1] as HTMLElement).getBoundingClientRect();
+
+    expect(remove.width).toBe(28);
+    expect(remove.left + remove.width / 2).toBeCloseTo(mark.left + mark.width / 2, 1);
+  });
+
   it("keep the delete button inside the row", async () => {
     const list = await mount("list", 220, rows(2));
     const row = all(list, ".row")[0] as HTMLElement;

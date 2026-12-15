@@ -167,7 +167,6 @@ export const THREADS_STYLES: string = `
   place-items: center;
   width: 28px;
   height: 28px;
-  margin-inline-end: 4px;
   padding: 0;
   border: 0;
   border-radius: 6px;
@@ -177,10 +176,8 @@ export const THREADS_STYLES: string = `
   cursor: pointer;
   opacity: 0;
 }
-.rename {
-  margin-inline-end: 0;
-}
-/* At rest they hold no width, so every row's mark ends at the same edge; they stay
+/* No outer margin: flush with the row, the delete's centre falls on the marks' centre.
+   At rest they hold no width, so every row's mark ends at the same edge; they stay
    focusable, and the negative margin takes back the row's gap. */
 .row:not(:hover, :focus-within) :is(.rename, .delete) {
   width: 0;
