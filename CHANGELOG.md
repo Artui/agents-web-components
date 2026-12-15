@@ -83,6 +83,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   move still goes with it, and a later switch or a new chat still takes it away. If the conversation
   fails to load, the widget stays with the one still on screen. Host opt-in: none; a wait between the
   two calls can go.
+- **Pin and Unpin keep a pin only on the `204` the contract names.** The Pin button, which shipped
+  in 0.45.0, took any `2xx` for a saved pin, so a `200` page from a sign-in redirect left the button
+  showing a pin the server never kept. Only a `204` counts now. Anything else puts the button back,
+  says "Could not change the pin." and fires `ag-ui-widget-error` with `during: "pin"`. A server that
+  answers the contract's `204` is unaffected. Host opt-in: none.
 - **The composer keeps focus when the capabilities answer arrives.** With `data-capabilities-url`, or
   an agent whose entry has a `capabilities_url`, the chat rebuilds itself when the answer names other
   surfaces than it drew, and focus fell to the page, so what a person typed went nowhere. The composer

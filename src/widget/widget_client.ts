@@ -133,9 +133,9 @@ async function answer<T>(
   }
 }
 
-/** A `204`: there is no body to read. */
-async function accepted(): Promise<true> {
-  return true;
+/** Only a `204` is a kept pin or delete: any other success is no answer of the contract's. */
+async function accepted(response: Response): Promise<true | null> {
+  return response.status === 204 ? true : null;
 }
 
 function text(value: unknown): string | null {

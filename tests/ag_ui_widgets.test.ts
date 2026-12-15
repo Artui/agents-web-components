@@ -661,6 +661,7 @@ describe("deleting a widget", () => {
 
   it.each([
     [403, "You may not delete this widget."],
+    [200, "Could not delete the widget."],
     [401, "Could not delete the widget."],
     [500, "Could not delete the widget."],
   ])("keeps the card on a %i, says why, and can be asked again", async (status, why) => {
