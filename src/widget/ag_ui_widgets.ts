@@ -12,7 +12,7 @@ import type {
   WidgetStringsInput,
   WidgetsLoadedDetail,
 } from "./types.js";
-import { button, isOfMount, part, requestAs } from "./utils.js";
+import { button, inTime, isOfMount, part, requestAs } from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
@@ -319,11 +319,13 @@ export class AgUiWidgets extends HTMLElement {
       this.#state = "loading";
       this.#say();
     }
-    const answer = await WidgetClient.list(
-      this.#url,
-      this.#pinned,
-      (to, init) => requestAs(this, this.#warned, to, init),
-      reading.signal,
+    const answer = await inTime(reading.signal, (signal) =>
+      WidgetClient.list(
+        this.#url,
+        this.#pinned,
+        (to, init) => requestAs(this, this.#warned, to, init),
+        signal,
+      ),
     );
     if (reading.signal.aborted) {
       return;

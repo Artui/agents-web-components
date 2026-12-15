@@ -26,7 +26,7 @@ import { detachedRoute } from "./detached-runs.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
-import { drewByHand, widgetsRoute } from "./widgets.mjs";
+import { drew, widgetsRoute } from "./widgets.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
@@ -997,19 +997,16 @@ async function handleAgent(res, body) {
     const gauge = /\bgauge\b/i.test(prompt);
     await streamText(res, id("msg"), [gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form."]);
     const messageId = id("a2ui-surface");
-    if (gauge) {
-      drewByHand(messageId);
-    }
+    const operations = gauge
+      ? a2uiGauge(input.context)
+      : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
+    drew(messageId, operations, gauge);
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
       messageId,
       activityType: "a2ui-surface",
       replace: true,
-      content: {
-        a2ui_operations: gauge
-          ? a2uiGauge(input.context)
-          : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context)),
-      },
+      content: { a2ui_operations: operations },
     });
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
@@ -1825,6 +1822,12 @@ function a2uiSurface(catalogId) {
       component: "Button",
       child: "send-label",
       variant: "primary",
+      "@checks": [
+        {
+          condition: { "@call": "required", args: { value: { "@path": "/release/name" } } },
+          message: "A release needs a name.",
+        },
+      ],
       action: {
         event: {
           name: "submit_release",

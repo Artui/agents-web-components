@@ -68,6 +68,9 @@ as long as `Retry-After` says and asks again; that is not an error and fires no 
 another origin unless the server lists it in `Access-Control-Expose-Headers`; without it the
 element waits the widget's own limit.
 
+When the same widget stands on the page twice, an action taken on one is followed by a refresh of
+the other as soon as the limit allows.
+
 A refresh changes the values on the card and leaves the rest: focus stays, and so does text typed
 in a field whose data the refresh does not read. The interval waits while the page is hidden, and
 a refresh that came due meanwhile is sent when the page is shown again. Each request of a refresh

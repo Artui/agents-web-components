@@ -39,13 +39,10 @@ import type {
   WidgetStrings,
   WidgetStringsInput,
 } from "./types.js";
-import { button, isOfMount, part, pointerTokens, requestAs } from "./utils.js";
+import { button, inTime, isOfMount, part, pointerTokens, requestAs } from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
-
-/** The longest one leg of a refresh may take before it counts as failed. */
-const LEG_TIMEOUT_MS = 60_000;
 
 /** The most frozen paths named in a line; more are a list to open. */
 const FROZEN_IN_LINE = 3;
@@ -286,6 +283,7 @@ export class AgUiWidget extends HTMLElement {
     }
     this.#connected = true;
     document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    document.addEventListener(WIDGET_ACTED_EVENT, this.#actedOnPage);
     this.#clock.start();
     this.#schedule();
   }
@@ -297,6 +295,7 @@ export class AgUiWidget extends HTMLElement {
     }
     this.#connected = false;
     document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    document.removeEventListener(WIDGET_ACTED_EVENT, this.#actedOnPage);
     this.#clock.stop();
     this.#clear();
   }
@@ -377,7 +376,7 @@ export class AgUiWidget extends HTMLElement {
     this.#life = life;
     const client = new WidgetClient(url, id, (to, init) => requestAs(this, this.#warned, to, init));
     this.#say("loading");
-    const answer = await client.fetch(life.signal);
+    const answer = await inTime(life.signal, (signal) => client.fetch(signal));
     if (life.signal.aborted) {
       return;
     }
@@ -436,7 +435,9 @@ export class AgUiWidget extends HTMLElement {
   /** The refresh button: say what comes of it, since a floor may hold it back. */
   #askRefresh(): void {
     const wait = this.#clock.wait;
-    if (this.#run === null && wait > 0) {
+    if (this.#message?.key === "acting") {
+      // Its line says why the controls are off, until the action is answered.
+    } else if (this.#run === null && wait > 0) {
       this.#say("refreshSoon", { seconds: Math.ceil(wait / 1000) });
     } else {
       this.#say("refreshing");
@@ -457,7 +458,7 @@ export class AgUiWidget extends HTMLElement {
     const floor = shown.detail.minRefreshSeconds;
     // From the request, and again from its answer: the server counts from somewhere between.
     this.#clock.hold(floor);
-    let answer = await inTime(run, shown.client.refresh(run.signal));
+    let answer = await inTime(run.signal, (signal) => shown.client.refresh(signal));
     if (this.#run !== run) {
       return;
     }
@@ -469,7 +470,7 @@ export class AgUiWidget extends HTMLElement {
       const results = await runClientCalls(first.calls, this.#tools);
       second = true;
       // Nothing is sent for a refresh that was put aside meanwhile: its signal is aborted.
-      answer = await inTime(run, shown.client.finishRefresh(results, run.signal));
+      answer = await inTime(run.signal, (signal) => shown.client.finishRefresh(results, signal));
       if (this.#run !== run) {
         return;
       }
@@ -515,7 +516,9 @@ export class AgUiWidget extends HTMLElement {
       this.#clock.plan(0);
       return;
     }
-    this.#say("refreshFailed");
+    if (this.#message?.key !== "acting") {
+      this.#say("refreshFailed");
+    }
     if (second && answer.status === 409 && !this.#restarted) {
       // The server kept nothing of the first leg: start over, once, when the floor allows.
       this.#restarted = true;
@@ -592,7 +595,7 @@ export class AgUiWidget extends HTMLElement {
     const { signal } = this.#life;
     shown.gate.hold(true);
     this.#say("acting");
-    const answer = await shown.client.act(action, token, signal);
+    const answer = await inTime(signal, (its) => shown.client.act(action, token, its));
     if (signal.aborted) {
       return;
     }
@@ -725,7 +728,9 @@ export class AgUiWidget extends HTMLElement {
     if (this.#message?.key === "pinFailed") {
       this.#say(null);
     }
-    const answer = await (pinned ? shown.client.pin(signal) : shown.client.unpin(signal));
+    const answer = await inTime(signal, (its) =>
+      pinned ? shown.client.pin(its) : shown.client.unpin(its),
+    );
     if (signal.aborted) {
       return;
     }
@@ -754,6 +759,28 @@ export class AgUiWidget extends HTMLElement {
     } else {
       this.#setPinned(pinned);
     }
+  };
+
+  /**
+   * An action taken on this widget drawn elsewhere on the page: what this one
+   * shows is from before it. That one's own refresh starts the server's floor
+   * again, so this one asks once it has passed, with a second for it to be sent.
+   */
+  readonly #actedOnPage = (event: Event): void => {
+    const { id, status } = (event as CustomEvent<WidgetActedDetail>).detail;
+    if (
+      event.composedPath()[0] === this ||
+      status !== "ok" ||
+      id !== this.#id ||
+      !isOfMount(event, this.getAttribute("data-widgets-url") ?? "") ||
+      !this.#refreshable
+    ) {
+      return;
+    }
+    this.#run?.abort();
+    this.#run = null;
+    this.#clock.hold((this.#shown as Shown).detail.minRefreshSeconds + 1);
+    this.#clock.plan(0);
   };
 
   #setPinned(pinned: boolean): void {
@@ -842,23 +869,6 @@ function unanswered(status: number | null): boolean {
 /** The last leg's outcome: a path still left to the browser then was not read. */
 function settled(outcome: PathOutcome): PathOutcome {
   return isClient(outcome) ? { path: outcome.path, status: "failed" } : outcome;
-}
-
-/** The leg's answer, or none once it takes too long, its request then aborted through `run`. */
-async function inTime<T>(
-  run: AbortController,
-  leg: Promise<WidgetAnswer<T>>,
-): Promise<WidgetAnswer<T>> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<WidgetAnswer<T>>((resolve) => {
-    timer = setTimeout(() => {
-      resolve({ body: null, status: null, retryAfter: null });
-      run.abort();
-    }, LEG_TIMEOUT_MS);
-  });
-  const answer = await Promise.race([leg, late]);
-  clearTimeout(timer);
-  return answer;
 }
 
 /** A time in the viewer's locale and zone, or as it was sent when it is no date. */

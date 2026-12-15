@@ -1400,6 +1400,148 @@ describe("a pin of the same widget elsewhere on the page", () => {
   });
 });
 
+describe("a request that is never answered", () => {
+  const MINUTE = 60_000;
+  const served = () =>
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 })],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": [recorded.actionOk],
+      "DELETE 1/pin/": [{ status: 200, retryAfter: null, body: {} }],
+    });
+  const payIn = (element: AgUiWidget) =>
+    find(element, "surface").querySelector("button") as HTMLButtonElement;
+
+  it("gives an action's controls back after a minute, and says it may have been done", async () => {
+    served();
+    const element = mount("1");
+    await settle();
+    hold("POST 1/actions/");
+    payIn(element).click();
+    await vi.advanceTimersByTimeAsync(MINUTE - 1);
+    expect(payIn(element).disabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(payIn(element).disabled).toBe(false);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.actionUnanswered);
+  });
+
+  it("keeps saying an action is on its way while a refresh ends or fails beside it", async () => {
+    served();
+    const element = mount("1");
+    await settle();
+    hold("POST 1/actions/");
+    payIn(element).click();
+    find(element, "refresh").click();
+    expect(said(element)).toBe("Working...");
+    await settle();
+    expect(refreshes()).toBe(2);
+    expect(said(element)).toBe("Working...");
+    serve({ "POST 1/refresh/": [failure(500)] });
+    find(element, "refresh").click();
+    await settle();
+    expect(refreshes()).toBe(3);
+    expect(said(element)).toBe("Working...");
+  });
+
+  it("puts the pin back after a minute, and takes the next press", async () => {
+    served();
+    const element = mount("1");
+    await settle();
+    hold("DELETE 1/pin/");
+    const pin = find(element, "pin");
+    pin.click();
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(pin.getAttribute("aria-pressed")).toBe("true");
+    expect(said(element)).toBe("Could not change the pin.");
+    pin.click();
+    await settle();
+    expect(pin.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("offers to fetch the widget again after a minute", async () => {
+    served();
+    hold("GET 1/");
+    const element = mount("1");
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(said(element)).toBe("Could not load the widget.");
+    expect(find(element, "retry").hidden).toBe(false);
+  });
+});
+
+describe("an action on the same widget elsewhere on the page", () => {
+  const acted = (from: Element, id = "1", status = "ok") =>
+    from.dispatchEvent(
+      new CustomEvent("ag-ui-widget-acted", {
+        detail: { id, name: "mark_paid", status },
+        bubbles: true,
+      }),
+    );
+  const NEXT = read([{ path: "/budget", status: "ok", value: 902 }]);
+
+  it("is followed by a refresh of this one, once the server's floor lets it", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 5 }, [BUDGET])],
+      "POST 1/refresh/": [ALL_READ, ALL_READ, NEXT],
+    });
+    const [one, same] = [mount("1"), mount("1")];
+    await settle();
+    expect(refreshes()).toBe(2);
+    acted(one);
+    await vi.advanceTimersByTimeAsync(5_999);
+    expect(refreshes()).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refreshes()).toBe(3);
+    expect([one, same].map((each) => component(each, "budget"))).toEqual(["901", "902"]);
+  });
+
+  it("puts aside a refresh of this one that was read before it", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 5 }, [BUDGET])],
+      "POST 1/refresh/": [ALL_READ, NEXT],
+    });
+    const before = hold("POST 1/refresh/");
+    const element = mount("1");
+    const other = document.createElement("div");
+    other.setAttribute("data-widgets-url", URL_BASE);
+    document.body.append(other);
+    await settle();
+    acted(other);
+    before();
+    await settle();
+    expect(component(element, "budget")).not.toBe("901");
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(component(element, "budget")).toBe("902");
+  });
+
+  it("is passed over when it changed nothing here, or this one is gone or a snapshot", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 5 })],
+      "GET 3/": [recorded.detailSnapshot],
+      "POST 1/refresh/": [ALL_READ],
+    });
+    const [one, snapshot, bare] = [mount("1"), mount("3"), mount("1")];
+    bare.removeAttribute("data-widgets-url");
+    const other = document.createElement("div");
+    other.setAttribute("data-widgets-url", URL_BASE);
+    const elsewhere = document.createElement("div");
+    elsewhere.setAttribute("data-widgets-url", "/another/");
+    document.body.append(other, elsewhere);
+    await settle();
+    acted(one);
+    acted(other, "2");
+    acted(other, "1", "failed");
+    acted(other, "3");
+    acted(elsewhere);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(refreshes()).toBe(1);
+    one.remove();
+    acted(other);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(routes()).toEqual(["GET 1/", "GET 3/", "POST 1/refresh/"]);
+    expect(said(snapshot)).toBe("");
+  });
+});
+
 describe("applyOutcomes", () => {
   const data = { a: [1, 2, { b: 3 }], c: { d: 4, e: 5 }, f: 6 };
   const gone = (...paths: string[]) => paths.map((path) => ({ path, status: "refused" as const }));

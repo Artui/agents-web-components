@@ -280,6 +280,18 @@ describe("<ag-ui-widget> in a browser", () => {
     expect(pay.disabled).toBe(false);
   });
 
+  it("shows on another drawing of it what an action changed, once the floor lets it", async () => {
+    routes["GET 1/"] = [widget(DETAIL, { minRefreshSeconds: 0 })];
+    routes["POST 1/refresh/"] = [ok(1, 2), ok(1, 2), ok(2)];
+    routes["POST 1/actions/"] = [recorded.actionOk];
+    const [one, same] = [await refreshed("1"), await refreshed("1")];
+    const rows = () => part(same, "surface").querySelectorAll('[data-a2ui-id="row"]').length;
+    expect(rows()).toBe(2);
+    await userEvent.click(part(one, "surface").querySelector("button") as HTMLElement);
+    await vi.waitFor(() => expect(refreshes()).toHaveLength(4), { timeout: 3_000 });
+    await vi.waitFor(() => expect(rows()).toBe(1));
+  });
+
   it("takes no focus from the rest of the page, to ask or when it is done", async () => {
     routes["POST 1/actions/"] = [recorded.consent, recorded.actionOk];
     const element = await refreshed("1");

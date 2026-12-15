@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A saved widget no longer waits for ever on a request that is not answered.** After a minute an
+  action gives the buttons back and says it may have been done, a pin goes back to what it was, and
+  a widget or a list that was loading offers Try again. Until then "Working..." stays: a refresh
+  that ended meanwhile took its place, so the buttons were off with nothing to say why.
+  Host opt-in: none.
+- **An action on a widget now reaches its other copies on the page.** With one widget drawn twice,
+  say on its own and in `<ag-ui-widgets>`, the other copy kept showing what the action changed, and
+  a click on it failed. It refreshes as soon as the server's floor allows. Host opt-in: none.
+
 ## [0.43.0] — 2026-12-14
 
 ### Added

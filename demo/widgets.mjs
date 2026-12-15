@@ -1,11 +1,11 @@
 // The server behind the widget demo: the routes of docs/contract/widgets.md that
-// <ag-ui-widget>, the list of them and the chat's save control call, under /widgets/, for one viewer and two
-// saved widgets.
+// <ag-ui-widget>, the list of them and the chat's save control call, under /widgets/, for one viewer, two
+// widgets that are always there and the last few saved from the chat.
 //
-// - GET    /widgets/               both widgets, or with ?pinned=1 the pinned ones, and the modes
+// - GET    /widgets/               every widget, or with ?pinned=1 the pinned ones, and the modes
 //                                  the save form offers; a shared save is live only
 // - POST   /widgets/               a save, 400 for a live one of a surface with nothing to
-//                                  refresh; it is answered and not kept
+//                                  refresh; it is kept, pinned, until the server stops
 // - GET    /widgets/<id>/          the widget; "gone" and any other id is a 404
 // - POST   /widgets/<id>/refresh/  two legs, a floor (429 with Retry-After), 409 for the snapshot
 // - POST   /widgets/<id>/actions/  ok, consent, failed or unavailable; 409 for the snapshot
@@ -91,8 +91,13 @@ const open = [
 const pinned = new Set(["invoices", "november"]);
 /** When each widget was saved, newest first, as the list has them. */
 const CREATED = { invoices: "2026-12-07T09:00:00+00:00", november: "2026-11-30T16:30:00+00:00" };
-/** The drawn surfaces whose data no tool call read, so nothing of them can stay live. */
-const handWritten = new Set();
+/** Each surface the mock agent drew, by its message: `byHand` when no tool call read its data, so nothing of it can stay live. */
+const surfaces = new Map();
+/** The widgets saved from the chat, by id, newest last; the oldest goes once there are more than MAX_SAVED. */
+const saves = new Map();
+const MAX_SAVED = 5;
+const CHANNELS = ["stable", "beta"];
+let savedCount = 0;
 /** What the last refresh read for this viewer, which a fetch answers with. */
 let kept = {};
 let reads = 0;
@@ -109,11 +114,50 @@ function json(res, status, body, headers = {}) {
 
 function row(id) {
   const { title, scope, mode, savedAt, savedBy } = widget(id);
-  const at = { createdAt: CREATED[id], updatedAt: CREATED[id] };
+  const created = saves.get(id)?.createdAt ?? CREATED[id];
+  const at = { createdAt: created, updatedAt: created };
   return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at };
 }
 
+/** A widget saved from the chat: its paths and actions are what the save answered. */
+function savedWidget(id) {
+  const { title, scope, mode, createdAt, operations, channel } = saves.get(id);
+  const snapshot = mode === "snapshot";
+  const [{ createSurface }] = operations;
+  const read = { path: "/release/channel", value: [channel] };
+  const update = { version: "1.0", updateDataModel: { surfaceId: createSurface.surfaceId, ...read } };
+  return {
+    id,
+    title,
+    scope,
+    mode,
+    ...(snapshot ? { savedAt: createdAt, savedBy: "You" } : {}),
+    pinned: pinned.has(id),
+    catalogId: createSurface.catalogId,
+    operations: snapshot ? operations : [...operations, update],
+    ...bindings(id),
+    minRefreshSeconds: FLOOR_SECONDS,
+  };
+}
+
+/** What a save of a drawn surface binds: of the form the channel, and no button. */
+function bindings(id) {
+  const { mode, byHand } = saves.get(id);
+  const live = [
+    { path: "/release/channel", binding: "bound" },
+    { path: "/release/name", binding: "frozen" },
+    { path: "/release/notify", binding: "frozen" },
+  ];
+  return {
+    paths: mode === "live" ? live : [{ path: "", binding: "frozen" }],
+    actions: [{ name: byHand ? "inspect_disk" : "submit_release", binding: "unbound" }],
+  };
+}
+
 function widget(id) {
+  if (saves.has(id)) {
+    return savedWidget(id);
+  }
   const snapshot = id === "november";
   const surfaceId = `widget-${id}`;
   const { catalogId } = HOST_CATALOG;
@@ -265,32 +309,43 @@ function post(res, snapshot, route, body) {
   }
 }
 
-/** Note a surface the mock agent wrote by hand, for the save that may follow. */
-export function drewByHand(messageId) {
-  handWritten.add(messageId);
+/** Keep a surface the mock agent drew, for the save that may follow. */
+export function drew(messageId, operations, byHand) {
+  surfaces.set(messageId, { operations, byHand });
 }
 
 function save(res, { messageId, title, scope, mode }) {
-  const live = mode === "live";
-  if (live && handWritten.has(messageId)) {
+  const surface = surfaces.get(messageId);
+  if (surface === undefined) {
+    json(res, 404, { error: "no such surface" });
+    return;
+  }
+  if (mode === "live" && surface.byHand) {
     json(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
     return;
   }
-  const paths = [
-    { path: "/release/channel", binding: "bound" },
-    { path: "/release/name", binding: "frozen" },
-    { path: "/release/notify", binding: "frozen" },
-  ];
-  json(res, 201, {
-    id: "saved",
-    title,
-    scope,
-    mode,
-    paths: live ? paths : [{ path: "", binding: "frozen" }],
-    actions: [
-      { name: handWritten.has(messageId) ? "inspect_disk" : "submit_release", binding: "unbound" },
-    ],
-  });
+  savedCount += 1;
+  const id = `saved-${savedCount}`;
+  const createdAt = new Date().toISOString();
+  saves.set(id, { ...surface, title, scope, mode, createdAt, channel: CHANNELS[0] });
+  pinned.add(id);
+  if (saves.size > MAX_SAVED) {
+    const [oldest] = saves.keys();
+    saves.delete(oldest);
+    pinned.delete(oldest);
+  }
+  json(res, 201, { id, title, scope, mode, ...bindings(id) });
+}
+
+/** A saved form's one bound path, which changes at every read. */
+function answerSaved(res, id, route) {
+  if (route === "actions") {
+    json(res, 200, { status: "unavailable" });
+    return;
+  }
+  const saved = saves.get(id);
+  saved.channel = CHANNELS.find((channel) => channel !== saved.channel);
+  json(res, 200, { paths: [{ path: "/release/channel", status: "ok", value: [saved.channel] }] });
 }
 
 function readBody(req, then) {
@@ -306,7 +361,7 @@ export function widgetsRoute(req, res, path) {
   if (path === "/widgets/" && req.method === "GET") {
     const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
     json(res, 200, {
-      widgets: Object.keys(CREATED).filter((id) => !only || pinned.has(id)).map(row),
+      widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id) => !only || pinned.has(id)).map(row),
       modes: { personal: ["live", "snapshot"], shared: ["live"] },
     });
     return true;
@@ -322,7 +377,7 @@ export function widgetsRoute(req, res, path) {
   const [, id, route] = match;
   if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {
     json(res, 403, { error: "CSRF token missing" });
-  } else if (id !== "invoices" && id !== "november") {
+  } else if (id !== "invoices" && id !== "november" && !saves.has(id)) {
     json(res, 404, { error: "no such widget" });
   } else if (req.method === "GET" && route === undefined) {
     json(res, 200, widget(id));
@@ -331,7 +386,14 @@ export function widgetsRoute(req, res, path) {
     res.writeHead(204);
     res.end();
   } else if (req.method === "POST" && (route === "refresh" || route === "actions")) {
-    readBody(req, (body) => post(res, id === "november", route, body));
+    readBody(req, (body) => {
+      const snapshot = widget(id).mode === "snapshot";
+      if (!snapshot && saves.has(id)) {
+        answerSaved(res, id, route);
+      } else {
+        post(res, snapshot, route, body);
+      }
+    });
   } else {
     json(res, 405, { error: "method not allowed" });
   }
