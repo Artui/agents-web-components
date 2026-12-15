@@ -165,6 +165,8 @@ export class AgUiWidget extends HTMLElement {
   readonly #clock = new RefreshClock(() => void this.refresh());
   readonly #nextId = idCounter();
   readonly #warned = new Set<string>();
+  /** What the console was told of the browser's tools, so a refresh does not repeat it. */
+  readonly #told = new Set<string>();
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
   #catalog: A2uiHostCatalog | null = null;
   #renderers: OperationsOptions["catalogs"] = this.#renderersOf(null);
@@ -520,7 +522,7 @@ export class AgUiWidget extends HTMLElement {
     const first = answer.body;
     if (first !== null && (first.calls.length > 0 || first.outcomes.some(isClient))) {
       this.#take(shown, first.outcomes);
-      const results = await runClientCalls(first.calls, this.#tools);
+      const results = await runClientCalls(first.calls, this.#tools, this.#told);
       second = true;
       // Nothing is sent for a refresh that was put aside meanwhile: its signal is aborted.
       answer = await inTime(

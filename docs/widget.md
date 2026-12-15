@@ -134,6 +134,17 @@ A tool that is not registered or does not say `refreshable: true`, and one whose
 `x-destructive: true`, is not run. Then, or when the handler throws, takes more than 10 seconds or
 returns something JSON cannot hold, that data counts as not read.
 
+The card then says only "Some of this data could not be read." The console says why: one warning for each
+tool and reason on each widget, not repeated by the next refresh. It names the tool and what went wrong,
+with the error where the handler threw, and never the arguments or the result:
+
+```text
+ag-ui-widget: the browser tool "read_selection" gave no data: it does not say refreshable: true
+```
+
+The usual causes are a tool registered on the chat and not on the widget or
+[its list](#a-list-of-widgets), and a missing `refreshable: true`.
+
 ## Actions
 
 A button on a live widget sends its action to the server, which decides what it is bound to. A

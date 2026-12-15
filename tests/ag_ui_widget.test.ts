@@ -239,6 +239,27 @@ describe("<ag-ui-widget>", () => {
     expect(sent[2]?.body).toEqual({ clientResults: {} });
   });
 
+  it("tells the console once for each element of a tool it could not run, however often it refreshes", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { refresh, secondLeg } = recorded;
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [refresh, secondLeg, refresh, secondLeg, refresh, secondLeg],
+    });
+    const element = mount("1");
+    await settle();
+    const told = [[expect.stringContaining('"read_selection" gave no data: it is not registered')]];
+    expect(warn.mock.calls).toEqual(told);
+    await vi.advanceTimersByTimeAsync(recorded.detail.body.minRefreshSeconds * 1000);
+    await element.refresh();
+    expect(refreshes()).toBe(4);
+    expect(warn.mock.calls).toEqual(told);
+    mount("1");
+    await settle();
+    expect(refreshes()).toBe(6);
+    expect(warn.mock.calls).toEqual([...told, ...told]);
+  });
+
   it("draws a snapshot with its time and saver, and never refreshes it", async () => {
     // Even one whose server says a path is bound, which the contract does not let it.
     const body = { ...recorded.detailSnapshot.body, paths: recorded.detail.body.paths };
@@ -1590,7 +1611,7 @@ describe("runClientCalls", () => {
   const run = (change: Partial<ClientTool>) => {
     const tools = new ClientToolRegistry();
     tools.register(tool("read", change));
-    return runClientCalls([call], tools);
+    return runClientCalls([call], tools, new Set());
   };
 
   it("runs a tool that says it is refreshable, with the call's arguments", async () => {
@@ -1615,7 +1636,7 @@ describe("runClientCalls", () => {
   });
 
   it("leaves out a call for a tool the page does not hold", async () => {
-    expect(await runClientCalls([call], new ClientToolRegistry())).toEqual({});
+    expect(await runClientCalls([call], new ClientToolRegistry(), new Set())).toEqual({});
   });
 
   it("waits ten seconds for a tool that hangs, and answers without it", async () => {
@@ -1625,6 +1646,76 @@ describe("runClientCalls", () => {
     expect(ended).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(ended).toHaveBeenCalledWith({});
+  });
+
+  describe("tells the console why a tool gave nothing", () => {
+    const warned = new Set<string>();
+    const secret = { id: "c1", tool: "read", args: { scope: "the-argument" } };
+    const error = new Error("offline");
+    const circular: Body = { "the-result": 1 };
+    circular["itself"] = circular;
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    /** Run the call twice, as two refreshes of one element do, and what the console was told. */
+    async function told(change: Partial<ClientTool> | null): Promise<unknown[][]> {
+      const tools = new ClientToolRegistry();
+      if (change !== null) {
+        tools.register(tool("read", change));
+      }
+      for (let refresh = 0; refresh < 2; refresh += 1) {
+        const run = runClientCalls([secret, { ...secret, id: "c2" }], tools, warned);
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(await run).toEqual({});
+      }
+      return warn.mock.calls;
+    }
+
+    beforeEach(() => {
+      warned.clear();
+      warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    it.each<[string, Partial<ClientTool> | null, RegExp, unknown[]]>([
+      ["is not registered", null, /it is not registered/, []],
+      ["is not refreshable", { refreshable: false }, /does not say refreshable: true/, []],
+      [
+        "is destructive",
+        { refreshable: false, parameters: { "x-destructive": true } },
+        /x-destructive/,
+        [],
+      ],
+      ["throws", { handler: () => Promise.reject(error) }, /its handler threw/, [error]],
+      [
+        "throws at once",
+        {
+          handler: () => {
+            throw error;
+          },
+        },
+        /its handler threw/,
+        [error],
+      ],
+      ["hangs", { handler: () => new Promise(() => {}) }, /took over 10 seconds/, []],
+      ["returns nothing", { handler: () => undefined }, /cannot be sent as JSON/, []],
+      ["returns a circular object", { handler: () => circular }, /cannot be sent as JSON/, []],
+    ])("once, where it %s", async (_, change, reason, rest) => {
+      const calls = await told(change);
+      expect(calls).toEqual([[expect.stringMatching(reason), ...rest]]);
+      expect(calls[0]?.[0]).toContain('"read"');
+      expect(String(calls)).not.toMatch(/the-argument|the-result/);
+    });
+
+    it("again for another reason or another tool, and not for one that worked", async () => {
+      await told(null);
+      await told({ handler: () => undefined });
+      const tools = new ClientToolRegistry();
+      tools.register(tool("works", { handler: () => 1 }));
+      const calls = ["works", "other"].map((name) => ({ ...secret, id: name, tool: name }));
+      expect(await runClientCalls(calls, tools, warned)).toEqual({ works: 1 });
+      expect(warn.mock.calls.map(([line]: unknown[]) => /"(\w+)"/.exec(String(line))?.[1])).toEqual(
+        ["read", "read", "other"],
+      );
+    });
   });
 });
 
