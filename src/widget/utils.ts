@@ -113,3 +113,10 @@ export function pointerTokens(pointer: string): readonly string[] {
     ? []
     : path.split("/").map((token) => token.replaceAll("~1", "/").replaceAll("~0", "~"));
 }
+
+/** Change a line only when what it says changed: a live region reads out every write. */
+export function write(line: HTMLElement, text: string | null): void {
+  if (line.textContent !== (text ?? "")) {
+    line.textContent = text;
+  }
+}

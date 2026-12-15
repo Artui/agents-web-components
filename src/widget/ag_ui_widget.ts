@@ -165,6 +165,8 @@ export class AgUiWidget extends HTMLElement {
   readonly #clock = new RefreshClock(() => void this.refresh());
   readonly #nextId = idCounter();
   readonly #warned = new Set<string>();
+  /** What the console was told of the browser's tools, so a refresh does not repeat it. */
+  readonly #told = new Set<string>();
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
   #catalog: A2uiHostCatalog | null = null;
   #renderers: OperationsOptions["catalogs"] = this.#renderersOf(null);
@@ -206,7 +208,6 @@ export class AgUiWidget extends HTMLElement {
     this.#messages.append(this.#withheld, this.#unread, this.#status);
     this.#pin.innerHTML = ICON_PIN;
     this.#pin.append(this.#pinLabel);
-    this.#chatAbout.hidden = true;
     this.#header.append(this.#title, this.#pin, this.#refresh, this.#chatAbout);
     this.#frame.append(
       this.#header,
@@ -342,7 +343,7 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     if (name === "chat-about") {
-      this.#chatAbout.hidden = value === null;
+      this.#chatAbout.hidden = value === null || this.#shown === null;
       return;
     }
     this.#clear();
@@ -520,7 +521,7 @@ export class AgUiWidget extends HTMLElement {
     const first = answer.body;
     if (first !== null && (first.calls.length > 0 || first.outcomes.some(isClient))) {
       this.#take(shown, first.outcomes);
-      const results = await runClientCalls(first.calls, this.#tools);
+      const results = await runClientCalls(first.calls, this.#tools, this.#told);
       second = true;
       // Nothing is sent for a refresh that was put aside meanwhile: its signal is aborted.
       answer = await inTime(
@@ -561,11 +562,11 @@ export class AgUiWidget extends HTMLElement {
     second: boolean,
   ): void {
     if (answer.status === 403 || answer.status === 404) {
-      const focused = this.#root.activeElement !== null;
+      const held = this.#root.activeElement;
       // Read before the clear, which aborts the action's request and drops its line.
       const acting = this.#message?.key === "acting";
       this.#clear();
-      if (focused) {
+      if (held !== null && held.closest(".delete, .delete-question") === null) {
         // What had it is gone, so it waits on the frame, as on Try again.
         this.#frame.focus();
       }
@@ -873,7 +874,12 @@ export class AgUiWidget extends HTMLElement {
   #drawFrame(): void {
     const strings = this.#strings;
     const detail = this.#shown?.detail;
-    this.#header.hidden = detail === undefined;
+    const none = detail === undefined;
+    this.#title.hidden = none;
+    this.#pin.hidden = none;
+    this.#chatAbout.hidden = none || !this.hasAttribute("chat-about");
+    // A list's Delete stays: a widget that cannot be drawn may be deleted too.
+    this.#header.hidden = none && this.#header.querySelector(".delete:not([hidden])") === null;
     this.#title.textContent = detail?.title ?? "";
     this.#pinLabel.textContent = strings.pin;
     this.#setPinned(this.#pinned);
