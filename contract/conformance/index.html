@@ -2217,15 +2217,25 @@ that later routes use for <code>{thread}</code> and <code>{run}</code>. Every ot
 earlier answer (<code>{attachment}</code>, and <code>{skill}</code> or <code>{routine}</code> from what the kit created) or taken
 from <code>--param</code>: <code>{task}</code> and <code>{question}</code> for the task controls, <code>{answer}</code> and <code>{subject}</code> for
 answers, <code>{message}</code> and <code>{widget}</code> for <a href="../widgets/#the-conformance-kit">widgets</a>, <code>{server}</code> and <code>{uri}</code> for the MCP Apps bridge. <code>{uuid}</code> is neither: it is a fresh UUID at
-each use (the <code>runId</code> and message <code>id</code> of a resume or fork), and a <code>--param uuid=</code> is not read. A
+each use (the <code>runId</code> and message <code>id</code> of a resume or fork), and a <code>--param uuid=</code> is not read. The
+fork's <code>threadId</code> is a fresh UUID too, one the kit keeps to delete the thread afterwards. A
 route with a placeholder nobody filled reads <code>skipped</code>, naming it.</p>
 <p>By default the kit sends only reads and the one run, which is a real model call on the server. A
 route that writes runs only under <code>--writes</code>.</p>
 <h3 id="what---writes-changes-on-the-server">What <code>--writes</code> changes on the server<a class="headerlink" href="#what---writes-changes-on-the-server" title="Permanent link">&para;</a></h3>
 <p><code>--writes</code> writes only to what the kit itself created. The run it started is resumed and forked,
-each an AG-UI run input on that thread with a fresh <code>runId</code> and one user turn, so each is another
-model call, and each answer is checked as the run's stream is. The thread has its run cancelled,
-is renamed, marked read, and deleted after the resume and fork. A write the chat sends without a
+each an AG-UI run input with a fresh <code>runId</code> and one user turn, so each is another model call, and
+each answer is checked as the run's stream is. The resume is posted on the run's own thread. The
+fork is posted on a thread id the server has not seen, which the fork creates, and then posted
+again on the run's own thread, which the server holds: that second request must be answered <code>409</code>
+and is reported as <code>../fork/{run}/ (held thread)</code>. A 2xx is not a failure, since a server
+that allows it still serves the chat, but the result reads <code>skipped</code> with a warning that the server
+forked into a thread it already holds. That server ran the model once more and added a turn to
+the kit's own thread, which the next steps then rename and delete. Any other status fails. The
+second request is sent only when the first fork passed. The thread has its run cancelled,
+is renamed, marked read, and deleted after the resume and fork, and the thread the fork created is
+deleted after it, from the same <a href="../threads/">threads surface</a>, with a warning on that delete when
+it fails. Without a configured threads surface the forked thread stays on the server. A write the chat sends without a
 body (<code>read/</code>, the thread's <code>cancel/</code>, <code>DELETE</code>) is sent without one. Without
 a run (<code>--no-run</code>, or a run whose stream named no thread) every write to a <code>{thread}</code> or <code>{run}</code>
 reads <code>skipped</code>: a thread read from the list, or given with <code>--param</code>, is never written to. A
@@ -2239,6 +2249,7 @@ walk writes to the widget it saved, never to that one.</p>
 <li><strong>One skill and one routine per run of the command</strong>, each left disabled. The skill is named
   <code>agui-conformance-</code> and eight hex digits, fresh each time.</li>
 <li><strong>One attachment</strong>, uploaded as a small text file.</li>
+<li><strong>One forked thread</strong>, when the threads surface is not configured or the delete of it fails.</li>
 <li><strong>A real firing of that routine.</strong> The routine's "run now" route starts it, as the button in the
   editor does, so the server runs its agent once.</li>
 </ul>
@@ -2250,7 +2261,9 @@ walk writes to the widget it saved, never to that one.</p>
 <li><code>fail</code>: a status the route does not accept, a body that is not JSON, or a body that does not
   validate. The report names the schema pointer (<code>threads.schema.json#/$defs/row</code>) and each error.</li>
 <li><code>absent</code>: a 404 or 405 from a route the contract lets a server leave out.</li>
-<li><code>skipped</code>: not sent, with the reason (a write without <code>--writes</code>, a placeholder with no value).</li>
+<li><code>skipped</code>: not sent, with the reason (a write without <code>--writes</code>, a placeholder with no value),
+  or sent and answered where the contract asks for a different status and the server is not failed
+  for it, which carries a warning (a fork into a thread the server already holds).</li>
 </ul>
 <p>A list that validated zero rows is a warning: it passed without checking a row.</p>
 <p>A surface passes when no route fails and at least one passes. The level reached is the highest N
@@ -2271,7 +2284,9 @@ below this release's is a warning, as it is in the chat.</p>
 <p>Which method and path answers which <code>$defs</code> is in
 <a href="../surfaces.json"><code>surfaces.json</code></a>, shipped beside the schemas: per surface its level, gate
 attribute, schema and routes, each with its <code>method</code>, <code>path</code> (relative to the gate's URL), <code>def</code>,
-whether it <code>writes</code>, and the body it sends (<code>{uuid}</code> in it is a fresh UUID). Its test pins each
+whether it <code>writes</code>, and the body it sends (<code>{uuid}</code> in it is a fresh UUID). The fork's body names
+<code>{thread}</code>, the held thread it is sent to second; the kit's first fork replaces that <code>threadId</code>
+with a fresh UUID of its own. Its test pins each
 route and body to the request the component sends (the routes of <code>widgets</code> no element
 sends yet, its delete and the list of one scope, are held to their schema instead), and <code>scripts/check-contract</code> hashes it with
 the schemas, so a newly required route raises the <a href="../#version">contract version</a> as a

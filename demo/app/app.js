@@ -326,6 +326,17 @@ function mount(pathname, restart) {
     },
     { signal },
   );
+  // registerA2ui is called once for a chat, so the box mounts another.
+  const blockRemoteImages = on("a2ui") && sessionStorage.getItem("demo:a2ui-block-images") === "1";
+  $("a2ui-block-images").checked = blockRemoteImages;
+  $("a2ui-block-images").addEventListener(
+    "change",
+    (event) => {
+      sessionStorage.setItem("demo:a2ui-block-images", event.target.checked ? "1" : "0");
+      show(pathname);
+    },
+    { signal },
+  );
   $("cfg-i18n").addEventListener(
     "change",
     (event) => {
@@ -463,6 +474,7 @@ function mount(pathname, restart) {
   // page lists them in the A2UI scenario, and logs them as the default would.
   registerA2ui(chat, {
     catalog: HOST_CATALOG,
+    blockRemoteImages,
     onError: (message) => {
       console.warn("A2UI", message);
       const { code, message: text, path } = message.error;

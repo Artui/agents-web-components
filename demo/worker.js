@@ -4,6 +4,42 @@
   var BASE = "/agents-web-components/demo";
   var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-DVHNHARK.js", "/agents-web-components.chunks/chunk-E5DN2TWH.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-U5XJRCWW.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-WV5Q5HOJ.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-DH7LUQKP.js", "/agents-web-components.chunks/routines_panel-ZJECEJV3.js", "/agents-web-components.chunks/skill_editor_panel-ACX4WJBB.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-ETHELKRE.js", "/agents-web-components.chunks/upload_tray-UGRPUHQZ.js", "/agents-web-components.chunks/voice_mic-RKENLGLB.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
+  // demo/remote-images.mjs
+  var REMOTE_ORIGIN = "https://images.example";
+  function remoteOrigin(host = "") {
+    const [, name, port = ""] = /^(localhost|127\.0\.0\.1)(:\d+)?$/.exec(host) ?? [];
+    return name === void 0 ? REMOTE_ORIGIN : `http://${name === "localhost" ? "127.0.0.1" : "localhost"}${port}`;
+  }
+  var escaped = (text3) => text3.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  function imagesRoute(req, res, path) {
+    if (req.method !== "GET" || !/^\/images\/(own|remote)\.svg$/.test(path)) {
+      return false;
+    }
+    const note = new URLSearchParams(req.url.split("?")[1]).get("note") ?? "";
+    const [fill, title, line] = path === "/images/own.svg" ? ["#0f766e", "This site's image", "It loads either way."] : ["#b91c1c", "Another server's image", `It was told: ${note}`];
+    res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "no-store" });
+    res.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 90" width="300" height="90" font-family="system-ui, sans-serif" fill="#fff">
+  <rect width="300" height="90" fill="${fill}"/>
+  <text x="16" y="38" font-size="18" font-weight="600">${title}</text>
+  <text x="16" y="64" font-size="14">${escaped(line)}</text>
+</svg>`);
+    return true;
+  }
+  function imageComponents(host, base) {
+    const note = new URLSearchParams({ note: "Almada Books owes 310" });
+    const text3 = (id2, value, variant) => ({ id: id2, component: "Text", text: value, variant });
+    const image = (id2, url, description) => ({ id: id2, component: "Image", url, description });
+    return [
+      { id: "root", component: "Card", child: "body" },
+      { id: "body", component: "Column", children: ["title", "own-label", "own", "remote-label", "remote"] },
+      text3("title", "**Two images**", "body"),
+      text3("own-label", "From this site:", "caption"),
+      image("own", `${base}/images/own.svg`, "An image of this site's"),
+      text3("remote-label", "From another server, with a customer's balance in its address:", "caption"),
+      image("remote", `${remoteOrigin(host)}/images/remote.svg?${note}`, "An image of another server's")
+    ];
+  }
+
   // demo/pages/node-shims.mjs
   var process = { env: { DEMO_BASE: BASE }, stdout: { write() {
   } } };
@@ -93,6 +129,11 @@
         });
         self.addEventListener("fetch", (event) => {
           const url = new URL(event.request.url);
+          if (url.origin === REMOTE_ORIGIN) {
+            const res2 = new DemoResponse();
+            event.respondWith(respond(handler, event.request, url.pathname + url.search, res2));
+            return;
+          }
           if (url.origin !== self.location.origin || !url.pathname.startsWith(`${BASE}/`)) return;
           const path = url.pathname.slice(BASE.length);
           if (FILES.includes(path)) return;
@@ -1446,7 +1487,11 @@ data: ${body2}
     { number: 1043, customer: CUSTOMERS[2], total: 75 }
   ];
   var pinned = /* @__PURE__ */ new Set(["invoices", "november"]);
-  var CREATED = { invoices: "2026-12-07T09:00:00+00:00", november: "2026-11-30T16:30:00+00:00" };
+  var CREATED = {
+    invoices: "2026-12-07T09:00:00+00:00",
+    november: "2026-11-30T16:30:00+00:00",
+    images: "2026-11-12T10:15:00+00:00"
+  };
   var surfaces = /* @__PURE__ */ new Map();
   var saves = /* @__PURE__ */ new Map();
   var MAX_SAVED = 5;
@@ -1500,9 +1545,30 @@ data: ${body2}
       actions: [{ name: byHand ? "inspect_disk" : "submit_release", binding: "unbound" }]
     };
   }
-  function widget(id2) {
+  function imagesWidget(host) {
+    const { catalogId } = HOST_CATALOG;
+    const components = imageComponents(host, process.env.DEMO_BASE ?? "");
+    return {
+      id: "images",
+      title: "Two images",
+      scope: "shared",
+      mode: "snapshot",
+      savedAt: CREATED.images,
+      savedBy: "Ana Sousa",
+      pinned: pinned.has("images"),
+      catalogId,
+      operations: [{ version: "1.0", createSurface: { surfaceId: "widget-images", catalogId, components } }],
+      paths: [],
+      actions: [],
+      minRefreshSeconds: FLOOR_SECONDS
+    };
+  }
+  function widget(id2, host) {
     if (saves.has(id2)) {
       return savedWidget(id2);
+    }
+    if (id2 === "images") {
+      return imagesWidget(host);
     }
     const snapshot = id2 === "november";
     const surfaceId = `widget-${id2}`;
@@ -1739,10 +1805,10 @@ data: ${body2}
       json3(res, refusal, { error: "refused, as the page asked" });
     } else if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {
       json3(res, 403, { error: "CSRF token missing" });
-    } else if (id2 !== "invoices" && id2 !== "november" && !saves.has(id2)) {
+    } else if (!Object.hasOwn(CREATED, id2) && !saves.has(id2)) {
       json3(res, 404, { error: "no such widget" });
     } else if (req.method === "GET" && route === void 0) {
-      json3(res, 200, widget(id2));
+      json3(res, 200, widget(id2, req.headers.host));
     } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
       pinned[req.method === "PUT" ? "add" : "delete"](id2);
       res.writeHead(204);
@@ -2368,7 +2434,7 @@ data: ${body2}
     [/\btoo long\b/i, "identifier_too_long"],
     [/\bcrash\b/i, "error"]
   ];
-  async function handleAgent(res, body2) {
+  async function handleAgent(res, body2, host) {
     const input = JSON.parse(body2);
     const { threadId, runId, messages } = input;
     const prompt = lastUserText(messages);
@@ -2571,10 +2637,12 @@ data: ${body2}
     }
     if (/\ba2ui\b/i.test(prompt)) {
       const gauge = /\bgauge\b/i.test(prompt);
-      await streamText(res, id("msg"), [gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form."]);
+      const images = /\bimages\b/i.test(prompt);
+      const said = images ? "Here are two images, one of this site's and one of another server's." : gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form.";
+      await streamText(res, id("msg"), [said]);
       const messageId = id("a2ui-surface");
-      const operations = gauge ? a2uiGauge(input.context) : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
-      drew(messageId, operations, gauge);
+      const operations = images ? a2uiImages(postedCatalogId(input.context), host) : gauge ? a2uiGauge(input.context) : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
+      drew(messageId, operations, gauge || images);
       emit2(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId,
@@ -3215,6 +3283,11 @@ data: ${body2}
       { version: "1.0", updateDataModel: { surfaceId, path: "/", value: { disk: { used: "320" } } } }
     ];
   }
+  function a2uiImages(catalogId, host) {
+    const surfaceId = id("images");
+    const components = imageComponents(host, DEMO_BASE);
+    return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
+  }
   function a2uiSurface(catalogId) {
     const surfaceId = id("release");
     const components = [
@@ -3812,7 +3885,7 @@ data: ${body2}
   }
   var server = createServer((req, res) => {
     const path = req.url.split("?")[0];
-    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path) || widgetsRoute(req, res, path)) {
+    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path) || widgetsRoute(req, res, path) || imagesRoute(req, res, path)) {
       return;
     }
     if (req.method === "POST" && req.url === "/viewport-readout/") {
@@ -3834,7 +3907,7 @@ data: ${body2}
         body2 += chunk2;
       });
       req.on("end", () => {
-        handleAgent(res, body2).catch((error) => {
+        handleAgent(res, body2, req.headers.host).catch((error) => {
           res.writeHead(500);
           res.end(String(error));
         });

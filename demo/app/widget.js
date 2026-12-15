@@ -82,6 +82,14 @@ document.getElementById("pinned").addEventListener("change", ({ target }) => {
   list.toggleAttribute("pinned", target.checked);
 });
 document.getElementById("reload").addEventListener("click", () => list.reload());
+const blockImages = document.getElementById("block-images");
+const setBlocking = () => {
+  for (const element of [list, document.getElementById("images")]) {
+    element.toggleAttribute("block-remote-images", blockImages.checked);
+  }
+};
+blockImages.addEventListener("change", setBlocking);
+setBlocking(); // A reload keeps the box as it was.
 
 // A new element knows nothing of the last one's floor, so the server has to hold it back.
 document.getElementById("again").addEventListener("click", () => {
