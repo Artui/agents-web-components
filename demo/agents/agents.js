@@ -5,6 +5,7 @@
 // <ag-ui-threads> bound through the provider, and the chat as placement="page".
 // alone.html?piece=inbox|threads|chat imports each piece by itself. /agents/?stream watches the
 // inbox by SSE instead of polling.
+import { registerA2ui } from "/a2ui.bundle.js";
 import { defineChat } from "/bundle.js";
 import {
   AGENT_CHANGE_EVENT,
@@ -84,7 +85,20 @@ document.getElementById("render-row").addEventListener("change", (event) => {
     : null;
 });
 
+// A widget of another agent: go to its agent and chat about it, in one go. The chip
+// stays when Echo's conversation arrives, and the composer keeps focus when its
+// capabilities do.
+document.getElementById("about-widget").addEventListener("click", () => {
+  home.agent = "echo";
+  document
+    .querySelector("ag-ui-chat")
+    .chatAbout({ id: "42", title: "Open invoices", include: "both" });
+});
+
 defineAgents();
 defineChat();
+// "show me an a2ui surface" draws one. Save under it follows the agent in front: the
+// directory gives Echo a widgets_url, and Status null.
+registerA2ui(document.querySelector("ag-ui-chat"));
 defineThreads();
 defineInbox();

@@ -21,6 +21,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none beyond the `registerA2ui(chat)` that Save already needs. Nothing changes until
   the server sends the key, which django-ag-ui does not do yet. Once it does, a `data-widgets-url`
   the page wrote on the chat is replaced by each entry's URL, and removed on an entry at `null`.
+- **A person can delete a saved widget from the list.** Each card of `<ag-ui-widgets>` has a Delete
+  button. It asks first, names the widget, and says when the widget is shared, because deleting it
+  takes it away from everyone. Cancel and Escape send nothing. The list then sends the contract's
+  `DELETE <url><id>/`. On a `204` or a `404` the card goes and focus moves to the next one. On a `403`
+  the card stays and says "You may not delete this widget." Any other failure keeps the card too, and
+  deleting again is safe. A card that could not be loaded has the button as well. A failed delete
+  fires `ag-ui-widget-error` with the new `during: "delete"`. The texts are new keys of `strings`:
+  `delete`, `deletePrompt`, `deleteShared`, `deleteCancel`, `deleting`, `deleteForbidden`,
+  `deleteFailed` and `deleted`. See
+  [Deleting](https://artui.github.io/agents-web-components/widget/#deleting).
+  **Host opt-in: none, the button appears on upgrade.** To keep the list without it, write
+  `data-delete-button="false"` on `<ag-ui-widgets>`. An `<ag-ui-widget>` on its own never has one. Who
+  may delete a shared widget is the server's rule, so check yours before you upgrade. Translate the new
+  keys if you set `strings`. A Django page that sends no CSRF token gets a `403` for every delete,
+  which reads as "You may not delete this widget."
+- **A widget says in the console which browser tool it could not run.** Data that a page's own tool
+  supplies was shown empty with "Some of this data could not be read.", and nothing told the developer
+  why. There is now one `console.warn` for each tool and reason on each widget, not repeated by the
+  next refresh: the tool is not registered on the widget or its list, does not say
+  `refreshable: true`, is marked `x-destructive`, threw (with the error), took over 10 seconds, or
+  returned what JSON cannot carry. The arguments and the result are never printed. What the person
+  sees is unchanged. Host opt-in: none.
 
 ### Changed
 

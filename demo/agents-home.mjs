@@ -2,6 +2,8 @@
 // over two of this demo's own servers.
 //
 // - GET /agents-home/agents/  the directory, with an ETag; If-None-Match gets a 304
+// - GET /agents-home/echo-capabilities/  Echo's capabilities document: it names the tool labels,
+//                             so the chat rebuilds itself once the document arrives
 // - GET /agents-home/inbox/   every agent's thread rows, each with its agent_id,
 //                             with an ETag; Accept: text/event-stream a stream
 //
@@ -12,6 +14,7 @@ import { listing as statusListing } from "./thread-status.mjs";
 
 const AGENTS = "/agents-home/agents/";
 const INBOX = "/agents-home/inbox/";
+const ECHO_CAPABILITIES = "/agents-home/echo-capabilities/";
 // Where the hosted demo is served from (demo/pages/); unset, the root.
 const ORIGIN_PATH = process.env.DEMO_BASE ?? "";
 const NONE = {
@@ -23,6 +26,7 @@ const NONE = {
   routines_url: null,
   attachments_url: null,
   transcribe_url: null,
+  widgets_url: null,
 };
 const DIRECTORY = JSON.stringify({
   agents: [
@@ -34,8 +38,24 @@ const DIRECTORY = JSON.stringify({
       endpoint: `${ORIGIN_PATH}/status/agent/`,
       threads_url: `${ORIGIN_PATH}/status/threads/`,
     },
-    { ...NONE, id: "echo", name: "Echo", description: "The plain mock agent", endpoint: `${ORIGIN_PATH}/agent/` },
+    {
+      ...NONE,
+      id: "echo",
+      name: "Echo",
+      description: "The plain mock agent, which keeps saved widgets",
+      endpoint: `${ORIGIN_PATH}/agent/`,
+      tools_url: `${ORIGIN_PATH}/tools/`,
+      widgets_url: `${ORIGIN_PATH}/widgets/`,
+      capabilities_url: `${ORIGIN_PATH}${ECHO_CAPABILITIES}`,
+    },
   ],
+});
+
+const CAPABILITIES = JSON.stringify({
+  contractVersion: 1,
+  surfaces: ["tools", "widgets"],
+  identity: { name: "echo" },
+  transport: { streaming: true },
 });
 
 function tagged(body) {
@@ -70,12 +90,14 @@ function follow(req, res) {
 
 /** Answer an agents-home request; `false` when `path` is not one. */
 export function agentsHomeRoute(req, res, path) {
-  if (req.method !== "GET" || (path !== AGENTS && path !== INBOX)) {
+  if (req.method !== "GET" || ![AGENTS, INBOX, ECHO_CAPABILITIES].includes(path)) {
     return false;
   }
   process.stdout.write(`agents-home ${req.method} ${req.url}\n`);
   if (path === AGENTS) {
     answer(req, res, tagged(DIRECTORY));
+  } else if (path === ECHO_CAPABILITIES) {
+    answer(req, res, tagged(CAPABILITIES));
   } else if ((req.headers.accept ?? "").includes("text/event-stream")) {
     follow(req, res);
   } else {
