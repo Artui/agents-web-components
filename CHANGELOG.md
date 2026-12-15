@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `chat.setCollapsed(false); chat.focusComposer()` left focus where it was: the composer is hidden
   for the first frames while the panel opens, and nothing asked again. It now tries each frame until
   the composer takes focus, as `data-autofocus` does. Host opt-in: none.
+- **A control focused just after `focusComposer()` keeps focus.** While a panel opens, the composer
+  is tried again each frame, so `chat.setCollapsed(false); chat.focusComposer(); button.focus()`
+  ended in the composer. The retry now stops, and forgets the request, once focus has moved to
+  another control since its last try. Focus falling to the page body, or moving inside the panel as
+  it opens, is not such a move. Host opt-in: none.
 - **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept
   showing what it had drawn, though the viewer had lost access or the widget was deleted. It now says
   what a load refused the same way says, with Try again, and stops refreshing by itself; a `401`,
