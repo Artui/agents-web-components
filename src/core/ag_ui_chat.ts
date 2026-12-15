@@ -2576,7 +2576,8 @@ export class AgUiChat extends HTMLElement {
    * composer can take focus: on connect, or when the panel opens.
    */
   focusComposer(): void {
-    this.#focusPending = !this.#tryFocusComposer();
+    this.#focusPending = true;
+    this.#focusOnOpen();
   }
 
   /**
@@ -3274,7 +3275,7 @@ export class AgUiChat extends HTMLElement {
     this.#reference.heldFor(this.userKey);
     this.#reference.show(reference);
     if (reference !== null) {
-      this.#input.focus();
+      this.focusComposer();
     }
   }
 

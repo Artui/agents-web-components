@@ -88,6 +88,26 @@ describe("focus into the composer", () => {
     expect(focused(el)).toBe(part(el, "textarea"));
   });
 
+  it("focusComposer() straight after opening a collapsed panel lands in the composer", async () => {
+    const el = mount();
+    await settle();
+    expect(el.collapsed).toBe(true);
+    el.setCollapsed(false);
+    el.focusComposer();
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
+  it("chatAbout() straight after opening a collapsed panel lands in the composer", async () => {
+    const el = mount();
+    await settle();
+    expect(el.collapsed).toBe(true);
+    el.setCollapsed(false);
+    el.chatAbout({ id: "7", title: "Stock", include: "both" });
+    await frames();
+    expect(focused(el)).toBe(part(el, "textarea"));
+  });
+
   it("mounting and moving the element take no focus", async () => {
     const button = pageButton();
     const el = mount({ "data-start-open": "" });

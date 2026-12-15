@@ -305,12 +305,19 @@ out, a page tool's call with its result, because the server never stored them. I
 earlier turns ahead of yours, or refuses with a `409` if it does hold the conversation, and
 then nothing is written over: the transcript says why, and Retry or the next send reads it again.
 
-This survives a reload, a switch to another conversation and back, and duplicating the tab.
+With the default store, this survives a reload, a switch to another conversation and back, and
+duplicating the tab.
 Until the earlier turns are read, the tab's `sessionStorage` keeps the id of the run you forked
 beside the conversation, and the element reads the server again before each send. The address is
 taken from the page's own `data-runs-url` each time and is never stored. On a page without that
 attribute, a send the server can't be read for isn't made, and the transcript says the
 conversation couldn't be loaded.
+
+Only the default `SessionStorageStore`, or a `RemoteConversationStore` over one, remembers the
+fork this way, and it needs `data-threads-url`. A `conversationStore` of your own does not
+remember it over a reload: if the server never stored the run, or can't be read, the conversation
+then shows only what was said since the fork, and the next send stores it that way. The
+conversation it was forked from isn't affected.
 
 That reading needs `data-threads-url`, or a `conversationStore` of your own that holds
 what the server stored. Without one, a fork works for its first answer, but the

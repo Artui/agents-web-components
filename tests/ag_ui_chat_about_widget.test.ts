@@ -81,7 +81,7 @@ function entries(round: FakeRunParams | undefined): unknown[] {
 
 describe("chatAbout", () => {
   it("draws the widget's title beside the place chip, and puts the caret in the composer", () => {
-    const el = mount();
+    const el = mount({ "data-start-open": "" });
     expect(label(el)).toBeNull();
     el.chatAbout(INVOICES);
     expect(label(el)).toBe("Open invoices");

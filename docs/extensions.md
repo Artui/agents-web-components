@@ -68,6 +68,7 @@ Every round sends these as `{ description, value }` entries (the value a JSON st
 | --- | --- | --- | --- |
 | `page_map` | the host's page map (`pageMapFrom`) | when a page-map provider is set; withheld with the place | `src/tools/page_map.ts`, `src/constants.ts` (`PAGE_MAP_CONTEXT`) |
 | `place` | `{ label, detail?, href?, route_id? }` | when a place is shown and not excluded | `src/ui/place/place_chip.ts`, `src/constants.ts` (`PLACE_CONTEXT`) |
+| `widget` | `{ id, title, include }` (`include` is `widget`, `data` or `both`), never the widget's data | while `chatAbout()` has set a widget and its chip is shown; not withheld with the place | `src/ui/place/reference_chip.ts`, `src/constants.ts` (`WIDGET_CONTEXT`) |
 
 ## Tool schema keys
 

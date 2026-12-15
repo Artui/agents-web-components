@@ -3,6 +3,7 @@ import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 import { inTime, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
+import { canonicalJson } from "./canonical_json.js";
 import { isObject } from "./core/is_object.js";
 
 /** The most characters of a surface's own text offered as a title. */
@@ -202,9 +203,9 @@ export class SaveControl {
     this.element.hidden = false;
   }
 
-  /** Take what the surface shows now: drawn differently, it is another save. */
+  /** Take what the surface shows now: drawn differently, it is another save; key order is not. */
   drew(content: unknown): void {
-    this.#surface = JSON.stringify(content);
+    this.#surface = canonicalJson(content);
   }
 
   /** Hold it back while the run that draws the surface is going; an open form stays, and waits. */
