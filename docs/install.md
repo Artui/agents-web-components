@@ -102,7 +102,8 @@ stub, because a schema of your own in the same bundle would lose its `toJSONSche
 Do not hold zod at 3 to save those bytes, as this page suggested until 0.44.0: no zod 3 has the
 fix for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and neither has
 a zod 4 below 4.6.6. If your lock still has one, raise it. Removing an override does not: the
-lock keeps the zod it holds. Remove the override, then move the locked copy:
+lock keeps the zod it holds. Remove the override, then, in an app that does not depend on zod
+itself, move the locked copy:
 
 ```sh
 pnpm add zod@^4.6.6 && pnpm remove zod   # pnpm: the lock keeps 4.6.x
@@ -110,8 +111,7 @@ npm update zod                           # npm
 ```
 
 Check with `pnpm why zod` or `npm ls zod`: every line should read 4.6.6 or later. An app that
-itself depends on zod 3 gets one shared copy at 3.x, so it has to move that dependency to
-`^4.6.6`; zod 4 still ships the zod 3 API at `zod/v3` (`import { z } from "zod/v3"`).
+does depend on zod shares that one copy, so move its own dependency to `^4.6.6` instead; zod 4 still ships the zod 3 API at `zod/v3` (`import { z } from "zod/v3"`).
 
 ## The vendored file set
 

@@ -40,28 +40,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`focusComposer()` and `chatAbout()` put the caret in the composer of a panel opened a moment
-  before.** `chat.setCollapsed(false); chat.chatAbout(detail)` left focus on the launcher, because the
-  composer is hidden while the panel opens, and `focusComposer()` called right after opening only
-  waited for an opening that had already happened. Both now try again each frame until the composer
-  takes focus, as `data-autofocus` does; `focusComposer()` was wrong this way in 0.43.1 too, and
-  `chatAbout()` on a collapsed panel now waits for it to open. Host opt-in: none.
-- **Saving a surface again after it was redrawn makes no second widget.** A surface redrawn with the
-  same content but its object keys in another order was taken for another surface, so a repeat of a
-  save whose answer was lost sent a new `saveKey`. Array order still counts. Host opt-in: none.
+- **`focusComposer()` puts the caret in the composer of a panel opened a moment before.**
+  `chat.setCollapsed(false); chat.focusComposer()` left focus where it was: the composer is hidden
+  for the first frames while the panel opens, and nothing asked again. It now tries each frame until
+  the composer takes focus, as `data-autofocus` does. Host opt-in: none.
 - **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept
   showing what it had drawn, though the viewer had lost access or the widget was deleted. It now says
   what a load refused the same way says, with Try again, and stops refreshing by itself; a `401`,
   often only an expired sign-in, still keeps the data. `ag-ui-widget-error` fires as before, with
-  `during: "refresh"`. Host opt-in: none, but Django answers a missing or stale CSRF token with `403` too: a
-  page that sends none now loses the card at its first refresh, where it showed old data before.
+  `during: "refresh"`. Host opt-in: none, but Django answers a missing or stale CSRF token
+  with `403` too: a page that sends none now loses the card at its first refresh, where it showed
+  old data before.
 - **`<ag-ui-widget>` never asks about a number it would show as another one.** JavaScript rounds an
   integer past 2^53, so a consent to an action on 9007199254740993 showed 9007199254740992, and Agree
   ran the first. Such a consent now has no Agree button: the line says why, nothing runs, and
   `ag-ui-widget-error` fires with `during: "action"` and `status: 200`. The text is the new string
-  `consentInexact`; a host that translates the widget adds it to the widget's strings. Host
-  opt-in: none, but a server whose tool takes such an id should send it as a
-  string, or the action can no longer be taken here.
+  `consentInexact`; a host that translates the widget adds it to the widget's strings.
+  Host opt-in: none, but a server whose tool takes such an id should send it as a string, or the
+  action can no longer be taken here.
 - **A forked conversation keeps its earlier turns after a reload.** Reload the page, switch
   conversations or duplicate the tab before the turns it was forked from had been read, and the
   next message could store the fork without them, even over a complete copy on the server. The tab
@@ -89,9 +85,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A host that vendors the files gets the fix by vendoring this release. A host that installs the
   package from npm has its own zod: check that its lock has 4.6.6 or later, and drop an override
   that holds zod at 3, which the install page used to suggest. Dropping the override moves no
-  locked copy: run `pnpm add zod@^4.6.6 && pnpm remove zod` (pnpm) or `npm update zod` (npm), and
-  check with `pnpm why zod` or `npm ls zod`. An app that depends on zod 3 itself shares one copy
-  at 3.x, so it moves that dependency to `^4.6.6`; zod 4 still ships the zod 3 API at `zod/v3`.
+  locked copy. In an app that does not depend on zod itself, run
+  `pnpm add zod@^4.6.6 && pnpm remove zod` (pnpm) or `npm update zod` (npm), and check with
+  `pnpm why zod` or `npm ls zod`. An app that does depend on it shares that one copy, so it moves
+  its own dependency to `^4.6.6`; zod 4 still ships the zod 3 API at `zod/v3`.
   Host opt-in: none.
 
 ## [0.43.1] — 2026-12-15
