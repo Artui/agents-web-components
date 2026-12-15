@@ -17,6 +17,8 @@ interface Recorded {
   readonly status: number;
   readonly retryAfter: string | null;
   readonly body: unknown;
+  /** The body's source, for a number that JSON.stringify could not write. */
+  readonly raw?: string;
 }
 
 type Body = Record<string, unknown>;
@@ -29,8 +31,8 @@ const CATALOG = {
 };
 
 /** A fresh `Response` carrying what the server sent. */
-function reply({ status, retryAfter, body }: Recorded): Response {
-  return new Response(JSON.stringify(body), {
+function reply({ status, retryAfter, body, raw }: Recorded): Response {
+  return new Response(raw ?? JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json",
@@ -1767,6 +1769,73 @@ describe("consentCard", () => {
     expect(card.querySelector("#consent-prompt")?.textContent).toBe("Pay\\u202e 1 EUR?");
     const plain = consentCard({ ...consent, prompt: null }, DEFAULT_WIDGET_STRINGS, () => {});
     expect(plain.querySelector("#consent-prompt")?.textContent).toBe("Run this action?");
+  });
+});
+
+describe("a consent holding an integer that JavaScript rounds", () => {
+  /** The recorded consent, its invoice written as `json`. */
+  const asking = (json: string): Recorded => ({
+    ...recorded.consent,
+    raw: JSON.stringify(recorded.consent.body).replace('"invoice":7', `"invoice":${json}`),
+  });
+  const pay = (element: AgUiWidget) =>
+    find(element, "surface").querySelector("button") as HTMLButtonElement;
+
+  async function ask(json: string) {
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": [asking(json)],
+    });
+    const element = mount("1");
+    const errors = heard(element, "ag-ui-widget-error");
+    const acted = heard(element, "ag-ui-widget-acted");
+    await settle();
+    pay(element).click();
+    await settle();
+    return { element, errors, acted };
+  }
+
+  it.each([
+    ["9007199254740993", "9007199254740992"],
+    ["-9007199254740993", "9007199254740992"],
+    ["9007199254740993.0", "9007199254740992"],
+    ["9.007199254740993e15", "9007199254740992"],
+    ["9007199254740993E+0", "9007199254740992"],
+    // A double holds this one exactly, and writes another.
+    ["9223372036854775808", "9223372036854776000"],
+    ["1e400", "null"],
+    ['{"rows":[[1],[2,9007199254740993]]}', "9007199254740992"],
+    ['["\\"",9007199254740993,"\\""]', "9007199254740992"],
+  ])("asks nothing about %s, shows no %s, and says why", async (json, shown) => {
+    const { element, errors, acted } = await ask(json);
+    expect(find(element, "consent-agree")).toBeNull();
+    expect(element.shadowRoot?.querySelector(".widget")?.textContent).not.toContain(shown);
+    expect(said(element)).toBe(
+      "Not done: it holds a number too large to be shown exactly, so there is no way to check it here.",
+    );
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
+    expect(pay(element).disabled).toBe(false);
+    expect(count("POST 1/actions/")).toBe(1);
+    expect(errors).toEqual([{ id: "1", during: "action", status: 200 }]);
+    expect(acted).toEqual([]);
+  });
+
+  it.each([
+    ["9007199254740991", "9007199254740991"],
+    ["9007199254740994", "9007199254740994"],
+    ["1e16", "10000000000000000"],
+    ["1200.00", "1200"],
+    ["-0", "0"],
+    ["0e5", "0"],
+    ["0.10000000000000001", "0.1"],
+    ['"9007199254740993"', "9007199254740993"],
+    ['"\\" 9007199254740993"', "9007199254740993"],
+    ['{"9007199254740993":1}', "9007199254740993"],
+  ])("asks about %s, shown as %s", async (json, shown) => {
+    const { element } = await ask(json);
+    expect(find(element, "consent-arguments").textContent).toContain(shown);
+    expect(find(element, "consent-agree")).not.toBeNull();
   });
 });
 

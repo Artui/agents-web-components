@@ -69,6 +69,7 @@ const FAILURES: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
   "actionUnavailable",
   "actionFailed",
   "actionUnanswered",
+  "consentInexact",
 ]);
 
 /** The line under the surface, kept as its key so a change of `strings` redraws it. */
@@ -615,6 +616,12 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     this.#release(shown);
+    if (acted.status === "inexact") {
+      // The server ran nothing: it asked, and waits for a token that is never sent.
+      this.#say("consentInexact");
+      this.#fail("action", 200);
+      return;
+    }
     this.#say(ACTED[acted.status]);
     if (acted.status === "ok") {
       this.#applyTo(shown, acted.operations);

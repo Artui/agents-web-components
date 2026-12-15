@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`<ag-ui-widget>` never asks about a number it would show as another one.** JavaScript rounds an
+  integer past 2^53, so a consent to an action on 9007199254740993 showed 9007199254740992, and Agree
+  ran the first. Such a consent now has no Agree button: the line says why, nothing runs, and
+  `ag-ui-widget-error` fires with `during: "action"` and `status: 200`. The text is the new string
+  `consentInexact`. Host opt-in: none, but a server whose tool takes such an id should send it as a
+  string, or the action can no longer be taken here.
+
 ## [0.43.1] — 2026-12-15
 
 ### Fixed

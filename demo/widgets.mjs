@@ -52,8 +52,9 @@ const COMPONENTS = [
   text("delivery", format("Next delivery: ${/delivery}")),
   text("note", format("Note on this page: ${/note}")),
   { id: "message", component: "TextField", label: "Reminder text", value: { "@path": "/message" } },
-  { id: "buttons", component: "Row", children: ["remind", "archive"] },
+  { id: "buttons", component: "Row", children: ["remind", "match", "archive"] },
   ...button("remind", "Send reminders", "send_reminders", { message: { "@path": "/message" } }),
+  ...button("match", "Match a transfer", "match_transfer", {}),
   ...button("archive", "Archive", "archive", {}),
 ];
 
@@ -66,7 +67,7 @@ const PATHS = [
   { path: "/currency", binding: "frozen" },
   { path: "/message", binding: "frozen" },
 ];
-const NAMES = ["mark_paid", "send_reminders", "archive"];
+const NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
 const FROZEN = { currency: "EUR", message: "Your invoice is due." };
 const SAVED = {
   invoices: {
@@ -267,7 +268,16 @@ function callOf({ name, context }) {
   return "unavailable";
 }
 
+/** A consent that names a transfer by a 64-bit id, in JSON text: no JavaScript number holds it. */
+const TRANSFER_CONSENT =
+  '{"status":"consent","consent":{"token":"transfer","tool":"match_transfer","arguments":{"transfer":9007199254740993}}}';
+
 function act(res, action) {
+  if (action.name === "match_transfer") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(TRANSFER_CONSENT);
+    return;
+  }
   const call = callOf(action);
   if (typeof call === "string") {
     json(res, 200, { status: call });

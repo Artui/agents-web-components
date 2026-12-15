@@ -140,6 +140,12 @@ element asks. It shows the server's question (or "Run this action?"), the name o
 argument, with Agree and Decline. Nothing runs until the viewer agrees, and Decline sends nothing.
 If the call has changed by then, the server answers with the new one and the viewer is asked again.
 
+JavaScript rounds an integer past 2<sup>53</sup>: `9007199254740993` would be shown as
+`9007199254740992`. So a call that holds an integer it would show as another one is never asked
+about. There is no Agree button, nothing runs, and the line says "Not done: it holds a number too large
+to be shown exactly, so there is no way to check it here." A server whose tool takes such a number,
+a 64-bit id for one, should send it as a string, which is shown as it is.
+
 A server may also take the action on the click alone, where its own code chose the tool and said that
 this is enough. Then no question is shown: the line says "Done." and the widget refreshes.
 
@@ -291,11 +297,13 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 | Loading, anything else | "Could not load the widget." and Try again |
 | Refreshing | The data read before, and a line that says so |
 | An action, no answer, `502`, `504` or an unreadable success | "No answer came back, so it may have been done. Check before you try again."; nothing is sent again |
+| An action that asks about [a number it cannot show](#consent) | "Not done: it holds a number too large to be shown exactly, so there is no way to check it here."; nothing is sent again |
 | An action, anything else | "That did not work."; nothing is sent again |
 | Pinning | The button goes back, and "Could not change the pin." |
 
 `status` in `ag-ui-widget-error` is the HTTP status, or `null` when no answer came. It is `200`
-when the answer was not what the contract says, or the surface could not be drawn. An error inside
+when the answer was not what the contract says, the surface could not be drawn, or an action asked
+about a number that cannot be shown. An error inside
 the surface itself is logged to the console.
 
 ## Authenticating

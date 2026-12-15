@@ -39,6 +39,8 @@ export interface WidgetStrings {
   readonly actionFailed: string;
   /** A write whose answer was lost, so the server may have run it. */
   readonly actionUnanswered: string;
+  /** A write never asked about: its call holds an integer JavaScript would show as another one. */
+  readonly consentInexact: string;
   /** The question before an action that writes, where the server asks none. */
   readonly consentPrompt: string;
   /** The line naming the tool that would run, `{tool}`. */
@@ -156,6 +158,8 @@ export interface WidgetRefresh {
 /** What became of an action, read. */
 export type WidgetActed =
   | { readonly status: "consent"; readonly consent: WidgetConsent }
+  /** A consent whose call cannot be shown as it is, so it is not asked for. */
+  | { readonly status: "inexact" }
   | { readonly status: WidgetActedDetail["status"]; readonly operations: readonly unknown[] };
 
 /**
