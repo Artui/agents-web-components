@@ -41,7 +41,7 @@ caller the server will not serve is its own `401` or `403`.
 
 | Route | Answers | Schema |
 | --- | --- | --- |
-| `POST <url>` with `{"threadId", "messageId", "title", "scope", "timezone", "mode"}` | `201` the saved widget; `400`; `403`; `404`; `429`; `503` | `$defs/saveRequest`, `$defs/saved` |
+| `POST <url>` with `{"threadId", "messageId", "title", "scope", "timezone", "mode", "saveKey"}` | `201` the saved widget; `200` for [a repeat](#saving-once); `400`; `403`; `404`; `409`; `429`; `503` | `$defs/saveRequest`, `$defs/saved` |
 | `GET <url>` (`?scope=personal` or `shared`, `?pinned=1`) | `200 {"widgets": [row, ...]}` | `$defs/list` |
 | `GET <url><id>/` | `200` the widget; `404` | `$defs/detail` |
 | `DELETE <url><id>/` | `204`; `403`; `404` | none |
@@ -57,7 +57,7 @@ and a `503` are `{"error": "..."}` (`$defs/error`). A `429` carries `Retry-After
 seconds; a server on another origin than the page has to name it in
 `Access-Control-Expose-Headers`, or the browser hides it from the element. A `400` may add
 `field`, the key of the request at fault, such as `mode`, so that an element can say it beside the
-right control.
+right control. A `409` to a save adds `reason`, which [tells its two apart](#saving-once).
 
 ## Saving
 
@@ -71,7 +71,8 @@ right control.
   "title": "Open invoices",
   "scope": "personal",
   "timezone": "Europe/Lisbon",
-  "mode": "live"
+  "mode": "live",
+  "saveKey": "save-1"
 }
 ```
 
@@ -79,6 +80,7 @@ right control.
 shows shared widgets to. `timezone` is the saver's (an IANA name): a recipe that reads a window
 such as "today" resolves it in this zone for every viewer. A request with no
 `mode` asks for `live`. It carries no binding and no recipe: the server works both out, and ignores any it is sent.
+`saveKey` is optional, and makes [a repeat](#saving-once) safe.
 The component waits two minutes for a save's answer.
 
 The server answers `201` with the
@@ -104,6 +106,10 @@ widget as it kept it, and which of its data paths are bound and which are frozen
 }
 ```
 
+This answer is not a [row](#listing). `pinned`, `createdAt` and `updatedAt` may be left out of it,
+and one it does carry means what it means in a row. An element does not take a missing `pinned` for
+`false`: the list has all three.
+
 A server decides which paths it can bind. A path it cannot bind stays `frozen`, and a server may
 refuse to save a `shared` widget with a frozen path, since each viewer would see the saver's
 snapshot (a `400` `{"error"}` whose `field` is `scope`).
@@ -124,6 +130,58 @@ drawn in another version of A2UI than 1.0 is a `400` with no `field`, live or sn
 A caller the server does not let save in that scope and mode is a `403`. Working the bindings out
 costs the server work, so it may limit how many live saves a caller makes: one too many is a `429`
 with `Retry-After`. Nothing is stored by any of these refusals.
+
+### Saving once
+
+A save may take a minute, and its answer can be lost on the way. So that a repeat makes no second
+widget, a client may send a `saveKey`: 1 to 128 characters of `A-Z a-z 0-9 _ -`, which mean nothing
+to the server and which nobody else would make, such as a UUID. It makes one per save and sends the
+same one with each repeat. To save the same surface twice on purpose, it makes a new one.
+
+**The key is optional on both sides.** A server that does not keep it ignores it and saves again, as
+it does for a request without one. Nothing tells a client beforehand which it has, so until a
+server answers one of the `409`s below, an element does not say that a repeat is safe. A server that
+keeps it answers a `saveKey` of any other form with a `400` whose `field` is `saveKey`.
+
+**A key belongs to the signed-in person who sent it**, at this widgets URL. The same key from
+someone else is another key, and no answer tells one person of another's.
+
+Once the caller is let in and the body has the form above, the server looks the key up before its
+other checks, so a repeat does not count against the limit on live saves:
+
+| The key | The answer |
+| --- | --- |
+| is new | The save runs, as it does without one, and holds the key meanwhile. |
+| is held by a save that has not ended | `409`, `"reason": "still_saving"`, whatever the body |
+| made a widget, from this same body | `200` with that widget, in the shape of the first `201`; nothing is saved |
+| made a widget, from a different body | `409`, `"reason": "body_changed"`; nothing is saved |
+
+<!-- def: error -->
+```json
+{ "error": "this save is still running", "reason": "still_saving" }
+```
+
+- **Two requests with one key at the same moment make one widget.** Taking the key is one atomic
+  step: one request saves, and the other is told `still_saving`.
+- **The same body** has an equal value under every key but `saveKey`. The server compares JSON
+  values as they were sent, so neither the order of the keys nor the spacing counts, and a body
+  with no `mode` differs from one that asks for `live`. It does not compare the surface: a client
+  whose surface was drawn differently since makes a new key.
+- **The server keeps the key for 24 hours** from the moment the widget was saved. It may hold it in a
+  cache, with no record beside the widget. A key that has lapsed, or that a cache lost sooner, is new
+  again, and a repeat then makes a second widget.
+- **A refused save releases its key** before the refusal is sent, since nothing was stored. The next
+  request with it is a new save, with the same body or another. A request refused before the key is
+  looked up, such as a `401` or a malformed body, releases nothing.
+- **A key is settled by how its save ended, whether or not the caller still waited.** If the widget
+  was stored, the key is kept; if not, it is released. A save that stopped without ending, as in a
+  restart, lets its key go once it can no longer be running, after ten minutes at most.
+- **A key whose widget is gone counts as new when it is looked up**, and so does one whose widget the
+  caller may no longer see.
+
+After a lost answer the chat says that the widget may have been saved, and to check. Saving again
+from the same form repeats the key, also where the form was changed, so a `body_changed` tells the
+person that the first widget was made; the save after that one has a new key.
 
 ### Snapshots
 
@@ -408,4 +466,5 @@ without `--writes`. With `--writes` it saves a widget from the run's thread and 
 so does everything after it that names the widget; give `--param widget=<id>` to read an
 existing widget with no writes (under `--writes` the walk uses the widget it saved, never that
 one). A server that does not bind that action answers it `unavailable`
-and passes. The surface has no level, so it never changes the level a server reaches.
+and passes. The kit sends no `saveKey`, because a server that ignores one conforms. The surface has
+no level, so it never changes the level a server reaches.

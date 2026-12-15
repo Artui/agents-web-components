@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Saving a surface again after a lost answer makes no second widget, on a server that keeps the
+  key.** A live save can take a minute, and when its answer is lost the form cannot tell whether it
+  was made. The chat now sends an optional `saveKey` with each save and the same one with a repeat;
+  "Save another widget" sends a new one. [The widgets
+  contract](https://artui.github.io/agents-web-components/contract/widgets/#saving-once) says what
+  a server does with it: for 24 hours, per person, a repeat is a `200` with the widget already made,
+  and a `409` while the first save still runs or where the body differs. The form words each `409`,
+  which `registerA2ui`'s `strings` can replace (`saveStillRunning`, `saveAlreadyMade`). The key does
+  not raise `contractVersion`, and the form still says to check first, since a server without it
+  saves again as before. The contract also says that the save's answer may leave out `pinned`,
+  `createdAt` and `updatedAt`. Host opt-in: none in the page, but a host that
+  translates the form adds those two strings, or they show in English. The server half is separate:
+  a repeat still makes a second widget until the server keeps the key.
+
 ## [0.43.1] — 2026-12-15
 
 ### Fixed
