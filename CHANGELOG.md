@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An action on a widget now reaches its other copies on the page.** With one widget drawn twice,
   say on its own and in `<ag-ui-widgets>`, the other copy kept showing what the action changed, and
   a click on it failed. It refreshes as soon as the server's floor allows. Host opt-in: none.
+- **In the `<ag-ui-threads>` list, a conversation's delete button lines up with the run marks of
+  the other rows.** It sat 4px inside them. Pills are unchanged. Nothing for a host to do.
 
 ## [0.43.0] — 2026-12-14
 
