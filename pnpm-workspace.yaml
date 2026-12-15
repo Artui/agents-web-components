@@ -16,6 +16,7 @@ overrides:
   # ">=2.1.2" resolves to 5.x and breaks glob at runtime.
   brace-expansion@2: ">=2.1.2 <3"
   # zod arrives only through @ag-ui/core and @ag-ui/client, whose range admits 3 and 4. The
-  # bundles that inline it are built from zod 3: from 4.2 on, zod's JSON Schema code comes
-  # along and esbuild.config.mjs refuses the build. Held here so a fresh resolve keeps it.
-  zod: "^3.25.18"
+  # vendored bundles inline it, and no zod 3 has the fix for GHSA-mrhx-c7xc-m3w5. This moves
+  # no locked copy: zod is an auto-installed peer, so change its entries in the lock by hand
+  # and check them with a frozen install into an empty node_modules.
+  zod: "^4.6.6"

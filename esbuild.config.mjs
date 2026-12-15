@@ -26,7 +26,7 @@
 // (build-plugins/), so a host bundling ./chat builds with the same code.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { protoStub, zodNamespaceImport } from "./build-plugins/esbuild.mjs";
@@ -48,6 +48,37 @@ export const stripStylesheetLiterals = {
       contents: stripCssLiterals(await readFile(args.path, "utf8")),
       loader: "ts",
     }));
+  },
+};
+
+/** The module that stands in for zod's JSON Schema code in a vendored file. */
+const ZOD_JSON_SCHEMA_STUB = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "src/core/zod_json_schema_stub.ts",
+);
+
+/**
+ * Resolve zod's JSON Schema code to a stub that throws a named error. From zod
+ * 4.2 every schema constructor names it, so no build drops it, and nothing in
+ * a vendored file asks a schema for its JSON Schema: zod is there for the
+ * protocol packages' validation alone. Only the import in zod's own schema
+ * classes is redirected, the one that keeps the code.
+ *
+ * Not one of the plugins the package exports: a host's own bundle may hold
+ * schemas of the host's, whose `toJSONSchema()` this would break.
+ *
+ * @type {import("esbuild").Plugin}
+ */
+export const zodJsonSchemaStub = {
+  name: "zod-json-schema-stub",
+  setup(pluginBuild) {
+    pluginBuild.onResolve(
+      { filter: /[\\/]core[\\/](?:json-schema-processors|to-json-schema)\.js$/ },
+      ({ importer }) =>
+        /[\\/]zod[\\/]v4[\\/]classic[\\/]schemas\.js$/.test(importer)
+          ? { path: ZOD_JSON_SCHEMA_STUB }
+          : undefined,
+    );
   },
 };
 
@@ -118,7 +149,7 @@ export const VENDORED_BUNDLE = {
   chunkNames: `${VENDORED_CHUNKS}/[name]-[hash]`,
   splitting: true,
   minify: true,
-  plugins: [stripStylesheetLiterals, zodNamespaceImport, protoStub],
+  plugins: [stripStylesheetLiterals, zodNamespaceImport, protoStub, zodJsonSchemaStub],
 };
 
 /**
@@ -401,8 +432,8 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 712_000, gzip: 200_000 },
-  "dist/agents-web-components.root.bundle.js": { minified: 426_000, gzip: 129_000 },
+  "dist/agents-web-components.bundle.js": { minified: 746_000, gzip: 210_000 },
+  "dist/agents-web-components.root.bundle.js": { minified: 456_000, gzip: 140_000 },
   [LAZY_CHUNK]: { minified: 28_000, gzip: 9_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 177_000, gzip: 59_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 20_000, gzip: 8_000 },
@@ -487,12 +518,9 @@ export function vendoredWeights(metafile, contentsOf) {
  *
  * - zod's locales other than English: `zodNamespaceImport` installs `en`
  *   alone, and the rest come back only if that rewrite stops matching.
- * - zod's JSON Schema code: zod is a peer of the protocol packages this
- *   package does not declare, and from zod 4.2.0 every schema constructor
- *   calls into it, about 42 KB more. The published bundles are built from the
- *   lock's zod 3, where none of it is reachable, so a lock refresh cannot grow
- *   them unnoticed. The scheduled unpinned resolve runs the tests, not this
- *   build, and still takes the newest zod 4.
+ * - zod's JSON Schema code: from zod 4.2 every schema constructor names it.
+ *   `zodJsonSchemaStub` stands in for it, and about 18 KB of it comes back if
+ *   a zod release moves the import that plugin redirects.
  *
  * @type {{ pattern: RegExp, reason: string }[]}
  */
@@ -503,7 +531,7 @@ export const FORBIDDEN_INPUTS = [
   },
   {
     pattern: /[\\/]zod[\\/].*json-schema/,
-    reason: "zod's JSON Schema code, from a build against zod 4.2 or later",
+    reason: "zod's JSON Schema code, which zod_json_schema_stub.ts replaces",
   },
   {
     pattern: /[\\/]@ag-ui[\\/]proto[\\/]/,
