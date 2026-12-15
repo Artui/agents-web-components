@@ -58,14 +58,6 @@ const HOST_STYLES = `
   background: var(--_bg);
   overflow-wrap: anywhere;
 }
-.frame-button,
-[part~="a2ui-button-control"],
-[part~="a2ui-button-control"] [part~="a2ui-text"] {
-  overflow-wrap: break-word;
-}
-[part~="a2ui-button-control"] {
-  max-width: 100%;
-}
 .widget:focus,
 .consent:focus {
   outline: none;
