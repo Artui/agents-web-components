@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`agui-conformance --writes` forks into a thread of its own, as the runs contract says.** It posted
+  the fork to the run's own thread, which the contract answers with `409`, so a server that followed
+  the contract failed the kit. The fork now goes to a thread id the server has not seen, and a second
+  request, reported as `../fork/{run}/ (held thread)`, checks that the run's own thread is refused
+  with `409`. A server that still runs it does not fail and keeps its level: the result reads
+  `skipped`, with a warning. Any other status fails. The thread the fork made is deleted after the
+  run's own, when the threads surface is configured. Host opt-in: none. The chat and the contract
+  version are unchanged; a server author sees one more result under `--writes`.
+- **Buttons side by side in a drawn surface no longer break a word.** In a narrow chat or widget
+  "Archive" was split into "Archi" and "ve". A Row that holds buttons now wraps onto another line, and
+  a label breaks inside a word only when that one word is wider than the card. A button beside a long
+  text moves under it. A Row without a button is unchanged, and so is a browser without `:has()`
+  (Firefox before 121). Host opt-in: none.
+
 ## [0.44.0] — 2026-12-15
 
 ### Added
