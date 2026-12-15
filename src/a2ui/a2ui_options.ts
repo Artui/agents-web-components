@@ -63,6 +63,17 @@ export interface A2uiOptions {
    */
   readonly catalog?: A2uiHostCatalog;
   /**
+   * Load no image from another origin than the page's. Without it, an Image
+   * loads any http or https URL the agent names as soon as it is drawn, with no
+   * click, so text planted in what the agent reads can have it draw an image
+   * whose address carries private data to another server.
+   *
+   * With it such an Image draws nothing and sends nothing; one from the page's
+   * own origin, or a `data:` one, still loads. A component of {@link catalog}
+   * loads what its own renderer loads.
+   */
+  readonly blockRemoteImages?: boolean;
+  /**
    * Hears each A2UI `error` message a live surface raises, once per draw of
    * the surface: a redraw with new content reports again. Neither the A2UI
    * middleware nor django-ag-ui carries an error back to the agent yet, so it

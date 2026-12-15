@@ -47,6 +47,8 @@ import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
 
+const BLOCK_REMOTE_IMAGES = "block-remote-images";
+
 /** The most frozen paths named in a line; more are a list to open. */
 const FROZEN_IN_LINE = 3;
 
@@ -98,8 +100,9 @@ interface Place {
 }
 
 /**
- * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about>`: one
- * saved widget, drawn with no chat on the page (`docs/contract/widgets.md`).
+ * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about
+ * block-remote-images>`: one saved widget, drawn with no chat on the page
+ * (`docs/contract/widgets.md`).
  *
  * It fetches the widget, draws its surface with the a2ui renderers and, for a
  * live one, refreshes its bound paths on load, every `refresh-seconds` while
@@ -116,6 +119,9 @@ interface Place {
  * With `chat-about` it offers a Chat about this button, whose event names the
  * widget for a host to hand to a chat.
  *
+ * With `block-remote-images` its surface loads no image from another origin, as
+ * `blockRemoteImages` of `registerA2ui`.
+ *
  * Each `ag-ui-widget-*` event bubbles and is composed, and carries no data of
  * the widget's.
  */
@@ -125,6 +131,7 @@ export class AgUiWidget extends HTMLElement {
     "widget-id",
     "refresh-seconds",
     "chat-about",
+    BLOCK_REMOTE_IMAGES,
   ];
 
   /** Static request headers, sent with every request. */
@@ -160,7 +167,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #warned = new Set<string>();
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
   #catalog: A2uiHostCatalog | null = null;
-  #renderers: OperationsOptions["catalogs"] = hostCatalog(undefined).renderers;
+  #renderers: OperationsOptions["catalogs"] = this.#renderersOf(null);
   #connected = false;
   #scheduled = false;
   /** Cancels everything the widget on screen, or on its way, asked for; aborted is superseded. */
@@ -251,7 +258,7 @@ export class AgUiWidget extends HTMLElement {
   }
 
   set catalog(catalog: A2uiHostCatalog | null) {
-    this.#renderers = hostCatalog(catalog ?? undefined, "ag-ui-widget catalog").renderers;
+    this.#renderers = this.#renderersOf(catalog);
     this.#catalog = catalog;
     this.#schedule();
   }
@@ -338,10 +345,19 @@ export class AgUiWidget extends HTMLElement {
       this.#chatAbout.hidden = value === null;
       return;
     }
-    // Another widget: nothing of the last one stays, its floor included.
     this.#clear();
-    this.#clock.hold(0);
+    if (name !== BLOCK_REMOTE_IMAGES) {
+      // Another widget: nothing of the last one stays, its floor included.
+      this.#clock.hold(0);
+    }
     this.#schedule();
+  }
+
+  /** What draws a surface of each catalog id; its images ask the attribute, so it is never out of date. */
+  #renderersOf(catalog: A2uiHostCatalog | null): OperationsOptions["catalogs"] {
+    return hostCatalog(catalog ?? undefined, "ag-ui-widget catalog", () =>
+      this.hasAttribute(BLOCK_REMOTE_IMAGES),
+    ).renderers;
   }
 
   /** Whether there is anything to refresh: never for a snapshot, or a surface not drawn. */

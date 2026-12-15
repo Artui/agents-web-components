@@ -3,6 +3,7 @@ import type { A2uiHostCatalog } from "./a2ui_host_catalog.js";
 import { CATALOG_COMPONENTS } from "./catalog_components.js";
 import type { ComponentRenderer } from "./core/component_renderer.js";
 import { isObject } from "./core/is_object.js";
+import { renderImage } from "./display/render_image.js";
 
 /** The catalog a chat posts, and what draws a surface of each catalog id. */
 export interface RegisteredCatalog {
@@ -15,12 +16,20 @@ export interface RegisteredCatalog {
  * catalog is posted because a server reads one; surfaces under the basic id
  * keep the basic renderers. Throws on a catalog that could not work, naming
  * `caller`, where the host gave it.
+ *
+ * With `blockRemoteImages`, the Image of every catalog asks it before it loads
+ * a URL of another origin. The posted catalog is the same either way.
  */
 export function hostCatalog(
   host: A2uiHostCatalog | undefined,
   caller = "registerA2ui",
+  blockRemoteImages?: () => boolean,
 ): RegisteredCatalog {
-  const basic = [A2UI_CATALOG.catalogId, CATALOG_COMPONENTS] as const;
+  const components: Readonly<Record<string, ComponentRenderer>> = {
+    ...CATALOG_COMPONENTS,
+    Image: (component, scope) => renderImage(component, scope, blockRemoteImages),
+  };
+  const basic = [A2UI_CATALOG.catalogId, components] as const;
   if (host === undefined) {
     return { posted: A2UI_CATALOG, renderers: new Map([basic]) };
   }
@@ -34,7 +43,7 @@ export function hostCatalog(
       catalogId: host.catalogId,
       components: { ...A2UI_CATALOG.components, ...host.components },
     },
-    renderers: new Map([basic, [host.catalogId, { ...CATALOG_COMPONENTS, ...host.renderers }]]),
+    renderers: new Map([basic, [host.catalogId, { ...components, ...host.renderers }]]),
   };
 }
 

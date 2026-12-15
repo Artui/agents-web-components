@@ -1153,6 +1153,9 @@
             <label class="ctl check" title="data-capabilities-url names a document with maxContextChars: the chat remounts"
               ><span>The server caps context at 12,000 characters</span> <input type="checkbox" id="a2ui-cap"
             /></label>
+            <label class="ctl check" title="registerA2ui's blockRemoteImages: the chat remounts"
+              ><span>Block remote images</span> <input type="checkbox" id="a2ui-block-images"
+            /></label>
           </div>
         </div>
         <div class="notes">
@@ -1178,7 +1181,15 @@
               component: it draws the same.
             </li>
             <li>
-              <strong>The server's cap.</strong> Tick the box above and send any prompt: the
+              <strong>An image from another server.</strong> <em>Remote image</em> draws two. The red
+              one is on another origin with a customer's balance in its address, and the browser
+              asked for it as soon as it was drawn: the image says what that server was told. Tick
+              <em>Block remote images</em>: the conversation comes back without the red one and
+              nothing is asked for it, and a new one draws without it too. The green one, from this
+              site, stays. At a LAN address the red one has no server behind it and shows as broken.
+            </li>
+            <li>
+              <strong>The server's cap.</strong> Tick <em>The server caps context</em> and send any prompt: the
               document states <code>maxContextChars</code> 12,000, the catalog is longer, and the
               console is warned once with both sizes.
             </li>
