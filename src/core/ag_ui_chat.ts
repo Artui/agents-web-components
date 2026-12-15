@@ -4438,6 +4438,12 @@ export class AgUiChat extends HTMLElement {
     const hold = {};
     this.#sending = hold;
     try {
+      if (this.#history.forkRestored) {
+        await this.#history.loadFork();
+        if (this.#sending !== hold) {
+          return false;
+        }
+      }
       const client = this.#ensureClient();
       const last = this.#lastRun;
       if (last !== null) {
@@ -5636,6 +5642,13 @@ export class AgUiChat extends HTMLElement {
     const send = {};
     this.#sending = send;
     try {
+      // Ahead of the bubble, as a restore is: the turns are drawn above it.
+      if (this.#history.forkRestored) {
+        await this.#history.loadFork();
+        if (this.#sending !== send) {
+          return false;
+        }
+      }
       // Only a send travels. Every other way out of the empty state -- a
       // restored transcript, a thread picked from the drawer, a resumed
       // checkpoint -- is a change of context rather than a continuation of what
@@ -5765,6 +5778,8 @@ export class AgUiChat extends HTMLElement {
     // it has to be, since an adoption rescopes it under a run that keeps going.
     const tenure = this.#tenure;
     const agent = this.#buildAgent(threadId, seed.endpoint, seed.initialMessages);
+    // A resumed run forgets the fork first, so this is the fork's own client.
+    this.#history.fork?.prepare(agent);
     const { earlier } = seed;
     let follows = seed.follows;
     return new AgUiClient({
