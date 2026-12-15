@@ -61,8 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept
   showing what it had drawn, though the viewer had lost access or the widget was deleted. It now says
   what a load refused the same way says, with Try again, and stops refreshing by itself; a `401`,
-  often only an expired sign-in, still keeps the data. `ag-ui-widget-error` fires as before, with
-  `during: "refresh"`. Host opt-in: none, but Django answers a missing or stale CSRF token
+  often only an expired sign-in, still keeps the data. With an action on its way, the line is the
+  one an action without an answer gets (it may have been done), since the card drops its request.
+  `ag-ui-widget-error` fires as before, with `during: "refresh"`. Host opt-in: none, but Django answers a missing or stale CSRF token
   with `403` too: a page that sends none now loses the card at its first refresh, where it showed
   old data before.
 - **`<ag-ui-widget>` never asks about a number it would show as another one.** JavaScript rounds an

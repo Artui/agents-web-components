@@ -453,11 +453,18 @@ export class AgUiWidget extends HTMLElement {
     }
   }
 
-  #notLoaded(status: number | null, during: "load" | "refresh" = "load"): void {
+  /** `acting`: an action was on its way, which this drops unanswered, so the line says so. */
+  #notLoaded(status: number | null, during: "load" | "refresh" = "load", acting = false): void {
     this.#surface.replaceChildren();
     this.#retry.hidden = false;
     this.#say(
-      status === 401 || status === 403 ? "forbidden" : status === 404 ? "notFound" : "failed",
+      acting
+        ? "actionUnanswered"
+        : status === 401 || status === 403
+          ? "forbidden"
+          : status === 404
+            ? "notFound"
+            : "failed",
     );
     this.#fail(during, status);
   }
@@ -539,12 +546,14 @@ export class AgUiWidget extends HTMLElement {
   ): void {
     if (answer.status === 403 || answer.status === 404) {
       const focused = this.#root.activeElement !== null;
+      // Read before the clear, which aborts the action's request and drops its line.
+      const acting = this.#message?.key === "acting";
       this.#clear();
       if (focused) {
         // What had it is gone, so it waits on the frame, as on Try again.
         this.#frame.focus();
       }
-      this.#notLoaded(answer.status, "refresh");
+      this.#notLoaded(answer.status, "refresh", acting);
       return;
     }
     if (this.#owed.length > 0) {
