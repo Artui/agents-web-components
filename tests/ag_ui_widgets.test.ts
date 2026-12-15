@@ -814,6 +814,21 @@ describe("deleting a widget", () => {
     expect(first.shadowRoot?.activeElement).toBe(button);
   });
 
+  it("keeps the focus on the open question when a refresh finds the widget gone", async () => {
+    routes[`GET ${BASE}1/`] = [recorded.detail];
+    routes[`POST ${BASE}1/refresh/`] = [{ status: 200, body: { paths: [] } }, gone(404)];
+    const element = mount();
+    await settle();
+    const first = card(element, "1");
+    press(first, "delete");
+    const question = find(first, "delete-question");
+    expect(first.shadowRoot?.activeElement).toBe(question);
+    await first.refresh();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(find(first, "status").textContent).toBe("This widget could not be found.");
+    expect(first.shadowRoot?.activeElement).toBe(question);
+  });
+
   it("offers no Chat about this on a card that could not be drawn, whatever the list is told later", async () => {
     routes[`GET ${BASE}1/`] = [gone(500)];
     const element = mount();
