@@ -1746,6 +1746,20 @@ describe("WidgetClient", () => {
     const answer = what === "act" ? client.act(action, null, signal) : client.refresh(signal);
     expect((await answer).body).toBeNull();
   });
+
+  it("takes no consent that names no tool for one that rounds an integer", async () => {
+    const source =
+      '{"status":"consent","consent":{"token":"t","arguments":{"invoice":9007199254740993}}}';
+    const { client } = answering(source);
+    const action = {
+      name: "a",
+      surfaceId: "s",
+      sourceComponentId: "c",
+      timestamp: "",
+      context: {},
+    };
+    expect((await client.act(action, null, signal)).body).toBeNull();
+  });
 });
 
 describe("consentCard", () => {

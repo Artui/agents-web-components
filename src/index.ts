@@ -87,6 +87,7 @@ export { type AttachmentRef, messageAttachments } from "./core/attachment.js";
 export type { CapabilitiesDocument } from "./core/capabilities_document.js";
 export {
   type ClientConversationStore,
+  type ForkRecord,
   type NavigationCheckpoint,
   SessionStorageStore,
   type ThreadMeta,

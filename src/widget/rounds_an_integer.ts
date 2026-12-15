@@ -12,8 +12,7 @@ export function roundsAnInteger(json: string): boolean {
       return false;
     }
     const { digits, power } = decimal(token);
-    const shown = decimal(String(Number(token)));
-    return power >= 0 && (digits !== shown.digits || power !== shown.power);
+    return power >= 0 && digits !== decimal(String(Number(token))).digits;
   });
 }
 

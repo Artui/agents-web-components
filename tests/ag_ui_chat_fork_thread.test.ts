@@ -211,6 +211,19 @@ describe("forking a run", () => {
     ]);
   });
 
+  it("draws the earlier turns and its own, not what the server stored beyond them", async () => {
+    const chat = await mountWithTurns();
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await server.fetch(input, init);
+      if (init?.method === "POST") {
+        server.seed(chat.el.threadId as string, "extra", "more");
+      }
+      return response;
+    });
+    await chat.pick("fork", "one", "instead");
+    expect(chat.drawn()).toEqual(["one", "first", "instead", "ok"]);
+  });
+
   it("forks a run of another thread, which is left whole too", async () => {
     const chat = await mountWithTurns();
     server.seed("elsewhere", "other", "answer");

@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `chatAbout`; without the attribute there is no button. For the answer to use the widget, the agent
   needs a server tool that reads it by its id as the person asking. A host that translates the
   elements adds `chatAbout` to the widget's strings and the six `reference...` strings to the chat's.
+- **The package root exports the `ForkRecord` type**, what a conversation store keeps of a fork whose
+  earlier turns are not read yet, as it does `NavigationCheckpoint`. Host opt-in: none.
 
 ### Fixed
 
