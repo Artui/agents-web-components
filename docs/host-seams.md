@@ -524,10 +524,10 @@ While the chip is there, every round of every turn sends one context entry, afte
   other, with nothing to wait for between them: a widget given while a conversation loads is for that
   conversation. A widget given before the move is dropped by it.
 
-  ```js
-  provider.agent = "board"; // an entry of the directory, which has to be listed by now
-  chat.chatAbout(detail);
-  ```
+```js
+provider.agent = "board"; // an entry of the directory, which has to be listed by now
+chat.chatAbout(detail);
+```
 
 | What happens | The chip |
 | --- | --- |
