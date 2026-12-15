@@ -88,7 +88,7 @@ Some of what it creates stays behind, because no route deletes it:
 
 - **One skill and one routine per run of the command**, each left disabled. The skill is named
   `agui-conformance-` and eight hex digits, fresh each time.
-- **One attachment**, uploaded as a small text file.
+- **One attachment**, uploaded as a small text file, unless the server refuses its type (below).
 - **One forked thread**, when the threads surface is not configured or the delete of it fails.
 - **A real firing of that routine.** The routine's "run now" route starts it, as the button in the
   editor does, so the server runs its agent once.
@@ -106,6 +106,13 @@ Each route reads one of:
 - `skipped`: not sent, with the reason (a write without `--writes`, a placeholder with no value),
   or sent and answered where the contract asks for a different status and the server is not failed
   for it, which carries a warning (a fork into a thread the server already holds).
+
+The attachments upload is a `text/plain` file, and a server's allowlist may not include that type
+(the [attachments](attachments.md#refusals) contract lists a type outside it among the refusals,
+answered `415`). A `415` carrying the contract's `{"error"}` body reads `skipped`, with a reason
+naming the type the kit sent, and does not fail the server: no attachment was checked, so the
+surface cannot pass on it and level 3 is not reached on that upload. Any other status, or a `415`
+without that body, fails as before.
 
 A list that validated zero rows is a warning: it passed without checking a row.
 
