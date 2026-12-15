@@ -423,7 +423,13 @@ run:
 
 The element shows the viewer the prompt, the tool and **all** of the arguments: they may hold a
 value the person who saved the widget chose. `prompt` is absent where the server has no question
-of its own. If the viewer agrees, the element posts the same action again with the token:
+of its own.
+
+**Send an integer past 2<sup>53</sup> in the arguments as a string**, a 64-bit id for one. JavaScript
+rounds such a number, so an element would show the viewer another one than the tool gets. An element
+refuses a consent it cannot show exactly: it asks nothing and posts no token.
+
+If the viewer agrees, the element posts the same action again with the token:
 
 <!-- def: actionRequest -->
 ```json

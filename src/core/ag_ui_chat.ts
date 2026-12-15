@@ -75,6 +75,9 @@ import { type QuestionRenderer } from "../ui/interrupts/question_card.js";
 import { type Place } from "../ui/place/place.js";
 import { PlaceChip } from "../ui/place/place_chip.js";
 import { placeFromRoute } from "../ui/place/place_from_route.js";
+import { ReferenceChip } from "../ui/place/reference_chip.js";
+// biome-ignore lint/style/useImportType: the emitted declaration file copies this form
+import { type WidgetReference } from "../ui/place/widget_reference.js";
 import { BottomSheet } from "../ui/placement/bottom_sheet.js";
 import { buildSheetStrip, type SheetStrip } from "../ui/placement/build_sheet_strip.js";
 import { PanelPlacement } from "../ui/placement/panel_placement.js";
@@ -1154,6 +1157,8 @@ export class AgUiChat extends HTMLElement {
   readonly #decision = new PendingDecision();
   /** The place chip, kept across connections like the composer it sits in. */
   readonly #place = new PlaceChip();
+  /** The chip for the saved widget the conversation is about, kept the same way. */
+  readonly #reference = new ReferenceChip();
   /**
    * The frontend tools the agent is offered, what the current round advertised,
    * and the server's labels for its own tools. A field, because the tool
@@ -2322,6 +2327,8 @@ export class AgUiChat extends HTMLElement {
       this.#changePrincipal(held, this.userKey);
     }
     this.#principalKey = this.userKey;
+    // A first connect handed nothing over, though a widget may have been given before it.
+    this.#reference.heldFor(this.userKey);
     // Namespace the built-in default store too (a host-injected store is used
     // verbatim). Must precede #wireThreadStore, which wraps the current store.
     this.conversationStore = this.#storage.scopeStore(this.#unwrappedStore(), this.userKey);
@@ -3251,9 +3258,51 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
+   * Make the conversation about a saved widget: what a host calls with the
+   * `detail` of a widget's `ag-ui-chat-about`. A chip beside the place chip
+   * names it, with what the agent is to look at, and every round sends it as
+   * one `widget` context entry, `{id, title, include}`. The widget's data is
+   * never in it: the agent reads that on the server.
+   *
+   * Like {@link quote} it sends nothing and focuses the composer. A second call
+   * replaces the widget and `null` removes it, as the person can; it goes by
+   * itself with a new conversation, a switch to another one and a change of
+   * {@link userKey}, and does not outlive the page. So call it after
+   * {@link newChat}, and once {@link switchThread} has resolved.
+   */
+  chatAbout(reference: WidgetReference | null): void {
+    this.#reference.heldFor(this.userKey);
+    this.#reference.show(reference);
+    if (reference !== null) {
+      this.#input.focus();
+    }
+  }
+
+  /** Put the widget's chip in the composer, and take it away with the conversation it was for. */
+  #mountReference(signal: AbortSignal): void {
+    this.#reference.mount(this.#place.element, signal, this.#strings, () => this.#input.focus());
+    // Ahead of a host's own listener, which may make the new conversation about another widget.
+    this.addEventListener(
+      THREAD_EVENT,
+      (event) => {
+        // A page may dispatch the name itself, with no detail: that is no move.
+        const { threadId, previousThreadId, reason } =
+          (event as CustomEvent<ThreadDetail | null>).detail ?? ({} as Partial<ThreadDetail>);
+        // A fork goes on with the conversation; a rescope's reference is settled by who the user is.
+        const goesOn = reason === "fork" || reason === "rescope";
+        if (!goesOn && typeof previousThreadId === "string" && previousThreadId !== threadId) {
+          this.#reference.show(null);
+        }
+      },
+      { signal, capture: true },
+    );
+  }
+
+  /**
    * A round's context: the host's, then its registered providers', then the
-   * place. A withheld place withholds the page map too, so it is filtered out
-   * of whatever the host returned.
+   * place, then the widget the conversation is about. A withheld place
+   * withholds the page map too, so it is filtered out of whatever the host
+   * returned.
    */
   #roundContext(): Context[] {
     const context = [
@@ -3263,7 +3312,7 @@ export class AgUiChat extends HTMLElement {
     const kept = this.#place.withheld
       ? context.filter((entry) => entry.description !== PAGE_MAP_CONTEXT)
       : context;
-    return [...kept, ...this.#place.context()];
+    return [...kept, ...this.#place.context(), ...this.#reference.context()];
   }
 
   /**
@@ -3929,6 +3978,7 @@ export class AgUiChat extends HTMLElement {
    */
   #changePrincipal(previousKey: string, nextKey: string): void {
     this.#principalKey = nextKey;
+    this.#reference.heldFor(nextKey);
     const live = this.#connected;
     const previous = this.#storage.conversationNamespace(previousKey);
     const next = this.#storage.conversationNamespace(nextKey);
@@ -4667,6 +4717,7 @@ export class AgUiChat extends HTMLElement {
     });
 
     this.#place.mount(signal, this.#strings);
+    this.#mountReference(signal);
     this.#input.addEventListener("focus", () => this.refreshPlace(), { signal });
     window.addEventListener("popstate", () => this.refreshPlace(), { signal });
     window.addEventListener("hashchange", () => this.refreshPlace(), { signal });

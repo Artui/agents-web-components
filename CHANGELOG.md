@@ -23,8 +23,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   translates the form adds those two strings, or they show in English. The server half is separate:
   a repeat still makes a second widget until the server keeps the key.
 
+- **Chat about this: from a saved widget to a chat.** With the new `chat-about` attribute,
+  `<ag-ui-widget>` and each card of `<ag-ui-widgets>` has a button that fires `ag-ui-chat-about` with
+  `{id, title, include}`: which widget, and what of it to look at (`widget`, `data` or `both`), with
+  none of its data. The new `chat.chatAbout(detail)` shows it as a chip beside the place chip, where
+  the person can change what the agent looks at or take it away, and every round sends it as one
+  `widget` context entry. The chip goes with a new conversation, a switch to another one and a change
+  of user, and is not stored. See [What the chat is
+  about](https://artui.github.io/agents-web-components/host-seams/#what-the-chat-is-about-a-saved-widget).
+  **Host opt-in: yes.** Set `chat-about` on the widget or the list, and hand the event's `detail` to
+  `chatAbout`; without the attribute there is no button. For the answer to use the widget, the agent
+  needs a server tool that reads it by its id as the person asking. A host that translates the
+  elements adds `chatAbout` to the widget's strings and the six `reference...` strings to the chat's.
+
 ### Fixed
 
+- **`<ag-ui-widget>` empties when the server refuses its refresh with a `403` or a `404`.** It kept
+  showing what it had drawn, though the viewer had lost access or the widget was deleted. It now says
+  what a load refused the same way says, with Try again, and stops refreshing by itself; a `401`,
+  often only an expired sign-in, still keeps the data. `ag-ui-widget-error` fires as before, with
+  `during: "refresh"`. Host opt-in: none, but Django answers a missing CSRF token with `403` too: a
+  page that sends none now loses the card at its first refresh, where it showed old data before.
+- **`<ag-ui-widget>` never asks about a number it would show as another one.** JavaScript rounds an
+  integer past 2^53, so a consent to an action on 9007199254740993 showed 9007199254740992, and Agree
+  ran the first. Such a consent now has no Agree button: the line says why, nothing runs, and
+  `ag-ui-widget-error` fires with `during: "action"` and `status: 200`. The text is the new string
+  `consentInexact`. Host opt-in: none, but a server whose tool takes such an id should send it as a
+  string, or the action can no longer be taken here.
 - **A forked conversation keeps its earlier turns after a reload.** Reload the page, switch
   conversations or duplicate the tab before the turns it was forked from had been read, and the
   next message could store the fork without them, even over a complete copy on the server. The tab

@@ -101,6 +101,7 @@ paths.
 | `resolvePageMapHandle(target)` | function | The default `resolvePageTarget`: `document.querySelector`, then, for a `[data-agent-handle="n"]` handle only, the open shadow roots. |
 | `PAGE_MAP_HANDLE_ATTRIBUTE` / `PAGE_MAP_IGNORE_ATTRIBUTE` / `PAGE_MAP_LIMITS` | constant | `data-agent-handle`, `data-agent-ignore`, the default caps. |
 | `Place` | type | Where the user is: what `getPlace` returns and the chip draws. |
+| `WidgetReference` / `WidgetInclude` | type | The saved widget a conversation is about, `{id, title, include}`: what `chatAbout` takes and `ag-ui-chat-about` carries. `include` is `"widget"`, `"data"` or `"both"`. |
 | `createPageStateTools(binding)` | function | Build `read_<name>` / `set_<name>` tools. |
 | `PageState` | type | A page-state binding declaration. |
 | `Skill` | type | A launchable prompt (chip / `/`-command). |

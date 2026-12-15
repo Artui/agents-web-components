@@ -17,6 +17,8 @@ interface Recorded {
   readonly status: number;
   readonly retryAfter: string | null;
   readonly body: unknown;
+  /** The body's source, for a number that JSON.stringify could not write. */
+  readonly raw?: string;
 }
 
 type Body = Record<string, unknown>;
@@ -29,8 +31,8 @@ const CATALOG = {
 };
 
 /** A fresh `Response` carrying what the server sent. */
-function reply({ status, retryAfter, body }: Recorded): Response {
-  return new Response(JSON.stringify(body), {
+function reply({ status, retryAfter, body, raw }: Recorded): Response {
+  return new Response(raw ?? JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json",
@@ -1767,6 +1769,164 @@ describe("consentCard", () => {
     expect(card.querySelector("#consent-prompt")?.textContent).toBe("Pay\\u202e 1 EUR?");
     const plain = consentCard({ ...consent, prompt: null }, DEFAULT_WIDGET_STRINGS, () => {});
     expect(plain.querySelector("#consent-prompt")?.textContent).toBe("Run this action?");
+  });
+});
+
+describe("a refresh the server refuses whole", () => {
+  async function refuse(first: Recorded[], attributes: Record<string, string> = {}) {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 }, [BUDGET])],
+      "POST 1/refresh/": [ALL_READ, ...first],
+    });
+    const element = mount("1", attributes);
+    const errors = heard(element, "ag-ui-widget-error");
+    await settle();
+    expect(component(element, "budget")).toBe("901");
+    find(element, "refresh").click();
+    await settle();
+    return { element, errors };
+  }
+
+  it.each([
+    [403, "You may not see this widget."],
+    [404, "This widget could not be found."],
+  ])("empties the card on a %i: access, or the widget, is gone", async (status, line) => {
+    const { element, errors } = await refuse([failure(status)], { "refresh-seconds": "10" });
+    expect(find(element, "surface").childElementCount).toBe(0);
+    expect(find(element, "header").hidden).toBe(true);
+    expect(find(element, "title").textContent).toBe("");
+    expect(said(element)).toBe(line);
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
+    expect(find(element, "retry").hidden).toBe(false);
+    expect(errors).toEqual([{ id: "1", during: "refresh", status }]);
+    // Nothing asks by itself after that, as after a load that was refused.
+    const before = sent.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(before);
+  });
+
+  it("keeps the data on a 401, which is often only a sign-in that expired", async () => {
+    const { element, errors } = await refuse([failure(401)]);
+    expect(component(element, "budget")).toBe("901");
+    expect(find(element, "header").hidden).toBe(false);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(errors).toEqual([{ id: "1", during: "refresh", status: 401 }]);
+  });
+
+  it("empties it as well when the second leg is refused", async () => {
+    const first = read(
+      [{ path: "/rate", status: "client" }],
+      [{ id: "c1", tool: "read_rate", args: {} }],
+    );
+    const { element, errors } = await refuse([first, failure(403)]);
+    expect(refreshes()).toBe(3);
+    expect(find(element, "surface").childElementCount).toBe(0);
+    expect(find(element, "unread").hidden).toBe(true);
+    expect(errors).toEqual([{ id: "1", during: "refresh", status: 403 }]);
+  });
+
+  it("takes a question that was open away with the data it shows", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 }, [BUDGET])],
+      "POST 1/refresh/": [ALL_READ, failure(404)],
+      "POST 1/actions/": [recorded.consent],
+    });
+    const element = mount("1");
+    await settle();
+    (find(element, "surface").querySelector("button") as HTMLButtonElement).click();
+    await settle();
+    expect(find(element, "consent")).not.toBeNull();
+    find(element, "refresh").click();
+    await settle();
+    expect(find(element, "consent")).toBeNull();
+  });
+
+  it("fetches the widget again on Try again, and keeps the focus that was on its button", async () => {
+    const { element } = await refuse([failure(403), ALL_READ]);
+    find(element, "retry").click();
+    await settle();
+    expect(component(element, "budget")).toBe("901");
+    find(element, "refresh").focus();
+    serve({ "POST 1/refresh/": [failure(403)] });
+    find(element, "refresh").click();
+    await settle();
+    expect(element.shadowRoot?.activeElement).toBe(find(element, "widget"));
+  });
+
+  it("takes no focus that is elsewhere on the page", async () => {
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    const { element } = await refuse([failure(403)]);
+    expect(find(element, "retry").hidden).toBe(false);
+    expect(document.activeElement).toBe(field);
+  });
+});
+
+describe("a consent holding an integer that JavaScript rounds", () => {
+  /** The recorded consent, its invoice written as `json`. */
+  const asking = (json: string): Recorded => ({
+    ...recorded.consent,
+    raw: JSON.stringify(recorded.consent.body).replace('"invoice":7', `"invoice":${json}`),
+  });
+  const pay = (element: AgUiWidget) =>
+    find(element, "surface").querySelector("button") as HTMLButtonElement;
+
+  async function ask(json: string) {
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": [asking(json)],
+    });
+    const element = mount("1");
+    const errors = heard(element, "ag-ui-widget-error");
+    const acted = heard(element, "ag-ui-widget-acted");
+    await settle();
+    pay(element).click();
+    await settle();
+    return { element, errors, acted };
+  }
+
+  it.each([
+    ["9007199254740993", "9007199254740992"],
+    ["-9007199254740993", "9007199254740992"],
+    ["9007199254740993.0", "9007199254740992"],
+    ["9.007199254740993e15", "9007199254740992"],
+    ["9007199254740993E+0", "9007199254740992"],
+    // A double holds this one exactly, and writes another.
+    ["9223372036854775808", "9223372036854776000"],
+    ["1e400", "null"],
+    ['{"rows":[[1],[2,9007199254740993]]}', "9007199254740992"],
+    ['["\\"",9007199254740993,"\\""]', "9007199254740992"],
+  ])("asks nothing about %s, shows no %s, and says why", async (json, shown) => {
+    const { element, errors, acted } = await ask(json);
+    expect(find(element, "consent-agree")).toBeNull();
+    expect(element.shadowRoot?.querySelector(".widget")?.textContent).not.toContain(shown);
+    expect(said(element)).toBe(
+      "Not done: it holds a number too large to be shown exactly, so there is no way to check it here.",
+    );
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
+    expect(pay(element).disabled).toBe(false);
+    expect(count("POST 1/actions/")).toBe(1);
+    expect(errors).toEqual([{ id: "1", during: "action", status: 200 }]);
+    expect(acted).toEqual([]);
+  });
+
+  it.each([
+    ["9007199254740991", "9007199254740991"],
+    ["9007199254740994", "9007199254740994"],
+    ["1e16", "10000000000000000"],
+    ["1200.00", "1200"],
+    ["-0", "0"],
+    ["0e5", "0"],
+    ["0.10000000000000001", "0.1"],
+    ['"9007199254740993"', "9007199254740993"],
+    ['"\\" 9007199254740993"', "9007199254740993"],
+    ['{"9007199254740993":1}', "9007199254740993"],
+  ])("asks about %s, shown as %s", async (json, shown) => {
+    const { element } = await ask(json);
+    expect(find(element, "consent-arguments").textContent).toContain(shown);
+    expect(find(element, "consent-agree")).not.toBeNull();
   });
 });
 

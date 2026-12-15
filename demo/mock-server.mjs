@@ -1147,6 +1147,15 @@ async function handleAgent(res, body) {
       `Added ${approved.length} of ${resume.length}`,
       approved.length === resume.length ? " — all of them." : ", and left the rest alone.",
     ]);
+  } else if (aboutWidget(input.context) !== undefined) {
+    // The chat is about a saved widget: say which, and what of it, as the entry named it.
+    // A real agent reads the rest with a tool of its server's, as the person asking.
+    const { id: widget, title, include } = JSON.parse(aboutWidget(input.context).value);
+    const what = { both: "the widget and its data", widget: "the widget alone", data: "its data alone" };
+    await streamText(res, id("msg"), [
+      `You are asking about **${title}** (\`${widget}\`): ${what[include]}. `,
+      "I was told only that, and none of the data.",
+    ]);
   } else if (/\bwhere am i\b/i.test(prompt)) {
     // The place chip's other half: quote the place entry this round carried,
     // so the chip and what the agent was told can be compared side by side.
@@ -1753,6 +1762,11 @@ async function handleAgent(res, body) {
 }
 
 const BASIC_CATALOG_ID = "https://raw.githubusercontent.com/Artui/agents-web-components/main/a2ui/v1/catalog.json";
+
+/** The entry naming the saved widget this chat is about, which the chip in the composer sends. */
+function aboutWidget(context) {
+  return (context ?? []).find((entry) => entry.description === "widget");
+}
 
 /** The id of the catalog the page posted, which a server creates its surfaces under. */
 function postedCatalogId(context) {

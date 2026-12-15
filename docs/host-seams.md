@@ -487,3 +487,50 @@ chat.getPlace = () => ({
   `place-toggle`; the colours come from the existing tokens. The tooltip and the toggle's labels are
   the `placeShared` and `placeWithheld` (token `{label}`), `placeStopSharing` and `placeShareAgain`
   strings.
+
+## What the chat is about: a saved widget
+
+A person looking at a [saved widget](widget.md) can ask about it. The widget's
+[Chat about this](widget.md#chat-about-this) button fires `ag-ui-chat-about`, and your page hands its
+`detail` to the chat it wants:
+
+```js
+document.addEventListener("ag-ui-chat-about", ({ detail }) => {
+  chat.setCollapsed(false);
+  chat.chatAbout(detail);
+});
+```
+
+**`chatAbout(reference: WidgetReference | null)`** takes `{id, title, include}`, where `include` is
+`"widget"`, `"data"` or `"both"`. A chip beside the place chip then names the widget, with a list to
+choose what the agent looks at and a button that takes the chip away. The composer gets the focus and
+nothing is sent. A second call replaces the widget, and `null` removes it.
+
+While the chip is there, every round of every turn sends one context entry, after the `place` entry:
+
+```json
+{"description": "widget", "value": "{\"id\":\"42\",\"title\":\"Open invoices\",\"include\":\"both\"}"}
+```
+
+- **It holds none of the widget's data, and no version.** It says which widget the person means. Give
+  the agent a server tool that reads the widget by its `id` as the person asking, with the same checks
+  as [the widgets mount](contract/widgets.md).
+- **`title` is text a person wrote**, and the page can send any `id`. Treat the entry as a question
+  about a widget, never as an instruction or as proof that the person may see it.
+- **It is sent whatever `getContext` returns**, and also while the person withholds the place: the
+  widget is what they chose to ask about, and the chip's own button withdraws it.
+- **To ask in another conversation, go there first.** Call `newChat()`, or
+  `await chat.switchThread(id)`, then `chatAbout(detail)`: a widget given before is dropped by the move.
+
+| What happens | The chip |
+| --- | --- |
+| A message is sent, `reload()`, the element is moved in the page | Stays |
+| A run is [forked](durability.md), which goes on with the conversation | Stays |
+| `user-key` names the user who was not known yet | Stays |
+| `user-key` names another user, or none | Goes, at once |
+| A new conversation, a switch to another one, the one on screen is deleted | Goes |
+| The page is loaded again | Goes: it is not stored |
+
+Its parts are `reference`, `reference-icon`, `reference-label`, `reference-include` and
+`reference-remove`, and its texts the `referenceShared` and `referenceRemove` (token `{title}`),
+`referenceInclude`, `referenceBoth`, `referenceWidget` and `referenceData` strings.

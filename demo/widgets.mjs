@@ -34,7 +34,7 @@ const COMPONENTS = [
   {
     id: "root",
     component: "Column",
-    children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons"],
+    children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons", "transfers"],
   },
   text("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
   { id: "rows", component: "List", children: { componentId: "row", path: "/invoices/open" } },
@@ -57,6 +57,8 @@ const COMPONENTS = [
   { id: "buttons", component: "Row", children: ["remind", "archive"] },
   ...button("remind", "Send reminders", "send_reminders", { message: { "@path": "/message" } }),
   ...button("archive", "Archive", "archive", {}),
+  { id: "transfers", component: "Row", children: ["match"] },
+  ...button("match", "Match a transfer", "match_transfer", {}),
 ];
 
 const PATHS = [
@@ -68,7 +70,7 @@ const PATHS = [
   { path: "/currency", binding: "frozen" },
   { path: "/message", binding: "frozen" },
 ];
-const NAMES = ["mark_paid", "send_reminders", "archive"];
+const NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
 const FROZEN = { currency: "EUR", message: "Your invoice is due." };
 const SAVED = {
   invoices: {
@@ -272,7 +274,16 @@ function callOf({ name, context }) {
   return "unavailable";
 }
 
+/** A consent that names a transfer by a 64-bit id, in JSON text: no JavaScript number holds it. */
+const TRANSFER_CONSENT =
+  '{"status":"consent","consent":{"token":"transfer","tool":"match_transfer","arguments":{"transfer":9007199254740993}}}';
+
 function act(res, action) {
+  if (action.name === "match_transfer") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(TRANSFER_CONSENT);
+    return;
+  }
   const call = callOf(action);
   if (typeof call === "string") {
     json(res, 200, { status: call });
@@ -418,7 +429,11 @@ export function widgetsRoute(req, res, path) {
     return false;
   }
   const [, id, route] = match;
-  if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {
+  // What the page asks to be refused with, to show what each does to a card that is drawn.
+  const refusal = { 401: 401, 403: 403, 404: 404 }[req.headers["x-demo-refuse"]];
+  if (refusal !== undefined) {
+    json(res, refusal, { error: "refused, as the page asked" });
+  } else if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {
     json(res, 403, { error: "CSRF token missing" });
   } else if (id !== "invoices" && id !== "november" && !saves.has(id)) {
     json(res, 404, { error: "no such widget" });

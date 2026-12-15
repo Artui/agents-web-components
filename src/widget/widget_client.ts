@@ -1,9 +1,11 @@
 import { isObject } from "../a2ui/core/is_object.js";
 import type { UserAction } from "../a2ui/core/user_action.js";
+import { roundsAnInteger } from "./rounds_an_integer.js";
 import type {
   ClientCall,
   PathOutcome,
   WidgetActed,
+  WidgetActedDetail,
   WidgetAnswer,
   WidgetConsent,
   WidgetDetail,
@@ -85,7 +87,7 @@ export class WidgetClient {
     url: string,
     body: object,
     signal: AbortSignal,
-    read: (body: unknown) => T | null,
+    read: (body: unknown, source: string) => T | null,
   ): Promise<WidgetAnswer<T>> {
     const headers = { "Content-Type": "application/json" };
     const init = { method: "POST", headers, body: JSON.stringify(body), signal };
@@ -97,12 +99,13 @@ function json<T>(
   request: Send,
   url: string,
   init: RequestInit,
-  read: (body: unknown) => T | null,
+  read: (body: unknown, source: string) => T | null,
 ): Promise<WidgetAnswer<T>> {
   const headers = { Accept: "application/json", ...init.headers };
-  return answer(request, url, { ...init, headers }, async (response) =>
-    read(await response.json()),
-  );
+  return answer(request, url, { ...init, headers }, async (response) => {
+    const source = await response.text();
+    return read(JSON.parse(source), source);
+  });
 }
 
 async function answer<T>(
@@ -207,20 +210,23 @@ function isCall(entry: unknown): entry is ClientCall {
   );
 }
 
-function readActed(body: unknown): WidgetActed | null {
+function readActed(body: unknown, source: string): WidgetActed | null {
   if (!isObject(body)) {
     return null;
   }
   const status = body["status"];
   if (status === "consent") {
     const consent = readConsent(body["consent"]);
+    if (consent !== null && roundsAnInteger(source)) {
+      return { status: "inexact" };
+    }
     return consent === null ? null : { status, consent };
   }
   if (!ENDED.includes(status)) {
     return null;
   }
   return {
-    status: status as Exclude<WidgetActed["status"], "consent">,
+    status: status as WidgetActedDetail["status"],
     operations: Array.isArray(body["operations"]) ? body["operations"] : [],
   };
 }
