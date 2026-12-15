@@ -449,6 +449,7 @@ export async function probe(
   map: RouteMap = readContract("surfaces.json") as RouteMap,
 ): Promise<ProbeReport> {
   const vars = new Map(Object.entries(config.params ?? {}));
+  vars.delete("forked");
   const owned = new Map<string, string>();
   const surfaces: SurfaceResult[] = [];
   let document: unknown;

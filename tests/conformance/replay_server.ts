@@ -14,6 +14,9 @@ export interface Recorded {
   readonly contentType?: string;
 }
 
+/** An answer chosen by the request itself, as a route whose answer depends on its body or path. */
+export type Responder = (request: ReceivedRequest) => Recorded;
+
 /** `<surface> <METHOD> <path template>`, the route's identity in the map. */
 export type RouteKey = string;
 
@@ -34,7 +37,7 @@ export interface Replay {
   /** Every request received, in order. */
   readonly requests: ReceivedRequest[];
   /** Replace or add one route's answer while the server runs. */
-  set(key: RouteKey, answer: Recorded | undefined): void;
+  set(key: RouteKey, answer: Recorded | Responder | undefined): void;
   close(): Promise<void>;
 }
 
@@ -168,6 +171,12 @@ export function widgetsRecordings(): Map<RouteKey, Recorded> {
   ]);
 }
 
+/** Answers `held` to a body posted to `thread`, and `otherwise` to a body naming any other. */
+export function byThread(thread: string, held: Recorded, otherwise: Recorded): Responder {
+  return (request) =>
+    (JSON.parse(request.body) as { threadId?: string }).threadId === thread ? held : otherwise;
+}
+
 /** A deep copy of one recorded body, changed by `change`, for a falsifying test. */
 export function mutated(recorded: Recorded | undefined, change: (body: never) => void): Recorded {
   if (recorded === undefined) {
@@ -213,10 +222,10 @@ function read(request: IncomingMessage): Promise<string> {
  * the recordings lack answers 404, as an unknown path does; a body is never made up.
  */
 export async function startReplay(
-  recordings: Map<RouteKey, Recorded>,
+  recordings: Map<RouteKey, Recorded | Responder>,
   map: RouteMap = routeMap(),
 ): Promise<Replay> {
-  const table = new Map(recordings);
+  const table = new Map<RouteKey, Recorded | Responder>(recordings);
   const requests: ReceivedRequest[] = [];
   let origin = "";
   const routes = () =>
@@ -230,13 +239,15 @@ export async function startReplay(
   const server = createServer(async (request, response) => {
     const body = await read(request);
     const path = request.url ?? "/";
-    requests.push({ method: request.method ?? "", path, headers: request.headers, body });
+    const received = { method: request.method ?? "", path, headers: request.headers, body };
+    requests.push(received);
     const pathname = path.split("?")[0] ?? "";
     const hit = routes().find(
       (route) =>
         route.method === request.method && route.pattern.test(pathname) && table.has(route.key),
     );
-    const recorded = hit === undefined ? undefined : table.get(hit.key);
+    const entry = hit === undefined ? undefined : table.get(hit.key);
+    const recorded = typeof entry === "function" ? entry(received) : entry;
     send(response, recorded ?? { status: 404, body: { error: "not recorded" } });
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -258,11 +269,11 @@ export async function startReplay(
       uri: "ui://charts/bar.html",
     },
     requests,
-    set(key, recorded) {
-      if (recorded === undefined) {
+    set(key, answered) {
+      if (answered === undefined) {
         table.delete(key);
       } else {
-        table.set(key, recorded);
+        table.set(key, answered);
       }
     },
     close: () => new Promise<void>((done) => server.close(() => done())),

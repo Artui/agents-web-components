@@ -1,7 +1,8 @@
 import type { ProbeReport, RouteResult } from "./types.js";
 
 function route(each: RouteResult): string[] {
-  const where = each.url ?? each.path;
+  const label = each.url === undefined ? "" : (/ \([^)]*\)$/.exec(each.path)?.[0] ?? "");
+  const where = (each.url ?? each.path) + label;
   const status = each.status === undefined ? "" : ` ${each.status}`;
   const lines = [`    ${each.method} ${where}${status}  ${each.state}`];
   if (each.reason !== undefined) {

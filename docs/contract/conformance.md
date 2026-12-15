@@ -47,7 +47,8 @@ that later routes use for `{thread}` and `{run}`. Every other placeholder is cap
 earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit created) or taken
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
 answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
-each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. A
+each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. The
+fork's `threadId` is a fresh UUID too, one the kit keeps to delete the thread afterwards. A
 route with a placeholder nobody filled reads `skipped`, naming it.
 
 By default the kit sends only reads and the one run, which is a real model call on the server. A
@@ -56,9 +57,18 @@ route that writes runs only under `--writes`.
 ### What `--writes` changes on the server
 
 `--writes` writes only to what the kit itself created. The run it started is resumed and forked,
-each an AG-UI run input on that thread with a fresh `runId` and one user turn, so each is another
-model call, and each answer is checked as the run's stream is. The thread has its run cancelled,
-is renamed, marked read, and deleted after the resume and fork. A write the chat sends without a
+each an AG-UI run input with a fresh `runId` and one user turn, so each is another model call, and
+each answer is checked as the run's stream is. The resume is posted on the run's own thread. The
+fork is posted on a thread id the server has not seen, which the fork creates, and then posted
+again on the run's own thread, which the server holds: that second request must be answered `409`
+and is reported as `../fork/{run}/ (held thread)`. Any other 2xx is not a failure, since a server
+that allows it still serves the chat, but the result reads `skipped` with a warning that the server
+forked into a thread it already holds. That server ran the model once more and added a turn to
+the kit's own thread, which the next steps then rename and delete. Any other status fails. The
+second request is sent only when the first fork passed. The thread has its run cancelled,
+is renamed, marked read, and deleted after the resume and fork, and the thread the fork created is
+deleted after it, from the same [threads surface](threads.md), with a warning on that delete when
+it fails. Without a configured threads surface the forked thread stays on the server. A write the chat sends without a
 body (`read/`, the thread's `cancel/`, `DELETE`) is sent without one. Without
 a run (`--no-run`, or a run whose stream named no thread) every write to a `{thread}` or `{run}`
 reads `skipped`: a thread read from the list, or given with `--param`, is never written to. A
@@ -74,6 +84,7 @@ Some of what it creates stays behind, because no route deletes it:
 - **One skill and one routine per run of the command**, each left disabled. The skill is named
   `agui-conformance-` and eight hex digits, fresh each time.
 - **One attachment**, uploaded as a small text file.
+- **One forked thread**, when the threads surface is not configured or the delete of it fails.
 - **A real firing of that routine.** The routine's "run now" route starts it, as the button in the
   editor does, so the server runs its agent once.
 
@@ -87,7 +98,9 @@ Each route reads one of:
 - `fail`: a status the route does not accept, a body that is not JSON, or a body that does not
   validate. The report names the schema pointer (`threads.schema.json#/$defs/row`) and each error.
 - `absent`: a 404 or 405 from a route the contract lets a server leave out.
-- `skipped`: not sent, with the reason (a write without `--writes`, a placeholder with no value).
+- `skipped`: not sent, with the reason (a write without `--writes`, a placeholder with no value),
+  or sent and answered where the contract asks for a different status and the server is not failed
+  for it, which carries a warning (a fork into a thread the server already holds).
 
 A list that validated zero rows is a warning: it passed without checking a row.
 
@@ -113,7 +126,9 @@ below this release's is a warning, as it is in the chat.
 Which method and path answers which `$defs` is in
 [`surfaces.json`](surfaces.json), shipped beside the schemas: per surface its level, gate
 attribute, schema and routes, each with its `method`, `path` (relative to the gate's URL), `def`,
-whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). Its test pins each
+whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). The fork's body names
+`{thread}`, the held thread it is sent to second; the kit's first fork replaces that `threadId`
+with a fresh UUID of its own. Its test pins each
 route and body to the request the component sends (the routes of `widgets` no element
 sends yet, its delete and the list of one scope, are held to their schema instead), and `scripts/check-contract` hashes it with
 the schemas, so a newly required route raises the [contract version](index.md#version) as a
