@@ -53,6 +53,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Save as a widget opens landed below the visible part, so reaching its Save button took a scroll. The
   form now scrolls into view each time it opens. A form already in view does not move the page, and
   the title keeps the focus. Host opt-in: none.
+- **A widget given to `chatAbout` while the chat is changing conversation stays.** A page that set the
+  agent of an `<ag-ui-agents>` and called `chatAbout` in one go saw the chip appear and then go when
+  the agent's conversation arrived, so the question went out without the widget. The same happened to
+  a call made while `switchThread` was loading. The widget now belongs to the conversation being
+  opened, so the two calls may follow each other with nothing to wait for. A widget given before the
+  move still goes with it, and a later switch or a new chat still takes it away. If the conversation
+  fails to load, the widget stays with the one still on screen. Host opt-in: none; a wait between the
+  two calls can go.
+- **The composer keeps focus when the capabilities answer arrives.** With `data-capabilities-url`, or
+  an agent whose entry has a `capabilities_url`, the chat rebuilds itself when the answer names other
+  surfaces than it drew, and focus fell to the page, so what a person typed went nowhere. The composer
+  now gets focus back, with the draft, the selection and the scroll position as they were. A chat that
+  did not have focus no longer takes it at that moment, under `data-autofocus` too. Host opt-in: none.
 
 ## [0.45.0] — 2026-12-15
 

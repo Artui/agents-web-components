@@ -42,6 +42,8 @@ agent at a time.
   remount it cancels a run in flight. Setting `agent` (attribute or property) switches;
   **`ag-ui-agent-change`** (`AGENT_CHANGE_EVENT`, detail `{ agent }`) fires each time. The
   getter answers the id of the entry the chat is on.
+  A page may set `agent` and call the chat's
+  [`chatAbout()`](host-seams.md#what-the-chat-is-about-a-saved-widget) in the same task: the widget is for the conversation the switch opens.
 - **What the agent declares.** **`getCapabilities()`** resolves the mounted entry's
   `capabilities`, AG-UI's `AgentCapabilities` as `AbstractAgent.getCapabilities()` answers it,
   or `undefined` before a listing and for an entry from a server that predates them. A host can
