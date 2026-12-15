@@ -5,13 +5,19 @@
 [![Docs](https://img.shields.io/badge/docs-artui.github.io-blue)](https://artui.github.io/agents-web-components/)
 [![License](https://img.shields.io/npm/l/%40artooi%2Fagents-web-components)](https://github.com/Artui/agents-web-components/blob/main/LICENSE)
 
-Framework-free Web Components over the [AG-UI](https://docs.ag-ui.com) protocol. Drop
-`<ag-ui-chat>` into any page, SPA or MPA, any framework or none, point it at an AG-UI
-endpoint, and you get a streaming chat sidebar that can call tools you register in the
-browser. It wraps [`@ag-ui/client`](https://www.npmjs.com/package/@ag-ui/client)'s
-`HttpAgent`; no server framework and no admin specifics live here.
+A chat panel for your AI agent, as one HTML tag.
 
-**[Live demo](https://artui.github.io/agents-web-components/demo/)** (a scripted agent, running in your browser) ·
+```html
+<ag-ui-chat endpoint="/agent/"></ag-ui-chat>
+```
+
+It works in React, Vue, Svelte, Angular or a page with no framework, and talks to any server
+that speaks the open [AG-UI](https://docs.ag-ui.com) protocol. The agent can call functions you
+register in the page, and the panel asks the user before a destructive one runs.
+
+![The agent fills in an article form on the page, then asks for confirmation before saving it](https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/images/fill-and-save.gif)
+
+**[Try the live demo](https://artui.github.io/agents-web-components/demo/)** (a scripted agent, running in your browser) ·
 **[Documentation](https://artui.github.io/agents-web-components/)**
 
 ## Install
