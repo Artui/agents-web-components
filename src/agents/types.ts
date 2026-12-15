@@ -26,6 +26,8 @@ export interface AgentEntry {
   readonly capabilities_url?: string | null;
   /** The connectors editor (or its `available/` base without one); absent from an older server. */
   readonly connectors_url?: string | null;
+  /** The saved widgets, which a surface drawn in the chat is saved to; absent from an older server. */
+  readonly widgets_url?: string | null;
   /**
    * What the mount declares of AG-UI's `AgentCapabilities` (django-ag-ui 0.88.1),
    * absent from an older server. An undeclared key is absent, never `false`.

@@ -38,7 +38,14 @@ const CHAT_ATTRIBUTES = [
   ["transcribe_url", "data-transcribe-url"],
   ["capabilities_url", "data-capabilities-url"],
   ["connectors_url", "data-connectors-url"],
+  ["widgets_url", "data-widgets-url"],
 ] as const satisfies readonly (readonly [keyof AgentEntry, string])[];
+
+/**
+ * The keys a server may be older than: an entry without one leaves the chat's
+ * attribute as it is, the host's own or what the entry before it set.
+ */
+const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = ["connectors_url", "widgets_url"];
 
 const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
 
@@ -291,8 +298,7 @@ export class AgUiAgents extends HTMLElement {
     chat.remove();
     for (const [key, attribute] of CHAT_ATTRIBUTES) {
       const value = entry[key];
-      // An entry from a server older than the key keeps the host's own data-connectors-url.
-      if (value === undefined && key === "connectors_url") {
+      if (value === undefined && KEPT_WHEN_ABSENT.includes(key)) {
         continue;
       }
       if (value === null || value === undefined) {

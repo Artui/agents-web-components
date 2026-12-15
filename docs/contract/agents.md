@@ -51,8 +51,13 @@ first. Read by `AgUiAgents.refresh` in `src/agents/ag_ui_agents.ts`.
 
 Each URL key fills one chat attribute when the chat is mounted on the entry (`CHAT_ATTRIBUTES`
 in `src/agents/ag_ui_agents.ts`). A URL is a string, or `null` for a route the mount does not
-serve; `null` and an absent key both leave the attribute unset, except `connectors_url`, whose
-absence keeps the host's own `data-connectors-url` (a server older than the key).
+serve; `null` and an absent key both leave the attribute unset, except `connectors_url` and
+`widgets_url`, which a server may be older than. `null` in either removes the attribute, and an
+entry without the key leaves the attribute as it is: the page's own value, where no entry has
+replaced it. A switch from an entry with the key to one without it therefore keeps the first
+entry's URL, and the page's own value does not come back. A server that sends either key should
+therefore send it in every entry, with `null` where the mount does not serve the route. The page's
+side is in [URLs an older server does not send](../agents.md#urls-an-older-server-does-not-send).
 
 | Key | Fills | Surface |
 | --- | --- | --- |
@@ -66,10 +71,12 @@ absence keeps the host's own `data-connectors-url` (a server older than the key)
 | `transcribe_url` | `data-transcribe-url` | `transcribe` |
 | `capabilities_url` | `data-capabilities-url` | the [capabilities document](capabilities.md) |
 | `connectors_url` | `data-connectors-url` | `connectors` |
+| `widgets_url` | `data-widgets-url` | [`widgets`](widgets.md): where the chat saves a surface it drew |
 
-django-ag-ui sends every key, `null` for a route it does not mount (`capabilities_url` and
-`connectors_url` since 0.101.0); go-services sends every key but those two. No URL key is
-required.
+django-ag-ui sends every key but `widgets_url`, `null` for a route it does not mount
+(`capabilities_url` and `connectors_url` since 0.101.0); go-services sends every key but those
+three. No URL key is required, and `widgets_url` is an optional addition, so the contract version
+does not change with it.
 
 ### `capabilities`
 
@@ -206,3 +213,5 @@ thread on its agent instead.
 - **Every directory entry may carry a connectors URL.** `connectors_url` is in django-ag-ui's
   entries since 0.101.0 and maps to `data-connectors-url`; go-services' entries do not carry it
   yet.
+- **No recorded directory carries `widgets_url` yet.** The key is stated here first; until a server
+  sends it, a page sets `data-widgets-url` itself.
