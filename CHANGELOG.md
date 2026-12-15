@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- **The README opens with the tag, a recording of the panel driving a page, and the live demo.**
+
 ## [0.43.1] — 2026-12-15
 
 ### Fixed
