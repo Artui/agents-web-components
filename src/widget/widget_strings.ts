@@ -12,6 +12,7 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   refreshed: "Refreshed.",
   refreshFailed: "Could not refresh. This is the data read before.",
   refreshSoon: "It refreshes again in {seconds} seconds.",
+  chatAbout: "Chat about this",
   pin: "Pin",
   pinFailed: "Could not change the pin.",
   savedAt: "Saved {time}",

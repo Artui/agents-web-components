@@ -84,7 +84,8 @@
       <section class="intro">
         <h1>Saved widgets</h1>
         Each card below the list is one <code>&lt;ag-ui-widget&gt;</code>, drawn by its id from the mock
-        server's <code>/widgets/</code>; <code>&lt;ag-ui-widgets&gt;</code> draws the list. There is no chat on this page.
+        server's <code>/widgets/</code>; <code>&lt;ag-ui-widgets&gt;</code> draws the list. None of them needs the chat in the corner, which
+        is there for Chat about this.
         <a href="/scenarios/widget/">Back to the demo</a>
         <ul>
           <li>
@@ -115,6 +116,13 @@
             action on one is followed by a refresh of the other, within about 6 seconds.
           </li>
           <li>
+            <strong>Chat about this.</strong> The pinned ones and the live one carry
+            <code>chat-about</code>, so they have the button; the two beside the live one do not. Press
+            it: the chat opens with the widget's name in a chip. Pick what the agent looks at, ask
+            anything, and the answer says what it was told. Take the chip away, or start a new chat,
+            and it is told nothing of the widget.
+          </li>
+          <li>
             <strong>A refusal.</strong> Pick an answer beside the note, then press Refresh on a card: a
             401 keeps its data, a 403 or a 404 empties it. Pick "as usual" and press Try again to have
             it back.
@@ -131,8 +139,11 @@
         <div class="controls">
           <label class="check"><input type="checkbox" id="pinned" checked /> Only the pinned ones</label>
           <button type="button" id="reload">Read the list again</button>
+          <label class="check"
+            ><input type="checkbox" id="new-chat" /> Chat about this starts a new chat</label
+          >
         </div>
-        <ag-ui-widgets data-widgets-url="/widgets/" pinned></ag-ui-widgets>
+        <ag-ui-widgets data-widgets-url="/widgets/" pinned chat-about></ag-ui-widgets>
       </section>
       <section>
         <h2>Live</h2>
@@ -154,6 +165,7 @@
           data-widgets-url="/widgets/"
           widget-id="invoices"
           refresh-seconds="30"
+          chat-about="data"
         ></ag-ui-widget>
       </section>
       <section>
@@ -167,6 +179,7 @@
         <pre id="log"></pre>
       </section>
     </main>
+    <ag-ui-chat endpoint="/agent/" placement="floating"></ag-ui-chat>
     <script type="module" src="/app/widget.js"></script>
   </body>
 </html>

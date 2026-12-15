@@ -398,6 +398,15 @@ export const PAGE_MAP_TABLE_HEADER_LIMIT = 20;
 export const PLACE_CONTEXT = "place";
 
 /**
+ * The description of the context entry naming the saved widget the conversation
+ * is about. Its value is JSON, `{id, title, include}`, never the widget's data.
+ */
+export const WIDGET_CONTEXT = "widget";
+
+/** What of a widget a reference can include, in the order the chip offers them. */
+export const WIDGET_INCLUDES = ["both", "widget", "data"] as const;
+
+/**
  * Default upper bound on frontend tool-call → re-run rounds within one send.
  * Overridable via `data-max-tool-rounds`, or `AgUiClientConfig.maxToolRounds`
  * for a host driving the client directly.
@@ -583,6 +592,9 @@ export const ICON_VOICE = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="t
 
 /** A pushpin on a widget's Pin toggle: an outline, which the stylesheet fills and stands up while it is pinned. */
 export const ICON_PIN = `<svg class="pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9.5 3v7L6 14.5h12L14.5 10V3M12 14.5V21"/></svg>`;
+
+/** The mark of the chip naming the saved widget a conversation is about. */
+export const ICON_WIDGET = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.5 16v-3M12 16V8M15.5 16v-5.5"/></svg>`;
 
 /** The place chip's mark when the place brings no icon of its own (a map pin). */
 export const ICON_PLACE = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>`;
@@ -1014,6 +1026,12 @@ export const WIDGET_PINNED_EVENT = "ag-ui-widget-pinned";
 
 /** A request of the widget failed, or was refused. `detail` is {@link WidgetErrorDetail}. */
 export const WIDGET_ERROR_EVENT = "ag-ui-widget-error";
+
+/**
+ * A person pressed a widget's Chat about this. `detail` is {@link WidgetReference},
+ * which a host hands to a chat's `chatAbout`.
+ */
+export const CHAT_ABOUT_EVENT = "ag-ui-chat-about";
 
 /** The Custom Element tag name registered by {@link defineWidgets}. */
 export const WIDGETS_TAG = "ag-ui-widgets";

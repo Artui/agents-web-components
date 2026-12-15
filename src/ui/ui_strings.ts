@@ -211,6 +211,15 @@ export interface UiStrings extends ConnectorsStrings {
   placeStopSharing: string;
   /** The place toggle while the place is withheld: pressing it sends it again. */
   placeShareAgain: string;
+  /** The tooltip and name of the chip for the widget the conversation is about. Token: `{title}`. */
+  referenceShared: string;
+  /** The name of the chip's list of what the agent is to look at. */
+  referenceInclude: string;
+  referenceBoth: string;
+  referenceWidget: string;
+  referenceData: string;
+  /** The chip's button that takes it away. Token: `{title}`. */
+  referenceRemove: string;
 
   // ── Tool-call card ──────────────────────────────────────────────────────────
   /** Status pill while the call runs. */
@@ -827,6 +836,12 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   placeWithheld: "{label} is not sent with your next message",
   placeStopSharing: "Stop sharing this page",
   placeShareAgain: "Share this page again",
+  referenceShared: "The agent is told you are asking about {title}",
+  referenceInclude: "What the agent looks at",
+  referenceBoth: "Widget and data",
+  referenceWidget: "Widget only",
+  referenceData: "Data only",
+  referenceRemove: "Stop asking about {title}",
 
   toolRunning: "running…",
   toolDeferred: "waiting for you",

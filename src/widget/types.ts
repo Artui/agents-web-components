@@ -15,6 +15,8 @@ export interface WidgetStrings {
   readonly refreshFailed: string;
   /** Asked inside the server's floor: the refresh is sent in `{seconds}`, when the floor lets it. */
   readonly refreshSoon: string;
+  /** The button the `chat-about` attribute puts on a card. */
+  readonly chatAbout: string;
   /** The toggle's name, pressed while the widget is pinned. */
   readonly pin: string;
   readonly pinFailed: string;

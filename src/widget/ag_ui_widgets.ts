@@ -21,6 +21,7 @@ import { WIDGETS_STYLES } from "./widgets_styles.js";
 /** The attributes each card carries as the list does. */
 const PASSED: readonly string[] = [
   "refresh-seconds",
+  "chat-about",
   "data-csrf-token",
   "data-csrf-cookie",
   "data-csrf-header",
@@ -33,6 +34,7 @@ const CARD_PARTS = [
   "title",
   "pin",
   "refresh",
+  "chat-about",
   "saved",
   "surface",
   "messages",
@@ -64,7 +66,7 @@ interface Card {
 }
 
 /**
- * `<ag-ui-widgets data-widgets-url pinned refresh-seconds>`: the saved widgets
+ * `<ag-ui-widgets data-widgets-url pinned refresh-seconds chat-about>`: the saved widgets
  * a viewer may see, or with `pinned` the ones they pinned, each an
  * `<ag-ui-widget>` of its own, in the server's order.
  *

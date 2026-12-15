@@ -232,6 +232,7 @@ describe("the package entries", () => {
     expect(Object.keys(widget).sort()).toEqual([
       "AgUiWidget",
       "AgUiWidgets",
+      "CHAT_ABOUT_EVENT",
       "WIDGETS_LOADED_EVENT",
       "WIDGETS_TAG",
       "WIDGET_ACTED_EVENT",

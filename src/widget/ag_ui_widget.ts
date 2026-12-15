@@ -11,6 +11,7 @@ import type { UserAction } from "../a2ui/core/user_action.js";
 import { BASIC_FUNCTIONS } from "../a2ui/functions/basic_functions.js";
 import { hostCatalog } from "../a2ui/host_catalog.js";
 import {
+  CHAT_ABOUT_EVENT,
   ICON_PIN,
   WIDGET_ACTED_EVENT,
   WIDGET_ERROR_EVENT,
@@ -21,6 +22,8 @@ import {
 import type { MaybeAsync } from "../core/when_ready.js";
 import { type ClientTool, ClientToolRegistry } from "../tools/client_tool_registry.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
+import { includeOf } from "../ui/place/include_of.js";
+import type { WidgetReference } from "../ui/place/widget_reference.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
 import { RefreshClock } from "./refresh_clock.js";
@@ -95,8 +98,8 @@ interface Place {
 }
 
 /**
- * `<ag-ui-widget data-widgets-url widget-id refresh-seconds>`: one saved
- * widget, drawn with no chat on the page (`docs/contract/widgets.md`).
+ * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about>`: one
+ * saved widget, drawn with no chat on the page (`docs/contract/widgets.md`).
  *
  * It fetches the widget, draws its surface with the a2ui renderers and, for a
  * live one, refreshes its bound paths on load, every `refresh-seconds` while
@@ -110,11 +113,19 @@ interface Place {
  * the server; one that writes is first shown to the viewer with the tool and
  * every argument, and posted again only once they agree.
  *
+ * With `chat-about` it offers a Chat about this button, whose event names the
+ * widget for a host to hand to a chat.
+ *
  * Each `ag-ui-widget-*` event bubbles and is composed, and carries no data of
  * the widget's.
  */
 export class AgUiWidget extends HTMLElement {
-  static readonly observedAttributes = ["data-widgets-url", "widget-id", "refresh-seconds"];
+  static readonly observedAttributes = [
+    "data-widgets-url",
+    "widget-id",
+    "refresh-seconds",
+    "chat-about",
+  ];
 
   /** Static request headers, sent with every request. */
   headers: Record<string, string> = {};
@@ -132,6 +143,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #pin = button("pin");
   readonly #pinLabel = document.createElement("span");
   readonly #refresh = button("refresh");
+  readonly #chatAbout = button("chat-about");
   readonly #saved = part("time", "saved");
   readonly #surface = part("div", "surface");
   readonly #asking = document.createElement("div");
@@ -187,7 +199,8 @@ export class AgUiWidget extends HTMLElement {
     this.#messages.append(this.#withheld, this.#unread, this.#status);
     this.#pin.innerHTML = ICON_PIN;
     this.#pin.append(this.#pinLabel);
-    this.#header.append(this.#title, this.#pin, this.#refresh);
+    this.#chatAbout.hidden = true;
+    this.#header.append(this.#title, this.#pin, this.#refresh, this.#chatAbout);
     this.#frame.append(
       this.#header,
       this.#saved,
@@ -200,6 +213,14 @@ export class AgUiWidget extends HTMLElement {
     this.#root.append(this.#frame);
     this.#pin.addEventListener("click", () => void this.#togglePin());
     this.#refresh.addEventListener("click", () => this.#askRefresh());
+    this.#chatAbout.addEventListener("click", () => {
+      const id = this.#id;
+      this.#emit<WidgetReference>(CHAT_ABOUT_EVENT, {
+        id,
+        title: (this.#shown as Shown).detail.title || id,
+        include: includeOf(this.getAttribute("chat-about")),
+      });
+    });
     this.#retry.addEventListener("click", () => {
       // The button goes as the fetch starts, so focus waits on the frame.
       this.#frame.focus();
@@ -307,6 +328,10 @@ export class AgUiWidget extends HTMLElement {
     }
     if (name === "refresh-seconds") {
       this.#planNext();
+      return;
+    }
+    if (name === "chat-about") {
+      this.#chatAbout.hidden = value === null;
       return;
     }
     // Another widget: nothing of the last one stays, its floor included.
@@ -825,6 +850,7 @@ export class AgUiWidget extends HTMLElement {
     this.#setPinned(this.#pinned);
     this.#refresh.textContent = strings.refresh;
     this.#refresh.hidden = !this.#refreshable;
+    this.#chatAbout.textContent = strings.chatAbout;
     this.#retry.textContent = strings.retry;
     this.#withheld.textContent = strings.withheld;
     this.#unread.textContent = strings.unread;
