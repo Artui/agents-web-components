@@ -111,7 +111,8 @@ npm update zod                           # npm
 ```
 
 Check with `pnpm why zod` or `npm ls zod`: every line should read 4.6.6 or later. An app that
-does depend on zod shares that one copy, so move its own dependency to `^4.6.6` instead; zod 4 still ships the zod 3 API at `zod/v3` (`import { z } from "zod/v3"`).
+does depend on zod shares that one copy, so move its own dependency to `^4.6.6` instead; zod 4
+still ships the zod 3 API at `zod/v3` (`import { z } from "zod/v3"`).
 
 ## The vendored file set
 

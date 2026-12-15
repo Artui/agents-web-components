@@ -78,9 +78,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The vendored bundles are built from zod 4.6, which closes
   [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).** zod checks each event
   a run streams, and a large array that failed the check could exhaust the tab's memory; no zod 3
-  has the fix. Only the chat's files changed, `agents-web-components.bundle.js`,
-  `agents-web-components.root.bundle.js` and their chunks: each is about 24 KB larger, 7 KB gzipped
-  (the chat 699,330 to 723,496 bytes, the package root 418,390 to 442,556). zod 4's JSON Schema
+  has the fix. Only the chat's files hold zod, `agents-web-components.bundle.js`,
+  `agents-web-components.root.bundle.js` and their chunks, and it makes each about 24 KB larger,
+  7 KB gzipped. With the rest of this release the chat goes from 699,330 to 730,077 bytes (204,927
+  gzipped) and the package root from 418,390 to 443,419 (135,796). zod 4's JSON Schema
   code, which nothing here calls, is left out. A rejected event reads as before.
   A host that vendors the files gets the fix by vendoring this release. A host that installs the
   package from npm has its own zod: check that its lock has 4.6.6 or later, and drop an override

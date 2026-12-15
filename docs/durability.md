@@ -308,7 +308,8 @@ then nothing is written over: the transcript says why, and Retry or the next sen
 With the default store, this survives a reload, a switch to another conversation and back, and
 duplicating the tab.
 Until the earlier turns are read, the tab's `sessionStorage` keeps the id of the run you forked
-beside the conversation, and the element reads the server again before each send. The address is
+beside the conversation, and the element reads the server again before each send. A turn you
+type meanwhile waits above the composer, as during a restore, and goes once they are read. The address is
 taken from the page's own `data-runs-url` each time and is never stored. On a page without that
 attribute, a send the server can't be read for isn't made, and the transcript says the
 conversation couldn't be loaded.
