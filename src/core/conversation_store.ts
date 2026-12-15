@@ -16,6 +16,20 @@ export interface NavigationCheckpoint {
 }
 
 /**
+ * What {@link SessionStorageStore} remembers of a forked thread whose earlier
+ * turns have not been read from the server yet.
+ *
+ * The run rather than the address it is forked at, so a reload asks the address
+ * the page names then, and nothing written in storage can choose another.
+ */
+export interface ForkRecord {
+  /** The run the thread was forked from. */
+  readonly run: string;
+  /** The id of the first turn sent in the fork, or `null` until one was. */
+  readonly first: string | null;
+}
+
+/**
  * Lightweight metadata for one conversation — the thread-drawer row shape, so
  * the drawer renders without loading message bodies. `title` defaults to a
  * truncation of the first user message until an explicit rename, `preview` is a
@@ -194,6 +208,7 @@ const THREAD_SUFFIX = "thread";
 const THREADS_SUFFIX = "threads";
 const MESSAGES_SUFFIX = "messages:";
 const CHECKPOINT_SUFFIX = "checkpoint:";
+const FORK_SUFFIX = "fork:";
 // Marks an id this store minted and nothing has been sent in yet. Dropped on
 // the first save, so it never outlives the one question it answers.
 const MINTED_SUFFIX = "minted:";
@@ -371,7 +386,35 @@ export class SessionStorageStore implements ClientConversationStore {
     this.#write(key, JSON.stringify(checkpoint));
   }
 
+  /** The fork `threadId` is still missing the earlier turns of, or `null`. */
+  loadFork(threadId: string): ForkRecord | null {
+    const stored = this.#readJson<Partial<Record<keyof ForkRecord, unknown>>>(
+      this.#key(FORK_SUFFIX + threadId),
+    );
+    const run = stored?.run;
+    if (typeof run !== "string" || run === "") {
+      return null;
+    }
+    if (typeof stored?.first === "string") {
+      return { run, first: stored.first };
+    }
+    // Not noted before the page went, so the copy kept here, which begins with it, says.
+    const own = this.#readJson<Message[]>(this.#key(MESSAGES_SUFFIX + threadId));
+    return { run, first: own?.[0]?.id ?? null };
+  }
+
+  /** Remember that `threadId` is missing its earlier turns, or forget it when given `null`. */
+  saveFork(threadId: string, fork: ForkRecord | null): void {
+    const key = this.#key(FORK_SUFFIX + threadId);
+    if (fork === null) {
+      sessionStorage.removeItem(key);
+      return;
+    }
+    this.#write(key, JSON.stringify(fork));
+  }
+
   clear(threadId: string): void {
+    sessionStorage.removeItem(this.#key(FORK_SUFFIX + threadId));
     sessionStorage.removeItem(this.#key(MESSAGES_SUFFIX + threadId));
     sessionStorage.removeItem(this.#key(CHECKPOINT_SUFFIX + threadId));
     sessionStorage.removeItem(this.#key(MINTED_SUFFIX + threadId));
@@ -502,6 +545,7 @@ function isOwnedSuffix(suffix: string): boolean {
     suffix === THREADS_SUFFIX ||
     suffix.startsWith(MESSAGES_SUFFIX) ||
     suffix.startsWith(CHECKPOINT_SUFFIX) ||
+    suffix.startsWith(FORK_SUFFIX) ||
     suffix.startsWith(MINTED_SUFFIX)
   );
 }

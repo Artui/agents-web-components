@@ -14,7 +14,7 @@ export type Answer =
   | { readonly text: string }
   | { readonly call: string }
   | { readonly approval: string }
-  | { readonly error: string; readonly unstored?: true }
+  | { readonly error: string; readonly unstored?: true; readonly partial?: string }
   | { readonly refuse: number }
   | { readonly hang: true; readonly started?: true };
 
@@ -186,7 +186,14 @@ export class FakeAgUiServer {
       if (answer.unstored !== true) {
         this.#store(threadId, history, asked);
       }
-      return sse([start, { type: "RUN_ERROR", message: answer.error }]);
+      const partial =
+        answer.partial === undefined
+          ? []
+          : [
+              { type: "TEXT_MESSAGE_START", messageId: id, role: "assistant" },
+              { type: "TEXT_MESSAGE_CONTENT", messageId: id, delta: answer.partial },
+            ];
+      return sse([start, ...partial, { type: "RUN_ERROR", message: answer.error }]);
     }
     if ("text" in answer) {
       const said: Message = { id, role: "assistant", content: answer.text };
