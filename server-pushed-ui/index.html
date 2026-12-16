@@ -2859,7 +2859,8 @@ conversation. The attribute names a server that answers the
 With <code>data-capabilities-url</code> set too, the document has to list <code>widgets</code> in its
 <code>surfaces</code>. A <code>chat</code> object of your own needs every optional member of
 <code>A2uiHost</code>; an <code>&lt;ag-ui-chat&gt;</code> has them. Set the attribute before the
-conversation draws: a surface reads it when it is drawn.</p>
+conversation draws: a surface reads it when it is drawn. Under <code>&lt;ag-ui-agents&gt;</code> the
+provider sets it from the mounted entry's <code>widgets_url</code>.</p>
 <p>The button shows once the run that draws the surface has ended, and on a restored
 surface as well: a save sends the agent nothing and repeats no action. It opens
 a form that asks for:</p>

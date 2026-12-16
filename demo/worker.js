@@ -630,6 +630,7 @@ data: ${body2}
   // demo/agents-home.mjs
   var AGENTS = "/agents-home/agents/";
   var INBOX = "/agents-home/inbox/";
+  var ECHO_CAPABILITIES = "/agents-home/echo-capabilities/";
   var ORIGIN_PATH = process.env.DEMO_BASE ?? "";
   var NONE = {
     tools_url: null,
@@ -639,7 +640,8 @@ data: ${body2}
     skill_editor_url: null,
     routines_url: null,
     attachments_url: null,
-    transcribe_url: null
+    transcribe_url: null,
+    widgets_url: null
   };
   var DIRECTORY = JSON.stringify({
     agents: [
@@ -651,8 +653,23 @@ data: ${body2}
         endpoint: `${ORIGIN_PATH}/status/agent/`,
         threads_url: `${ORIGIN_PATH}/status/threads/`
       },
-      { ...NONE, id: "echo", name: "Echo", description: "The plain mock agent", endpoint: `${ORIGIN_PATH}/agent/` }
+      {
+        ...NONE,
+        id: "echo",
+        name: "Echo",
+        description: "The plain mock agent, which keeps saved widgets",
+        endpoint: `${ORIGIN_PATH}/agent/`,
+        tools_url: `${ORIGIN_PATH}/tools/`,
+        widgets_url: `${ORIGIN_PATH}/widgets/`,
+        capabilities_url: `${ORIGIN_PATH}${ECHO_CAPABILITIES}`
+      }
     ]
+  });
+  var CAPABILITIES = JSON.stringify({
+    contractVersion: 1,
+    surfaces: ["tools", "widgets"],
+    identity: { name: "echo" },
+    transport: { streaming: true }
   });
   function tagged(body2) {
     return { body: body2, etag: `"${createHash("sha1").update(body2).digest("hex").slice(0, 16)}"` };
@@ -684,13 +701,15 @@ data: ${body2}
     req.on("close", () => clearInterval(timer));
   }
   function agentsHomeRoute(req, res, path) {
-    if (req.method !== "GET" || path !== AGENTS && path !== INBOX) {
+    if (req.method !== "GET" || ![AGENTS, INBOX, ECHO_CAPABILITIES].includes(path)) {
       return false;
     }
     process.stdout.write(`agents-home ${req.method} ${req.url}
 `);
     if (path === AGENTS) {
       answer(req, res, tagged(DIRECTORY));
+    } else if (path === ECHO_CAPABILITIES) {
+      answer(req, res, tagged(CAPABILITIES));
     } else if ((req.headers.accept ?? "").includes("text/event-stream")) {
       follow2(req, res);
     } else {
@@ -1487,6 +1506,7 @@ data: ${body2}
     { number: 1043, customer: CUSTOMERS[2], total: 75 }
   ];
   var pinned = /* @__PURE__ */ new Set(["invoices", "november"]);
+  var deleted = /* @__PURE__ */ new Set();
   var CREATED = {
     invoices: "2026-12-07T09:00:00+00:00",
     november: "2026-11-30T16:30:00+00:00",
@@ -1775,6 +1795,18 @@ data: ${body2}
     saved.channel = CHANNELS.find((channel) => channel !== saved.channel);
     json3(res, 200, { paths: [{ path: "/release/channel", status: "ok", value: [saved.channel] }] });
   }
+  function remove(res, id2) {
+    if (id2 === "november") {
+      json3(res, 403, { error: "only Ana Sousa may delete this widget" });
+      return;
+    }
+    if (!saves.delete(id2)) {
+      deleted.add(id2);
+    }
+    pinned.delete(id2);
+    res.writeHead(204);
+    res.end();
+  }
   function readBody2(req, then) {
     let raw = "";
     req.on("data", (chunk) => {
@@ -1784,9 +1816,15 @@ data: ${body2}
   }
   function widgetsRoute(req, res, path) {
     if (path === "/widgets/" && req.method === "GET") {
+      if (req.headers["x-demo-restore"] !== void 0) {
+        if (deleted.has("invoices")) {
+          pinned.add("invoices");
+        }
+        deleted.clear();
+      }
       const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
       json3(res, 200, {
-        widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id3) => !only || pinned.has(id3)).map(row),
+        widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id3) => !deleted.has(id3) && (!only || pinned.has(id3))).map(row),
         modes: { personal: ["live", "snapshot"], shared: ["live"] }
       });
       return true;
@@ -1805,10 +1843,12 @@ data: ${body2}
       json3(res, refusal, { error: "refused, as the page asked" });
     } else if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {
       json3(res, 403, { error: "CSRF token missing" });
-    } else if (!Object.hasOwn(CREATED, id2) && !saves.has(id2)) {
+    } else if (deleted.has(id2) || !Object.hasOwn(CREATED, id2) && !saves.has(id2)) {
       json3(res, 404, { error: "no such widget" });
     } else if (req.method === "GET" && route === void 0) {
       json3(res, 200, widget(id2, req.headers.host));
+    } else if (req.method === "DELETE" && route === void 0) {
+      remove(res, id2);
     } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
       pinned[req.method === "PUT" ? "add" : "delete"](id2);
       res.writeHead(204);

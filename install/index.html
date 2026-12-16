@@ -2272,22 +2272,29 @@ comparison, the vendored chat in 0.39.0 is 690,987 bytes (193,619 gzipped) by th
 </tr>
 </tbody>
 </table>
-<p>zod reaches your install as a peer of <code>@ag-ui/core</code> and <code>@ag-ui/client</code>, which admit zod 3.25 or
-4. A fresh npm or pnpm install resolves the newest zod 4. From zod 4.2, every schema
-constructor calls into part of zod's JSON Schema code, so about 18 KB of it stays whatever the
-bundler does. The vendored bundle replaces that part with a stub. The package does not export the
-stub, because a schema of your own in the same bundle would lose its <code>toJSONSchema()</code>.</p>
+<p>zod reaches your install as a peer of <code>@ag-ui/core</code> and <code>@ag-ui/client</code>, which admit zod 3.25 or 4. A
+fresh npm or pnpm install resolves the newest zod 4. From 0.46.0 this package needs both <code>@ag-ui</code>
+packages at 1.0.4 or later, because <code>@ag-ui/client</code> 1.0.0 to 1.0.3 depends on zod 3 itself. From zod 4.2, every schema constructor calls into part of zod's JSON
+Schema code, so about 18 KB of it stays whatever the bundler does. The vendored bundle replaces that
+part with a stub. The package does not export the stub, because a schema of your own in the same
+bundle would lose its <code>toJSONSchema()</code>.</p>
 <p>Do not hold zod at 3 to save those bytes, as this page suggested until 0.44.0: no zod 3 has the
 fix for <a href="https://github.com/advisories/GHSA-mrhx-c7xc-m3w5">GHSA-mrhx-c7xc-m3w5</a>, and neither has
-a zod 4 below 4.6.6. If your lock still has one, raise it. Removing an override does not: the
-lock keeps the zod it holds. Remove the override, then, in an app that does not depend on zod
-itself, move the locked copy:</p>
+a zod 4 below 4.6.6. If your lock still has one, remove any override that holds zod at 3 and
+raise this package to 0.46.0 or later. npm then moves a zod 3 to zod 4 by itself. pnpm keeps the zod
+its lock holds, and npm keeps an older zod 4, so in an app that does not depend on zod itself, move
+the locked copy after the raise:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pnpm<span class="w"> </span>add<span class="w"> </span>zod@^4.6.6<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pnpm<span class="w"> </span>remove<span class="w"> </span>zod<span class="w">   </span><span class="c1"># pnpm: the lock keeps 4.6.x</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>npm<span class="w"> </span>update<span class="w"> </span>zod<span class="w">                           </span><span class="c1"># npm</span>
 </code></pre></div>
-<p>Check with <code>pnpm why zod</code> or <code>npm ls zod</code>: every line should read 4.6.6 or later. An app that
-does depend on zod shares that one copy, so move its own dependency to <code>^4.6.6</code> instead; zod 4
-still ships the zod 3 API at <code>zod/v3</code> (<code>import { z } from "zod/v3"</code>).</p>
+<p>With 0.45.0 or older the lock can hold an <code>@ag-ui/client</code> that brings zod 3 back, so move those
+packages first: <code>pnpm update "@ag-ui/*"</code>, or <code>npm update @ag-ui/client @ag-ui/core zod</code>. Do not rely
+on an override of <code>zod: ^4.6.6</code> in <code>pnpm-workspace.yaml</code>: pnpm does not apply it to a zod 3 that is
+already locked as a peer.</p>
+<p>Check with <code>pnpm why zod</code> or <code>npm ls zod</code>, now and after each raise of this package: every line
+should read 4.6.6 or later. An app that does depend on zod shares that one copy, so move its own
+dependency to <code>^4.6.6</code> instead; zod 4 still ships the zod 3 API at <code>zod/v3</code>
+(<code>import { z } from "zod/v3"</code>).</p>
 <h2 id="the-vendored-file-set">The vendored file set<a class="headerlink" href="#the-vendored-file-set" title="Permanent link">&para;</a></h2>
 <p>The <code>/bundle</code> entry inlines every dependency, so a host that can't (or won't) run a JS build,
 for example a server-rendered app, copies the built files into its <code>static/</code> directory and

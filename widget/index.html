@@ -1074,6 +1074,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#deleting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#as-pins-change" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2396,6 +2407,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#deleting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#as-pins-change" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2537,9 +2559,9 @@ by its id. It needs no chat on the page, and starts no run. <code>&lt;ag-ui-widg
 </code></pre></div>
 <p>The server half is <a href="../contract/widgets/">the widgets contract</a>. django-ag-ui serves it from
 0.107.0: see <a href="https://artui.github.io/django-ag-ui/widgets/">its widgets page</a>. A server that
-checks CSRF, as Django does, also needs <a href="#authenticating">the token</a> to refresh, act or pin.</p>
+checks CSRF, as Django does, also needs <a href="#authenticating">the token</a> to refresh, act, pin or delete.</p>
 <p>This element shows a widget that is already saved, and can pin it. <a href="#saving-a-widget">Saving one</a>
-is done from the chat that drew it.</p>
+is done from the chat that drew it, and <a href="#deleting">deleting one</a> from the list.</p>
 <p>There are two kinds, chosen when the widget is saved:</p>
 <ul>
 <li>A <strong>live</strong> widget reads its data again: when it loads, on its Refresh button and, if you ask for
@@ -2644,7 +2666,7 @@ the other as soon as the limit allows.</p>
 in a field whose data the refresh does not read. The interval waits while the page is hidden, and
 a refresh that came due meanwhile is sent when the page is shown again.</p>
 <p>Every request a widget or a list sends is given up after 60 seconds, as if no answer came: a
-refresh, an action, a pin, and the loading of either, which then offers Try again.</p>
+refresh, an action, a pin, a delete, and the loading of either, which then offers Try again.</p>
 <h3 id="what-the-viewer-sees">What the viewer sees<a class="headerlink" href="#what-the-viewer-sees" title="Permanent link">&para;</a></h3>
 <p>Each part of a widget's data ends a refresh in one of these ways. One part never changes another.</p>
 <table>
@@ -2683,7 +2705,7 @@ When the whole request fails, the card keeps what it showed and says "Could not 
 the data read before."; data the page was still to supply is emptied. That includes a <code>401</code>, which is
 often only a sign-in that expired.</p>
 <p>A <code>403</code> or a <code>404</code> to the whole request is different: this viewer lost access, or the widget is gone.
-The card empties, title and buttons too, and says "You may not see this widget." or "This widget could
+The card empties, title and buttons too (a list's <a href="#deleting">Delete</a> stays), and says "You may not see this widget." or "This widget could
 not be found." with Try again, which fetches it anew. It asks nothing by itself after that. If an
 action was on its way, the card drops its request and the line is the one an action without an answer
 gets, "No answer came back, so it may have been done. Check before you try again." Django
@@ -2711,6 +2733,13 @@ and that returns only what your server may see.</p>
 <p>A tool that is not registered or does not say <code>refreshable: true</code>, and one whose <code>parameters</code> carry
 <code>x-destructive: true</code>, is not run. Then, or when the handler throws, takes more than 10 seconds or
 returns something JSON cannot hold, that data counts as not read.</p>
+<p>The card then says only "Some of this data could not be read." The console says why: one warning for each
+tool and reason on each widget, not repeated by the next refresh. It names the tool and what went wrong,
+with the error where the handler threw, and never the arguments or the result:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ag-ui-widget: the browser tool "read_selection" gave no data: it does not say refreshable: true
+</code></pre></div>
+<p>The usual causes are a tool registered on the chat and not on the widget or
+<a href="#a-list-of-widgets">its list</a>, and a missing <code>refreshable: true</code>.</p>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p>A button on a live widget sends its action to the server, which decides what it is bound to. A
 button whose action the widget binds to nothing is disabled, and every one is while an action is
@@ -2750,17 +2779,17 @@ goes back to it.</p>
 <h2 id="chat-about-this">Chat about this<a class="headerlink" href="#chat-about-this" title="Permanent link">&para;</a></h2>
 <p>With <code>chat-about</code> a drawn widget, a snapshot too, has a Chat about this button. Without the attribute
 there is none, since the widget cannot know whether the page has a chat to ask.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widget</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">widget-id</span><span class="o">=</span><span class="s">"42"</span> <span class="na">chat-about</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widget</span><span class="p">&gt;</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"floating"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widget</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">widget-id</span><span class="o">=</span><span class="s">"42"</span> <span class="na">chat-about</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widget</span><span class="p">&gt;</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">placement</span><span class="o">=</span><span class="s">"floating"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Pressing it does one thing: the widget fires <code>ag-ui-chat-about</code> with <code>{id, title, include}</code>. That is
 which widget, what it is called (its id when it has no title) and what of it to look at, and none of
 its data. Your page picks the chat and hands it over:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-chat-about"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">setCollapsed</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">chatAbout</span><span class="p">(</span><span class="nx">detail</span><span class="p">);</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-chat-about"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">setCollapsed</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">chatAbout</span><span class="p">(</span><span class="nx">detail</span><span class="p">);</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">});</span>
 </code></pre></div>
 <p>The chat shows the widget as a chip in its composer and tells the agent about it on every turn. What
 the agent is sent, and when the chip goes, is in
@@ -2773,8 +2802,8 @@ the agent read, or in that data, can put private data in an image's address, and
 sends it to the other server. A shared widget does so in the browser of everyone who opens it.</p>
 <p>Set <code>block-remote-images</code> to stop it. It is a boolean attribute, so a server template can write it
 with no script, and it is on whatever its value is, <code>"false"</code> included:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widget</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">widget-id</span><span class="o">=</span><span class="s">"42"</span> <span class="na">block-remote-images</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widget</span><span class="p">&gt;</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">pinned</span> <span class="na">block-remote-images</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widget</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">widget-id</span><span class="o">=</span><span class="s">"42"</span> <span class="na">block-remote-images</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widget</span><span class="p">&gt;</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">pinned</span> <span class="na">block-remote-images</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>An image on another origin than the page's is then hidden and nothing is requested. The page's own
 images and <code>data:</code> images still load. On the list it reaches every card, those already drawn too.</p>
@@ -2787,11 +2816,11 @@ Content-Security-Policy, which is the stronger guard.</p>
 <h2 id="a-list-of-widgets">A list of widgets<a class="headerlink" href="#a-list-of-widgets" title="Permanent link">&para;</a></h2>
 <p><code>&lt;ag-ui-widgets&gt;</code> reads the server's list and draws an <code>&lt;ag-ui-widget&gt;</code> for each widget on it, newest
 first. With <code>pinned</code> it lists the ones this viewer pinned, and without it every widget they may see.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">pinned</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineWidgets</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/widget"</span><span class="p">;</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nx">defineWidgets</span><span class="p">();</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">pinned</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineWidgets</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/widget"</span><span class="p">;</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nx">defineWidgets</span><span class="p">();</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p><code>defineWidgets()</code> defines <code>&lt;ag-ui-widget&gt;</code> too. The cards sit in as many columns as fit the element,
 and in one where it is narrow.</p>
@@ -2810,6 +2839,10 @@ and in one where it is narrow.</p>
 <tr>
 <td><code>pinned</code></td>
 <td>List only the widgets this viewer pinned.</td>
+</tr>
+<tr>
+<td><code>data-delete-button</code></td>
+<td><code>"false"</code> takes the <a href="#deleting">Delete button</a> off every card. It is on by default, and for any other value.</td>
 </tr>
 <tr>
 <td><code>refresh-seconds</code>, <code>chat-about</code>, <code>block-remote-images</code>, <code>data-csrf-token</code>, <code>data-csrf-cookie</code>, <code>data-csrf-header</code></td>
@@ -2842,6 +2875,46 @@ inserts the list, or each card is fetched again for a late <code>catalog</code>.
 <p>A reload keeps the card of every widget still listed, with what is typed in it and the focus on it. It
 does not refresh those cards: each refreshes by itself, as one widget does. Every card sends its own
 requests, so a long list is many of them.</p>
+<h3 id="deleting">Deleting<a class="headerlink" href="#deleting" title="Permanent link">&para;</a></h3>
+<p>Each card in the list has a Delete button. A widget on its own has none. Pressing it asks first, in the
+card: <code>Delete "Open invoices"?</code>, with Cancel and Delete. For a shared widget the question adds "It is
+shared: deleting it takes it away from everyone." Cancel and Escape send nothing. While the request is on
+its way the card says "Deleting...", and it cannot be cancelled or sent twice.</p>
+<table>
+<thead>
+<tr>
+<th>The server answers</th>
+<th>What the viewer sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>204</code>, or <code>404</code>: it was gone already</td>
+<td>The card goes</td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>The card stays and says "You may not delete this widget."</td>
+</tr>
+<tr>
+<td>Anything else, or nothing for 60 seconds</td>
+<td>The card stays and says "Could not delete the widget."; deleting it again is safe</td>
+</tr>
+</tbody>
+</table>
+<p>Who may delete a shared widget is your server's rule, and the list does not know it beforehand, so the
+button is on every card. Django also answers a missing or stale CSRF token with <code>403</code>: see
+<a href="#authenticating">Authenticating</a>.</p>
+<p>When the card goes, focus moves from it to the next card, else the one before it, else the line that says
+the list is empty, and a screen reader hears "Open invoices is deleted." A card that could not be loaded
+has the button too, so a widget that can no longer be drawn does not stay for good. Reading the list again
+keeps an open question open.</p>
+<p>To have no button, write the attribute. A server template can do it with no script:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">pinned</span> <span class="na">data-delete-button</span><span class="o">=</span><span class="s">"false"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>A widget deleted from the list is not taken off the rest of the page. The same one drawn in an
+<code>&lt;ag-ui-widget&gt;</code> says "This widget could not be found." at its next refresh, and a snapshot stays until the
+page is loaded again. Another list shows it until it is read again, with <code>reload()</code>.</p>
 <h3 id="as-pins-change">As pins change<a class="headerlink" href="#as-pins-change" title="Permanent link">&para;</a></h3>
 <p>Unpin a card in the pinned list and it goes, once the server has kept that. Focus moves from it to the
 next card, and a screen reader hears "Open invoices is no longer pinned."</p>
@@ -2876,29 +2949,30 @@ list without <code>pinned</code> does neither: there, the Pin button only change
 </tbody>
 </table>
 <p>It fires one event, <code>ag-ui-widgets-loaded</code> (<code>WIDGETS_LOADED_EVENT</code>), each time it has drawn the list,
-with <code>{count}</code> as its <code>detail</code>. The cards fire <a href="#events">their own</a>, which bubble through it. A list
-that fails fires none: <code>ag-ui-widget-error</code> is about one widget.</p>
-<p>Its own texts are the keys <code>listLoading</code>, <code>listFailed</code>, <code>listForbidden</code>, <code>noPinnedWidgets</code>, <code>noWidgets</code>
-and <code>unpinned</code> (with <code>{title}</code>) of the same <a href="#text-and-styling"><code>strings</code></a>.</p>
+with <code>{count}</code> as its <code>detail</code>. The cards fire <a href="#events">their own</a>, which bubble through it, and a
+delete that failed is one of them. A list that fails fires none: <code>ag-ui-widget-error</code> is about one widget.</p>
+<p>Its own texts are keys of the same <a href="#text-and-styling"><code>strings</code></a>: <code>listLoading</code>, <code>listFailed</code>,
+<code>listForbidden</code>, <code>noPinnedWidgets</code>, <code>noWidgets</code> and <code>unpinned</code> (with <code>{title}</code>); and for the delete
+<code>delete</code>, <code>deletePrompt</code> (with <code>{title}</code>), <code>deleteShared</code>, <code>deleteCancel</code>, <code>deleting</code>, <code>deleteForbidden</code>,
+<code>deleteFailed</code> and <code>deleted</code> (with <code>{title}</code>).</p>
 <h2 id="saving-a-widget">Saving a widget<a class="headerlink" href="#saving-a-widget" title="Permanent link">&para;</a></h2>
 <p>A chat that draws A2UI surfaces can offer the save itself: set <code>data-widgets-url</code> on it and each
 surface gets a "Save as a widget" button. See
 <a href="../server-pushed-ui/#saving-a-surface-as-a-widget">saving a surface as a widget</a>. The chat then
 fires <code>ag-ui-widget-saved</code> with the new id, which is all this element needs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"widget-id"</span><span class="p">,</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"widget-id"</span><span class="p">,</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">});</span>
 </code></pre></div>
-<p><a href="../contract/widgets/#saving">The contract</a> has the request, for a page that sends its own, and the
-route that deletes.</p>
+<p><a href="../contract/widgets/#saving">The contract</a> has the request, for a page that sends its own.</p>
 <h2 id="your-own-components">Your own components<a class="headerlink" href="#your-own-components" title="Permanent link">&para;</a></h2>
 <p>A widget drawn in a chat with <a href="../server-pushed-ui/#a-hosts-own-components">components of your own</a>
 needs the same ones here. Set <code>catalog</code> to the object you give <code>registerA2ui</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineWidget</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/widget"</span><span class="p">;</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">myCatalog</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./my-catalog.js"</span><span class="p">;</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nx">defineWidget</span><span class="p">();</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">myCatalog</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineWidget</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/widget"</span><span class="p">;</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">myCatalog</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./my-catalog.js"</span><span class="p">;</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nx">defineWidget</span><span class="p">();</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">myCatalog</span><span class="p">;</span>
 </code></pre></div>
 <p>Set it in the same task as <code>defineWidget()</code>, or before you insert the element: a later change
 fetches the widget again. It throws on a catalog <code>registerA2ui</code> would refuse. Keep the renderers of
@@ -2946,7 +3020,7 @@ carries the widget's data.</p>
 <tr>
 <td><code>ag-ui-widget-error</code></td>
 <td>A request failed.</td>
-<td><code>{id, during, status}</code>; <code>during</code> is <code>load</code>, <code>refresh</code>, <code>action</code> or <code>pin</code></td>
+<td><code>{id, during, status}</code>; <code>during</code> is <code>load</code>, <code>refresh</code>, <code>action</code>, <code>pin</code> or, from a list, <code>delete</code></td>
 </tr>
 </tbody>
 </table>
@@ -2954,9 +3028,9 @@ carries the widget's data.</p>
 <code>WIDGET_PINNED_EVENT</code>, <code>CHAT_ABOUT_EVENT</code> and <code>WIDGET_ERROR_EVENT</code>, and the details as the types
 <code>WidgetLoadedDetail</code>, <code>WidgetRefreshedDetail</code>, <code>WidgetActedDetail</code>, <code>WidgetPinnedDetail</code>,
 <code>WidgetReference</code> and <code>WidgetErrorDetail</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-error"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">warn</span><span class="p">(</span><span class="s2">"widget"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">during</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">status</span><span class="p">);</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-error"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">warn</span><span class="p">(</span><span class="s2">"widget"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">during</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">status</span><span class="p">);</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="p">});</span>
 </code></pre></div>
 <h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
 <table>
@@ -3003,12 +3077,16 @@ carries the widget's data.</p>
 <td>Pinning</td>
 <td>The button goes back, and "Could not change the pin."</td>
 </tr>
+<tr>
+<td>Deleting, in a list</td>
+<td>The card stays, with <a href="#deleting">why</a></td>
+</tr>
 </tbody>
 </table>
 <p><code>status</code> in <code>ag-ui-widget-error</code> is the HTTP status, or <code>null</code> when no answer came. It is <code>200</code>
-when the answer was not what the contract says, the surface could not be drawn, or an action asked
-about a number that cannot be shown. An error inside
-the surface itself is logged to the console.</p>
+when the answer was not what the contract says (a pin or a delete answered with a <code>200</code> page, where
+the contract says <code>204</code>), the surface could not be drawn, or an action asked about a number that
+cannot be shown. An error inside the surface itself is logged to the console.</p>
 <h2 id="authenticating">Authenticating<a class="headerlink" href="#authenticating" title="Permanent link">&para;</a></h2>
 <p>Every request carries the same headers and cookies, as the <a href="../answer/#authenticating">answer element</a>'s
 do:</p>
@@ -3038,17 +3116,17 @@ do:</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">Authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="k">await</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">freshAccessToken</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">Authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="k">await</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">freshAccessToken</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
 <p>With cookies and CSRF, as in Django, attributes are enough:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widget</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">widget-id</span><span class="o">=</span><span class="s">"42"</span> <span class="na">data-csrf-cookie</span><span class="o">=</span><span class="s">"csrftoken"</span><span class="p">&gt;</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="p">&lt;/</span><span class="nt">ag-ui-widget</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widget</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">widget-id</span><span class="o">=</span><span class="s">"42"</span> <span class="na">data-csrf-cookie</span><span class="o">=</span><span class="s">"csrftoken"</span><span class="p">&gt;</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="p">&lt;/</span><span class="nt">ag-ui-widget</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>See <a href="../authentication/">Authenticating requests</a> for another origin.</p>
 <h2 id="text-and-styling">Text and styling<a class="headerlink" href="#text-and-styling" title="Permanent link">&para;</a></h2>
 <p><code>strings</code> takes any of the keys of <code>WidgetStrings</code> and keeps the English for the rest. Keep the
-<code>{time}</code>, <code>{name}</code>, <code>{names}</code>, <code>{count}</code>, <code>{seconds}</code> and <code>{tool}</code> a text holds.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">refresh</span><span class="o">:</span><span class="w"> </span><span class="s2">"Atualizar"</span><span class="p">,</span><span class="w"> </span><span class="nx">savedBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Guardado {time} por {name}"</span><span class="w"> </span><span class="p">};</span>
+<code>{time}</code>, <code>{name}</code>, <code>{names}</code>, <code>{count}</code>, <code>{seconds}</code>, <code>{tool}</code> and <code>{title}</code> a text holds.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">refresh</span><span class="o">:</span><span class="w"> </span><span class="s2">"Atualizar"</span><span class="p">,</span><span class="w"> </span><span class="nx">savedBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Guardado {time} por {name}"</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
 <p>It reads the same <a href="../theming/"><code>--ag-ui-*</code> tokens</a> as the other elements, and follows the page's
 <code>color-scheme</code>. Its parts:</p>
@@ -3090,7 +3168,7 @@ do:</p>
 </tr>
 </tbody>
 </table>
-<p>The list has five parts of its own, and passes on each card's parts above, so
+<p>The list has the parts below of its own, and passes on each card's parts above, so
 <code>ag-ui-widgets::part(title)</code> styles the title of every card. The A2UI parts inside <code>surface</code> are not
 passed on: style those in a list with the tokens.</p>
 <table>
@@ -3113,15 +3191,27 @@ passed on: style those in a list with the tokens.</p>
 <td><code>widgets-retry</code></td>
 <td>Its Try again button</td>
 </tr>
+<tr>
+<td><code>delete</code></td>
+<td>The Delete button on each card</td>
+</tr>
+<tr>
+<td><code>delete-question</code>, <code>delete-prompt</code>, <code>delete-shared</code>, <code>delete-cancel</code>, <code>delete-agree</code></td>
+<td>What it asks, the line for a shared widget, and the two buttons</td>
+</tr>
+<tr>
+<td><code>delete-status</code></td>
+<td>The line under the header: on its way, or why the widget is still there</td>
+</tr>
 </tbody>
 </table>
 <p>Columns are at least 320px wide. Change that on the grid:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">widgets</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">widgets</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <h2 id="installing">Installing<a class="headerlink" href="#installing" title="Permanent link">&para;</a></h2>
 <p><code>@artooi/agents-web-components/widget</code> is its own entry, and
-<code>@artooi/agents-web-components/widget/bundle</code> is the same as one vendored file, about 186 KB
-minified (about 61 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+<code>@artooi/agents-web-components/widget/bundle</code> is the same as one vendored file, about 191 KB
+minified (about 62 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.</p>
 
 

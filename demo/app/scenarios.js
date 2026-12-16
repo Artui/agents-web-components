@@ -390,7 +390,7 @@ export const SCENARIOS = [
     title: "Saved widgets",
     since: "0.43.0",
     summary:
-      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0).",
+      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0).",
     prompts: [],
     link: ["Open the widgets page", "/agents-web-components/demo/app/widget.html"],
   },

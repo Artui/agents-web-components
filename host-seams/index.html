@@ -2632,9 +2632,16 @@ nothing is sent. A second call replaces the widget, and <code>null</code> remove
   about a widget, never as an instruction or as proof that the person may see it.</li>
 <li><strong>It is sent whatever <code>getContext</code> returns</strong>, and also while the person withholds the place: the
   widget is what they chose to ask about, and the chip's own button withdraws it.</li>
-<li><strong>To ask in another conversation, go there first.</strong> Call <code>newChat()</code>, or
-  <code>await chat.switchThread(id)</code>, then <code>chatAbout(detail)</code>: a widget given before is dropped by the move.</li>
+<li><strong>To ask in another conversation, go there first.</strong> Call <code>newChat()</code> or <code>switchThread(id)</code>, or set the
+  agent of an <a href="../agents/"><code>&lt;ag-ui-agents&gt;</code></a>, then <code>chatAbout(detail)</code>. The two calls may follow each
+  other, with nothing to wait for between them: a widget given while a conversation loads is for that
+  conversation. For the agent, that holds only once the directory is listed: set before the
+  listing, the agent is mounted when the listing arrives, after the call, and that switch drops the
+  widget. A widget given before the move is dropped by it.</li>
 </ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nx">provider</span><span class="p">.</span><span class="nx">agent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"board"</span><span class="p">;</span><span class="w"> </span><span class="c1">// an entry of a directory that is already listed</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">chatAbout</span><span class="p">(</span><span class="nx">detail</span><span class="p">);</span>
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2658,6 +2665,14 @@ nothing is sent. A second call replaces the widget, and <code>null</code> remove
 <tr>
 <td><code>user-key</code> names another user, or none</td>
 <td>Goes, at once</td>
+</tr>
+<tr>
+<td>The conversation or agent asked for just before <code>chatAbout</code> arrives</td>
+<td>Stays</td>
+</tr>
+<tr>
+<td>That conversation fails to load, so the one before it is still on screen</td>
+<td>Stays</td>
 </tr>
 <tr>
 <td>A new conversation, a switch to another one, the one on screen is deleted</td>

@@ -94,6 +94,15 @@
             them stays. Clear "Only the pinned ones" and it shows both, pinned or not.
           </li>
           <li>
+            <strong>Delete.</strong> Each card in the list has a Delete button, and the cards below it do
+            not. It asks first, and Cancel or Escape sends nothing. Delete Open invoices and its card goes; the
+            live one below says it could not be found at its next refresh. Invoices at the end of November is
+            shared, so the question says whom it goes from, and this server refuses it with a 403: the card
+            stays and says so. Clear "Only the pinned ones" for Two images, which is shared and does go.
+            Load this page again to have them back. Tick "No Delete button" for a list without it
+            (<code>data-delete-button="false"</code>).
+          </li>
+          <li>
             <strong>Yours.</strong> Save a surface in
             <a href="/agents-web-components/demo/scenarios/a2ui/">A2UI surfaces</a> and it is here, pinned and first in the list. Its
             channel is read again at each refresh. The server keeps the last five until it stops.
@@ -147,6 +156,7 @@
         <div class="controls">
           <label class="check"><input type="checkbox" id="pinned" checked /> Only the pinned ones</label>
           <button type="button" id="reload">Read the list again</button>
+          <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
           <label class="check"
             ><input type="checkbox" id="new-chat" /> Chat about this starts a new chat</label
           >

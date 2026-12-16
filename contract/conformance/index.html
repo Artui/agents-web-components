@@ -2218,7 +2218,7 @@ earlier answer (<code>{attachment}</code>, and <code>{skill}</code> or <code>{ro
 from <code>--param</code>: <code>{task}</code> and <code>{question}</code> for the task controls, <code>{answer}</code> and <code>{subject}</code> for
 answers, <code>{message}</code> and <code>{widget}</code> for <a href="../widgets/#the-conformance-kit">widgets</a>, <code>{server}</code> and <code>{uri}</code> for the MCP Apps bridge. <code>{uuid}</code> is neither: it is a fresh UUID at
 each use (the <code>runId</code> and message <code>id</code> of a resume or fork), and a <code>--param uuid=</code> is not read. The
-fork's <code>threadId</code> is a fresh UUID too, one the kit keeps to delete the thread afterwards. A
+fork's <code>threadId</code> is a fresh UUID too, one the kit keeps to delete the thread afterwards, never a thread id the fork's stream names. A
 route with a placeholder nobody filled reads <code>skipped</code>, naming it.</p>
 <p>By default the kit sends only reads and the one run, which is a real model call on the server. A
 route that writes runs only under <code>--writes</code>.</p>
@@ -2238,7 +2238,15 @@ deleted after it, from the same <a href="../threads/">threads surface</a>, with 
 it fails. Without a configured threads surface the forked thread stays on the server. A write the chat sends without a
 body (<code>read/</code>, the thread's <code>cancel/</code>, <code>DELETE</code>) is sent without one. Without
 a run (<code>--no-run</code>, or a run whose stream named no thread) every write to a <code>{thread}</code> or <code>{run}</code>
-reads <code>skipped</code>: a thread read from the list, or given with <code>--param</code>, is never written to. A
+reads <code>skipped</code>: a thread read from the list, or given with <code>--param</code>, is never written to. So is
+a run whose <code>RUN_STARTED</code> names a thread other than the <code>threadId</code> the kit posted: the kit owns the
+thread only when the server echoes the id it asked for, so a server that answers on a thread of its
+own (a standing one, say) is read but never cancelled, renamed, marked read, resumed, forked or
+deleted. It owns the run only when <code>RUN_STARTED</code> also names the <code>runId</code> the kit posted, so a stream
+that echoes the thread but names a standing run is never resumed or forked, though the thread's own
+writes go ahead. Each such write reads <code>skipped</code>, and its reason names both ids: the thread (or run)
+the kit posted and the one its stream named. A fork that reads <code>skipped</code> creates no thread, so
+the kit deletes none for it, and the held-thread request after it reads <code>skipped</code> too. A
 skill or routine named with <code>--param</code> is not written either.</p>
 <p>A <a href="../widgets/#the-conformance-kit">widget</a> is saved from the kit's own run thread and deleted at
 the end of the walk, so it stays behind only when the delete itself fails or the save's answer
@@ -2248,7 +2256,7 @@ walk writes to the widget it saved, never to that one.</p>
 <ul>
 <li><strong>One skill and one routine per run of the command</strong>, each left disabled. The skill is named
   <code>agui-conformance-</code> and eight hex digits, fresh each time.</li>
-<li><strong>One attachment</strong>, uploaded as a small text file.</li>
+<li><strong>One attachment</strong>, uploaded as a small text file, unless the server refuses its type (below).</li>
 <li><strong>One forked thread</strong>, when the threads surface is not configured or the delete of it fails.</li>
 <li><strong>A real firing of that routine.</strong> The routine's "run now" route starts it, as the button in the
   editor does, so the server runs its agent once.</li>
@@ -2265,6 +2273,12 @@ walk writes to the widget it saved, never to that one.</p>
   or sent and answered where the contract asks for a different status and the server is not failed
   for it, which carries a warning (a fork into a thread the server already holds).</li>
 </ul>
+<p>The attachments upload is a <code>text/plain</code> file, and a server's allowlist may not include that type
+(the <a href="../attachments/#refusals">attachments</a> contract lists a type outside it among the refusals,
+answered <code>415</code>). A <code>415</code> carrying the contract's <code>{"error"}</code> body reads <code>skipped</code>, with a reason
+naming the type the kit sent, and does not fail the server: no attachment was checked, so the
+surface cannot pass on it and level 3 is not reached on that upload. Any other status, or a <code>415</code>
+without that body, fails as before.</p>
 <p>A list that validated zero rows is a warning: it passed without checking a row.</p>
 <p>A surface passes when no route fails and at least one passes. The level reached is the highest N
 whose every surface, and every surface below it, passes (a surface given no URL does not). Every

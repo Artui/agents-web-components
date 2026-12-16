@@ -30,6 +30,9 @@ window.fetch = async (url, init) => {
   return response;
 };
 
+// What was deleted here is back each time the page is loaded.
+await send("/agents-web-components/demo/widgets/", { headers: { "X-Demo-Restore": "1" } });
+
 defineWidgets();
 defineChat();
 
@@ -78,8 +81,12 @@ function setUp(widget) {
 document.querySelectorAll("ag-ui-widgets, ag-ui-widget").forEach(setUp);
 
 const list = document.querySelector("ag-ui-widgets");
+list.setAttribute("data-delete-button", String(!document.getElementById("no-delete").checked));
 document.getElementById("pinned").addEventListener("change", ({ target }) => {
   list.toggleAttribute("pinned", target.checked);
+});
+document.getElementById("no-delete").addEventListener("change", ({ target }) => {
+  list.setAttribute("data-delete-button", String(!target.checked));
 });
 document.getElementById("reload").addEventListener("click", () => list.reload());
 const blockImages = document.getElementById("block-images");

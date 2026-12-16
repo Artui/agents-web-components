@@ -2291,8 +2291,13 @@ first. Read by <code>AgUiAgents.refresh</code> in <code>src/agents/ag_ui_agents.
 <h3 id="route-urls">Route URLs<a class="headerlink" href="#route-urls" title="Permanent link">&para;</a></h3>
 <p>Each URL key fills one chat attribute when the chat is mounted on the entry (<code>CHAT_ATTRIBUTES</code>
 in <code>src/agents/ag_ui_agents.ts</code>). A URL is a string, or <code>null</code> for a route the mount does not
-serve; <code>null</code> and an absent key both leave the attribute unset, except <code>connectors_url</code>, whose
-absence keeps the host's own <code>data-connectors-url</code> (a server older than the key).</p>
+serve; <code>null</code> and an absent key both leave the attribute unset, except <code>connectors_url</code> and
+<code>widgets_url</code>, which a server may be older than. <code>null</code> in either removes the attribute, and an
+entry without the key leaves the attribute as it is: the page's own value, where no entry has
+replaced it. A switch from an entry with the key to one without it therefore keeps the first
+entry's URL, and the page's own value does not come back. A server that sends either key should
+therefore send it in every entry, with <code>null</code> where the mount does not serve the route. The page's
+side is in <a href="../../agents/#urls-an-older-server-does-not-send">URLs an older server does not send</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2352,11 +2357,17 @@ absence keeps the host's own <code>data-connectors-url</code> (a server older th
 <td><code>data-connectors-url</code></td>
 <td><code>connectors</code></td>
 </tr>
+<tr>
+<td><code>widgets_url</code></td>
+<td><code>data-widgets-url</code></td>
+<td><a href="../widgets/"><code>widgets</code></a>: where the chat saves a surface it drew</td>
+</tr>
 </tbody>
 </table>
-<p>django-ag-ui sends every key, <code>null</code> for a route it does not mount (<code>capabilities_url</code> and
-<code>connectors_url</code> since 0.101.0); go-services sends every key but those two. No URL key is
-required.</p>
+<p>django-ag-ui sends every key but <code>widgets_url</code>, <code>null</code> for a route it does not mount
+(<code>capabilities_url</code> and <code>connectors_url</code> since 0.101.0); go-services sends every key but those
+three. No URL key is required, and <code>widgets_url</code> is an optional addition, so the contract version
+does not change with it.</p>
 <h3 id="capabilities"><code>capabilities</code><a class="headerlink" href="#capabilities" title="Permanent link">&para;</a></h3>
 <p>Optional. AG-UI's <code>AgentCapabilities</code> under its wire keys, as the mount declares them; an
 undeclared key is absent, never <code>false</code>. It is AgentCapabilities alone, not the
@@ -2519,6 +2530,8 @@ thread on its agent instead.</p>
 <li><strong>Every directory entry may carry a connectors URL.</strong> <code>connectors_url</code> is in django-ag-ui's
   entries since 0.101.0 and maps to <code>data-connectors-url</code>; go-services' entries do not carry it
   yet.</li>
+<li><strong>No recorded directory carries <code>widgets_url</code> yet.</strong> The key is stated here first; until a server
+  sends it, a page sets <code>data-widgets-url</code> itself.</li>
 </ul>
 
 

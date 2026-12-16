@@ -2436,7 +2436,7 @@ validates each against its <code>$defs</code> entry. <code>&lt;ag-ui-widget&gt;<
 one widget by its id, refreshes it, sends its actions and pins it. <code>&lt;ag-ui-widgets&gt;</code> reads the list,
 whole or the viewer's pinned ones, and draws one of those for each row. A chat with <code>registerA2ui</code>
 reads it to <a href="../../server-pushed-ui/#saving-a-surface-as-a-widget">save a surface</a>, and reads the
-list for the modes to offer. No element sends the delete or the list of one scope yet. A server can be checked with the <a href="../conformance/">conformance kit</a>.</p>
+list for the modes to offer. <code>&lt;ag-ui-widgets&gt;</code> also sends <a href="#deleting">the delete</a>. No element sends the list of one scope yet. A server can be checked with the <a href="../conformance/">conformance kit</a>.</p>
 <p>The surface sits beside the <a href="../#levels">levels</a>, as <a href="../answers/">answers</a> and the
 <a href="../agents/">agents directory and inbox</a> do: its level is <code>null</code>, so a server that serves it does
 not move the level it reaches, and a server that serves none of it conforms as before. A server
@@ -2921,7 +2921,13 @@ repeatable. <strong>A pin is per viewer</strong>: pinning a shared widget change
 and <code>pinned</code> in a row or a fetch is the caller's. <code>404</code> for a widget the caller may not see.</p>
 <h2 id="deleting">Deleting<a class="headerlink" href="#deleting" title="Permanent link">&para;</a></h2>
 <p><code>DELETE &lt;url&gt;&lt;id&gt;/</code> answers <code>204</code>. Whether a caller may delete a shared widget the caller did not
-save is the server's rule; a refusal is <code>403</code> <code>{"error"}</code>.</p>
+save is the server's rule; a refusal is <code>403</code> <code>{"error"}</code>. <code>404</code> for a widget the caller may not see,
+or one that is already gone.</p>
+<p><code>&lt;ag-ui-widgets&gt;</code> sends it from <a href="../../widget/#deleting">each card's Delete button</a>, with no body, once
+the viewer has answered its question. It does not know beforehand what the server allows. It takes the
+card away on a <code>204</code> and on a <code>404</code>, and keeps it on a <code>403</code>, saying that this viewer may not delete it,
+and on anything else. <code>scope</code> in the <a href="#listing">row</a> is what lets it say that a widget is shared. It
+waits 60 seconds for the answer.</p>
 <h2 id="the-conformance-kit">The conformance kit<a class="headerlink" href="#the-conformance-kit" title="Permanent link">&para;</a></h2>
 <p>The kit's <code>widgets</code> surface sends <code>GET</code> on the list (plain, <code>?scope=personal</code>, <code>?pinned=1</code>)
 without <code>--writes</code>. With <code>--writes</code> it saves a widget from the run's thread and the message
