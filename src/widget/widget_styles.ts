@@ -128,6 +128,7 @@ const HOST_STYLES = `
 }
 .saved,
 .frozen,
+.delete-status,
 .messages,
 .messages p {
   margin: 0;
@@ -172,7 +173,8 @@ const HOST_STYLES = `
 .consent p {
   margin: 0;
 }
-.consent-prompt {
+.consent-prompt,
+.delete-prompt {
   font-weight: 600;
 }
 .consent-arguments {
@@ -189,6 +191,25 @@ const HOST_STYLES = `
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+}
+/* On a line of its own where the header wraps, away from the buttons that undo. */
+.delete {
+  margin-inline-start: auto;
+}
+.frame-button.delete-agree {
+  border-color: currentColor;
+  color: var(--_danger);
+}
+.frame-button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+.delete-status[data-failed] {
+  color: var(--_danger);
+}
+/* Laid out, so that its first line is read out, but out of the flow, or it would leave a gap. */
+.delete-status:empty {
+  position: absolute;
 }
 .frame-button.agree {
   border-color: var(--_accent);

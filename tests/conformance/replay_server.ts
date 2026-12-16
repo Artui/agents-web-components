@@ -36,6 +36,10 @@ export interface Replay {
   readonly params: Record<string, string>;
   /** Every request received, in order. */
   readonly requests: ReceivedRequest[];
+  /** The thread id the run's POST carried, which its recorded stream was answered with. */
+  thread(): string;
+  /** The run id the run's POST carried, which its recorded stream was answered with. */
+  run(): string;
   /** Replace or add one route's answer while the server runs. */
   set(key: RouteKey, answer: Recorded | Responder | undefined): void;
   close(): Promise<void>;
@@ -172,9 +176,15 @@ export function widgetsRecordings(): Map<RouteKey, Recorded> {
 }
 
 /** Answers `held` to a body posted to `thread`, and `otherwise` to a body naming any other. */
-export function byThread(thread: string, held: Recorded, otherwise: Recorded): Responder {
-  return (request) =>
-    (JSON.parse(request.body) as { threadId?: string }).threadId === thread ? held : otherwise;
+export function byThread(
+  thread: string | (() => string),
+  held: Recorded,
+  otherwise: Recorded,
+): Responder {
+  return (request) => {
+    const id = typeof thread === "function" ? thread() : thread;
+    return (JSON.parse(request.body) as { threadId?: string }).threadId === id ? held : otherwise;
+  };
 }
 
 /** A deep copy of one recorded body, changed by `change`, for a falsifying test. */
@@ -194,6 +204,27 @@ function pattern(origin: string, gate: string, path: string): RegExp {
   const pathname = new URL(marked, `${origin}${MOUNTS[gate]}`).pathname;
   const escaped = pathname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`^${escaped.split(MARK).join("[^/]+")}$`);
+}
+
+/** The thread the recordings name, which a server echoing the run's posted thread would not. */
+const RECORDED_THREAD = "thread-recorded";
+
+/** A recorded run stream answered with the thread and run ids the request posted, as a server echoes them. */
+function echoed(recorded: Recorded | undefined, request: string): Recorded | undefined {
+  const { threadId, runId } = JSON.parse(request || "{}") as {
+    threadId?: unknown;
+    runId?: unknown;
+  };
+  if (recorded === undefined || typeof recorded.body !== "string" || typeof threadId !== "string") {
+    return recorded;
+  }
+  const thread = recorded.body.split(RECORDED_THREAD).join(threadId);
+  // Only the recordings' own `run-` ids are rewritten: a test's own run id is left as it wrote it.
+  const body =
+    typeof runId === "string"
+      ? thread.replace(/"runId":"run-[^"]*"/g, `"runId":"${runId}"`)
+      : thread;
+  return { ...recorded, body };
 }
 
 function send(response: ServerResponse, recorded: Recorded): void {
@@ -248,7 +279,8 @@ export async function startReplay(
     );
     const entry = hit === undefined ? undefined : table.get(hit.key);
     const recorded = typeof entry === "function" ? entry(received) : entry;
-    send(response, recorded ?? { status: 404, body: { error: "not recorded" } });
+    const answered = hit?.key === "run POST " ? echoed(recorded, body) : recorded;
+    send(response, answered ?? { status: 404, body: { error: "not recorded" } });
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -259,6 +291,14 @@ export async function startReplay(
       urls[surface.gate] = `${origin}${MOUNTS[surface.gate]}`;
     }
   }
+  const posted = (field: "threadId" | "runId"): string => {
+    const run = requests.find((request) => request.method === "POST" && request.path === "/agent/");
+    const id = (JSON.parse(run?.body ?? "{}") as Record<string, string | undefined>)[field];
+    if (id === undefined) {
+      throw new Error("the run was not posted");
+    }
+    return id;
+  };
   return {
     url: origin,
     urls,
@@ -269,6 +309,12 @@ export async function startReplay(
       uri: "ui://charts/bar.html",
     },
     requests,
+    thread() {
+      return posted("threadId");
+    },
+    run() {
+      return posted("runId");
+    },
     set(key, answered) {
       if (answered === undefined) {
         table.delete(key);

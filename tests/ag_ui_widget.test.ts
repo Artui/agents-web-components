@@ -32,7 +32,7 @@ const CATALOG = {
 
 /** A fresh `Response` carrying what the server sent. */
 function reply({ status, retryAfter, body, raw }: Recorded): Response {
-  return new Response(raw ?? JSON.stringify(body), {
+  return new Response(status === 204 ? null : (raw ?? JSON.stringify(body)), {
     status,
     headers: {
       "Content-Type": "application/json",
@@ -237,6 +237,27 @@ describe("<ag-ui-widget>", () => {
 
     expect(handler).not.toHaveBeenCalled();
     expect(sent[2]?.body).toEqual({ clientResults: {} });
+  });
+
+  it("tells the console once for each element of a tool it could not run, however often it refreshes", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { refresh, secondLeg } = recorded;
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [refresh, secondLeg, refresh, secondLeg, refresh, secondLeg],
+    });
+    const element = mount("1");
+    await settle();
+    const told = [[expect.stringContaining('"read_selection" gave no data: it is not registered')]];
+    expect(warn.mock.calls).toEqual(told);
+    await vi.advanceTimersByTimeAsync(recorded.detail.body.minRefreshSeconds * 1000);
+    await element.refresh();
+    expect(refreshes()).toBe(4);
+    expect(warn.mock.calls).toEqual(told);
+    mount("1");
+    await settle();
+    expect(refreshes()).toBe(6);
+    expect(warn.mock.calls).toEqual([...told, ...told]);
   });
 
   it("draws a snapshot with its time and saver, and never refreshes it", async () => {
@@ -1279,7 +1300,7 @@ describe("acting", () => {
 
 describe("pinning", () => {
   it("pins and unpins for the viewer, one request at a time", async () => {
-    const done = { status: 200, retryAfter: null, body: {} };
+    const done = { status: 204, retryAfter: null, body: null };
     serve({
       "GET 1/": [recorded.detail],
       "POST 1/refresh/": [ALL_READ],
@@ -1332,11 +1353,34 @@ describe("pinning", () => {
     expect(errors).toHaveLength(1);
     expect(pin.getAttribute("aria-pressed")).toBe("false");
   });
+
+  it.each([
+    ["unpin", "DELETE 1/pin/", true],
+    ["pin", "PUT 1/pin/", false],
+  ])("does not take a 200 page for a saved %s, and puts the button back", async (_, route, was) => {
+    const login = { status: 200, retryAfter: null, body: null, raw: "<html>Sign in</html>" };
+    serve({
+      "GET 1/": [live({ pinned: was })],
+      "POST 1/refresh/": [ALL_READ],
+      [route]: [login],
+    });
+    const element = mount("1");
+    const errors = heard(element, "ag-ui-widget-error");
+    const pinned = heard(element, "ag-ui-widget-pinned");
+    await settle();
+    const pin = find(element, "pin");
+    pin.click();
+    await settle();
+    expect(pin.getAttribute("aria-pressed")).toBe(String(was));
+    expect(said(element)).toBe("Could not change the pin.");
+    expect(errors).toEqual([{ id: "1", during: "pin", status: 200 }]);
+    expect(pinned).toEqual([]);
+  });
 });
 
 describe("a pin of the same widget elsewhere on the page", () => {
   const pressed = (element: AgUiWidget) => find(element, "pin").getAttribute("aria-pressed");
-  const done = { status: 200, retryAfter: null, body: {} };
+  const done = { status: 204, retryAfter: null, body: null };
   const routesOfTwo = () => ({
     "GET 1/": [recorded.detail],
     "GET 3/": [recorded.detailSnapshot],
@@ -1409,7 +1453,7 @@ describe("a request that is never answered", () => {
       "GET 1/": [live({ minRefreshSeconds: 0 })],
       "POST 1/refresh/": [ALL_READ],
       "POST 1/actions/": [recorded.actionOk],
-      "DELETE 1/pin/": [{ status: 200, retryAfter: null, body: {} }],
+      "DELETE 1/pin/": [{ status: 204, retryAfter: null, body: null }],
     });
   const payIn = (element: AgUiWidget) =>
     find(element, "surface").querySelector("button") as HTMLButtonElement;
@@ -1590,7 +1634,7 @@ describe("runClientCalls", () => {
   const run = (change: Partial<ClientTool>) => {
     const tools = new ClientToolRegistry();
     tools.register(tool("read", change));
-    return runClientCalls([call], tools);
+    return runClientCalls([call], tools, new Set());
   };
 
   it("runs a tool that says it is refreshable, with the call's arguments", async () => {
@@ -1615,7 +1659,7 @@ describe("runClientCalls", () => {
   });
 
   it("leaves out a call for a tool the page does not hold", async () => {
-    expect(await runClientCalls([call], new ClientToolRegistry())).toEqual({});
+    expect(await runClientCalls([call], new ClientToolRegistry(), new Set())).toEqual({});
   });
 
   it("waits ten seconds for a tool that hangs, and answers without it", async () => {
@@ -1625,6 +1669,76 @@ describe("runClientCalls", () => {
     expect(ended).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(ended).toHaveBeenCalledWith({});
+  });
+
+  describe("tells the console why a tool gave nothing", () => {
+    const warned = new Set<string>();
+    const secret = { id: "c1", tool: "read", args: { scope: "the-argument" } };
+    const error = new Error("offline");
+    const circular: Body = { "the-result": 1 };
+    circular["itself"] = circular;
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    /** Run the call twice, as two refreshes of one element do, and what the console was told. */
+    async function told(change: Partial<ClientTool> | null): Promise<unknown[][]> {
+      const tools = new ClientToolRegistry();
+      if (change !== null) {
+        tools.register(tool("read", change));
+      }
+      for (let refresh = 0; refresh < 2; refresh += 1) {
+        const run = runClientCalls([secret, { ...secret, id: "c2" }], tools, warned);
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(await run).toEqual({});
+      }
+      return warn.mock.calls;
+    }
+
+    beforeEach(() => {
+      warned.clear();
+      warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    it.each<[string, Partial<ClientTool> | null, RegExp, unknown[]]>([
+      ["is not registered", null, /it is not registered/, []],
+      ["is not refreshable", { refreshable: false }, /does not say refreshable: true/, []],
+      [
+        "is destructive",
+        { refreshable: false, parameters: { "x-destructive": true } },
+        /x-destructive/,
+        [],
+      ],
+      ["throws", { handler: () => Promise.reject(error) }, /its handler threw/, [error]],
+      [
+        "throws at once",
+        {
+          handler: () => {
+            throw error;
+          },
+        },
+        /its handler threw/,
+        [error],
+      ],
+      ["hangs", { handler: () => new Promise(() => {}) }, /took over 10 seconds/, []],
+      ["returns nothing", { handler: () => undefined }, /cannot be sent as JSON/, []],
+      ["returns a circular object", { handler: () => circular }, /cannot be sent as JSON/, []],
+    ])("once, where it %s", async (_, change, reason, rest) => {
+      const calls = await told(change);
+      expect(calls).toEqual([[expect.stringMatching(reason), ...rest]]);
+      expect(calls[0]?.[0]).toContain('"read"');
+      expect(String(calls)).not.toMatch(/the-argument|the-result/);
+    });
+
+    it("again for another reason or another tool, and not for one that worked", async () => {
+      await told(null);
+      await told({ handler: () => undefined });
+      const tools = new ClientToolRegistry();
+      tools.register(tool("works", { handler: () => 1 }));
+      const calls = ["works", "other"].map((name) => ({ ...secret, id: name, tool: name }));
+      expect(await runClientCalls(calls, tools, warned)).toEqual({ works: 1 });
+      expect(warn.mock.calls.map(([line]: unknown[]) => /"(\w+)"/.exec(String(line))?.[1])).toEqual(
+        ["read", "read", "other"],
+      );
+    });
   });
 });
 
@@ -1670,6 +1784,7 @@ describe("WidgetClient", () => {
     expect(await client.act({ name: "go" } as never, null, signal)).toEqual(gone);
     expect(await client.pin(signal)).toEqual(gone);
     expect(await client.unpin(signal)).toEqual(gone);
+    expect(await client.remove(signal)).toEqual(gone);
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -2136,7 +2251,7 @@ describe("a pin heard while this drawing is busy with its own", () => {
     );
   };
   const pressed = (element: AgUiWidget) => find(element, "pin").getAttribute("aria-pressed");
-  const done = { status: 200, retryAfter: null, body: {} };
+  const done = { status: 204, retryAfter: null, body: null };
 
   it("is shown once the fetch it was heard during is drawn, and loaded says the same", async () => {
     serve({ "GET 1/": [recorded.detail], "POST 1/refresh/": [ALL_READ] });

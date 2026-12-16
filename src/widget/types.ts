@@ -58,6 +58,18 @@ export interface WidgetStrings {
   readonly noWidgets: string;
   /** Said when the viewer unpins a widget of the pinned list, `{title}`. */
   readonly unpinned: string;
+  /** The button on each card of the list, and the one that answers its question with yes. */
+  readonly delete: string;
+  /** The question before a delete, `{title}`, and what it adds for a shared widget. */
+  readonly deletePrompt: string;
+  readonly deleteShared: string;
+  readonly deleteCancel: string;
+  readonly deleting: string;
+  /** A `403` to the delete, then any other failure. */
+  readonly deleteForbidden: string;
+  readonly deleteFailed: string;
+  /** Said when a deleted widget leaves the list, `{title}`. */
+  readonly deleted: string;
 }
 
 /** A host's replacements, merged over the English defaults. */
@@ -102,7 +114,7 @@ export interface WidgetsLoadedDetail {
 /** `detail` of {@link WIDGET_ERROR_EVENT}. */
 export interface WidgetErrorDetail {
   readonly id: string;
-  readonly during: "load" | "refresh" | "action" | "pin";
+  readonly during: "load" | "refresh" | "action" | "pin" | "delete";
   /** The HTTP status, a `200` whose body is no such answer included; `null` when none came. */
   readonly status: number | null;
 }
@@ -134,6 +146,8 @@ export interface WidgetConsent {
 export interface WidgetRow {
   readonly id: string;
   readonly title: string;
+  /** Whether others see it too, so that deleting it takes it from them. */
+  readonly shared: boolean;
 }
 
 /** A fetched widget, its body read. */

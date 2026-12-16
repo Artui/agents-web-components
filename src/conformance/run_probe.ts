@@ -125,8 +125,10 @@ function notSent(each: RouteResult, reason: string): RouteResult {
   return { surface, method, path, state: "skipped", reason, errors: [], warnings: [] };
 }
 
-function theirs(names: readonly string[]): string {
-  return `a write to ${names.map((name) => `{${name}}`).join(", ")}, which the kit's own run did not start`;
+function theirs(names: readonly string[], declined: ReadonlyMap<string, string>): string {
+  const what = `a write to ${names.map((name) => `{${name}}`).join(", ")}, which the kit's own run did not start`;
+  const why = [...new Set(names.flatMap((name) => declined.get(name) ?? []))];
+  return why.length === 0 ? what : `${what}: ${why.join("; ")}`;
 }
 
 function fill(text: string, vars: ReadonlyMap<string, string>, encode: boolean): string {
@@ -257,6 +259,7 @@ function context(
   config: ProbeConfig,
   vars: Map<string, string>,
   owned: Map<string, string>,
+  declined: Map<string, string>,
   refused: Map<string, string>,
 ): ProbeContext {
   const headers = config.headers ?? {};
@@ -272,8 +275,9 @@ function context(
     async send(route, request = route.request) {
       const others = foreign(route, vars, owned);
       if (others.length > 0) {
-        refused.set(`${route.method} ${route.path}`, theirs(others));
-        throw new Error(theirs(others));
+        const why = theirs(others, declined);
+        refused.set(`${route.method} ${route.path}`, why);
+        throw new Error(why);
       }
       const url = new URL(fill(route.path, vars, true), gate).href;
       const sent: Record<string, string> = {
@@ -297,7 +301,12 @@ function context(
       const response = await fetcher(url, init);
       const text = await response.text();
       const contentType = response.headers.get("content-type") ?? "";
+      const posted = request?.json as { threadId?: unknown; runId?: unknown } | undefined;
+      const asked = posted?.threadId;
+      const askedRun = posted?.runId;
       return {
+        ...(typeof asked === "string" ? { asked: fill(asked, vars, false) } : {}),
+        ...(typeof askedRun === "string" ? { askedRun: fill(askedRun, vars, false) } : {}),
         url,
         status: response.status,
         contentType,
@@ -326,7 +335,21 @@ function context(
         if (name === "run" && started !== undefined) {
           vars.set("thread", started.threadId);
           vars.set("run", started.runId);
-          owned.set("thread", started.threadId).set("run", started.runId);
+          if (started.threadId === answer.asked) {
+            owned.set("thread", started.threadId);
+            if (started.runId === answer.askedRun) {
+              owned.set("run", started.runId);
+            } else {
+              declined.set(
+                "run",
+                `the run was posted with runId ${answer.askedRun} and its stream named run ${started.runId}`,
+              );
+            }
+          } else {
+            const posted = `the run was posted on thread ${answer.asked}`;
+            const why = `${posted} and its stream named thread ${started.threadId}`;
+            declined.set("thread", why).set("run", why);
+          }
         }
         return result(name, route, stream.errors.length > 0 ? "fail" : "pass", {
           ...base,
@@ -369,7 +392,7 @@ function context(
       }
       const others = foreign(route, vars, owned);
       if (others.length > 0) {
-        return result(name, route, "skipped", { reason: theirs(others) });
+        return result(name, route, "skipped", { reason: theirs(others, declined) });
       }
       const missing = unfilled(route, vars);
       if (missing.length > 0) {
@@ -451,6 +474,7 @@ export async function probe(
   const vars = new Map(Object.entries(config.params ?? {}));
   vars.delete("forked");
   const owned = new Map<string, string>();
+  const declined = new Map<string, string>();
   const surfaces: SurfaceResult[] = [];
   let document: unknown;
   for (const [name, surface] of Object.entries(map.surfaces)) {
@@ -465,7 +489,7 @@ export async function probe(
       continue;
     }
     const refused = new Map<string, string>();
-    const ctx = context(name, surface, gate, config, vars, owned, refused);
+    const ctx = context(name, surface, gate, config, vars, owned, declined, refused);
     let routes: readonly RouteResult[];
     if (name === "capabilities") {
       const answer = await ctx.send(surface.routes[0] as Route).catch((error: Error) => error);

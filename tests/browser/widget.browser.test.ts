@@ -124,7 +124,7 @@ beforeEach(() => {
     if (answer === undefined) {
       throw new TypeError(`no answer for ${route}`);
     }
-    return new Response(JSON.stringify(answer.body), {
+    return new Response(answer.status === 204 ? null : JSON.stringify(answer.body), {
       status: answer.status,
       headers: { "Content-Type": "application/json" },
     });
@@ -442,7 +442,7 @@ describe("the Pin button", () => {
     "shows a pin by its shape in the %s theme, under one name",
     async (theme) => {
       document.documentElement.style.colorScheme = theme;
-      routes["DELETE 1/pin/"] = [{ status: 200, retryAfter: null, body: {} }];
+      routes["DELETE 1/pin/"] = [{ status: 204, retryAfter: null, body: null }];
       const element = await refreshed("1");
       const pin = part(element, "pin");
       const icon = pin.querySelector("svg") as SVGElement;
@@ -470,7 +470,7 @@ describe("the Pin button", () => {
 describe("<ag-ui-widgets> in a browser", () => {
   const LIST = "GET ?pinned=1";
   const NOTE = { id: "memo", component: "TextField", label: "Memo", value: { "@path": "/memo" } };
-  const unpinned = { status: 200, retryAfter: null, body: {} };
+  const unpinned = { status: 204, retryAfter: null, body: null };
   const rows = (...ids: string[]): Answer => ({
     status: 200,
     retryAfter: null,
@@ -657,6 +657,148 @@ describe("<ag-ui-widgets> in a browser", () => {
         grid.getBoundingClientRect().bottom,
         1,
       );
+    },
+  );
+
+  it("asks before it deletes, sends nothing on Cancel or Escape, and gives focus back to Delete", async () => {
+    const element = await pinnedList("1", "2");
+    const [one] = cards(element) as [AgUiWidget];
+    const inCard = () => one.shadowRoot?.activeElement;
+    const heard: string[] = [];
+    const hear = ({ key }: KeyboardEvent) => heard.push(key);
+    document.addEventListener("keydown", hear);
+    const button = part(one, "delete");
+    expect(button).not.toBeNull();
+    for (const leave of [
+      () => userEvent.click(part(one, "delete-cancel")),
+      () => userEvent.keyboard("{Escape}"),
+    ]) {
+      await userEvent.click(button);
+      const question = part(one, "delete-question");
+      expect(question.getBoundingClientRect().height).toBeGreaterThan(0);
+      // The question itself, so a key still held down answers nothing.
+      await userEvent.keyboard("a");
+      expect(inCard()).toBe(question);
+      await leave();
+      expect(question.getBoundingClientRect().height).toBe(0);
+      expect(inCard()).toBe(button);
+    }
+    document.removeEventListener("keydown", hear);
+    // The page's own Escape, such as a dialog's, is not for the key that closed the question.
+    expect(heard).toEqual(["a", "a"]);
+    await pause(20);
+    expect(bodies("DELETE 1/")).toHaveLength(0);
+    expect(ids(element)).toEqual(["1", "2"]);
+  });
+
+  it("moves focus on from a widget that is deleted, and back to Delete from one that is not", async () => {
+    const element = await pinnedList("1", "2", "3");
+    const [one, two, three] = cards(element) as [AgUiWidget, AgUiWidget, AgUiWidget];
+    const on = (card: AgUiWidget) => [focused(element), card.shadowRoot?.activeElement];
+    const destroy = async (card: AgUiWidget) => {
+      expect(part(card, "delete")).not.toBeNull();
+      await userEvent.click(part(card, "delete"));
+      await userEvent.click(part(card, "delete-agree"));
+    };
+    routes["DELETE 2/"] = [{ ...unpinned, status: 403 }, unpinned];
+    routes["DELETE 3/"] = [{ ...unpinned, status: 404 }];
+    routes["DELETE 1/"] = [unpinned];
+
+    await destroy(two);
+    await vi.waitFor(() =>
+      expect(part(two, "delete-status").textContent).toBe("You may not delete this widget."),
+    );
+    expect(on(two)).toEqual([two, part(two, "delete")]);
+    await destroy(two);
+    await vi.waitFor(() => expect(ids(element)).toEqual(["1", "3"]));
+    expect(on(three)).toEqual([three, part(three, "widget")]);
+    await destroy(three);
+    await vi.waitFor(() => expect(ids(element)).toEqual(["1"]));
+    expect(on(one)).toEqual([one, part(one, "widget")]);
+    await destroy(one);
+    await vi.waitFor(() => expect(ids(element)).toEqual([]));
+    expect(focused(element)).toBe(part(element, "widgets-messages"));
+  });
+
+  it("takes no focus from where the viewer went while a delete was on its way", async () => {
+    const element = await pinnedList("1", "2");
+    const [one, two] = cards(element) as [AgUiWidget, AgUiWidget];
+    const field = document.createElement("input");
+    document.body.append(field);
+    routes["DELETE 1/"] = [{ ...unpinned, status: 403 }, unpinned];
+    meanwhile["DELETE 1/"] = () => field.focus();
+    for (const after of [["1", "2"], ["2"]]) {
+      expect(part(one, "delete")).not.toBeNull();
+      await userEvent.click(part(one, "delete"));
+      await userEvent.click(part(one, "delete-agree"));
+      await pause(50);
+      expect(ids(element)).toEqual(after);
+      expect(document.activeElement).toBe(field);
+    }
+    expect(cards(element)).toEqual([two]);
+  });
+
+  it("keeps the focus on an open question when its card loses the widget", async () => {
+    meanwhile[LIST] = () => {
+      routes["GET 1/"] = [widget(DETAIL, { minRefreshSeconds: 0 })];
+    };
+    const element = await pinnedList("1", "2");
+    const [one] = cards(element) as [AgUiWidget];
+    const [button, question] = [part(one, "delete"), part(one, "delete-question")];
+    expect(button).not.toBeNull();
+    routes["POST 1/refresh/"] = [{ ...unpinned, status: 404 }];
+    await userEvent.click(button);
+    await one.refresh();
+    await vi.waitFor(() =>
+      expect(part(one, "status").textContent).toBe("This widget could not be found."),
+    );
+    expect(one.shadowRoot?.activeElement).toBe(question);
+    expect(button.getBoundingClientRect().height).toBeGreaterThan(0);
+  });
+
+  it.each(["light", "dark"])(
+    "fits Delete, its question and its answer in 280px in the %s theme",
+    async (theme) => {
+      document.documentElement.style.colorScheme = theme;
+      const element = await pinnedList("1");
+      const column = document.createElement("div");
+      column.style.width = "280px";
+      document.body.append(column);
+      column.append(element);
+      const [one] = cards(element) as [AgUiWidget];
+      const word = "unbroken".repeat(12);
+      routes[LIST] = [
+        {
+          ...rows(),
+          body: { widgets: [{ id: "1", title: word, scope: "shared", mode: "live" }] },
+        },
+      ];
+      await element.reload();
+      const frame = part(one, "widget").getBoundingClientRect();
+      const height = part(one, "widget").offsetHeight;
+      const inside = (...names: string[]) => {
+        for (const name of names) {
+          const box = part(one, name)?.getBoundingClientRect();
+          expect(box?.width, name).toBeGreaterThan(0);
+          expect(box.left, name).toBeGreaterThanOrEqual(frame.left);
+          expect(box.right, name).toBeLessThanOrEqual(frame.right);
+        }
+        expect(one.scrollWidth).toBeLessThanOrEqual(one.clientWidth);
+      };
+      inside("delete");
+      await userEvent.click(part(one, "delete"));
+      inside("delete-question", "delete-prompt", "delete-shared", "delete-cancel", "delete-agree");
+      const { color, borderColor } = getComputedStyle(part(one, "delete-agree"));
+      expect(borderColor).toBe(color);
+      expect(color).not.toBe(getComputedStyle(part(one, "delete-cancel")).color);
+      await userEvent.click(part(one, "delete-cancel"));
+      // With nothing to ask or say, it takes no room.
+      expect(part(one, "widget").offsetHeight).toBe(height);
+      routes["DELETE 1/"] = [{ ...unpinned, status: 403 }];
+      await userEvent.click(part(one, "delete"));
+      await userEvent.click(part(one, "delete-agree"));
+      await vi.waitFor(() => inside("delete-status"));
+      expect(getComputedStyle(part(one, "delete-status")).color).toBe(color);
     },
   );
 

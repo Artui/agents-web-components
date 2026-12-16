@@ -5,6 +5,7 @@ import type { MaybeAsync } from "../core/when_ready.js";
 import type { ClientTool } from "../tools/client_tool_registry.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
+import { DeleteControl } from "./delete_control.js";
 import type {
   WidgetPinnedDetail,
   WidgetRow,
@@ -12,11 +13,14 @@ import type {
   WidgetStringsInput,
   WidgetsLoadedDetail,
 } from "./types.js";
-import { button, inTime, isOfMount, part, requestAs, UNANSWERED } from "./utils.js";
+import { button, inTime, isOfMount, part, requestAs, UNANSWERED, write } from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
 import { WIDGETS_STYLES } from "./widgets_styles.js";
+
+/** `"false"` takes the Delete button off every card. */
+const DELETE_BUTTON = "data-delete-button";
 
 /** The attributes each card carries as the list does. */
 const PASSED: readonly string[] = [
@@ -50,6 +54,13 @@ const CARD_PARTS = [
   "consent-arguments",
   "consent-decline",
   "consent-agree",
+  "delete",
+  "delete-question",
+  "delete-prompt",
+  "delete-shared",
+  "delete-cancel",
+  "delete-agree",
+  "delete-status",
 ].join(", ");
 
 /** What each state says under the cards; `drawn` says only that there are none. */
@@ -64,6 +75,7 @@ const SAID = {
 interface Card {
   readonly row: WidgetRow;
   readonly element: AgUiWidget;
+  readonly deletion: DeleteControl;
 }
 
 /**
@@ -77,9 +89,12 @@ interface Card {
  *
  * The pinned list takes away a card its viewer unpins, and reads itself again
  * when a widget of the same URL is pinned or unpinned elsewhere on the page.
+ *
+ * Each card has a Delete button, which asks first, unless the host turns it off
+ * with `data-delete-button="false"`. A card goes once the server has no such widget.
  */
 export class AgUiWidgets extends HTMLElement {
-  static readonly observedAttributes = ["data-widgets-url", "pinned", ...PASSED];
+  static readonly observedAttributes = ["data-widgets-url", "pinned", DELETE_BUTTON, ...PASSED];
 
   readonly #root: ShadowRoot;
   readonly #grid = part("div", "widgets");
@@ -104,8 +119,8 @@ export class AgUiWidgets extends HTMLElement {
   #state: keyof typeof SAID = "unasked";
   /** The cards on screen by their widget's id, in order. */
   #cards: ReadonlyMap<string, Card> = new Map();
-  /** The widget last unpinned here, until the list has it again. */
-  #unpinned: WidgetRow | null = null;
+  /** The card that last left on its viewer's word and what is said of it, until the list has it again. */
+  #left: { readonly row: WidgetRow; readonly said: "unpinned" | "deleted" } | null = null;
 
   constructor() {
     super();
@@ -212,6 +227,7 @@ export class AgUiWidgets extends HTMLElement {
     this.#each((card) => {
       card.strings = input;
     });
+    this.#drawDeletes();
   }
 
   /** Hand every card a tool the page holds, now and later, as a single widget's `registerTool` does. */
@@ -253,6 +269,10 @@ export class AgUiWidgets extends HTMLElement {
     }
     if (PASSED.includes(name)) {
       this.#each((card) => this.#pass(card, name));
+      return;
+    }
+    if (name === DELETE_BUTTON) {
+      this.#drawDeletes();
       return;
     }
     if (name === "data-widgets-url") {
@@ -304,7 +324,7 @@ export class AgUiWidgets extends HTMLElement {
     this.#reading?.abort();
     this.#reading = null;
     this.#state = "unasked";
-    this.#unpinned = null;
+    this.#left = null;
     this.#draw([]);
     this.#say();
   }
@@ -349,8 +369,8 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#state = "drawn";
     this.#draw(answer.body);
-    if (this.#unpinned !== null && this.#cards.has(this.#unpinned.id)) {
-      this.#unpinned = null;
+    if (this.#left !== null && this.#cards.has(this.#left.row.id)) {
+      this.#left = null;
     }
     this.#say();
     this.dispatchEvent(
@@ -368,9 +388,34 @@ export class AgUiWidgets extends HTMLElement {
     if (pinned || !this.#pinned || card === undefined) {
       return;
     }
-    this.#draw([...this.#cards.values()].flatMap(({ row }) => (row === card.row ? [] : [row])));
-    this.#unpinned = card.row;
+    this.#takeAway(card, "unpinned");
+  }
+
+  /** The server has no widget of this card any more: it leaves the list, unless a read took it away. */
+  #deletedHere(element: AgUiWidget): void {
+    const card = [...this.#cards.values()].find((each) => each.element === element);
+    if (card === undefined) {
+      return;
+    }
+    const reading = this.#reading !== null;
+    this.#takeAway(card, "deleted");
+    if (reading) {
+      // The list on its way may be from before the delete, and have it still.
+      this.#schedule();
+    }
+  }
+
+  #takeAway({ row: gone }: Card, said: "unpinned" | "deleted"): void {
+    this.#draw([...this.#cards.values()].flatMap(({ row }) => (row === gone ? [] : [row])));
+    this.#left = { row: gone, said };
     this.#say();
+  }
+
+  #drawDeletes(): void {
+    const offered = this.getAttribute(DELETE_BUTTON) !== "false";
+    for (const { row, deletion } of this.#cards.values()) {
+      deletion.draw(row, this.#strings, offered);
+    }
   }
 
   /**
@@ -392,11 +437,9 @@ export class AgUiWidgets extends HTMLElement {
   #draw(rows: readonly WidgetRow[]): void {
     const before = [...this.#cards.values()].map(({ element }) => element);
     this.#cards = new Map(
-      rows.map((row) => {
-        const element = this.#cards.get(row.id)?.element ?? this.#card(row.id);
-        return [row.id, { row, element }];
-      }),
+      rows.map((row) => [row.id, { ...(this.#cards.get(row.id) ?? this.#card(row.id)), row }]),
     );
+    this.#drawDeletes();
     const cards = [...this.#cards.values()].map(({ element }) => element);
     const focused = this.#root.activeElement;
     const left = before.findIndex((card) => card === focused && !cards.includes(card));
@@ -434,8 +477,11 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   /** A new card with all the list was given, set before it connects so that it is fetched once. */
-  #card(id: string): AgUiWidget {
+  #card(id: string): Omit<Card, "row"> {
     const card = document.createElement(WIDGET_TAG) as AgUiWidget;
+    const client = new WidgetClient(this.#url, id, (to, init) =>
+      requestAs(this, this.#warned, to, init),
+    );
     card.setAttribute("role", "listitem");
     card.setAttribute("exportparts", CARD_PARTS);
     card.setAttribute("data-widgets-url", this.#url);
@@ -452,7 +498,12 @@ export class AgUiWidgets extends HTMLElement {
     for (const tool of this.#tools.values()) {
       card.registerTool(tool);
     }
-    return card;
+    const deletion = new DeleteControl(
+      card,
+      () => inTime(new AbortController().signal, (signal) => client.remove(signal), UNANSWERED),
+      () => this.#deletedHere(card),
+    );
+    return { element: card, deletion };
   }
 
   /** The lines under the cards, the one that is only heard, and the button. */
@@ -465,8 +516,8 @@ export class AgUiWidgets extends HTMLElement {
     write(this.#empty, none ? strings[this.#pinned ? "noPinnedWidgets" : "noWidgets"] : "");
     this.#status.hidden = key === null;
     this.#empty.hidden = !none;
-    const gone = this.#unpinned;
-    write(this.#heard, gone === null ? "" : fillUiString(strings.unpinned, { title: gone.title }));
+    const left = this.#left;
+    write(this.#heard, left && fillUiString(strings[left.said], { title: left.row.title }));
     this.#messages.toggleAttribute("data-failed", failed);
     this.#retry.textContent = strings.retry;
     if (!failed && this.#root.activeElement === this.#retry) {
@@ -479,11 +530,4 @@ export class AgUiWidgets extends HTMLElement {
 /** What of a card takes focus: not its Pin button, which a key still held down would press. */
 function frameOf(card: AgUiWidget | undefined): HTMLElement | null {
   return card?.shadowRoot?.querySelector<HTMLElement>(".widget") ?? null;
-}
-
-/** Change a line only when what it says changed: a live region reads out every write. */
-function write(line: HTMLElement, text: string): void {
-  if (line.textContent !== text) {
-    line.textContent = text;
-  }
 }

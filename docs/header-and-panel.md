@@ -309,6 +309,8 @@ itself with `sendMessage()` is the host's call and is not limited.
 - `data-autofocus` focuses the composer whenever the panel opens, and on connect when the
   panel mounts open. Being an attribute, it works for a host that opens the panel before the
   element is upgraded, when no method exists yet to call.
+  Applying a capabilities document rebuilds an open chat and counts as neither: the composer keeps
+  focus if it had it, and takes none if it did not.
 
 While the panel opens, the composer is tried again each frame, for ten frames. If your page
 moves focus to another control in that time (`chat.setCollapsed(false); chat.focusComposer();

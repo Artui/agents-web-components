@@ -83,6 +83,10 @@ export class WidgetClient {
     return answer(this.#request, `${this.#item}pin/`, { method: "DELETE", signal }, accepted);
   }
 
+  remove(signal: AbortSignal): Promise<WidgetAnswer<true>> {
+    return answer(this.#request, this.#item, { method: "DELETE", signal }, accepted);
+  }
+
   #post<T>(
     url: string,
     body: object,
@@ -129,9 +133,9 @@ async function answer<T>(
   }
 }
 
-/** A `204`: there is no body to read. */
-async function accepted(): Promise<true> {
-  return true;
+/** Only a `204` is a kept pin or delete: any other success is no answer of the contract's. */
+async function accepted(response: Response): Promise<true | null> {
+  return response.status === 204 ? true : null;
 }
 
 function text(value: unknown): string | null {
@@ -147,7 +151,8 @@ function readList(body: unknown): readonly WidgetRow[] | null {
   for (const row of body["widgets"] as readonly unknown[]) {
     const id = isObject(row) ? text(row["id"]) : null;
     if (id !== null && !isDotSegment(id)) {
-      rows.set(id, { id, title: text((row as { title?: unknown }).title) ?? id });
+      const { title, scope } = row as Record<string, unknown>;
+      rows.set(id, { id, title: text(title) ?? id, shared: scope === "shared" });
     }
   }
   return [...rows.values()];

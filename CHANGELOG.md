@@ -7,6 +7,100 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] — 2026-12-15
+
+### Added
+
+- **An agent's directory entry can carry its widgets URL.** On an agents home, `<ag-ui-agents>` gave
+  the chat each agent's URLs except the one for saved widgets, so no agent offered Save unless the
+  page set `data-widgets-url` itself. An entry's new optional `widgets_url` now fills that attribute
+  when the chat is mounted on the agent, and `null` removes it, so Save follows the agent in front.
+  An entry without the key leaves the attribute as it is, as with `connectors_url`: a page's own
+  value stays with a server that does not send it. The key is in [the directory
+  contract](https://artui.github.io/agents-web-components/contract/agents/#route-urls) and does not
+  raise `contractVersion`. See [URLs an older server does not
+  send](https://artui.github.io/agents-web-components/agents/#urls-an-older-server-does-not-send).
+  Host opt-in: none beyond the `registerA2ui(chat)` that Save already needs. Nothing changes until
+  the server sends the key, which django-ag-ui does not do yet. Once it does, a `data-widgets-url`
+  the page wrote on the chat is replaced by each entry's URL, and removed on an entry at `null`.
+- **A person can delete a saved widget from the list.** Each card of `<ag-ui-widgets>` has a Delete
+  button. It asks first, names the widget, and says when the widget is shared, because deleting it
+  takes it away from everyone. Cancel and Escape send nothing. The list then sends the contract's
+  `DELETE <url><id>/`. On a `204` or a `404` the card goes and focus moves to the next one. On a `403`
+  the card stays and says "You may not delete this widget." Any other failure keeps the card too, and
+  deleting again is safe. A card that could not be loaded has the button as well. A failed delete
+  fires `ag-ui-widget-error` with the new `during: "delete"`. The texts are new keys of `strings`:
+  `delete`, `deletePrompt`, `deleteShared`, `deleteCancel`, `deleting`, `deleteForbidden`,
+  `deleteFailed` and `deleted`. See
+  [Deleting](https://artui.github.io/agents-web-components/widget/#deleting).
+  **Host opt-in: none, the button appears on upgrade.** To keep the list without it, write
+  `data-delete-button="false"` on `<ag-ui-widgets>`. An `<ag-ui-widget>` on its own never has one. Who
+  may delete a shared widget is the server's rule, so check yours before you upgrade. Translate the new
+  keys if you set `strings`. A Django page that sends no CSRF token gets a `403` for every delete,
+  which reads as "You may not delete this widget."
+- **A widget says in the console which browser tool it could not run.** Data that a page's own tool
+  supplies was shown empty with "Some of this data could not be read.", and nothing told the developer
+  why. There is now one `console.warn` for each tool and reason on each widget, not repeated by the
+  next refresh: the tool is not registered on the widget or its list, does not say
+  `refreshable: true`, is marked `x-destructive`, threw (with the error), took over 10 seconds, or
+  returned what JSON cannot carry. The arguments and the result are never printed. What the person
+  sees is unchanged. Host opt-in: none.
+
+### Changed
+
+- **The package needs `@ag-ui/client` and `@ag-ui/core` 1.0.4 or later, so raising it no longer brings
+  back zod 3.** Both were admitted from 1.0.0, and `@ag-ui/client` 1.0.0 to 1.0.3 depends on zod 3
+  itself, which has no fix for
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). An app with one of those
+  in its lock stayed on zod 3, and one already on zod 4 went back to zod 3 when it raised this
+  package. Neither command in the 0.44.0 entry helped there. Now an npm app moves to zod 4 with the
+  raise, and an app on zod 4 stays on it. The vendored files are unchanged. See [Bundling the npm
+  package](https://artui.github.io/agents-web-components/install/#bundling-the-npm-package).
+  **Host action:** raise the package, then run `pnpm why zod` or `npm ls zod`. A pnpm app whose lock
+  held zod 3 still has it: run `pnpm add zod@^4.6.6 && pnpm remove zod`, unless the app depends on zod
+  itself, which then moves its own dependency to `^4.6.6`. An app that pins an `@ag-ui` package below
+  1.0.4 raises that pin. A host that vendors the files has nothing to do.
+
+### Fixed
+
+- **`agui-conformance --writes` writes only to the thread it asked for.** The kit took as its own
+  whatever thread the run's `RUN_STARTED` named, so a server whose stream named a standing thread had
+  that thread cancelled, renamed, marked read and deleted. It now writes to the run's thread only when
+  the stream names the `threadId` the kit posted. Otherwise those writes read `skipped`, with a reason
+  that names both ids, and the kit still reads the thread. The run is resumed and forked only when
+  its stream also names the `runId` the kit posted: a stream that echoes the thread but names a
+  standing run reads `skipped` on the resume and the fork, with a reason naming both run ids, while
+  the thread's own writes go ahead. A server that echoes both ids is probed as before. Host
+  opt-in: none.
+- **`agui-conformance --writes` does not fail a server for refusing its test file's type.** The kit
+  uploads a `text/plain` file, and the attachments contract lets a server refuse a type with `415`. A
+  `415` with the contract's `error` body now reads `skipped` and names the type the kit sent. A `415`
+  without that body, and any other error, still fails. Host opt-in: none.
+- **Opening the save form brings all of it into view.** In a chat scrolled to its end, the form that
+  Save as a widget opens landed below the visible part, so reaching its Save button took a scroll. The
+  form now scrolls into view each time it opens. A form already in view does not move the page, and
+  the title keeps the focus. Host opt-in: none.
+- **A widget given to `chatAbout` while the chat is changing conversation stays.** A page that set the
+  agent of an `<ag-ui-agents>` and called `chatAbout` in one go saw the chip appear and then go when
+  the agent's conversation arrived, so the question went out without the widget. The same happened to
+  a call made while `switchThread` was loading. The widget now belongs to the conversation being
+  opened, so the two calls may follow each other, once the agents directory is listed, with nothing
+  else to wait for. An agent set before the listing is mounted when the listing arrives, after the
+  call, and that switch still takes the widget away. A widget given before the move still goes with
+  it, and a later switch or a new chat still takes it away. If the conversation fails to load, the
+  widget stays with the one still on screen. Host opt-in: none; a wait between the two calls can go
+  once the directory is listed.
+- **Pin and Unpin keep a pin only on the `204` the contract names.** The Pin button, which shipped
+  in 0.45.0, took any `2xx` for a saved pin, so a `200` page from a sign-in redirect left the button
+  showing a pin the server never kept. Only a `204` counts now. Anything else puts the button back,
+  says "Could not change the pin." and fires `ag-ui-widget-error` with `during: "pin"`. A server that
+  answers the contract's `204` is unaffected. Host opt-in: none.
+- **The composer keeps focus when the capabilities answer arrives.** With `data-capabilities-url`, or
+  an agent whose entry has a `capabilities_url`, the chat rebuilds itself when the answer names other
+  surfaces than it drew, and focus fell to the page, so what a person typed went nowhere. The composer
+  now gets focus back, with the draft, the selection and the scroll position as they were. A chat that
+  did not have focus no longer takes it at that moment, under `data-autofocus` too. Host opt-in: none.
+
 ## [0.45.0] — 2026-12-15
 
 ### Added
@@ -2444,7 +2538,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.45.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.46.0...HEAD
+[0.46.0]: https://github.com/Artui/agents-web-components/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/Artui/agents-web-components/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/Artui/agents-web-components/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/Artui/agents-web-components/compare/v0.43.0...v0.43.1

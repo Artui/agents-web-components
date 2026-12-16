@@ -133,6 +133,13 @@ const DYNAMIC: Record<string, readonly string[]> = {
   // widget/utils part(): the frame of the widget and of the list of them, one name per call.
   "widget part()": [
     "widget",
+    "delete",
+    "delete-question",
+    "delete-prompt",
+    "delete-shared",
+    "delete-cancel",
+    "delete-agree",
+    "delete-status",
     "header",
     "title",
     "pin",

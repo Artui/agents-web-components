@@ -97,7 +97,7 @@ describe("probe over django-ag-ui's recordings", () => {
     });
     const events = routeOf(report, "thread-runs", "GET", "{thread}/events/?after=0&limit=1");
     expect(events.url).toBe(
-      `${replay.urls["data-threads-url"]}thread-recorded/events/?after=0&limit=1`,
+      `${replay.urls["data-threads-url"]}${replay.thread()}/events/?after=0&limit=1`,
     );
     expect(events.pointer).toBe("thread-runs.schema.json#/$defs/eventsPage");
     const run = replay.requests.find((request) => request.path === "/agent/");
@@ -114,7 +114,7 @@ describe("probe over django-ag-ui's recordings", () => {
     expect(routeOf(report, "runs", "POST", "../resume/{run}/")).toMatchObject({
       state: "fail",
       reason: "answered 404",
-      url: `${replay.url}/agent/resume/run-ordinary/`,
+      url: `${replay.url}/agent/resume/${replay.run()}/`,
     });
     expect(routeOf(report, "thread-runs", "POST", "{thread}/tasks/{task}/answer/")).toMatchObject({
       state: "skipped",
@@ -130,7 +130,7 @@ describe("probe over django-ag-ui's recordings", () => {
     expect(upload?.body).toContain('filename="agui-conformance.txt"');
     for (const ending of ["/read/", "/cancel/"]) {
       const bare = replay.requests.find(
-        (request) => request.path === `/agent/threads/thread-recorded${ending}`,
+        (request) => request.path === `/agent/threads/${replay.thread()}${ending}`,
       );
       expect(bare?.body, ending).toBe("");
       expect(bare?.headers["content-type"], ending).toBeUndefined();
@@ -464,26 +464,28 @@ describe("resume and fork under writes", () => {
     replay.set(RESUME, recordedRun("ordinary"));
     replay.set(FORK, recordedRun("ordinary"));
     await probe(config({ writes: true }));
-    const bodies = ["/agent/resume/run-ordinary/", "/agent/fork/run-ordinary/"].map((path) => {
-      const request = sent(path);
-      expect(request.headers["content-type"], path).toBe("application/json");
-      expect(request.headers["accept"], path).toBe("text/event-stream");
-      const body = JSON.parse(request.body) as Record<string, unknown>;
-      expect(RunAgentInputSchema.parse(body), path).toEqual(body);
-      const fork = path.includes("/fork/");
-      expect(body["threadId"] === "thread-recorded", path).toBe(!fork);
-      expect(body, path).toMatchObject({
-        messages: [{ role: "user" }],
-        tools: [],
-        context: [],
-        state: {},
-        forwardedProps: {},
-      });
-      return body as { runId: string; messages: { id: string }[] };
-    });
+    const bodies = [`/agent/resume/${replay.run()}/`, `/agent/fork/${replay.run()}/`].map(
+      (path) => {
+        const request = sent(path);
+        expect(request.headers["content-type"], path).toBe("application/json");
+        expect(request.headers["accept"], path).toBe("text/event-stream");
+        const body = JSON.parse(request.body) as Record<string, unknown>;
+        expect(RunAgentInputSchema.parse(body), path).toEqual(body);
+        const fork = path.includes("/fork/");
+        expect(body["threadId"] === replay.thread(), path).toBe(!fork);
+        expect(body, path).toMatchObject({
+          messages: [{ role: "user" }],
+          tools: [],
+          context: [],
+          state: {},
+          forwardedProps: {},
+        });
+        return body as { runId: string; messages: { id: string }[] };
+      },
+    );
     const ids = bodies.flatMap((body) => [body.runId, body.messages[0]?.id]);
     expect(new Set(ids).size).toBe(4);
-    expect(ids).not.toContain("run-ordinary");
+    expect(ids).not.toContain(replay.run());
   });
 
   it("deletes the run's thread only after resuming and forking it", async () => {
@@ -492,7 +494,7 @@ describe("resume and fork under writes", () => {
       replay.requests.findIndex(
         (request) => request.method === method && request.path.startsWith(prefix),
       );
-    const deleted = at("DELETE", "/agent/threads/thread-recorded/");
+    const deleted = at("DELETE", `/agent/threads/${replay.thread()}/`);
     expect(deleted).toBeGreaterThan(at("POST", "/agent/resume/"));
     expect(deleted).toBeGreaterThan(at("POST", "/agent/fork/"));
     expect(at("POST", "/agent/fork/")).toBeGreaterThan(-1);
@@ -504,7 +506,7 @@ describe("resume and fork under writes", () => {
     const report = await probe(config({ writes: true }));
     expect(routeOf(report, "runs", "POST", "../fork/{run}/")).toMatchObject({
       state: "pass",
-      url: `${replay.url}/agent/fork/run-ordinary/`,
+      url: `${replay.url}/agent/fork/${replay.run()}/`,
     });
   });
 });
@@ -586,7 +588,11 @@ describe("agui-conformance", () => {
     replay.set("runs POST ../resume/{run}/", recordedRun("deferred"));
     replay.set(
       "runs POST ../fork/{run}/",
-      byThread("thread-recorded", { status: 409, body: { error: "held" } }, recordedRun("usage")),
+      byThread(
+        () => replay.thread(),
+        { status: 409, body: { error: "held" } },
+        recordedRun("usage"),
+      ),
     );
     await main([...flags(), ...params(), "--writes", "--json"], io);
     const report = JSON.parse(out.join("")) as ProbeReport;
@@ -610,7 +616,7 @@ describe("agui-conformance", () => {
     const own = gates.flatMap((gate) => [`--${gate}`, replay.urls[gate] ?? ""]);
     expect(await main([...own, ...params(), "--writes"], io)).toBe(0);
     expect(out.join("")).toContain(
-      `    POST ${replay.url}/agent/fork/run-ordinary/ (held thread) 200  skipped\n      answered 200, not 409\n      warning: ${warning}`,
+      `    POST ${replay.url}/agent/fork/${replay.run()}/ (held thread) 200  skipped\n      answered 200, not 409\n      warning: ${warning}`,
     );
     out.length = 0;
     await main([...own, ...params(), "--writes", "--json"], io);

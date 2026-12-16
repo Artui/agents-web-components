@@ -479,7 +479,8 @@ Without the attribute, or with it empty, nothing is drawn and nothing is asked.
 With `data-capabilities-url` set too, the document has to list `widgets` in its
 `surfaces`. A `chat` object of your own needs every optional member of
 `A2uiHost`; an `<ag-ui-chat>` has them. Set the attribute before the
-conversation draws: a surface reads it when it is drawn.
+conversation draws: a surface reads it when it is drawn. Under `<ag-ui-agents>` the
+provider sets it from the mounted entry's `widgets_url`.
 
 The button shows once the run that draws the surface has ended, and on a restored
 surface as well: a save sends the agent nothing and repeats no action. It opens

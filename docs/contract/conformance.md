@@ -48,7 +48,7 @@ earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit c
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
 answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
 each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. The
-fork's `threadId` is a fresh UUID too, one the kit keeps to delete the thread afterwards. A
+fork's `threadId` is a fresh UUID too, one the kit keeps to delete the thread afterwards, never a thread id the fork's stream names. A
 route with a placeholder nobody filled reads `skipped`, naming it.
 
 By default the kit sends only reads and the one run, which is a real model call on the server. A
@@ -71,7 +71,15 @@ deleted after it, from the same [threads surface](threads.md), with a warning on
 it fails. Without a configured threads surface the forked thread stays on the server. A write the chat sends without a
 body (`read/`, the thread's `cancel/`, `DELETE`) is sent without one. Without
 a run (`--no-run`, or a run whose stream named no thread) every write to a `{thread}` or `{run}`
-reads `skipped`: a thread read from the list, or given with `--param`, is never written to. A
+reads `skipped`: a thread read from the list, or given with `--param`, is never written to. So is
+a run whose `RUN_STARTED` names a thread other than the `threadId` the kit posted: the kit owns the
+thread only when the server echoes the id it asked for, so a server that answers on a thread of its
+own (a standing one, say) is read but never cancelled, renamed, marked read, resumed, forked or
+deleted. It owns the run only when `RUN_STARTED` also names the `runId` the kit posted, so a stream
+that echoes the thread but names a standing run is never resumed or forked, though the thread's own
+writes go ahead. Each such write reads `skipped`, and its reason names both ids: the thread (or run)
+the kit posted and the one its stream named. A fork that reads `skipped` creates no thread, so
+the kit deletes none for it, and the held-thread request after it reads `skipped` too. A
 skill or routine named with `--param` is not written either.
 
 A [widget](widgets.md#the-conformance-kit) is saved from the kit's own run thread and deleted at
@@ -83,7 +91,7 @@ Some of what it creates stays behind, because no route deletes it:
 
 - **One skill and one routine per run of the command**, each left disabled. The skill is named
   `agui-conformance-` and eight hex digits, fresh each time.
-- **One attachment**, uploaded as a small text file.
+- **One attachment**, uploaded as a small text file, unless the server refuses its type (below).
 - **One forked thread**, when the threads surface is not configured or the delete of it fails.
 - **A real firing of that routine.** The routine's "run now" route starts it, as the button in the
   editor does, so the server runs its agent once.
@@ -101,6 +109,13 @@ Each route reads one of:
 - `skipped`: not sent, with the reason (a write without `--writes`, a placeholder with no value),
   or sent and answered where the contract asks for a different status and the server is not failed
   for it, which carries a warning (a fork into a thread the server already holds).
+
+The attachments upload is a `text/plain` file, and a server's allowlist may not include that type
+(the [attachments](attachments.md#refusals) contract lists a type outside it among the refusals,
+answered `415`). A `415` carrying the contract's `{"error"}` body reads `skipped`, with a reason
+naming the type the kit sent, and does not fail the server: no attachment was checked, so the
+surface cannot pass on it and level 3 is not reached on that upload. Any other status, or a `415`
+without that body, fails as before.
 
 A list that validated zero rows is a warning: it passed without checking a row.
 
