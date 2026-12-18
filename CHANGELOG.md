@@ -30,8 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `stopping` (`409`, a stop was already asked). Two new `ag_ui.subagent` phases go with it:
   `stoppable`, when the server can stop that row, and `stop_requested`, on the first stop it
   accepted. The route is optional, so a server without it still conforms and `contractVersion`
-  stays 1; the conformance kit sends it only under `--writes` with `--param delegation=<id>`, and
-  reads a `404` or `405` as absent. See [Stopping a
+  stays 1; the conformance kit sends it only under `--writes` with `--param delegation=<id>`, reads
+  a `404` or `405` with no JSON body as absent, and passes a `404 {"error"}` refusal (`no_run`,
+  `no_delegation`) as the route served. See [Stopping a
   delegation](https://artui.github.io/agents-web-components/contract/thread-runs/#stopping-a-delegation).
   Host opt-in: none, and nothing changes for a page yet: the component does not send the route and
   drops both phases, as before; the Stop button comes in a later release, once a server sends them.
@@ -69,7 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   line of the routine's prompt; its next run, always shown in the viewer's time, now says "your
   time" when the routine keeps another zone (new string `routineNextYours`). A run started with Run
   now, or one still running when the list loads, is asked after on `runs/` every five seconds until
-  it settles, never while the tab is hidden (it asks at once when the tab shows again) and never
+  it settles, and the status line then says how it ended, "standup: Finished" (new string
+  `routineSettled`, tokens `{name}` and `{state}`), never while the tab is hidden (it asks at once when the tab shows again) and never
   once the view has closed or the chat has left the page. The form offers only the tools a grant
   changes: those `grantable` marks `destructive`, plus any the routine already holds, so they can
   be taken away, each named in words (`list_projects` reads "List projects"); a mount with none
@@ -82,6 +84,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The routines form offers only the tools a grant changes.** It used to list every tool the
+  server's `grantable` named; it now lists those marked `destructive`, plus any the routine already
+  holds, so they can be taken away, because granting a tool that asks no one changes nothing. A mount
+  with none shows the no-tools text. Host opt-in: none; the form reads the `destructive` flag the
+  server already sends.
 - **An optional route can join an existing surface without a new contract version.** The
   contract's version rule, and `scripts/check-contract` that enforces it in CI, now leave out a
   route marked `"optional": true` in `docs/contract/surfaces.json` that the surface did not list

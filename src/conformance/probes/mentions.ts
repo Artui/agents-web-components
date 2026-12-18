@@ -1,7 +1,7 @@
 import type { Probe, ProbeContext, Route, RouteResult } from "../types.js";
 
 /** A letter or digit in any script, which the schema's portable pattern refuses only in ASCII. */
-const LETTER_OR_DIGIT = /^[\p{L}\p{N}]$/u;
+const LETTER_OR_DIGIT = /^[\p{L}\p{Nd}]$/u;
 
 /** The list's rules the schema does not state: no letter or digit, no two entries sharing a key. */
 function beyondSchema(body: unknown): string[] {

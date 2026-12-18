@@ -29,8 +29,16 @@ export const ROUTINES_STYLES: string = `
   padding: 0 10px 8px;
 }
 
+/* The buttons are one flex item that never splits: when the result and the
+   buttons do not fit one line, the group drops to the next line whole. */
+.routine-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
 .routine-last {
-  margin-inline-end: auto;
   padding: 0;
   border: none;
   background: none;
@@ -44,7 +52,7 @@ button.routine-last {
   cursor: pointer;
 }
 
-.routine-actions .skill-editor-btn {
+.routine-buttons .skill-editor-btn {
   padding: 4px 8px;
 }
 

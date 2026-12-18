@@ -198,6 +198,11 @@ and `not_live_here` as for a task, `no_delegation` when no running delegation ha
 or never was), and `stopping` when a stop was already asked for it. A task-controlled delegation
 can also be stopped by its task's `cancel/` with `{"force": true}`.
 
+The [conformance kit](conformance.md) sends the stop only when given a `{delegation}`, to its own
+thread, which has ended by then. A `404` with an `{"error"}` body, such as `no_run` or
+`no_delegation`, is the route served and refusing, and passes; a `404` or `405` with no JSON reads
+the route as `absent`.
+
 ### What a server may add
 
 `GET <url><id>/tasks/` lists the live run's tasks; the component takes tasks from the run's stream

@@ -12,6 +12,10 @@ beforeAll(async () => {
   await import("../../src/ui/routines/routines_panel.js");
 });
 
+const BUTTONS_AND_RESULT =
+  ".routine-actions [part='routine-last'], .routine-actions [part='routine-toggle'], " +
+  ".routine-actions [part='routine-run'], .routine-actions [part='routine-delete']";
+
 const LONG = "A routine whose name runs well past the width of a narrow panel, twice over";
 
 const THREADS: readonly ThreadMeta[] = [
@@ -91,6 +95,11 @@ function option(value: string): HTMLOptionElement {
   return choice;
 }
 
+function centre(el: HTMLElement): number {
+  const rect = el.getBoundingClientRect();
+  return rect.top + rect.height / 2;
+}
+
 function inside(inner: DOMRect, outer: DOMRect): boolean {
   return (
     inner.left >= outer.left - 0.5 &&
@@ -136,7 +145,7 @@ describe("routines (real browser)", () => {
         const box = row.getBoundingClientRect();
         expect(box.width).toBeGreaterThan(0);
         expect(inside(box, chat)).toBe(true);
-        const controls = [...row.querySelectorAll<HTMLElement>(".routine-actions > *")];
+        const controls = [...row.querySelectorAll<HTMLElement>(BUTTONS_AND_RESULT)];
         expect(controls.length).toBeGreaterThanOrEqual(3);
         for (const control of controls) {
           const rect = control.getBoundingClientRect();
@@ -184,12 +193,20 @@ describe("routines (real browser)", () => {
       await expect.poll(() => all(el, ".routine-row [part='routine-delete']").length).toBe(2);
       await expect.poll(() => part(el, ".routine-last").textContent).toMatch(/^Finished, /);
       const row = part(el, ".routine-row");
-      const controls = [...row.querySelectorAll<HTMLElement>(".routine-actions > *")];
+      const controls = [...row.querySelectorAll<HTMLElement>(BUTTONS_AND_RESULT)];
       expect(controls).toHaveLength(4);
       for (const control of controls) {
         const rect = control.getBoundingClientRect();
         expect(rect.width).toBeGreaterThan(0);
         expect(inside(rect, row.getBoundingClientRect())).toBe(true);
+      }
+      // The buttons never split: Pause, Run now and Delete share one line.
+      const buttons = controls.filter((control) =>
+        control.matches(".routine-actions button:not(.routine-last)"),
+      );
+      expect(buttons).toHaveLength(3);
+      for (const button of buttons) {
+        expect(Math.abs(centre(button) - centre(buttons[0] as HTMLElement))).toBeLessThan(1);
       }
 
       part(el, ".routine-row [part='routine-delete']").click();
@@ -215,6 +232,43 @@ describe("routines (real browser)", () => {
       expect(getComputedStyle(status).color).toBe("rgb(1, 2, 3)");
     },
   );
+
+  it("keeps a row with nothing to say about its last run on one line at a wide panel", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const body = await answer(String(url)).json();
+        const never = url.endsWith("/runs/")
+          ? { runs: [] }
+          : {
+              ...body,
+              canDelete: true,
+              routines: body.routines.map((routine: object) => ({
+                ...routine,
+                lastRunId: null,
+                lastThreadId: null,
+              })),
+            };
+        return new Response(JSON.stringify(never), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    const el = mount("420px");
+    await settle();
+    part(el, ".header-btn--routines").click();
+    await settle();
+    await expect.poll(() => all(el, ".routine-row [part='routine-delete']").length).toBe(2);
+    for (const row of all(el, ".routine-row")) {
+      const controls = [...row.querySelectorAll<HTMLElement>(BUTTONS_AND_RESULT)];
+      expect(controls).toHaveLength(4);
+      expect(controls[0]?.textContent).toBe("Not run yet");
+      for (const control of controls) {
+        expect(Math.abs(centre(control) - centre(controls[0] as HTMLElement))).toBeLessThan(1);
+      }
+    }
+  });
 
   it("keeps the destructive grant's confirmation inside the form at 240px", async () => {
     vi.stubGlobal(
