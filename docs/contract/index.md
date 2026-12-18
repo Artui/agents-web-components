@@ -27,13 +27,16 @@ the others it serves in its [capabilities document](capabilities.md).
 | `connectors` | `data-connectors-url` | 4 | [The connectors contract](connectors.md) | [`connectors.schema.json`](connectors.schema.json) |
 | `mcp-apps` | `registerMcpApps({url})` | 4 | [The MCP Apps bridge contract](mcp-apps.md) | [`mcp-apps.schema.json`](mcp-apps.schema.json) |
 
-Two documents and two more surfaces sit beside the levels: the [capabilities document](capabilities.md)
+Two documents and three more surfaces sit beside the levels: the [capabilities document](capabilities.md)
 (`data-capabilities-url`, schema [`capabilities.schema.json`](capabilities.schema.json)), and
 the [agents directory and inbox](agents.md) (`data-agents-url`, `data-inbox-url`, schema
 [`agents.schema.json`](agents.schema.json)), [answers](answers.md) (`<ag-ui-answer src>`, schema
 [`answers.schema.json`](answers.schema.json)) and [widgets](widgets.md) (`data-widgets-url`, schema
 [`widgets.schema.json`](widgets.schema.json)), which belong to other elements. `<ag-ui-widget>`
 reads one saved widget, `<ag-ui-widgets>` the list of them, and a chat with `registerA2ui` saves one.
+[Mentions](mentions.md) (`data-mentions-url`, schema [`mentions.schema.json`](mentions.schema.json))
+are what a composer offers to name a person or a conversation in a message; the chat does not use
+them yet.
 
 ## Levels
 
@@ -56,6 +59,9 @@ adds a surface's schema or an optional key, or changes only wording, does not. R
 removing an optional key does not raise it either. Adding a surface beside the levels (level
 `null`, gated by an attribute no other surface uses) does not either, since a server that does not serve it still
 conforms; adding one at a numbered level does, because it unseats every server at that level.
+Adding an optional route to a surface (`"optional": true` in the route map, a route a server may
+answer `404` or `405` and still conform) does not either, at any level; adding a route a server
+must serve does.
 
 `docs/contract/versions.json` records the version and a hash of each schema, taken over its
 required part: titles, descriptions and every property its object does not require are left out.
@@ -64,9 +70,11 @@ does everything in the condition itself. A new `$defs` entry changes the hash, s
 key's shape is stated where the key is. `scripts/check-contract` runs in CI and fails when the
 required part of a schema recorded on `main` changed, or the schema went away, and the version did
 not rise. It hashes the route map whole too, `surfaces.json`, less any surface that `main`'s map
-lacks and that sits at level `null` behind a gate no existing surface uses; a surface added at a
-numbered level, with no level, or behind a gate an existing surface uses, any change to or removal
-of an existing surface, and a route map deleted, needs the bump. Against a bare `--base-file`, which carries the
+lacks and that sits at level `null` behind a gate no existing surface uses, and less any route
+marked optional that `main`'s surface did not list. A surface added at a numbered level, with no
+level, or behind a gate an existing surface uses, a route added without `"optional": true`, any
+other change to or removal of an existing surface or route (making a route optional included), and
+a route map deleted, needs the bump. Against a bare `--base-file`, which carries the
 map's hash alone, the whole map is compared.
 
 ## Schemas

@@ -62,6 +62,7 @@ const MOUNTS: Readonly<Record<string, string>> = {
   "data-agents-url": "/agents/",
   "data-inbox-url": "/inbox/",
   "data-widgets-url": "/widgets/",
+  "data-mentions-url": "/mentions/",
   src: "/answer/",
 };
 

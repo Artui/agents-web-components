@@ -24,8 +24,12 @@ Checked here:
    uses) is left out of the map comparison, so adding one needs no bump; a
    surface added at a numbered level or with no level key, one sharing a base
    surface's gate or stating none, and any change to or removal of an existing
-   surface, still does. A route map the base has and the tree lacks does too. A
-   ``--base-file`` carries no map, only its hash, so the whole map is compared.
+   surface, still does. A route marked ``"optional": true`` that a surface the base
+   already has did not list is left out too, at any level and in any position, so
+   adding one needs no bump; an added route not marked so, a base route made
+   optional or otherwise changed, and any other change to the surface, still do.
+   A route map the base has and the tree lacks does too. A ``--base-file``
+   carries no map, only its hash, so the whole map is compared.
 
 Exit 0 when all hold, 1 with every failure listed otherwise.
 """
@@ -110,8 +114,8 @@ def read_route_map(root: Path) -> dict | None:
     return json.loads(path.read_text()) if path.exists() else None
 
 
-def without_new_unlevelled(route_map: dict, base_map: dict | None) -> dict:
-    """The map less each surface the base lacks that sits at level null."""
+def without_additions(route_map: dict, base_map: dict | None) -> dict:
+    """The map less each addition a server need not serve: see 4. in the module docstring."""
     if base_map is None:
         return route_map
     known = base_map.get("surfaces", {})
@@ -120,8 +124,17 @@ def without_new_unlevelled(route_map: dict, base_map: dict | None) -> dict:
     def own_attribute(surface: dict) -> bool:
         return surface.get("level", 0) is None and surface.get("gate") not in gates | {None}
 
+    def without_optional(surface: dict, before: dict) -> dict:
+        listed = before.get("routes", [])
+        routes = [
+            route
+            for route in surface.get("routes", [])
+            if route in listed or route.get("optional") is not True
+        ]
+        return {**surface, "routes": routes} if "routes" in surface else surface
+
     kept = {
-        name: surface
+        name: without_optional(surface, known[name]) if name in known else surface
         for name, surface in route_map.get("surfaces", {}).items()
         if name in known or not own_attribute(surface)
     }
@@ -210,7 +223,7 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
         ]
         compared = route_map
         if route_body is not None:
-            compared = map_hash(without_new_unlevelled(route_body, base.get("routeMapBody")))
+            compared = map_hash(without_additions(route_body, base.get("routeMapBody")))
         if route_map is None and "routeMap" in base:
             changed.append("surfaces.json")
         elif route_map is not None and base.get("routeMap", compared) != compared:

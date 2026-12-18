@@ -117,7 +117,7 @@ describe("agents.schema.json against go-services' golden bodies", () => {
     expect(validator(schema)("directory", golden.agents.body)).toBeNull();
   });
 
-  it.each(["capabilities_url", "connectors_url", "widgets_url"])(
+  it.each(["capabilities_url", "connectors_url", "widgets_url", "mentions_url"])(
     "fails a schema that requires %s, which go-services' entries omit",
     (key) => {
       const check = validator(mutated("entry", key));

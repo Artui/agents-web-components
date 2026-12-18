@@ -27,7 +27,15 @@ const MAP = routeMap();
 const AHEAD: ReadonlySet<string> = new Set([
   "widgets GET ?scope=personal",
   "widgets DELETE {widget}/",
+  "widgets PATCH {widget}/",
+  "mentions GET ",
+  "mentions GET ?trigger={trigger}&q=",
+  "thread-runs POST {thread}/delegations/{delegation}/stop/",
 ]);
+
+// Gates of surfaces no element reads yet: every route behind one is in AHEAD, and
+// contract_mentions_schema.test.ts fails the day a source file names one.
+const GATES_AHEAD: ReadonlySet<string> = new Set(["data-mentions-url"]);
 
 let replay: Replay | undefined;
 
@@ -379,11 +387,19 @@ describe("the route map", () => {
       inbox: null,
       answers: null,
       widgets: null,
+      mentions: null,
     });
   });
 
   it("pins every gate to where the component reads it", () => {
-    expect(Object.keys(GATES).sort()).toEqual([...new Set(surfaces.map(([, s]) => s.gate))].sort());
+    const read = surfaces.filter(([, surface]) => !GATES_AHEAD.has(surface.gate));
+    expect(Object.keys(GATES).sort()).toEqual([...new Set(read.map(([, s]) => s.gate))].sort());
+    for (const [name, surface] of surfaces.filter(([, each]) => GATES_AHEAD.has(each.gate))) {
+      expect(surface.level, name).toBeNull();
+      for (const route of surface.routes) {
+        expect(AHEAD, name).toContain(`${name} ${route.method} ${route.path}`);
+      }
+    }
     for (const [gate, [file, text]] of Object.entries(GATES)) {
       expect(readFileSync(file, "utf8"), gate).toContain(text);
     }
@@ -430,12 +446,13 @@ describe("the route map", () => {
     }
   });
 
-  it("holds the routes no element sends yet to routes the map has, beside the levels", () => {
+  it("holds the routes no element sends yet to routes the map has, beside the levels or optional", () => {
     for (const key of AHEAD) {
       const [name = "", method, path] = key.split(" ");
       const surface = MAP.surfaces[name];
-      expect(surface?.level, key).toBeNull();
-      expect(surface?.routes.filter((r) => r.method === method && r.path === path)).toHaveLength(1);
+      const found = surface?.routes.filter((r) => r.method === method && r.path === path) ?? [];
+      expect(found).toHaveLength(1);
+      expect(surface?.level === null || found[0]?.optional === true, key).toBe(true);
     }
   });
 

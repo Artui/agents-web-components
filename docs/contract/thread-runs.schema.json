@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/Artui/agents-web-components/main/docs/contract/thread-runs.schema.json",
   "title": "Thread-runs surface",
-  "description": "The bodies of the thread-runs surface (thread-runs.md): the run log's JSON page, the task controls the component sends, and the refusals it reads. Only the required part is stated; every other key is allowed.",
+  "description": "The bodies of the thread-runs surface (thread-runs.md): the run log's JSON page, the task controls the component sends, the stop of one delegation (POST <url><id>/delegations/<delegation>/stop/, optional, no body, 202 {thread_id, delegation_id, stop_requested}), and the refusals it reads. Only the required part is stated; every other key is allowed.",
   "$defs": {
     "eventsPage": {
       "description": "GET <url><id>/events/ with Accept: application/json: one page of the thread's current or last run log.",
@@ -44,7 +44,7 @@
       "additionalProperties": true
     },
     "taskRefusal": {
-      "description": "A task control a server refused: the reason code the component words the refusal by.",
+      "description": "A task control or a delegation's stop a server refused: the reason code the component words the refusal by, such as no_run, no_task, not_running, not_waiting, not_live_here, remote, and for the stop no_delegation and stopping.",
       "type": "object",
       "required": ["reason"],
       "properties": {

@@ -121,12 +121,60 @@ describe("the thread-runs probe", () => {
 
   it("skips every route while no thread is known", async () => {
     const { surface } = await threadRuns({ params: {} });
-    expect(surface?.routes.map((route) => route.state)).toEqual(Array(5).fill("skipped"));
+    expect(surface?.routes.map((route) => route.state)).toEqual(Array(6).fill("skipped"));
   });
 
   it("fails a server that cannot be reached", async () => {
     const { events } = await threadRuns({ fetch: () => Promise.reject(new Error("refused")) });
     expect(events?.state).toBe("fail");
     expect(events?.reason).toBe("refused");
+  });
+});
+
+describe("the stop of one delegation, an optional route", () => {
+  const STOP = "thread-runs POST {thread}/delegations/{delegation}/stop/";
+
+  async function stopping(params: Record<string, string> = {}) {
+    const urls = {
+      endpoint: replay.urls["endpoint"] as string,
+      "data-threads-url": replay.urls["data-threads-url"] as string,
+    };
+    const report = await probe({ urls, writes: true, params });
+    const { surface } = routesOf(report);
+    return surface?.routes.find(
+      (route) => route.path === "{thread}/delegations/{delegation}/stop/",
+    );
+  }
+
+  it("is skipped on the kit's own thread while no delegation is named", async () => {
+    expect(await stopping()).toMatchObject({
+      state: "skipped",
+      reason: "no value for {delegation}",
+    });
+  });
+
+  it("passes a 202, and reads a server without the route as absent", async () => {
+    replay.set(STOP, {
+      status: 202,
+      body: { thread_id: "t1", delegation_id: "call-1", stop_requested: true },
+    });
+    expect(await stopping({ delegation: "call-1" })).toMatchObject({ state: "pass", status: 202 });
+    const sent = replay.requests.find((request) => request.path.includes("/delegations/"));
+    expect(sent?.method).toBe("POST");
+    expect(sent?.path).toMatch(/\/agent\/threads\/[^/]+\/delegations\/call-1\/stop\/$/);
+    expect(sent?.body).toBe("");
+    replay.set(STOP, undefined);
+    expect(await stopping({ delegation: "call-1" })).toMatchObject({
+      state: "absent",
+      status: 404,
+    });
+  });
+
+  it("fails a refusal, such as a stop already asked", async () => {
+    replay.set(STOP, { status: 409, body: { error: "already stopping", reason: "stopping" } });
+    expect(await stopping({ delegation: "call-1" })).toMatchObject({
+      state: "fail",
+      reason: "answered 409",
+    });
   });
 });

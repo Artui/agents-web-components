@@ -9,6 +9,7 @@ import { answersProbe } from "./probes/answers.js";
 import { attachmentsProbe } from "./probes/attachments.js";
 import { connectorsProbe } from "./probes/connectors.js";
 import { mcpAppsProbe } from "./probes/mcp_apps.js";
+import { mentionsProbe } from "./probes/mentions.js";
 import { routinesProbe } from "./probes/routines.js";
 import { runsProbe } from "./probes/runs.js";
 import { skillEditorProbe } from "./probes/skill_editor.js";
@@ -243,6 +244,7 @@ const PROBES: ProbeRegistry = {
   agents: agentsProbe,
   answers: answersProbe,
   widgets: widgetsProbe,
+  mentions: mentionsProbe,
 };
 
 function surfaceState(routes: readonly RouteResult[]): SurfaceState {

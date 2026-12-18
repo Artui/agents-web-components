@@ -10,7 +10,7 @@ validates each against its `$defs` entry. `<ag-ui-widget>` reads `data-widgets-u
 one widget by its id, refreshes it, sends its actions and pins it. `<ag-ui-widgets>` reads the list,
 whole or the viewer's pinned ones, and draws one of those for each row. A chat with `registerA2ui`
 reads it to [save a surface](../server-pushed-ui.md#saving-a-surface-as-a-widget), and reads the
-list for the modes to offer. `<ag-ui-widgets>` also sends [the delete](#deleting). No element sends the list of one scope yet. A server can be checked with the [conformance kit](conformance.md).
+list for the modes to offer. `<ag-ui-widgets>` also sends [the delete](#deleting). No element sends the list of one scope yet, nor [the move to another scope](#sharing). A server can be checked with the [conformance kit](conformance.md).
 
 The surface sits beside the [levels](index.md#levels), as [answers](answers.md) and the
 [agents directory and inbox](agents.md) do: its level is `null`, so a server that serves it does
@@ -44,6 +44,7 @@ caller the server will not serve is its own `401` or `403`.
 | `POST <url>` with `{"threadId", "messageId", "title", "scope", "timezone", "mode", "saveKey"}` | `201` the saved widget; `200` for [a repeat](#saving-once); `400`; `403`; `404`; `409`; `429`; `503` | `$defs/saveRequest`, `$defs/saved` |
 | `GET <url>` (`?scope=personal` or `shared`, `?pinned=1`) | `200 {"widgets": [row, ...]}` | `$defs/list` |
 | `GET <url><id>/` | `200` the widget; `404` | `$defs/detail` |
+| `PATCH <url><id>/` with `{"scope"}`, [optional](#sharing) | `200` the widget; `400`; `403`; `404` | `$defs/scope`, `$defs/saved` |
 | `DELETE <url><id>/` | `204`; `403`; `404` | none |
 | `POST <url><id>/refresh/` | `200` each bound path's outcome; `409` for a snapshot; `429` inside the floor | `$defs/refresh` |
 | `POST <url><id>/refresh/` with `{"clientResults": {...}}` | `200`, as above; the second leg; `409` when no refresh waits for it | `$defs/refreshRequest`, `$defs/refresh` |
@@ -227,7 +228,8 @@ either filters nothing. A row:
 }
 ```
 
-`pinned` is the caller's own: [a pin is per viewer](#pinning).
+`pinned` is the caller's own: [a pin is per viewer](#pinning). `scopes`, optional, names the scopes
+this caller may [move the widget to](#sharing).
 
 ### Which modes to offer
 
@@ -461,6 +463,46 @@ If the viewer agrees, the element posts the same action again with the token:
 repeatable. **A pin is per viewer**: pinning a shared widget changes it for the caller alone,
 and `pinned` in a row or a fetch is the caller's. `404` for a widget the caller may not see.
 
+## Sharing
+
+`PATCH <url><id>/` with `{"scope": "shared"}` shares a widget the caller saved as personal, and
+`{"scope": "personal"}` takes a shared one back. **The route is optional**: a server that does not
+serve it answers `404` or `405` and still conforms, and the contract version did not change when it
+was added. No element sends it yet.
+
+The widget is moved in place, not copied: its id, its content and every viewer's pin stay. Who sees
+a shared widget is the server's rule, as for [the save](#saving): the same people it would show a
+widget saved as shared. Taken back, it is shown only to those the server shows a personal widget
+to; other viewers' pins are kept but not shown, and an open page gets a `404` at its next fetch.
+
+- **`200`** answers the widget in the shape of [the save's](#saving) (`$defs/saved`), with its new
+  `scope`. Asking for the scope it already has changes nothing and answers the same.
+- **`400`** `{"error", "field": "scope"}` when the server will not move it, with a message saying
+  why: a live widget whose recipe freezes a path, a button that would stop working once others
+  press it, or the host's own refusal, such as taking back a widget nobody would then see (delete
+  it instead).
+- **`403`** when the caller may not change the widget, or may not share a snapshot of their data.
+- **`404`** for a widget the caller may not see, or one already gone. Two moves at once end as the
+  last one says; a delete that came first answers `404`.
+
+A row may say which moves this caller may make, as `scopes`, the scopes the widget can be moved to:
+
+<!-- def: row -->
+```json
+{
+  "id": "widget-2",
+  "title": "Team pipeline",
+  "scope": "shared",
+  "mode": "live",
+  "scopes": ["personal"]
+}
+```
+
+A server that serves the route sends `scopes` in every row, `[]` where the caller may make no move.
+A row without it offers no move: an older server sends none and has no route. `modes` cannot stand
+in for it, since a server older than the route sends `modes` too. Like `modes`, it is a hint for
+drawing a control: the move is checked again, and may still be refused.
+
 ## Deleting
 
 `DELETE <url><id>/` answers `204`. Whether a caller may delete a shared widget the caller did not
@@ -477,8 +519,9 @@ waits 60 seconds for the answer.
 
 The kit's `widgets` surface sends `GET` on the list (plain, `?scope=personal`, `?pinned=1`)
 without `--writes`. With `--writes` it saves a widget from the run's thread and the message
-`--param message=<id>` names, then fetches, pins, refreshes, sends one action named
-`agui-conformance`, unpins and deletes it. Without a `{message}` the save reads `skipped`, and
+`--param message=<id>` names, then fetches it, asks to [move it](#sharing) to `personal`, the
+scope it was saved in, so nothing is shared, pins, refreshes, sends one action named
+`agui-conformance`, unpins and deletes it. A `404` or `405` to the move reads `absent`, not failed. Without a `{message}` the save reads `skipped`, and
 so does everything after it that names the widget; give `--param widget=<id>` to read an
 existing widget with no writes (under `--writes` the walk uses the widget it saved, never that
 one). A server that does not bind that action answers it `unavailable`
