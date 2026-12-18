@@ -57,6 +57,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   numbered level still raise `contractVersion`. See [Version](https://artui.github.io/agents-web-components/contract/#version).
   Host opt-in: none; nothing in the component changes.
 
+### Fixed
+
+- **A conversation's preview is never a tool's raw answer.** Stop a run after its first tool call
+  and the list showed the tool's JSON under the title. The preview the component saves for a
+  conversation is now a line of the latest message from the person or the agent (roles `user` and
+  `assistant`) that has text, and is empty when there is none. The contract's `preview` row in
+  [threads](https://artui.github.io/agents-web-components/contract/threads/) says so as guidance:
+  a server that still sends another line conforms, and no level or conformance check changes.
+  Host opt-in: none; a host's own conversation store keeps what it saves.
+
 ## [0.46.0] — 2026-12-15
 
 ### Added

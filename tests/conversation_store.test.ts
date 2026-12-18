@@ -176,6 +176,39 @@ describe("SessionStorageStore", () => {
     expect(meta?.preview).toBe("Draw it");
   });
 
+  it("previews what the person or the agent wrote, never a tool's raw answer", async () => {
+    const store = new SessionStorageStore();
+    store.saveMessages("t1", [
+      { id: "m1", role: "user", content: "Look up invoice 7" },
+      { id: "m2", role: "assistant", content: "", toolCalls: [] },
+      { id: "m3", role: "tool", toolCallId: "c1", content: '{"items":[{"id":7}]}' },
+    ] as never);
+    const [meta] = await store.listThreads();
+    expect(meta?.preview).toBe("Look up invoice 7");
+  });
+
+  it("previews the agent's reply after a tool and a system message", async () => {
+    const store = new SessionStorageStore();
+    store.saveMessages("t1", [
+      { id: "m1", role: "user", content: "Look up invoice 7" },
+      { id: "m2", role: "assistant", content: "Found it." },
+      { id: "m3", role: "tool", toolCallId: "c1", content: "raw tool output" },
+      { id: "m4", role: "system", content: "internal note" },
+    ] as never);
+    const [meta] = await store.listThreads();
+    expect(meta?.preview).toBe("Found it.");
+  });
+
+  it("previews nothing for a thread of tool and system messages only", async () => {
+    const store = new SessionStorageStore();
+    store.saveMessages("t1", [
+      { id: "m1", role: "tool", toolCallId: "c1", content: '{"items":[{' },
+      { id: "m2", role: "system", content: "internal note" },
+    ] as never);
+    const [meta] = await store.listThreads();
+    expect(meta?.preview).toBe("");
+  });
+
   it("truncates long titles and previews with an ellipsis", async () => {
     const store = new SessionStorageStore();
     store.saveMessages("t1", [{ role: "user", content: "x".repeat(150) }] as never);

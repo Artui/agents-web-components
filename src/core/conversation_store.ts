@@ -581,9 +581,13 @@ export function threadTitleFrom(
   return "";
 }
 
-/** A preview source: the latest message with text, as typed, so the drawer strips it once. */
+/** A preview source: the latest person or agent message with text, as typed, so the drawer strips it once. */
 export function derivePreview(messages: readonly Message[]): string {
   for (const message of [...messages].reverse()) {
+    // A tool's raw answer or a system note is not something either side said.
+    if (message.role !== "user" && message.role !== "assistant") {
+      continue;
+    }
     // Not `cleanText`: collapsing the newlines first would lose the block syntax.
     const text = typeof message.content === "string" ? message.content.trim() : "";
     if (markdownToText(text) !== "") {
