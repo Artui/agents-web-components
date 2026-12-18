@@ -321,17 +321,20 @@ export class RoutinesView {
     });
     const actions = document.createElement("div");
     actions.className = "routine-actions";
-    actions.append(result, toggle, run);
+    const buttons = document.createElement("div");
+    buttons.className = "routine-buttons";
+    buttons.append(toggle, run);
+    actions.append(result, buttons);
     row.append(open, actions);
     if (this.#canDelete) {
-      this.#deleteControls(routine, row, actions);
+      this.#deleteControls(routine, row, buttons);
     }
     this.#rows.set(routine.id, row);
     return row;
   }
 
   /** Delete on the row, the question it asks first, and what a refusal said. */
-  #deleteControls(routine: Routine, row: HTMLElement, actions: HTMLElement): void {
+  #deleteControls(routine: Routine, row: HTMLElement, buttons: HTMLElement): void {
     const strings = this.#host.strings();
     const remove = document.createElement("button");
     remove.type = "button";
@@ -340,7 +343,7 @@ export class RoutinesView {
     remove.textContent = strings.routineDelete;
     remove.setAttribute("aria-expanded", String(this.#asking === routine.id));
     remove.addEventListener("click", () => this.#ask(routine.id));
-    actions.append(remove);
+    buttons.append(remove);
     const sending = this.#sending.has(routine.id);
     if (this.#asking === routine.id) {
       row.append(this.#deleteQuestion(routine, sending));
@@ -662,6 +665,10 @@ export class RoutinesView {
         if (now !== undefined) {
           this.#last.set(id, now);
           this.#redrawRow(id);
+          // Only a pending row is asked after, so a settled answer is the end of its run.
+          if (now.state !== "pending") {
+            this.#settled(id, now);
+          }
         }
       }),
     );
@@ -672,6 +679,15 @@ export class RoutinesView {
     if (this.#pending().length === 0) {
       this.#stopPolling();
     }
+  }
+
+  /** Say how a firing Run now started ended, in the status line that said it was running. */
+  #settled(id: string, run: RoutineRun): void {
+    const strings = this.#host.strings();
+    // A run is kept only for a routine in the list, so the lookup always finds it.
+    const routine = this.#routines.find((each) => each.id === id) as Routine;
+    const state = stateInWords(routine, run, strings);
+    this.#host.view.announce(fillUiString(strings.routineSettled, { name: routine.name, state }));
   }
 
   /** A write the server accepted: the list takes its answer; a toggle never leaves an open form. */

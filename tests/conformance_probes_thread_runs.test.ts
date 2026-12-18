@@ -163,11 +163,32 @@ describe("the stop of one delegation, an optional route", () => {
     expect(sent?.method).toBe("POST");
     expect(sent?.path).toMatch(/\/agent\/threads\/[^/]+\/delegations\/call-1\/stop\/$/);
     expect(sent?.body).toBe("");
-    replay.set(STOP, undefined);
+    replay.set(STOP, { status: 404 });
     expect(await stopping({ delegation: "call-1" })).toMatchObject({
       state: "absent",
       status: 404,
     });
+  });
+
+  it.each(["no_run", "no_delegation"])(
+    "passes a served route's 404 refusal %s on the kit's ended thread, not absent",
+    async (reason) => {
+      replay.set(STOP, { status: 404, body: { error: "it ended", reason } });
+      expect(await stopping({ delegation: "call-1" })).toMatchObject({
+        state: "pass",
+        status: 404,
+      });
+    },
+  );
+
+  it.each([404, 405])("reads a bodyless %s as absent, the route missing", async (status) => {
+    replay.set(STOP, { status });
+    expect(await stopping({ delegation: "call-1" })).toMatchObject({ state: "absent", status });
+  });
+
+  it("fails a 404 whose JSON carries no error", async () => {
+    replay.set(STOP, { status: 404, body: { reason: "no_run" } });
+    expect(await stopping({ delegation: "call-1" })).toMatchObject({ state: "fail" });
   });
 
   it("fails a refusal, such as a stop already asked", async () => {

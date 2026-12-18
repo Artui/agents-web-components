@@ -590,6 +590,8 @@ export interface UiStrings extends ConnectorsStrings {
   routineResumedStatus: string;
   /** Status line after Run now. Token: `{name}`. */
   routineStarted: string;
+  /** Status line when a Run now firing settles, naming its last result. Tokens: `{name}`, `{state}`. */
+  routineSettled: string;
   /** Deletes a routine, after asking; shown only when the server says it can delete. */
   routineDelete: string;
   /** The question Delete asks. Token: `{name}`. */
@@ -1035,6 +1037,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routinePausedStatus: "{name} is paused",
   routineResumedStatus: "{name} is on again",
   routineStarted: "{name} is running",
+  routineSettled: "{name}: {state}",
   routineDelete: "Delete",
   routineDeletePrompt: "Delete {name}?",
   routineDeleteKept: "The conversations it started are kept.",

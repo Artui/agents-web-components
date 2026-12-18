@@ -49,6 +49,7 @@ export type RoutinesStrings = Pick<
   | "routineSaveFailed"
   | "routineSaved"
   | "routineSchedule"
+  | "routineSettled"
   | "routineStarted"
   | "routineTimezone"
   | "routineTools"
@@ -116,6 +117,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineSaveFailed: "The routine could not be saved.",
   routineSaved: "Saved {name}",
   routineSchedule: "When it runs",
+  routineSettled: "{name}: {state}",
   routineStarted: "{name} is running",
   routineTimezone: "Timezone",
   routineTools: "Pre-approved tools",

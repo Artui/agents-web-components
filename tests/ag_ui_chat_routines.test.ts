@@ -1199,15 +1199,21 @@ describe("the routines view in <ag-ui-chat>", () => {
       // The answer lists only the older firing: Run now's is not there yet, so it still runs.
       expect(asked("1")).toBe(2);
       expect(all(el, ".routine-last")).toEqual(["Running"]);
+      expect(q(el, ".panel-view-status").textContent).toBe("standup is running");
+      server.runs.set("1", [{ runId: "run-9", threadId: "fired-1", state: "pending" }]);
+      await tick();
+      expect(asked("1")).toBe(3);
+      expect(q(el, ".panel-view-status").textContent).toBe("standup is running");
       server.runs.set("1", [
         { runId: "run-9", threadId: "fired-1", state: "finished" },
         ...answers.runsFinished.body.runs,
       ]);
       await tick();
       expect(all(el, ".routine-last")).toEqual(["Finished"]);
+      expect(q(el, ".panel-view-status").textContent).toBe("standup: Finished");
       await tick();
       await tick();
-      expect(asked("1")).toBe(3);
+      expect(asked("1")).toBe(4);
     });
 
     it("asks after a routine that was already running when the list loaded", async () => {
@@ -1221,6 +1227,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       server.runs.set("1", [{ runId: "r", threadId: null, state: "lapsed" }]);
       await tick();
       expect(all(el, ".routine-last")).toEqual(["Lapsed"]);
+      expect(q(el, ".panel-view-status").textContent).toBe("standup: Lapsed");
     });
 
     it("asks nothing while the tab is hidden, and asks at once when it shows again", async () => {

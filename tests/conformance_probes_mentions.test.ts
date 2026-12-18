@@ -101,6 +101,15 @@ describe("the mentions surface under the probe", () => {
     expect(report.ok).toBe(false);
   });
 
+  it.each([
+    ["a vulgar fraction", "\u00bd"],
+    ["a superscript", "\u00b2"],
+    ["a roman numeral", "\u216b"],
+  ])("accepts %s as a trigger, which is a number but no digit", async (_, trigger) => {
+    const report = await run(mentions([PEOPLE, { ...THREADS, trigger }]));
+    expect(surface(report).routes[0]).toMatchObject({ state: "pass" });
+  });
+
   it("fails a list where two entries share a trigger, or a name", async () => {
     const shared = await run(mentions([PEOPLE, { ...THREADS, trigger: "@" }]));
     expect(surface(shared).routes[0]).toMatchObject({

@@ -150,7 +150,8 @@ export interface Answer {
  * What a probe is handed for one configured surface. `vars` holds the placeholders filled
  * so far and is shared across surfaces, so a probe may add to it. `send` makes the
  * route's request; `check` turns an answer into the route's result as the default probe
- * does; `route` does both, honouring `writes`, `optional` and the placeholders.
+ * does; `route` does both, honouring `writes`, `optional` and the placeholders, and reads the
+ * answer with `judge` in place of `check` when a probe gives one.
  */
 export interface ProbeContext {
   readonly name: string;
@@ -160,7 +161,7 @@ export interface ProbeContext {
   readonly writes: boolean;
   send(route: Route, request?: RouteRequest): Promise<Answer>;
   check(route: Route, answer: Answer): Promise<RouteResult>;
-  route(route: Route): Promise<RouteResult>;
+  route(route: Route, judge?: ProbeContext["check"]): Promise<RouteResult>;
 }
 
 /**
