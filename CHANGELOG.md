@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The widgets contract names a route that shares a saved widget, or takes it back.**
+  `PATCH <url><id>/` with `{"scope": "shared"}` or `{"scope": "personal"}` moves the widget in place:
+  its id, content and every viewer's pin stay. It answers `200` in the shape of the save's answer,
+  `400` with field `scope` when the server will not move it (a frozen path, a button that would stop
+  working, the host's refusal), `403` and `404`. A list row may carry an optional `scopes`, the
+  scopes this caller may move the widget to; a row without it offers no move. The route is optional,
+  so a server without it still conforms and `contractVersion` stays 1, and the conformance kit asks
+  its own widget to move to `personal`, the scope it saved it in, reading a `404` or `405` as absent.
+  See [Sharing](https://artui.github.io/agents-web-components/contract/widgets/#sharing). Host
+  opt-in: none, and nothing changes for a page yet: no element sends the route; the control that
+  does comes in a later release, once a server serves it.
+
 ### Changed
 
 - **An optional route can join an existing surface without a new contract version.** The

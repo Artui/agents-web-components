@@ -596,6 +596,21 @@
           "writes": false
         },
         {
+          "method": "PATCH",
+          "path": "{widget}/",
+          "def": "saved",
+          "writes": true,
+          "optional": true,
+          "status": [
+            200
+          ],
+          "request": {
+            "json": {
+              "scope": "personal"
+            }
+          }
+        },
+        {
           "method": "PUT",
           "path": "{widget}/pin/",
           "def": null,

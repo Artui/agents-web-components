@@ -27,6 +27,7 @@ const MAP = routeMap();
 const AHEAD: ReadonlySet<string> = new Set([
   "widgets GET ?scope=personal",
   "widgets DELETE {widget}/",
+  "widgets PATCH {widget}/",
 ]);
 
 let replay: Replay | undefined;

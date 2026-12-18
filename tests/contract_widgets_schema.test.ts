@@ -47,6 +47,9 @@ const GOOD: Record<string, unknown[]> = {
     { id: "w", title: "T", scope: "shared", mode: "live" },
     SNAPSHOT,
     { ...SNAPSHOT, savedBy: "Ana" },
+    { id: "w", title: "T", scope: "shared", mode: "live", scopes: ["personal"] },
+    { id: "w", title: "T", scope: "personal", mode: "live", scopes: [] },
+    { ...SNAPSHOT, scopes: ["personal", "shared"] },
   ],
   list: [
     { widgets: [] },
@@ -136,6 +139,18 @@ const BAD: Record<string, [string, unknown][]> = {
     [
       "a pinned that is not a boolean",
       { id: "w", title: "T", scope: "shared", mode: "live", pinned: "yes" },
+    ],
+    [
+      "a scopes naming no scope",
+      { id: "w", title: "T", scope: "shared", mode: "live", scopes: ["public"] },
+    ],
+    [
+      "a scopes that is not a list",
+      { id: "w", title: "T", scope: "shared", mode: "live", scopes: "personal" },
+    ],
+    [
+      "a scopes naming one scope twice",
+      { id: "w", title: "T", scope: "shared", mode: "live", scopes: ["personal", "personal"] },
     ],
   ],
   list: [
@@ -325,6 +340,29 @@ describe("widgets.schema.json", () => {
   });
 });
 
+describe("sharing, on the contract page", () => {
+  const page = readFileSync("docs/contract/widgets.md", "utf8");
+  const section = /## Sharing\n([\s\S]*?)\n## /.exec(page)?.[1] ?? "";
+
+  it("names the route, its body, each answer and the row key, and says the route is optional", () => {
+    expect(section).toContain('`PATCH <url><id>/` with `{"scope": "shared"}`');
+    expect(section).toContain('`{"scope": "personal"}`');
+    expect(section).toContain("**The route is optional**");
+    expect(section).toContain("answers `404` or `405` and still conforms");
+    for (const answer of [
+      "**`200`**",
+      '**`400`** `{"error", "field": "scope"}`',
+      "**`403`**",
+      "**`404`**",
+    ]) {
+      expect(section, answer).toContain(answer);
+    }
+    expect(section).toContain("`$defs/saved`");
+    expect(section).toContain("as `scopes`");
+    expect(page).toContain('| `PATCH <url><id>/` with `{"scope"}`, [optional](#sharing) |');
+  });
+});
+
 describe("saving once, on the contract page", () => {
   const page = readFileSync("docs/contract/widgets.md", "utf8");
   const section = /### Saving once\n([\s\S]*?)\n##/.exec(page)?.[1] ?? "";
@@ -373,6 +411,20 @@ describe("the widgets entry in the route map", () => {
     expect(check("saveRequest", sent("POST", ""))).toBeNull();
     expect(check("refreshRequest", sent("POST", "{widget}/refresh/"))).toBeNull();
     expect(check("actionRequest", sent("POST", "{widget}/actions/"))).toBeNull();
+  });
+
+  it("holds the move to another scope as an optional write the saved widget answers", () => {
+    const move = widgets?.routes.find(
+      (route) => route.method === "PATCH" && route.path === "{widget}/",
+    );
+    expect(move).toMatchObject({ def: "saved", writes: true, optional: true, status: [200] });
+    const scope = (move?.request?.json as { scope?: unknown } | undefined)?.scope;
+    expect(Object.keys(move?.request?.json ?? {})).toEqual(["scope"]);
+    expect(check("scope", scope)).toBeNull();
+    // The kit asks for the scope its own widget was saved in, so it never shares anything.
+    const save = widgets?.routes.find((route) => route.method === "POST" && route.path === "");
+    expect(scope).toBe((save?.request?.json as { scope?: unknown } | undefined)?.scope);
+    expect(schema.$defs.row.required).not.toContain("scopes");
   });
 
   it("is named by the two elements and the chat's save, so another file that reads its gate must pin its routes", () => {

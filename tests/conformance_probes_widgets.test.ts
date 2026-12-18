@@ -48,6 +48,7 @@ describe("the widgets surface under the probe", () => {
       "GET ?pinned=1 pass",
       "POST  skipped",
       "GET {widget}/ skipped",
+      "PATCH {widget}/ skipped",
       "PUT {widget}/pin/ skipped",
       "POST {widget}/refresh/ skipped",
       "POST {widget}/actions/ skipped",
@@ -71,7 +72,11 @@ describe("the widgets surface under the probe", () => {
     const served = widgetsRecordings();
     served.set("run POST ", recordedRun("ordinary"));
     const report = await run(served, WRITES);
-    expect(widgets(report).routes.map((route) => route.state)).toEqual(Array(10).fill("pass"));
+    const states = widgets(report).routes.map(
+      (route) => `${route.method} ${route.path} ${route.state}`,
+    );
+    expect(states.filter((state) => !state.endsWith(" pass"))).toEqual(["PATCH {widget}/ absent"]);
+    expect(states).toHaveLength(11);
     const sent = (replay as Replay).requests.filter((request) =>
       request.path.startsWith("/widgets/"),
     );
@@ -81,6 +86,7 @@ describe("the widgets surface under the probe", () => {
       "GET /widgets/?pinned=1",
       "POST /widgets/",
       "GET /widgets/widget-1/",
+      "PATCH /widgets/widget-1/",
       "PUT /widgets/widget-1/pin/",
       "POST /widgets/widget-1/refresh/",
       "POST /widgets/widget-1/actions/",
@@ -142,6 +148,76 @@ describe("the widgets surface under the probe", () => {
     expect(refresh).toMatchObject({ state: "fail", pointer: "widgets.schema.json#/$defs/refresh" });
     expect(refresh?.errors.join(" ")).toContain("/paths/0/value");
     expect(report.ok).toBe(false);
+  });
+
+  describe("the move to another scope, an optional route", () => {
+    function moved(answer: Recorded): Map<string, Recorded> {
+      const served = widgetsRecordings();
+      served.set("run POST ", recordedRun("ordinary"));
+      served.set("widgets PATCH {widget}/", answer);
+      return served;
+    }
+
+    function move(report: ProbeReport) {
+      return widgets(report).routes.find((route) => route.method === "PATCH");
+    }
+
+    it("reads absent on a server without the route, which still passes", async () => {
+      const report = await run(
+        widgetsRecordings().set("run POST ", recordedRun("ordinary")),
+        WRITES,
+      );
+      expect(move(report)).toMatchObject({ state: "absent", status: 404 });
+      expect(widgets(report).state).toBe("pass");
+      expect(report.ok).toBe(true);
+    });
+
+    it("reads a 405, django-ag-ui's answer before the route, as absent", async () => {
+      const report = await run(
+        moved({ status: 405, body: { error: "method not allowed" } }),
+        WRITES,
+      );
+      expect(move(report)).toMatchObject({ state: "absent", status: 405 });
+      expect(widgets(report).state).toBe("pass");
+      expect(report.ok).toBe(true);
+    });
+
+    it("asks for the scope the kit saved in, and passes the saved widget it answers", async () => {
+      const saved = widgetsRecordings().get("widgets POST ") as Recorded;
+      const report = await run(moved({ status: 200, body: saved.body }), WRITES);
+      expect(move(report)).toMatchObject({
+        state: "pass",
+        pointer: "widgets.schema.json#/$defs/saved",
+      });
+      const sent = (replay as Replay).requests.find((request) => request.method === "PATCH");
+      expect(sent?.path).toBe("/widgets/widget-1/");
+      expect(JSON.parse(sent?.body ?? "")).toEqual({ scope: "personal" });
+    });
+
+    it("fails a 200 that is not the saved widget, and any refusal", async () => {
+      const saved = widgetsRecordings().get("widgets POST ");
+      const broken = mutated(saved, (body: { paths?: unknown }) => {
+        delete body.paths;
+      });
+      const report = await run(moved({ ...broken, status: 200 }), WRITES);
+      expect(move(report)).toMatchObject({
+        state: "fail",
+        pointer: "widgets.schema.json#/$defs/saved",
+      });
+      expect(report.ok).toBe(false);
+      await replay?.close();
+      const refused = await run(moved({ status: 403, body: { error: "no" } }), WRITES);
+      expect(move(refused)).toMatchObject({ state: "fail", reason: "answered 403" });
+    });
+
+    it("sends no move without writes", async () => {
+      const report = await run(widgetsRecordings(), { params: { widget: "widget-1" } });
+      expect(move(report)).toMatchObject({
+        state: "skipped",
+        reason: "a write: run with --writes",
+      });
+      expect((replay as Replay).requests.some((request) => request.method === "PATCH")).toBe(false);
+    });
   });
 
   it("changes no existing server's level, whether or not the surface is served", async () => {
