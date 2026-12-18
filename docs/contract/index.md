@@ -27,13 +27,16 @@ the others it serves in its [capabilities document](capabilities.md).
 | `connectors` | `data-connectors-url` | 4 | [The connectors contract](connectors.md) | [`connectors.schema.json`](connectors.schema.json) |
 | `mcp-apps` | `registerMcpApps({url})` | 4 | [The MCP Apps bridge contract](mcp-apps.md) | [`mcp-apps.schema.json`](mcp-apps.schema.json) |
 
-Two documents and two more surfaces sit beside the levels: the [capabilities document](capabilities.md)
+Two documents and three more surfaces sit beside the levels: the [capabilities document](capabilities.md)
 (`data-capabilities-url`, schema [`capabilities.schema.json`](capabilities.schema.json)), and
 the [agents directory and inbox](agents.md) (`data-agents-url`, `data-inbox-url`, schema
 [`agents.schema.json`](agents.schema.json)), [answers](answers.md) (`<ag-ui-answer src>`, schema
 [`answers.schema.json`](answers.schema.json)) and [widgets](widgets.md) (`data-widgets-url`, schema
 [`widgets.schema.json`](widgets.schema.json)), which belong to other elements. `<ag-ui-widget>`
 reads one saved widget, `<ag-ui-widgets>` the list of them, and a chat with `registerA2ui` saves one.
+[Mentions](mentions.md) (`data-mentions-url`, schema [`mentions.schema.json`](mentions.schema.json))
+are what a composer offers to name a person or a conversation in a message; the chat does not use
+them yet.
 
 ## Levels
 

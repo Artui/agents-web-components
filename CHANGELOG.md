@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The contract says how a server offers mentions, and how a message carries them.** A new surface,
+  `mentions`, beside the levels and gated by `data-mentions-url`, has two reads: `GET <url>`, the
+  triggers (`[{name, trigger, label}]`, each trigger one character that is not a letter, digit,
+  whitespace or `/`), and `GET <url>?trigger=<name>&q=<text>`, the matches (`[{id, kind, label,
+  description?}]`). A user message names what its mentions refer to in `metadata.mentions`, as
+  `[{id, kind, label, text}]`, and naming `mentions` in the capabilities document promises the run
+  reads that key. The page says how a server treats a reference: resolved again as the run's user on
+  every run, and one wording for not found and not permitted. An agents directory entry may carry an
+  optional `mentions_url`. The conformance kit takes `--data-mentions-url`, reads the list, then
+  searches its first trigger by name with an empty `q`. `contractVersion` stays 1, and no server's
+  level changes. See [the mentions contract](https://artui.github.io/agents-web-components/contract/mentions/).
+  Host opt-in: none, and nothing changes for a page: the chat does not use the surface yet, and no
+  element reads `data-mentions-url` or `mentions_url`; the composer's menu comes in a later release.
 - **The widgets contract names a route that shares a saved widget, or takes it back.**
   `PATCH <url><id>/` with `{"scope": "shared"}` or `{"scope": "personal"}` moves the widget in place:
   its id, content and every viewer's pin stay. It answers `200` in the shape of the save's answer,

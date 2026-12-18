@@ -662,6 +662,30 @@
           ]
         }
       ]
+    },
+    "mentions": {
+      "level": null,
+      "gate": "data-mentions-url",
+      "schema": "mentions.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "triggers",
+          "writes": false,
+          "rows": "",
+          "capture": {
+            "trigger": "/0/name"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "?trigger={trigger}&q=",
+          "def": "matches",
+          "writes": false,
+          "rows": ""
+        }
+      ]
     }
   }
 }

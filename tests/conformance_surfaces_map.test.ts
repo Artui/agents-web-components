@@ -28,7 +28,13 @@ const AHEAD: ReadonlySet<string> = new Set([
   "widgets GET ?scope=personal",
   "widgets DELETE {widget}/",
   "widgets PATCH {widget}/",
+  "mentions GET ",
+  "mentions GET ?trigger={trigger}&q=",
 ]);
+
+// Gates of surfaces no element reads yet: every route behind one is in AHEAD, and
+// contract_mentions_schema.test.ts fails the day a source file names one.
+const GATES_AHEAD: ReadonlySet<string> = new Set(["data-mentions-url"]);
 
 let replay: Replay | undefined;
 
@@ -380,11 +386,19 @@ describe("the route map", () => {
       inbox: null,
       answers: null,
       widgets: null,
+      mentions: null,
     });
   });
 
   it("pins every gate to where the component reads it", () => {
-    expect(Object.keys(GATES).sort()).toEqual([...new Set(surfaces.map(([, s]) => s.gate))].sort());
+    const read = surfaces.filter(([, surface]) => !GATES_AHEAD.has(surface.gate));
+    expect(Object.keys(GATES).sort()).toEqual([...new Set(read.map(([, s]) => s.gate))].sort());
+    for (const [name, surface] of surfaces.filter(([, each]) => GATES_AHEAD.has(each.gate))) {
+      expect(surface.level, name).toBeNull();
+      for (const route of surface.routes) {
+        expect(AHEAD, name).toContain(`${name} ${route.method} ${route.path}`);
+      }
+    }
     for (const [gate, [file, text]] of Object.entries(GATES)) {
       expect(readFileSync(file, "utf8"), gate).toContain(text);
     }

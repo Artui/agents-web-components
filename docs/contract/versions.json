@@ -7,6 +7,7 @@
     "capabilities.schema.json": "sha256:f6762d0287dc590962afc934d336f57825c5e222a185750f2174d2f4066dfb14",
     "connectors.schema.json": "sha256:a92db8e0678348b940996a035b44468b64c8c84c78cdbef44b1b9e85a6c41eda",
     "mcp-apps.schema.json": "sha256:f6a5a8433471a1e366ee4a35644b1e2648ecb01d814781115f14d295522a3474",
+    "mentions.schema.json": "sha256:b5ac1a6ad60a2ceed015ba25adf924c2ad790c6e0d6b07fdcdc1cb5e57da26c2",
     "routines.schema.json": "sha256:63cdd2aaecd38ee362ad493abcdef1a97dcd2b8c942ad403b28e34f91a56de1a",
     "runs.schema.json": "sha256:45857c8bef5aaaed5821d4e23917da9edbd204d757a7c81bf33849285b2db141",
     "skill-editor.schema.json": "sha256:6893b6c6a6ccf3463a8e1726c7399306c5afb2ca1f27c9d855908e6e2f545cd2",
@@ -17,5 +18,5 @@
     "transcribe.schema.json": "sha256:d99d512d34f0cb82668552e63c3e74662ddfc63ce681450559fd3567dbe9b62d",
     "widgets.schema.json": "sha256:18f01e91b8efbde53a7dccb8a2e0bda8003cf1ab99698ca83a5692415bc60cc5"
   },
-  "routeMap": "sha256:377d37cbc94129107c9e211592b0bb4fe8e4e8424c2b2a14b416eb1308117444"
+  "routeMap": "sha256:9821d81f7082ff815c1322cff1998ca64ead7e0676096e02dbfc1d611dae2975"
 }
