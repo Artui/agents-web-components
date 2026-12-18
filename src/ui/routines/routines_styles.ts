@@ -12,6 +12,15 @@ export const ROUTINES_STYLES: string = `
   font-family: inherit;
 }
 
+/* The first line of what the routine asks, cut to one line rather than wrapped. */
+.routine-question {
+  overflow: hidden;
+  color: var(--_muted);
+  font-size: var(--_text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .routine-actions {
   display: flex;
   flex-wrap: wrap;
@@ -136,9 +145,7 @@ button.routine-last {
   min-width: 0;
 }
 
-.routine-tool code {
-  font-family: var(--_code-font);
-  font-size: var(--_text-sm);
+.routine-tool-name {
   overflow-wrap: anywhere;
 }
 

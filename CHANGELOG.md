@@ -64,6 +64,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Deleting](https://artui.github.io/agents-web-components/contract/routines/#deleting). Host opt-in:
   none in the page; the server opts in with `canDelete`, and a server that sends nothing new shows no
   Delete and no time, as before.
+- **The routines list says what each routine asks, when it runs in your time, and when a run has
+  ended.** Each row of the routines view (the chat's panel and `<ag-ui-routines>`) adds the first
+  line of the routine's prompt; its next run, always shown in the viewer's time, now says "your
+  time" when the routine keeps another zone (new string `routineNextYours`). A run started with Run
+  now, or one still running when the list loads, is asked after on `runs/` every five seconds until
+  it settles, never while the tab is hidden (it asks at once when the tab shows again) and never
+  once the view has closed or the chat has left the page. The form offers only the tools a grant
+  changes: those `grantable` marks `destructive`, plus any the routine already holds, so they can
+  be taken away, each named in words (`list_projects` reads "List projects"); a mount with none
+  shows the no-tools text. Make this a routine names the routine as the header names the
+  conversation, so a bare `/weekly_recap` is named by the skill's title, or "Weekly recap" when the
+  chat does not know it, and the prompt keeps the command, which the server expands on each run.
+  New parts: `routine-name`, `routine-question`, `routine-schedule`, `routine-next`,
+  `routine-name-input`, `routine-prompt-input`, `routine-every-input`, `routine-timezone-input`,
+  `routine-hour`, `routine-minute`, `routine-save`, `routine-cancel`. Host opt-in: none.
 
 ### Changed
 

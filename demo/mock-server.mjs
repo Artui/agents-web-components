@@ -2318,6 +2318,20 @@ function seedRoutines() {
       lastRunId: null,
       lastThreadId: null,
     },
+    {
+      // A zone far from most viewers, so its next run says it is the viewer's time.
+      id: "3",
+      name: "Pacific digest",
+      agentId: null,
+      prompt: "Collect the overnight support tickets from the Auckland office.\nGroup them by product.",
+      schedule: { kind: "weekly", weekdays: [0, 2, 4], at: "07:30" },
+      timezone: "Pacific/Auckland",
+      enabled: true,
+      pausedReason: "",
+      preapprovedTools: [],
+      lastRunId: null,
+      lastThreadId: null,
+    },
   );
   // Yesterday's standup, so its row shows a last run with the time it started.
   fire(routineRows[0], Date.now() - 86_400_000);

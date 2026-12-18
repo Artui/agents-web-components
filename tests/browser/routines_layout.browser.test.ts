@@ -44,7 +44,7 @@ function answer(url: string): Response {
     : {
         ...recorded.answers.list.body,
         routines: recorded.answers.list.body.routines.map((routine, index) =>
-          index === 0 ? { ...routine, name: LONG } : routine,
+          index === 0 ? { ...routine, name: LONG, prompt: `${LONG}\nand a second line` } : routine,
         ),
       };
   return new Response(JSON.stringify(body), {
@@ -126,6 +126,12 @@ describe("routines (real browser)", () => {
       const chat = part(el, ".chat").getBoundingClientRect();
       const rows = all(el, ".routine-row");
       expect(rows).toHaveLength(2);
+      // The long question keeps to one line, cut rather than wrapped.
+      const question = part(el, ".routine-question");
+      expect(question.scrollWidth).toBeGreaterThan(question.clientWidth);
+      expect(question.getBoundingClientRect().height).toBeLessThan(
+        2 * Number.parseFloat(getComputedStyle(question).lineHeight || "20"),
+      );
       for (const row of rows) {
         const box = row.getBoundingClientRect();
         expect(box.width).toBeGreaterThan(0);
@@ -137,7 +143,9 @@ describe("routines (real browser)", () => {
           expect(rect.width).toBeGreaterThan(0);
           expect(inside(rect, box)).toBe(true);
         }
-        for (const line of row.querySelectorAll<HTMLElement>(".routine-schedule, .routine-next")) {
+        for (const line of row.querySelectorAll<HTMLElement>(
+          ".routine-question, .routine-schedule, .routine-next",
+        )) {
           expect(inside(line.getBoundingClientRect(), box)).toBe(true);
         }
       }

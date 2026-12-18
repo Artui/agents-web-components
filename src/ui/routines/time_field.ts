@@ -31,7 +31,9 @@ export function buildTimeField(
   group.setAttribute("role", "group");
   group.setAttribute("aria-labelledby", labelledBy);
   const hour = select("hour", strings.routineHour);
+  hour.setAttribute("part", "routine-hour");
   const minute = select("minute", strings.routineMinute);
+  minute.setAttribute("part", "routine-minute");
   fill(hour, 1, 24, hh);
   fill(minute, DEFAULT_STEP, 60, mm);
   const colon = document.createElement("span");

@@ -37,6 +37,7 @@ export type RoutinesStrings = Pick<
   | "routineLastUnknown"
   | "routineName"
   | "routineNext"
+  | "routineNextYours"
   | "routineNoTools"
   | "routineOnDays"
   | "routinePaused"
@@ -103,6 +104,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineLastUnknown: "Ran",
   routineName: "Name",
   routineNext: "Next {time}",
+  routineNextYours: "Next {time}, your time",
   routineNoTools: "This agent has no tools to pre-approve.",
   routineOnDays: "{days} at {time}",
   routinePaused: "Paused",

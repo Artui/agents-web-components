@@ -28,10 +28,16 @@ export interface RoutinesViewHost {
   readonly onClose: () => void;
 }
 
+/** How often a running firing's routine is asked again, while the tab shows. */
+const RUN_POLL_MS = 5000;
+
 /**
  * The caller's routines, drawn into a {@link PanelView}: each with its
- * schedule in words, next run and last result, Pause or Resume, Run now and,
+ * name, the first line it asks, its schedule in words, next run and last result, Pause or Resume, Run now and,
  * when the server says it can, Delete, and a form to create or edit one.
+ *
+ * A firing still running is asked after every few seconds until it settles,
+ * never while the tab is hidden or once the view has closed.
  *
  * The server owns every rule; a refusal is shown as it was worded. A
  * generation number drops any answer that lands after the view was reset or
@@ -52,6 +58,10 @@ export class RoutinesView {
   #rows = new Map<string, HTMLElement>();
   #question: HTMLElement | null = null;
   #add: HTMLElement | null = null;
+  #poll: ReturnType<typeof setInterval> | null = null;
+  /** Whether a round of asking is out, so a slow one is not overtaken by the next. */
+  #asked = false;
+  readonly #shown = (): void => this.#visibility();
   #screen: "closed" | "list" | "edit" = "closed";
   #generation = 0;
   #client: RoutinesClient | null = null;
@@ -104,6 +114,8 @@ export class RoutinesView {
   /** Forget everything the view held and stop any answer in flight. */
   reset(): void {
     this.#generation += 1;
+    this.#stopPolling();
+    this.#asked = false;
     this.#routines = [];
     this.#grantable = [];
     this.#canDelete = false;
@@ -157,6 +169,7 @@ export class RoutinesView {
         }
         this.#last.set(routine.id, runs.value[0] ?? null);
         this.#redrawRow(routine.id);
+        this.#startPolling();
       });
     }
   }
@@ -253,17 +266,29 @@ export class RoutinesView {
     open.className = "skill-row-open";
     const name = document.createElement("span");
     name.className = "skill-row-name routine-row-name";
+    name.setAttribute("part", "routine-name");
     name.textContent = routine.name;
+    open.append(name);
+    const asked = (routine.prompt.trim().split("\n", 1)[0] as string).trim();
+    if (asked !== "") {
+      const question = document.createElement("span");
+      question.className = "routine-question";
+      question.setAttribute("part", "routine-question");
+      question.textContent = asked;
+      open.append(question);
+    }
     const schedule = document.createElement("span");
     schedule.className = "skill-row-desc routine-schedule";
+    schedule.setAttribute("part", "routine-schedule");
     schedule.textContent = scheduleInWords(routine.schedule, routine.timezone, strings);
     const next = document.createElement("span");
     next.className = "routine-next";
+    next.setAttribute("part", "routine-next");
     next.textContent = nextInWords(routine, strings);
     const meta = document.createElement("span");
     meta.className = "skill-row-meta";
     meta.append(next);
-    open.append(name, schedule, meta);
+    open.append(schedule, meta);
     open.addEventListener("click", () => this.#edit(routine, null));
 
     const last = this.#last.get(routine.id);
@@ -471,10 +496,12 @@ export class RoutinesView {
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "skill-editor-btn skill-editor-btn--ghost";
+    cancel.setAttribute("part", "routine-cancel");
     cancel.textContent = strings.cancel;
     cancel.addEventListener("click", () => this.back());
     save.type = "button";
     save.className = "skill-editor-btn skill-editor-btn--primary";
+    save.setAttribute("part", "routine-save");
     save.textContent = routine === null ? strings.create : strings.save;
     save.addEventListener("click", () => {
       void this.#save(routine, form.read(), (message) => form.showError(message));
@@ -489,10 +516,14 @@ export class RoutinesView {
     });
   }
 
-  /** The mount's grantable tools and any the routine holds that the mount no longer lists. */
+  /**
+   * The tools a grant changes: the mount's gated ones (granting one that asks no
+   * one changes nothing), and every tool the routine holds, so it can be taken away.
+   */
   #tools(routine: Routine | null): GrantableTool[] {
     const flags = new Map<string, boolean>();
-    for (const tool of [...this.#grantable, ...(routine?.preapprovedTools ?? [])]) {
+    const gated = this.#grantable.filter((tool) => tool.destructive);
+    for (const tool of [...gated, ...(routine?.preapprovedTools ?? [])]) {
       flags.set(tool.name, (flags.get(tool.name) ?? false) || tool.destructive);
     }
     return [...flags].map(([name, destructive]) => ({ name, destructive }));
@@ -555,7 +586,92 @@ export class RoutinesView {
       finishedAt: null,
     });
     this.#redrawRow(routine.id);
+    this.#startPolling();
     this.#host.view.announce(fillUiString(strings.routineStarted, { name: routine.name }));
+  }
+
+  #pending(): string[] {
+    return [...this.#last].flatMap(([id, run]) => (run?.state === "pending" ? [id] : []));
+  }
+
+  /** Whether there is a firing to ask after, in a view still on the page. */
+  #watching(): boolean {
+    return this.#pending().length > 0 && this.#host.view.element.isConnected;
+  }
+
+  /** Ask every few seconds while a firing runs and the tab shows; listen for it showing again. */
+  #startPolling(): void {
+    if (!this.#watching()) {
+      this.#stopPolling();
+      return;
+    }
+    document.addEventListener("visibilitychange", this.#shown);
+    if (this.#poll === null && !document.hidden) {
+      this.#poll = setInterval(() => void this.#askAgain(), RUN_POLL_MS);
+    }
+  }
+
+  #pausePolling(): void {
+    if (this.#poll !== null) {
+      clearInterval(this.#poll);
+      this.#poll = null;
+    }
+  }
+
+  #stopPolling(): void {
+    this.#pausePolling();
+    document.removeEventListener("visibilitychange", this.#shown);
+  }
+
+  /** Hidden, stop asking; shown again, ask at once, then every few seconds while one runs. */
+  #visibility(): void {
+    if (document.hidden) {
+      this.#pausePolling();
+      return;
+    }
+    void this.#askAgain();
+    this.#startPolling();
+  }
+
+  /** Ask each running firing's routine for its firings, and settle on the one it was. */
+  async #askAgain(): Promise<void> {
+    const pending = this.#pending();
+    if (!this.#watching()) {
+      this.#stopPolling();
+      return;
+    }
+    if (this.#asked) {
+      return;
+    }
+    this.#asked = true;
+    const client = this.#client as RoutinesClient;
+    const generation = this.#generation;
+    await Promise.all(
+      pending.map(async (id) => {
+        const runs = await client.runs(id);
+        const was = this.#last.get(id);
+        // A routine deleted while it was asked is no longer in the map.
+        if (generation !== this.#generation || !runs.ok || !was) {
+          return;
+        }
+        // Run now's firing by its thread: a first answer may not list it yet.
+        const now =
+          was.threadId === null
+            ? runs.value[0]
+            : runs.value.find((run) => run.threadId === was.threadId);
+        if (now !== undefined) {
+          this.#last.set(id, now);
+          this.#redrawRow(id);
+        }
+      }),
+    );
+    if (generation !== this.#generation) {
+      return;
+    }
+    this.#asked = false;
+    if (this.#pending().length === 0) {
+      this.#stopPolling();
+    }
   }
 
   /** A write the server accepted: the list takes its answer; a toggle never leaves an open form. */
@@ -574,6 +690,7 @@ export class RoutinesView {
   }
 }
 
+/** The next firing in the viewer's time, saying so when the routine keeps another zone. */
 function nextInWords(routine: Routine, strings: RoutinesStrings): string {
   if (!routine.enabled || routine.nextFireAt === null) {
     return routine.pausedReason === ""
@@ -587,7 +704,9 @@ function nextInWords(routine: Routine, strings: RoutinesStrings): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(routine.nextFireAt));
-  return fillUiString(strings.routineNext, { time });
+  const viewer = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const template = routine.timezone === viewer ? strings.routineNext : strings.routineNextYours;
+  return fillUiString(template, { time });
 }
 
 function lastInWords(

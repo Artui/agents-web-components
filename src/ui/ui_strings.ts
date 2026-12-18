@@ -558,6 +558,8 @@ export interface UiStrings extends ConnectorsStrings {
   routineInZone: string;
   /** The next firing. Token: `{time}`. */
   routineNext: string;
+  /** The next firing, in the viewer's time when the routine keeps another zone. Token: `{time}`. */
+  routineNextYours: string;
   /** In place of the next firing while paused. */
   routinePaused: string;
   /** Paused by the server, with its reason. Token: `{reason}`. */
@@ -1017,6 +1019,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routineEveryHours: "Every {n} hours",
   routineInZone: "{schedule} ({zone})",
   routineNext: "Next {time}",
+  routineNextYours: "Next {time}, your time",
   routinePaused: "Paused",
   routinePausedBecause: "Paused: {reason}",
   routineLastNever: "Not run yet",
