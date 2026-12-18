@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **An optional route can join an existing surface without a new contract version.** The
+  contract's version rule, and `scripts/check-contract` that enforces it in CI, now leave out a
+  route marked `"optional": true` in `docs/contract/surfaces.json` that the surface did not list
+  before, at any level. A server may answer such a route `404` or `405` and still conform, so adding
+  one unseats nobody. A route a server must serve, a route made optional, and a new surface at a
+  numbered level still raise `contractVersion`. See [Version](https://artui.github.io/agents-web-components/contract/#version).
+  Host opt-in: none; nothing in the component changes.
+
 ## [0.46.0] — 2026-12-15
 
 ### Added
