@@ -74,10 +74,11 @@ side is in [URLs an older server does not send](../agents.md#urls-an-older-serve
 | `widgets_url` | `data-widgets-url` | [`widgets`](widgets.md): where the chat saves a surface it drew |
 | `mentions_url` | nothing yet | [`mentions`](mentions.md) |
 
-django-ag-ui sends every key but `widgets_url`, `null` for a route it does not mount
-(`capabilities_url` and `connectors_url` since 0.101.0); go-services sends every key but those
-three. No URL key is required, and `widgets_url` is an optional addition, so the contract version
-does not change with it.
+django-ag-ui sends every key but `mentions_url`, `null` for a route it does not mount
+(`capabilities_url` and `connectors_url` since 0.101.0, `widgets_url` since 0.113.0); go-services
+sends every key but `capabilities_url`, `connectors_url`, `widgets_url` and `mentions_url`. No URL
+key is required, and `widgets_url` is an optional addition, so the contract version does not change
+with it.
 
 `mentions_url` names the mount's [mentions](mentions.md) route, or `null` where it serves none, so
 that a provider's chat can find the route too. No element reads it yet, so it fills no attribute.
@@ -218,5 +219,6 @@ thread on its agent instead.
 - **Every directory entry may carry a connectors URL.** `connectors_url` is in django-ag-ui's
   entries since 0.101.0 and maps to `data-connectors-url`; go-services' entries do not carry it
   yet.
-- **No recorded directory carries `widgets_url` yet.** The key is stated here first; until a server
-  sends it, a page sets `data-widgets-url` itself.
+- **A recorded directory carries `widgets_url` from django-ag-ui 0.113.0.** Its entry for a mount
+  with saved widgets names the route and the others say `null`; go-services' entries do not carry
+  it yet, and until a server sends it a page sets `data-widgets-url` itself.

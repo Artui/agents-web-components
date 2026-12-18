@@ -56,6 +56,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one unseats nobody. A route a server must serve, a route made optional, and a new surface at a
   numbered level still raise `contractVersion`. See [Version](https://artui.github.io/agents-web-components/contract/#version).
   Host opt-in: none; nothing in the component changes.
+- **The recorded agents directory comes from a server that sends `widgets_url`.** The fixture
+  the contract tests read is recorded again from django-ag-ui 0.113.0, with saved widgets mounted on
+  one of its three agents: that entry names its `widgets_url` and the other two say `null`, which
+  is the only change in the answers besides the version. A test reads it and finds the chat's
+  `data-widgets-url` set for the first and removed for the others. The agents contract no longer
+  says that no server sends the key; `contractVersion` stays 1.
+  Host opt-in: none; nothing in the component changes.
 
 ### Fixed
 

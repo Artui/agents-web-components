@@ -2,13 +2,14 @@
 """Record django-ag-ui's agents directory and inbox into ``tests/fixtures/agents_directory.json``.
 
 Every body is what the released ``AgentsDirectory`` answers over three ``AGUIServer`` mounts:
-``helper`` (run, step and conversation stores, so a waiting row names its run), ``plain`` (a
-run store without a step store) and ``bare`` (no store). Runs are started through each mount's
+``helper`` (run, step and conversation stores, so a waiting row names its run, and saved
+widgets, so its entry carries ``widgets_url``), ``plain`` (a run store without a step store)
+and ``bare`` (no store). Runs are started through each mount's
 own endpoint. The mounts share django's default conversation table, which lists
 every thread under each mount, so ``_MountStore`` narrows each listing to
 its own threads. Run it from the repository root::
 
-    uv run --no-project --with 'django-ag-ui[harness]==0.101.0' \\
+    uv run --no-project --with 'django-ag-ui[harness]==0.113.0' \\
         python scripts/record_agents_directory_fixture.py
 
 Ids, timestamps and ETags change on each run and are replaced by stable stand-ins, so
@@ -49,6 +50,7 @@ settings.configure(
 django.setup()
 
 from django.core.management import call_command  # noqa: E402
+from django.db import models  # noqa: E402
 from django.test import AsyncRequestFactory  # noqa: E402
 from django.urls import path  # noqa: E402
 from django_spec_agents.contrib.store.default_conversation_store import (  # noqa: E402
@@ -62,12 +64,15 @@ from django_spec_agents.persistence.types.thread_run_status import (  # noqa: E4
 from django_spec_agents.policy.guard.types.tool_guard_config import (  # noqa: E402
     ToolGuardConfig,
 )
+from django_spec_agents.widgets.abstract_widget import AbstractWidget  # noqa: E402
+from django_spec_agents.widgets.abstract_widget_pin import AbstractWidgetPin  # noqa: E402
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel  # noqa: E402
 
 from django_ag_ui import AgentsDirectory, ToolRegistry, tool  # noqa: E402
 from django_ag_ui.agent.agui_server import AGUIServer  # noqa: E402
 from django_ag_ui.config.build_ag_ui_config import build_ag_ui_config  # noqa: E402
 from django_ag_ui.persistence import fresh_list_response as fresh_list_module  # noqa: E402
+from django_ag_ui.widgets.types.widget_mount import WidgetMount  # noqa: E402
 
 OUT = (
     Path(__file__).resolve().parent.parent
@@ -88,6 +93,35 @@ def _factory(user: Any) -> AsyncRequestFactory:
             return built
 
     return _Factory()
+
+
+class _Policy:
+    """Enough for a mount to accept ``widgets=``: no widget is read or written here."""
+
+    def visible(self, request: Any) -> list[Any]:
+        return []
+
+    def can_write(self, request: Any, widget: Any) -> bool:
+        return False
+
+    def new_widget(self, request: Any) -> Any:
+        return Widget()
+
+
+class Widget(AbstractWidget):
+    class Meta:
+        app_label = "recorder"
+
+    @classmethod
+    def widget_policy(cls) -> _Policy:
+        return _Policy()
+
+
+class WidgetPin(AbstractWidgetPin):
+    widget = models.ForeignKey(Widget, on_delete=models.CASCADE, related_name="+")
+
+    class Meta(AbstractWidgetPin.Meta):
+        app_label = "recorder"
 
 
 class _MountStore(DefaultConversationStore):
@@ -161,7 +195,9 @@ def _server(mount: str, *, stores: bool, steps: bool, **kwargs: Any) -> AGUIServ
     )
 
 
-HELPER = _server("helper", stores=True, steps=True)
+HELPER = _server(
+    "helper", stores=True, steps=True, widgets=WidgetMount(model=Widget, pins=WidgetPin)
+)
 PLAIN = _server("plain", stores=True, steps=False)
 BARE = _server("bare", stores=False, steps=False)
 DENIER = _server("denier", stores=False, steps=False, authorize=lambda request: False)
