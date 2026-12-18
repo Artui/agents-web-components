@@ -21,7 +21,7 @@ Each surface's URL is given under its gate attribute, as on the element: `--endp
 `--data-threads-url`, `--data-runs-url`, `--data-attachments-url`, `--data-transcribe-url`,
 `--data-tools-url`, `--data-skills-url`, `--data-skill-editor-url`, `--data-routines-url`,
 `--data-connectors-url`, `--data-capabilities-url`, `--data-agents-url`, `--data-inbox-url`,
-`--data-widgets-url`, and
+`--data-widgets-url`, `--data-mentions-url`, and
 the kit's own two: `--data-mcp-apps-url` (the `url` handed to `registerMcpApps`) and `--src` (an
 `<ag-ui-answer src>`). A surface given no URL reads `unconfigured` and is not sent anything.
 `thread-runs` is reached through `--data-threads-url`, as the chat reaches it.
@@ -46,7 +46,7 @@ message), then each configured surface's routes, in the route map's order. The r
 that later routes use for `{thread}` and `{run}`. Every other placeholder is captured from an
 earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit created) or taken
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
-answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
+answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{trigger}` for [mentions](mentions.md#the-conformance-kit) (taken from the trigger list unless given), `{delegation}` for the [delegation stop](thread-runs.md#stopping-a-delegation), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
 each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. The
 fork's `threadId` is a fresh UUID too, one the kit keeps to delete the thread afterwards, never a thread id the fork's stream names. A
 route with a placeholder nobody filled reads `skipped`, naming it.
