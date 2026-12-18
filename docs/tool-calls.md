@@ -295,7 +295,7 @@ AG-UI `CUSTOM` event named `ag_ui.subagent`, carrying:
 | --- | --- |
 | `delegationId` | the **parent's own `delegate_task` tool-call id** — not the child's run id |
 | `agent` | the child agent's name |
-| `phase` | one of `started`, `tool_call`, `tool_result`, `finished`, `failed`, or a [task phase](#task-control) |
+| `phase` | one of `started`, `tool_call`, `tool_result`, `finished`, `failed`, a [task phase](#task-control), or a [stop phase](#stopping-a-delegation) |
 | `status` | a pre-rendered line, ready to show |
 | `tool` | `toolCallId`, `name` and `ok`, on the two tool phases only |
 | `task` | the task a [task phase](#task-control) names, on those phases only |
@@ -440,6 +440,24 @@ from `subAgentControls` (the group's label), `subAgentSteer`,
 `subAgentSteerPlaceholder` and `subAgentAnswerPlaceholder`. The routes reach only a run live
 in the process serving the request and only top-level tasks; anything else is refused and
 worded as above.
+
+### Stopping a delegation
+
+A server that can stop a delegation, any delegation and not only a task, says so on the same
+`ag_ui.subagent` event, with `tool: null`, a server `status` line and no `task`:
+
+| `phase` | When | Carries |
+| --- | --- | --- |
+| `stoppable` | after `started`, when the server can stop this delegation | nothing more |
+| `stop_requested` | the first stop it accepted for this delegation | `source: "user"` |
+
+The stop itself is [the contract's stop route](contract/thread-runs.md#stopping-a-delegation),
+keyed by `delegationId`, and the delegation then closes with `code: "cancelled"`, drawn as
+cancelled as above. Like every step, neither is stored, so a restored thread does not have them.
+**The component does not act on either yet**: it draws a step only for the phases above this
+section, and drops these two, as an older component does. A later release draws Stop on a
+delegation's row while it runs and a `stoppable` step was seen, and withdraws it on
+`stop_requested`.
 
 ### Child sessions
 

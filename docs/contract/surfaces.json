@@ -96,6 +96,16 @@
               "force": false
             }
           }
+        },
+        {
+          "method": "POST",
+          "path": "{thread}/delegations/{delegation}/stop/",
+          "def": null,
+          "writes": true,
+          "optional": true,
+          "status": [
+            202
+          ]
         }
       ]
     },

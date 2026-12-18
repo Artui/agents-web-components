@@ -22,6 +22,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   level changes. See [the mentions contract](https://artui.github.io/agents-web-components/contract/mentions/).
   Host opt-in: none, and nothing changes for a page: the chat does not use the surface yet, and no
   element reads `data-mentions-url` or `mentions_url`; the composer's menu comes in a later release.
+- **The contract names a route that stops one sub-agent, and the steps that offer it.**
+  `POST <threads-url><thread>/delegations/<delegation>/stop/`, with no body, stops one running
+  delegation by the `delegationId` every sub-agent step carries, task-controlled or not. It answers
+  `202 {"thread_id", "delegation_id", "stop_requested": true}`, or a refusal whose `reason` is
+  `no_run`, `not_live_here`, or one of two new codes: `no_delegation` (`404`, it ended or never was)
+  and `stopping` (`409`, a stop was already asked). Two new `ag_ui.subagent` phases go with it:
+  `stoppable`, when the server can stop that row, and `stop_requested`, on the first stop it
+  accepted. The route is optional, so a server without it still conforms and `contractVersion`
+  stays 1; the conformance kit sends it only under `--writes` with `--param delegation=<id>`, and
+  reads a `404` or `405` as absent. See [Stopping a
+  delegation](https://artui.github.io/agents-web-components/contract/thread-runs/#stopping-a-delegation).
+  Host opt-in: none, and nothing changes for a page yet: the component does not send the route and
+  drops both phases, as before; the Stop button comes in a later release, once a server sends them.
 - **The widgets contract names a route that shares a saved widget, or takes it back.**
   `PATCH <url><id>/` with `{"scope": "shared"}` or `{"scope": "personal"}` moves the widget in place:
   its id, content and every viewer's pin stay. It answers `200` in the shape of the save's answer,

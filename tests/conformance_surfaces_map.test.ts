@@ -30,6 +30,7 @@ const AHEAD: ReadonlySet<string> = new Set([
   "widgets PATCH {widget}/",
   "mentions GET ",
   "mentions GET ?trigger={trigger}&q=",
+  "thread-runs POST {thread}/delegations/{delegation}/stop/",
 ]);
 
 // Gates of surfaces no element reads yet: every route behind one is in AHEAD, and
@@ -445,12 +446,13 @@ describe("the route map", () => {
     }
   });
 
-  it("holds the routes no element sends yet to routes the map has, beside the levels", () => {
+  it("holds the routes no element sends yet to routes the map has, beside the levels or optional", () => {
     for (const key of AHEAD) {
       const [name = "", method, path] = key.split(" ");
       const surface = MAP.surfaces[name];
-      expect(surface?.level, key).toBeNull();
-      expect(surface?.routes.filter((r) => r.method === method && r.path === path)).toHaveLength(1);
+      const found = surface?.routes.filter((r) => r.method === method && r.path === path) ?? [];
+      expect(found).toHaveLength(1);
+      expect(surface?.level === null || found[0]?.optional === true, key).toBe(true);
     }
   });
 
