@@ -39,10 +39,14 @@ describe("routinesProbe", () => {
     return served;
   };
 
-  it("passes every recorded route under writes", async () => {
+  it("passes every recorded route under writes, the delete no server has recorded absent", async () => {
     const surface = await run(withReplace(), true);
 
-    expect(surface.routes.map((route) => route.state)).toEqual(Array(6).fill("pass"));
+    expect(surface.routes.map((route) => route.state)).toEqual([
+      ...Array(6).fill("pass"),
+      "absent",
+    ]);
+    expect(surface.state).toBe("pass");
   });
 
   it("only lists without writes", async () => {
@@ -50,7 +54,7 @@ describe("routinesProbe", () => {
 
     expect(surface.routes.map((route) => route.state)).toEqual([
       "pass",
-      ...Array(5).fill("skipped"),
+      ...Array(6).fill("skipped"),
     ]);
     expect(replay?.requests.map((request) => request.method)).toEqual(["GET"]);
   });
@@ -64,7 +68,49 @@ describe("routinesProbe", () => {
     );
 
     expect(replay.requests.filter((request) => request.path.includes("someone-elses"))).toEqual([]);
-    expect(replay.requests).toHaveLength(6);
+    expect(replay.requests).toHaveLength(7);
+  });
+
+  describe("the delete, an optional route sent last", () => {
+    function deleting(answer: Recorded): Map<string, Recorded> {
+      return withReplace().set("routines DELETE {routine}/", answer);
+    }
+
+    function removal(surface: Awaited<ReturnType<typeof run>>) {
+      return surface.routes.find((route) => route.method === "DELETE");
+    }
+
+    it("reads a 405, a server without the route, as absent, which still passes", async () => {
+      const surface = await run(deleting({ status: 405, body: { error: "no" } }), true);
+      expect(removal(surface)).toMatchObject({ state: "absent", status: 405 });
+      expect(surface.state).toBe("pass");
+    });
+
+    it("deletes the routine it created, last, and passes a 204", async () => {
+      const surface = await run(deleting({ status: 204 }), true);
+      expect(removal(surface)).toMatchObject({ state: "pass", status: 204, warnings: [] });
+      const last = replay?.requests.at(-1);
+      expect([last?.method, last?.path]).toEqual(["DELETE", "/routines/1/"]);
+    });
+
+    it("passes a 409 for the firing it started, warning that the routine is left", async () => {
+      const busy = { status: 409, body: { error: "Its last firing has not finished yet." } };
+      const surface = await run(deleting(busy), true);
+      expect(removal(surface)).toMatchObject({ state: "pass", status: 409 });
+      expect(removal(surface)?.warnings.join(" ")).toContain("left");
+    });
+
+    it("fails any other refusal", async () => {
+      const surface = await run(deleting({ status: 403, body: { error: "no" } }), true);
+      expect(removal(surface)).toMatchObject({ state: "fail", reason: "answered 403" });
+      expect(surface.state).toBe("fail");
+    });
+
+    it("sends no delete without writes", async () => {
+      const surface = await run(deleting({ status: 204 }));
+      expect(removal(surface)).toMatchObject({ state: "skipped" });
+      expect(replay?.requests.some((request) => request.method === "DELETE")).toBe(false);
+    });
   });
 
   it("fails a recorded body without prompt", async () => {

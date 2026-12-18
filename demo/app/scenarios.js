@@ -132,7 +132,7 @@ export const SCENARIOS = [
     title: "Routines",
     since: "0.12.0",
     summary:
-      "A caller's scheduled prompts: the Routines button lists each with its schedule in words, its next run and its last result, with Pause or Resume and Run now. Granting drop_table asks first, a run lands in the thread list badged with its routine, and Make this a routine, in the list's foot and in the header's More menu once a prompt is sent, starts one from the conversation.",
+      "A caller's scheduled prompts: the Routines button lists each with its schedule in words, its next run and its last result (with the time that run started), with Pause or Resume, Run now and Delete, which asks first and is refused while a run is running. Granting drop_table asks first, a run lands in the thread list badged with its routine, and Make this a routine, in the list's foot and in the header's More menu once a prompt is sent, starts one from the conversation.",
     prompts: [["Send a turn", "echo check the overnight build"]],
     attrs: {
       "data-routines-url": "/routines/routines/",

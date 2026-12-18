@@ -46,6 +46,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   See [Sharing](https://artui.github.io/agents-web-components/contract/widgets/#sharing). Host
   opt-in: none, and nothing changes for a page yet: no element sends the route; the control that
   does comes in a later release, once a server serves it.
+- **A routine can be deleted, and its last run says when it ran.** The routines contract names
+  `DELETE <url><id>/` (`204`; `404` for a routine that is not the caller's; `409` while its firing
+  runs), an optional `canDelete` on the list that says the server serves it, and optional
+  `startedAt` and `finishedAt` on each firing in `runs/`, an ISO 8601 date or `null`. All three are
+  optional, so `contractVersion` stays 1. The routines view, in the chat's panel and in
+  `<ag-ui-routines>`, draws a Delete button on each row only when the list carries
+  `"canDelete": true`; it asks first, says the conversations the routine started are kept, takes the
+  row away on a `204` and keeps it with the server's message on anything else. A row's last result
+  adds the time its firing started, in the viewer's time, when `runs/` sends one. New parts:
+  `routine-delete`, `routine-delete-question`, `routine-delete-prompt`, `routine-delete-kept`,
+  `routine-delete-agree`, `routine-delete-cancel`, `routine-delete-status`; new strings:
+  `routineDelete`, `routineDeletePrompt`, `routineDeleteKept`, `routineDeleting`,
+  `routineDeleteFailed`, `routineDeleted`, `routineLastAt`. The conformance kit sends the delete last,
+  to the routine it created, reading `404` or `405` as absent and passing a `409` with a warning that
+  the routine is left. See
+  [Deleting](https://artui.github.io/agents-web-components/contract/routines/#deleting). Host opt-in:
+  none in the page; the server opts in with `canDelete`, and a server that sends nothing new shows no
+  Delete and no time, as before.
 
 ### Changed
 

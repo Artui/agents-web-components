@@ -165,8 +165,12 @@ gains a Routines button that opens them in the full-panel view:
 ```
 
 Each row says its schedule in words (in the routine's own timezone, named when it is not the
-viewer's), its next run (or why it is paused) and its last result, which opens that run's thread.
-Pause or Resume and Run now act on the row. The view's bar adds a routine, and a row opens its
+viewer's), its next run (or why it is paused) and its last result, which opens that run's thread,
+with the time that run started when the server sends it. Pause or Resume and Run now act on the
+row. Delete is there too when the server says it can delete a routine (`canDelete` in its list;
+see [the contract](contract/routines.md#deleting)). It asks first, saying the conversations the
+routine started are kept, and the row stays, with the server's reason under it, when the server
+refuses. The view's bar adds a routine, and a row opens its
 form: name, prompt, a weekly or every-few-hours schedule, the timezone, and the tools each run
 may use without asking, offered from the server's `grantable` list. A destructive tool is marked,
 and granting it asks first, naming it destructive; the grant is then sent in `confirmDestructive`

@@ -546,7 +546,8 @@ describe("scripts/check-contract over a surface added to the route map", () => {
   it("needs the bump for an existing route made optional", () => {
     editMap((surfaces) => {
       expect(surfaces["routines"]?.level).toBe(4);
-      Object.assign(surfaces["routines"]?.routes.at(-1) as object, { optional: true });
+      // The routines' first route, the list, is a required one.
+      Object.assign(surfaces["routines"]?.routes.at(0) as object, { optional: true });
     });
 
     expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");

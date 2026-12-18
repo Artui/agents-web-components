@@ -30,8 +30,8 @@ export interface RoutinesViewHost {
 
 /**
  * The caller's routines, drawn into a {@link PanelView}: each with its
- * schedule in words, next run and last result, Pause or Resume and Run now,
- * and a form to create or edit one.
+ * schedule in words, next run and last result, Pause or Resume, Run now and,
+ * when the server says it can, Delete, and a form to create or edit one.
  *
  * The server owns every rule; a refusal is shown as it was worded. A
  * generation number drops any answer that lands after the view was reset or
@@ -41,7 +41,17 @@ export class RoutinesView {
   readonly #host: RoutinesViewHost;
   #routines: readonly Routine[] = [];
   #grantable: readonly GrantableTool[] = [];
+  #canDelete = false;
   #last = new Map<string, RoutineRun | null>();
+  /** The row whose Delete question is open, at most one. */
+  #asking: string | null = null;
+  #sending = new Set<string>();
+  /** What a refused delete said, kept on its row until the question is asked again. */
+  #refused = new Map<string, string>();
+  /** The rows drawn last, so an answer about one row redraws that row alone. */
+  #rows = new Map<string, HTMLElement>();
+  #question: HTMLElement | null = null;
+  #add: HTMLElement | null = null;
   #screen: "closed" | "list" | "edit" = "closed";
   #generation = 0;
   #client: RoutinesClient | null = null;
@@ -96,7 +106,13 @@ export class RoutinesView {
     this.#generation += 1;
     this.#routines = [];
     this.#grantable = [];
+    this.#canDelete = false;
     this.#last = new Map();
+    this.#asking = null;
+    this.#sending = new Set();
+    this.#refused = new Map();
+    this.#rows = new Map();
+    this.#question = null;
     this.#client = null;
     this.#loaded = false;
     this.#screen = "closed";
@@ -126,6 +142,7 @@ export class RoutinesView {
     }
     this.#routines = result.value.routines;
     this.#grantable = result.value.grantable;
+    this.#canDelete = result.value.canDelete;
     this.#loaded = true;
     const seed = fromConversation ? this.#host.fromConversation() : null;
     if (seed === null) {
@@ -139,17 +156,19 @@ export class RoutinesView {
           return;
         }
         this.#last.set(routine.id, runs.value[0] ?? null);
-        if (this.#screen === "list") {
-          this.#drawList();
-        }
+        this.#redrawRow(routine.id);
       });
     }
   }
 
   #drawList(): void {
     const strings = this.#host.strings();
+    const refocus = this.#questionFocused();
     const add = headerButton("new-routine", strings.newRoutine, ICON_PLUS);
     add.addEventListener("click", () => this.#edit(null, null));
+    this.#add = add;
+    this.#rows = new Map();
+    this.#question = null;
     const footer: HTMLElement[] = [];
     if (this.#host.fromConversation() !== null) {
       const make = document.createElement("button");
@@ -185,6 +204,40 @@ export class RoutinesView {
       body: [rows],
       footer,
     });
+    if (refocus) {
+      this.#focusQuestion();
+    }
+  }
+
+  /** Draw one row again in place, so an answer about it leaves the others, and focus, alone. */
+  #redrawRow(id: string): void {
+    const drawn = this.#rows.get(id);
+    const routine = this.#routines.find((each) => each.id === id);
+    if (this.#screen !== "list" || drawn === undefined || routine === undefined) {
+      return;
+    }
+    const refocus = this.#questionFocused();
+    drawn.replaceWith(this.#row(routine));
+    if (refocus) {
+      this.#focusQuestion();
+    }
+  }
+
+  #focusQuestion(): void {
+    this.#question?.focus();
+  }
+
+  #focusDelete(id: string): void {
+    this.#rows.get(id)?.querySelector<HTMLElement>('[part="routine-delete"]')?.focus();
+  }
+
+  #questionFocused(): boolean {
+    const question = this.#question;
+    if (question === null) {
+      return false;
+    }
+    const root = question.getRootNode() as Document | ShadowRoot;
+    return question.contains(root.activeElement);
   }
 
   #row(routine: Routine): HTMLElement {
@@ -245,7 +298,146 @@ export class RoutinesView {
     actions.className = "routine-actions";
     actions.append(result, toggle, run);
     row.append(open, actions);
+    if (this.#canDelete) {
+      this.#deleteControls(routine, row, actions);
+    }
+    this.#rows.set(routine.id, row);
     return row;
+  }
+
+  /** Delete on the row, the question it asks first, and what a refusal said. */
+  #deleteControls(routine: Routine, row: HTMLElement, actions: HTMLElement): void {
+    const strings = this.#host.strings();
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "skill-editor-btn skill-editor-btn--ghost";
+    remove.setAttribute("part", "routine-delete");
+    remove.textContent = strings.routineDelete;
+    remove.setAttribute("aria-expanded", String(this.#asking === routine.id));
+    remove.addEventListener("click", () => this.#ask(routine.id));
+    actions.append(remove);
+    const sending = this.#sending.has(routine.id);
+    if (this.#asking === routine.id) {
+      row.append(this.#deleteQuestion(routine, sending));
+    }
+    const said = sending ? strings.routineDeleting : this.#refused.get(routine.id);
+    if (said !== undefined) {
+      const status = document.createElement("p");
+      status.className = "routine-delete-status";
+      status.setAttribute("part", "routine-delete-status");
+      status.setAttribute("role", sending ? "status" : "alert");
+      status.toggleAttribute("data-failed", !sending);
+      status.textContent = said;
+      row.append(status);
+    }
+  }
+
+  #deleteQuestion(routine: Routine, sending: boolean): HTMLElement {
+    const strings = this.#host.strings();
+    const question = document.createElement("div");
+    question.className = "routine-confirm routine-delete-question";
+    question.setAttribute("part", "routine-delete-question");
+    question.setAttribute("role", "group");
+    // One question is open at a time, so these ids are unique in the root.
+    question.setAttribute("aria-labelledby", "routine-delete-prompt");
+    question.setAttribute("aria-describedby", "routine-delete-kept");
+    question.tabIndex = -1;
+    const prompt = document.createElement("p");
+    prompt.id = "routine-delete-prompt";
+    prompt.setAttribute("part", "routine-delete-prompt");
+    prompt.textContent = fillUiString(strings.routineDeletePrompt, { name: routine.name });
+    const kept = document.createElement("p");
+    kept.id = "routine-delete-kept";
+    kept.setAttribute("part", "routine-delete-kept");
+    kept.textContent = strings.routineDeleteKept;
+    const agree = document.createElement("button");
+    agree.type = "button";
+    agree.className = "skill-editor-btn skill-editor-btn--danger";
+    agree.setAttribute("part", "routine-delete-agree");
+    agree.textContent = strings.routineDelete;
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "skill-editor-btn skill-editor-btn--ghost";
+    cancel.setAttribute("part", "routine-delete-cancel");
+    cancel.textContent = strings.cancel;
+    for (const each of [agree, cancel]) {
+      each.setAttribute("aria-disabled", String(sending));
+    }
+    question.append(prompt, kept, agree, cancel);
+    agree.addEventListener("click", () => {
+      void this.#delete(routine);
+    });
+    cancel.addEventListener("click", () => this.#leave(routine.id));
+    question.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        // The view's own Escape would step back out of the list.
+        event.stopPropagation();
+        event.preventDefault();
+        this.#leave(routine.id);
+      }
+    });
+    this.#question = question;
+    return question;
+  }
+
+  /** Open a row's question, taking focus itself so a key still held down cannot answer it. */
+  #ask(id: string): void {
+    if (this.#asking !== null && this.#sending.has(this.#asking)) {
+      return;
+    }
+    const before = this.#asking;
+    this.#asking = id;
+    this.#refused.delete(id);
+    if (before !== null) {
+      this.#redrawRow(before);
+    }
+    this.#redrawRow(id);
+    this.#focusQuestion();
+  }
+
+  /** Close the question, unless its answer was sent: what was sent cannot be taken back. */
+  #leave(id: string): void {
+    if (this.#sending.has(id)) {
+      return;
+    }
+    this.#asking = null;
+    this.#redrawRow(id);
+    this.#focusDelete(id);
+  }
+
+  async #delete(routine: Routine): Promise<void> {
+    if (this.#sending.has(routine.id)) {
+      return;
+    }
+    const client = this.#client as RoutinesClient;
+    const generation = this.#generation;
+    this.#sending.add(routine.id);
+    this.#redrawRow(routine.id);
+    const result = await client.delete(routine.id);
+    if (generation !== this.#generation) {
+      return;
+    }
+    this.#sending.delete(routine.id);
+    this.#asking = null;
+    const strings = this.#host.strings();
+    if (!result.ok) {
+      this.#refused.set(routine.id, result.message ?? strings.routineDeleteFailed);
+      this.#redrawRow(routine.id);
+      this.#focusDelete(routine.id);
+      return;
+    }
+    const at = this.#routines.findIndex((each) => each.id === routine.id);
+    this.#routines = this.#routines.filter((each) => each.id !== routine.id);
+    this.#last.delete(routine.id);
+    this.#refused.delete(routine.id);
+    if (this.#screen !== "list") {
+      return;
+    }
+    this.#drawList();
+    const next = this.#routines[Math.min(at, this.#routines.length - 1)];
+    const landing = next === undefined ? null : this.#rows.get(next.id);
+    (landing?.querySelector<HTMLElement>(".skill-row-open") ?? this.#add)?.focus();
+    this.#host.view.announce(fillUiString(strings.routineDeleted, { name: routine.name }));
   }
 
   #edit(routine: Routine | null, seed: { readonly prompt: string; readonly name: string } | null) {
@@ -356,10 +548,13 @@ export class RoutinesView {
       this.#host.view.announce(result.message ?? strings.routineSaveFailed);
       return;
     }
-    this.#last.set(routine.id, { threadId: result.value, state: "pending" });
-    if (this.#screen === "list") {
-      this.#drawList();
-    }
+    this.#last.set(routine.id, {
+      threadId: result.value,
+      state: "pending",
+      startedAt: null,
+      finishedAt: null,
+    });
+    this.#redrawRow(routine.id);
     this.#host.view.announce(fillUiString(strings.routineStarted, { name: routine.name }));
   }
 
@@ -396,6 +591,25 @@ function nextInWords(routine: Routine, strings: RoutinesStrings): string {
 }
 
 function lastInWords(
+  routine: Routine,
+  last: RoutineRun | null | undefined,
+  strings: RoutinesStrings,
+): string {
+  const text = stateInWords(routine, last, strings);
+  const started = last?.startedAt ?? null;
+  if (started === null) {
+    return text;
+  }
+  const time = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(started));
+  return fillUiString(strings.routineLastAt, { state: text, time });
+}
+
+function stateInWords(
   routine: Routine,
   last: RoutineRun | null | undefined,
   strings: RoutinesStrings,

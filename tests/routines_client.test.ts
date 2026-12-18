@@ -99,6 +99,7 @@ describe("RoutinesClient", () => {
       ok: true,
       value: {
         grantable: [],
+        canDelete: false,
         routines: [
           {
             id: "3",
@@ -195,7 +196,14 @@ describe("RoutinesClient", () => {
     const { request, routines } = client(answers.runsFinished);
     expect(await routines.runs("1")).toEqual({
       ok: true,
-      value: [{ threadId: answers.ranNow.body.threadId, state: "finished" }],
+      value: [
+        {
+          threadId: answers.ranNow.body.threadId,
+          state: "finished",
+          startedAt: null,
+          finishedAt: null,
+        },
+      ],
     });
     expect(request.mock.calls[0]?.[0]).toBe("/agent/routines/1/runs/");
     expect(
@@ -206,11 +214,58 @@ describe("RoutinesClient", () => {
     ).toEqual({
       ok: true,
       value: [
-        { threadId: null, state: null },
-        { threadId: null, state: null },
+        { threadId: null, state: null, startedAt: null, finishedAt: null },
+        { threadId: null, state: null, startedAt: null, finishedAt: null },
       ],
     });
     expect(await client({ status: 200, body: {} }).routines.runs("1")).toMatchObject({ ok: false });
+  });
+
+  it("reads when a firing started and ended, and drops a date the browser cannot read", async () => {
+    const started = "2026-12-18T07:00:00+00:00";
+    const ended = "2026-12-18T07:02:10Z";
+    const runs = [
+      { threadId: "t", state: "finished", startedAt: started, finishedAt: ended },
+      { threadId: "t", state: "pending", startedAt: "yesterday", finishedAt: null },
+      { threadId: "t", state: "finished", startedAt: 1766041200, finishedAt: "" },
+    ];
+    const result = await client({ status: 200, body: { runs } }).routines.runs("1");
+    expect(result.ok && result.value.map((run) => [run.startedAt, run.finishedAt])).toEqual([
+      [started, ended],
+      [null, null],
+      [null, null],
+    ]);
+  });
+
+  it("reads whether the server can delete, only from a true", async () => {
+    const body = answers.list.body;
+    for (const [canDelete, read] of [
+      [true, true],
+      [false, false],
+      ["yes", false],
+      [undefined, false],
+    ] as const) {
+      const result = await client({ status: 200, body: { ...body, canDelete } }).routines.list();
+      expect(result.ok && result.value.canDelete).toBe(read);
+    }
+  });
+
+  it("deletes with a DELETE on the item and no body, reading a 204 as done", async () => {
+    const request = vi.fn(
+      async (_url: string, _init: RequestInit) => new Response(null, { status: 204 }),
+    );
+    expect(await new RoutinesClient("/agent/routines", request).delete("a b")).toEqual({
+      ok: true,
+      value: true,
+    });
+    expect(request).toHaveBeenCalledWith("/agent/routines/a%20b/", { method: "DELETE" });
+    const refused = { status: 409, body: { error: "Its last firing has not finished yet." } };
+    expect(await client(refused).routines.delete("1")).toEqual({
+      ok: false,
+      status: 409,
+      message: "Its last firing has not finished yet.",
+      destructive: [],
+    });
   });
 
   it("answers status 0 when the request never got an answer, and reads a body that is not JSON", async () => {

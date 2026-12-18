@@ -57,12 +57,13 @@
       "additionalProperties": true
     },
     "list": {
-      "description": "GET <url>: the caller's routines and the tools a routine may be granted.",
+      "description": "GET <url>: the caller's routines, the tools a routine may be granted, and whether the server deletes one (canDelete, optional; absent reads as no).",
       "type": "object",
       "required": ["routines"],
       "properties": {
         "routines": { "type": "array", "items": { "$ref": "#/$defs/routine" } },
-        "grantable": { "type": "array", "items": { "$ref": "#/$defs/tool" } }
+        "grantable": { "type": "array", "items": { "$ref": "#/$defs/tool" } },
+        "canDelete": { "type": "boolean" }
       },
       "additionalProperties": true
     },
@@ -92,7 +93,7 @@
       "additionalProperties": true
     },
     "runs": {
-      "description": "GET <url><id>/runs/: the firings, newest first.",
+      "description": "GET <url><id>/runs/: the firings, newest first; startedAt and finishedAt are optional, an ISO 8601 date or null.",
       "type": "object",
       "required": ["runs"],
       "properties": {
@@ -103,7 +104,9 @@
             "properties": {
               "runId": { "type": "string" },
               "threadId": { "type": ["string", "null"] },
-              "state": { "enum": ["pending", "lapsed", "finished"] }
+              "state": { "enum": ["pending", "lapsed", "finished"] },
+              "startedAt": { "type": ["string", "null"] },
+              "finishedAt": { "type": ["string", "null"] }
             },
             "additionalProperties": true
           }

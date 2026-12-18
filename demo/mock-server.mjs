@@ -2319,9 +2319,11 @@ function seedRoutines() {
       lastThreadId: null,
     },
   );
+  // Yesterday's standup, so its row shows a last run with the time it started.
+  fire(routineRows[0], Date.now() - 86_400_000);
 }
 
-function fire(routine) {
+function fire(routine, at = Date.now()) {
   const threadId = `routine-thread-${routineThreads.size + 1}`;
   const runId = `routine-run-${routineFirings.size + 1}`;
   routineThreads.set(threadId, {
@@ -2332,7 +2334,7 @@ function fire(routine) {
     parent: null,
     routine: { id: routine.id, name: routine.name },
   });
-  routineFirings.set(runId, { routineId: routine.id, threadId, at: Date.now() });
+  routineFirings.set(runId, { routineId: routine.id, threadId, at });
   routine.lastRunId = runId;
   routine.lastThreadId = threadId;
   return threadId;
@@ -2341,6 +2343,20 @@ function fire(routine) {
 function firingState(runId) {
   const firing = routineFirings.get(runId);
   return Date.now() - firing.at < ROUTINE_RUN_MS ? "pending" : "finished";
+}
+
+// startedAt and finishedAt, the optional times a server may send on each firing.
+function firingBody(runId) {
+  const firing = routineFirings.get(runId);
+  const state = firingState(runId);
+  const ended = state === "finished" ? new Date(firing.at + ROUTINE_RUN_MS).toISOString() : null;
+  return {
+    runId,
+    threadId: firing.threadId,
+    state,
+    startedAt: new Date(firing.at).toISOString(),
+    finishedAt: ended,
+  };
 }
 
 function routineWrite(req, res, json, routine) {
@@ -2424,7 +2440,7 @@ function routinesRoute(req, res, path) {
   const [, routineId, action] = match;
   if (routineId === undefined) {
     if (req.method === "GET") {
-      json(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE });
+      json(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE, canDelete: true });
     } else {
       routineWrite(req, res, json, undefined);
     }
@@ -2437,8 +2453,17 @@ function routinesRoute(req, res, path) {
     const runs = [...routineFirings.entries()]
       .filter(([, firing]) => firing.routineId === routine.id)
       .reverse()
-      .map(([runId, firing]) => ({ runId, threadId: firing.threadId, state: firingState(runId) }));
+      .map(([runId]) => firingBody(runId));
     json(200, { runs });
+  } else if (req.method === "DELETE") {
+    // The conversations its firings started stay in the thread list.
+    if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+      json(409, { error: "Its last firing has not finished yet." });
+    } else {
+      routineRows.splice(routineRows.indexOf(routine), 1);
+      res.writeHead(204);
+      res.end();
+    }
   } else if (action === "run/") {
     if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
       json(409, { error: "Its last firing has not finished yet." });

@@ -317,7 +317,9 @@ describe("probe over django-ag-ui's recordings", () => {
         return [];
       },
     });
-    expect(replay.requests.some((request) => request.method === "DELETE")).toBe(false);
+    // Each delete is the routines probe's, of the routine its own walk created, one per walk.
+    const deletes = replay.requests.filter((request) => request.method === "DELETE");
+    expect(new Set(deletes.map((request) => request.path))).toEqual(new Set(["/routines/1/"]));
   });
 
   it("warns of a list with no rows, which checked nothing", async () => {

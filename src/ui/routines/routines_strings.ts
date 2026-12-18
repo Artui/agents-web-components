@@ -23,6 +23,13 @@ export type RoutinesStrings = Pick<
   | "routineHourly"
   | "routineInZone"
   | "routineInterval"
+  | "routineDelete"
+  | "routineDeleteFailed"
+  | "routineDeleteKept"
+  | "routineDeletePrompt"
+  | "routineDeleted"
+  | "routineDeleting"
+  | "routineLastAt"
   | "routineLastFinished"
   | "routineLastLapsed"
   | "routineLastNever"
@@ -82,6 +89,13 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineHourly: "Every hour",
   routineInZone: "{schedule} ({zone})",
   routineInterval: "Every few hours",
+  routineDelete: "Delete",
+  routineDeleteFailed: "The routine could not be deleted.",
+  routineDeleteKept: "The conversations it started are kept.",
+  routineDeletePrompt: "Delete {name}?",
+  routineDeleted: "Deleted {name}",
+  routineDeleting: "Deleting…",
+  routineLastAt: "{state}, {time}",
   routineLastFinished: "Finished",
   routineLastLapsed: "Lapsed",
   routineLastNever: "Not run yet",

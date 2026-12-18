@@ -457,6 +457,16 @@
           "def": "runs",
           "writes": false,
           "rows": "/runs"
+        },
+        {
+          "method": "DELETE",
+          "path": "{routine}/",
+          "def": null,
+          "writes": true,
+          "optional": true,
+          "status": [
+            204
+          ]
         }
       ]
     },

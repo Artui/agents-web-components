@@ -23,6 +23,7 @@ class FakeServer {
   readonly seen: Seen[] = [];
   refuse: { status: number; body: unknown } | null = null;
   refuseList = false;
+  canDelete: boolean | undefined = undefined;
   hold: Promise<void> | null = null;
   holdRuns: Promise<void> | null = null;
   #next = 10;
@@ -62,7 +63,11 @@ class FakeServer {
     if (method === "GET" && id === "") {
       return this.refuseList
         ? json(500, { error: "boom" })
-        : json(200, { routines: this.routines, grantable: this.grantable });
+        : json(200, {
+            routines: this.routines,
+            grantable: this.grantable,
+            ...(this.canDelete === undefined ? {} : { canDelete: this.canDelete }),
+          });
     }
     if (action === "runs") {
       if (this.holdRuns !== null) {
@@ -78,6 +83,10 @@ class FakeServer {
     }
     if (action === "run") {
       return json(202, { runId: "run-9", threadId: `fired-${id}` });
+    }
+    if (method === "DELETE") {
+      this.routines = this.routines.filter((routine) => routine["id"] !== id);
+      return new Response(null, { status: 204 });
     }
     const draft = body as Record<string, unknown>;
     const pinned = (names: unknown) =>
@@ -833,5 +842,220 @@ describe("the routines view in <ag-ui-chat>", () => {
     release();
     await flush();
     expect(q(el, ".panel-view-title").textContent).toBe("Edit routine");
+  });
+
+  describe("deleting a routine", () => {
+    // null: a list that says nothing of deleting, as an older server's.
+    async function listed(canDelete: boolean | null = true): Promise<AgUiChat> {
+      server.routines = [{ ...STANDUP }, { ...CLEANUP }];
+      server.canDelete = canDelete ?? undefined;
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      return el;
+    }
+
+    function deleteOf(el: AgUiChat, index: number): HTMLButtonElement {
+      const rows = shadow(el).querySelectorAll(".routine-row");
+      return (rows[index] as HTMLElement).querySelector(
+        "[part='routine-delete']",
+      ) as HTMLButtonElement;
+    }
+
+    it("shows no Delete for a server that does not say it can delete, or says it cannot", async () => {
+      for (const canDelete of [null, false]) {
+        const el = await listed(canDelete);
+        expect(shadow(el).querySelectorAll("[part='routine-delete']")).toHaveLength(0);
+        el.remove();
+      }
+      const el = await listed(true);
+      expect(all(el, ".routine-row [part='routine-delete']")).toEqual(["Delete", "Delete"]);
+    });
+
+    it("asks first, saying the conversations are kept, and sends nothing until agreed", async () => {
+      const el = await listed();
+      deleteOf(el, 0).click();
+      const question = q<HTMLElement>(el, "[part='routine-delete-question']");
+      expect(question.closest(".routine-row")).toBe(shadow(el).querySelector(".routine-row"));
+      expect(all(el, "[part='routine-delete-prompt']")).toEqual(["Delete standup?"]);
+      expect(all(el, "[part='routine-delete-kept']")).toEqual([
+        "The conversations it started are kept.",
+      ]);
+      expect(shadow(el).activeElement).toBe(question);
+      expect(deleteOf(el, 0).getAttribute("aria-expanded")).toBe("true");
+      expect(writes()).toEqual([]);
+
+      q<HTMLButtonElement>(el, "[part='routine-delete-cancel']").click();
+      expect(shadow(el).querySelector("[part='routine-delete-question']")).toBeNull();
+      expect(shadow(el).activeElement).toBe(deleteOf(el, 0));
+      expect(writes()).toEqual([]);
+    });
+
+    it("closes the question on Escape without stepping back out of the list", async () => {
+      const el = await listed();
+      deleteOf(el, 1).click();
+      const question = q<HTMLElement>(el, "[part='routine-delete-question']");
+      question.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      expect(shadow(el).querySelector("[part='routine-delete-question']")).toBeNull();
+      expect(q(el, ".panel-view-title").textContent).toBe("Routines");
+      expect(shadow(el).activeElement).toBe(deleteOf(el, 1));
+      question.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+
+    it("keeps one question open: asking on another row closes the first", async () => {
+      const el = await listed();
+      deleteOf(el, 0).click();
+      deleteOf(el, 1).click();
+      expect(all(el, "[part='routine-delete-prompt']")).toEqual(["Delete cleanup?"]);
+    });
+
+    it("removes the row on 204, with the live CSRF header and no body, and says so", async () => {
+      const el = await listed();
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      expect(all(el, "[part='routine-delete-status']")).toEqual(["Deleting…"]);
+      expect(q(el, "[part='routine-delete-agree']").getAttribute("aria-disabled")).toBe("true");
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-cancel']").click();
+      deleteOf(el, 1).click();
+      await flush();
+      expect(writes().map((seen) => [seen.url, seen.method, seen.csrf, seen.body])).toEqual([
+        ["/agent/routines/1/", "DELETE", "token-1", null],
+      ]);
+      expect(all(el, ".routine-row-name")).toEqual(["cleanup"]);
+      expect(q(el, ".panel-view-sub").textContent).toBe("1");
+      expect(q(el, ".panel-view-status").textContent).toBe("Deleted standup");
+      expect(shadow(el).activeElement).toBe(q(el, ".routine-row .skill-row-open"));
+    });
+
+    it("lands focus on the add control when the last routine goes", async () => {
+      server.routines = [{ ...STANDUP }];
+      server.canDelete = true;
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      await flush();
+      expect(shadow(el).querySelectorAll(".routine-row")).toHaveLength(0);
+      expect(shadow(el).activeElement).toBe(q(el, ".header-btn--new-routine"));
+    });
+
+    it("keeps the row with the server's message on a refusal, or the fallback", async () => {
+      const el = await listed();
+      server.refuse = { status: 409, body: { error: "Its last firing has not finished yet." } };
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      await flush();
+      expect(all(el, ".routine-row-name")).toEqual(["standup", "cleanup"]);
+      const status = q<HTMLElement>(el, ".routine-row [part='routine-delete-status']");
+      expect(status.textContent).toBe("Its last firing has not finished yet.");
+      expect(status.getAttribute("role")).toBe("alert");
+      expect(status.hasAttribute("data-failed")).toBe(true);
+      expect(shadow(el).querySelector("[part='routine-delete-question']")).toBeNull();
+      expect(shadow(el).activeElement).toBe(deleteOf(el, 0));
+
+      server.refuse = { status: 404, body: {} };
+      deleteOf(el, 0).click();
+      expect(shadow(el).querySelector("[part='routine-delete-status']")).toBeNull();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      await flush();
+      expect(all(el, ".routine-row-name")).toEqual(["standup", "cleanup"]);
+      expect(all(el, "[part='routine-delete-status']")).toEqual([
+        "The routine could not be deleted.",
+      ]);
+    });
+
+    it("keeps the question open and focused when a firing's state lands under it", async () => {
+      let release = () => {};
+      server.holdRuns = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.runs.set("1", answers.runsFinished.body.runs);
+      const el = await listed();
+      deleteOf(el, 0).click();
+      const question = q<HTMLElement>(el, "[part='routine-delete-question']");
+      release();
+      await flush();
+      expect(all(el, ".routine-last")[0]).toBe("Finished");
+      expect(q(el, "[part='routine-delete-question']")).toBeTruthy();
+      expect(shadow(el).activeElement).toBe(q(el, "[part='routine-delete-question']"));
+      expect(question.isConnected).toBe(false);
+    });
+
+    it("keeps the question open and focused when a Pause answer redraws the list", async () => {
+      const el = await listed();
+      let release = () => {};
+      server.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      q<HTMLButtonElement>(el, ".routine-row [part=routine-toggle]").click();
+      deleteOf(el, 1).click();
+      release();
+      await flush();
+      expect(all(el, "[part='routine-delete-prompt']")).toEqual(["Delete cleanup?"]);
+      expect(shadow(el).activeElement).toBe(q(el, "[part='routine-delete-question']"));
+    });
+
+    it("drops a delete answer that lands after the view was left", async () => {
+      const el = await listed();
+      let release = () => {};
+      server.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      el.closeRoutines();
+      release();
+      await flush();
+      expect(q<HTMLElement>(el, ".panel-view").hidden).toBe(true);
+    });
+
+    it("removes the routine but keeps an open form when the answer lands", async () => {
+      const el = await listed();
+      let release = () => {};
+      server.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, ".routine-row:nth-child(2) .skill-row-open").click();
+      release();
+      await flush();
+      expect(q(el, ".panel-view-title").textContent).toBe("Edit routine");
+      el.closeRoutines();
+      el.openRoutines();
+      await flush();
+      expect(all(el, ".routine-row-name")).toEqual(["cleanup"]);
+    });
+  });
+
+  describe("the last run's time", () => {
+    it("shows when a firing with a time started, and today's text for one without", async () => {
+      server.routines = [
+        { ...STANDUP, id: "1" },
+        { ...STANDUP, id: "2" },
+        { ...STANDUP, id: "3" },
+      ];
+      const started = "2026-12-18T07:00:00+00:00";
+      server.runs.set("1", [
+        { runId: "r", threadId: "t", state: "finished", startedAt: started, finishedAt: null },
+      ]);
+      server.runs.set("2", [{ runId: "r", threadId: "t", state: "finished", startedAt: null }]);
+      server.runs.set("3", [{ runId: "r", threadId: "t", state: "pending", startedAt: "junk" }]);
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      const time = new Intl.DateTimeFormat(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(started));
+      expect(all(el, ".routine-last")).toEqual([`Finished, ${time}`, "Finished", "Running"]);
+    });
   });
 });
