@@ -1,4 +1,5 @@
 import { fillUiString } from "../fill_ui_string.js";
+import { prettifyToolName } from "../progress/prettify_tool_name.js";
 import type { GrantableTool, RoutineDraft } from "./routines_client.js";
 import type { RoutinesStrings } from "./routines_strings.js";
 import { slottedField } from "./slotted_field.js";
@@ -83,7 +84,9 @@ export function buildRoutineForm(
   };
 
   const name = input("text", draft.name);
+  name.setAttribute("part", "routine-name-input");
   const prompt = document.createElement("textarea");
+  prompt.setAttribute("part", "routine-prompt-input");
   prompt.rows = 4;
   prompt.value = draft.prompt;
 
@@ -139,11 +142,13 @@ export function buildRoutineForm(
     "number",
     String(draft.schedule.kind === "interval" ? draft.schedule.every_hours : 24),
   );
+  every.setAttribute("part", "routine-every-input");
   every.min = "1";
   every.max = "8784";
   const intervalPart = field("every", strings.routineEvery, every);
   intervalPart.classList.add("routine-interval");
   const zone = buildTimezoneField(draft.timezone);
+  zone.input.setAttribute("part", "routine-timezone-input");
   const timezone = slottedField(
     "routine-timezone",
     zone.input.value,
@@ -245,8 +250,10 @@ function toolRow(
   const row = document.createElement("label");
   row.className = "skill-switch";
   const text = document.createElement("span");
-  const name = document.createElement("code");
-  name.textContent = tool.name;
+  // The wire carries no title; the raw name stays on the switch and in what is sent.
+  const name = document.createElement("span");
+  name.className = "routine-tool-name";
+  name.textContent = prettifyToolName(tool.name);
   text.append(name);
   if (tool.destructive) {
     const tag = document.createElement("span");
@@ -267,7 +274,9 @@ function toolRow(
   confirm.setAttribute("role", "alertdialog");
   confirm.hidden = true;
   const question = document.createElement("p");
-  const asked = fillUiString(strings.routineGrantDestructive, { name: tool.name });
+  const asked = fillUiString(strings.routineGrantDestructive, {
+    name: prettifyToolName(tool.name),
+  });
   question.textContent = asked;
   const yes = document.createElement("button");
   yes.type = "button";

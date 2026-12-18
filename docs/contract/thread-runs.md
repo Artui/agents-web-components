@@ -15,7 +15,7 @@ and `tests/fixtures/task_routes.json` (`scripts/record_task_routes_fixture.py`, 
 ## Routes
 
 `<url>` is the threads URL, ending in a slash (`/agent/threads/`); `<id>` is the thread id and
-`<task>` a task id, each URL-encoded. Every request carries the host's
+`<task>` a task id and `<delegation>` a delegation id, each URL-encoded. Every request carries the host's
 [headers and credentials](../authentication.md).
 
 | Route | Answers | Read by the component |
@@ -26,6 +26,7 @@ and `tests/fixtures/task_routes.json` (`scripts/record_task_routes_fixture.py`, 
 | `POST <url><id>/tasks/<task>/steer/` | `202`, or a refusal | `reason` of a refusal |
 | `POST <url><id>/tasks/<task>/answer/` | `202`, or a refusal | `reason` of a refusal |
 | `POST <url><id>/tasks/<task>/cancel/` | `202`, or a refusal | `reason` of a refusal |
+| `POST <url><id>/delegations/<delegation>/stop/`, [optional](#stopping-a-delegation) | `202`, or a refusal | not sent yet |
 | `GET <url><id>/tasks/` | `200 {"thread_id", "run_id", "tasks": [...]}` | not read: a server may add it |
 
 ## The run log
@@ -145,6 +146,8 @@ codes are contract keys:
 | `not_waiting` | `409` | the task is no longer waiting on that question |
 | `not_live_here` | `404` | the task can't be controlled from here |
 | `remote` | `409` | the task can't be controlled from here |
+| `no_delegation` | `404` | the sub-agent has already finished; [the stop](#stopping-a-delegation) only |
+| `stopping` | `409` | the sub-agent is already stopping; [the stop](#stopping-a-delegation) only |
 | any other, such as `invalid` (`400`) | | it couldn't reach the task |
 
 An answer without a `reason` reads by its status: a `404` or `405` is a server without the routes
@@ -171,6 +174,34 @@ already answered:
 A task control reaches only a run live in the process that answers it: behind several workers, a
 request that lands on another one is `not_live_here`. A task a server runs on a remote worker is
 `remote`.
+
+## Stopping a delegation
+
+`POST <url><id>/delegations/<delegation>/stop/` stops one running delegation, any of them, whether
+or not it runs under task control. `<delegation>` is the `delegationId` every
+[sub-agent step](../tool-calls.md#delegated-sub-agents) carries: the parent's own call id, never a
+task id. **The route is optional**: a server that does not serve it answers `404` or `405` and
+still conforms, and the contract version did not change when it was added. **The component does
+not send it yet**; a later release draws Stop on a delegation's row once the server says it can
+stop that row, with the [`stoppable` step](../tool-calls.md#stopping-a-delegation).
+
+The request has no body. A `202` accepts the stop; the delegation's end arrives on the run's
+stream, as for every control, closed with `SUBAGENT_ERROR` `code: "cancelled"`, and its parent
+receives a result saying that a person stopped it and not to start it again unasked:
+
+```json
+{"thread_id": "t1", "delegation_id": "call-1", "stop_requested": true}
+```
+
+A refusal is a `taskRefusal` body, and its `reason` one of the [codes above](#refusals): `no_run`
+and `not_live_here` as for a task, `no_delegation` when no running delegation has that id (it ended,
+or never was), and `stopping` when a stop was already asked for it. A task-controlled delegation
+can also be stopped by its task's `cancel/` with `{"force": true}`.
+
+The [conformance kit](conformance.md) sends the stop only when given a `{delegation}`, to its own
+thread, which has ended by then. A `404` with an `{"error"}` body, such as `no_run` or
+`no_delegation`, is the route served and refusing, and passes; a `404` or `405` with no JSON reads
+the route as `absent`.
 
 ### What a server may add
 

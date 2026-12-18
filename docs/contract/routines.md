@@ -23,6 +23,7 @@ Every example below is quoted from `tests/fixtures/routines.json`, recorded by
 | `PATCH <url><id>/` with `{"enabled"}` | `200` a routine | pause and resume |
 | `POST <url><id>/run/` with `{}` | `202 {"runId", "threadId"}`; `409` while the last firing runs | run now |
 | `GET <url><id>/runs/` | `200 {"runs": [...]}`, newest first | the last firings |
+| `DELETE <url><id>/` | `204`; `404`; `409` while its firing runs | optional: delete, offered only when the list [says so](#deleting) |
 
 A refusal carries `{"error": "<message>"}`; an auth refusal is the server's own `401` or `403`.
 
@@ -90,7 +91,9 @@ An interval schedule, from a routine granted a destructive tool:
 ## The list
 
 `grantable` lists what a routine may be granted, each tool with its `destructive` flag. A list
-without a `routines` array is a failed read; one without `grantable` offers nothing to grant:
+without a `routines` array is a failed read; one without `grantable` offers nothing to grant.
+`canDelete`, optional, is `true` from a server that serves [the delete](#deleting); a list without
+it offers no Delete:
 
 ```json
 {
@@ -169,7 +172,11 @@ While the last firing has not finished, a second run now is refused:
 ```
 
 `runs/` lists the firings, each with `threadId` (string or `null`) and `state`: `pending`,
-`lapsed`, `finished`, or absent when the queue cannot say.
+`lapsed`, `finished`, or absent when the queue cannot say. Two keys are optional: `startedAt`, when
+the firing started, and `finishedAt`, when it ended, each an ISO 8601 date or `null`, since a
+server may not know them for an old firing. The component shows the latest firing's `startedAt`
+beside its result, in the viewer's time, and says nothing of a time when it is absent, `null` or
+not a date; it does not read `finishedAt`. The recording below is from a server that sends neither.
 
 ```json
 {
@@ -185,6 +192,22 @@ While the last firing has not finished, a second run now is refused:
   }
 }
 ```
+
+## Deleting
+
+`DELETE <url><id>/`, with no body, deletes a routine and answers `204`; the conversations its
+firings started are not deleted. `404` for a routine that is not the caller's, or is already gone,
+and `409` while its latest firing has not finished, each with `{"error"}`.
+
+The route is optional, and was added within contract version 1. A server that serves it says so with
+`"canDelete": true` in [the list](#the-list); the component draws a Delete button on each row only
+then, so it never sends the route to a server that would refuse it. Delete asks first, naming the
+routine and saying its conversations are kept. The row goes on a `204`, and stays on any other
+answer, with the server's `error` under it, or a line of its own when there is none.
+
+The [conformance kit](conformance.md) sends the delete last, to the routine it created. A `404` or
+`405` reads as `absent`, a server without the route. A `409` passes with a warning: the kit's own
+run now may not have finished, and the routine is then left behind.
 
 ## Routine threads
 

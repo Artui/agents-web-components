@@ -164,14 +164,27 @@ gains a Routines button that opens them in the full-panel view:
 <ag-ui-chat endpoint="/agent/" data-routines-url="/agent/routines/" data-threads-url="/agent/threads/"></ag-ui-chat>
 ```
 
-Each row says its schedule in words (in the routine's own timezone, named when it is not the
-viewer's), its next run (or why it is paused) and its last result, which opens that run's thread.
-Pause or Resume and Run now act on the row. The view's bar adds a routine, and a row opens its
+Each row says its name, the first line of what it asks, its schedule in words (in the routine's
+own timezone, named when it is not the viewer's), its next run in the viewer's time ("your time"
+when the routine keeps another zone), or why it is paused, and its last result, which opens that
+run's thread, with the time that run started when the server sends it. A run still going, after
+Run now or as the list loaded, is asked after every few seconds until it settles, so its result
+lands without a reload; nothing is asked while the tab is hidden or once the view has closed. Pause or Resume and Run now act on the
+row. Delete is there too when the server says it can delete a routine (`canDelete` in its list;
+see [the contract](contract/routines.md#deleting)). It asks first, saying the conversations the
+routine started are kept, and the row stays, with the server's reason under it, when the server
+refuses. The view's bar adds a routine, and a row opens its
 form: name, prompt, a weekly or every-few-hours schedule, the timezone, and the tools each run
-may use without asking, offered from the server's `grantable` list. A destructive tool is marked,
-and granting it asks first, naming it destructive; the grant is then sent in `confirmDestructive`
+may use without asking. Those are the tools of the server's `grantable` list that are gated
+(`destructive`), since granting one that asks no one changes nothing, plus any the routine
+already holds, so it can be taken away; each is named in words (`list_projects` reads "List
+projects"). A destructive tool is marked, and granting it asks first, naming it destructive; the grant is then sent in `confirmDestructive`
 on every save, as the server requires. Make this a routine, at the foot of the list, in the
-header's More menu once a prompt is on screen, and as `makeRoutine()`, opens the form with the conversation's own prompts as the routine's.
+header's More menu once a prompt is on screen, and as `makeRoutine()`, opens the form with the conversation's own prompts as the routine's, named as the header names the conversation: a
+conversation opened with a bare `/name` is named by that skill's title, or the command in words
+when the chat does not know the skill. The prompt keeps the command itself: a routine whose
+prompt opens with `/name` runs that skill, which the server expands on each run, so the skill's
+wording never passes through the browser.
 
 Writes are JSON and carry `getHeaders()`, so a CSRF header reaches them as it reaches the skill
 editor. With `data-threads-url` on the same mount, a thread a routine started carries a badge with

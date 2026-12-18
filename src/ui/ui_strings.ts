@@ -558,6 +558,8 @@ export interface UiStrings extends ConnectorsStrings {
   routineInZone: string;
   /** The next firing. Token: `{time}`. */
   routineNext: string;
+  /** The next firing, in the viewer's time when the routine keeps another zone. Token: `{time}`. */
+  routineNextYours: string;
   /** In place of the next firing while paused. */
   routinePaused: string;
   /** Paused by the server, with its reason. Token: `{reason}`. */
@@ -572,6 +574,8 @@ export interface UiStrings extends ConnectorsStrings {
   routineLastFinished: string;
   /** Last result: it fired, and the queue no longer says how it went. */
   routineLastUnknown: string;
+  /** A last result with the time its firing started. Tokens: `{state}`, `{time}`. */
+  routineLastAt: string;
   /** Pauses a routine. */
   pause: string;
   /** Resumes a paused routine. */
@@ -586,6 +590,20 @@ export interface UiStrings extends ConnectorsStrings {
   routineResumedStatus: string;
   /** Status line after Run now. Token: `{name}`. */
   routineStarted: string;
+  /** Status line when a Run now firing settles, naming its last result. Tokens: `{name}`, `{state}`. */
+  routineSettled: string;
+  /** Deletes a routine, after asking; shown only when the server says it can delete. */
+  routineDelete: string;
+  /** The question Delete asks. Token: `{name}`. */
+  routineDeletePrompt: string;
+  /** Under the question: what deleting leaves alone. */
+  routineDeleteKept: string;
+  /** While the delete is on its way. */
+  routineDeleting: string;
+  /** A refused delete, when the server gave no message. */
+  routineDeleteFailed: string;
+  /** Status line after a delete. Token: `{name}`. */
+  routineDeleted: string;
   /** Title of a thread row's routine badge. Token: `{name}`. */
   routineBadge: string;
 
@@ -1003,6 +1021,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routineEveryHours: "Every {n} hours",
   routineInZone: "{schedule} ({zone})",
   routineNext: "Next {time}",
+  routineNextYours: "Next {time}, your time",
   routinePaused: "Paused",
   routinePausedBecause: "Paused: {reason}",
   routineLastNever: "Not run yet",
@@ -1010,6 +1029,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routineLastLapsed: "Lapsed",
   routineLastFinished: "Finished",
   routineLastUnknown: "Ran",
+  routineLastAt: "{state}, {time}",
   pause: "Pause",
   resume: "Resume",
   runNow: "Run now",
@@ -1017,6 +1037,13 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routinePausedStatus: "{name} is paused",
   routineResumedStatus: "{name} is on again",
   routineStarted: "{name} is running",
+  routineSettled: "{name}: {state}",
+  routineDelete: "Delete",
+  routineDeletePrompt: "Delete {name}?",
+  routineDeleteKept: "The conversations it started are kept.",
+  routineDeleting: "Deleting…",
+  routineDeleteFailed: "The routine could not be deleted.",
+  routineDeleted: "Deleted {name}",
   routineBadge: "Run by the routine {name}",
 
   tooLarge: "Too large (max {size})",

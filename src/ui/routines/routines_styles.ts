@@ -12,6 +12,15 @@ export const ROUTINES_STYLES: string = `
   font-family: inherit;
 }
 
+/* The first line of what the routine asks, cut to one line rather than wrapped. */
+.routine-question {
+  overflow: hidden;
+  color: var(--_muted);
+  font-size: var(--_text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .routine-actions {
   display: flex;
   flex-wrap: wrap;
@@ -20,8 +29,16 @@ export const ROUTINES_STYLES: string = `
   padding: 0 10px 8px;
 }
 
+/* The buttons are one flex item that never splits: when the result and the
+   buttons do not fit one line, the group drops to the next line whole. */
+.routine-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
 .routine-last {
-  margin-inline-end: auto;
   padding: 0;
   border: none;
   background: none;
@@ -35,7 +52,7 @@ button.routine-last {
   cursor: pointer;
 }
 
-.routine-actions .skill-editor-btn {
+.routine-buttons .skill-editor-btn {
   padding: 4px 8px;
 }
 
@@ -136,9 +153,7 @@ button.routine-last {
   min-width: 0;
 }
 
-.routine-tool code {
-  font-family: var(--_code-font);
-  font-size: var(--_text-sm);
+.routine-tool-name {
   overflow-wrap: anywhere;
 }
 
@@ -164,5 +179,21 @@ button.routine-last {
 .routine-confirm p {
   flex-basis: 100%;
   margin: 0;
+}
+
+/* The question Delete asks sits under the row's actions, inset as they are. */
+.routine-delete-question {
+  margin: 0 10px 8px;
+}
+
+.routine-delete-status {
+  margin: 0;
+  padding: 0 10px 8px;
+  color: var(--_muted);
+  font-size: var(--_text-xs);
+}
+
+.routine-delete-status[data-failed] {
+  color: var(--_danger);
 }
 `;

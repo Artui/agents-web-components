@@ -9,6 +9,7 @@ import { answersProbe } from "./probes/answers.js";
 import { attachmentsProbe } from "./probes/attachments.js";
 import { connectorsProbe } from "./probes/connectors.js";
 import { mcpAppsProbe } from "./probes/mcp_apps.js";
+import { mentionsProbe } from "./probes/mentions.js";
 import { routinesProbe } from "./probes/routines.js";
 import { runsProbe } from "./probes/runs.js";
 import { skillEditorProbe } from "./probes/skill_editor.js";
@@ -243,6 +244,7 @@ const PROBES: ProbeRegistry = {
   agents: agentsProbe,
   answers: answersProbe,
   widgets: widgetsProbe,
+  mentions: mentionsProbe,
 };
 
 function surfaceState(routes: readonly RouteResult[]): SurfaceState {
@@ -386,7 +388,7 @@ function context(
           : [];
       return result(name, route, "pass", { ...base, pointer: validation.pointer, warnings });
     },
-    async route(route) {
+    async route(route, judge = ctx.check) {
       if (route.writes && !writes) {
         return result(name, route, "skipped", { reason: "a write: run with --writes" });
       }
@@ -401,7 +403,7 @@ function context(
         });
       }
       try {
-        return await ctx.check(route, await ctx.send(route));
+        return await judge(route, await ctx.send(route));
       } catch (error) {
         return thrown(name, route, error);
       }

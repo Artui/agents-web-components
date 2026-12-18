@@ -1,6 +1,6 @@
 {
   "generator": "scripts/record_agents_directory_fixture.py",
-  "djangoAgUi": "0.101.0",
+  "djangoAgUi": "0.113.0",
   "canonicalized": [
     "uuid ids",
     "timestamps, order kept",
@@ -25,6 +25,7 @@
           "attachments_url": null,
           "transcribe_url": null,
           "capabilities_url": "/helper/capabilities/",
+          "widgets_url": "/helper/widgets/",
           "connectors_url": null,
           "capabilities": {
             "identity": {
@@ -63,6 +64,7 @@
           "attachments_url": null,
           "transcribe_url": null,
           "capabilities_url": "/plain/capabilities/",
+          "widgets_url": null,
           "connectors_url": null,
           "capabilities": {
             "identity": {
@@ -101,6 +103,7 @@
           "attachments_url": null,
           "transcribe_url": null,
           "capabilities_url": "/bare/capabilities/",
+          "widgets_url": null,
           "connectors_url": null,
           "capabilities": {
             "identity": {

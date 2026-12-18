@@ -7,6 +7,115 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] — 2026-12-18
+
+### Added
+
+- **The contract says how a server offers mentions, and how a message carries them.** A new surface,
+  `mentions`, beside the levels and gated by `data-mentions-url`, has two reads: `GET <url>`, the
+  triggers (`[{name, trigger, label}]`, each trigger one character that is not a letter, digit,
+  whitespace or `/`), and `GET <url>?trigger=<name>&q=<text>`, the matches (`[{id, kind, label,
+  description?}]`). A user message names what its mentions refer to in `metadata.mentions`, as
+  `[{id, kind, label, text}]`, and naming `mentions` in the capabilities document promises the run
+  reads that key. The page says how a server treats a reference: resolved again as the run's user on
+  every run, and one wording for not found and not permitted. An agents directory entry may carry an
+  optional `mentions_url`. The conformance kit takes `--data-mentions-url`, reads the list, then
+  searches its first trigger by name with an empty `q`. `contractVersion` stays 1, and no server's
+  level changes. See [the mentions contract](https://artui.github.io/agents-web-components/contract/mentions/).
+  Host opt-in: none, and nothing changes for a page: the chat does not use the surface yet, and no
+  element reads `data-mentions-url` or `mentions_url`; the composer's menu comes in a later release.
+- **The contract names a route that stops one sub-agent, and the steps that offer it.**
+  `POST <threads-url><thread>/delegations/<delegation>/stop/`, with no body, stops one running
+  delegation by the `delegationId` every sub-agent step carries, task-controlled or not. It answers
+  `202 {"thread_id", "delegation_id", "stop_requested": true}`, or a refusal whose `reason` is
+  `no_run`, `not_live_here`, or one of two new codes: `no_delegation` (`404`, it ended or never was)
+  and `stopping` (`409`, a stop was already asked). Two new `ag_ui.subagent` phases go with it:
+  `stoppable`, when the server can stop that row, and `stop_requested`, on the first stop it
+  accepted. The route is optional, so a server without it still conforms and `contractVersion`
+  stays 1; the conformance kit sends it only under `--writes` with `--param delegation=<id>`, reads
+  a `404` or `405` with no JSON body as absent, and passes a `404 {"error"}` refusal (`no_run`,
+  `no_delegation`) as the route served. See [Stopping a
+  delegation](https://artui.github.io/agents-web-components/contract/thread-runs/#stopping-a-delegation).
+  Host opt-in: none, and nothing changes for a page yet: the component does not send the route and
+  drops both phases, as before; the Stop button comes in a later release, once a server sends them.
+- **The widgets contract names a route that shares a saved widget, or takes it back.**
+  `PATCH <url><id>/` with `{"scope": "shared"}` or `{"scope": "personal"}` moves the widget in place:
+  its id, content and every viewer's pin stay. It answers `200` in the shape of the save's answer,
+  `400` with field `scope` when the server will not move it (a frozen path, a button that would stop
+  working, the host's refusal), `403` and `404`. A list row may carry an optional `scopes`, the
+  scopes this caller may move the widget to; a row without it offers no move. The route is optional,
+  so a server without it still conforms and `contractVersion` stays 1, and the conformance kit asks
+  its own widget to move to `personal`, the scope it saved it in, reading a `404` or `405` as absent.
+  See [Sharing](https://artui.github.io/agents-web-components/contract/widgets/#sharing). Host
+  opt-in: none, and nothing changes for a page yet: no element sends the route; the control that
+  does comes in a later release, once a server serves it.
+- **A routine can be deleted, and its last run says when it ran.** The routines contract names
+  `DELETE <url><id>/` (`204`; `404` for a routine that is not the caller's; `409` while its firing
+  runs), an optional `canDelete` on the list that says the server serves it, and optional
+  `startedAt` and `finishedAt` on each firing in `runs/`, an ISO 8601 date or `null`. All three are
+  optional, so `contractVersion` stays 1. The routines view, in the chat's panel and in
+  `<ag-ui-routines>`, draws a Delete button on each row only when the list carries
+  `"canDelete": true`; it asks first, says the conversations the routine started are kept, takes the
+  row away on a `204` and keeps it with the server's message on anything else. A row's last result
+  adds the time its firing started, in the viewer's time, when `runs/` sends one. New parts:
+  `routine-delete`, `routine-delete-question`, `routine-delete-prompt`, `routine-delete-kept`,
+  `routine-delete-agree`, `routine-delete-cancel`, `routine-delete-status`; new strings:
+  `routineDelete`, `routineDeletePrompt`, `routineDeleteKept`, `routineDeleting`,
+  `routineDeleteFailed`, `routineDeleted`, `routineLastAt`. The conformance kit sends the delete last,
+  to the routine it created, reading `404` or `405` as absent and passing a `409` with a warning that
+  the routine is left. See
+  [Deleting](https://artui.github.io/agents-web-components/contract/routines/#deleting). Host opt-in:
+  none in the page; the server opts in with `canDelete`, and a server that sends nothing new shows no
+  Delete and no time, as before.
+- **The routines list says what each routine asks, when it runs in your time, and when a run has
+  ended.** Each row of the routines view (the chat's panel and `<ag-ui-routines>`) adds the first
+  line of the routine's prompt; its next run, always shown in the viewer's time, now says "your
+  time" when the routine keeps another zone (new string `routineNextYours`). A run started with Run
+  now, or one still running when the list loads, is asked after on `runs/` every five seconds until
+  it settles, and the status line then says how it ended, "standup: Finished" (new string
+  `routineSettled`, tokens `{name}` and `{state}`), never while the tab is hidden (it asks at once when the tab shows again) and never
+  once the view has closed or the chat has left the page. The form offers only the tools a grant
+  changes: those `grantable` marks `destructive`, plus any the routine already holds, so they can
+  be taken away, each named in words (`list_projects` reads "List projects"); a mount with none
+  shows the no-tools text. Make this a routine names the routine as the header names the
+  conversation, so a bare `/weekly_recap` is named by the skill's title, or "Weekly recap" when the
+  chat does not know it, and the prompt keeps the command, which the server expands on each run.
+  New parts: `routine-name`, `routine-question`, `routine-schedule`, `routine-next`,
+  `routine-name-input`, `routine-prompt-input`, `routine-every-input`, `routine-timezone-input`,
+  `routine-hour`, `routine-minute`, `routine-save`, `routine-cancel`. Host opt-in: none.
+
+### Changed
+
+- **The routines form offers only the tools a grant changes.** It used to list every tool the
+  server's `grantable` named; it now lists those marked `destructive`, plus any the routine already
+  holds, so they can be taken away, because granting a tool that asks no one changes nothing. A mount
+  with none shows the no-tools text. Host opt-in: none; the form reads the `destructive` flag the
+  server already sends.
+- **An optional route can join an existing surface without a new contract version.** The
+  contract's version rule, and `scripts/check-contract` that enforces it in CI, now leave out a
+  route marked `"optional": true` in `docs/contract/surfaces.json` that the surface did not list
+  before, at any level. A server may answer such a route `404` or `405` and still conform, so adding
+  one unseats nobody. A route a server must serve, a route made optional, and a new surface at a
+  numbered level still raise `contractVersion`. See [Version](https://artui.github.io/agents-web-components/contract/#version).
+  Host opt-in: none; nothing in the component changes.
+- **The recorded agents directory comes from a server that sends `widgets_url`.** The fixture
+  the contract tests read is recorded again from django-ag-ui 0.113.0, with saved widgets mounted on
+  one of its three agents: that entry names its `widgets_url` and the other two say `null`, which
+  is the only change in the answers besides the version. A test reads it and finds the chat's
+  `data-widgets-url` set for the first and removed for the others. The agents contract no longer
+  says that no server sends the key; `contractVersion` stays 1.
+  Host opt-in: none; nothing in the component changes.
+
+### Fixed
+
+- **A conversation's preview is never a tool's raw answer.** Stop a run after its first tool call
+  and the list showed the tool's JSON under the title. The preview the component saves for a
+  conversation is now a line of the latest message from the person or the agent (roles `user` and
+  `assistant`) that has text, and is empty when there is none. The contract's `preview` row in
+  [threads](https://artui.github.io/agents-web-components/contract/threads/) says so as guidance:
+  a server that still sends another line conforms, and no level or conformance check changes.
+  Host opt-in: none; a host's own conversation store keeps what it saves.
+
 ## [0.46.0] — 2026-12-15
 
 ### Added
@@ -2538,7 +2647,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.46.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.47.0...HEAD
+[0.47.0]: https://github.com/Artui/agents-web-components/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/Artui/agents-web-components/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/Artui/agents-web-components/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/Artui/agents-web-components/compare/v0.43.1...v0.44.0

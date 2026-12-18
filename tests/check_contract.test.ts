@@ -496,6 +496,97 @@ describe("scripts/check-contract over a surface added to the route map", () => {
     expect(refused.stderr).toContain("without a contractVersion bump: surfaces.json");
   });
 
+  const SHARE = {
+    method: "PATCH",
+    path: "{widget}/",
+    def: "saved",
+    writes: true,
+    optional: true,
+    request: { json: { scope: "personal" } },
+  };
+
+  function insert(surface: string, route: Record<string, unknown>, at = 1): void {
+    editMap((surfaces) => {
+      surfaces[surface]?.routes.splice(at, 0, route);
+    });
+  }
+
+  it("needs no bump for an optional route added to a surface beside the levels", () => {
+    insert("widgets", SHARE, 5);
+
+    expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
+  });
+
+  it("needs no bump for an optional route added to a surface at a numbered level", () => {
+    insert("routines", {
+      method: "DELETE",
+      path: "{routine}/",
+      def: null,
+      writes: true,
+      optional: true,
+    });
+    insert("threads", { ...SHARE, path: "{thread}/share/" }, 0);
+
+    expect(run("--write", "--base-ref", "HEAD")).toEqual({ code: 0, stderr: "" });
+  });
+
+  it("needs the bump for an added route that is not optional", () => {
+    const { optional: _, ...required } = SHARE;
+    insert("widgets", required);
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("needs the bump for an added route whose optional is anything but true", () => {
+    insert("widgets", { ...SHARE, optional: "true" });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("needs the bump for an existing route made optional", () => {
+    editMap((surfaces) => {
+      expect(surfaces["routines"]?.level).toBe(4);
+      // The routines' first route, the list, is a required one.
+      Object.assign(surfaces["routines"]?.routes.at(0) as object, { optional: true });
+    });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("needs the bump for an optional route of the base changed", () => {
+    editMap((surfaces) => {
+      const read = surfaces["threads"]?.routes.find(
+        (route) => (route as { optional?: boolean }).optional === true,
+      );
+      Object.assign(read as object, { status: [200, 204] });
+    });
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("needs the bump for an optional route added beside any other change to the map", () => {
+    insert("widgets", SHARE);
+    editMap((surfaces) => {
+      surfaces["widgets"]?.routes.pop();
+    });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("needs the bump for a new surface at a numbered level whose every route is optional", () => {
+    editMap((surfaces) => {
+      surfaces["extra"] = { ...NEW, level: 4, routes: [SHARE] };
+    });
+
+    expect(run("--write", "--base-ref", "HEAD").stderr).toContain("surfaces.json");
+  });
+
+  it("stays strict about an added optional route against a base file", () => {
+    const base = saveBase();
+    insert("widgets", SHARE);
+
+    expect(run("--write", "--base-file", base).stderr).toContain("surfaces.json");
+  });
+
   it("compares the whole map against a base ref that holds none, as against a base file", () => {
     git("rm", "-q", "--cached", "docs/contract/surfaces.json");
     git("commit", "-q", "-m", "no map");
