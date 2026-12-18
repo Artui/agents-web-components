@@ -1624,6 +1624,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The mentions contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../django-ag-ui-profile/" class="md-nav__link">
         
   
@@ -2362,12 +2390,21 @@ side is in <a href="../../agents/#urls-an-older-server-does-not-send">URLs an ol
 <td><code>data-widgets-url</code></td>
 <td><a href="../widgets/"><code>widgets</code></a>: where the chat saves a surface it drew</td>
 </tr>
+<tr>
+<td><code>mentions_url</code></td>
+<td>nothing yet</td>
+<td><a href="../mentions/"><code>mentions</code></a></td>
+</tr>
 </tbody>
 </table>
-<p>django-ag-ui sends every key but <code>widgets_url</code>, <code>null</code> for a route it does not mount
-(<code>capabilities_url</code> and <code>connectors_url</code> since 0.101.0); go-services sends every key but those
-three. No URL key is required, and <code>widgets_url</code> is an optional addition, so the contract version
-does not change with it.</p>
+<p>django-ag-ui sends every key but <code>mentions_url</code>, <code>null</code> for a route it does not mount
+(<code>capabilities_url</code> and <code>connectors_url</code> since 0.101.0, <code>widgets_url</code> since 0.113.0); go-services
+sends every key but <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code> and <code>mentions_url</code>. No URL
+key is required, and <code>widgets_url</code> is an optional addition, so the contract version does not change
+with it.</p>
+<p><code>mentions_url</code> names the mount's <a href="../mentions/">mentions</a> route, or <code>null</code> where it serves none, so
+that a provider's chat can find the route too. No element reads it yet, so it fills no attribute.
+It is optional, and the contract version does not change with it.</p>
 <h3 id="capabilities"><code>capabilities</code><a class="headerlink" href="#capabilities" title="Permanent link">&para;</a></h3>
 <p>Optional. AG-UI's <code>AgentCapabilities</code> under its wire keys, as the mount declares them; an
 undeclared key is absent, never <code>false</code>. It is AgentCapabilities alone, not the
@@ -2530,8 +2567,9 @@ thread on its agent instead.</p>
 <li><strong>Every directory entry may carry a connectors URL.</strong> <code>connectors_url</code> is in django-ag-ui's
   entries since 0.101.0 and maps to <code>data-connectors-url</code>; go-services' entries do not carry it
   yet.</li>
-<li><strong>No recorded directory carries <code>widgets_url</code> yet.</strong> The key is stated here first; until a server
-  sends it, a page sets <code>data-widgets-url</code> itself.</li>
+<li><strong>A recorded directory carries <code>widgets_url</code> from django-ag-ui 0.113.0.</strong> Its entry for a mount
+  with saved widgets names the route and the others say <code>null</code>; go-services' entries do not carry
+  it yet, and until a server sends it a page sets <code>data-widgets-url</code> itself.</li>
 </ul>
 
 

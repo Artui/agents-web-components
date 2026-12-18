@@ -1217,6 +1217,23 @@
   
 </li>
         
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stopping-a-delegation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping a delegation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stopping a delegation">
+      <ul class="md-nav__list">
+        
           <li class="md-nav__item">
   <a href="#what-a-server-may-add" class="md-nav__link">
     <span class="md-ellipsis">
@@ -1593,6 +1610,34 @@
     
   
     The widgets contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The mentions contract
   
 
     
@@ -2141,6 +2186,23 @@
   
 </li>
         
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stopping-a-delegation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping a delegation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stopping a delegation">
+      <ul class="md-nav__list">
+        
           <li class="md-nav__item">
   <a href="#what-a-server-may-add" class="md-nav__link">
     <span class="md-ellipsis">
@@ -2195,7 +2257,7 @@ and what they read. Schema: <a href="../thread-runs.schema.json"><code>thread-ru
 and <code>tests/fixtures/task_routes.json</code> (<code>scripts/record_task_routes_fixture.py</code>, the task routes).</p>
 <h2 id="routes">Routes<a class="headerlink" href="#routes" title="Permanent link">&para;</a></h2>
 <p><code>&lt;url&gt;</code> is the threads URL, ending in a slash (<code>/agent/threads/</code>); <code>&lt;id&gt;</code> is the thread id and
-<code>&lt;task&gt;</code> a task id, each URL-encoded. Every request carries the host's
+<code>&lt;task&gt;</code> a task id and <code>&lt;delegation&gt;</code> a delegation id, each URL-encoded. Every request carries the host's
 <a href="../../authentication/">headers and credentials</a>.</p>
 <table>
 <thead>
@@ -2235,6 +2297,11 @@ and <code>tests/fixtures/task_routes.json</code> (<code>scripts/record_task_rout
 <td><code>POST &lt;url&gt;&lt;id&gt;/tasks/&lt;task&gt;/cancel/</code></td>
 <td><code>202</code>, or a refusal</td>
 <td><code>reason</code> of a refusal</td>
+</tr>
+<tr>
+<td><code>POST &lt;url&gt;&lt;id&gt;/delegations/&lt;delegation&gt;/stop/</code>, <a href="#stopping-a-delegation">optional</a></td>
+<td><code>202</code>, or a refusal</td>
+<td>not sent yet</td>
 </tr>
 <tr>
 <td><code>GET &lt;url&gt;&lt;id&gt;/tasks/</code></td>
@@ -2401,6 +2468,16 @@ codes are contract keys:</p>
 <td>the task can't be controlled from here</td>
 </tr>
 <tr>
+<td><code>no_delegation</code></td>
+<td><code>404</code></td>
+<td>the sub-agent has already finished; <a href="#stopping-a-delegation">the stop</a> only</td>
+</tr>
+<tr>
+<td><code>stopping</code></td>
+<td><code>409</code></td>
+<td>the sub-agent is already stopping; <a href="#stopping-a-delegation">the stop</a> only</td>
+</tr>
+<tr>
 <td>any other, such as <code>invalid</code> (<code>400</code>)</td>
 <td></td>
 <td>it couldn't reach the task</td>
@@ -2426,23 +2503,44 @@ already answered:</p>
 <p>A task control reaches only a run live in the process that answers it: behind several workers, a
 request that lands on another one is <code>not_live_here</code>. A task a server runs on a remote worker is
 <code>remote</code>.</p>
+<h2 id="stopping-a-delegation">Stopping a delegation<a class="headerlink" href="#stopping-a-delegation" title="Permanent link">&para;</a></h2>
+<p><code>POST &lt;url&gt;&lt;id&gt;/delegations/&lt;delegation&gt;/stop/</code> stops one running delegation, any of them, whether
+or not it runs under task control. <code>&lt;delegation&gt;</code> is the <code>delegationId</code> every
+<a href="../../tool-calls/#delegated-sub-agents">sub-agent step</a> carries: the parent's own call id, never a
+task id. <strong>The route is optional</strong>: a server that does not serve it answers <code>404</code> or <code>405</code> and
+still conforms, and the contract version did not change when it was added. <strong>The component does
+not send it yet</strong>; a later release draws Stop on a delegation's row once the server says it can
+stop that row, with the <a href="../../tool-calls/#stopping-a-delegation"><code>stoppable</code> step</a>.</p>
+<p>The request has no body. A <code>202</code> accepts the stop; the delegation's end arrives on the run's
+stream, as for every control, closed with <code>SUBAGENT_ERROR</code> <code>code: "cancelled"</code>, and its parent
+receives a result saying that a person stopped it and not to start it again unasked:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"t1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"delegation_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"call-1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"stop_requested"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
+</code></pre></div>
+<p>A refusal is a <code>taskRefusal</code> body, and its <code>reason</code> one of the <a href="#refusals">codes above</a>: <code>no_run</code>
+and <code>not_live_here</code> as for a task, <code>no_delegation</code> when no running delegation has that id (it ended,
+or never was), and <code>stopping</code> when a stop was already asked for it. A task-controlled delegation
+can also be stopped by its task's <code>cancel/</code> with <code>{"force": true}</code>.</p>
+<p>The <a href="../conformance/">conformance kit</a> sends the stop only when given a <code>{delegation}</code>, to its own
+thread, which has ended by then. A <code>404</code> with an <code>{"error"}</code> body, such as <code>no_run</code> or
+<code>no_delegation</code>, is the route served and refusing, and passes; a <code>404</code> or <code>405</code> with no JSON reads
+the route as <code>absent</code>.</p>
 <h3 id="what-a-server-may-add">What a server may add<a class="headerlink" href="#what-a-server-may-add" title="Permanent link">&para;</a></h3>
 <p><code>GET &lt;url&gt;&lt;id&gt;/tasks/</code> lists the live run's tasks; the component takes tasks from the run's stream
 and never asks. As recorded, a task waiting on its question:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"t2"</span><span class="p">,</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"r2"</span><span class="p">,</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">"tasks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">      </span><span class="nt">"task_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"id-2"</span><span class="p">,</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">      </span><span class="nt">"delegation_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"call-1"</span><span class="p">,</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">      </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"researcher"</span><span class="p">,</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">      </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"running"</span><span class="p">,</span>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">      </span><span class="nt">"background"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">      </span><span class="nt">"question"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"question_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"id-3"</span><span class="p">,</span><span class="w"> </span><span class="nt">"question"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Which year?"</span><span class="p">}</span>
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">  </span><span class="p">]</span>
-<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"t2"</span><span class="p">,</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"r2"</span><span class="p">,</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nt">"tasks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">      </span><span class="nt">"task_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"id-2"</span><span class="p">,</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">      </span><span class="nt">"delegation_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"call-1"</span><span class="p">,</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">      </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"researcher"</span><span class="p">,</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">      </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"running"</span><span class="p">,</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">      </span><span class="nt">"background"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">      </span><span class="nt">"question"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"question_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"id-3"</span><span class="p">,</span><span class="w"> </span><span class="nt">"question"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Which year?"</span><span class="p">}</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">  </span><span class="p">]</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="p">}</span>
 </code></pre></div>
 <p>A <code>202</code> answer carries <code>thread_id</code>, <code>task_id</code> and <code>steered</code>, <code>answered</code>, or <code>cancel_requested</code> with
 <code>forced</code>; a refusal carries <code>error</code>, <code>thread_id</code> and the <code>task_id</code> it named. None is read.</p>

@@ -1477,6 +1477,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The mentions contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../django-ag-ui-profile/" class="md-nav__link">
         
   
@@ -2166,7 +2194,7 @@ validator is built into the command.</p>
 <code>--data-threads-url</code>, <code>--data-runs-url</code>, <code>--data-attachments-url</code>, <code>--data-transcribe-url</code>,
 <code>--data-tools-url</code>, <code>--data-skills-url</code>, <code>--data-skill-editor-url</code>, <code>--data-routines-url</code>,
 <code>--data-connectors-url</code>, <code>--data-capabilities-url</code>, <code>--data-agents-url</code>, <code>--data-inbox-url</code>,
-<code>--data-widgets-url</code>, and
+<code>--data-widgets-url</code>, <code>--data-mentions-url</code>, and
 the kit's own two: <code>--data-mcp-apps-url</code> (the <code>url</code> handed to <code>registerMcpApps</code>) and <code>--src</code> (an
 <code>&lt;ag-ui-answer src&gt;</code>). A surface given no URL reads <code>unconfigured</code> and is not sent anything.
 <code>thread-runs</code> is reached through <code>--data-threads-url</code>, as the chat reaches it.</p>
@@ -2216,7 +2244,7 @@ message), then each configured surface's routes, in the route map's order. The r
 that later routes use for <code>{thread}</code> and <code>{run}</code>. Every other placeholder is captured from an
 earlier answer (<code>{attachment}</code>, and <code>{skill}</code> or <code>{routine}</code> from what the kit created) or taken
 from <code>--param</code>: <code>{task}</code> and <code>{question}</code> for the task controls, <code>{answer}</code> and <code>{subject}</code> for
-answers, <code>{message}</code> and <code>{widget}</code> for <a href="../widgets/#the-conformance-kit">widgets</a>, <code>{server}</code> and <code>{uri}</code> for the MCP Apps bridge. <code>{uuid}</code> is neither: it is a fresh UUID at
+answers, <code>{message}</code> and <code>{widget}</code> for <a href="../widgets/#the-conformance-kit">widgets</a>, <code>{trigger}</code> for <a href="../mentions/#the-conformance-kit">mentions</a> (taken from the trigger list unless given), <code>{delegation}</code> for the <a href="../thread-runs/#stopping-a-delegation">delegation stop</a>, <code>{server}</code> and <code>{uri}</code> for the MCP Apps bridge. <code>{uuid}</code> is neither: it is a fresh UUID at
 each use (the <code>runId</code> and message <code>id</code> of a resume or fork), and a <code>--param uuid=</code> is not read. The
 fork's <code>threadId</code> is a fresh UUID too, one the kit keeps to delete the thread afterwards, never a thread id the fork's stream names. A
 route with a placeholder nobody filled reads <code>skipped</code>, naming it.</p>
@@ -2254,8 +2282,12 @@ does not match the schema; a widget named with <code>--param widget=</code> is r
 walk writes to the widget it saved, never to that one.</p>
 <p>Some of what it creates stays behind, because no route deletes it:</p>
 <ul>
-<li><strong>One skill and one routine per run of the command</strong>, each left disabled. The skill is named
-  <code>agui-conformance-</code> and eight hex digits, fresh each time.</li>
+<li><strong>One skill per run of the command</strong>, left disabled. It is named <code>agui-conformance-</code> and eight
+  hex digits, fresh each time.</li>
+<li><strong>One routine per run of the command</strong>, left disabled, only on a server without the
+  <a href="../routines/#deleting">delete route</a> or while its firing is still running. The kit deletes the
+  routine it created at the end of the walk: <code>404</code> or <code>405</code> reads the route as absent, and <code>409</code>
+  passes with a warning.</li>
 <li><strong>One attachment</strong>, uploaded as a small text file, unless the server refuses its type (below).</li>
 <li><strong>One forked thread</strong>, when the threads surface is not configured or the delete of it fails.</li>
 <li><strong>A real firing of that routine.</strong> The routine's "run now" route starts it, as the button in the

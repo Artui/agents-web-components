@@ -96,6 +96,16 @@
               "force": false
             }
           }
+        },
+        {
+          "method": "POST",
+          "path": "{thread}/delegations/{delegation}/stop/",
+          "def": null,
+          "writes": true,
+          "optional": true,
+          "status": [
+            202
+          ]
         }
       ]
     },
@@ -447,6 +457,16 @@
           "def": "runs",
           "writes": false,
           "rows": "/runs"
+        },
+        {
+          "method": "DELETE",
+          "path": "{routine}/",
+          "def": null,
+          "writes": true,
+          "optional": true,
+          "status": [
+            204
+          ]
         }
       ]
     },
@@ -596,6 +616,21 @@
           "writes": false
         },
         {
+          "method": "PATCH",
+          "path": "{widget}/",
+          "def": "saved",
+          "writes": true,
+          "optional": true,
+          "status": [
+            200
+          ],
+          "request": {
+            "json": {
+              "scope": "personal"
+            }
+          }
+        },
+        {
           "method": "PUT",
           "path": "{widget}/pin/",
           "def": null,
@@ -645,6 +680,30 @@
           "status": [
             204
           ]
+        }
+      ]
+    },
+    "mentions": {
+      "level": null,
+      "gate": "data-mentions-url",
+      "schema": "mentions.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "triggers",
+          "writes": false,
+          "rows": "",
+          "capture": {
+            "trigger": "/0/name"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "?trigger={trigger}&q=",
+          "def": "matches",
+          "writes": false,
+          "rows": ""
         }
       ]
     }

@@ -16,7 +16,7 @@
         <link rel="prev" href="../answers/">
       
       
-        <link rel="next" href="../django-ag-ui-profile/">
+        <link rel="next" href="../mentions/">
       
       
         
@@ -1698,6 +1698,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sharing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#deleting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1723,6 +1734,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The mentions contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2380,6 +2419,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sharing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#deleting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2436,7 +2486,7 @@ validates each against its <code>$defs</code> entry. <code>&lt;ag-ui-widget&gt;<
 one widget by its id, refreshes it, sends its actions and pins it. <code>&lt;ag-ui-widgets&gt;</code> reads the list,
 whole or the viewer's pinned ones, and draws one of those for each row. A chat with <code>registerA2ui</code>
 reads it to <a href="../../server-pushed-ui/#saving-a-surface-as-a-widget">save a surface</a>, and reads the
-list for the modes to offer. <code>&lt;ag-ui-widgets&gt;</code> also sends <a href="#deleting">the delete</a>. No element sends the list of one scope yet. A server can be checked with the <a href="../conformance/">conformance kit</a>.</p>
+list for the modes to offer. <code>&lt;ag-ui-widgets&gt;</code> also sends <a href="#deleting">the delete</a>. No element sends the list of one scope yet, nor <a href="#sharing">the move to another scope</a>. A server can be checked with the <a href="../conformance/">conformance kit</a>.</p>
 <p>The surface sits beside the <a href="../#levels">levels</a>, as <a href="../answers/">answers</a> and the
 <a href="../agents/">agents directory and inbox</a> do: its level is <code>null</code>, so a server that serves it does
 not move the level it reaches, and a server that serves none of it conforms as before. A server
@@ -2483,6 +2533,11 @@ caller the server will not serve is its own <code>401</code> or <code>403</code>
 <td><code>GET &lt;url&gt;&lt;id&gt;/</code></td>
 <td><code>200</code> the widget; <code>404</code></td>
 <td><code>$defs/detail</code></td>
+</tr>
+<tr>
+<td><code>PATCH &lt;url&gt;&lt;id&gt;/</code> with <code>{"scope"}</code>, <a href="#sharing">optional</a></td>
+<td><code>200</code> the widget; <code>400</code>; <code>403</code>; <code>404</code></td>
+<td><code>$defs/scope</code>, <code>$defs/saved</code></td>
 </tr>
 <tr>
 <td><code>DELETE &lt;url&gt;&lt;id&gt;/</code></td>
@@ -2680,7 +2735,8 @@ either filters nothing. A row:</p>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="nt">"updatedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-01-01T00:00:00+00:00"</span>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">}</span>
 </code></pre></div>
-<p><code>pinned</code> is the caller's own: <a href="#pinning">a pin is per viewer</a>.</p>
+<p><code>pinned</code> is the caller's own: <a href="#pinning">a pin is per viewer</a>. <code>scopes</code>, optional, names the scopes
+this caller may <a href="#sharing">move the widget to</a>.</p>
 <h3 id="which-modes-to-offer">Which modes to offer<a class="headerlink" href="#which-modes-to-offer" title="Permanent link">&para;</a></h3>
 <p>The list may say which modes this caller may save in each scope, as <code>modes</code>:</p>
 <!-- def: list -->
@@ -2919,6 +2975,40 @@ refuses a consent it cannot show exactly: it asks nothing and posts no token.</p
 <p><code>PUT &lt;url&gt;&lt;id&gt;/pin/</code> pins the widget and <code>DELETE</code> unpins it, each <code>204</code> with no body and each
 repeatable. <strong>A pin is per viewer</strong>: pinning a shared widget changes it for the caller alone,
 and <code>pinned</code> in a row or a fetch is the caller's. <code>404</code> for a widget the caller may not see.</p>
+<h2 id="sharing">Sharing<a class="headerlink" href="#sharing" title="Permanent link">&para;</a></h2>
+<p><code>PATCH &lt;url&gt;&lt;id&gt;/</code> with <code>{"scope": "shared"}</code> shares a widget the caller saved as personal, and
+<code>{"scope": "personal"}</code> takes a shared one back. <strong>The route is optional</strong>: a server that does not
+serve it answers <code>404</code> or <code>405</code> and still conforms, and the contract version did not change when it
+was added. No element sends it yet.</p>
+<p>The widget is moved in place, not copied: its id, its content and every viewer's pin stay. Who sees
+a shared widget is the server's rule, as for <a href="#saving">the save</a>: the same people it would show a
+widget saved as shared. Taken back, it is shown only to those the server shows a personal widget
+to; other viewers' pins are kept but not shown, and an open page gets a <code>404</code> at its next fetch.</p>
+<ul>
+<li><strong><code>200</code></strong> answers the widget in the shape of <a href="#saving">the save's</a> (<code>$defs/saved</code>), with its new
+  <code>scope</code>. Asking for the scope it already has changes nothing and answers the same.</li>
+<li><strong><code>400</code></strong> <code>{"error", "field": "scope"}</code> when the server will not move it, with a message saying
+  why: a live widget whose recipe freezes a path, a button that would stop working once others
+  press it, or the host's own refusal, such as taking back a widget nobody would then see (delete
+  it instead).</li>
+<li><strong><code>403</code></strong> when the caller may not change the widget, or may not share a snapshot of their data.</li>
+<li><strong><code>404</code></strong> for a widget the caller may not see, or one already gone. Two moves at once end as the
+  last one says; a delete that came first answers <code>404</code>.</li>
+</ul>
+<p>A row may say which moves this caller may make, as <code>scopes</code>, the scopes the widget can be moved to:</p>
+<!-- def: row -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"widget-2"</span><span class="p">,</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Team pipeline"</span><span class="p">,</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">  </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"shared"</span><span class="p">,</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"live"</span><span class="p">,</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">  </span><span class="nt">"scopes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"personal"</span><span class="p">]</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="p">}</span>
+</code></pre></div>
+<p>A server that serves the route sends <code>scopes</code> in every row, <code>[]</code> where the caller may make no move.
+A row without it offers no move: an older server sends none and has no route. <code>modes</code> cannot stand
+in for it, since a server older than the route sends <code>modes</code> too. Like <code>modes</code>, it is a hint for
+drawing a control: the move is checked again, and may still be refused.</p>
 <h2 id="deleting">Deleting<a class="headerlink" href="#deleting" title="Permanent link">&para;</a></h2>
 <p><code>DELETE &lt;url&gt;&lt;id&gt;/</code> answers <code>204</code>. Whether a caller may delete a shared widget the caller did not
 save is the server's rule; a refusal is <code>403</code> <code>{"error"}</code>. <code>404</code> for a widget the caller may not see,
@@ -2931,8 +3021,9 @@ waits 60 seconds for the answer.</p>
 <h2 id="the-conformance-kit">The conformance kit<a class="headerlink" href="#the-conformance-kit" title="Permanent link">&para;</a></h2>
 <p>The kit's <code>widgets</code> surface sends <code>GET</code> on the list (plain, <code>?scope=personal</code>, <code>?pinned=1</code>)
 without <code>--writes</code>. With <code>--writes</code> it saves a widget from the run's thread and the message
-<code>--param message=&lt;id&gt;</code> names, then fetches, pins, refreshes, sends one action named
-<code>agui-conformance</code>, unpins and deletes it. Without a <code>{message}</code> the save reads <code>skipped</code>, and
+<code>--param message=&lt;id&gt;</code> names, then fetches it, asks to <a href="#sharing">move it</a> to <code>personal</code>, the
+scope it was saved in, so nothing is shared, pins, refreshes, sends one action named
+<code>agui-conformance</code>, unpins and deletes it. A <code>404</code> or <code>405</code> to the move reads <code>absent</code>, not failed. Without a <code>{message}</code> the save reads <code>skipped</code>, and
 so does everything after it that names the widget; give <code>--param widget=&lt;id&gt;</code> to read an
 existing widget with no writes (under <code>--writes</code> the walk uses the widget it saved, never that
 one). A server that does not bind that action answers it <code>unavailable</code>

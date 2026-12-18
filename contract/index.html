@@ -1579,6 +1579,34 @@
   
   
     <li class="md-nav__item">
+      <a href="mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The mentions contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="django-ag-ui-profile/" class="md-nav__link">
         
   
@@ -2221,13 +2249,16 @@ the others it serves in its <a href="capabilities/">capabilities document</a>.</
 </tr>
 </tbody>
 </table>
-<p>Two documents and two more surfaces sit beside the levels: the <a href="capabilities/">capabilities document</a>
+<p>Two documents and three more surfaces sit beside the levels: the <a href="capabilities/">capabilities document</a>
 (<code>data-capabilities-url</code>, schema <a href="capabilities.schema.json"><code>capabilities.schema.json</code></a>), and
 the <a href="agents/">agents directory and inbox</a> (<code>data-agents-url</code>, <code>data-inbox-url</code>, schema
 <a href="agents.schema.json"><code>agents.schema.json</code></a>), <a href="answers/">answers</a> (<code>&lt;ag-ui-answer src&gt;</code>, schema
 <a href="answers.schema.json"><code>answers.schema.json</code></a>) and <a href="widgets/">widgets</a> (<code>data-widgets-url</code>, schema
 <a href="widgets.schema.json"><code>widgets.schema.json</code></a>), which belong to other elements. <code>&lt;ag-ui-widget&gt;</code>
-reads one saved widget, <code>&lt;ag-ui-widgets&gt;</code> the list of them, and a chat with <code>registerA2ui</code> saves one.</p>
+reads one saved widget, <code>&lt;ag-ui-widgets&gt;</code> the list of them, and a chat with <code>registerA2ui</code> saves one.
+<a href="mentions/">Mentions</a> (<code>data-mentions-url</code>, schema <a href="mentions.schema.json"><code>mentions.schema.json</code></a>)
+are what a composer offers to name a person or a conversation in a message; the chat does not use
+them yet.</p>
 <h2 id="levels">Levels<a class="headerlink" href="#levels" title="Permanent link">&para;</a></h2>
 <p>A level is a label for a page and for conformance; the capabilities document declares surfaces,
 never a level. Each level adds surfaces to the one below.</p>
@@ -2246,7 +2277,10 @@ of this package that changes a required part of the contract raises it by one; a
 adds a surface's schema or an optional key, or changes only wording, does not. Retyping or
 removing an optional key does not raise it either. Adding a surface beside the levels (level
 <code>null</code>, gated by an attribute no other surface uses) does not either, since a server that does not serve it still
-conforms; adding one at a numbered level does, because it unseats every server at that level.</p>
+conforms; adding one at a numbered level does, because it unseats every server at that level.
+Adding an optional route to a surface (<code>"optional": true</code> in the route map, a route a server may
+answer <code>404</code> or <code>405</code> and still conform) does not either, at any level; adding a route a server
+must serve does.</p>
 <p><code>docs/contract/versions.json</code> records the version and a hash of each schema, taken over its
 required part: titles, descriptions and every property its object does not require are left out.
 A key required only under a condition (<code>then</code>, <code>oneOf</code> and the like) counts as required, and so
@@ -2254,9 +2288,11 @@ does everything in the condition itself. A new <code>$defs</code> entry changes 
 key's shape is stated where the key is. <code>scripts/check-contract</code> runs in CI and fails when the
 required part of a schema recorded on <code>main</code> changed, or the schema went away, and the version did
 not rise. It hashes the route map whole too, <code>surfaces.json</code>, less any surface that <code>main</code>'s map
-lacks and that sits at level <code>null</code> behind a gate no existing surface uses; a surface added at a
-numbered level, with no level, or behind a gate an existing surface uses, any change to or removal
-of an existing surface, and a route map deleted, needs the bump. Against a bare <code>--base-file</code>, which carries the
+lacks and that sits at level <code>null</code> behind a gate no existing surface uses, and less any route
+marked optional that <code>main</code>'s surface did not list. A surface added at a numbered level, with no
+level, or behind a gate an existing surface uses, a route added without <code>"optional": true</code>, any
+other change to or removal of an existing surface or route (making a route optional included), and
+a route map deleted, needs the bump. Against a bare <code>--base-file</code>, which carries the
 map's hash alone, the whole map is compared.</p>
 <h2 id="schemas">Schemas<a class="headerlink" href="#schemas" title="Permanent link">&para;</a></h2>
 <p>Each schema is hand-written JSON Schema (draft 2020-12) of what the component reads: the keys it

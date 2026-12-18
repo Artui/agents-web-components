@@ -775,6 +775,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#stopping-a-delegation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping a delegation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#child-sessions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1708,6 +1719,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../contract/mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The mentions contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contract/django-ag-ui-profile/" class="md-nav__link">
         
   
@@ -2304,6 +2343,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#stopping-a-delegation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping a delegation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#child-sessions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2662,7 +2712,7 @@ AG-UI <code>CUSTOM</code> event named <code>ag_ui.subagent</code>, carrying:</p>
 </tr>
 <tr>
 <td><code>phase</code></td>
-<td>one of <code>started</code>, <code>tool_call</code>, <code>tool_result</code>, <code>finished</code>, <code>failed</code>, or a <a href="#task-control">task phase</a></td>
+<td>one of <code>started</code>, <code>tool_call</code>, <code>tool_result</code>, <code>finished</code>, <code>failed</code>, a <a href="#task-control">task phase</a>, or a <a href="#stopping-a-delegation">stop phase</a></td>
 </tr>
 <tr>
 <td><code>status</code></td>
@@ -2880,6 +2930,37 @@ from <code>subAgentControls</code> (the group's label), <code>subAgentSteer</cod
 <code>subAgentSteerPlaceholder</code> and <code>subAgentAnswerPlaceholder</code>. The routes reach only a run live
 in the process serving the request and only top-level tasks; anything else is refused and
 worded as above.</p>
+<h3 id="stopping-a-delegation">Stopping a delegation<a class="headerlink" href="#stopping-a-delegation" title="Permanent link">&para;</a></h3>
+<p>A server that can stop a delegation, any delegation and not only a task, says so on the same
+<code>ag_ui.subagent</code> event, with <code>tool: null</code>, a server <code>status</code> line and no <code>task</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>phase</code></th>
+<th>When</th>
+<th>Carries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stoppable</code></td>
+<td>after <code>started</code>, when the server can stop this delegation</td>
+<td>nothing more</td>
+</tr>
+<tr>
+<td><code>stop_requested</code></td>
+<td>the first stop it accepted for this delegation</td>
+<td><code>source: "user"</code></td>
+</tr>
+</tbody>
+</table>
+<p>The stop itself is <a href="../contract/thread-runs/#stopping-a-delegation">the contract's stop route</a>,
+keyed by <code>delegationId</code>, and the delegation then closes with <code>code: "cancelled"</code>, drawn as
+cancelled as above. Like every step, neither is stored, so a restored thread does not have them.
+<strong>The component does not act on either yet</strong>: it draws a step only for the phases above this
+section, and drops these two, as an older component does. A later release draws Stop on a
+delegation's row while it runs and a <code>stoppable</code> step was seen, and withdraws it on
+<code>stop_requested</code>.</p>
 <h3 id="child-sessions">Child sessions<a class="headerlink" href="#child-sessions" title="Permanent link">&para;</a></h3>
 <p>A child session (the agent runtime's <code>start_session</code>) runs headless in a thread
 of its own and sends nothing into the parent's stream. What persists is its

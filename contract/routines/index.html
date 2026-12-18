@@ -1396,6 +1396,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deleting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#routine-threads" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1570,6 +1581,34 @@
     
   
     The widgets contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The mentions contract
   
 
     
@@ -2101,6 +2140,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deleting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#routine-threads" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2186,6 +2236,11 @@ django-ag-ui (<a href="../django-ag-ui-profile/">its profile</a>). Its schema is
 <td><code>GET &lt;url&gt;&lt;id&gt;/runs/</code></td>
 <td><code>200 {"runs": [...]}</code>, newest first</td>
 <td>the last firings</td>
+</tr>
+<tr>
+<td><code>DELETE &lt;url&gt;&lt;id&gt;/</code></td>
+<td><code>204</code>; <code>404</code>; <code>409</code> while its firing runs</td>
+<td>optional: delete, offered only when the list <a href="#deleting">says so</a></td>
 </tr>
 </tbody>
 </table>
@@ -2286,7 +2341,9 @@ can read, and treats the other keys as optional with the defaults above. Others 
 </code></pre></div>
 <h2 id="the-list">The list<a class="headerlink" href="#the-list" title="Permanent link">&para;</a></h2>
 <p><code>grantable</code> lists what a routine may be granted, each tool with its <code>destructive</code> flag. A list
-without a <code>routines</code> array is a failed read; one without <code>grantable</code> offers nothing to grant:</p>
+without a <code>routines</code> array is a failed read; one without <code>grantable</code> offers nothing to grant.
+<code>canDelete</code>, optional, is <code>true</code> from a server that serves <a href="#deleting">the delete</a>; a list without
+it offers no Delete:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -2348,7 +2405,11 @@ component opens (<code>runId</code> is not read):</p>
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>runs/</code> lists the firings, each with <code>threadId</code> (string or <code>null</code>) and <code>state</code>: <code>pending</code>,
-<code>lapsed</code>, <code>finished</code>, or absent when the queue cannot say.</p>
+<code>lapsed</code>, <code>finished</code>, or absent when the queue cannot say. Two keys are optional: <code>startedAt</code>, when
+the firing started, and <code>finishedAt</code>, when it ended, each an ISO 8601 date or <code>null</code>, since a
+server may not know them for an old firing. The component shows the latest firing's <code>startedAt</code>
+beside its result, in the viewer's time, and says nothing of a time when it is absent, <code>null</code> or
+not a date; it does not read <code>finishedAt</code>. The recording below is from a server that sends neither.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -2362,6 +2423,18 @@ component opens (<code>runId</code> is not read):</p>
 <a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">  </span><span class="p">}</span>
 <a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="p">}</span>
 </code></pre></div>
+<h2 id="deleting">Deleting<a class="headerlink" href="#deleting" title="Permanent link">&para;</a></h2>
+<p><code>DELETE &lt;url&gt;&lt;id&gt;/</code>, with no body, deletes a routine and answers <code>204</code>; the conversations its
+firings started are not deleted. <code>404</code> for a routine that is not the caller's, or is already gone,
+and <code>409</code> while its latest firing has not finished, each with <code>{"error"}</code>.</p>
+<p>The route is optional, and was added within contract version 1. A server that serves it says so with
+<code>"canDelete": true</code> in <a href="#the-list">the list</a>; the component draws a Delete button on each row only
+then, so it never sends the route to a server that would refuse it. Delete asks first, naming the
+routine and saying its conversations are kept. The row goes on a <code>204</code>, and stays on any other
+answer, with the server's <code>error</code> under it, or a line of its own when there is none.</p>
+<p>The <a href="../conformance/">conformance kit</a> sends the delete last, to the routine it created. A <code>404</code> or
+<code>405</code> reads as <code>absent</code>, a server without the route. A <code>409</code> passes with a warning: the kit's own
+run now may not have finished, and the routine is then left behind.</p>
 <h2 id="routine-threads">Routine threads<a class="headerlink" href="#routine-threads" title="Permanent link">&para;</a></h2>
 <p>A thread a routine fired is marked in the <a href="../threads/#what-a-server-may-add">threads list</a> by its
 <code>routine</code> key, <code>{"id", "name"}</code>, and a thread a user typed carries <code>null</code>.</p>

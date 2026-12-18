@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-DVHNHARK.js", "/agents-web-components.chunks/chunk-E5DN2TWH.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-U5XJRCWW.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-WV5Q5HOJ.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-DH7LUQKP.js", "/agents-web-components.chunks/routines_panel-ZJECEJV3.js", "/agents-web-components.chunks/skill_editor_panel-ACX4WJBB.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-ETHELKRE.js", "/agents-web-components.chunks/upload_tray-UGRPUHQZ.js", "/agents-web-components.chunks/voice_mic-RKENLGLB.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-DVHNHARK.js", "/agents-web-components.chunks/chunk-E5DN2TWH.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-ISKNWPVJ.js", "/agents-web-components.chunks/chunk-KZ2HMAQ3.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-DH7LUQKP.js", "/agents-web-components.chunks/routines_panel-PDIGITXK.js", "/agents-web-components.chunks/skill_editor_panel-ACX4WJBB.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-HB43FXNB.js", "/agents-web-components.chunks/upload_tray-I2E6GIQV.js", "/agents-web-components.chunks/voice_mic-TRTE5EM4.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -3794,10 +3794,25 @@ data: ${body2}
         preapprovedTools: ["drop_table"],
         lastRunId: null,
         lastThreadId: null
+      },
+      {
+        // A zone far from most viewers, so its next run says it is the viewer's time.
+        id: "3",
+        name: "Pacific digest",
+        agentId: null,
+        prompt: "Collect the overnight support tickets from the Auckland office.\nGroup them by product.",
+        schedule: { kind: "weekly", weekdays: [0, 2, 4], at: "07:30" },
+        timezone: "Pacific/Auckland",
+        enabled: true,
+        pausedReason: "",
+        preapprovedTools: [],
+        lastRunId: null,
+        lastThreadId: null
       }
     );
+    fire(routineRows[0], Date.now() - 864e5);
   }
-  function fire(routine) {
+  function fire(routine, at3 = Date.now()) {
     const threadId = `routine-thread-${routineThreads.size + 1}`;
     const runId = `routine-run-${routineFirings.size + 1}`;
     routineThreads.set(threadId, {
@@ -3808,7 +3823,7 @@ data: ${body2}
       parent: null,
       routine: { id: routine.id, name: routine.name }
     });
-    routineFirings.set(runId, { routineId: routine.id, threadId, at: Date.now() });
+    routineFirings.set(runId, { routineId: routine.id, threadId, at: at3 });
     routine.lastRunId = runId;
     routine.lastThreadId = threadId;
     return threadId;
@@ -3816,6 +3831,18 @@ data: ${body2}
   function firingState(runId) {
     const firing = routineFirings.get(runId);
     return Date.now() - firing.at < ROUTINE_RUN_MS ? "pending" : "finished";
+  }
+  function firingBody(runId) {
+    const firing = routineFirings.get(runId);
+    const state = firingState(runId);
+    const ended = state === "finished" ? new Date(firing.at + ROUTINE_RUN_MS).toISOString() : null;
+    return {
+      runId,
+      threadId: firing.threadId,
+      state,
+      startedAt: new Date(firing.at).toISOString(),
+      finishedAt: ended
+    };
   }
   function routineWrite(req, res, json4, routine) {
     if (!(req.headers["content-type"] ?? "").startsWith("application/json")) {
@@ -3897,7 +3924,7 @@ data: ${body2}
     const [, routineId, action] = match;
     if (routineId === void 0) {
       if (req.method === "GET") {
-        json4(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE });
+        json4(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE, canDelete: true });
       } else {
         routineWrite(req, res, json4, void 0);
       }
@@ -3907,8 +3934,16 @@ data: ${body2}
     if (routine === void 0) {
       json4(404, { error: "not found" });
     } else if (action === "runs/") {
-      const runs2 = [...routineFirings.entries()].filter(([, firing]) => firing.routineId === routine.id).reverse().map(([runId, firing]) => ({ runId, threadId: firing.threadId, state: firingState(runId) }));
+      const runs2 = [...routineFirings.entries()].filter(([, firing]) => firing.routineId === routine.id).reverse().map(([runId]) => firingBody(runId));
       json4(200, { runs: runs2 });
+    } else if (req.method === "DELETE") {
+      if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+        json4(409, { error: "Its last firing has not finished yet." });
+      } else {
+        routineRows.splice(routineRows.indexOf(routine), 1);
+        res.writeHead(204);
+        res.end();
+      }
     } else if (action === "run/") {
       if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
         json4(409, { error: "Its last firing has not finished yet." });
