@@ -89,8 +89,12 @@ walk writes to the widget it saved, never to that one.
 
 Some of what it creates stays behind, because no route deletes it:
 
-- **One skill and one routine per run of the command**, each left disabled. The skill is named
-  `agui-conformance-` and eight hex digits, fresh each time.
+- **One skill per run of the command**, left disabled. It is named `agui-conformance-` and eight
+  hex digits, fresh each time.
+- **One routine per run of the command**, left disabled, only on a server without the
+  [delete route](routines.md#deleting) or while its firing is still running. The kit deletes the
+  routine it created at the end of the walk: `404` or `405` reads the route as absent, and `409`
+  passes with a warning.
 - **One attachment**, uploaded as a small text file, unless the server refuses its type (below).
 - **One forked thread**, when the threads surface is not configured or the delete of it fails.
 - **A real firing of that routine.** The routine's "run now" route starts it, as the button in the
