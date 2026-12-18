@@ -46,6 +46,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   See [Sharing](https://artui.github.io/agents-web-components/contract/widgets/#sharing). Host
   opt-in: none, and nothing changes for a page yet: no element sends the route; the control that
   does comes in a later release, once a server serves it.
+- **A routine can be deleted, and its last run says when it ran.** The routines contract names
+  `DELETE <url><id>/` (`204`; `404` for a routine that is not the caller's; `409` while its firing
+  runs), an optional `canDelete` on the list that says the server serves it, and optional
+  `startedAt` and `finishedAt` on each firing in `runs/`, an ISO 8601 date or `null`. All three are
+  optional, so `contractVersion` stays 1. The routines view, in the chat's panel and in
+  `<ag-ui-routines>`, draws a Delete button on each row only when the list carries
+  `"canDelete": true`; it asks first, says the conversations the routine started are kept, takes the
+  row away on a `204` and keeps it with the server's message on anything else. A row's last result
+  adds the time its firing started, in the viewer's time, when `runs/` sends one. New parts:
+  `routine-delete`, `routine-delete-question`, `routine-delete-prompt`, `routine-delete-kept`,
+  `routine-delete-agree`, `routine-delete-cancel`, `routine-delete-status`; new strings:
+  `routineDelete`, `routineDeletePrompt`, `routineDeleteKept`, `routineDeleting`,
+  `routineDeleteFailed`, `routineDeleted`, `routineLastAt`. The conformance kit sends the delete last,
+  to the routine it created, reading `404` or `405` as absent and passing a `409` with a warning that
+  the routine is left. See
+  [Deleting](https://artui.github.io/agents-web-components/contract/routines/#deleting). Host opt-in:
+  none in the page; the server opts in with `canDelete`, and a server that sends nothing new shows no
+  Delete and no time, as before.
+- **The routines list says what each routine asks, when it runs in your time, and when a run has
+  ended.** Each row of the routines view (the chat's panel and `<ag-ui-routines>`) adds the first
+  line of the routine's prompt; its next run, always shown in the viewer's time, now says "your
+  time" when the routine keeps another zone (new string `routineNextYours`). A run started with Run
+  now, or one still running when the list loads, is asked after on `runs/` every five seconds until
+  it settles, never while the tab is hidden (it asks at once when the tab shows again) and never
+  once the view has closed or the chat has left the page. The form offers only the tools a grant
+  changes: those `grantable` marks `destructive`, plus any the routine already holds, so they can
+  be taken away, each named in words (`list_projects` reads "List projects"); a mount with none
+  shows the no-tools text. Make this a routine names the routine as the header names the
+  conversation, so a bare `/weekly_recap` is named by the skill's title, or "Weekly recap" when the
+  chat does not know it, and the prompt keeps the command, which the server expands on each run.
+  New parts: `routine-name`, `routine-question`, `routine-schedule`, `routine-next`,
+  `routine-name-input`, `routine-prompt-input`, `routine-every-input`, `routine-timezone-input`,
+  `routine-hour`, `routine-minute`, `routine-save`, `routine-cancel`. Host opt-in: none.
 
 ### Changed
 

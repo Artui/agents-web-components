@@ -44,7 +44,7 @@ function answer(url: string): Response {
     : {
         ...recorded.answers.list.body,
         routines: recorded.answers.list.body.routines.map((routine, index) =>
-          index === 0 ? { ...routine, name: LONG } : routine,
+          index === 0 ? { ...routine, name: LONG, prompt: `${LONG}\nand a second line` } : routine,
         ),
       };
   return new Response(JSON.stringify(body), {
@@ -126,6 +126,12 @@ describe("routines (real browser)", () => {
       const chat = part(el, ".chat").getBoundingClientRect();
       const rows = all(el, ".routine-row");
       expect(rows).toHaveLength(2);
+      // The long question keeps to one line, cut rather than wrapped.
+      const question = part(el, ".routine-question");
+      expect(question.scrollWidth).toBeGreaterThan(question.clientWidth);
+      expect(question.getBoundingClientRect().height).toBeLessThan(
+        2 * Number.parseFloat(getComputedStyle(question).lineHeight || "20"),
+      );
       for (const row of rows) {
         const box = row.getBoundingClientRect();
         expect(box.width).toBeGreaterThan(0);
@@ -137,10 +143,76 @@ describe("routines (real browser)", () => {
           expect(rect.width).toBeGreaterThan(0);
           expect(inside(rect, box)).toBe(true);
         }
-        for (const line of row.querySelectorAll<HTMLElement>(".routine-schedule, .routine-next")) {
+        for (const line of row.querySelectorAll<HTMLElement>(
+          ".routine-question, .routine-schedule, .routine-next",
+        )) {
           expect(inside(line.getBoundingClientRect(), box)).toBe(true);
         }
       }
+    },
+  );
+
+  it.each(["375px", "240px"])(
+    "keeps Delete, its question and a refusal inside the row beside a timed last run, at %s",
+    async (width) => {
+      const started = "2026-12-18T07:00:00+00:00";
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string, init: RequestInit = {}) => {
+          if (init.method === "DELETE") {
+            const refusal = { error: "Its last firing has not finished yet, so it stays." };
+            return new Response(JSON.stringify(refusal), {
+              status: 409,
+              headers: { "content-type": "application/json" },
+            });
+          }
+          const body = await answer(String(url)).json();
+          const timed = url.endsWith("/runs/")
+            ? { runs: body.runs.map((run: object) => ({ ...run, startedAt: started })) }
+            : { ...body, canDelete: true };
+          return new Response(JSON.stringify(timed), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }),
+      );
+      const el = mount(width);
+      el.style.setProperty("--ag-ui-danger", "rgb(1, 2, 3)");
+      await settle();
+      part(el, ".header-btn--routines").click();
+      await settle();
+      await expect.poll(() => all(el, ".routine-row [part='routine-delete']").length).toBe(2);
+      await expect.poll(() => part(el, ".routine-last").textContent).toMatch(/^Finished, /);
+      const row = part(el, ".routine-row");
+      const controls = [...row.querySelectorAll<HTMLElement>(".routine-actions > *")];
+      expect(controls).toHaveLength(4);
+      for (const control of controls) {
+        const rect = control.getBoundingClientRect();
+        expect(rect.width).toBeGreaterThan(0);
+        expect(inside(rect, row.getBoundingClientRect())).toBe(true);
+      }
+
+      part(el, ".routine-row [part='routine-delete']").click();
+      await settle();
+      const question = part(el, "[part='routine-delete-question']");
+      expect(getComputedStyle(question).display).toBe("flex");
+      const box = part(el, ".routine-row").getBoundingClientRect();
+      for (const piece of [question, ...question.children]) {
+        const rect = (piece as HTMLElement).getBoundingClientRect();
+        expect(rect.width).toBeGreaterThan(0);
+        expect(inside(rect, box)).toBe(true);
+      }
+
+      part(el, "[part='routine-delete-agree']").click();
+      await expect
+        .poll(() => all(el, "[part='routine-delete-status'][data-failed]").length)
+        .toBe(1);
+      const status = part(el, "[part='routine-delete-status']");
+      expect(
+        inside(status.getBoundingClientRect(), part(el, ".routine-row").getBoundingClientRect()),
+      ).toBe(true);
+      // A refusal is drawn in the danger colour, which the host set below.
+      expect(getComputedStyle(status).color).toBe("rgb(1, 2, 3)");
     },
   );
 

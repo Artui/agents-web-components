@@ -41,6 +41,8 @@ export interface RoutineDraft {
 export interface RoutineList {
   readonly routines: readonly Routine[];
   readonly grantable: readonly GrantableTool[];
+  /** Whether the server says it can delete a routine; an older server says nothing, read as no. */
+  readonly canDelete: boolean;
 }
 
 /** One firing from `runs/`, newest first. */
@@ -48,6 +50,10 @@ export interface RoutineRun {
   readonly threadId: string | null;
   /** `pending`, `lapsed`, `finished`, or `null` when the queue cannot say. */
   readonly state: string | null;
+  /** When the firing started (ISO), `null` when the server does not say or sends no date. */
+  readonly startedAt: string | null;
+  /** When it ended (ISO), `null` while it runs or when the server does not know. */
+  readonly finishedAt: string | null;
 }
 
 /** A call the server refused, with what it said. */
@@ -69,7 +75,7 @@ export type RoutinesRequest = (url: string, init: RequestInit) => Promise<Respon
 /**
  * The calls django-ag-ui's routines editor answers, over the element's own
  * authenticated `request`: list, create, replace, pause or resume, run now,
- * and the last firings. The view checks CSRF by default and refuses a write
+ * delete, and the last firings. The view checks CSRF by default and refuses a write
  * that is not JSON, so every write sends a JSON body.
  */
 export class RoutinesClient {
@@ -85,13 +91,14 @@ export class RoutinesClient {
   /** The caller's routines on this mount, and the tools a routine may be granted. */
   list(): Promise<RoutinesResult<RoutineList>> {
     return this.#call(this.#url, { method: "GET" }, (body) => {
-      const { routines, grantable } = (body ?? {}) as { routines?: unknown; grantable?: unknown };
+      const { routines, grantable, canDelete } = (body ?? {}) as Record<string, unknown>;
       if (!Array.isArray(routines)) {
         return null;
       }
       return {
         routines: routines.map(parseRoutine).filter((routine) => routine !== null),
         grantable: Array.isArray(grantable) ? parseTools(grantable) : [],
+        canDelete: canDelete === true,
       };
     });
   }
@@ -119,6 +126,11 @@ export class RoutinesClient {
     });
   }
 
+  /** Delete a routine; the conversations it started stay. A refusal keeps its status and words. */
+  delete(id: string): Promise<RoutinesResult<true>> {
+    return this.#call(this.#item(id), { method: "DELETE" }, () => true);
+  }
+
   /** The routine's firings, newest first. */
   runs(id: string): Promise<RoutinesResult<readonly RoutineRun[]>> {
     return this.#call(`${this.#item(id)}runs/`, { method: "GET" }, (body) => {
@@ -127,10 +139,12 @@ export class RoutinesClient {
         return null;
       }
       return runs.map((run: unknown) => {
-        const { threadId, state } = (run ?? {}) as Record<string, unknown>;
+        const { threadId, state, startedAt, finishedAt } = (run ?? {}) as Record<string, unknown>;
         return {
           threadId: typeof threadId === "string" ? threadId : null,
           state: typeof state === "string" ? state : null,
+          startedAt: parseDate(startedAt),
+          finishedAt: parseDate(finishedAt),
         };
       });
     });
@@ -182,6 +196,11 @@ export class RoutinesClient {
         : [],
     };
   }
+}
+
+/** An ISO date the browser can read, else `null`: a date it cannot would throw when formatted. */
+function parseDate(raw: unknown): string | null {
+  return typeof raw === "string" && Number.isFinite(Date.parse(raw)) ? raw : null;
 }
 
 function parseTools(raw: readonly unknown[]): GrantableTool[] {

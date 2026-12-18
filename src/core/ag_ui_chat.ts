@@ -3265,7 +3265,10 @@ export class AgUiChat extends HTMLElement {
     if (asked.length === 0) {
       return null;
     }
-    return { prompt: asked.join("\n\n"), name: serverTitleFrom(messages) };
+    // Named as the header names the thread: a bare /skill by its title. The prompt keeps the
+    // command, which the server expands on each run without the browser publishing the skill.
+    const name = threadTitleFrom(messages, (skill) => this.#skills.title(skill));
+    return { prompt: asked.join("\n\n"), name };
   }
 
   /** `data-skill-editor-url`, with an empty value meaning unset. */

@@ -183,6 +183,7 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     ROUTINES,
     'this.#call(`${this.#item(id)}runs/`, { method: "GET" }',
   ],
+  "routines DELETE {routine}/": [ROUTINES, 'this.#call(this.#item(id), { method: "DELETE" }'],
   "connectors GET ": [CONNECTORS, 'this.#call(this.#base, { method: "GET" }'],
   "connectors GET available/": [
     CONNECTORS,
@@ -345,6 +346,7 @@ const BARE: Record<string, readonly [string, string]> = {
   ],
   "threads POST {thread}/read/": [STORE, 'this.#mutate(threadId, "POST", undefined, "read/")'],
   "threads DELETE {thread}/": [STORE, 'this.#mutate(threadId, "DELETE")'],
+  "routines DELETE {routine}/": [ROUTINES, '{ method: "DELETE" }, () => true'],
   "widgets PUT {widget}/pin/": [WIDGET, 'pin/`, { method: "PUT", signal }'],
   "widgets DELETE {widget}/pin/": [WIDGET, 'pin/`, { method: "DELETE", signal }'],
 };

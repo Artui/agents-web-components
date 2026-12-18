@@ -23,6 +23,13 @@ export type RoutinesStrings = Pick<
   | "routineHourly"
   | "routineInZone"
   | "routineInterval"
+  | "routineDelete"
+  | "routineDeleteFailed"
+  | "routineDeleteKept"
+  | "routineDeletePrompt"
+  | "routineDeleted"
+  | "routineDeleting"
+  | "routineLastAt"
   | "routineLastFinished"
   | "routineLastLapsed"
   | "routineLastNever"
@@ -30,6 +37,7 @@ export type RoutinesStrings = Pick<
   | "routineLastUnknown"
   | "routineName"
   | "routineNext"
+  | "routineNextYours"
   | "routineNoTools"
   | "routineOnDays"
   | "routinePaused"
@@ -82,6 +90,13 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineHourly: "Every hour",
   routineInZone: "{schedule} ({zone})",
   routineInterval: "Every few hours",
+  routineDelete: "Delete",
+  routineDeleteFailed: "The routine could not be deleted.",
+  routineDeleteKept: "The conversations it started are kept.",
+  routineDeletePrompt: "Delete {name}?",
+  routineDeleted: "Deleted {name}",
+  routineDeleting: "Deleting…",
+  routineLastAt: "{state}, {time}",
   routineLastFinished: "Finished",
   routineLastLapsed: "Lapsed",
   routineLastNever: "Not run yet",
@@ -89,6 +104,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineLastUnknown: "Ran",
   routineName: "Name",
   routineNext: "Next {time}",
+  routineNextYours: "Next {time}, your time",
   routineNoTools: "This agent has no tools to pre-approve.",
   routineOnDays: "{days} at {time}",
   routinePaused: "Paused",

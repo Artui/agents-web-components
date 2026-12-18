@@ -23,6 +23,7 @@ class FakeServer {
   readonly seen: Seen[] = [];
   refuse: { status: number; body: unknown } | null = null;
   refuseList = false;
+  canDelete: boolean | undefined = undefined;
   hold: Promise<void> | null = null;
   holdRuns: Promise<void> | null = null;
   #next = 10;
@@ -62,7 +63,11 @@ class FakeServer {
     if (method === "GET" && id === "") {
       return this.refuseList
         ? json(500, { error: "boom" })
-        : json(200, { routines: this.routines, grantable: this.grantable });
+        : json(200, {
+            routines: this.routines,
+            grantable: this.grantable,
+            ...(this.canDelete === undefined ? {} : { canDelete: this.canDelete }),
+          });
     }
     if (action === "runs") {
       if (this.holdRuns !== null) {
@@ -78,6 +83,10 @@ class FakeServer {
     }
     if (action === "run") {
       return json(202, { runId: "run-9", threadId: `fired-${id}` });
+    }
+    if (method === "DELETE") {
+      this.routines = this.routines.filter((routine) => routine["id"] !== id);
+      return new Response(null, { status: 204 });
     }
     const draft = body as Record<string, unknown>;
     const pinned = (names: unknown) =>
@@ -363,7 +372,7 @@ describe("the routines view in <ag-ui-chat>", () => {
     expect(drop.checked).toBe(false);
     expect(confirm.hidden).toBe(false);
     expect(confirm.getAttribute("aria-label")).toBe(
-      "drop_table is destructive: every run may use it without asking you. Grant it anyway?",
+      "Drop table is destructive: every run may use it without asking you. Grant it anyway?",
     );
     button(el, "Cancel", ".routine-tool:has(input[name='drop_table']) .routine-confirm").click();
     expect([drop.checked, confirm.hidden]).toEqual([false, true]);
@@ -371,7 +380,6 @@ describe("the routines view in <ag-ui-chat>", () => {
     toggle(drop);
     button(el, "Grant", ".routine-tool:has(input[name='drop_table']) .routine-confirm").click();
     expect([drop.checked, confirm.hidden]).toEqual([true, true]);
-    toggle(tool(el, "look"));
     button(el, "Create").click();
     await flush();
 
@@ -383,7 +391,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       schedule: { kind: "weekly", weekdays: [0, 1, 2, 3, 4], at: "09:00" },
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       enabled: true,
-      preapprovedTools: ["look", "drop_table"],
+      preapprovedTools: ["drop_table"],
       confirmDestructive: ["drop_table"],
     });
     expect(all(el, ".routine-row-name")).toEqual(["cleanup"]);
@@ -406,8 +414,6 @@ describe("the routines view in <ag-ui-chat>", () => {
     expect(
       q<HTMLElement>(el, ".routine-tool:has(input[name='drop_table']) .routine-confirm").hidden,
     ).toBe(false);
-    toggle(tool(el, "look"));
-    toggle(tool(el, "look"));
     button(el, "Create").click();
     await flush();
     expect(writes()[0]?.body).toMatchObject({ preapprovedTools: [], confirmDestructive: [] });
@@ -423,7 +429,7 @@ describe("the routines view in <ag-ui-chat>", () => {
     q<HTMLButtonElement>(el, ".routine-row .skill-row-open").click();
     expect(q(el, ".panel-view-title").textContent).toBe("Edit routine");
     expect(q(el, ".panel-view-sub").textContent).toBe("cleanup");
-    expect(all(el, ".routine-tool code")).toEqual(["look", "drop_table"]);
+    expect(all(el, ".routine-tool-name")).toEqual(["Drop table"]);
     expect(tool(el, "drop_table").checked).toBe(true);
     expect(q<HTMLElement>(el, ".routine-weekly").hidden).toBe(true);
     const every = q<HTMLInputElement>(el, "#routine-field-every");
@@ -833,5 +839,503 @@ describe("the routines view in <ag-ui-chat>", () => {
     release();
     await flush();
     expect(q(el, ".panel-view-title").textContent).toBe("Edit routine");
+  });
+
+  describe("deleting a routine", () => {
+    // null: a list that says nothing of deleting, as an older server's.
+    async function listed(canDelete: boolean | null = true): Promise<AgUiChat> {
+      server.routines = [{ ...STANDUP }, { ...CLEANUP }];
+      server.canDelete = canDelete ?? undefined;
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      return el;
+    }
+
+    function deleteOf(el: AgUiChat, index: number): HTMLButtonElement {
+      const rows = shadow(el).querySelectorAll(".routine-row");
+      return (rows[index] as HTMLElement).querySelector(
+        "[part='routine-delete']",
+      ) as HTMLButtonElement;
+    }
+
+    it("shows no Delete for a server that does not say it can delete, or says it cannot", async () => {
+      for (const canDelete of [null, false]) {
+        const el = await listed(canDelete);
+        expect(shadow(el).querySelectorAll("[part='routine-delete']")).toHaveLength(0);
+        el.remove();
+      }
+      const el = await listed(true);
+      expect(all(el, ".routine-row [part='routine-delete']")).toEqual(["Delete", "Delete"]);
+    });
+
+    it("asks first, saying the conversations are kept, and sends nothing until agreed", async () => {
+      const el = await listed();
+      deleteOf(el, 0).click();
+      const question = q<HTMLElement>(el, "[part='routine-delete-question']");
+      expect(question.closest(".routine-row")).toBe(shadow(el).querySelector(".routine-row"));
+      expect(all(el, "[part='routine-delete-prompt']")).toEqual(["Delete standup?"]);
+      expect(all(el, "[part='routine-delete-kept']")).toEqual([
+        "The conversations it started are kept.",
+      ]);
+      expect(shadow(el).activeElement).toBe(question);
+      expect(deleteOf(el, 0).getAttribute("aria-expanded")).toBe("true");
+      expect(writes()).toEqual([]);
+
+      q<HTMLButtonElement>(el, "[part='routine-delete-cancel']").click();
+      expect(shadow(el).querySelector("[part='routine-delete-question']")).toBeNull();
+      expect(shadow(el).activeElement).toBe(deleteOf(el, 0));
+      expect(writes()).toEqual([]);
+    });
+
+    it("closes the question on Escape without stepping back out of the list", async () => {
+      const el = await listed();
+      deleteOf(el, 1).click();
+      const question = q<HTMLElement>(el, "[part='routine-delete-question']");
+      question.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      expect(shadow(el).querySelector("[part='routine-delete-question']")).toBeNull();
+      expect(q(el, ".panel-view-title").textContent).toBe("Routines");
+      expect(shadow(el).activeElement).toBe(deleteOf(el, 1));
+      question.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+
+    it("keeps one question open: asking on another row closes the first", async () => {
+      const el = await listed();
+      deleteOf(el, 0).click();
+      deleteOf(el, 1).click();
+      expect(all(el, "[part='routine-delete-prompt']")).toEqual(["Delete cleanup?"]);
+    });
+
+    it("removes the row on 204, with the live CSRF header and no body, and says so", async () => {
+      const el = await listed();
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      expect(all(el, "[part='routine-delete-status']")).toEqual(["Deleting…"]);
+      expect(q(el, "[part='routine-delete-agree']").getAttribute("aria-disabled")).toBe("true");
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-cancel']").click();
+      deleteOf(el, 1).click();
+      await flush();
+      expect(writes().map((seen) => [seen.url, seen.method, seen.csrf, seen.body])).toEqual([
+        ["/agent/routines/1/", "DELETE", "token-1", null],
+      ]);
+      expect(all(el, ".routine-row-name")).toEqual(["cleanup"]);
+      expect(q(el, ".panel-view-sub").textContent).toBe("1");
+      expect(q(el, ".panel-view-status").textContent).toBe("Deleted standup");
+      expect(shadow(el).activeElement).toBe(q(el, ".routine-row .skill-row-open"));
+    });
+
+    it("lands focus on the add control when the last routine goes", async () => {
+      server.routines = [{ ...STANDUP }];
+      server.canDelete = true;
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      await flush();
+      expect(shadow(el).querySelectorAll(".routine-row")).toHaveLength(0);
+      expect(shadow(el).activeElement).toBe(q(el, ".header-btn--new-routine"));
+    });
+
+    it("keeps the row with the server's message on a refusal, or the fallback", async () => {
+      const el = await listed();
+      server.refuse = { status: 409, body: { error: "Its last firing has not finished yet." } };
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      await flush();
+      expect(all(el, ".routine-row-name")).toEqual(["standup", "cleanup"]);
+      const status = q<HTMLElement>(el, ".routine-row [part='routine-delete-status']");
+      expect(status.textContent).toBe("Its last firing has not finished yet.");
+      expect(status.getAttribute("role")).toBe("alert");
+      expect(status.hasAttribute("data-failed")).toBe(true);
+      expect(shadow(el).querySelector("[part='routine-delete-question']")).toBeNull();
+      expect(shadow(el).activeElement).toBe(deleteOf(el, 0));
+
+      server.refuse = { status: 404, body: {} };
+      deleteOf(el, 0).click();
+      expect(shadow(el).querySelector("[part='routine-delete-status']")).toBeNull();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      await flush();
+      expect(all(el, ".routine-row-name")).toEqual(["standup", "cleanup"]);
+      expect(all(el, "[part='routine-delete-status']")).toEqual([
+        "The routine could not be deleted.",
+      ]);
+    });
+
+    it("keeps the question open and focused when a firing's state lands under it", async () => {
+      let release = () => {};
+      server.holdRuns = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.runs.set("1", answers.runsFinished.body.runs);
+      const el = await listed();
+      deleteOf(el, 0).click();
+      const question = q<HTMLElement>(el, "[part='routine-delete-question']");
+      release();
+      await flush();
+      expect(all(el, ".routine-last")[0]).toBe("Finished");
+      expect(q(el, "[part='routine-delete-question']")).toBeTruthy();
+      expect(shadow(el).activeElement).toBe(q(el, "[part='routine-delete-question']"));
+      expect(question.isConnected).toBe(false);
+    });
+
+    it("keeps the question open and focused when a Pause answer redraws the list", async () => {
+      const el = await listed();
+      let release = () => {};
+      server.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      q<HTMLButtonElement>(el, ".routine-row [part=routine-toggle]").click();
+      deleteOf(el, 1).click();
+      release();
+      await flush();
+      expect(all(el, "[part='routine-delete-prompt']")).toEqual(["Delete cleanup?"]);
+      expect(shadow(el).activeElement).toBe(q(el, "[part='routine-delete-question']"));
+    });
+
+    it("drops a delete answer that lands after the view was left", async () => {
+      const el = await listed();
+      let release = () => {};
+      server.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      el.closeRoutines();
+      release();
+      await flush();
+      expect(q<HTMLElement>(el, ".panel-view").hidden).toBe(true);
+    });
+
+    it("removes the routine but keeps an open form when the answer lands", async () => {
+      const el = await listed();
+      let release = () => {};
+      server.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      deleteOf(el, 0).click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, ".routine-row:nth-child(2) .skill-row-open").click();
+      release();
+      await flush();
+      expect(q(el, ".panel-view-title").textContent).toBe("Edit routine");
+      el.closeRoutines();
+      el.openRoutines();
+      await flush();
+      expect(all(el, ".routine-row-name")).toEqual(["cleanup"]);
+    });
+  });
+
+  describe("the last run's time", () => {
+    it("shows when a firing with a time started, and today's text for one without", async () => {
+      server.routines = [
+        { ...STANDUP, id: "1" },
+        { ...STANDUP, id: "2" },
+        { ...STANDUP, id: "3" },
+      ];
+      const started = "2026-12-18T07:00:00+00:00";
+      server.runs.set("1", [
+        { runId: "r", threadId: "t", state: "finished", startedAt: started, finishedAt: null },
+      ]);
+      server.runs.set("2", [{ runId: "r", threadId: "t", state: "finished", startedAt: null }]);
+      server.runs.set("3", [{ runId: "r", threadId: "t", state: "pending", startedAt: "junk" }]);
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      const time = new Intl.DateTimeFormat(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(started));
+      expect(all(el, ".routine-last")).toEqual([`Finished, ${time}`, "Finished", "Running"]);
+    });
+  });
+
+  describe("what each row says", () => {
+    it("says whose time the next run is when the routine keeps another zone, and nothing in the viewer's", async () => {
+      const viewer = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const other = viewer === "Pacific/Kiritimati" ? "America/Los_Angeles" : "Pacific/Kiritimati";
+      server.routines = [
+        { ...STANDUP, id: "1", timezone: viewer },
+        { ...STANDUP, id: "2", timezone: other },
+      ];
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      const [same, away] = all(el, "[part='routine-next']");
+      expect(same).toMatch(/^Next /);
+      expect(same).not.toContain("your time");
+      expect(away).toMatch(/^Next .+, your time$/);
+      expect(away?.replace(", your time", "")).toBe(same);
+      expect(all(el, "[part='routine-schedule']")[1]).toContain(`(${other})`);
+    });
+
+    it("says the first line of what the routine asks, and nothing for an empty prompt", async () => {
+      server.routines = [
+        {
+          ...STANDUP,
+          id: "1",
+          prompt: "  Summarise the merged pull requests.\nGroup them by team.",
+        },
+        { ...STANDUP, id: "2", prompt: "   " },
+      ];
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      expect(all(el, "[part='routine-question']")).toEqual(["Summarise the merged pull requests."]);
+      expect(all(el, "[part='routine-name']")).toEqual(["standup", "standup"]);
+    });
+
+    it("gives the form's inputs and its Save and Cancel parts", async () => {
+      server.routines = [{ ...STANDUP }];
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      q<HTMLButtonElement>(el, ".routine-row .skill-row-open").click();
+      for (const name of [
+        "routine-name-input",
+        "routine-prompt-input",
+        "routine-every-input",
+        "routine-timezone-input",
+        "routine-hour",
+        "routine-minute",
+        "routine-save",
+        "routine-cancel",
+      ]) {
+        expect(shadow(el).querySelectorAll(`[part='${name}']`), name).toHaveLength(1);
+      }
+      expect(q(el, "[part='routine-save']").textContent).toBe("Save");
+    });
+  });
+
+  describe("the tools a grant offers", () => {
+    it("shows the no-tools text when every tool of the mount asks no one", async () => {
+      server.grantable = [
+        { name: "look", destructive: false },
+        { name: "list_projects", destructive: false },
+      ];
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      q<HTMLButtonElement>(el, ".header-btn--new-routine").click();
+      expect(shadow(el).querySelectorAll(".routine-tool")).toHaveLength(0);
+      expect(q(el, ".routine-tools .skill-field-hint").textContent).toBe(
+        "This agent has no tools to pre-approve.",
+      );
+    });
+
+    it("keeps a tool the routine already holds listed, so it can be taken away", async () => {
+      server.grantable = [{ name: "look", destructive: false }];
+      server.routines = [
+        { ...STANDUP, preapprovedTools: [{ name: "list_projects", destructive: false }] },
+      ];
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      q<HTMLButtonElement>(el, ".routine-row .skill-row-open").click();
+      expect(all(el, ".routine-tool-name")).toEqual(["List projects"]);
+      const held = tool(el, "list_projects");
+      expect(held.checked).toBe(true);
+      // A tool that asks no one is ticked again without a question, then taken away.
+      toggle(held);
+      toggle(held);
+      expect(held.checked).toBe(true);
+      toggle(held);
+      button(el, "Save").click();
+      await flush();
+      expect(writes()[0]?.body).toMatchObject({ preapprovedTools: [], confirmDestructive: [] });
+    });
+  });
+
+  describe("a running firing, asked again until it settles", () => {
+    let hidden = false;
+
+    beforeEach(() => {
+      hidden = false;
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      Reflect.deleteProperty(document, "hidden");
+    });
+
+    const asked = (id: string) =>
+      server.seen.filter((seen) => seen.url === `${ROUTINES_URL}${id}/runs/`).length;
+
+    async function tick(): Promise<void> {
+      vi.advanceTimersByTime(5000);
+      await flush();
+    }
+
+    async function ranNow(): Promise<AgUiChat> {
+      server.routines = [{ ...STANDUP }];
+      server.runs.set("1", answers.runsFinished.body.runs);
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      button(el, "Run now").click();
+      await flush();
+      expect(all(el, ".routine-last")).toEqual(["Running"]);
+      return el;
+    }
+
+    it("reaches Run now's own result with no reload, then stops asking", async () => {
+      const el = await ranNow();
+      expect(asked("1")).toBe(1);
+      await tick();
+      // The answer lists only the older firing: Run now's is not there yet, so it still runs.
+      expect(asked("1")).toBe(2);
+      expect(all(el, ".routine-last")).toEqual(["Running"]);
+      server.runs.set("1", [
+        { runId: "run-9", threadId: "fired-1", state: "finished" },
+        ...answers.runsFinished.body.runs,
+      ]);
+      await tick();
+      expect(all(el, ".routine-last")).toEqual(["Finished"]);
+      await tick();
+      await tick();
+      expect(asked("1")).toBe(3);
+    });
+
+    it("asks after a routine that was already running when the list loaded", async () => {
+      server.routines = [{ ...STANDUP }];
+      server.runs.set("1", [{ runId: "r", threadId: null, state: "pending" }]);
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      expect(all(el, ".routine-last")).toEqual(["Running"]);
+      server.runs.set("1", [{ runId: "r", threadId: null, state: "lapsed" }]);
+      await tick();
+      expect(all(el, ".routine-last")).toEqual(["Lapsed"]);
+    });
+
+    it("asks nothing while the tab is hidden, and asks at once when it shows again", async () => {
+      const el = await ranNow();
+      hidden = true;
+      document.dispatchEvent(new Event("visibilitychange"));
+      await tick();
+      await tick();
+      expect(asked("1")).toBe(1);
+      server.runs.set("1", [{ runId: "run-9", threadId: "fired-1", state: "finished" }]);
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      expect(asked("1")).toBe(2);
+      expect(all(el, ".routine-last")).toEqual(["Finished"]);
+      document.dispatchEvent(new Event("visibilitychange"));
+      await tick();
+      expect(asked("1")).toBe(2);
+    });
+
+    it("starts no asking while the tab is hidden", async () => {
+      server.routines = [{ ...STANDUP }];
+      server.runs.set("1", [{ runId: "r", threadId: "t", state: "pending" }]);
+      hidden = true;
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      await tick();
+      expect(asked("1")).toBe(1);
+    });
+
+    it("stops asking once the chat leaves the page", async () => {
+      const el = await ranNow();
+      el.remove();
+      await tick();
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      await tick();
+      expect(asked("1")).toBe(1);
+    });
+
+    it("asks nothing after the view closes, nor when the tab shows again", async () => {
+      const el = await ranNow();
+      el.closeRoutines();
+      await tick();
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      expect(asked("1")).toBe(1);
+    });
+
+    it("drops an answer that lands after the view closed, and sends one round at a time", async () => {
+      const el = await ranNow();
+      let release = () => {};
+      server.holdRuns = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.runs.set("1", [{ runId: "run-9", threadId: "fired-1", state: "finished" }]);
+      await tick();
+      await tick();
+      expect(asked("1")).toBe(2);
+      el.closeRoutines();
+      release();
+      server.holdRuns = null;
+      await flush();
+      el.openRoutines();
+      await flush();
+      expect(all(el, ".routine-last")).toEqual(["Finished"]);
+    });
+
+    it("keeps asking through a failed answer, and forgets a routine deleted meanwhile", async () => {
+      server.canDelete = true;
+      const el = await ranNow();
+      server.refuseList = true;
+      await tick();
+      expect(all(el, ".routine-last")).toEqual(["Running"]);
+      server.refuseList = false;
+      let release = () => {};
+      server.holdRuns = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await tick();
+      q<HTMLButtonElement>(el, "[part='routine-delete']").click();
+      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      await flush();
+      expect(shadow(el).querySelectorAll(".routine-row")).toHaveLength(0);
+      release();
+      await flush();
+      await tick();
+      expect(asked("1")).toBe(3);
+    });
+  });
+
+  describe("Make this a routine from a skill", () => {
+    it("names it by the skill's title, or the command in words, and keeps the command as the prompt", async () => {
+      const skills = JSON.stringify([{ name: "weekly_recap", title: "The weekly recap" }]);
+      const known = mount({ "data-routines-url": ROUTINES_URL, "data-skills": skills });
+      await flush();
+      await known.sendMessage("/weekly_recap");
+      await flush();
+      known.makeRoutine();
+      await flush();
+      expect(q<HTMLInputElement>(known, "#routine-field-name").value).toBe("The weekly recap");
+      expect(q<HTMLTextAreaElement>(known, "#routine-field-prompt").value).toBe("/weekly_recap");
+      known.remove();
+      sessionStorage.clear();
+
+      const unknown = mount();
+      await flush();
+      await unknown.sendMessage("/weekly-recap");
+      await flush();
+      unknown.makeRoutine();
+      await flush();
+      expect(q<HTMLInputElement>(unknown, "#routine-field-name").value).toBe("Weekly recap");
+      expect(q<HTMLTextAreaElement>(unknown, "#routine-field-prompt").value).toBe("/weekly-recap");
+    });
   });
 });

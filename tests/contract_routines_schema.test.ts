@@ -97,7 +97,12 @@ describe("the component's parser accepts the recorded bodies", () => {
       const sent = body as { runs: { threadId: string; state: string }[] };
       const result = await client(body).runs("1");
       expect(result.ok && result.value).toEqual(
-        sent.runs.map(({ threadId, state }) => ({ threadId, state })),
+        sent.runs.map(({ threadId, state }) => ({
+          threadId,
+          state,
+          startedAt: null,
+          finishedAt: null,
+        })),
       );
     },
   );
