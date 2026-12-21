@@ -14,7 +14,9 @@
 // - PUT    /widgets/<id>/pin/      and DELETE, each a 204
 // - DELETE /widgets/<id>/          a 204, and it is gone; a 403 for "november", which this
 //                                  server lets only Ana Sousa delete. A list asked for with
-//                                  X-Demo-Restore has the three first ones again
+//                                  X-Demo-Restore has every first one again
+//
+// "months" is live and holds charts alone: its amounts change at each read, and /budget is refused.
 //
 // "invoices" is live. Its /invoices and /collected are read again and change each time,
 // /delivery fails on every third read, /budget is refused, /note is held by the page, and
@@ -22,6 +24,7 @@
 // with an image of another server's. A write needs the X-CSRFToken header, as under
 // Django's middleware.
 import { HOST_CATALOG } from "./app/host-catalog.js";
+import { monthsAt, WIDGET_COMPONENTS, widgetOutcomes } from "./months-chart.mjs";
 import { imageComponents } from "./remote-images.mjs";
 
 const ROUTE = /^\/widgets\/([^/]+)\/(?:(refresh|actions|pin)\/)?$/;
@@ -98,21 +101,23 @@ const open = [
   { number: 1043, customer: CUSTOMERS[2], total: 75 },
 ];
 const pinned = new Set(["invoices", "november"]);
-/** Which of the three that start here the viewer deleted. */
+/** Which of the ones that start here the viewer deleted. */
 const deleted = new Set();
 /** When each widget was saved, newest first, as the list has them. */
 const CREATED = {
   invoices: "2026-12-07T09:00:00+00:00",
   november: "2026-11-30T16:30:00+00:00",
   images: "2026-11-12T10:15:00+00:00",
+  months: "2026-11-05T08:30:00+00:00",
 };
-/** Each surface the mock agent drew, by its message: `byHand` when no tool call read its data, so nothing of it can stay live. */
+/** Each surface the mock agent drew, by its message, and what a tool call read of it: "release", "months" or null, when nothing of it can stay live. */
 const surfaces = new Map();
 /** The widgets saved from the chat, by id, newest last; the oldest goes once there are more than MAX_SAVED. */
 const saves = new Map();
 const MAX_SAVED = 5;
 const CHANNELS = ["stable", "beta"];
 let savedCount = 0;
+let monthReads = 0;
 /** Each save's body by its saveKey, and the widget it made, or no id while it runs. */
 const saveKeys = new Map();
 const LOST_SAVE_MS = 8000;
@@ -139,11 +144,11 @@ function row(id) {
 
 /** A widget saved from the chat: its paths and actions are what the save answered. */
 function savedWidget(id) {
-  const { title, scope, mode, createdAt, operations, channel } = saves.get(id);
+  const { title, scope, mode, createdAt, operations, source, reads } = saves.get(id);
   const snapshot = mode === "snapshot";
   const [{ createSurface }] = operations;
-  const read = { path: "/release/channel", value: [channel] };
-  const update = { version: "1.0", updateDataModel: { surfaceId: createSurface.surfaceId, ...read } };
+  const { path, value } = readOf(source, reads);
+  const update = { version: "1.0", updateDataModel: { surfaceId: createSurface.surfaceId, path, value } };
   return {
     id,
     title,
@@ -158,9 +163,20 @@ function savedWidget(id) {
   };
 }
 
-/** What a save of a drawn surface binds: of the form the channel, and no button. */
+/** The one path of a saved surface that is read again, and what the read numbered `reads` finds. */
+function readOf(source, reads) {
+  return source === "months"
+    ? { path: "/months", value: monthsAt(reads) }
+    : { path: "/release/channel", value: [CHANNELS[reads % 2]] };
+}
+
+/** What a save of a drawn surface binds: the chart's rows, or of the form the channel and no button. */
 function bindings(id) {
-  const { mode, byHand } = saves.get(id);
+  const { mode, source } = saves.get(id);
+  if (source === "months") {
+    const binding = mode === "live" ? "bound" : "frozen";
+    return { paths: [{ path: mode === "live" ? "/months" : "", binding }], actions: [] };
+  }
   const live = [
     { path: "/release/channel", binding: "bound" },
     { path: "/release/name", binding: "frozen" },
@@ -168,7 +184,7 @@ function bindings(id) {
   ];
   return {
     paths: mode === "live" ? live : [{ path: "", binding: "frozen" }],
-    actions: [{ name: byHand ? "inspect_disk" : "submit_release", binding: "unbound" }],
+    actions: [{ name: source === null ? "inspect_disk" : "submit_release", binding: "unbound" }],
   };
 }
 
@@ -192,12 +208,35 @@ function imagesWidget(host) {
   };
 }
 
+/** A live widget of the Chart component alone, beside one line of text. */
+function monthsWidget() {
+  const { catalogId } = HOST_CATALOG;
+  const read = widgetOutcomes(monthReads).filter(({ status }) => status === "ok");
+  const dataModel = Object.fromEntries(read.map(({ path, value }) => [path.slice(1), value]));
+  const createSurface = { surfaceId: "widget-months", catalogId, components: WIDGET_COMPONENTS, dataModel };
+  return {
+    id: "months",
+    title: "The year in charts",
+    scope: "personal",
+    mode: "live",
+    pinned: pinned.has("months"),
+    catalogId,
+    operations: [{ version: "1.0", createSurface }],
+    paths: widgetOutcomes(0).map(({ path }) => ({ path, binding: "bound" })),
+    actions: [],
+    minRefreshSeconds: 0,
+  };
+}
+
 function widget(id, host) {
   if (saves.has(id)) {
     return savedWidget(id);
   }
   if (id === "images") {
     return imagesWidget(host);
+  }
+  if (id === "months") {
+    return monthsWidget();
   }
   const snapshot = id === "november";
   const surfaceId = `widget-${id}`;
@@ -359,9 +398,9 @@ function post(res, snapshot, route, body) {
   }
 }
 
-/** Keep a surface the mock agent drew, for the save that may follow. */
-export function drew(messageId, operations, byHand) {
-  surfaces.set(messageId, { operations, byHand });
+/** Keep a surface the mock agent drew, for the save that may follow, with what read its data. */
+export function drew(messageId, operations, source) {
+  surfaces.set(messageId, { operations, source });
 }
 
 function save(res, { saveKey, ...asked }) {
@@ -385,7 +424,7 @@ function save(res, { saveKey, ...asked }) {
     json(res, 404, { error: "no such surface" });
     return;
   }
-  if (mode === "live" && surface.byHand) {
+  if (mode === "live" && surface.source === null) {
     json(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
     return;
   }
@@ -415,7 +454,7 @@ function keep(surface, { title, scope, mode }) {
   savedCount += 1;
   const id = `saved-${savedCount}`;
   const createdAt = new Date().toISOString();
-  saves.set(id, { ...surface, title, scope, mode, createdAt, channel: CHANNELS[0] });
+  saves.set(id, { ...surface, title, scope, mode, createdAt, reads: 0 });
   pinned.add(id);
   if (saves.size > MAX_SAVED) {
     const [oldest] = saves.keys();
@@ -425,15 +464,15 @@ function keep(surface, { title, scope, mode }) {
   return id;
 }
 
-/** A saved form's one bound path, which changes at every read. */
+/** A saved surface's one bound path, which changes at every read. */
 function answerSaved(res, id, route) {
   if (route === "actions") {
     json(res, 200, { status: "unavailable" });
     return;
   }
   const saved = saves.get(id);
-  saved.channel = CHANNELS.find((channel) => channel !== saved.channel);
-  json(res, 200, { paths: [{ path: "/release/channel", status: "ok", value: [saved.channel] }] });
+  saved.reads += 1;
+  json(res, 200, { paths: [{ status: "ok", ...readOf(saved.source, saved.reads) }] });
 }
 
 function remove(res, id) {
@@ -505,6 +544,9 @@ export function widgetsRoute(req, res, path) {
       const snapshot = widget(id).mode === "snapshot";
       if (!snapshot && saves.has(id)) {
         answerSaved(res, id, route);
+      } else if (id === "months" && route === "refresh") {
+        monthReads += 1;
+        json(res, 200, { paths: widgetOutcomes(monthReads) });
       } else {
         post(res, snapshot, route, body);
       }

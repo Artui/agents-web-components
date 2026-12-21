@@ -372,6 +372,40 @@ Set it in the same task as `defineWidget()`, or before you insert the element: a
 fetches the widget again. It throws on a catalog `registerA2ui` would refuse. Keep the renderers of
 every `catalogId` a widget was saved under; one saved under another id draws a notice.
 
+### Charts
+
+A widget draws a chart when its catalog has the Chart component. It is off by default here as in the
+chat, and one catalog serves both:
+
+```js
+import { chartComponent, defineWidget } from "@artooi/agents-web-components/widget";
+
+defineWidget();
+document.querySelector("ag-ui-widget").catalog = {
+  catalogId: "https://example.com/a2ui/v1/catalog.json", // the id given to registerA2ui
+  ...chartComponent(),
+};
+```
+
+Set it on `<ag-ui-widgets>` the same way. Only a chart the agent drew [with this
+component](server-pushed-ui.md#a-chart-that-can-be-saved) can be saved: one from the `render_chart`
+tool or pushed as a `chart` activity is not a surface, and has no Save as a widget button.
+
+- **A refresh draws it again** from the rows it read.
+- **Data that was refused, could not be read or came back empty** leaves "This chart has no data to
+  show." in the chart's place, under its title. The card's own line says which it was, and the rest
+  of the widget is drawn as before.
+- **A recipe's answer for one path is limited by your server**, to 64 KB on django-ag-ui. That is far
+  less than the 20,000 points a chart can hold, so have the recipe add up by month or by customer
+  rather than return every record.
+- **Values have to be numbers.** Have the recipe turn a decimal sent as text into one. A field the
+  tool formats, as `"$12.345"`, has none to draw.
+
+The [chart tokens](theming.md) `--ag-ui-chart-1` to `--ag-ui-chart-6` and `--ag-ui-chart-max-width`
+set on the page reach it as they reach the chat.
+
+### Controls of your own
+
 A renderer that sends an action should also call `scope.gate(action, (allowed) => ...)` and draw
 its control disabled while `allowed` is `false`. Without it the control looks usable and does
 nothing when the action is unbound or another one is on its way. In a chat it is always `true`.
@@ -490,6 +524,6 @@ ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 191 KB
-minified (about 62 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 200 KB
+minified (about 65 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

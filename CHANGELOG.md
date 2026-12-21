@@ -14,6 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `OpenEditorDetail` type from `./chat`, `./skills`, `./routines` and `./connectors`, where it was
   in the root alone. Host opt-in: none, and nothing changes for a page that does not import them.
   `RoutinesClient` and `WidgetClient` stay internal.
+- **A chart the agent draws can be saved as a widget.** `chartComponent()`, new in `./a2ui` and
+  `./widget`, is a Chart component for A2UI surfaces: one bound list of rows, the field that labels a
+  row and the fields to draw, in the kinds, colours and limits of the chat's own charts. It looks the
+  same in `<ag-ui-chat>` and in `<ag-ui-widget>`, and a refresh draws it again from what it read.
+  Rows that were refused, failed or came back empty, a field that is missing and a value that is not a
+  number leave a short text under the chart's title, in words `chartComponent({ empty, undrawable })`
+  replaces, and the rest of the surface is drawn. A decimal sent as text (`"12.50"`) is not a number
+  either. Charts from the `render_chart` tool and the `chart` activity are as they were, and still
+  cannot be saved. Host opt-in: needed, in both places. Spread `...chartComponent()` into the
+  `catalog` you give `registerA2ui`, and set the same catalog as `catalog` on `<ag-ui-widget>` or
+  `<ag-ui-widgets>`; a page that had no catalog also picks a `catalogId` of its own. It adds 884
+  characters to the catalog posted with each run. The `./a2ui` bundle grows to about 181 KB (60 KB
+  gzipped) and the `./widget` one to about 200 KB (65 KB gzipped), added to the catalog or not.
 
 ### Changed
 
