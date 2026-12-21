@@ -4,6 +4,7 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type {
   ClientConversationStore,
   ThreadMeta,
+  ThreadStatus,
   ThreadsTransport,
 } from "../src/core/conversation_store.js";
 import { SessionStorageStore } from "../src/core/conversation_store.js";
@@ -207,5 +208,106 @@ describe("<ag-ui-chat> data-thread-status", () => {
     }
 
     expect(order).toEqual(["read"]);
+  });
+
+  describe("without data-detach-runs", () => {
+    function row(el: AgUiChat, status: ThreadStatus): ThreadMeta {
+      return { threadId: el.threadId ?? "", title: "", updatedAt: 1, preview: "", status };
+    }
+
+    async function sentThread(watched: Watched, el: AgUiChat): Promise<void> {
+      await watched.store.saveMessages(el.threadId ?? "", [
+        { id: "m1", role: "user", content: "hi" },
+      ]);
+    }
+
+    it("stays silent for the setup, warns once for a run started elsewhere on the open thread", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const watched = watchedStore();
+      const el = mount(watched.store, "stream");
+      await sentThread(watched, el);
+      watched.hand([row(el, "idle"), { ...waiting }]);
+      expect(warn).not.toHaveBeenCalled();
+
+      watched.hand([row(el, "running")]);
+      watched.hand([row(el, "waiting")]);
+
+      expect(warn).toHaveBeenCalledOnce();
+      expect(String(warn.mock.calls[0]?.[0])).toContain("data-detach-runs");
+      warn.mockRestore();
+    });
+
+    it("stays silent for the chat's own run, and for a stale list just after it", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const watched = watchedStore();
+      const el = mount(watched.store, "stream");
+      el.agentFactory = () =>
+        makeFakeAgent({
+          script: (emit) => {
+            emit.runStarted("r1");
+            watched.hand([row(el, "running")]);
+            emit.textEnd("an answer");
+            emit.runEnd();
+          },
+        }).agent;
+
+      await el.sendMessage("hi");
+      for (let i = 0; i < 10; i += 1) {
+        await Promise.resolve();
+      }
+      watched.hand([row(el, "running")]);
+      expect(warn).not.toHaveBeenCalled();
+
+      watched.hand([row(el, "idle")]);
+      watched.hand([row(el, "running")]);
+      expect(warn).toHaveBeenCalledOnce();
+      warn.mockRestore();
+    });
+  });
+});
+
+describe("<ag-ui-chat> data-poll-runs", () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+    sessionStorage.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function polling(attrs: Record<string, string>): AgUiChat {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-threads-url", "/agent/threads/");
+    el.setAttribute("data-poll-runs", "");
+    for (const [name, value] of Object.entries(attrs)) {
+      el.setAttribute(name, value);
+    }
+    document.body.appendChild(el);
+    return el;
+  }
+
+  it("warns once, naming data-detach-runs, when there is nothing to poll", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const el = polling({});
+    el.setAttribute("data-poll-runs", "again");
+    el.remove();
+    document.body.appendChild(el);
+
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0]?.[0])).toContain("data-detach-runs");
+    warn.mockRestore();
+  });
+
+  it("is silent with data-detach-runs", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    polling({ "data-detach-runs": "" }).remove();
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

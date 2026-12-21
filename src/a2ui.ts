@@ -20,6 +20,7 @@ export type { CheckFailure } from "./a2ui/core/check_failure.js";
 export type { ComponentRenderer } from "./a2ui/core/component_renderer.js";
 export type { SurfaceScope } from "./a2ui/core/surface_scope.js";
 export type { WidgetSavedDetail } from "./a2ui/save_control.js";
+export { WIDGET_SAVED_EVENT } from "./constants.js";
 
 /** The optional members of {@link A2uiHost} that saving a surface takes, all of them. */
 const SAVING_MEMBERS = [

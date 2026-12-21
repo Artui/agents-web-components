@@ -221,7 +221,8 @@ paths.
 | `ELEMENT_TAG` | The registered tag name (`ag-ui-chat`). |
 | `SUBMIT_EVENT` | The submit CustomEvent name. |
 | `THREAD_EVENT` | The conversation-changed CustomEvent name (`ag-ui-thread`). |
-| `OPEN_EDITOR_EVENT` | The open-an-editor CustomEvent name (`ag-ui-open-editor`), fired cancelable under `data-editors="external"`; see [The editors on a page of their own](editors.md#the-editors-on-a-page-of-their-own). |
+| `OPEN_EDITOR_EVENT` | The open-an-editor CustomEvent name (`ag-ui-open-editor`), fired cancelable under `data-editors="external"`; see [The editors on a page of their own](editors.md#the-editors-on-a-page-of-their-own). Importable from the root and from `./chat`, `./skills`, `./routines` and `./connectors`, with its `OpenEditorDetail` type. |
+| `WIDGET_SAVED_EVENT` | The widget-saved CustomEvent name (`ag-ui-widget-saved`), fired on the chat when a surface is saved as a widget, with `WidgetSavedDetail`; importable from `./a2ui`, which fires it, and from `./widget`. See [A2UI surfaces](server-pushed-ui.md#a2ui-surfaces). |
 | `OPEN_THREAD_EVENT` | The open-another-thread CustomEvent name (`ag-ui-open-thread`), fired cancelable by a child-session link or a parent breadcrumb; see [Child sessions](tool-calls.md#child-sessions). |
 | `THREAD_TITLE_EVENT` | The thread-title CustomEvent name (`ag-ui-thread-title`). |
 | `TABS_EVENT` | The tabs CustomEvent name (`ag-ui-tabs`); see [Open threads (tabs)](header-and-panel.md#open-threads-tabs). |

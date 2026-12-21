@@ -15,5 +15,7 @@ export {
   CONNECTOR_AUTHORIZED_MESSAGE,
   CONNECTORS_CHANGED_CUSTOM_NAME,
   CONNECTORS_TAG,
+  OPEN_EDITOR_EVENT,
 } from "./constants.js";
+export type { OpenEditorDetail } from "./core/events/open_editor_detail.js";
 export type { EditorChat, EditorProvider } from "./ui/standalone/editor_element.js";

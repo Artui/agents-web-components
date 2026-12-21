@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The event names a page listens for are importable from the entry that fires or answers them.**
+  `WIDGET_SAVED_EVENT` comes from `./a2ui` as well as `./widget`, and `OPEN_EDITOR_EVENT` with the
+  `OpenEditorDetail` type from `./chat`, `./skills`, `./routines` and `./connectors`, where it was
+  in the root alone. Host opt-in: none, and nothing changes for a page that does not import them.
+  `RoutinesClient` and `WidgetClient` stay internal.
+
+### Changed
+
+- **The chat warns, once, where an option does nothing.** `data-poll-runs` without `data-detach-runs`
+  warns in the console when the poll starts, since there is no run route to poll. `data-thread-status`
+  alone stays a valid setup and stays silent, until its list shows the open thread running or waiting
+  on a run this chat did not start, which the chat cannot join without `data-detach-runs`; a run the
+  chat drove, and a list still echoing it, never warn. Host opt-in: none; to join such runs, add
+  `data-detach-runs` (with `data-threads-url`), otherwise nothing changes beyond the warning.
+
 ### Fixed
 
 - **The Pin button on a saved widget is centred on its label.** The icon sat a pixel above the
