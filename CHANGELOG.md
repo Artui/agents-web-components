@@ -25,8 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cannot be saved. Host opt-in: needed, in both places. Spread `...chartComponent()` into the
   `catalog` you give `registerA2ui`, and set the same catalog as `catalog` on `<ag-ui-widget>` or
   `<ag-ui-widgets>`; a page that had no catalog also picks a `catalogId` of its own. It adds 884
-  characters to the catalog posted with each run. The `./a2ui` bundle grows to about 181 KB (60 KB
-  gzipped) and the `./widget` one to about 200 KB (65 KB gzipped), added to the catalog or not.
+  characters to the catalog posted with each run. The `./a2ui` and `./widget` bundles each grow by
+  about 8 KB (3 KB gzipped), added to the catalog or not.
 - **A saved widget prints by itself.** Each drawn `<ag-ui-widget>`, in `<ag-ui-widgets>` too, has a Print
   button that opens the browser's print dialog, or its PDF, with that widget alone: the whole surface with
   what is typed in it, dark on white in either theme, without its buttons or anything else of the page.
@@ -38,7 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Printing](https://artui.github.io/agents-web-components/widget/#printing) for the limits. Host opt-in:
   none, **the button is on by default**; `data-print-button="false"` on either element takes it off. A page
   that sets `strings` has three new keys, `print`, `readAt` and `printedAt`, in English until it does. The
-  button is the new part `print`. The `./widget` bundle grows by about 8 KB (2 KB gzipped).
+  button is the new part `print`. The `./widget` bundle grows by about 8 KB (2 KB gzipped), to about
+  209 KB (67 KB gzipped) with the rest of this release.
 
 ### Changed
 
