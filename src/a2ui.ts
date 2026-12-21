@@ -19,7 +19,10 @@ export type { A2uiErrorMessage } from "./a2ui/core/a2ui_error_message.js";
 export type { CheckFailure } from "./a2ui/core/check_failure.js";
 export type { ComponentRenderer } from "./a2ui/core/component_renderer.js";
 export type { SurfaceScope } from "./a2ui/core/surface_scope.js";
+export type { ChartComponentStrings } from "./a2ui/display/chart_component.js";
+export { chartComponent } from "./a2ui/display/chart_component.js";
 export type { WidgetSavedDetail } from "./a2ui/save_control.js";
+export { WIDGET_SAVED_EVENT } from "./constants.js";
 
 /** The optional members of {@link A2uiHost} that saving a surface takes, all of them. */
 const SAVING_MEMBERS = [

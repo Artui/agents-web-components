@@ -26,6 +26,7 @@ import { includeOf } from "../ui/place/include_of.js";
 import type { WidgetReference } from "../ui/place/widget_reference.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
+import { printOnPaper } from "./print_on_paper.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { runClientCalls } from "./run_client_calls.js";
 import type {
@@ -48,9 +49,18 @@ import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
 
 const BLOCK_REMOTE_IMAGES = "block-remote-images";
+/** `"false"` takes the Print button off. */
+const PRINT_BUTTON = "data-print-button";
 
 /** The most frozen paths named in a line; more are a list to open. */
 const FROZEN_IN_LINE = 3;
+
+/** How often a load or a refresh that got no answer is sent again by itself. */
+const TRIES = 4;
+/** The seconds before the first of them; each later wait is twice the one before. */
+const FIRST_TRY_SECONDS = 2;
+/** The most a wait grows at random, so the cards of a page do not all ask at once. */
+const SPREAD = 0.5;
 
 /** What became of an action, said under the surface. */
 const ACTED = {
@@ -60,15 +70,26 @@ const ACTED = {
   failed: "actionFailed",
 } as const satisfies Record<WidgetActedDetail["status"], keyof WidgetStrings>;
 
+/** Why a widget is not drawn, for the statuses that say; every other is `failed`. */
+const NOT_LOADED: Readonly<Record<number, keyof WidgetStrings>> = {
+  401: "signInExpired",
+  403: "forbidden",
+  404: "notFound",
+};
+
 /** The messages the next refresh that succeeds answers with "refreshed". */
 const UNSETTLED: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
   "refreshing",
   "refreshSoon",
   "refreshFailed",
+  "refreshRetrying",
+  "refreshSignInExpired",
 ]);
 
 const FAILURES: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
   "refreshFailed",
+  "refreshRetrying",
+  "refreshSignInExpired",
   "pinFailed",
   "actionRefused",
   "actionUnavailable",
@@ -101,7 +122,7 @@ interface Place {
 
 /**
  * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about
- * block-remote-images>`: one saved widget, drawn with no chat on the page
+ * block-remote-images data-print-button>`: one saved widget, drawn with no chat on the page
  * (`docs/contract/widgets.md`).
  *
  * It fetches the widget, draws its surface with the a2ui renderers and, for a
@@ -111,6 +132,9 @@ interface Place {
  * was not read again is emptied, and one line says so. A snapshot is drawn
  * with when and by whom it was saved, inert, and is never refreshed.
  *
+ * A load or a refresh that got no answer, or a `502`, `503` or `504`, is sent
+ * again by itself a few times while the document is visible; an action never is.
+ *
  * A path whose data the browser holds is read through a tool registered with
  * {@link registerTool} that says `refreshable: true`. An action is posted to
  * the server; one that writes is first shown to the viewer with the tool and
@@ -118,6 +142,8 @@ interface Place {
  *
  * With `chat-about` it offers a Chat about this button, whose event names the
  * widget for a host to hand to a chat.
+ *
+ * Its Print button, off with `data-print-button="false"`, prints it alone.
  *
  * With `block-remote-images` its surface loads no image from another origin, as
  * `blockRemoteImages` of `registerA2ui`.
@@ -132,6 +158,7 @@ export class AgUiWidget extends HTMLElement {
     "refresh-seconds",
     "chat-about",
     BLOCK_REMOTE_IMAGES,
+    PRINT_BUTTON,
   ];
 
   /** Static request headers, sent with every request. */
@@ -150,6 +177,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #pin = button("pin");
   readonly #pinLabel = document.createElement("span");
   readonly #refresh = button("refresh");
+  readonly #print = button("print");
   readonly #chatAbout = button("chat-about");
   readonly #saved = part("time", "saved");
   readonly #surface = part("div", "surface");
@@ -162,7 +190,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #frozen = part("div", "frozen");
 
   readonly #tools = new ClientToolRegistry();
-  readonly #clock = new RefreshClock(() => void this.refresh());
+  readonly #clock = new RefreshClock(() => void this.#due());
   readonly #nextId = idCounter();
   readonly #warned = new Set<string>();
   /** What the console was told of the browser's tools, so a refresh does not repeat it. */
@@ -182,12 +210,18 @@ export class AgUiWidget extends HTMLElement {
   #reading: Promise<void> = Promise.resolve();
   /** The fetch and first refresh of the widget on its way, which a refresh asked for meanwhile joins. */
   #loading: Promise<void> | null = null;
+  /** Tries made by themselves since a refresh that worked, or since the viewer or a page asked with none waiting. */
+  #tries = 0;
   /** The last pin heard while this one was fetching or pressing, which a later answer must not undo. */
   #heardPin: boolean | null = null;
   /** The `client` paths whose second leg has not come, so what they show is from before. */
   #owed: readonly string[] = [];
   /** Set while a second leg the server had nothing kept for is started over, which is done once. */
   #restarted = false;
+  /** When the data on the card was read; `null` when none of it was read here. */
+  #readAt: Date | null = null;
+  /** Why the last refresh failed, kept until one succeeds, whatever the line has come to say since. */
+  #stale: keyof WidgetStrings | null = null;
   #message: Message | null = null;
   /** The control last clicked in the surface, to give focus back to. */
   #clicked: Place | null = null;
@@ -208,7 +242,7 @@ export class AgUiWidget extends HTMLElement {
     this.#messages.append(this.#withheld, this.#unread, this.#status);
     this.#pin.innerHTML = ICON_PIN;
     this.#pin.append(this.#pinLabel);
-    this.#header.append(this.#title, this.#pin, this.#refresh, this.#chatAbout);
+    this.#header.append(this.#title, this.#pin, this.#refresh, this.#print, this.#chatAbout);
     this.#frame.append(
       this.#header,
       this.#saved,
@@ -221,6 +255,7 @@ export class AgUiWidget extends HTMLElement {
     this.#root.append(this.#frame);
     this.#pin.addEventListener("click", () => void this.#togglePin());
     this.#refresh.addEventListener("click", () => this.#askRefresh());
+    this.#print.addEventListener("click", () => void this.print());
     this.#chatAbout.addEventListener("click", () => {
       // Hidden on a card that holds no widget, where a script can still click it.
       if (this.#shown === null) {
@@ -236,7 +271,14 @@ export class AgUiWidget extends HTMLElement {
     this.#retry.addEventListener("click", () => {
       // The button goes as the fetch starts, so focus waits on the frame.
       this.#frame.focus();
-      void this.#load();
+      if (this.#loading === null) {
+        void this.#load();
+        return;
+      }
+      // A try is on its way by itself: this press joins it, and starts the count over.
+      this.#tries = 0;
+      this.#retry.hidden = true;
+      this.#say("loading");
     });
     this.#surface.addEventListener(
       "click",
@@ -288,19 +330,49 @@ export class AgUiWidget extends HTMLElement {
    * Read the widget's data again, and resolve once it is drawn or has failed.
    * Inside the server's floor it resolves at once, and the refresh is sent when
    * the floor lets it. A widget that could not be fetched is fetched again.
-   * Nothing for a snapshot, or for a widget with no bound path.
+   * While a try at a failed read is planned it is left to come, and this
+   * resolves at once. Nothing for a snapshot, or for a widget with no bound path.
    */
   refresh(): Promise<void> {
+    return this.#refreshNow(true);
+  }
+
+  /** `leaveTry`: a try planned by itself comes in place of this, as for a page that asks. */
+  #refreshNow(leaveTry = false): Promise<void> {
     if (this.#scheduled) {
       // The fetch starts when this task ends, ahead of this: join it then.
-      return Promise.resolve().then(() => this.refresh());
+      return Promise.resolve().then(() => this.#refreshNow(leaveTry));
     }
-    if (!this.#retry.hidden) {
-      return this.#load();
+    if (leaveTry && this.#clock.retrying) {
+      return Promise.resolve();
     }
+    this.#tries = 0;
     if (this.#loading !== null) {
       return this.#loading;
     }
+    return this.#retry.hidden ? this.#ask() : this.#load();
+  }
+
+  /**
+   * Open the browser's print dialog for this widget alone, and resolve once it
+   * is closed, or was refused, and the card is whole again. Nothing where no
+   * widget is drawn, or while another print is under way.
+   */
+  print(): Promise<void> {
+    if (this.#shown === null) {
+      return Promise.resolve();
+    }
+    const item = { element: this, surface: this.#surface, lines: () => this.#onPaper() };
+    // What drops the widget, a 403 or another id, ends its print too.
+    return printOnPaper(this.#shown.detail.title, [item], this.#life.signal);
+  }
+
+  /** What the clock planned: a try at the load that failed, else a refresh. */
+  #due(): Promise<void> {
+    return this.#retry.hidden ? this.#ask() : this.#load(true);
+  }
+
+  #ask(): Promise<void> {
     if (this.#run !== null || !this.#refreshable) {
       return this.#reading;
     }
@@ -339,11 +411,13 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     if (name === "refresh-seconds") {
-      this.#planNext();
+      if (!this.#clock.retrying) {
+        this.#planNext();
+      }
       return;
     }
-    if (name === "chat-about") {
-      this.#chatAbout.hidden = value === null || this.#shown === null;
+    if (name === "chat-about" || name === PRINT_BUTTON) {
+      this.#offer();
       return;
     }
     this.#clear();
@@ -391,10 +465,13 @@ export class AgUiWidget extends HTMLElement {
     this.#clock.plan(null);
     this.#shown = null;
     this.#loading = null;
+    this.#tries = 0;
     this.#heardPin = null;
     this.#pinning = false;
     this.#owed = [];
     this.#restarted = false;
+    this.#readAt = null;
+    this.#stale = null;
     this.#message = null;
     this.#clicked = null;
     this.#retry.hidden = true;
@@ -406,14 +483,20 @@ export class AgUiWidget extends HTMLElement {
     this.#drawMessages();
   }
 
-  #load(): Promise<void> {
-    const loading = this.#fetchWidget();
+  /** `again`: a try made by itself, after one that failed. */
+  #load(again = false): Promise<void> {
+    const loading = this.#fetchWidget(again);
     this.#loading = loading;
     return loading;
   }
 
-  async #fetchWidget(): Promise<void> {
-    this.#clear();
+  async #fetchWidget(again: boolean): Promise<void> {
+    if (again) {
+      // The card is empty already. Its line and its button stay: the line is not said twice, nor focus lost.
+      this.#heardPin = null;
+    } else {
+      this.#clear();
+    }
     const url = this.getAttribute("data-widgets-url") ?? "";
     const id = this.#id;
     if (url === "" || id === "") {
@@ -422,7 +505,9 @@ export class AgUiWidget extends HTMLElement {
     const life = new AbortController();
     this.#life = life;
     const client = new WidgetClient(url, id, (to, init) => requestAs(this, this.#warned, to, init));
-    this.#say("loading");
+    if (!again) {
+      this.#say("loading");
+    }
     const answer = await inTime(life.signal, (signal) => client.fetch(signal), UNANSWERED);
     if (life.signal.aborted) {
       return;
@@ -457,6 +542,10 @@ export class AgUiWidget extends HTMLElement {
     // A pin heard while this was fetching is newer than what the fetch read.
     this.#pinned = this.#heardPin ?? detail.pinned;
     this.#heardPin = null;
+    if (this.#root.activeElement === this.#retry) {
+      this.#frame.focus();
+    }
+    this.#retry.hidden = true;
     this.#say(null);
     this.#drawFrame();
     this.#emit<WidgetLoadedDetail>(WIDGET_LOADED_EVENT, {
@@ -466,24 +555,28 @@ export class AgUiWidget extends HTMLElement {
     });
     if (!life.signal.aborted) {
       this.#loading = null;
-      await this.refresh();
+      await this.#refreshNow();
     }
   }
 
   /** `acting`: an action was on its way, which this drops unanswered, so the line says so. */
   #notLoaded(status: number | null, during: "load" | "refresh" = "load", acting = false): void {
+    this.#loading = null;
     this.#surface.replaceChildren();
     this.#retry.hidden = false;
-    this.#say(
-      acting
-        ? "actionUnanswered"
-        : status === 401 || status === 403
-          ? "forbidden"
-          : status === 404
-            ? "notFound"
-            : "failed",
-    );
+    const failed = this.#tryAgain(status) ? "retrying" : "failed";
+    this.#say(acting ? "actionUnanswered" : (NOT_LOADED[status ?? 0] ?? failed));
     this.#fail(during, status);
+  }
+
+  /** Plan one more try at a read that got no answer, unless it had them all or got one. */
+  #tryAgain(status: number | null): boolean {
+    if (!isPassing(status) || this.#tries === TRIES) {
+      return false;
+    }
+    this.#clock.retry(FIRST_TRY_SECONDS * 2 ** this.#tries * (1 + Math.random() * SPREAD));
+    this.#tries += 1;
+    return true;
   }
 
   /** The refresh button: say what comes of it, since a floor may hold it back. */
@@ -496,7 +589,7 @@ export class AgUiWidget extends HTMLElement {
     } else {
       this.#say("refreshing");
     }
-    void this.refresh();
+    void this.#refreshNow();
   }
 
   /** Start a refresh, in place of one in flight; `acted` when an action that ended `ok` asks for it. */
@@ -540,6 +633,9 @@ export class AgUiWidget extends HTMLElement {
     }
     const ended = this.#take(shown, answer.body.outcomes.map(settled));
     this.#restarted = false;
+    this.#tries = 0;
+    this.#readAt = ended.ok > 0 ? new Date() : null;
+    this.#stale = null;
     const key = this.#message?.key;
     if (UNSETTLED.has(key)) {
       this.#say("refreshed");
@@ -554,7 +650,9 @@ export class AgUiWidget extends HTMLElement {
   /**
    * A refresh request that failed keeps what is drawn, less a `client` path
    * whose data never came: a `401` too, often a sign-in that only expired. A
-   * `403` or `404` empties the card, since access or the widget is gone.
+   * `403` or `404` empties the card, since access or the widget is gone. One
+   * that got no answer is tried again, and does not wait the floor out: where
+   * the server did count it, the next is a `429` that says how long to wait.
    */
   #notRefreshed(
     shown: Shown,
@@ -584,21 +682,42 @@ export class AgUiWidget extends HTMLElement {
     if (answer.status === 429) {
       // No failure: the server read this data for the viewer moments ago. Ask when it says.
       this.#clock.hold(Math.max(1, answer.retryAfter ?? shown.detail.minRefreshSeconds));
-      if (this.#message?.key === "refreshing" || (this.#message === null && this.#blank(shown))) {
+      const key = this.#message?.key;
+      if (
+        key === "refreshing" ||
+        key === "refreshRetrying" ||
+        (key === undefined && this.#blank(shown))
+      ) {
         this.#say("refreshSoon", { seconds: Math.ceil(this.#clock.wait / 1000) });
       }
       this.#clock.plan(0);
       return;
     }
-    if (this.#message?.key !== "acting") {
-      this.#say("refreshFailed");
+    const key = this.#message?.key;
+    // A try made by itself says nothing over what an action or a pin came to meanwhile.
+    const kept = this.#tries > 0 && key !== undefined && !UNSETTLED.has(key);
+    const passing = isPassing(answer.status);
+    if (passing) {
+      this.#clock.hold(0);
     }
-    if (second && answer.status === 409 && !this.#restarted) {
+    const retrying = this.#tryAgain(answer.status);
+    this.#stale = retrying
+      ? "refreshRetrying"
+      : answer.status === 401
+        ? "refreshSignInExpired"
+        : "refreshFailed";
+    if (key !== "acting" && !kept) {
+      this.#say(this.#stale);
+    }
+    if (retrying) {
+      // Planned already.
+    } else if (second && answer.status === 409 && !this.#restarted) {
       // The server kept nothing of the first leg: start over, once, when the floor allows.
       this.#restarted = true;
       this.#clock.plan(0);
     } else {
-      this.#planNext();
+      // The interval still keeps to the floor, which only the viewer may now pass.
+      this.#planNext(passing ? shown.detail.minRefreshSeconds : 0);
     }
     this.#fail("refresh", answer.status);
   }
@@ -609,12 +728,12 @@ export class AgUiWidget extends HTMLElement {
     return shown.detail.bound.some((path) => model.get(path) == null);
   }
 
-  /** Plan the interval's next refresh, from now; none without `refresh-seconds`. */
-  #planNext(): void {
+  /** Plan the interval's next refresh, from now, in `least` seconds or more; none without `refresh-seconds`. */
+  #planNext(least = 0): void {
     const seconds = Number(this.getAttribute("refresh-seconds"));
     if (this.#run === null) {
       const every = Number.isFinite(seconds) && seconds > 0 && this.#refreshable;
-      this.#clock.plan(every ? Math.max(1, seconds) : null);
+      this.#clock.plan(every ? Math.max(1, seconds, least) : null);
     }
   }
 
@@ -696,6 +815,7 @@ export class AgUiWidget extends HTMLElement {
       this.#applyTo(shown, acted.operations);
       // The server lets one refresh through after an action, so one in flight, read before it, goes.
       this.#clock.hold(0);
+      this.#tries = 0;
       if (this.#refreshable) {
         void this.#read(true);
       }
@@ -861,6 +981,7 @@ export class AgUiWidget extends HTMLElement {
     }
     this.#run?.abort();
     this.#run = null;
+    this.#tries = 0;
     this.#clock.hold((this.#shown as Shown).detail.minRefreshSeconds + 1);
     this.#clock.plan(0);
   };
@@ -877,7 +998,7 @@ export class AgUiWidget extends HTMLElement {
     const none = detail === undefined;
     this.#title.hidden = none;
     this.#pin.hidden = none;
-    this.#chatAbout.hidden = none || !this.hasAttribute("chat-about");
+    this.#offer();
     // A list's Delete stays: a widget that cannot be drawn may be deleted too.
     this.#header.hidden = none && this.#header.querySelector(".delete:not([hidden])") === null;
     this.#title.textContent = detail?.title ?? "";
@@ -885,6 +1006,7 @@ export class AgUiWidget extends HTMLElement {
     this.#setPinned(this.#pinned);
     this.#refresh.textContent = strings.refresh;
     this.#refresh.hidden = !this.#refreshable;
+    this.#print.textContent = strings.print;
     this.#chatAbout.textContent = strings.chatAbout;
     this.#retry.textContent = strings.retry;
     this.#withheld.textContent = strings.withheld;
@@ -902,6 +1024,45 @@ export class AgUiWidget extends HTMLElement {
     const frozen = detail?.live ? detail.frozen.map((path) => this.#nameOf(path)) : [];
     this.#frozen.hidden = frozen.length === 0;
     this.#frozen.replaceChildren(...frozenLine(frozen, strings));
+  }
+
+  /** Show the buttons an attribute decides on, for a widget that is drawn. */
+  #offer(): void {
+    const none = this.#shown === null;
+    this.#chatAbout.hidden = none || !this.hasAttribute("chat-about");
+    // Some browsers inside an app have no print() at all.
+    this.#print.hidden =
+      none || this.getAttribute(PRINT_BUTTON) === "false" || typeof window.print !== "function";
+  }
+
+  /**
+   * What stands above the surface on paper: the title, how old the data is, and
+   * what of it is old, missing or kept as saved. A live widget's names nobody,
+   * since the data is its viewer's own.
+   */
+  #onPaper(): readonly Node[] {
+    const strings = this.#strings;
+    const copy = (line: HTMLElement): HTMLElement => line.cloneNode(true) as HTMLElement;
+    const time = part("time", "saved");
+    const at = (this.#readAt ?? new Date()).toISOString();
+    time.dateTime = at;
+    time.textContent = fillUiString(this.#readAt === null ? strings.printedAt : strings.readAt, {
+      time: inWords(at),
+    });
+    const failed = part("p", "failed");
+    failed.textContent = this.#stale && strings[this.#stale];
+    const frozen = copy(this.#frozen);
+    for (const list of frozen.querySelectorAll("details")) {
+      list.open = true;
+    }
+    return [
+      copy(this.#title),
+      this.#saved.hidden ? time : copy(this.#saved),
+      failed,
+      copy(this.#withheld),
+      copy(this.#unread),
+      frozen,
+    ].filter((line) => !line.hidden && line.textContent !== "");
   }
 
   #nameOf(path: string): string {
@@ -947,6 +1108,11 @@ function modelOf(shown: Shown) {
 
 function isClient({ status }: PathOutcome): boolean {
   return status === "client";
+}
+
+/** Whether a read came to nothing for a reason that may pass: no answer, or a gateway's or a server's that is starting. */
+function isPassing(status: number | null): boolean {
+  return status === null || status === 502 || status === 503 || status === 504;
 }
 
 /** Whether a write's answer left it open that the server ran it: none came, or a gateway's, or an unreadable one. */

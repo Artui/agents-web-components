@@ -20,6 +20,18 @@ export const HOST_CATALOG = {
   renderers: { Gauge: renderGauge },
 };
 
+/**
+ * That catalog with the Chart component the package has, `chartComponent()`, which each page takes
+ * from the file it loads: this module is also read by the mock server, which loads neither.
+ */
+export function withChart({ components, renderers }) {
+  return {
+    ...HOST_CATALOG,
+    components: { ...HOST_CATALOG.components, ...components },
+    renderers: { ...HOST_CATALOG.renderers, ...renderers },
+  };
+}
+
 /** The gauge lives in the chat's shadow root, so it is styled inline, from the chat's tokens. */
 function renderGauge(component, scope) {
   const max = typeof component.max === "number" && component.max > 0 ? component.max : 100;

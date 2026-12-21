@@ -7,6 +7,95 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.0] — 2026-12-21
+
+### Added
+
+- **The event names a page listens for are importable from the entry that fires or answers them.**
+  `WIDGET_SAVED_EVENT` comes from `./a2ui` as well as `./widget`, and `OPEN_EDITOR_EVENT` with the
+  `OpenEditorDetail` type from `./chat`, `./skills`, `./routines` and `./connectors`, where it was
+  in the root alone. Host opt-in: none, and nothing changes for a page that does not import them.
+  `RoutinesClient` and `WidgetClient` stay internal.
+- **A chart the agent draws can be saved as a widget.** `chartComponent()`, new in `./a2ui` and
+  `./widget`, is a Chart component for A2UI surfaces: one bound list of rows, the field that labels a
+  row and the fields to draw, in the kinds, colours and limits of the chat's own charts. It looks the
+  same in `<ag-ui-chat>` and in `<ag-ui-widget>`, and a refresh draws it again from what it read.
+  Rows that were refused, failed or came back empty, a field that is missing and a value that is not a
+  number leave a short text under the chart's title, in words `chartComponent({ empty, undrawable })`
+  replaces, and the rest of the surface is drawn. A decimal sent as text (`"12.50"`) is not a number
+  either. Charts from the `render_chart` tool and the `chart` activity are as they were, and still
+  cannot be saved. Host opt-in: needed, in both places. Spread `...chartComponent()` into the
+  `catalog` you give `registerA2ui`, and set the same catalog as `catalog` on `<ag-ui-widget>` or
+  `<ag-ui-widgets>`; a page that had no catalog also picks a `catalogId` of its own. It adds 884
+  characters to the catalog posted with each run. The `./a2ui` and `./widget` bundles each grow by
+  about 8 KB (3 KB gzipped), added to the catalog or not.
+- **A saved widget prints by itself.** Each drawn `<ag-ui-widget>`, in `<ag-ui-widgets>` too, has a Print
+  button that opens the browser's print dialog, or its PDF, with that widget alone: the whole surface with
+  what is typed in it, dark on white in either theme, without its buttons or anything else of the page.
+  Above it stand the title, when a live widget's data was read or when and by whom a snapshot was saved,
+  and the lines about a failed refresh and data that is withheld, not read or kept as saved. `print()` does
+  the same from code. While the dialog is open the surface itself is moved to the end of the body and then
+  put back, so a custom element in it is disconnected and connected again. A horizontal A2UI list now wraps
+  on paper wherever it is printed, in a chat too. See
+  [Printing](https://artui.github.io/agents-web-components/widget/#printing) for the limits. Host opt-in:
+  none, **the button is on by default**; `data-print-button="false"` on either element takes it off. A page
+  that sets `strings` has three new keys, `print`, `readAt` and `printedAt`, in English until it does. The
+  button is the new part `print`. The `./widget` bundle grows by about 8 KB (2 KB gzipped), to about
+  209 KB (67 KB gzipped) with the rest of this release.
+
+### Changed
+
+- **`<ag-ui-widget>` tries a load or a refresh again by itself when the server does not answer.** A page
+  opened while the server restarts kept "Could not load the widget." on every card until someone pressed
+  Try again on each, and a refresh that failed waited as long as one that worked. After no answer, a
+  `502`, a `503` or a `504`, loading a widget (a snapshot too) and refreshing it are now sent again up to
+  four times, after about 2, 4, 8 and 16 seconds with a little added at random, and not while the page is
+  hidden. Meanwhile the card says that it is trying, once; after the last try it says that it failed and
+  waits for its button, or for its `refresh-seconds`. The Try again and Refresh buttons pressed meanwhile ask
+  at once and start the count over; `refresh()` called by a page meanwhile leaves the try that waits to come
+  and resolves at once. Such a refresh no longer waits the server's `minRefreshSeconds` out: one the
+  server did count is answered `429`, which is followed as before. An action, a pin and a delete are
+  never sent again by themselves, no other status is tried again, and neither is the request of
+  `<ag-ui-widgets>` for its list. `ag-ui-widget-error` fires for each request that failed, so up to five
+  times where it fired once: a page that shows a message for each one should expect that, and one that calls
+  `refresh()` in the event gets no extra request while a try waits.
+  Host opt-in: none, it is on for every widget. A page that sets `strings` has two new keys to put in its
+  words, `retrying` and `refreshRetrying`; until it does, they are in English.
+- **A widget answered `401` says that the sign-in expired.** Loading said "You may not see this widget.",
+  as for a `403`, and a refresh said what it says of any failure. They now say "Your sign-in has expired.
+  Sign in again to see this widget." and "Your sign-in has expired. Sign in again to refresh. This is the
+  data read before.", which keeps the data on the card as before. A `403` and a `404` are as they were,
+  and so are `<ag-ui-widgets>`' own lines. Host opt-in: none. A page that sets `strings` has two new keys,
+  `signInExpired` and `refreshSignInExpired`; `forbidden` is no longer used for a `401`, so a page that
+  put its words for one there should move them.
+- **The chat warns, once, where an option does nothing.** `data-poll-runs` without `data-detach-runs`
+  warns in the console when the poll starts, since there is no run route to poll. `data-thread-status`
+  alone stays a valid setup and stays silent, until its list shows the open thread running or waiting
+  on a run this chat did not start, which the chat cannot join without `data-detach-runs`; a run the
+  chat drove, and a list still echoing it, never warn. Host opt-in: none; to join such runs, add
+  `data-detach-runs` (with `data-threads-url`), otherwise nothing changes beyond the warning.
+
+### Fixed
+
+- **The Pin button on a saved widget is centred on its label.** The icon sat a pixel above the
+  button's middle, and the icon and text together sat right of it, with about 3 px more room before
+  the icon than after the text. The button is now laid out as a row with the icon and label centred
+  on each other, one gap between them, and the icon's box fits the drawing, so a pinned (solid,
+  upright) and an unpinned (tilted outline) pin both sit in the middle and pinning changes neither
+  the button's width nor its height. A long label wraps beside the icon. Host opt-in: none; the
+  fix is in the widget's own styles, and a host that styles `::part(pin)` with its own `display`
+  keeps what it set.
+- **A table a host draws in a widget keeps its words whole.** The widget set `overflow-wrap:
+  anywhere` on the whole card, which every component a host drew inside it inherited, and which
+  lowers a table column's least width to one character: amounts and names broke in the middle and
+  a column shrank to a few characters. The surface now resets it to `normal`, so a wide host table
+  scrolls sideways in the card; the title, the saved line and the messages still break a long word,
+  and so does each basic component's own text (a CheckBox or ChoicePicker label and option, a
+  TextField label, and the messages under an input), which now say so themselves. A surface in
+  `<ag-ui-chat>` inherits the message's `break-word`, which leaves a column's width alone, so it is
+  unchanged. Host opt-in: none. Only a host component that relied on the card's break-anywhere for
+  its own text now needs `overflow-wrap: anywhere` of its own.
+
 ## [0.47.0] — 2026-12-18
 
 ### Added
@@ -2647,7 +2736,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.47.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.48.0...HEAD
+[0.48.0]: https://github.com/Artui/agents-web-components/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/Artui/agents-web-components/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/Artui/agents-web-components/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/Artui/agents-web-components/compare/v0.44.0...v0.45.0

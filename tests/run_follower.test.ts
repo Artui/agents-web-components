@@ -40,8 +40,10 @@ async function flush(): Promise<void> {
 
 describe("RunFollower", () => {
   it("asks nothing without the run routes, nor of a list naming nothing it follows", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const plain = follower({ runs: () => null });
     plain.follow.listed([row("running")]);
+    warn.mockRestore();
     const quiet = follower();
     quiet.follow.listed([row("idle")]);
     quiet.follow.listed([{ ...row("running"), threadId: "t9" }]);
@@ -131,5 +133,78 @@ describe("RunFollower", () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(probes).toEqual(["t1"]);
+  });
+
+  describe("with no run routes", () => {
+    it("warns once at the poll's start, naming data-detach-runs, and not with routes", async () => {
+      vi.useFakeTimers();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const bare = follower({ runs: () => null });
+      const stop = bare.follow.start();
+      await vi.advanceTimersByTimeAsync(5000);
+      stop();
+      expect(bare.join).not.toHaveBeenCalled();
+      bare.follow.start()();
+      follower().follow.start()();
+
+      expect(warn).toHaveBeenCalledOnce();
+      expect(String(warn.mock.calls[0]?.[0])).toContain("data-detach-runs");
+      warn.mockRestore();
+    });
+
+    it("warns once of a list naming a run nobody here started", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { follow } = follower({ runs: () => null });
+      follow.listed([row("idle")]);
+      expect(warn).not.toHaveBeenCalled();
+      follow.listed([row("running")]);
+      follow.listed([row("waiting")]);
+
+      expect(warn).toHaveBeenCalledOnce();
+      expect(String(warn.mock.calls[0]?.[0])).toContain("data-detach-runs");
+      warn.mockRestore();
+    });
+
+    it("stays silent while the chat is busy, once it ran, and until a list clears its thread", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      let idle = false;
+      const { follow } = follower({ runs: () => null, idle: () => idle });
+      follow.listed([row("running")]);
+      follow.idled();
+      idle = true;
+      follow.listed([row("running")]);
+      follow.ran("t1", "r1");
+      follow.listed([row("running")]);
+      expect(warn).not.toHaveBeenCalled();
+
+      follow.listed([row("idle")]);
+      follow.listed([row("running")]);
+      expect(warn).toHaveBeenCalledOnce();
+      warn.mockRestore();
+    });
+
+    it("stays silent of a list still echoing a run the chat's own stream declared", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { follow } = follower({ runs: () => null });
+      follow.ran("t1", "r1");
+      follow.listed([row("running")]);
+
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
+    it("forgets what it ran once the open thread is another", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      let open = "t1";
+      const { follow } = follower({ runs: () => null, threadId: () => open });
+      follow.ran("t1", "r1");
+      open = "t2";
+      follow.listed([]);
+      open = "t1";
+      follow.listed([row("running")]);
+
+      expect(warn).toHaveBeenCalledOnce();
+      warn.mockRestore();
+    });
   });
 });

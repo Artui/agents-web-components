@@ -435,7 +435,7 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.bundle.js": { minified: 752_000, gzip: 212_000 },
   "dist/agents-web-components.root.bundle.js": { minified: 457_000, gzip: 140_000 },
   [LAZY_CHUNK]: { minified: 28_000, gzip: 9_000 },
-  "dist/agents-web-components.a2ui.bundle.js": { minified: 177_000, gzip: 59_000 },
+  "dist/agents-web-components.a2ui.bundle.js": { minified: 187_000, gzip: 62_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 20_000, gzip: 8_000 },
   "dist/agents-web-components.threads.bundle.js": { minified: 72_000, gzip: 22_000 },
   "dist/agents-web-components.inbox.bundle.js": { minified: 18_000, gzip: 7_000 },
@@ -443,7 +443,7 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.skills.bundle.js": { minified: 30_000, gzip: 10_000 },
   "dist/agents-web-components.answer.bundle.js": { minified: 117_000, gzip: 40_000 },
   "dist/agents-web-components.connectors.bundle.js": { minified: 52_000, gzip: 15_000 },
-  "dist/agents-web-components.widget.bundle.js": { minified: 192_000, gzip: 63_000 },
+  "dist/agents-web-components.widget.bundle.js": { minified: 216_000, gzip: 70_000 },
 };
 
 /**

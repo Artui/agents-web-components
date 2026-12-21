@@ -1,10 +1,13 @@
 import { A2UI_STYLES } from "../a2ui/a2ui_styles.js";
+import { CHART_STYLES } from "../ui/charts/chart_styles.js";
 
 // The widget's shadow stylesheet, then the a2ui rules its surface is drawn
-// with. Public --ag-ui-* tokens are read into --_* aliases on :host only, as
-// the answer does, so a theme set on an ancestor reaches it too; every alias
-// the a2ui rules use is declared here (a test holds that), since no chat is
-// around to declare it. It sets no color-scheme: it sits in the host's page.
+// with and the rules inside a chart, which a chat has in its own sheet. Public
+// --ag-ui-* tokens are read into --_* aliases on :host only, as the answer
+// does, so a theme set on an ancestor reaches it too; every alias those rules
+// use, and each colour a chart names itself, is declared here (a test holds
+// that), since no chat is around to declare it. It sets no color-scheme: it
+// sits in the host's page.
 const HOST_STYLES = `
 :host {
   --_fg: var(--ag-ui-fg, light-dark(#1b1b1d, #ececee));
@@ -29,6 +32,13 @@ const HOST_STYLES = `
   --_leading: var(--ag-ui-leading, 1.55);
   --_space: var(--ag-ui-space, 10px);
   --_pad: var(--ag-ui-pad, 16px);
+  --_chart-max-width: var(--ag-ui-chart-max-width, 480px);
+  --_chart-1: var(--ag-ui-chart-1, var(--_fg));
+  --_chart-2: var(--ag-ui-chart-2, color-mix(in oklch, var(--_fg) 32%, var(--_bg)));
+  --_chart-3: var(--ag-ui-chart-3, #e0803c);
+  --_chart-4: var(--ag-ui-chart-4, #b563d8);
+  --_chart-5: var(--ag-ui-chart-5, #d84f6e);
+  --_chart-6: var(--ag-ui-chart-6, #3ba7c4);
   display: block;
   box-sizing: border-box;
   min-width: 0;
@@ -102,29 +112,40 @@ const HOST_STYLES = `
   background: var(--_wash);
   color: var(--_fg);
 }
+/* The icon and the label centre on each other in a row of their own, and wrap with the label if a host gives a long one. */
+.frame-button[part~="pin"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
 /* Pinned or not shows in the pin's shape, a tilted outline or solid and upright, so not by colour alone. */
 .pin-icon {
-  width: 1.1em;
+  flex: none;
+  overflow: visible;
+  width: 0.642em;
   height: 1.1em;
-  margin-inline-end: 4px;
-  vertical-align: -0.15em;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   rotate: 45deg;
+  translate: -0.064em 0.064em;
 }
 [aria-pressed="true"] > .pin-icon {
   fill: currentColor;
   rotate: none;
+  translate: none;
 }
 .retry {
   align-self: flex-start;
 }
+/* Normal, not the card's anywhere: that lowers a table column's least width to one character. */
 .surface {
   min-width: 0;
   overflow-x: auto;
+  overflow-wrap: normal;
 }
 .saved,
 .frozen,
@@ -226,4 +247,4 @@ const HOST_STYLES = `
 }
 `;
 
-export const WIDGET_STYLES: string = [HOST_STYLES, A2UI_STYLES].join("\n");
+export const WIDGET_STYLES: string = [HOST_STYLES, A2UI_STYLES, CHART_STYLES].join("\n");

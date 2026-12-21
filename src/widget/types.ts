@@ -3,9 +3,13 @@ export interface WidgetStrings {
   readonly loading: string;
   /** The widget could not be fetched or drawn. */
   readonly failed: string;
-  /** A `401` or `403` to the fetch. */
+  /** The same after no answer, a `502`, `503` or `504`, while the element still tries by itself. */
+  readonly retrying: string;
+  /** A `401` to the fetch. */
+  readonly signInExpired: string;
+  /** A `403` to the fetch or a refresh. */
   readonly forbidden: string;
-  /** A `404` to the fetch. */
+  /** A `404` to the fetch or a refresh. */
   readonly notFound: string;
   readonly retry: string;
   readonly refresh: string;
@@ -13,6 +17,10 @@ export interface WidgetStrings {
   readonly refreshing: string;
   readonly refreshed: string;
   readonly refreshFailed: string;
+  /** The same after no answer, a `502`, `503` or `504`, while the element still tries by itself. */
+  readonly refreshRetrying: string;
+  /** A `401` to a refresh, which keeps the data on the card. */
+  readonly refreshSignInExpired: string;
   /** Asked inside the server's floor: the refresh is sent in `{seconds}`, when the floor lets it. */
   readonly refreshSoon: string;
   /** The button the `chat-about` attribute puts on a card. */
@@ -20,6 +28,12 @@ export interface WidgetStrings {
   /** The toggle's name, pressed while the widget is pinned. */
   readonly pin: string;
   readonly pinFailed: string;
+  /** The button that prints a widget. */
+  readonly print: string;
+  /** On paper, under a live widget's title: `{time}` is when its data was read. */
+  readonly readAt: string;
+  /** The same where its data was not read here: `{time}` is when it was printed. */
+  readonly printedAt: string;
   /** A snapshot's line; `{time}` is when its data was saved. */
   readonly savedAt: string;
   /** The same, with `{name}`, the person who saved it. */
@@ -132,6 +146,16 @@ export interface ClientCall {
   readonly id: string;
   readonly tool: string;
   readonly args: Record<string, unknown>;
+}
+
+/** One widget, as a print takes it. */
+export interface Printable {
+  /** The element on the page, whose tokens, font and direction the paper takes. */
+  readonly element: HTMLElement;
+  /** What is moved onto the paper, and back. */
+  readonly surface: HTMLElement;
+  /** What is written above it, made anew each time. */
+  readonly lines: () => readonly Node[];
 }
 
 /** What the server asks the viewer to agree to. */

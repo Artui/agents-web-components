@@ -40,6 +40,10 @@ export class RunFollower {
   /** The thread a list named while the chat was busy, to ask again once it is idle. */
   #pending: string | null = null;
   #chain: Promise<void> = Promise.resolve();
+  /** The thread whose list rows may still echo a run this chat drove, until a list drops them. */
+  #echo: string | null = null;
+  #warnedPoll = false;
+  #warnedList = false;
 
   constructor(host: RunFollowerHost) {
     this.#host = host;
@@ -49,10 +53,16 @@ export class RunFollower {
   listed(threads: readonly ThreadMeta[]): void {
     const threadId = this.#host.threadId();
     const row = threads.find((thread) => thread.threadId === threadId);
+    if (this.#echo !== threadId) {
+      this.#echo = null;
+    }
     if (row === undefined || !followed(row.status)) {
+      this.#echo = null;
       return;
     }
-    if (this.#host.idle()) {
+    if (this.#host.runs() === null) {
+      this.#unjoinable(row.threadId);
+    } else if (this.#host.idle()) {
       this.#enqueue(() => this.#check(row.threadId));
     } else {
       this.#pending = row.threadId;
@@ -62,6 +72,7 @@ export class RunFollower {
   /** `runId` on `threadId` is the chat's own (its stream declared it, or a restore drew it): never joined. */
   ran(threadId: string, runId: string): void {
     this.#own = { threadId, runId };
+    this.#echo = threadId;
   }
 
   /** The chat has nothing of its own in flight again: ask again of a list it was busy for. */
@@ -75,6 +86,12 @@ export class RunFollower {
 
   /** Poll the thread on screen's run log until the function returned is called. */
   start(): () => void {
+    if (this.#host.runs() === null && !this.#warnedPoll) {
+      this.#warnedPoll = true;
+      console.warn(
+        "<ag-ui-chat>: data-poll-runs does nothing without data-detach-runs, which gives the chat the run routes it polls.",
+      );
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = (): void => {
       timer = setTimeout(() => {
@@ -87,6 +104,20 @@ export class RunFollower {
     };
     tick();
     return () => clearTimeout(timer);
+  }
+
+  /** A list says the thread runs and the chat has no run routes: warn once, unless the chat ran it. */
+  #unjoinable(threadId: string): void {
+    if (!this.#host.idle()) {
+      this.#echo = threadId;
+    }
+    if (this.#echo === threadId || this.#warnedList) {
+      return;
+    }
+    this.#warnedList = true;
+    console.warn(
+      "<ag-ui-chat>: the open thread is running a run this chat did not start, and data-detach-runs is off, so the chat cannot join it.",
+    );
   }
 
   #enqueue(task: () => Promise<void>): void {

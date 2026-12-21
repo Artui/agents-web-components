@@ -35,6 +35,7 @@ There are two kinds, chosen when the widget is saved:
 | `refresh-seconds` | Refresh a live widget this many seconds after the last refresh ended. Unset, or not a positive number, sets no interval. |
 | `chat-about` | Show the [Chat about this](#chat-about-this) button. Its value is what the agent looks at to begin with, `widget`, `data` or `both`; empty, or anything else, is `both`. |
 | `block-remote-images` | Load no image from another origin than the page's. See [Images from other servers](#images-from-other-servers). |
+| `data-print-button` | `"false"` takes the [Print button](#printing) off. It is on by default, and for any other value. |
 | `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | The CSRF token, or the cookie to read it from, and the header to send it in (`X-CSRFToken` by default). See [Authenticating](#authenticating). |
 
 Nothing is sent until both `data-widgets-url` and `widget-id` are set. Changing either clears the
@@ -54,11 +55,14 @@ again.
 | Method | What it does |
 | --- | --- |
 | `refresh()` | Reads the data again. Returns a promise that resolves once the new data is drawn or the refresh has failed; it does not reject. While the widget is still loading, it resolves once the load and the refresh that follows it are done. |
+| `print()` | Opens the browser's print dialog for this widget alone. See [Printing](#printing). |
 | `registerTool(tool)` | Gives the widget a tool your page holds. See [Data the page holds](#data-the-page-holds). |
 
 Called too soon after the last refresh, `refresh()` resolves at once and the request goes when the
 server's limit allows it. On a widget that could not be loaded it loads it again. On a snapshot,
-and on a widget with nothing to refresh, it does nothing.
+and on a widget with nothing to refresh, it does nothing. While the element is
+[trying again by itself](#when-the-server-does-not-answer), the Try again and Refresh buttons ask at
+once, in place of the try that waits; `refresh()` leaves that try to come and resolves at once.
 
 ## Refreshing
 
@@ -81,6 +85,35 @@ a refresh that came due meanwhile is sent when the page is shown again.
 Every request a widget or a list sends is given up after 60 seconds, as if no answer came: a
 refresh, an action, a pin, a delete, and the loading of either, which then offers Try again.
 
+### When the server does not answer
+
+A page opened while the server restarts recovers without a click. When loading a widget or refreshing
+it gets no answer, a `502`, a `503` or a `504`, the element tries again by itself: up to four times,
+after about 2, 4, 8 and 16 seconds, each with up to half as much added at random so that the cards of a
+page do not all ask at once. No try is made while the page is hidden; one that came due meanwhile is
+made when it is shown.
+
+Until the last of them the card says "Could not load the widget. Trying again...", with Try again under
+it, or "Could not refresh, trying again. This is the data read before.". The line is written once, so a
+screen reader hears it once and not at each try. After the last try the card says that it failed, and
+nothing more is sent until someone presses the button; a widget with `refresh-seconds` goes on with its
+interval, one request each time, no closer together than the server's limit.
+
+Pressing Try again or Refresh while a try waits sends one request at once in its place, and the count
+starts over. So it does after a refresh that worked, another `widget-id` or `data-widgets-url`, and an
+action that worked. A page that calls `refresh()` meanwhile, in the `ag-ui-widget-error` event for one,
+changes none of this: the try that waits comes in its time, so a server that is down is not asked
+again and again. Called when no try waits, after the last one failed, it asks at once and starts the
+count over.
+
+Such a refresh does not wait out the server's limit first, since the server most often never saw it. If
+it did, it answers the next one with a `429`, which the element follows as above.
+
+Only reading is repeated. **An action, a pin and a delete are never sent again by the element**, and no
+other answer is tried again by itself: not a `401`, `403`, `404` or `500`. Nor is the list's own
+request: `<ag-ui-widgets>` that could not be loaded waits for its Try again, while each card in it does as
+above.
+
 ### What the viewer sees
 
 Each part of a widget's data ends a refresh in one of these ways. One part never changes another.
@@ -94,8 +127,10 @@ Each part of a widget's data ends a refresh in one of these ways. One part never
 
 Data that is refused or could not be read is emptied, so an old value is never taken for a new one.
 When the whole request fails, the card keeps what it showed and says "Could not refresh. This is
-the data read before."; data the page was still to supply is emptied. That includes a `401`, which is
-often only a sign-in that expired.
+the data read before."; data the page was still to supply is emptied. While the element still
+[tries again by itself](#when-the-server-does-not-answer), it says that instead. A `401`, which is often
+only a sign-in that expired, keeps the data too, and says "Your sign-in has expired. Sign in again to
+refresh. This is the data read before."
 
 A `403` or a `404` to the whole request is different: this viewer lost access, or the widget is gone.
 The card empties, title and buttons too (a list's [Delete](#deleting) stays), and says "You may not see this widget." or "This widget could
@@ -192,6 +227,46 @@ of its own `data-widgets-url` and `widget-id` on the document. A pin heard while
 fetched, or while its own press is on its way, is kept: the fetch shows it, and a press that fails
 goes back to it.
 
+## Printing
+
+Every drawn widget, in a list too, has a Print button. It opens the browser's print dialog, which can
+also save a PDF, with that one widget on the paper and nothing else of the page. A surface that is not
+saved has no such button. To have none, write the attribute, on one widget or on the list:
+
+```html
+<ag-ui-widget data-widgets-url="/agent/widgets/" widget-id="42" data-print-button="false"></ag-ui-widget>
+```
+
+`print()` does the same from your code, with or without the button. It returns a promise that resolves once
+the dialog is closed or was refused; it does not reject. It does nothing while no widget is drawn or another
+one is printing. A browser may refuse a dialog nobody pressed for, and a sandboxed frame opens one only with
+`allow-modals`. Images still on their way are waited for, three seconds at most. For half a minute after a
+print the browser refused, or until a press or a key on the page, the browser menu's own Print prints the
+widget, not the page.
+
+On the paper are the widget's title and the whole surface, however little of it the page showed, with what
+is typed in it and without its buttons. Between them stand:
+
+- when a live widget's data was read ("Data read Nov 30, 2026, 5:30 PM"), or when it is printed if none of
+  it was read on this page; for a snapshot, when and by whom it was saved;
+- the lines about a refresh that failed, and data that is not shown, was not read or is kept as saved.
+
+It is dark on white whatever the page's theme. The font, sizes, accent and chart colours are your
+[tokens](theming.md), the last two darkened where they would not show on white. The other colours are the
+widget's own.
+
+What to know when the page is yours to change:
+
+- **The surface is moved, not copied**: to the end of `<body>` while the dialog is open, then back, with its
+  focus and scroll positions. The callbacks of a custom element in it run again, and an `<iframe>` in it
+  loads again.
+- **`::part()` rules do not reach the paper**, and neither do custom properties of your own set on an element
+  around the widget. Set those on `:root`.
+- **[Your own components](#your-own-components) print as they are.** Give one that scrolls, or has buttons of
+  its own, an `@media print` rule. A table too wide for the paper may be cut at its edge.
+- **Margins and paper size** are the page's `@page` rule and what the viewer picks.
+- **A long table repeats its header** on each sheet in Chromium and Firefox; WebKit, Safari's engine, prints it once.
+
 ## Chat about this
 
 With `chat-about` a drawn widget, a snapshot too, has a Chat about this button. Without the attribute
@@ -265,7 +340,7 @@ and in one where it is narrow.
 | `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
 | `pinned` | List only the widgets this viewer pinned. |
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
-| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
+| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
 `catalog` and `strings`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
@@ -372,6 +447,42 @@ Set it in the same task as `defineWidget()`, or before you insert the element: a
 fetches the widget again. It throws on a catalog `registerA2ui` would refuse. Keep the renderers of
 every `catalogId` a widget was saved under; one saved under another id draws a notice.
 
+### Charts
+
+A widget draws a chart when its catalog has the Chart component. It is off by default here as in the
+chat, and one catalog serves both:
+
+```js
+import { chartComponent, defineWidget } from "@artooi/agents-web-components/widget";
+
+defineWidget();
+document.querySelector("ag-ui-widget").catalog = {
+  catalogId: "https://example.com/a2ui/v1/catalog.json", // the id given to registerA2ui
+  ...chartComponent(),
+};
+```
+
+Set it on `<ag-ui-widgets>` the same way. Only a chart the agent drew [with this
+component](server-pushed-ui.md#a-chart-that-can-be-saved) can be saved: one from the `render_chart`
+tool or pushed as a `chart` activity is not a surface, and has no Save as a widget button.
+
+- **A refresh draws it again** from the rows it read.
+- **Data that was refused, could not be read or came back empty** leaves "This chart has no data to
+  show." in the chart's place, under its title. The card's own line says which it was, and the rest
+  of the widget is drawn as before.
+- **A recipe's answer for one path is limited by your server**, to 64 KB where django-spec-agents runs it. That is far
+  less than the 20,000 points a chart can hold, so have the recipe add up by month or by customer
+  rather than return every record.
+- **Values have to be numbers.** Have the recipe turn a decimal sent as text into one. A field the
+  tool formats, as `"$12.345"`, has none to draw.
+- **The words in a chart's place come from the catalog**, `chartComponent({ empty, undrawable })`,
+  not from the widget's `strings`, so a chat and a widget say the same.
+
+The [chart tokens](theming.md) `--ag-ui-chart-1` to `--ag-ui-chart-6` and `--ag-ui-chart-max-width`
+set on the page reach it as they reach the chat.
+
+### Controls of your own
+
 A renderer that sends an action should also call `scope.gate(action, (allowed) => ...)` and draw
 its control disabled while `allowed` is `false`. Without it the control looks usable and does
 nothing when the action is unbound or another one is on its way. In a chat it is always `true`.
@@ -388,7 +499,7 @@ carries the widget's data.
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
 | `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |
 | `ag-ui-chat-about` | [Chat about this](#chat-about-this) was pressed. | `{id, title, include}`; `include` is `widget`, `data` or `both` |
-| `ag-ui-widget-error` | A request failed. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` |
+| `ag-ui-widget-error` | A request failed: each one, a [try](#when-the-server-does-not-answer) made by the element included. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` |
 
 The names are exported as `WIDGET_LOADED_EVENT`, `WIDGET_REFRESHED_EVENT`, `WIDGET_ACTED_EVENT`,
 `WIDGET_PINNED_EVENT`, `CHAT_ABOUT_EVENT` and `WIDGET_ERROR_EVENT`, and the details as the types
@@ -405,11 +516,15 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 
 | What failed | What the viewer sees |
 | --- | --- |
-| Loading, `401` or `403` | "You may not see this widget." and Try again |
+| Loading, `401` | "Your sign-in has expired. Sign in again to see this widget." and Try again |
+| Loading, `403` | "You may not see this widget." and Try again |
 | Loading, `404` | "This widget could not be found." and Try again |
+| Loading, no answer, `502`, `503` or `504` | "Could not load the widget. Trying again..." and Try again while the element [tries by itself](#when-the-server-does-not-answer), then as the next row |
 | Loading, anything else | "Could not load the widget." and Try again |
 | Refreshing, `403` or `404` | Nothing of the widget: the line of a load that failed the same way (that of an action without an answer, if one was on its way), and Try again |
-| Refreshing, anything else, a `401` included | The data read before, and a line that says so |
+| Refreshing, `401` | The data read before, and "Your sign-in has expired. Sign in again to refresh. This is the data read before." |
+| Refreshing, no answer, `502`, `503` or `504` | The data read before, and "Could not refresh, trying again. This is the data read before." while the element [tries by itself](#when-the-server-does-not-answer), then as the next row |
+| Refreshing, anything else | The data read before, and "Could not refresh. This is the data read before." |
 | An action, no answer, `502`, `504` or an unreadable success | "No answer came back, so it may have been done. Check before you try again."; nothing is sent again |
 | An action that asks about [a number it cannot show](#consent) | "Not done: it holds a number too large to be shown exactly, so there is no way to check it here."; nothing is sent again |
 | An action, anything else | "That did not work."; nothing is sent again |
@@ -455,13 +570,21 @@ See [Authenticating requests](authentication.md) for another origin.
 widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" };
 ```
 
+The lines about a request that failed are `failed`, `retrying`, `signInExpired`, `forbidden` and
+`notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.
+
+The [Print](#printing) button is `print`, and the line on paper that dates a live widget is `readAt`, or
+`printedAt` when its data was not read here, each with `{time}`.
+
+What a [chart](#charts) with nothing to draw says is set in the catalog instead.
+
 It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and follows the page's
 `color-scheme`. Its parts:
 
 | Parts | What they are |
 | --- | --- |
 | `widget`, `header`, `title` | The card, its top row and its title |
-| `pin`, `refresh`, `chat-about`, `retry` | The buttons |
+| `pin`, `refresh`, `print`, `chat-about`, `retry` | The buttons |
 | `saved` | A snapshot's line: when and by whom |
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
 | `messages`, `withheld`, `unread`, `status` | The lines under the surface |
@@ -490,6 +613,6 @@ ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 191 KB
-minified (about 62 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 209 KB
+minified (about 67 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

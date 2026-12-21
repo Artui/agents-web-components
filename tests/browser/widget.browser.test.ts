@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { A2UI_STYLES } from "../../src/a2ui/a2ui_styles.js";
+import { seriesColor } from "../../src/ui/charts/chart_block.js";
+import { CHART_STYLES } from "../../src/ui/charts/chart_styles.js";
 import {
   type AgUiWidget,
   type AgUiWidgets,
@@ -421,8 +423,13 @@ describe("<ag-ui-widget> in a browser", () => {
 
   it("declares every alias the surface's own styles read, with no chat to do it", async () => {
     const element = await refreshed("1");
-    const names = new Set(A2UI_STYLES.match(/(?<=var\()--_[a-z0-9-]+/g));
-    expect(names.size).toBeGreaterThan(15);
+    // A chart names its series colours itself, in no rule.
+    const series = Array.from({ length: 12 }, (_, index) => seriesColor(index)).join();
+    const names = new Set(
+      `${A2UI_STYLES}${CHART_STYLES}${series}`.match(/(?<=var\()--_[a-z0-9-]+/g),
+    );
+    expect([...names]).toEqual(expect.arrayContaining(["--_chart-max-width", "--_chart-6"]));
+    expect(names.size).toBeGreaterThan(20);
     const style = getComputedStyle(element);
     for (const name of names) {
       expect(style.getPropertyValue(name), name).not.toBe("");
@@ -453,7 +460,8 @@ describe("the Pin button", () => {
       const ink = getComputedStyle(pin).color;
       expect(pin.getAttribute("aria-pressed")).toBe("true");
       expect(look()).toEqual([ink, ink, "none"]);
-      expect(icon.getBoundingClientRect().width).toBeGreaterThan(10);
+      expect(icon.getBoundingClientRect().height).toBeGreaterThan(10);
+      expect(icon.getBoundingClientRect().width).toBeGreaterThan(6);
       expect(icon.getBoundingClientRect().right).toBeLessThanOrEqual(
         pin.getBoundingClientRect().right,
       );
