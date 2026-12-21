@@ -241,7 +241,7 @@ the dialog is closed or was refused; it does not reject. It does nothing while n
 one is printing. A browser may refuse a dialog nobody pressed for, and a sandboxed frame opens one only with
 `allow-modals`. Images still on their way are waited for, three seconds at most. For half a minute after a
 print the browser refused, or until a press or a key on the page, the browser menu's own Print prints the
-widget too.
+widget, not the page.
 
 On the paper are the widget's title and the whole surface, however little of it the page showed, with what
 is typed in it and without its buttons. Between them stand:
