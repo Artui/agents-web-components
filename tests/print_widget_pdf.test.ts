@@ -225,7 +225,7 @@ beforeAll(async () => {
   browser = await chromium.launch();
 }, 60_000);
 
-afterAll(() => browser.close());
+afterAll(() => browser.close(), 60_000);
 
 describe("a widget printed from a list on a page that cuts it off", () => {
   it("is whole on paper, alone, and dark on white, under a strict style-src", async () => {
