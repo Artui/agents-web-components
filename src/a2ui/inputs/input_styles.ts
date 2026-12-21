@@ -145,6 +145,21 @@ textarea[part~="a2ui-text-field-input"] {
   cursor: default;
   opacity: 0.6;
 }
+/*
+ * Each text of an input breaks a long word itself, as a Text does, so it holds wherever the surface
+ * is drawn: the widget's card no longer sets this for the whole surface.
+ */
+[part~="a2ui-text-field-label"],
+[part~="a2ui-choice-picker-label"],
+[part~="a2ui-check-box-text"],
+[part~="a2ui-choice-picker-option-text"],
+[part~="a2ui-button-message"],
+[part~="a2ui-text-field-message"],
+[part~="a2ui-check-box-message"],
+[part~="a2ui-choice-picker-message"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 [part~="a2ui-button-message"],
 [part~="a2ui-text-field-message"],
 [part~="a2ui-check-box-message"],

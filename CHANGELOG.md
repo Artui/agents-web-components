@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Pin button on a saved widget is centred on its label.** The icon sat a pixel above the
+  button's middle, and the icon and text together sat right of it, with about 3 px more room before
+  the icon than after the text. The button is now laid out as a row with the icon and label centred
+  on each other, one gap between them, and the icon's box fits the drawing, so a pinned (solid,
+  upright) and an unpinned (tilted outline) pin both sit in the middle and pinning changes neither
+  the button's width nor its height. A long label wraps beside the icon. Host opt-in: none; the
+  fix is in the widget's own styles, and a host that styles `::part(pin)` with its own `display`
+  keeps what it set.
+- **A table a host draws in a widget keeps its words whole.** The widget set `overflow-wrap:
+  anywhere` on the whole card, which every component a host drew inside it inherited, and which
+  lowers a table column's least width to one character: amounts and names broke in the middle and
+  a column shrank to a few characters. The surface now resets it to `normal`, so a wide host table
+  scrolls sideways in the card; the title, the saved line and the messages still break a long word,
+  and so does each basic component's own text (a CheckBox or ChoicePicker label and option, a
+  TextField label, and the messages under an input), which now say so themselves. A surface in
+  `<ag-ui-chat>` inherits the message's `break-word`, which leaves a column's width alone, so it is
+  unchanged. Host opt-in: none. Only a host component that relied on the card's break-anywhere for
+  its own text now needs `overflow-wrap: anywhere` of its own.
+
 ## [0.47.0] — 2026-12-18
 
 ### Added
