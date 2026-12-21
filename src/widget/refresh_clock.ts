@@ -5,13 +5,15 @@ const MAX_DELAY_MS = 2_147_483_647;
  * When a widget may ask for a refresh, and when it will by itself.
  *
  * The floor is the time before which no refresh may be asked. A refresh
- * {@link plan}ned never comes before it, nor while the document is hidden:
- * one whose time passed meanwhile comes when the document is shown again.
+ * {@link plan}ned never comes before it, and a {@link retry} does not heed it.
+ * Neither comes while the document is hidden: one whose time passed meanwhile
+ * comes when the document is shown again.
  */
 export class RefreshClock {
   readonly #due: () => void;
   #floor = 0;
   #at: number | null = null;
+  #retrying = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(due: () => void) {
@@ -30,8 +32,17 @@ export class RefreshClock {
 
   /** Ask in `seconds`, or as soon as the floor lets it, in place of what was planned; `null` plans none. */
   plan(seconds: number | null): void {
-    this.#at = seconds === null ? null : performance.now() + seconds * 1000;
-    this.#arm();
+    this.#set(seconds, false);
+  }
+
+  /** Try what failed again in `seconds`, floor or not, in place of what was planned. */
+  retry(seconds: number): void {
+    this.#set(seconds, true);
+  }
+
+  /** Whether what is planned is a {@link retry}. */
+  get retrying(): boolean {
+    return this.#at !== null && this.#retrying;
   }
 
   /** Follow the document's visibility, until {@link stop}. */
@@ -44,12 +55,19 @@ export class RefreshClock {
     this.plan(null);
   }
 
+  #set(seconds: number | null, retrying: boolean): void {
+    this.#at = seconds === null ? null : performance.now() + seconds * 1000;
+    this.#retrying = retrying;
+    this.#arm();
+  }
+
   readonly #arm = (): void => {
     clearTimeout(this.#timer);
     if (this.#at === null || document.hidden) {
       return;
     }
-    const left = Math.max(this.#at, this.#floor) - performance.now();
+    const from = this.#retrying ? this.#at : Math.max(this.#at, this.#floor);
+    const left = from - performance.now();
     if (left > 0) {
       this.#timer = setTimeout(this.#arm, Math.min(left, MAX_DELAY_MS));
       return;

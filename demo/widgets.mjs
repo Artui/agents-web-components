@@ -524,7 +524,7 @@ export function widgetsRoute(req, res, path) {
   }
   const [, id, route] = match;
   // What the page asks to be refused with, to show what each does to a card that is drawn.
-  const refusal = { 401: 401, 403: 403, 404: 404 }[req.headers["x-demo-refuse"]];
+  const refusal = { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers["x-demo-refuse"]];
   if (refusal !== undefined) {
     json(res, refusal, { error: "refused, as the page asked" });
   } else if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {

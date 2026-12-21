@@ -4,6 +4,8 @@ import type { WidgetStrings } from "./types.js";
 export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   loading: "Loading the widget...",
   failed: "Could not load the widget.",
+  retrying: "Could not load the widget. Trying again...",
+  signInExpired: "Your sign-in has expired. Sign in again to see this widget.",
   forbidden: "You may not see this widget.",
   notFound: "This widget could not be found.",
   retry: "Try again",
@@ -11,6 +13,9 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   refreshing: "Refreshing...",
   refreshed: "Refreshed.",
   refreshFailed: "Could not refresh. This is the data read before.",
+  refreshRetrying: "Could not refresh, trying again. This is the data read before.",
+  refreshSignInExpired:
+    "Your sign-in has expired. Sign in again to refresh. This is the data read before.",
   refreshSoon: "It refreshes again in {seconds} seconds.",
   chatAbout: "Chat about this",
   pin: "Pin",
