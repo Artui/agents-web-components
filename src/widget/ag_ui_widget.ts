@@ -210,7 +210,7 @@ export class AgUiWidget extends HTMLElement {
   #reading: Promise<void> = Promise.resolve();
   /** The fetch and first refresh of the widget on its way, which a refresh asked for meanwhile joins. */
   #loading: Promise<void> | null = null;
-  /** How many tries were made by themselves since the last answer, or since the viewer or the page asked. */
+  /** Tries made by themselves since a refresh that worked, or since the viewer or a page asked with none waiting. */
   #tries = 0;
   /** The last pin heard while this one was fetching or pressing, which a later answer must not undo. */
   #heardPin: boolean | null = null;
@@ -330,12 +330,21 @@ export class AgUiWidget extends HTMLElement {
    * Read the widget's data again, and resolve once it is drawn or has failed.
    * Inside the server's floor it resolves at once, and the refresh is sent when
    * the floor lets it. A widget that could not be fetched is fetched again.
-   * Nothing for a snapshot, or for a widget with no bound path.
+   * While a try at a failed read is planned it is left to come, and this
+   * resolves at once. Nothing for a snapshot, or for a widget with no bound path.
    */
   refresh(): Promise<void> {
+    return this.#refreshNow(true);
+  }
+
+  /** `leaveTry`: a try planned by itself comes in place of this, as for a page that asks. */
+  #refreshNow(leaveTry = false): Promise<void> {
     if (this.#scheduled) {
       // The fetch starts when this task ends, ahead of this: join it then.
-      return Promise.resolve().then(() => this.refresh());
+      return Promise.resolve().then(() => this.#refreshNow(leaveTry));
+    }
+    if (leaveTry && this.#clock.retrying) {
+      return Promise.resolve();
     }
     this.#tries = 0;
     if (this.#loading !== null) {
@@ -546,7 +555,7 @@ export class AgUiWidget extends HTMLElement {
     });
     if (!life.signal.aborted) {
       this.#loading = null;
-      await this.refresh();
+      await this.#refreshNow();
     }
   }
 
@@ -580,7 +589,7 @@ export class AgUiWidget extends HTMLElement {
     } else {
       this.#say("refreshing");
     }
-    void this.refresh();
+    void this.#refreshNow();
   }
 
   /** Start a refresh, in place of one in flight; `acted` when an action that ended `ok` asks for it. */
