@@ -2929,6 +2929,71 @@ describe("a read that got no answer", () => {
     expect(refreshes()).toBe(8);
   });
 
+  describe.each(["in the event", "after a macrotask", "not in an event"] as const)(
+    "a page that asks again %s",
+    (when) => {
+      /** Calls `refresh()` for each error, at most forty times so a loop cannot hold the run. */
+      function asking(element: AgUiWidget): () => number {
+        let calls = 0;
+        if (when !== "not in an event") {
+          element.addEventListener("ag-ui-widget-error", () => {
+            calls += 1;
+            if (calls > 40) {
+              return;
+            }
+            if (when === "in the event") {
+              void element.refresh();
+            } else {
+              setTimeout(() => void element.refresh(), 0);
+            }
+          });
+        }
+        return () => calls;
+      }
+
+      it("leaves the try at a failed load to come in its time", async () => {
+        serve({ "GET 1/": [DOWN, DOWN, live({}, [BUDGET])], "POST 1/refresh/": [ALL_READ] });
+        const element = mount("1");
+        asking(element);
+        await settle();
+        await pass(1);
+        let resolved = false;
+        void element.refresh().then(() => {
+          resolved = true;
+        });
+        await pass(0.5);
+        expect([loads(), resolved]).toEqual([1, true]);
+        await pass(0.5);
+        expect(loads()).toBe(2);
+        await pass(3);
+        expect(loads()).toBe(2);
+        await pass(1);
+        expect(loads()).toBe(3);
+      });
+
+      it("leaves the try at a failed refresh to come in its time", async () => {
+        const element = await drawn([DOWN, DOWN, ALL_READ]);
+        const calls = asking(element);
+        find(element, "refresh").click();
+        await settle();
+        await pass(1);
+        let resolved = false;
+        void element.refresh().then(() => {
+          resolved = true;
+        });
+        await pass(0.5);
+        expect([refreshes(), resolved]).toEqual([1, true]);
+        await pass(0.5);
+        expect(refreshes()).toBe(2);
+        await pass(3);
+        expect(refreshes()).toBe(2);
+        await pass(1);
+        expect(refreshes()).toBe(3);
+        expect(calls()).toBe(when === "not in an event" ? 0 : 2);
+      });
+    },
+  );
+
   it("keeps the focus on Try again through its tries, and on the card once it is drawn", async () => {
     serve({ "GET 1/": [DOWN, DOWN, recorded.detail], "POST 1/refresh/": [ALL_READ] });
     const element = mount("1");

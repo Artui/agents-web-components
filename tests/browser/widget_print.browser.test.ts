@@ -226,6 +226,22 @@ describe("printing a widget", () => {
     expect(box.scrollTop).toBe(120);
   });
 
+  it("gives back how far a box was scrolled sideways alone", async () => {
+    const element = await mount();
+    const own = gauge(part(element, "surface"));
+    const wide = document.createElement("div");
+    wide.style.cssText = "height: 40px; width: 80px; overflow: auto";
+    const long = document.createElement("div");
+    long.style.cssText = "height: 10px; width: 400px";
+    wide.append(long);
+    own.shadowRoot?.append(wide);
+    wide.scrollLeft = 120;
+    expect([wide.scrollLeft, wide.scrollTop]).toEqual([120, 0]);
+    void element.print();
+    say("afterprint");
+    expect([wide.scrollLeft, wide.scrollTop]).toEqual([120, 0]);
+  });
+
   it("takes no focus from what the viewer went to, nor from its own button", async () => {
     const element = await mount();
     const elsewhere = document.body.appendChild(document.createElement("input"));

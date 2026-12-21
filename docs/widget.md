@@ -61,8 +61,8 @@ again.
 Called too soon after the last refresh, `refresh()` resolves at once and the request goes when the
 server's limit allows it. On a widget that could not be loaded it loads it again. On a snapshot,
 and on a widget with nothing to refresh, it does nothing. While the element is
-[trying again by itself](#when-the-server-does-not-answer) it asks at once, in place of the try that
-waits.
+[trying again by itself](#when-the-server-does-not-answer), the Try again and Refresh buttons ask at
+once, in place of the try that waits; `refresh()` leaves that try to come and resolves at once.
 
 ## Refreshing
 
@@ -100,8 +100,10 @@ nothing more is sent until someone presses the button; a widget with `refresh-se
 interval, one request each time, no closer together than the server's limit.
 
 Pressing Try again or Refresh while a try waits sends one request at once in its place, and the count
-starts over. So it does after an answer, another `widget-id` or `data-widgets-url`, and an action that
-worked.
+starts over. So it does after a refresh that worked, another `widget-id` or `data-widgets-url`, and an
+action that worked. A page that calls `refresh()` meanwhile, in the `ag-ui-widget-error` event for one,
+changes none of this: the try that waits comes in its time, so a server that is down is not asked
+again and again. Called when no try waits, after the last one failed, it asks at once and starts the count over.
 
 Such a refresh does not wait out the server's limit first, since the server most often never saw it. If
 it did, it answers the next one with a `429`, which the element follows as above.
@@ -237,7 +239,9 @@ saved has no such button. To have none, write the attribute, on one widget or on
 `print()` does the same from your code, with or without the button. It returns a promise that resolves once
 the dialog is closed or was refused; it does not reject. It does nothing while no widget is drawn or another
 one is printing. A browser may refuse a dialog nobody pressed for, and a sandboxed frame opens one only with
-`allow-modals`. Images still on their way are waited for, three seconds at most.
+`allow-modals`. Images still on their way are waited for, three seconds at most. For half a minute after a
+print the browser refused, or until a press or a key on the page, the browser menu's own Print prints the
+widget too.
 
 On the paper are the widget's title and the whole surface, however little of it the page showed, with what
 is typed in it and without its buttons. Between them stand:

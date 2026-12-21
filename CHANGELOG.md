@@ -49,12 +49,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `502`, a `503` or a `504`, loading a widget (a snapshot too) and refreshing it are now sent again up to
   four times, after about 2, 4, 8 and 16 seconds with a little added at random, and not while the page is
   hidden. Meanwhile the card says that it is trying, once; after the last try it says that it failed and
-  waits for its button, or for its `refresh-seconds`. Try again or Refresh pressed meanwhile asks at once
-  and starts the count over. Such a refresh no longer waits the server's `minRefreshSeconds` out: one the
+  waits for its button, or for its `refresh-seconds`. The Try again and Refresh buttons pressed meanwhile ask
+  at once and start the count over; `refresh()` called by a page meanwhile leaves the try that waits to come
+  and resolves at once. Such a refresh no longer waits the server's `minRefreshSeconds` out: one the
   server did count is answered `429`, which is followed as before. An action, a pin and a delete are
   never sent again by themselves, no other status is tried again, and neither is the request of
   `<ag-ui-widgets>` for its list. `ag-ui-widget-error` fires for each request that failed, so up to five
-  times where it fired once: a page that shows a message or asks again for each one should expect that.
+  times where it fired once: a page that shows a message for each one should expect that, and one that calls
+  `refresh()` in the event gets no extra request while a try waits.
   Host opt-in: none, it is on for every widget. A page that sets `strings` has two new keys to put in its
   words, `retrying` and `refreshRetrying`; until it does, they are in English.
 - **A widget answered `401` says that the sign-in expired.** Loading said "You may not see this widget.",
