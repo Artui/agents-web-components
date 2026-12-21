@@ -30,6 +30,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`<ag-ui-widget>` tries a load or a refresh again by itself when the server does not answer.** A page
+  opened while the server restarts kept "Could not load the widget." on every card until someone pressed
+  Try again on each, and a refresh that failed waited as long as one that worked. After no answer, a
+  `502`, a `503` or a `504`, loading a widget (a snapshot too) and refreshing it are now sent again up to
+  four times, after about 2, 4, 8 and 16 seconds with a little added at random, and not while the page is
+  hidden. Meanwhile the card says that it is trying, once; after the last try it says that it failed and
+  waits for its button, or for its `refresh-seconds`. Try again or Refresh pressed meanwhile asks at once
+  and starts the count over. Such a refresh no longer waits the server's `minRefreshSeconds` out: one the
+  server did count is answered `429`, which is followed as before. An action, a pin and a delete are
+  never sent again by themselves, no other status is tried again, and neither is the request of
+  `<ag-ui-widgets>` for its list. `ag-ui-widget-error` fires for each request that failed, so up to five
+  times where it fired once: a page that shows a message or asks again for each one should expect that.
+  Host opt-in: none, it is on for every widget. A page that sets `strings` has two new keys to put in its
+  words, `retrying` and `refreshRetrying`; until it does, they are in English.
+- **A widget answered `401` says that the sign-in expired.** Loading said "You may not see this widget.",
+  as for a `403`, and a refresh said what it says of any failure. They now say "Your sign-in has expired.
+  Sign in again to see this widget." and "Your sign-in has expired. Sign in again to refresh. This is the
+  data read before.", which keeps the data on the card as before. A `403` and a `404` are as they were,
+  and so are `<ag-ui-widgets>`' own lines. Host opt-in: none. A page that sets `strings` has two new keys,
+  `signInExpired` and `refreshSignInExpired`; `forbidden` is no longer used for a `401`, so a page that
+  put its words for one there should move them.
 - **The chat warns, once, where an option does nothing.** `data-poll-runs` without `data-detach-runs`
   warns in the console when the poll starts, since there is no run route to poll. `data-thread-status`
   alone stays a valid setup and stays silent, until its list shows the open thread running or waiting

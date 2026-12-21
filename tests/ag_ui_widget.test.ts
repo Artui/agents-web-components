@@ -380,13 +380,13 @@ describe("loading a widget", () => {
   });
 
   it.each([
-    [failure(401), "forbidden", 401],
+    [failure(401), "signInExpired", 401],
     [failure(403), "forbidden", 403],
     [failure(500), "failed", 500],
     [{ ...recorded.detail, body: [] }, "failed", 200],
     [live({ operations: "none" }), "failed", 200],
     [live({ operations: [] }), "failed", 200],
-    [undefined, "failed", null],
+    [undefined, "retrying", null],
   ] as const)("says why a widget is not drawn %#", async (answer, key, status) => {
     serve(answer === undefined ? {} : { "GET 1/": [answer] });
     const element = mount("1");
@@ -790,7 +790,7 @@ describe("refreshing", () => {
     await vi.advanceTimersByTimeAsync(59_999);
     expect(said(element)).toBe("");
     await vi.advanceTimersByTimeAsync(1);
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshRetrying);
     late();
     await settle();
     expect(component(element, "budget")).toBe("900");
@@ -1509,7 +1509,7 @@ describe("a request that is never answered", () => {
     hold("GET 1/");
     const element = mount("1");
     await vi.advanceTimersByTimeAsync(MINUTE);
-    expect(said(element)).toBe("Could not load the widget.");
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.retrying);
     expect(find(element, "retry").hidden).toBe(false);
   });
 });
@@ -1753,6 +1753,24 @@ describe("RefreshClock", () => {
     expect(due).toHaveBeenCalledTimes(1);
     expect(clock.wait).toBe(0);
   });
+
+  it("holds a plan to the floor and a retry not, and knows which one waits", async () => {
+    const due = vi.fn();
+    const clock = new RefreshClock(due);
+    clock.hold(60);
+    clock.retry(2);
+    expect(clock.retrying).toBe(true);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(due).toHaveBeenCalledTimes(1);
+    expect(clock.retrying).toBe(false);
+    clock.retry(2);
+    clock.plan(2);
+    expect(clock.retrying).toBe(false);
+    await vi.advanceTimersByTimeAsync(57_999);
+    expect(due).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(due).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("WidgetClient", () => {
@@ -1963,8 +1981,12 @@ describe("a refresh the server refuses whole", () => {
     const { element, errors } = await refuse([failure(401)]);
     expect(component(element, "budget")).toBe("901");
     expect(find(element, "header").hidden).toBe(false);
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshSignInExpired);
     expect(errors).toEqual([{ id: "1", during: "refresh", status: 401 }]);
+    // The one that reads the data after the viewer signed in takes the line down, asked for or not.
+    serve({ "POST 1/refresh/": [ALL_READ] });
+    await element.refresh();
+    expect(said(element)).toBe("Refreshed.");
   });
 
   it("empties it as well when the second leg is refused", async () => {
@@ -2590,6 +2612,508 @@ describe("refresh() while the widget is still loading", () => {
     await joined;
     expect(find(element, "title").textContent).toBe("Invoices at the end of March");
     expect(refreshes()).toBe(0);
+  });
+});
+
+describe("a read that got no answer", () => {
+  const SECOND = 1000;
+  /** When each of the four tries is sent after the one before it, with nothing added at random. */
+  const WAITS = [2, 4, 8, 16];
+  const PASSING = [
+    ["no answer", failure(0), null],
+    ["a 502", failure(502), 502],
+    ["a 503", failure(503), 503],
+    ["a 504", failure(504), 504],
+  ] as const;
+  const DOWN = failure(503);
+  const loads = () => count("GET 1/");
+  const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * SECOND);
+  const action = (element: AgUiWidget) =>
+    find(element, "surface").querySelector("button") as HTMLButtonElement;
+
+  beforeEach(() => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+  });
+
+  /** A drawn widget whose floor has passed, its next refresh answered from `next`. */
+  async function drawn(next: Recorded[], attributes: Record<string, string> = {}) {
+    serve({ "GET 1/": [live({}, [BUDGET])], "POST 1/refresh/": [ALL_READ, ...next] });
+    const element = mount("1", attributes);
+    await settle();
+    await pass(91);
+    sent = [];
+    return element;
+  }
+
+  /** What the line under the card is changed to from now on, each write of it. */
+  function lines(element: AgUiWidget): () => string[] {
+    const written: string[] = [];
+    const node = find(element, "status");
+    const take = (records: MutationRecord[]) => {
+      written.push(...records.map(() => node.textContent ?? ""));
+    };
+    const observer = new MutationObserver(take);
+    observer.observe(node, { childList: true, characterData: true, subtree: true });
+    return () => {
+      take(observer.takeRecords());
+      return [...new Set(written)];
+    };
+  }
+
+  it.each(PASSING)("loads again by itself after %s", async (_, answer, status) => {
+    serve({ "GET 1/": [answer, live({}, [BUDGET])], "POST 1/refresh/": [ALL_READ] });
+    const element = mount("1");
+    const errors = heard(element, "ag-ui-widget-error");
+    const loaded = heard(element, "ag-ui-widget-loaded");
+    await settle();
+    expect(said(element)).toBe("Could not load the widget. Trying again...");
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
+    expect(find(element, "retry").hidden).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(loads()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(component(element, "budget")).toBe("901");
+    expect(said(element)).toBe("");
+    expect(find(element, "retry").hidden).toBe(true);
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(false);
+    expect(errors).toEqual([{ id: "1", during: "load", status }]);
+    expect(loaded).toHaveLength(1);
+    await pass(600);
+    expect(loads()).toBe(2);
+  });
+
+  it("loads a snapshot again, and never refreshes it", async () => {
+    serve({ "GET 3/": [DOWN, recorded.detailSnapshot] });
+    const element = mount("3");
+    await pass(600);
+    expect(find(element, "title").textContent).toBe("Invoices at the end of March");
+    expect(routes()).toEqual(["GET 3/", "GET 3/"]);
+  });
+
+  it.each([401, 403, 404, 409, 429, 500, 501, 505])(
+    "never loads again by itself after a %i",
+    async (status) => {
+      serve({ "GET 1/": [failure(status)] });
+      const element = mount("1");
+      await pass(600);
+      expect(loads()).toBe(1);
+      expect(find(element, "retry").hidden).toBe(false);
+    },
+  );
+
+  it.each([401, 500])("never refreshes again by itself after a %i", async (status) => {
+    const element = await drawn([failure(status)]);
+    void element.refresh();
+    await pass(600);
+    expect(refreshes()).toBe(1);
+  });
+
+  it("stops after four tries, each wait longer, with one line for them all and one at the end", async () => {
+    serve({ "GET 1/": [DOWN] });
+    const element = mount("1");
+    const errors = heard(element, "ag-ui-widget-error");
+    await settle();
+    const written = lines(element);
+    for (const [index, wait] of WAITS.entries()) {
+      expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.retrying);
+      expect(written()).toEqual([]);
+      await vi.advanceTimersByTimeAsync(wait * SECOND - 1);
+      expect(loads()).toBe(index + 1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(loads()).toBe(index + 2);
+    }
+    expect(written()).toEqual(["Could not load the widget."]);
+    expect(find(element, "retry").hidden).toBe(false);
+    await pass(3600);
+    expect(loads()).toBe(5);
+    expect(errors).toHaveLength(5);
+  });
+
+  it("adds up to half of a wait at random", async () => {
+    vi.mocked(Math.random).mockReturnValue(0.5);
+    serve({ "GET 1/": [DOWN] });
+    mount("1");
+    await settle();
+    await vi.advanceTimersByTimeAsync(2_499);
+    expect(loads()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(loads()).toBe(2);
+  });
+
+  it.each(PASSING)("refreshes again well before the floor after %s", async (_, answer, status) => {
+    const element = await drawn([answer, ALL_READ]);
+    const errors = heard(element, "ag-ui-widget-error");
+    find(element, "refresh").click();
+    await settle();
+    expect(said(element)).toBe("Could not refresh, trying again. This is the data read before.");
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
+    expect(component(element, "budget")).toBe("901");
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(refreshes()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refreshes()).toBe(2);
+    expect(said(element)).toBe("Refreshed.");
+    expect(errors).toEqual([{ id: "1", during: "refresh", status }]);
+    // It was answered, so the floor holds again, and nothing more is planned.
+    find(element, "refresh").click();
+    expect(said(element)).toBe("It refreshes again in 91 seconds.");
+    await pass(90);
+    expect(refreshes()).toBe(2);
+  });
+
+  it("waits as a 429 to its try says, since the server counted the one that got no answer", async () => {
+    const element = await drawn([failure(502), failure(429, "50"), ALL_READ]);
+    const errors = heard(element, "ag-ui-widget-error");
+    find(element, "refresh").click();
+    await pass(2);
+    expect(refreshes()).toBe(2);
+    expect(said(element)).toBe("It refreshes again in 50 seconds.");
+    await vi.advanceTimersByTimeAsync(49_999);
+    expect(refreshes()).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refreshes()).toBe(3);
+    expect(said(element)).toBe("Refreshed.");
+    expect(errors).toHaveLength(1);
+  });
+
+  it("tries the whole refresh again when the second leg got no answer", async () => {
+    const element = await drawn([recorded.refresh, DOWN, recorded.refresh, recorded.secondLeg]);
+    element.registerTool(tool("read_selection"));
+    void element.refresh();
+    await settle();
+    expect(find(element, "unread").hidden).toBe(false);
+    await pass(2);
+    expect(sent.map(({ body }) => Object.keys(body as Body))).toEqual([
+      [],
+      ["clientResults"],
+      [],
+      ["clientResults"],
+    ]);
+    expect(find(element, "unread").hidden).toBe(true);
+  });
+
+  it("stops after four tries of a refresh, then lets the viewer ask at once, for four more", async () => {
+    const element = await drawn([DOWN]);
+    void element.refresh();
+    await pass(600);
+    expect(refreshes()).toBe(5);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    find(element, "refresh").click();
+    expect(said(element)).toBe("Refreshing...");
+    await pass(600);
+    expect(refreshes()).toBe(10);
+  });
+
+  it("goes on with its interval after the last try, no sooner than the floor, once each time", async () => {
+    await drawn([DOWN], { "refresh-seconds": "1" });
+    sent = [];
+    // The interval's own refresh came in `drawn`; its four tries are what is left of it.
+    await pass(30);
+    expect(refreshes()).toBe(4);
+    await pass(90);
+    expect(refreshes()).toBe(4);
+    await pass(1);
+    expect(refreshes()).toBe(5);
+    await pass(90);
+    expect(refreshes()).toBe(5);
+    await pass(1);
+    expect(refreshes()).toBe(6);
+  });
+
+  it("has its tries again once a refresh was answered", async () => {
+    const element = await drawn([DOWN, DOWN, ALL_READ, DOWN], { "refresh-seconds": "100" });
+    void element.refresh();
+    await pass(6);
+    expect(refreshes()).toBe(3);
+    await pass(100);
+    expect(refreshes()).toBe(4);
+    await pass(30);
+    expect(refreshes()).toBe(8);
+  });
+
+  it("has all its tries for the first refresh, whatever the load took", async () => {
+    serve({ "GET 1/": [DOWN, DOWN, DOWN, recorded.detail], "POST 1/refresh/": [DOWN] });
+    mount("1");
+    await pass(600);
+    expect([loads(), refreshes()]).toEqual([4, 5]);
+  });
+
+  it("makes no try while the document is hidden, and one when it is shown", async () => {
+    serve({ "GET 1/": [DOWN] });
+    mount("1");
+    await settle();
+    setHidden(true);
+    await pass(3600);
+    expect(loads()).toBe(1);
+    setHidden(false);
+    await settle();
+    expect(loads()).toBe(2);
+
+    document.body.replaceChildren();
+    const element = await drawn([DOWN]);
+    void element.refresh();
+    await settle();
+    setHidden(true);
+    await pass(3600);
+    expect(refreshes()).toBe(1);
+    setHidden(false);
+    await settle();
+    expect(refreshes()).toBe(2);
+  });
+
+  it("makes no try once it left the page or shows another widget, and one that comes back starts over", async () => {
+    serve({ "GET 1/": [DOWN], "GET 3/": [recorded.detailSnapshot] });
+    const element = mount("1");
+    await pass(2);
+    expect(loads()).toBe(2);
+    element.remove();
+    await pass(600);
+    expect(loads()).toBe(2);
+
+    document.body.append(element);
+    await settle();
+    expect(loads()).toBe(3);
+    await pass(2);
+    expect(loads()).toBe(4);
+    element.setAttribute("widget-id", "3");
+    await pass(600);
+    expect(loads()).toBe(4);
+    expect(count("GET 3/")).toBe(1);
+    expect(find(element, "title").textContent).toBe("Invoices at the end of March");
+  });
+
+  it("fetches once, at once, for Try again while a try waits, and counts from there", async () => {
+    serve({ "GET 1/": [DOWN] });
+    const element = mount("1");
+    await pass(6);
+    expect(loads()).toBe(3);
+    await pass(1);
+    find(element, "retry").click();
+    expect(said(element)).toBe("Loading the widget...");
+    await settle();
+    expect(loads()).toBe(4);
+    await pass(600);
+    expect(loads()).toBe(8);
+  });
+
+  it("joins Try again to a try on its way, and counts from there", async () => {
+    serve({ "GET 1/": [DOWN] });
+    const element = mount("1");
+    await settle();
+    const answer = hold("GET 1/");
+    await pass(2);
+    expect(loads()).toBe(2);
+    find(element, "retry").click();
+    expect(said(element)).toBe("Loading the widget...");
+    expect(find(element, "retry").hidden).toBe(true);
+    expect(element.shadowRoot?.activeElement).toBe(find(element, "widget"));
+    await settle();
+    expect(loads()).toBe(2);
+    answer();
+    await settle();
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.retrying);
+    await pass(600);
+    expect(loads()).toBe(6);
+  });
+
+  it("refreshes once, at once, for Refresh while a try waits, and counts from there", async () => {
+    const element = await drawn([DOWN]);
+    void element.refresh();
+    await pass(6);
+    expect(refreshes()).toBe(3);
+    find(element, "refresh").click();
+    expect(said(element)).toBe("Refreshing...");
+    await settle();
+    expect(refreshes()).toBe(4);
+    await pass(600);
+    expect(refreshes()).toBe(8);
+  });
+
+  it("keeps the focus on Try again through its tries, and on the card once it is drawn", async () => {
+    serve({ "GET 1/": [DOWN, DOWN, recorded.detail], "POST 1/refresh/": [ALL_READ] });
+    const element = mount("1");
+    await settle();
+    const button = find(element, "retry");
+    button.focus();
+    const answer = hold("GET 1/");
+    await pass(2);
+    expect(button.hidden).toBe(false);
+    answer();
+    await settle();
+    expect(element.shadowRoot?.activeElement).toBe(button);
+    await pass(4);
+    expect(button.hidden).toBe(true);
+    expect(element.shadowRoot?.activeElement).toBe(find(element, "widget"));
+  });
+
+  it("takes no focus when it draws a widget nobody was on", async () => {
+    serve({ "GET 3/": [DOWN, recorded.detailSnapshot] });
+    const element = mount("3");
+    await pass(2);
+    expect(find(element, "title").hidden).toBe(false);
+    expect(element.shadowRoot?.activeElement).toBeNull();
+  });
+
+  it("does not wait for the floor of the last refresh to load again, and keeps it for the next", async () => {
+    const element = await drawn([ALL_READ]);
+    void element.refresh();
+    await settle();
+    expect(refreshes()).toBe(1);
+    serve({ "GET 1/": [DOWN, live()], "POST 1/refresh/": [ALL_READ] });
+    element.toggleAttribute("block-remote-images", true);
+    await pass(2);
+    expect(find(element, "title").textContent).toBe("Open invoices");
+    expect(refreshes()).toBe(1);
+    await pass(89);
+    expect(refreshes()).toBe(2);
+  });
+
+  it("keeps a try that waits when refresh-seconds changes", async () => {
+    serve({ "GET 1/": [DOWN, recorded.detail], "POST 1/refresh/": [DOWN, ALL_READ] });
+    const element = mount("1");
+    await settle();
+    element.setAttribute("refresh-seconds", "300");
+    await pass(2);
+    expect([loads(), refreshes()]).toEqual([2, 1]);
+    element.setAttribute("refresh-seconds", "200");
+    await pass(2);
+    expect(refreshes()).toBe(2);
+    // And the interval as it is by then follows the one that was answered.
+    await pass(199);
+    expect(refreshes()).toBe(2);
+    await pass(1);
+    expect(refreshes()).toBe(3);
+  });
+
+  it("never sends an action again, and tries the refresh after one that worked", async () => {
+    serve({
+      "GET 1/": [live({}, [BUDGET])],
+      "POST 1/refresh/": [ALL_READ, DOWN, ALL_READ],
+      "POST 1/actions/": [failure(503), failure(502), recorded.actionOk],
+    });
+    const element = mount("1");
+    await settle();
+    for (const line of ["actionFailed", "actionUnanswered"] as const) {
+      action(element).click();
+      await pass(120);
+      expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS[line]);
+    }
+    expect([count("POST 1/actions/"), refreshes()]).toEqual([2, 1]);
+    action(element).click();
+    await settle();
+    expect(refreshes()).toBe(2);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshRetrying);
+    await pass(600);
+    expect([count("POST 1/actions/"), refreshes()]).toEqual([3, 3]);
+  });
+
+  it("has all its tries for the refresh after an action, whatever the ones before took", async () => {
+    const element = await drawn([DOWN]);
+    void element.refresh();
+    await pass(6);
+    expect(refreshes()).toBe(3);
+    serve({ "POST 1/refresh/": [DOWN], "POST 1/actions/": [recorded.actionOk] });
+    action(element).click();
+    await pass(600);
+    expect(refreshes()).toBe(8);
+  });
+
+  it("leaves what an action came to on the card while its tries go on", async () => {
+    const element = await drawn([DOWN]);
+    void element.refresh();
+    await settle();
+    serve({ "POST 1/refresh/": [DOWN], "POST 1/actions/": [failure(502)] });
+    action(element).click();
+    await pass(600);
+    expect(refreshes()).toBe(5);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.actionUnanswered);
+  });
+
+  it("says it still tries where an action took the line down for its question", async () => {
+    const element = await drawn([DOWN]);
+    void element.refresh();
+    await settle();
+    serve({ "POST 1/refresh/": [DOWN], "POST 1/actions/": [recorded.consent] });
+    action(element).click();
+    await settle();
+    expect(said(element)).toBe("");
+    await pass(2);
+    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshRetrying);
+    expect(find(element, "consent")).not.toBeNull();
+  });
+
+  it("joins refresh() to a load it tries by itself", async () => {
+    serve({ "GET 3/": [DOWN, recorded.detailSnapshot] });
+    const element = mount("3");
+    await settle();
+    const answer = hold("GET 3/");
+    await pass(2);
+    let resolved = false;
+    const joined = element.refresh().then(() => {
+      resolved = true;
+    });
+    await settle();
+    expect(resolved).toBe(false);
+    answer();
+    await joined;
+    expect(find(element, "title").hidden).toBe(false);
+    expect(count("GET 3/")).toBe(2);
+  });
+
+  it("puts a try aside for the refresh an action elsewhere on the page asks for", async () => {
+    const element = await drawn([DOWN]);
+    void element.refresh();
+    await pass(6);
+    expect(refreshes()).toBe(3);
+    const other = document.createElement("div");
+    other.setAttribute("data-widgets-url", URL_BASE);
+    document.body.append(other);
+    const detail = { id: "1", name: "mark_paid", status: "ok" };
+    other.dispatchEvent(new CustomEvent("ag-ui-widget-acted", { detail, bubbles: true }));
+    await vi.advanceTimersByTimeAsync(91_999);
+    expect(refreshes()).toBe(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refreshes()).toBe(4);
+    await pass(600);
+    expect(refreshes()).toBe(8);
+  });
+
+  it("drops a pin heard before its try, which reads what the server has now", async () => {
+    serve({ "GET 1/": [DOWN, live({ pinned: false })], "POST 1/refresh/": [ALL_READ] });
+    const element = mount("1");
+    await settle();
+    const other = document.createElement("div");
+    other.setAttribute("data-widgets-url", URL_BASE);
+    document.body.append(other);
+    const detail = { id: "1", pinned: true };
+    other.dispatchEvent(new CustomEvent("ag-ui-widget-pinned", { detail, bubbles: true }));
+    await pass(2);
+    expect(find(element, "pin").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("says each of its lines in the host's words", async () => {
+    const strings = {
+      retrying: "Ainda a tentar",
+      refreshRetrying: "Ainda a atualizar",
+      signInExpired: "Inicie sessao",
+      refreshSignInExpired: "Inicie sessao para atualizar",
+    };
+    serve({
+      "GET 1/": [failure(401), DOWN, live({ minRefreshSeconds: 0 })],
+      "POST 1/refresh/": [DOWN, failure(401)],
+    });
+    const element = mount("1");
+    element.strings = strings;
+    await settle();
+    expect(said(element)).toBe(strings.signInExpired);
+    find(element, "retry").click();
+    await settle();
+    expect(said(element)).toBe(strings.retrying);
+    await pass(2);
+    expect(said(element)).toBe(strings.refreshRetrying);
+    await pass(2);
+    expect(said(element)).toBe(strings.refreshSignInExpired);
+    expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
   });
 });
 

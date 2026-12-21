@@ -133,8 +133,15 @@
           </li>
           <li>
             <strong>A refusal.</strong> Pick an answer beside the note, then press Refresh on a card: a
-            401 keeps its data, a 403 or a 404 empties it. Pick "as usual" and press Try again to have
-            it back.
+            401 keeps its data and says the sign-in expired, a 403 or a 404 empties it. Pick "as usual"
+            and press Try again to have it back. Pick 401 and press Mount again for the same line on a
+            card that never loaded.
+          </li>
+          <li>
+            <strong>A server that restarts.</strong> Pick 503 and press Refresh, or Mount again: the card
+            says it is trying again, and the log shows it do so after about 2, 4, 8 and 16 seconds. Pick
+            "as usual" before the last one and it comes back with no click. Leave it, and it says that it
+            failed. Another tab in front holds the tries back. Mark paid is never sent twice.
           </li>
           <li>
             <strong>Charts.</strong> The year in charts is made of the Chart component, which this page adds
@@ -181,6 +188,7 @@
               <option>401</option>
               <option>403</option>
               <option>404</option>
+              <option>503</option>
             </select>
           </label>
           <button type="button" id="again">Mount again</button>

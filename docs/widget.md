@@ -58,7 +58,9 @@ again.
 
 Called too soon after the last refresh, `refresh()` resolves at once and the request goes when the
 server's limit allows it. On a widget that could not be loaded it loads it again. On a snapshot,
-and on a widget with nothing to refresh, it does nothing.
+and on a widget with nothing to refresh, it does nothing. While the element is
+[trying again by itself](#when-the-server-does-not-answer) it asks at once, in place of the try that
+waits.
 
 ## Refreshing
 
@@ -81,6 +83,32 @@ a refresh that came due meanwhile is sent when the page is shown again.
 Every request a widget or a list sends is given up after 60 seconds, as if no answer came: a
 refresh, an action, a pin, a delete, and the loading of either, which then offers Try again.
 
+### When the server does not answer
+
+A page opened while the server restarts recovers without a click. When loading a widget or refreshing
+it gets no answer, a `502`, a `503` or a `504`, the element tries again by itself: up to four times,
+after about 2, 4, 8 and 16 seconds, each with up to half as much added at random so that the cards of a
+page do not all ask at once. No try is made while the page is hidden; one that came due meanwhile is
+made when it is shown.
+
+Until the last of them the card says "Could not load the widget. Trying again...", with Try again under
+it, or "Could not refresh, trying again. This is the data read before.". The line is written once, so a
+screen reader hears it once and not at each try. After the last try the card says that it failed, and
+nothing more is sent until someone presses the button; a widget with `refresh-seconds` goes on with its
+interval, one request each time, no closer together than the server's limit.
+
+Pressing Try again or Refresh while a try waits sends one request at once in its place, and the count
+starts over. So it does after an answer, another `widget-id` or `data-widgets-url`, and an action that
+worked.
+
+Such a refresh does not wait out the server's limit first, since the server most often never saw it. If
+it did, it answers the next one with a `429`, which the element follows as above.
+
+Only reading is repeated. **An action, a pin and a delete are never sent again by the element**, and no
+other answer is tried again by itself: not a `401`, `403`, `404` or `500`. Nor is the list's own
+request: `<ag-ui-widgets>` that could not be loaded waits for its Try again, while each card in it does as
+above.
+
 ### What the viewer sees
 
 Each part of a widget's data ends a refresh in one of these ways. One part never changes another.
@@ -94,8 +122,10 @@ Each part of a widget's data ends a refresh in one of these ways. One part never
 
 Data that is refused or could not be read is emptied, so an old value is never taken for a new one.
 When the whole request fails, the card keeps what it showed and says "Could not refresh. This is
-the data read before."; data the page was still to supply is emptied. That includes a `401`, which is
-often only a sign-in that expired.
+the data read before."; data the page was still to supply is emptied. While the element still
+[tries again by itself](#when-the-server-does-not-answer), it says that instead. A `401`, which is often
+only a sign-in that expired, keeps the data too, and says "Your sign-in has expired. Sign in again to
+refresh. This is the data read before."
 
 A `403` or a `404` to the whole request is different: this viewer lost access, or the widget is gone.
 The card empties, title and buttons too (a list's [Delete](#deleting) stays), and says "You may not see this widget." or "This widget could
@@ -424,7 +454,7 @@ carries the widget's data.
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
 | `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |
 | `ag-ui-chat-about` | [Chat about this](#chat-about-this) was pressed. | `{id, title, include}`; `include` is `widget`, `data` or `both` |
-| `ag-ui-widget-error` | A request failed. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` |
+| `ag-ui-widget-error` | A request failed: each one, a [try](#when-the-server-does-not-answer) made by the element included. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` |
 
 The names are exported as `WIDGET_LOADED_EVENT`, `WIDGET_REFRESHED_EVENT`, `WIDGET_ACTED_EVENT`,
 `WIDGET_PINNED_EVENT`, `CHAT_ABOUT_EVENT` and `WIDGET_ERROR_EVENT`, and the details as the types
@@ -441,11 +471,15 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 
 | What failed | What the viewer sees |
 | --- | --- |
-| Loading, `401` or `403` | "You may not see this widget." and Try again |
+| Loading, `401` | "Your sign-in has expired. Sign in again to see this widget." and Try again |
+| Loading, `403` | "You may not see this widget." and Try again |
 | Loading, `404` | "This widget could not be found." and Try again |
+| Loading, no answer, `502`, `503` or `504` | "Could not load the widget. Trying again..." and Try again while the element [tries by itself](#when-the-server-does-not-answer), then as the next row |
 | Loading, anything else | "Could not load the widget." and Try again |
 | Refreshing, `403` or `404` | Nothing of the widget: the line of a load that failed the same way (that of an action without an answer, if one was on its way), and Try again |
-| Refreshing, anything else, a `401` included | The data read before, and a line that says so |
+| Refreshing, `401` | The data read before, and "Your sign-in has expired. Sign in again to refresh. This is the data read before." |
+| Refreshing, no answer, `502`, `503` or `504` | The data read before, and "Could not refresh, trying again. This is the data read before." while the element [tries by itself](#when-the-server-does-not-answer), then as the next row |
+| Refreshing, anything else | The data read before, and "Could not refresh. This is the data read before." |
 | An action, no answer, `502`, `504` or an unreadable success | "No answer came back, so it may have been done. Check before you try again."; nothing is sent again |
 | An action that asks about [a number it cannot show](#consent) | "Not done: it holds a number too large to be shown exactly, so there is no way to check it here."; nothing is sent again |
 | An action, anything else | "That did not work."; nothing is sent again |
@@ -490,6 +524,9 @@ See [Authenticating requests](authentication.md) for another origin.
 ```js
 widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" };
 ```
+
+The lines about a request that failed are `failed`, `retrying`, `signInExpired`, `forbidden` and
+`notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.
 
 What a [chart](#charts) with nothing to draw says is set in the catalog instead.
 
