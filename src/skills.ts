@@ -1,6 +1,7 @@
 // The ./skills entry: the stored-skill editor, placed away from the chat.
 
-export { SKILLS_TAG } from "./constants.js";
+export { OPEN_EDITOR_EVENT, SKILLS_TAG } from "./constants.js";
+export type { OpenEditorDetail } from "./core/events/open_editor_detail.js";
 export { AgUiSkills } from "./skills/ag_ui_skills.js";
 export { defineSkills } from "./skills/define_skills.js";
 export type {

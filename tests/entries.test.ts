@@ -24,13 +24,17 @@ import * as a2ui from "../src/a2ui.js";
 import * as answer from "../src/answer.js";
 import * as bundle from "../src/bundle.js";
 import * as bundleRoot from "../src/bundle_root.js";
+import type { OpenEditorDetail as ChatDetail } from "../src/chat.js";
 import * as chat from "../src/chat.js";
+import type { OpenEditorDetail as ConnectorsDetail } from "../src/connectors.js";
 import * as connectors from "../src/connectors.js";
-import { ELEMENT_TAG } from "../src/constants.js";
+import { ELEMENT_TAG, OPEN_EDITOR_EVENT, WIDGET_SAVED_EVENT } from "../src/constants.js";
 import * as inbox from "../src/inbox.js";
 import * as index from "../src/index.js";
 import * as mcpApps from "../src/mcp_apps.js";
+import type { OpenEditorDetail as RoutinesDetail } from "../src/routines.js";
 import * as routines from "../src/routines.js";
+import type { OpenEditorDetail as SkillsDetail } from "../src/skills.js";
 import * as skills from "../src/skills.js";
 import * as threads from "../src/threads.js";
 import * as widget from "../src/widget.js";
@@ -40,12 +44,34 @@ interface Manifest {
   readonly sideEffects: boolean;
 }
 
+/** Names the root also exports, because a host on one entry needs them without the root. */
+const SHARED: readonly string[] = ["OPEN_EDITOR_EVENT"];
+
 const MANIFEST = JSON.parse(readFileSync("package.json", "utf8")) as Manifest;
 
 describe("the package entries", () => {
   it("puts the element in ./chat and nowhere else but the bundle", () => {
-    expect(Object.keys(chat).sort()).toEqual(["AgUiChat", "defineChat"]);
-    expect(Object.keys(index).filter((name) => name in chat)).toEqual([]);
+    expect(Object.keys(chat).sort()).toEqual(["AgUiChat", "OPEN_EDITOR_EVENT", "defineChat"]);
+    expect(Object.keys(index).filter((name) => name in chat && !SHARED.includes(name))).toEqual([]);
+  });
+
+  it("hands the open-an-editor event name to each entry that fires or answers it", () => {
+    for (const entry of [chat, skills, routines, connectors]) {
+      expect(entry.OPEN_EDITOR_EVENT).toBe(OPEN_EDITOR_EVENT);
+      expect(entry.OPEN_EDITOR_EVENT).toBe(index.OPEN_EDITOR_EVENT);
+    }
+    const same: [ChatDetail, SkillsDetail, RoutinesDetail, ConnectorsDetail] = [
+      { editor: "skills", fromConversation: false },
+      { editor: "skills", fromConversation: false },
+      { editor: "skills", fromConversation: false },
+      { editor: "skills", fromConversation: false },
+    ];
+    expect(same).toHaveLength(4);
+  });
+
+  it("hands the widget-saved event name to the entry that fires it, and the widget entry", () => {
+    expect(a2ui.WIDGET_SAVED_EVENT).toBe(WIDGET_SAVED_EVENT);
+    expect(widget.WIDGET_SAVED_EVENT).toBe(a2ui.WIDGET_SAVED_EVENT);
   });
 
   it("vendors the chat alone in the main file, and the package root in the root file", () => {
@@ -359,7 +385,7 @@ describe("the package entries", () => {
   });
 
   it("publishes the A2UI renderer as its own entry and its own vendored file", () => {
-    expect(Object.keys(a2ui)).toEqual(["registerA2ui"]);
+    expect(Object.keys(a2ui).sort()).toEqual(["WIDGET_SAVED_EVENT", "registerA2ui"]);
     expect(MANIFEST.exports["./a2ui"]).toEqual({
       types: "./dist/a2ui.d.ts",
       import: "./dist/a2ui.js",
@@ -465,16 +491,23 @@ describe("the package entries", () => {
   it("publishes each editor as its own entry and its own vendored file", () => {
     expect(Object.keys(routines).sort()).toEqual([
       "AgUiRoutines",
+      "OPEN_EDITOR_EVENT",
       "ROUTINES_OPEN_THREAD_EVENT",
       "ROUTINES_TAG",
       "defineRoutines",
     ]);
-    expect(Object.keys(skills).sort()).toEqual(["AgUiSkills", "SKILLS_TAG", "defineSkills"]);
+    expect(Object.keys(skills).sort()).toEqual([
+      "AgUiSkills",
+      "OPEN_EDITOR_EVENT",
+      "SKILLS_TAG",
+      "defineSkills",
+    ]);
     expect(Object.keys(connectors).sort()).toEqual([
       "AgUiConnectors",
       "CONNECTORS_CHANGED_CUSTOM_NAME",
       "CONNECTORS_TAG",
       "CONNECTOR_AUTHORIZED_MESSAGE",
+      "OPEN_EDITOR_EVENT",
       "defineConnectors",
     ]);
     for (const [name, entry, outfile] of [
@@ -493,7 +526,10 @@ describe("the package entries", () => {
       });
     }
     expect(
-      Object.keys(index).filter((name) => name in routines || name in skills || name in connectors),
+      Object.keys(index).filter(
+        (name) =>
+          !SHARED.includes(name) && (name in routines || name in skills || name in connectors),
+      ),
     ).toEqual([]);
     expect(customElements.get(routines.ROUTINES_TAG)).toBeUndefined();
     expect(customElements.get(skills.SKILLS_TAG)).toBeUndefined();
