@@ -268,6 +268,7 @@ describe("the package entries", () => {
       "WIDGET_REFRESHED_EVENT",
       "WIDGET_SAVED_EVENT",
       "WIDGET_TAG",
+      "chartComponent",
       "defineWidget",
       "defineWidgets",
     ]);
@@ -385,7 +386,11 @@ describe("the package entries", () => {
   });
 
   it("publishes the A2UI renderer as its own entry and its own vendored file", () => {
-    expect(Object.keys(a2ui).sort()).toEqual(["WIDGET_SAVED_EVENT", "registerA2ui"]);
+    expect(Object.keys(a2ui).sort()).toEqual([
+      "WIDGET_SAVED_EVENT",
+      "chartComponent",
+      "registerA2ui",
+    ]);
     expect(MANIFEST.exports["./a2ui"]).toEqual({
       types: "./dist/a2ui.d.ts",
       import: "./dist/a2ui.js",

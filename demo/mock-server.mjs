@@ -27,6 +27,7 @@ import { imagesRoute, imageComponents } from "./remote-images.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
+import { chartSurface } from "./months-chart.mjs";
 import { drew, widgetsRoute } from "./widgets.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -997,19 +998,24 @@ async function handleAgent(res, body, host) {
   if (/\ba2ui\b/i.test(prompt)) {
     const gauge = /\bgauge\b/i.test(prompt);
     const images = /\bimages\b/i.test(prompt);
-    const said = images
+    const chart = /\bchart\b/i.test(prompt);
+    const said = chart
+      ? "Here is what was invoiced per month, on the Chart component."
+      : images
       ? "Here are two images, one of this site's and one of another server's."
       : gauge
         ? "Here is the disk, on this page's own gauge."
         : "Here is a small A2UI form.";
     await streamText(res, id("msg"), [said]);
     const messageId = id("a2ui-surface");
-    const operations = images
+    const operations = chart
+      ? chartSurface(id("year"), postedCatalogId(input.context))
+      : images
       ? a2uiImages(postedCatalogId(input.context), host)
       : gauge
         ? a2uiGauge(input.context)
         : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
-    drew(messageId, operations, gauge || images);
+    drew(messageId, operations, chart ? "months" : gauge || images ? null : "release");
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
       messageId,

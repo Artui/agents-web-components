@@ -64,6 +64,16 @@ label — a shorter one misaligns every value after the gap, and a chart that is
 subtly wrong still reads as authoritative, so the whole spec is dropped instead.
 A pie's slices are its labels, so it draws the first series only.
 
+**Neither route makes a chart a person can save.** Saving a [widget](widget.md) takes an A2UI
+surface, so a chart to keep is drawn with [the Chart component](#a-chart-that-can-be-saved), on a
+surface:
+
+| Drawn by | In the chat | Saved as a widget |
+| --- | --- | --- |
+| the `render_chart` tool | with `enableCharts(["tool"])` | no |
+| an activity of type `chart` | with `enableCharts(["activity"])` | no |
+| the Chart component on an A2UI surface | with `chartComponent()` in your catalog | yes |
+
 Theme the series with `--ag-ui-chart-1` … `--ag-ui-chart-6`, size it with
 `--ag-ui-chart-max-width`, and style the block through the `chart-block`,
 `chart-title` and `chart-legend` parts.
@@ -319,8 +329,8 @@ It returns the function that stops posting the catalog.
 
 The entry also exports the types a host writes against: `A2uiOptions`,
 `A2uiHostCatalog`, `A2uiComponentSchema`, `ComponentRenderer`, `SurfaceScope`,
-`A2uiComponent`, `CheckFailure`, `A2uiErrorMessage`, `A2uiHost`, `A2uiStrings`
-and `WidgetSavedDetail`.
+`A2uiComponent`, `CheckFailure`, `A2uiErrorMessage`, `A2uiHost`, `A2uiStrings`,
+`ChartComponentStrings` and `WidgetSavedDetail`.
 
 The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
@@ -464,6 +474,78 @@ or change what a property means, take a new `catalogId`. A surface under an id
 no longer registered draws the "cannot be drawn here" notice rather than
 something wrong.
 
+### A chart that can be saved
+
+The package has one component of its own beside the basic ones, a Chart, and it is **off until you
+add it to your catalog**. `chartComponent()`, from `./a2ui` and from `./widget`, returns its schema
+and its renderer, to spread into a [catalog of your own](#a-hosts-own-components):
+
+```js
+import { chartComponent, registerA2ui } from "@artooi/agents-web-components/a2ui";
+
+export const myCatalog = {
+  catalogId: "https://example.com/a2ui/v1/catalog.json", // yours
+  ...chartComponent(),
+};
+registerA2ui(chat, { catalog: myCatalog });
+```
+
+Beside components of your own, spread each half:
+
+```js
+const chart = chartComponent();
+const myCatalog = {
+  catalogId: "https://example.com/a2ui/v1/catalog.json",
+  components: { Gauge, ...chart.components },
+  renderers: { Gauge: renderGauge, ...chart.renderers },
+};
+```
+
+Adding it breaks no stored surface, so a catalog keeps its id. A widget draws it once it has
+[the same catalog](widget.md#charts).
+
+The agent gives it one list of records and the names of the fields to draw, so a label and its
+values are always of the same record:
+
+```json
+{
+  "id": "invoiced",
+  "component": "Chart",
+  "kind": "line",
+  "title": "Invoiced per month",
+  "rows": { "@path": "/months" },
+  "category": "month",
+  "series": [{ "label": "Total", "field": "total" }, { "label": "Paid", "field": "paid" }]
+}
+```
+
+with `{"months": [{"month": "Jan", "total": 120, "paid": 80}, ...]}` as the surface's data.
+`rows`, `category` and `series` are required, and a server that checks surfaces refuses a chart
+without them. `kind` and `title` are those of [the chat's charts](#charts), whose renderer draws this
+one too, with the same tokens, parts and limits. A record's label may be text or a number, such as
+a year, and a series without a `label` is named by its `field`. When the data changes, the chart is
+drawn again.
+
+**Only numbers are drawn.** Where a value is anything else, the whole chart gives way to a line of
+text; no value is converted, left out or drawn as 0. Two cases to know of:
+
+- A tool that formats a field answers with text such as `"$12.345"`, which no chart can be drawn
+  of. Chart a field the tool leaves as a number, or have the tool answer with the plain value.
+- A decimal is often sent as text, `"12345.67"`: Django REST framework does so by default, and
+  django-spec-agents sends a `Decimal` so. It has to become a number before the chart reads it, in
+  the tool or in a [widget's](widget.md#charts) recipe.
+
+The text stands under the chart's title, and the rest of the surface is drawn as ever. It is
+"This chart has no data to show." where there are no rows, and "This data cannot be drawn as a
+chart." where the rows hold no chart. Replace either in the call; the catalog you give a widget says the same:
+
+```js
+chartComponent({ empty: "Sem dados.", undrawable: "Estes dados não dão um gráfico." });
+```
+
+A chart is as wide as the chat's own, up to `--ag-ui-chart-max-width`. Charts in a Row stand side by
+side while each has 220px, and under each other where they do not.
+
 ### Saving a surface as a widget
 
 With `data-widgets-url` on the chat, each surface that drew gets a "Save as a
@@ -534,7 +616,8 @@ The catalog is posted as client context, and a server may cut that short for the
 agent: django-ag-ui shows it 20,000 characters by default (`RUN_CONTEXT`'s
 `MAX_CHARS`), shared by every context entry of the run. The basic catalog takes
 12,143 of them, and a component of three or four described properties between 250
-and 650 more. Past the cap the agent reads a catalog cut in the middle, while
+and 650 more. The [Chart component](#a-chart-that-can-be-saved) adds 884 to the
+catalog it joins. Past the cap the agent reads a catalog cut in the middle, while
 the server still checks surfaces against all of it.
 
 A server that states its cap as `maxContextChars` in its
@@ -560,7 +643,9 @@ Each surface is an `a2ui-surface` part; every component on it carries
 `part="a2ui-<kebab-case type>"` and `data-a2ui-id`, its id on the surface. The
 parts are `a2ui-text`, `a2ui-image`, `a2ui-icon`, `a2ui-row`, `a2ui-column`,
 `a2ui-list`, `a2ui-card`, `a2ui-divider`, `a2ui-button`, `a2ui-text-field`,
-`a2ui-check-box` and `a2ui-choice-picker`. A variant shows on the component as a
+`a2ui-check-box` and `a2ui-choice-picker`, and `a2ui-chart` once you add the
+[Chart component](#a-chart-that-can-be-saved), with the parts of
+[any chart](#charts) inside it. A variant shows on the component as a
 `data-` attribute: `data-variant` on Text and Image, `data-fit` on Image,
 `data-justify` and `data-align` on Row and Column, `data-align` and
 `data-direction` on List, `data-axis` on Divider, and `data-unknown` on an Icon

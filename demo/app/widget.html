@@ -137,6 +137,13 @@
             it back.
           </li>
           <li>
+            <strong>Charts.</strong> The year in charts is made of the Chart component, which this page adds
+            to its catalog with <code>chartComponent()</code>. Press Refresh: the last month and both
+            charts of what is open change. Nobody here may read the budget, so its chart is a line of
+            text, and the card says why under it. The bars and the pie sit side by side where there is
+            room for both.
+          </li>
+          <li>
             <strong>An image from another server.</strong> Two images, at the foot of the page, has a
             red one on another origin, and the browser asked for it as soon as it was drawn: the
             image says what that server was told. Tick "Block remote images" and the card is fetched
@@ -191,6 +198,10 @@
         <ag-ui-widget data-widgets-url="/widgets/" widget-id="november"></ag-ui-widget>
         <h2>One that was deleted</h2>
         <ag-ui-widget data-widgets-url="/widgets/" widget-id="gone"></ag-ui-widget>
+      </section>
+      <section>
+        <h2>Charts</h2>
+        <ag-ui-widget data-widgets-url="/widgets/" widget-id="months" chat-about></ag-ui-widget>
       </section>
       <section>
         <h2>An image from another server</h2>

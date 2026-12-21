@@ -4,6 +4,7 @@
 import { defineChat } from "/bundle.js";
 import {
   CHAT_ABOUT_EVENT,
+  chartComponent,
   defineWidgets,
   WIDGET_ACTED_EVENT,
   WIDGET_ERROR_EVENT,
@@ -12,7 +13,7 @@ import {
   WIDGET_REFRESHED_EVENT,
   WIDGETS_LOADED_EVENT,
 } from "/widget.bundle.js";
-import { HOST_CATALOG } from "/app/host-catalog.js";
+import { withChart } from "/app/host-catalog.js";
 
 const log = document.getElementById("log");
 const note = (line) => {
@@ -67,10 +68,13 @@ const READ_PAGE_NOTE = {
   handler: ({ field }) => ({ note: document.getElementById(field)?.value ?? null }),
 };
 
+// One object for every widget: a card keeps what it drew while its catalog stays the same.
+const CATALOG = withChart(chartComponent());
+
 // In the task that connects the element, so the widget is fetched once, with all of it. A list
 // takes the same and hands it to each of its cards.
 function setUp(widget) {
-  widget.catalog = HOST_CATALOG;
+  widget.catalog = CATALOG;
   widget.getHeaders = () => ({
     "X-CSRFToken": "demo-token",
     "X-Demo-Refuse": document.getElementById("refuse").value,
