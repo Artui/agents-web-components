@@ -531,9 +531,9 @@ text; no value is converted, left out or drawn as 0. Two cases to know of:
 
 - A tool that formats a field answers with text such as `"$12.345"`, which no chart can be drawn
   of. Chart a field the tool leaves as a number, or have the tool answer with the plain value.
-- A decimal is often sent as text, `"12345.67"`: Django REST framework does so by default, and so
-  does django-spec-agents, for an unformatted field too. It has to become a number before the
-  chart reads it, in the tool or in a [widget's](widget.md#charts) recipe.
+- A decimal is often sent as text, `"12345.67"`: Django REST framework does so by default, and
+  django-spec-agents sends a `Decimal` so. It has to become a number before the chart reads it, in
+  the tool or in a [widget's](widget.md#charts) recipe.
 
 The text stands under the chart's title, and the rest of the surface is drawn as ever. It is
 "This chart has no data to show." where there are no rows, and "This data cannot be drawn as a
@@ -616,8 +616,8 @@ The catalog is posted as client context, and a server may cut that short for the
 agent: django-ag-ui shows it 20,000 characters by default (`RUN_CONTEXT`'s
 `MAX_CHARS`), shared by every context entry of the run. The basic catalog takes
 12,143 of them, and a component of three or four described properties between 250
-and 650 more. The [Chart component](#a-chart-that-can-be-saved) takes 884 more, so 13,027 with the
-basic ones. Past the cap the agent reads a catalog cut in the middle, while
+and 650 more. The [Chart component](#a-chart-that-can-be-saved) adds 884 to the
+catalog it joins. Past the cap the agent reads a catalog cut in the middle, while
 the server still checks surfaces against all of it.
 
 A server that states its cap as `maxContextChars` in its

@@ -395,11 +395,13 @@ tool or pushed as a `chart` activity is not a surface, and has no Save as a widg
 - **Data that was refused, could not be read or came back empty** leaves "This chart has no data to
   show." in the chart's place, under its title. The card's own line says which it was, and the rest
   of the widget is drawn as before.
-- **A recipe's answer for one path is limited by your server**, to 64 KB on django-ag-ui. That is far
+- **A recipe's answer for one path is limited by your server**, to 64 KB where django-spec-agents runs it. That is far
   less than the 20,000 points a chart can hold, so have the recipe add up by month or by customer
   rather than return every record.
 - **Values have to be numbers.** Have the recipe turn a decimal sent as text into one. A field the
   tool formats, as `"$12.345"`, has none to draw.
+- **The words in a chart's place come from the catalog**, `chartComponent({ empty, undrawable })`,
+  not from the widget's `strings`, so a chat and a widget say the same.
 
 The [chart tokens](theming.md) `--ag-ui-chart-1` to `--ag-ui-chart-6` and `--ag-ui-chart-max-width`
 set on the page reach it as they reach the chat.
@@ -488,6 +490,8 @@ See [Authenticating requests](authentication.md) for another origin.
 ```js
 widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" };
 ```
+
+What a [chart](#charts) with nothing to draw says is set in the catalog instead.
 
 It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and follows the page's
 `color-scheme`. Its parts:
