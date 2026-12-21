@@ -102,29 +102,40 @@ const HOST_STYLES = `
   background: var(--_wash);
   color: var(--_fg);
 }
+/* The icon and the label centre on each other in a row of their own, and wrap with the label if a host gives a long one. */
+.frame-button[part~="pin"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
 /* Pinned or not shows in the pin's shape, a tilted outline or solid and upright, so not by colour alone. */
 .pin-icon {
-  width: 1.1em;
+  flex: none;
+  overflow: visible;
+  width: 0.642em;
   height: 1.1em;
-  margin-inline-end: 4px;
-  vertical-align: -0.15em;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   rotate: 45deg;
+  translate: -0.064em 0.064em;
 }
 [aria-pressed="true"] > .pin-icon {
   fill: currentColor;
   rotate: none;
+  translate: none;
 }
 .retry {
   align-self: flex-start;
 }
+/* Normal, not the card's anywhere: that lowers a table column's least width to one character. */
 .surface {
   min-width: 0;
   overflow-x: auto;
+  overflow-wrap: normal;
 }
 .saved,
 .frozen,

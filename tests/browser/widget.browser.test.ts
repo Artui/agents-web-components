@@ -453,7 +453,8 @@ describe("the Pin button", () => {
       const ink = getComputedStyle(pin).color;
       expect(pin.getAttribute("aria-pressed")).toBe("true");
       expect(look()).toEqual([ink, ink, "none"]);
-      expect(icon.getBoundingClientRect().width).toBeGreaterThan(10);
+      expect(icon.getBoundingClientRect().height).toBeGreaterThan(10);
+      expect(icon.getBoundingClientRect().width).toBeGreaterThan(6);
       expect(icon.getBoundingClientRect().right).toBeLessThanOrEqual(
         pin.getBoundingClientRect().right,
       );

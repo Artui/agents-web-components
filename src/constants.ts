@@ -591,7 +591,7 @@ export const ICON_ATTACH = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="
 export const ICON_VOICE = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z"/><path d="M5 11v1a7 7 0 0 0 14 0v-1"/><path d="M12 19v3"/></svg>`;
 
 /** A pushpin on a widget's Pin toggle: an outline, which the stylesheet fills and stands up while it is pinned. */
-export const ICON_PIN = `<svg class="pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9.5 3v7L6 14.5h12L14.5 10V3M12 14.5V21"/></svg>`;
+export const ICON_PIN = `<svg class="pin-icon" viewBox="5 0 14 24" aria-hidden="true"><path d="M8 3h8M9.5 3v7L6 14.5h12L14.5 10V3M12 14.5V21"/></svg>`;
 
 /** The mark of the chip naming the saved widget a conversation is about. */
 export const ICON_WIDGET = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.5 16v-3M12 16V8M15.5 16v-5.5"/></svg>`;
