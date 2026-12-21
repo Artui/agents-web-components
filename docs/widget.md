@@ -103,7 +103,8 @@ Pressing Try again or Refresh while a try waits sends one request at once in its
 starts over. So it does after a refresh that worked, another `widget-id` or `data-widgets-url`, and an
 action that worked. A page that calls `refresh()` meanwhile, in the `ag-ui-widget-error` event for one,
 changes none of this: the try that waits comes in its time, so a server that is down is not asked
-again and again. Called when no try waits, after the last one failed, it asks at once and starts the count over.
+again and again. Called when no try waits, after the last one failed, it asks at once and starts the
+count over.
 
 Such a refresh does not wait out the server's limit first, since the server most often never saw it. If
 it did, it answers the next one with a `429`, which the element follows as above.
