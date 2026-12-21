@@ -103,6 +103,14 @@
             (<code>data-delete-button="false"</code>).
           </li>
           <li>
+            <strong>Print.</strong> Each card has a Print button. It opens the browser's print dialog, which
+            can also save a PDF, with that one card on the paper and nothing else of this page: dark on
+            white in either theme, with no buttons, and with what is typed in Reminder text. A live card
+            says when its data was read, the snapshot when and by whom it was saved, and the lines about
+            the budget and the delivery date are there. Close the dialog and the card is as it was. Tick
+            "No Print button" for a list without it (<code>data-print-button="false"</code>).
+          </li>
+          <li>
             <strong>Yours.</strong> Save a surface in
             <a href="/agents-web-components/demo/scenarios/a2ui/">A2UI surfaces</a> and it is here, pinned and first in the list. Its
             channel is read again at each refresh. The server keeps the last five until it stops.
@@ -133,8 +141,22 @@
           </li>
           <li>
             <strong>A refusal.</strong> Pick an answer beside the note, then press Refresh on a card: a
-            401 keeps its data, a 403 or a 404 empties it. Pick "as usual" and press Try again to have
-            it back.
+            401 keeps its data and says the sign-in expired, a 403 or a 404 empties it. Pick "as usual"
+            and press Try again to have it back. Pick 401 and press Mount again for the same line on a
+            card that never loaded.
+          </li>
+          <li>
+            <strong>A server that restarts.</strong> Pick 503 and press Refresh, or Mount again: the card
+            says it is trying again, and the log shows it do so after about 2, 4, 8 and 16 seconds. Pick
+            "as usual" before the last one and it comes back with no click. Leave it, and it says that it
+            failed. Another tab in front holds the tries back. Mark paid is never sent twice.
+          </li>
+          <li>
+            <strong>Charts.</strong> The year in charts is made of the Chart component, which this page adds
+            to its catalog with <code>chartComponent()</code>. Press Refresh: the last month and both
+            charts of what is open change. Nobody here may read the budget, so its chart is a line of
+            text, and the card says why under it. The bars and the pie sit side by side where there is
+            room for both.
           </li>
           <li>
             <strong>An image from another server.</strong> Two images, at the foot of the page, has a
@@ -157,6 +179,7 @@
           <label class="check"><input type="checkbox" id="pinned" checked /> Only the pinned ones</label>
           <button type="button" id="reload">Read the list again</button>
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
+          <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>
           <label class="check"
             ><input type="checkbox" id="new-chat" /> Chat about this starts a new chat</label
           >
@@ -174,6 +197,7 @@
               <option>401</option>
               <option>403</option>
               <option>404</option>
+              <option>503</option>
             </select>
           </label>
           <button type="button" id="again">Mount again</button>
@@ -191,6 +215,10 @@
         <ag-ui-widget data-widgets-url="/agents-web-components/demo/widgets/" widget-id="november"></ag-ui-widget>
         <h2>One that was deleted</h2>
         <ag-ui-widget data-widgets-url="/agents-web-components/demo/widgets/" widget-id="gone"></ag-ui-widget>
+      </section>
+      <section>
+        <h2>Charts</h2>
+        <ag-ui-widget data-widgets-url="/agents-web-components/demo/widgets/" widget-id="months" chat-about></ag-ui-widget>
       </section>
       <section>
         <h2>An image from another server</h2>

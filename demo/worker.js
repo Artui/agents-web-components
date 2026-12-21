@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-DVHNHARK.js", "/agents-web-components.chunks/chunk-E5DN2TWH.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-ISKNWPVJ.js", "/agents-web-components.chunks/chunk-KZ2HMAQ3.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-DH7LUQKP.js", "/agents-web-components.chunks/routines_panel-PDIGITXK.js", "/agents-web-components.chunks/skill_editor_panel-ACX4WJBB.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-HB43FXNB.js", "/agents-web-components.chunks/upload_tray-I2E6GIQV.js", "/agents-web-components.chunks/voice_mic-TRTE5EM4.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-7RFGP72F.js", "/agents-web-components.chunks/chunk-ADCQJXZ6.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-ISKNWPVJ.js", "/agents-web-components.chunks/chunk-QUCRTT5F.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-7IBMECE4.js", "/agents-web-components.chunks/routines_panel-TVTEHEDX.js", "/agents-web-components.chunks/skill_editor_panel-ZFRHN2M7.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-N27AYZRH.js", "/agents-web-components.chunks/upload_tray-5S5P5W3M.js", "/agents-web-components.chunks/voice_mic-63EDGURE.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -1389,6 +1389,88 @@ data: ${body2}
     return true;
   }
 
+  // demo/months-chart.mjs
+  var MONTHS = [
+    { month: "Jul", total: 820, paid: 760 },
+    { month: "Aug", total: 640, paid: 610 },
+    { month: "Sep", total: 1180, paid: 900 },
+    { month: "Oct", total: 990, paid: 940 },
+    { month: "Nov", total: 1420, paid: 1010 }
+  ];
+  function monthsAt(reads2) {
+    const total = 700 + reads2 * 260 % 900;
+    return [...MONTHS, { month: "Dec", total, paid: Math.round(total * 0.6) }];
+  }
+  var MONTHS_CHART = {
+    id: "months",
+    component: "Chart",
+    kind: "line",
+    title: "Invoiced per month, EUR",
+    rows: { "@path": "/months" },
+    category: "month",
+    series: [
+      { label: "Invoiced", field: "total" },
+      { label: "Paid", field: "paid" }
+    ]
+  };
+  function chartSurface(surfaceId, catalogId) {
+    const components = [
+      { id: "root", component: "Card", child: "body" },
+      { id: "body", component: "Column", children: ["title", "months", "note"] },
+      { id: "title", component: "Text", text: "How the year is going", variant: "body" },
+      MONTHS_CHART,
+      { id: "note", component: "Text", text: "Save it as a widget to have it read again.", variant: "caption" }
+    ];
+    return [
+      { version: "1.0", createSurface: { surfaceId, catalogId } },
+      { version: "1.0", updateComponents: { surfaceId, components } },
+      { version: "1.0", updateDataModel: { surfaceId, path: "/", value: { months: monthsAt(0) } } }
+    ];
+  }
+  var WIDGET_COMPONENTS = [
+    { id: "root", component: "Column", children: ["months", "split", "budget", "read"] },
+    MONTHS_CHART,
+    { id: "split", component: "Row", children: ["open", "share"] },
+    {
+      id: "open",
+      component: "Chart",
+      title: "Still open, by customer",
+      rows: { "@path": "/customers" },
+      category: "name",
+      series: [{ label: "Open", field: "open" }]
+    },
+    {
+      id: "share",
+      component: "Chart",
+      kind: "pie",
+      title: "Share of what is open",
+      rows: { "@path": "/customers" },
+      category: "name",
+      series: [{ label: "Open", field: "open" }]
+    },
+    {
+      id: "budget",
+      component: "Chart",
+      title: "Budget per month",
+      rows: { "@path": "/budget" },
+      category: "month",
+      series: [{ label: "Budget", field: "amount" }]
+    },
+    { id: "read", component: "Text", variant: "caption", text: { "@path": "/read" } }
+  ];
+  function widgetOutcomes(reads2) {
+    const customers = ["Almada", "Brook", "Corvo"].map((name, index) => ({
+      name,
+      open: 90 + (reads2 + 1) * (index + 2) * 85 % 400
+    }));
+    return [
+      { path: "/months", status: "ok", value: monthsAt(reads2) },
+      { path: "/customers", status: "ok", value: customers },
+      { path: "/budget", status: "refused" },
+      { path: "/read", status: "ok", value: `Read ${reads2 === 1 ? "once" : `${reads2} times`} by the server` }
+    ];
+  }
+
   // demo/app/host-catalog.js
   var HOST_CATALOG = {
     catalogId: "https://demo.example/a2ui/v1/catalog.json",
@@ -1510,13 +1592,15 @@ data: ${body2}
   var CREATED = {
     invoices: "2026-12-07T09:00:00+00:00",
     november: "2026-11-30T16:30:00+00:00",
-    images: "2026-11-12T10:15:00+00:00"
+    images: "2026-11-12T10:15:00+00:00",
+    months: "2026-11-05T08:30:00+00:00"
   };
   var surfaces = /* @__PURE__ */ new Map();
   var saves = /* @__PURE__ */ new Map();
   var MAX_SAVED = 5;
   var CHANNELS = ["stable", "beta"];
   var savedCount = 0;
+  var monthReads = 0;
   var saveKeys = /* @__PURE__ */ new Map();
   var LOST_SAVE_MS = 8e3;
   var kept = {};
@@ -1535,11 +1619,11 @@ data: ${body2}
     return { id: id2, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id2), ...at3 };
   }
   function savedWidget(id2) {
-    const { title, scope, mode, createdAt, operations, channel } = saves.get(id2);
+    const { title, scope, mode, createdAt, operations, source, reads: reads2 } = saves.get(id2);
     const snapshot = mode === "snapshot";
     const [{ createSurface }] = operations;
-    const read = { path: "/release/channel", value: [channel] };
-    const update = { version: "1.0", updateDataModel: { surfaceId: createSurface.surfaceId, ...read } };
+    const { path, value } = readOf(source, reads2);
+    const update = { version: "1.0", updateDataModel: { surfaceId: createSurface.surfaceId, path, value } };
     return {
       id: id2,
       title,
@@ -1553,8 +1637,15 @@ data: ${body2}
       minRefreshSeconds: FLOOR_SECONDS
     };
   }
+  function readOf(source, reads2) {
+    return source === "months" ? { path: "/months", value: monthsAt(reads2) } : { path: "/release/channel", value: [CHANNELS[reads2 % 2]] };
+  }
   function bindings(id2) {
-    const { mode, byHand } = saves.get(id2);
+    const { mode, source } = saves.get(id2);
+    if (source === "months") {
+      const binding = mode === "live" ? "bound" : "frozen";
+      return { paths: [{ path: mode === "live" ? "/months" : "", binding }], actions: [] };
+    }
     const live2 = [
       { path: "/release/channel", binding: "bound" },
       { path: "/release/name", binding: "frozen" },
@@ -1562,7 +1653,7 @@ data: ${body2}
     ];
     return {
       paths: mode === "live" ? live2 : [{ path: "", binding: "frozen" }],
-      actions: [{ name: byHand ? "inspect_disk" : "submit_release", binding: "unbound" }]
+      actions: [{ name: source === null ? "inspect_disk" : "submit_release", binding: "unbound" }]
     };
   }
   function imagesWidget(host) {
@@ -1583,12 +1674,33 @@ data: ${body2}
       minRefreshSeconds: FLOOR_SECONDS
     };
   }
+  function monthsWidget() {
+    const { catalogId } = HOST_CATALOG;
+    const read = widgetOutcomes(monthReads).filter(({ status }) => status === "ok");
+    const dataModel = Object.fromEntries(read.map(({ path, value }) => [path.slice(1), value]));
+    const createSurface = { surfaceId: "widget-months", catalogId, components: WIDGET_COMPONENTS, dataModel };
+    return {
+      id: "months",
+      title: "The year in charts",
+      scope: "personal",
+      mode: "live",
+      pinned: pinned.has("months"),
+      catalogId,
+      operations: [{ version: "1.0", createSurface }],
+      paths: widgetOutcomes(0).map(({ path }) => ({ path, binding: "bound" })),
+      actions: [],
+      minRefreshSeconds: 0
+    };
+  }
   function widget(id2, host) {
     if (saves.has(id2)) {
       return savedWidget(id2);
     }
     if (id2 === "images") {
       return imagesWidget(host);
+    }
+    if (id2 === "months") {
+      return monthsWidget();
     }
     const snapshot = id2 === "november";
     const surfaceId = `widget-${id2}`;
@@ -1726,8 +1838,8 @@ data: ${body2}
       firstLeg(res);
     }
   }
-  function drew(messageId, operations, byHand) {
-    surfaces.set(messageId, { operations, byHand });
+  function drew(messageId, operations, source) {
+    surfaces.set(messageId, { operations, source });
   }
   function save(res, { saveKey, ...asked }) {
     const { messageId, title, scope, mode } = asked;
@@ -1750,7 +1862,7 @@ data: ${body2}
       json3(res, 404, { error: "no such surface" });
       return;
     }
-    if (mode === "live" && surface.byHand) {
+    if (mode === "live" && surface.source === null) {
       json3(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
       return;
     }
@@ -1777,7 +1889,7 @@ data: ${body2}
     savedCount += 1;
     const id2 = `saved-${savedCount}`;
     const createdAt = (/* @__PURE__ */ new Date()).toISOString();
-    saves.set(id2, { ...surface, title, scope, mode, createdAt, channel: CHANNELS[0] });
+    saves.set(id2, { ...surface, title, scope, mode, createdAt, reads: 0 });
     pinned.add(id2);
     if (saves.size > MAX_SAVED) {
       const [oldest] = saves.keys();
@@ -1792,8 +1904,8 @@ data: ${body2}
       return;
     }
     const saved = saves.get(id2);
-    saved.channel = CHANNELS.find((channel) => channel !== saved.channel);
-    json3(res, 200, { paths: [{ path: "/release/channel", status: "ok", value: [saved.channel] }] });
+    saved.reads += 1;
+    json3(res, 200, { paths: [{ status: "ok", ...readOf(saved.source, saved.reads) }] });
   }
   function remove(res, id2) {
     if (id2 === "november") {
@@ -1838,7 +1950,7 @@ data: ${body2}
       return false;
     }
     const [, id2, route] = match;
-    const refusal = { 401: 401, 403: 403, 404: 404 }[req.headers["x-demo-refuse"]];
+    const refusal = { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers["x-demo-refuse"]];
     if (refusal !== void 0) {
       json3(res, refusal, { error: "refused, as the page asked" });
     } else if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {
@@ -1858,6 +1970,9 @@ data: ${body2}
         const snapshot = widget(id2).mode === "snapshot";
         if (!snapshot && saves.has(id2)) {
           answerSaved(res, id2, route);
+        } else if (id2 === "months" && route === "refresh") {
+          monthReads += 1;
+          json3(res, 200, { paths: widgetOutcomes(monthReads) });
         } else {
           post(res, snapshot, route, body2);
         }
@@ -2678,11 +2793,12 @@ data: ${body2}
     if (/\ba2ui\b/i.test(prompt)) {
       const gauge = /\bgauge\b/i.test(prompt);
       const images = /\bimages\b/i.test(prompt);
-      const said = images ? "Here are two images, one of this site's and one of another server's." : gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form.";
+      const chart = /\bchart\b/i.test(prompt);
+      const said = chart ? "Here is what was invoiced per month, on the Chart component." : images ? "Here are two images, one of this site's and one of another server's." : gauge ? "Here is the disk, on this page's own gauge." : "Here is a small A2UI form.";
       await streamText(res, id("msg"), [said]);
       const messageId = id("a2ui-surface");
-      const operations = images ? a2uiImages(postedCatalogId(input.context), host) : gauge ? a2uiGauge(input.context) : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
-      drew(messageId, operations, gauge || images);
+      const operations = chart ? chartSurface(id("year"), postedCatalogId(input.context)) : images ? a2uiImages(postedCatalogId(input.context), host) : gauge ? a2uiGauge(input.context) : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
+      drew(messageId, operations, chart ? "months" : gauge || images ? null : "release");
       emit2(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId,

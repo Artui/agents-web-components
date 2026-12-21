@@ -21,10 +21,10 @@ import {
   toggleCheckbox,
   X_DESTRUCTIVE_KEY,
 } from "/agents-web-components/demo/root.bundle.js";
-import { registerA2ui } from "/agents-web-components/demo/a2ui.bundle.js";
+import { chartComponent, registerA2ui } from "/agents-web-components/demo/a2ui.bundle.js";
 import { registerMcpApps } from "/agents-web-components/demo/mcp-apps.bundle.js";
 import { defineRoutines } from "/agents-web-components/demo/routines.bundle.js";
-import { HOST_CATALOG } from "/agents-web-components/demo/app/host-catalog.js";
+import { withChart } from "/agents-web-components/demo/app/host-catalog.js";
 import { DEMO_ROOT, GROUPS, SCENARIOS, scenarioFor } from "/agents-web-components/demo/app/scenarios.js";
 
 const $ = (id) => document.getElementById(id);
@@ -473,7 +473,7 @@ function mount(pathname, restart) {
   // A2UI surfaces from the second vendored file. Errors go to the host: this
   // page lists them in the A2UI scenario, and logs them as the default would.
   registerA2ui(chat, {
-    catalog: HOST_CATALOG,
+    catalog: withChart(chartComponent()),
     blockRemoteImages,
     onError: (message) => {
       console.warn("A2UI", message);

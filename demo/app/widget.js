@@ -4,6 +4,7 @@
 import { defineChat } from "/agents-web-components/demo/bundle.js";
 import {
   CHAT_ABOUT_EVENT,
+  chartComponent,
   defineWidgets,
   WIDGET_ACTED_EVENT,
   WIDGET_ERROR_EVENT,
@@ -12,7 +13,7 @@ import {
   WIDGET_REFRESHED_EVENT,
   WIDGETS_LOADED_EVENT,
 } from "/agents-web-components/demo/widget.bundle.js";
-import { HOST_CATALOG } from "/agents-web-components/demo/app/host-catalog.js";
+import { withChart } from "/agents-web-components/demo/app/host-catalog.js";
 
 const log = document.getElementById("log");
 const note = (line) => {
@@ -67,10 +68,13 @@ const READ_PAGE_NOTE = {
   handler: ({ field }) => ({ note: document.getElementById(field)?.value ?? null }),
 };
 
+// One object for every widget: a card keeps what it drew while its catalog stays the same.
+const CATALOG = withChart(chartComponent());
+
 // In the task that connects the element, so the widget is fetched once, with all of it. A list
 // takes the same and hands it to each of its cards.
 function setUp(widget) {
-  widget.catalog = HOST_CATALOG;
+  widget.catalog = CATALOG;
   widget.getHeaders = () => ({
     "X-CSRFToken": "demo-token",
     "X-Demo-Refuse": document.getElementById("refuse").value,
@@ -81,12 +85,14 @@ function setUp(widget) {
 document.querySelectorAll("ag-ui-widgets, ag-ui-widget").forEach(setUp);
 
 const list = document.querySelector("ag-ui-widgets");
-list.setAttribute("data-delete-button", String(!document.getElementById("no-delete").checked));
+for (const name of ["delete", "print"]) {
+  const box = document.getElementById(`no-${name}`);
+  const set = () => list.setAttribute(`data-${name}-button`, String(!box.checked));
+  box.addEventListener("change", set);
+  set(); // A reload keeps the box as it was.
+}
 document.getElementById("pinned").addEventListener("change", ({ target }) => {
   list.toggleAttribute("pinned", target.checked);
-});
-document.getElementById("no-delete").addEventListener("change", ({ target }) => {
-  list.setAttribute("data-delete-button", String(!target.checked));
 });
 document.getElementById("reload").addEventListener("click", () => list.reload());
 const blockImages = document.getElementById("block-images");

@@ -3107,6 +3107,16 @@ paths.</p>
 <td>A chart as data, one named series, and how it is drawn.</td>
 </tr>
 <tr>
+<td><code>chartComponent(strings?)</code></td>
+<td>function</td>
+<td>The Chart component's schema and renderer, <code>{ components, renderers }</code>, to spread into the <code>catalog</code> given to <code>registerA2ui</code> and to a widget; in no catalog until then. Exported from <code>./a2ui</code> and <code>./widget</code>, not from the root. See <a href="../server-pushed-ui/#a-chart-that-can-be-saved">a chart that can be saved</a>.</td>
+</tr>
+<tr>
+<td><code>ChartComponentStrings</code></td>
+<td>type</td>
+<td>What it says where it draws no chart: <code>empty</code> and <code>undrawable</code>. Exported from <code>./a2ui</code> and <code>./widget</code>.</td>
+</tr>
+<tr>
 <td><code>attachQuoteOffer(options)</code></td>
 <td>function</td>
 <td>The page-side select-then-quote offer, with its guards. <code>AgUiChat.offerQuoteInPage()</code> is the one-line form.</td>
@@ -3191,7 +3201,11 @@ paths.</p>
 </tr>
 <tr>
 <td><code>OPEN_EDITOR_EVENT</code></td>
-<td>The open-an-editor CustomEvent name (<code>ag-ui-open-editor</code>), fired cancelable under <code>data-editors="external"</code>; see <a href="../editors/#the-editors-on-a-page-of-their-own">The editors on a page of their own</a>.</td>
+<td>The open-an-editor CustomEvent name (<code>ag-ui-open-editor</code>), fired cancelable under <code>data-editors="external"</code>; see <a href="../editors/#the-editors-on-a-page-of-their-own">The editors on a page of their own</a>. Importable from the root and from <code>./chat</code>, <code>./skills</code>, <code>./routines</code> and <code>./connectors</code>, with its <code>OpenEditorDetail</code> type.</td>
+</tr>
+<tr>
+<td><code>WIDGET_SAVED_EVENT</code></td>
+<td>The widget-saved CustomEvent name (<code>ag-ui-widget-saved</code>), fired on the chat when a surface is saved as a widget, with <code>WidgetSavedDetail</code>; importable from <code>./a2ui</code>, which fires it, and from <code>./widget</code>. See <a href="../server-pushed-ui/#a2ui-surfaces">A2UI surfaces</a>.</td>
 </tr>
 <tr>
 <td><code>OPEN_THREAD_EVENT</code></td>

@@ -797,6 +797,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-chart-that-can-be-saved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A chart that can be saved
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#saving-a-surface-as-a-widget" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2353,6 +2364,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-chart-that-can-be-saved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A chart that can be saved
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#saving-a-surface-as-a-widget" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2504,6 +2526,35 @@ drawn as a bar rather than refused. Every series needs exactly one point per
 label — a shorter one misaligns every value after the gap, and a chart that is
 subtly wrong still reads as authoritative, so the whole spec is dropped instead.
 A pie's slices are its labels, so it draws the first series only.</p>
+<p><strong>Neither route makes a chart a person can save.</strong> Saving a <a href="../widget/">widget</a> takes an A2UI
+surface, so a chart to keep is drawn with <a href="#a-chart-that-can-be-saved">the Chart component</a>, on a
+surface:</p>
+<table>
+<thead>
+<tr>
+<th>Drawn by</th>
+<th>In the chat</th>
+<th>Saved as a widget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the <code>render_chart</code> tool</td>
+<td>with <code>enableCharts(["tool"])</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td>an activity of type <code>chart</code></td>
+<td>with <code>enableCharts(["activity"])</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td>the Chart component on an A2UI surface</td>
+<td>with <code>chartComponent()</code> in your catalog</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
 <p>Theme the series with <code>--ag-ui-chart-1</code> … <code>--ag-ui-chart-6</code>, size it with
 <code>--ag-ui-chart-max-width</code>, and style the block through the <code>chart-block</code>,
 <code>chart-title</code> and <code>chart-legend</code> parts.</p>
@@ -2754,8 +2805,8 @@ server pushes, never from markup, and sends what the user does back as a run.</p
 <p>It returns the function that stops posting the catalog.</p>
 <p>The entry also exports the types a host writes against: <code>A2uiOptions</code>,
 <code>A2uiHostCatalog</code>, <code>A2uiComponentSchema</code>, <code>ComponentRenderer</code>, <code>SurfaceScope</code>,
-<code>A2uiComponent</code>, <code>CheckFailure</code>, <code>A2uiErrorMessage</code>, <code>A2uiHost</code>, <code>A2uiStrings</code>
-and <code>WidgetSavedDetail</code>.</p>
+<code>A2uiComponent</code>, <code>CheckFailure</code>, <code>A2uiErrorMessage</code>, <code>A2uiHost</code>, <code>A2uiStrings</code>,
+<code>ChartComponentStrings</code> and <code>WidgetSavedDetail</code>.</p>
 <p>The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
 and fourteen functions (required, regex, length, numeric, email, formatString,
@@ -2876,12 +2927,68 @@ component or an optional property breaks nothing; when you rename or remove one,
 or change what a property means, take a new <code>catalogId</code>. A surface under an id
 no longer registered draws the "cannot be drawn here" notice rather than
 something wrong.</p>
+<h3 id="a-chart-that-can-be-saved">A chart that can be saved<a class="headerlink" href="#a-chart-that-can-be-saved" title="Permanent link">&para;</a></h3>
+<p>The package has one component of its own beside the basic ones, a Chart, and it is <strong>off until you
+add it to your catalog</strong>. <code>chartComponent()</code>, from <code>./a2ui</code> and from <code>./widget</code>, returns its schema
+and its renderer, to spread into a <a href="#a-hosts-own-components">catalog of your own</a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">chartComponent</span><span class="p">,</span><span class="w"> </span><span class="nx">registerA2ui</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/a2ui"</span><span class="p">;</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">myCatalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nx">catalogId</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://example.com/a2ui/v1/catalog.json"</span><span class="p">,</span><span class="w"> </span><span class="c1">// yours</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="p">...</span><span class="nx">chartComponent</span><span class="p">(),</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="p">};</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="nx">registerA2ui</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">catalog</span><span class="o">:</span><span class="w"> </span><span class="nx">myCatalog</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>Beside components of your own, spread each half:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">chartComponent</span><span class="p">();</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kd">const</span><span class="w"> </span><span class="nx">myCatalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nx">catalogId</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://example.com/a2ui/v1/catalog.json"</span><span class="p">,</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Gauge</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">chart</span><span class="p">.</span><span class="nx">components</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span><span class="nx">renderers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Gauge</span><span class="o">:</span><span class="w"> </span><span class="nx">renderGauge</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">chart</span><span class="p">.</span><span class="nx">renderers</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="p">};</span>
+</code></pre></div>
+<p>Adding it breaks no stored surface, so a catalog keeps its id. A widget draws it once it has
+<a href="../widget/#charts">the same catalog</a>.</p>
+<p>The agent gives it one list of records and the names of the fields to draw, so a label and its
+values are always of the same record:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"invoiced"</span><span class="p">,</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">"component"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Chart"</span><span class="p">,</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"line"</span><span class="p">,</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Invoiced per month"</span><span class="p">,</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="nt">"rows"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"@path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/months"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">  </span><span class="nt">"category"</span><span class="p">:</span><span class="w"> </span><span class="s2">"month"</span><span class="p">,</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">  </span><span class="nt">"series"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Total"</span><span class="p">,</span><span class="w"> </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"total"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Paid"</span><span class="p">,</span><span class="w"> </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"paid"</span><span class="w"> </span><span class="p">}]</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">}</span>
+</code></pre></div>
+<p>with <code>{"months": [{"month": "Jan", "total": 120, "paid": 80}, ...]}</code> as the surface's data.
+<code>rows</code>, <code>category</code> and <code>series</code> are required, and a server that checks surfaces refuses a chart
+without them. <code>kind</code> and <code>title</code> are those of <a href="#charts">the chat's charts</a>, whose renderer draws this
+one too, with the same tokens, parts and limits. A record's label may be text or a number, such as
+a year, and a series without a <code>label</code> is named by its <code>field</code>. When the data changes, the chart is
+drawn again.</p>
+<p><strong>Only numbers are drawn.</strong> Where a value is anything else, the whole chart gives way to a line of
+text; no value is converted, left out or drawn as 0. Two cases to know of:</p>
+<ul>
+<li>A tool that formats a field answers with text such as <code>"$12.345"</code>, which no chart can be drawn
+  of. Chart a field the tool leaves as a number, or have the tool answer with the plain value.</li>
+<li>A decimal is often sent as text, <code>"12345.67"</code>: Django REST framework does so by default, and
+  django-spec-agents sends a <code>Decimal</code> so. It has to become a number before the chart reads it, in
+  the tool or in a <a href="../widget/#charts">widget's</a> recipe.</li>
+</ul>
+<p>The text stands under the chart's title, and the rest of the surface is drawn as ever. It is
+"This chart has no data to show." where there are no rows, and "This data cannot be drawn as a
+chart." where the rows hold no chart. Replace either in the call; the catalog you give a widget says the same:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">chartComponent</span><span class="p">({</span><span class="w"> </span><span class="nx">empty</span><span class="o">:</span><span class="w"> </span><span class="s2">"Sem dados."</span><span class="p">,</span><span class="w"> </span><span class="nx">undrawable</span><span class="o">:</span><span class="w"> </span><span class="s2">"Estes dados não dão um gráfico."</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>A chart is as wide as the chat's own, up to <code>--ag-ui-chart-max-width</code>. Charts in a Row stand side by
+side while each has 220px, and under each other where they do not.</p>
 <h3 id="saving-a-surface-as-a-widget">Saving a surface as a widget<a class="headerlink" href="#saving-a-surface-as-a-widget" title="Permanent link">&para;</a></h3>
 <p>With <code>data-widgets-url</code> on the chat, each surface that drew gets a "Save as a
 widget" button under it, and the person keeps the surface outside the
 conversation. The attribute names a server that answers the
 <a href="../contract/widgets/">widgets contract</a>, such as django-ag-ui's <code>widgets/</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/ag-ui/"</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/ag-ui/widgets/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/ag-ui/"</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/ag-ui/widgets/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Without the attribute, or with it empty, nothing is drawn and nothing is asked.
 With <code>data-capabilities-url</code> set too, the document has to list <code>widgets</code> in its
@@ -2916,21 +3023,22 @@ which it never picks by itself. Any refusal leaves the form open with what was
 typed, and a redraw of the surface leaves the form as it is.</p>
 <p>A save fires <code>ag-ui-widget-saved</code> on the chat, bubbling and composed. Its <code>detail</code>
 is <code>{ id, scope, mode }</code> as the server kept them, with no title and no data:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nx">board</span><span class="p">.</span><span class="nx">add</span><span class="p">(</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span><span class="w"> </span><span class="c1">// your own page</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nx">board</span><span class="p">.</span><span class="nx">add</span><span class="p">(</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span><span class="w"> </span><span class="c1">// your own page</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="p">});</span>
 </code></pre></div>
 <p><code>options.strings</code> replaces any of the control's words; <code>A2uiStrings</code> lists them:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nx">registerA2ui</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nx">strings</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">saveOpen</span><span class="o">:</span><span class="w"> </span><span class="s2">"Pin to my board"</span><span class="p">,</span><span class="w"> </span><span class="nx">savePersonal</span><span class="o">:</span><span class="w"> </span><span class="s2">"Just me"</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nx">registerA2ui</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="nx">strings</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">saveOpen</span><span class="o">:</span><span class="w"> </span><span class="s2">"Pin to my board"</span><span class="p">,</span><span class="w"> </span><span class="nx">savePersonal</span><span class="o">:</span><span class="w"> </span><span class="s2">"Just me"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="p">});</span>
 </code></pre></div>
 <h3 id="the-servers-context-cap">The server's context cap<a class="headerlink" href="#the-servers-context-cap" title="Permanent link">&para;</a></h3>
 <p>The catalog is posted as client context, and a server may cut that short for the
 agent: django-ag-ui shows it 20,000 characters by default (<code>RUN_CONTEXT</code>'s
 <code>MAX_CHARS</code>), shared by every context entry of the run. The basic catalog takes
 12,143 of them, and a component of three or four described properties between 250
-and 650 more. Past the cap the agent reads a catalog cut in the middle, while
+and 650 more. The <a href="#a-chart-that-can-be-saved">Chart component</a> adds 884 to the
+catalog it joins. Past the cap the agent reads a catalog cut in the middle, while
 the server still checks surfaces against all of it.</p>
 <p>A server that states its cap as <code>maxContextChars</code> in its
 <a href="../contract/capabilities/#body">capabilities document</a> has it compared: at the
@@ -2951,7 +3059,9 @@ through the same sanitiser as the transcript.</p>
 <code>part="a2ui-&lt;kebab-case type&gt;"</code> and <code>data-a2ui-id</code>, its id on the surface. The
 parts are <code>a2ui-text</code>, <code>a2ui-image</code>, <code>a2ui-icon</code>, <code>a2ui-row</code>, <code>a2ui-column</code>,
 <code>a2ui-list</code>, <code>a2ui-card</code>, <code>a2ui-divider</code>, <code>a2ui-button</code>, <code>a2ui-text-field</code>,
-<code>a2ui-check-box</code> and <code>a2ui-choice-picker</code>. A variant shows on the component as a
+<code>a2ui-check-box</code> and <code>a2ui-choice-picker</code>, and <code>a2ui-chart</code> once you add the
+<a href="#a-chart-that-can-be-saved">Chart component</a>, with the parts of
+<a href="#charts">any chart</a> inside it. A variant shows on the component as a
 <code>data-</code> attribute: <code>data-variant</code> on Text and Image, <code>data-fit</code> on Image,
 <code>data-justify</code> and <code>data-align</code> on Row and Column, <code>data-align</code> and
 <code>data-direction</code> on List, <code>data-axis</code> on Divider, and <code>data-unknown</code> on an Icon
@@ -2984,13 +3094,13 @@ reaches them.</p>
 beside its result. The agent pushes an <code>mcp-apps</code> activity naming the view and
 its server; the <code>./mcp-apps</code> entry frames the view and speaks the host's end of
 its bridge. Without it the element draws a notice that the view cannot be shown.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">registerMcpApps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/mcp-apps"</span><span class="p">;</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span><span class="w"> </span><span class="c1">// the host's route</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span><span class="w"> </span><span class="c1">// optional, another origin</span>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">registerMcpApps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/mcp-apps"</span><span class="p">;</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span><span class="w"> </span><span class="c1">// the host's route</span>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span><span class="w"> </span><span class="c1">// optional, another origin</span>
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="p">});</span>
 </code></pre></div>
 <p>The route takes a JSON <code>POST</code> of <code>{ serverId, method, params }</code>, sent through
 <code>chat.request</code> so it carries the element's headers and credentials, and answers
@@ -3017,13 +3127,13 @@ second origin, one the page's own origin is not, and name its URL as <code>sandb
 puts the view in an inner <code>sandbox="allow-scripts"</code> frame with the view's CSP as the first
 <code>&lt;meta&gt;</code> of its head, so serve it with no CSP header of its own (an inner <code>srcdoc</code> frame
 inherits one) and let the host page's <code>frame-src</code> reach that origin.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># The static site served at https://sandbox.example.com, not the chat's origin.</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>cp<span class="w"> </span>node_modules/@artooi/agents-web-components/dist/sandbox-proxy.html<span class="w"> </span>sandbox-site/proxy.html
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># The static site served at https://sandbox.example.com, not the chat's origin.</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>cp<span class="w"> </span>node_modules/@artooi/agents-web-components/dist/sandbox-proxy.html<span class="w"> </span>sandbox-site/proxy.html
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nx">registerMcpApps</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s2">"/agent/mcp-apps/"</span><span class="p">,</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">  </span><span class="nx">sandboxProxyUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://sandbox.example.com/proxy.html"</span><span class="p">,</span>
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="p">});</span>
 </code></pre></div>
 <p><strong>The bridge</strong> is JSON-RPC over <code>postMessage</code> (MCP Apps 2026-01-26), read only
 from the view's own frame:</p>
