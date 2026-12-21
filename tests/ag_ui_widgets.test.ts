@@ -302,7 +302,12 @@ describe("<ag-ui-widgets>", () => {
       refreshable: true,
       handler,
     };
-    const attributes = { pinned: "", "refresh-seconds": "300", "data-csrf-token": "t1" };
+    const attributes = {
+      pinned: "",
+      "refresh-seconds": "300",
+      "data-csrf-token": "t1",
+      "data-print-button": "false",
+    };
     const element = mount(attributes, (each) => {
       each.headers = { "X-One": "1" };
       each.getHeaders = async () => ({ "X-Two": "2" });
@@ -328,6 +333,7 @@ describe("<ag-ui-widgets>", () => {
     const [late] = cards(element) as [AgUiWidget];
     expect(late.getAttribute("widget-id")).toBe("5");
     expect(late.getAttribute("refresh-seconds")).toBe("300");
+    expect(late.getAttribute("data-print-button")).toBe("false");
     expect(late.catalog).toBe(element.catalog);
     expect([late.headers, late.getHeaders, late.credentials, late.trustedOrigins]).toEqual([
       element.headers,
@@ -339,6 +345,7 @@ describe("<ag-ui-widgets>", () => {
   });
 
   it("passes a later change on to the cards that are there", async () => {
+    vi.stubGlobal("print", () => {});
     const element = mount({ pinned: "", "data-csrf-token": "t1" });
     await settle();
     const [card] = cards(element) as [AgUiWidget];
@@ -362,6 +369,11 @@ describe("<ag-ui-widgets>", () => {
     expect(find(card, "pin").textContent).toBe("Keep");
     const passed = ["refresh-seconds", "data-csrf-cookie", "data-csrf-header", "data-csrf-token"];
     expect(passed.map((name) => card.getAttribute(name))).toEqual(["9", "c", "X-H", null]);
+    expect(find(card, "print").hidden).toBe(false);
+    element.setAttribute("data-print-button", "false");
+    expect(find(card, "print").hidden).toBe(true);
+    element.removeAttribute("data-print-button");
+    expect(find(card, "print").hidden).toBe(false);
     await settle();
     expect([asked(`GET ${BASE}1/`), asked(PINNED)]).toEqual([fetched, 1]);
 

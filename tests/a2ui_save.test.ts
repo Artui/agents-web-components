@@ -293,6 +293,8 @@ describe("where a surface can be saved", () => {
     expect(
       (node as HTMLElement).querySelector('[part~="a2ui-surface"] [part~="a2ui-save"]'),
     ).toBeNull();
+    // Only a saved widget prints: what is not saved yet offers no such button.
+    expect((node as HTMLElement).querySelector('[part~="print"]')).toBeNull();
     expect(chat.calls).toEqual([]);
   });
 
