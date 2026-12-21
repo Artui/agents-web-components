@@ -1983,10 +1983,9 @@ describe("a refresh the server refuses whole", () => {
     expect(find(element, "header").hidden).toBe(false);
     expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshSignInExpired);
     expect(errors).toEqual([{ id: "1", during: "refresh", status: 401 }]);
-    // The one that reads the data after the viewer signed in takes the line down.
+    // The one that reads the data after the viewer signed in takes the line down, asked for or not.
     serve({ "POST 1/refresh/": [ALL_READ] });
-    find(element, "refresh").click();
-    await settle();
+    await element.refresh();
     expect(said(element)).toBe("Refreshed.");
   });
 
