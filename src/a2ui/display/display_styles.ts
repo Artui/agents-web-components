@@ -61,6 +61,13 @@ export const DISPLAY_STYLES: string = `
   flex-shrink: 0;
   max-width: 80%;
 }
+/* Nobody scrolls paper, so what does not fit beside the rest goes under it. */
+@media print {
+  [part~="a2ui-list"][data-direction="horizontal"] {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
 :is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="center"] { justify-content: center; }
 :is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="end"] { justify-content: flex-end; }
 :is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="spaceBetween"] { justify-content: space-between; }

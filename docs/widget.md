@@ -35,6 +35,7 @@ There are two kinds, chosen when the widget is saved:
 | `refresh-seconds` | Refresh a live widget this many seconds after the last refresh ended. Unset, or not a positive number, sets no interval. |
 | `chat-about` | Show the [Chat about this](#chat-about-this) button. Its value is what the agent looks at to begin with, `widget`, `data` or `both`; empty, or anything else, is `both`. |
 | `block-remote-images` | Load no image from another origin than the page's. See [Images from other servers](#images-from-other-servers). |
+| `data-print-button` | `"false"` takes the [Print button](#printing) off. It is on by default, and for any other value. |
 | `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | The CSRF token, or the cookie to read it from, and the header to send it in (`X-CSRFToken` by default). See [Authenticating](#authenticating). |
 
 Nothing is sent until both `data-widgets-url` and `widget-id` are set. Changing either clears the
@@ -54,6 +55,7 @@ again.
 | Method | What it does |
 | --- | --- |
 | `refresh()` | Reads the data again. Returns a promise that resolves once the new data is drawn or the refresh has failed; it does not reject. While the widget is still loading, it resolves once the load and the refresh that follows it are done. |
+| `print()` | Opens the browser's print dialog for this widget alone. See [Printing](#printing). |
 | `registerTool(tool)` | Gives the widget a tool your page holds. See [Data the page holds](#data-the-page-holds). |
 
 Called too soon after the last refresh, `refresh()` resolves at once and the request goes when the
@@ -222,6 +224,44 @@ of its own `data-widgets-url` and `widget-id` on the document. A pin heard while
 fetched, or while its own press is on its way, is kept: the fetch shows it, and a press that fails
 goes back to it.
 
+## Printing
+
+Every drawn widget, in a list too, has a Print button. It opens the browser's print dialog, which can
+also save a PDF, with that one widget on the paper and nothing else of the page. A surface that is not
+saved has no such button. To have none, write the attribute, on one widget or on the list:
+
+```html
+<ag-ui-widget data-widgets-url="/agent/widgets/" widget-id="42" data-print-button="false"></ag-ui-widget>
+```
+
+`print()` does the same from your code, with or without the button. It returns a promise that resolves once
+the dialog is closed or was refused; it does not reject. It does nothing while no widget is drawn or another
+one is printing. A browser may refuse a dialog nobody pressed for, and a sandboxed frame opens one only with
+`allow-modals`. Images still on their way are waited for, three seconds at most.
+
+On the paper are the widget's title and the whole surface, however little of it the page showed, with what
+is typed in it and without its buttons. Between them stand:
+
+- when a live widget's data was read ("Data read Nov 30, 2026, 5:30 PM"), or when it is printed if none of
+  it was read on this page; for a snapshot, when and by whom it was saved;
+- the lines about a refresh that failed, and data that is not shown, was not read or is kept as saved.
+
+It is dark on white whatever the page's theme. The font, sizes, accent and chart colours are your
+[tokens](theming.md), the last two darkened where they would not show on white. The other colours are the
+widget's own.
+
+What to know when the page is yours to change:
+
+- **The surface is moved, not copied**: to the end of `<body>` while the dialog is open, then back, with its
+  focus and scroll positions. The callbacks of a custom element in it run again, and an `<iframe>` in it
+  loads again.
+- **`::part()` rules do not reach the paper**, and neither do custom properties of your own set on an element
+  around the widget. Set those on `:root`.
+- **[Your own components](#your-own-components) print as they are.** Give one that scrolls, or has buttons of
+  its own, an `@media print` rule. A table too wide for the paper may be cut at its edge.
+- **Margins and paper size** are the page's `@page` rule and what the viewer picks.
+- **A long table repeats its header** on each sheet in Chromium and Firefox; WebKit, Safari's engine, prints it once.
+
 ## Chat about this
 
 With `chat-about` a drawn widget, a snapshot too, has a Chat about this button. Without the attribute
@@ -295,7 +335,7 @@ and in one where it is narrow.
 | `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
 | `pinned` | List only the widgets this viewer pinned. |
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
-| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
+| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
 `catalog` and `strings`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
@@ -528,6 +568,9 @@ widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" }
 The lines about a request that failed are `failed`, `retrying`, `signInExpired`, `forbidden` and
 `notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.
 
+The [Print](#printing) button is `print`, and the line on paper that dates a live widget is `readAt`, or
+`printedAt` when its data was not read here, each with `{time}`.
+
 What a [chart](#charts) with nothing to draw says is set in the catalog instead.
 
 It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and follows the page's
@@ -536,7 +579,7 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | Parts | What they are |
 | --- | --- |
 | `widget`, `header`, `title` | The card, its top row and its title |
-| `pin`, `refresh`, `chat-about`, `retry` | The buttons |
+| `pin`, `refresh`, `print`, `chat-about`, `retry` | The buttons |
 | `saved` | A snapshot's line: when and by whom |
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
 | `messages`, `withheld`, `unread`, `status` | The lines under the surface |
@@ -565,6 +608,6 @@ ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 200 KB
-minified (about 65 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 209 KB
+minified (about 67 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

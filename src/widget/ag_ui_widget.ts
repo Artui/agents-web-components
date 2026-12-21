@@ -26,6 +26,7 @@ import { includeOf } from "../ui/place/include_of.js";
 import type { WidgetReference } from "../ui/place/widget_reference.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
+import { printOnPaper } from "./print_on_paper.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { runClientCalls } from "./run_client_calls.js";
 import type {
@@ -48,6 +49,8 @@ import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
 
 const BLOCK_REMOTE_IMAGES = "block-remote-images";
+/** `"false"` takes the Print button off. */
+const PRINT_BUTTON = "data-print-button";
 
 /** The most frozen paths named in a line; more are a list to open. */
 const FROZEN_IN_LINE = 3;
@@ -119,7 +122,7 @@ interface Place {
 
 /**
  * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about
- * block-remote-images>`: one saved widget, drawn with no chat on the page
+ * block-remote-images data-print-button>`: one saved widget, drawn with no chat on the page
  * (`docs/contract/widgets.md`).
  *
  * It fetches the widget, draws its surface with the a2ui renderers and, for a
@@ -140,6 +143,8 @@ interface Place {
  * With `chat-about` it offers a Chat about this button, whose event names the
  * widget for a host to hand to a chat.
  *
+ * Its Print button, off with `data-print-button="false"`, prints it alone.
+ *
  * With `block-remote-images` its surface loads no image from another origin, as
  * `blockRemoteImages` of `registerA2ui`.
  *
@@ -153,6 +158,7 @@ export class AgUiWidget extends HTMLElement {
     "refresh-seconds",
     "chat-about",
     BLOCK_REMOTE_IMAGES,
+    PRINT_BUTTON,
   ];
 
   /** Static request headers, sent with every request. */
@@ -171,6 +177,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #pin = button("pin");
   readonly #pinLabel = document.createElement("span");
   readonly #refresh = button("refresh");
+  readonly #print = button("print");
   readonly #chatAbout = button("chat-about");
   readonly #saved = part("time", "saved");
   readonly #surface = part("div", "surface");
@@ -211,6 +218,10 @@ export class AgUiWidget extends HTMLElement {
   #owed: readonly string[] = [];
   /** Set while a second leg the server had nothing kept for is started over, which is done once. */
   #restarted = false;
+  /** When the data on the card was read; `null` when none of it was read here. */
+  #readAt: Date | null = null;
+  /** Why the last refresh failed, kept until one succeeds, whatever the line has come to say since. */
+  #stale: keyof WidgetStrings | null = null;
   #message: Message | null = null;
   /** The control last clicked in the surface, to give focus back to. */
   #clicked: Place | null = null;
@@ -231,7 +242,7 @@ export class AgUiWidget extends HTMLElement {
     this.#messages.append(this.#withheld, this.#unread, this.#status);
     this.#pin.innerHTML = ICON_PIN;
     this.#pin.append(this.#pinLabel);
-    this.#header.append(this.#title, this.#pin, this.#refresh, this.#chatAbout);
+    this.#header.append(this.#title, this.#pin, this.#refresh, this.#print, this.#chatAbout);
     this.#frame.append(
       this.#header,
       this.#saved,
@@ -244,6 +255,7 @@ export class AgUiWidget extends HTMLElement {
     this.#root.append(this.#frame);
     this.#pin.addEventListener("click", () => void this.#togglePin());
     this.#refresh.addEventListener("click", () => this.#askRefresh());
+    this.#print.addEventListener("click", () => void this.print());
     this.#chatAbout.addEventListener("click", () => {
       // Hidden on a card that holds no widget, where a script can still click it.
       if (this.#shown === null) {
@@ -332,6 +344,20 @@ export class AgUiWidget extends HTMLElement {
     return this.#retry.hidden ? this.#ask() : this.#load();
   }
 
+  /**
+   * Open the browser's print dialog for this widget alone, and resolve once it
+   * is closed, or was refused, and the card is whole again. Nothing where no
+   * widget is drawn, or while another print is under way.
+   */
+  print(): Promise<void> {
+    if (this.#shown === null) {
+      return Promise.resolve();
+    }
+    const item = { element: this, surface: this.#surface, lines: () => this.#onPaper() };
+    // What drops the widget, a 403 or another id, ends its print too.
+    return printOnPaper(this.#shown.detail.title, [item], this.#life.signal);
+  }
+
   /** What the clock planned: a try at the load that failed, else a refresh. */
   #due(): Promise<void> {
     return this.#retry.hidden ? this.#ask() : this.#load(true);
@@ -381,8 +407,8 @@ export class AgUiWidget extends HTMLElement {
       }
       return;
     }
-    if (name === "chat-about") {
-      this.#chatAbout.hidden = value === null || this.#shown === null;
+    if (name === "chat-about" || name === PRINT_BUTTON) {
+      this.#offer();
       return;
     }
     this.#clear();
@@ -435,6 +461,8 @@ export class AgUiWidget extends HTMLElement {
     this.#pinning = false;
     this.#owed = [];
     this.#restarted = false;
+    this.#readAt = null;
+    this.#stale = null;
     this.#message = null;
     this.#clicked = null;
     this.#retry.hidden = true;
@@ -597,6 +625,8 @@ export class AgUiWidget extends HTMLElement {
     const ended = this.#take(shown, answer.body.outcomes.map(settled));
     this.#restarted = false;
     this.#tries = 0;
+    this.#readAt = ended.ok > 0 ? new Date() : null;
+    this.#stale = null;
     const key = this.#message?.key;
     if (UNSETTLED.has(key)) {
       this.#say("refreshed");
@@ -662,14 +692,13 @@ export class AgUiWidget extends HTMLElement {
       this.#clock.hold(0);
     }
     const retrying = this.#tryAgain(answer.status);
+    this.#stale = retrying
+      ? "refreshRetrying"
+      : answer.status === 401
+        ? "refreshSignInExpired"
+        : "refreshFailed";
     if (key !== "acting" && !kept) {
-      this.#say(
-        retrying
-          ? "refreshRetrying"
-          : answer.status === 401
-            ? "refreshSignInExpired"
-            : "refreshFailed",
-      );
+      this.#say(this.#stale);
     }
     if (retrying) {
       // Planned already.
@@ -960,7 +989,7 @@ export class AgUiWidget extends HTMLElement {
     const none = detail === undefined;
     this.#title.hidden = none;
     this.#pin.hidden = none;
-    this.#chatAbout.hidden = none || !this.hasAttribute("chat-about");
+    this.#offer();
     // A list's Delete stays: a widget that cannot be drawn may be deleted too.
     this.#header.hidden = none && this.#header.querySelector(".delete:not([hidden])") === null;
     this.#title.textContent = detail?.title ?? "";
@@ -968,6 +997,7 @@ export class AgUiWidget extends HTMLElement {
     this.#setPinned(this.#pinned);
     this.#refresh.textContent = strings.refresh;
     this.#refresh.hidden = !this.#refreshable;
+    this.#print.textContent = strings.print;
     this.#chatAbout.textContent = strings.chatAbout;
     this.#retry.textContent = strings.retry;
     this.#withheld.textContent = strings.withheld;
@@ -985,6 +1015,45 @@ export class AgUiWidget extends HTMLElement {
     const frozen = detail?.live ? detail.frozen.map((path) => this.#nameOf(path)) : [];
     this.#frozen.hidden = frozen.length === 0;
     this.#frozen.replaceChildren(...frozenLine(frozen, strings));
+  }
+
+  /** Show the buttons an attribute decides on, for a widget that is drawn. */
+  #offer(): void {
+    const none = this.#shown === null;
+    this.#chatAbout.hidden = none || !this.hasAttribute("chat-about");
+    // Some browsers inside an app have no print() at all.
+    this.#print.hidden =
+      none || this.getAttribute(PRINT_BUTTON) === "false" || typeof window.print !== "function";
+  }
+
+  /**
+   * What stands above the surface on paper: the title, how old the data is, and
+   * what of it is old, missing or kept as saved. A live widget's names nobody,
+   * since the data is its viewer's own.
+   */
+  #onPaper(): readonly Node[] {
+    const strings = this.#strings;
+    const copy = (line: HTMLElement): HTMLElement => line.cloneNode(true) as HTMLElement;
+    const time = part("time", "saved");
+    const at = (this.#readAt ?? new Date()).toISOString();
+    time.dateTime = at;
+    time.textContent = fillUiString(this.#readAt === null ? strings.printedAt : strings.readAt, {
+      time: inWords(at),
+    });
+    const failed = part("p", "failed");
+    failed.textContent = this.#stale && strings[this.#stale];
+    const frozen = copy(this.#frozen);
+    for (const list of frozen.querySelectorAll("details")) {
+      list.open = true;
+    }
+    return [
+      copy(this.#title),
+      this.#saved.hidden ? time : copy(this.#saved),
+      failed,
+      copy(this.#withheld),
+      copy(this.#unread),
+      frozen,
+    ].filter((line) => !line.hidden && line.textContent !== "");
   }
 
   #nameOf(path: string): string {

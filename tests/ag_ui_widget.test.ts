@@ -3117,6 +3117,240 @@ describe("a read that got no answer", () => {
   });
 });
 
+describe("a print", () => {
+  const SEEN_AT = Date.parse("2026-12-01T09:30:00Z");
+  const PAPER = "ag-ui-print";
+
+  /** The lines above the surface each time the dialog opened, by the class of each. */
+  let printed: Record<string, string>[];
+  /** What the dialog does while it is open. */
+  let during: () => void;
+
+  beforeEach(() => {
+    vi.setSystemTime(SEEN_AT);
+    printed = [];
+    during = () => {};
+    vi.stubGlobal("print", () => {
+      const paper = document.querySelector(PAPER)?.shadowRoot?.children ?? [];
+      printed.push(
+        Object.fromEntries([...paper].map((line) => [line.className, line.textContent ?? ""])),
+      );
+      during();
+      window.dispatchEvent(new Event("afterprint"));
+    });
+  });
+
+  const at = (time: string | number) =>
+    new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
+      new Date(time),
+    );
+  const HOUR = 3_600_000;
+  const words = DEFAULT_WIDGET_STRINGS;
+  const answers = (...refresh: Recorded[]) => ({
+    "GET 1/": [live({ minRefreshSeconds: 0 }, [BUDGET])],
+    "POST 1/refresh/": refresh,
+  });
+
+  /** Print through the button, and what the paper then says. */
+  async function press(element: AgUiWidget): Promise<Record<string, string>> {
+    find(element, "print").click();
+    await settle();
+    return printed.at(-1) ?? {};
+  }
+
+  it("says when a live widget's data was read, not when it is printed, and names nobody", async () => {
+    serve(answers(ALL_READ));
+    const element = mount("1");
+    await settle();
+    vi.setSystemTime(SEEN_AT + HOUR);
+    const paper = await press(element);
+    expect(paper["title"]).toBe("Open invoices");
+    expect(paper["saved"]).toBe(`Data read ${at(SEEN_AT)}`);
+    expect(paper["surface"]).toContain("901");
+    expect(Object.keys(paper).sort()).toEqual(["frozen", "saved", "surface", "title"]);
+    expect(paper["frozen"]).toBe("Kept as saved, not refreshed: currency");
+  });
+
+  it.each([
+    [401, "refreshSignInExpired"],
+    [500, "refreshFailed"],
+    [503, "refreshRetrying"],
+  ] as const)(
+    "keeps the time of the last read through a %i, and says why it is old",
+    async (status, key) => {
+      serve(answers(ALL_READ, failure(status)));
+      const element = mount("1");
+      await settle();
+      vi.setSystemTime(SEEN_AT + HOUR);
+      find(element, "refresh").click();
+      await settle();
+      const paper = await press(element);
+      expect(paper["saved"]).toBe(`Data read ${at(SEEN_AT)}`);
+      expect(paper["failed"]).toBe(words[key]);
+    },
+  );
+
+  it("still says that the data is old when the card's line has come to say something else", async () => {
+    serve({ ...answers(ALL_READ, failure(500)), "PUT 1/pin/": [failure(500)] });
+    const element = mount("1");
+    await settle();
+    find(element, "refresh").click();
+    await settle();
+    find(element, "pin").click();
+    await settle();
+    expect(said(element)).toBe(words.pinFailed);
+    const paper = await press(element);
+    expect(paper["failed"]).toBe(words.refreshFailed);
+    expect(Object.values(paper)).not.toContain(words.pinFailed);
+  });
+
+  it("says neither once a refresh worked again, and has its time", async () => {
+    serve(answers(ALL_READ, failure(500), ALL_READ));
+    const element = mount("1");
+    await settle();
+    find(element, "refresh").click();
+    await settle();
+    vi.setSystemTime(SEEN_AT + HOUR);
+    find(element, "refresh").click();
+    await settle();
+    expect(said(element)).toBe(words.refreshed);
+    const paper = await press(element);
+    expect(paper["saved"]).toBe(`Data read ${at(SEEN_AT + HOUR)}`);
+    expect(paper).not.toHaveProperty("failed");
+    expect(Object.values(paper)).not.toContain(words.refreshed);
+  });
+
+  it.each([
+    ["its first refresh failed", failure(500), true],
+    ["the server had read it moments before", failure(429, "30"), false],
+    ["no part of it could be read", read([{ path: "/budget", status: "failed" }]), false],
+  ])("says when it is printed where %s", async (_, answer, fails) => {
+    serve(answers(answer));
+    const element = mount("1");
+    await settle();
+    vi.setSystemTime(SEEN_AT + HOUR);
+    const paper = await press(element);
+    expect(paper["saved"]).toBe(`Printed ${at(SEEN_AT + HOUR)}`);
+    expect("failed" in paper).toBe(fails);
+  });
+
+  it("forgets the time and the failure of the widget that was there before", async () => {
+    serve({
+      ...answers(ALL_READ, failure(500)),
+      "GET 2/": [live({ id: "2", minRefreshSeconds: 0 })],
+      "POST 2/refresh/": [failure(429, "30")],
+    });
+    const element = mount("1");
+    await settle();
+    find(element, "refresh").click();
+    await settle();
+    element.setAttribute("widget-id", "2");
+    await settle();
+    vi.setSystemTime(SEEN_AT + HOUR);
+    const paper = await press(element);
+    expect(paper["saved"]).toBe(`Printed ${at(SEEN_AT + HOUR)}`);
+    expect(paper).not.toHaveProperty("failed");
+  });
+
+  it("says what was withheld and what could not be read", async () => {
+    serve(
+      answers(
+        read([
+          { path: "/budget", status: "refused" },
+          { path: "/invoices", status: "ok", value: [{ number: 8 }] },
+          { path: "/rate", status: "failed" },
+        ]),
+      ),
+    );
+    const element = mount("1");
+    await settle();
+    const paper = await press(element);
+    expect(paper["withheld"]).toBe(words.withheld);
+    expect(paper["unread"]).toBe(words.unread);
+  });
+
+  it("opens the list of what is kept as saved, and leaves the card's own closed", async () => {
+    const frozen = ["a", "b", "c", "d"].map((name) => ({ path: `/${name}`, binding: "frozen" }));
+    serve({ "GET 1/": [live({ paths: frozen })] });
+    const element = mount("1");
+    await settle();
+    let open: boolean | undefined;
+    during = () => {
+      open = document.querySelector(PAPER)?.shadowRoot?.querySelector("details")?.open;
+    };
+    await press(element);
+    expect(open).toBe(true);
+    expect(find(element, "frozen").querySelector("details")?.open).toBe(false);
+  });
+
+  it("says when a snapshot was saved and by whom", async () => {
+    serve({ "GET 3/": [recorded.detailSnapshot] });
+    const element = mount("3");
+    await settle();
+    const { savedAt } = recorded.detailSnapshot.body;
+    expect((await press(element))["saved"]).toBe(`Saved ${at(savedAt)} by Ana Sousa`);
+  });
+
+  it("proposes the widget's title as the file's name, or the page's for one with none", async () => {
+    document.title = "The page";
+    serve({
+      "GET 1/": [live({}, []), live({ title: "" })],
+      "POST 1/refresh/": [ALL_READ],
+    });
+    const element = mount("1");
+    await settle();
+    const titles: string[] = [];
+    during = () => titles.push(document.title);
+    await press(element);
+    expect(document.title).toBe("The page");
+    element.setAttribute("block-remote-images", "");
+    await settle();
+    expect(await press(element)).not.toHaveProperty("title");
+    // One the page set meanwhile is not taken back.
+    during = () => {
+      document.title = "Set meanwhile";
+    };
+    await press(element);
+    expect(titles).toEqual(["Open invoices", "The page"]);
+    expect(document.title).toBe("Set meanwhile");
+  });
+
+  it("is offered once the widget is drawn, in the host's words, unless the host turns it off", async () => {
+    serve(answers(ALL_READ));
+    const element = mount("1");
+    const button = find(element, "print");
+    expect(button.hidden).toBe(true);
+    await element.print();
+    button.click();
+    expect(printed).toEqual([]);
+    await settle();
+    expect(button.hidden).toBe(false);
+    expect(button.textContent).toBe("Print");
+    element.strings = { print: "Imprimir", readAt: "Lido {time}" };
+    expect(button.textContent).toBe("Imprimir");
+    expect((await press(element))["saved"]).toBe(`Lido ${at(SEEN_AT)}`);
+
+    element.setAttribute("data-print-button", "false");
+    expect(button.hidden).toBe(true);
+    await element.print();
+    expect(printed).toHaveLength(2);
+    element.setAttribute("data-print-button", "");
+    expect(button.hidden).toBe(false);
+    expect(routes().filter((route) => route === "GET 1/")).toHaveLength(1);
+    element.setAttribute("widget-id", "");
+    expect(button.hidden).toBe(true);
+  });
+
+  it("is not offered where the browser cannot print", async () => {
+    vi.stubGlobal("print", undefined);
+    serve(answers(ALL_READ));
+    const element = mount("1");
+    await settle();
+    expect(find(element, "print").hidden).toBe(true);
+    expect(find(element, "pin").hidden).toBe(false);
+  });
+});
+
 describe("defineWidget", () => {
   it("throws naming the tag when another class holds it", () => {
     vi.spyOn(customElements, "get").mockReturnValue(class extends HTMLElement {});

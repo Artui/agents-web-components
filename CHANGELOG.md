@@ -27,6 +27,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<ag-ui-widgets>`; a page that had no catalog also picks a `catalogId` of its own. It adds 884
   characters to the catalog posted with each run. The `./a2ui` bundle grows to about 181 KB (60 KB
   gzipped) and the `./widget` one to about 200 KB (65 KB gzipped), added to the catalog or not.
+- **A saved widget prints by itself.** Each drawn `<ag-ui-widget>`, in `<ag-ui-widgets>` too, has a Print
+  button that opens the browser's print dialog, or its PDF, with that widget alone: the whole surface with
+  what is typed in it, dark on white in either theme, without its buttons or anything else of the page.
+  Above it stand the title, when a live widget's data was read or when and by whom a snapshot was saved,
+  and the lines about a failed refresh and data that is withheld, not read or kept as saved. `print()` does
+  the same from code. While the dialog is open the surface itself is moved to the end of the body and then
+  put back, so a custom element in it is disconnected and connected again. A horizontal A2UI list now wraps
+  on paper wherever it is printed, in a chat too. See
+  [Printing](https://artui.github.io/agents-web-components/widget/#printing) for the limits. Host opt-in:
+  none, **the button is on by default**; `data-print-button="false"` on either element takes it off. A page
+  that sets `strings` has three new keys, `print`, `readAt` and `printedAt`, in English until it does. The
+  button is the new part `print`. The `./widget` bundle grows by about 8 KB (2 KB gzipped).
 
 ### Changed
 

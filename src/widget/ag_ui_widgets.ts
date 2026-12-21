@@ -27,6 +27,7 @@ const PASSED: readonly string[] = [
   "refresh-seconds",
   "chat-about",
   "block-remote-images",
+  "data-print-button",
   "data-csrf-token",
   "data-csrf-cookie",
   "data-csrf-header",
@@ -39,6 +40,7 @@ const CARD_PARTS = [
   "title",
   "pin",
   "refresh",
+  "print",
   "chat-about",
   "saved",
   "surface",
@@ -92,6 +94,7 @@ interface Card {
  *
  * Each card has a Delete button, which asks first, unless the host turns it off
  * with `data-delete-button="false"`. A card goes once the server has no such widget.
+ * `data-print-button="false"` takes each card's Print button off the same way.
  */
 export class AgUiWidgets extends HTMLElement {
   static readonly observedAttributes = ["data-widgets-url", "pinned", DELETE_BUTTON, ...PASSED];

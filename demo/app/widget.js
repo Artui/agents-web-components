@@ -85,12 +85,14 @@ function setUp(widget) {
 document.querySelectorAll("ag-ui-widgets, ag-ui-widget").forEach(setUp);
 
 const list = document.querySelector("ag-ui-widgets");
-list.setAttribute("data-delete-button", String(!document.getElementById("no-delete").checked));
+for (const name of ["delete", "print"]) {
+  const box = document.getElementById(`no-${name}`);
+  const set = () => list.setAttribute(`data-${name}-button`, String(!box.checked));
+  box.addEventListener("change", set);
+  set(); // A reload keeps the box as it was.
+}
 document.getElementById("pinned").addEventListener("change", ({ target }) => {
   list.toggleAttribute("pinned", target.checked);
-});
-document.getElementById("no-delete").addEventListener("change", ({ target }) => {
-  list.setAttribute("data-delete-button", String(!target.checked));
 });
 document.getElementById("reload").addEventListener("click", () => list.reload());
 const blockImages = document.getElementById("block-images");

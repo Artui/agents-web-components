@@ -103,6 +103,14 @@
             (<code>data-delete-button="false"</code>).
           </li>
           <li>
+            <strong>Print.</strong> Each card has a Print button. It opens the browser's print dialog, which
+            can also save a PDF, with that one card on the paper and nothing else of this page: dark on
+            white in either theme, with no buttons, and with what is typed in Reminder text. A live card
+            says when its data was read, the snapshot when and by whom it was saved, and the lines about
+            the budget and the delivery date are there. Close the dialog and the card is as it was. Tick
+            "No Print button" for a list without it (<code>data-print-button="false"</code>).
+          </li>
+          <li>
             <strong>Yours.</strong> Save a surface in
             <a href="/scenarios/a2ui/">A2UI surfaces</a> and it is here, pinned and first in the list. Its
             channel is read again at each refresh. The server keeps the last five until it stops.
@@ -171,6 +179,7 @@
           <label class="check"><input type="checkbox" id="pinned" checked /> Only the pinned ones</label>
           <button type="button" id="reload">Read the list again</button>
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
+          <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>
           <label class="check"
             ><input type="checkbox" id="new-chat" /> Chat about this starts a new chat</label
           >
