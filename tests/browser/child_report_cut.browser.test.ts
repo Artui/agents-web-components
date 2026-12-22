@@ -455,6 +455,87 @@ describe("the reader's place", () => {
   });
 });
 
+/** A way a host or the chat takes the transcript off screen, and brings it back. */
+interface Hiding {
+  readonly mounting?: Mounting;
+  readonly hide: (el: AgUiChat) => Promise<void>;
+  readonly show: (el: AgUiChat) => Promise<void>;
+}
+
+const BY_THE_HOST: Hiding = {
+  hide: async (el) => {
+    el.style.display = "none";
+    await settle();
+  },
+  show: async (el) => {
+    el.style.display = "";
+    await settle();
+  },
+};
+
+const BY_A_PANEL: Hiding = {
+  mounting: {
+    before: (el) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json({ routines: [] })),
+      );
+      el.setAttribute("data-routines-url", "/agent/routines/");
+    },
+  },
+  hide: async (el) => {
+    el.openRoutines();
+    await expect.poll(() => list(el).clientHeight).toBe(0);
+    await settle();
+  },
+  show: async (el) => {
+    el.closeRoutines();
+    await settle();
+  },
+};
+
+describe.each([
+  ["by the host", BY_THE_HOST],
+  ["behind a full-panel view", BY_A_PANEL],
+])("the reader's place in a transcript hidden %s", (_how, { mounting, hide, show }) => {
+  async function drawn(): Promise<AgUiChat> {
+    const el = await reloaded({ report: LONG }, mounting);
+    for (let i = 0; i < 12; i += 1) {
+      el.appendMessage("assistant", `Later message ${i}.`);
+    }
+    await settle();
+    return el;
+  }
+
+  it("is kept for a reader who had scrolled up, whom a later message does not move", async () => {
+    const el = await drawn();
+    list(el).scrollTop = 60;
+    await settle();
+
+    await hide(el);
+    await show(el);
+    expect(button(el).hidden).toBe(false);
+    expect(list(el).scrollTop).toBe(60);
+
+    el.appendMessage("assistant", "And one more thing.");
+    await settle();
+    expect(list(el).scrollTop).toBe(60);
+  });
+
+  it("is still the foot for a reader who was there, who goes on following", async () => {
+    const el = await drawn();
+    expect(fromFoot(el)).toBeLessThanOrEqual(1);
+
+    await hide(el);
+    await show(el);
+    expect(fromFoot(el)).toBeLessThanOrEqual(1);
+
+    el.appendMessage("assistant", "And one more thing.");
+    await settle();
+    expect(fromFoot(el)).toBeLessThanOrEqual(1);
+  });
+});
+
 describe("the observer behind the cut", () => {
   /** The observers watching a report's body, and whether each was let go. */
   function watched(): { readonly letGo: () => boolean[] } {
