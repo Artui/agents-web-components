@@ -162,6 +162,14 @@ paths.
 | `AttachmentRef` | type | The durable upload ref (`{ id, name, mime, size, url? }`). |
 | `messageAttachments(message)` | function | Read the refs a restored user message carries: from its `metadata`, or from the top level where an earlier release stored them. |
 
+## Mentions
+
+| Export | Kind | Summary |
+| --- | --- | --- |
+| `MentionRef` | type | One thing a user message names (`{ id, kind, label, text }`), as [the mentions contract](contract/mentions.md#the-reference-on-a-message) states it. |
+| `messageMentions(message)` | function | Read the mentions a user message carries in its `metadata`, dropping any malformed one. |
+| `SendMessageOptions` | type | What `sendMessage` on the element, and `send` on `AgUiClient`, take after the content (`{ attachments?, mentions? }`). The attachments alone, as an array, still work in its place. |
+
 ## Voice input
 
 | Export | Kind | Summary |

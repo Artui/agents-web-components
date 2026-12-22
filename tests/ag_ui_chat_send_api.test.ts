@@ -80,7 +80,7 @@ describe("AgUiChat.sendMessage", () => {
     await el.sendMessage("from the host");
 
     expect(bubbles(el)).toEqual(["from the host"]);
-    expect(seen).toEqual([{ content: "from the host", attachments: [] }]);
+    expect(seen).toEqual([{ content: "from the host", attachments: [], mentions: [] }]);
     expect(handle.runParams).toHaveLength(1);
   });
 

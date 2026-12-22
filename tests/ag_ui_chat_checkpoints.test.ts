@@ -1508,7 +1508,7 @@ describe("a continued turn is drawn like any other", () => {
       await continueWith(el, verb, "go on");
       await settle();
 
-      expect(submitted).toEqual([{ content: "go on", attachments: [] }]);
+      expect(submitted).toEqual([{ content: "go on", attachments: [], mentions: [] }]);
     },
   );
 

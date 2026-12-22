@@ -112,6 +112,15 @@ export const SCENARIOS = [
     skills: true,
   },
   {
+    slug: "mentions",
+    group: "Conversation",
+    title: "Mentions",
+    since: "0.49.0",
+    summary:
+      "A page sends a message that names things, chat.sendMessage(text, { mentions }): each is marked in the bubble, live and after a reload, and posted in the message's metadata.",
+    prompts: [],
+  },
+  {
     slug: "skill-editor",
     group: "Conversation",
     title: "The skill editor",

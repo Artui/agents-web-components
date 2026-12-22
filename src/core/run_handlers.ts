@@ -24,7 +24,6 @@ import { type UsageTotals, usageLineText } from "../ui/transcript/usage_line_tex
 import type { UiStrings } from "../ui/ui_strings.js";
 import type { ActivityRegistry } from "./activity_registry.js";
 import type { AgUiClientHandlers, RunErrorInfo } from "./agui_client.js";
-import type { AttachmentRef } from "./attachment.js";
 import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { InvalidateDetail } from "./events/invalidate_detail.js";
 import type { RunErrorDetail } from "./events/run_error_detail.js";
@@ -33,6 +32,7 @@ import type { ToolRun } from "./events/tool_run.js";
 import type { MessageRole } from "./message_role.js";
 import type { RunErrorFormatter } from "./run_error_formatter.js";
 import { toolStatusFromOutcome } from "./tool_outcome.js";
+import type { UserTurn } from "./user_turn.js";
 
 /** What the run's event handlers need from the element that owns them. */
 export interface RunHandlersHost {
@@ -77,7 +77,7 @@ export interface RunHandlersHost {
   /** Draw `messages` in place of the transcript, keeping the run in flight: a reattach's opening. */
   readonly redraw: (messages: readonly Message[]) => void;
   /** Hold a refused turn in the composer's queue, to go out when the run settles. */
-  readonly park: (content: string, attachments: readonly AttachmentRef[]) => void;
+  readonly park: (turn: UserTurn) => void;
 }
 
 /** The `RUN_ERROR` code whose message names the field and limit, and is shown as sent. */
@@ -494,10 +494,10 @@ export class RunHandlers {
         // that shipped in the same release is what makes showing them safe now.
         this.#host.transcript.showPending();
       },
-      onTurnRefused: (content, attachments) => {
+      onTurnRefused: (content, attachments, mentions) => {
         // With its attachments: the tray let go of them with the send, so the
         // refused turn is the only copy left.
-        this.#host.park(content, attachments);
+        this.#host.park({ content, attachments, mentions });
       },
       onActivityChanged: (messageId, activityType, content) => {
         this.#host.activities.draw(messageId, activityType, content, true);
