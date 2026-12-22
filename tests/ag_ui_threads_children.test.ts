@@ -185,6 +185,79 @@ describe("children in the list", () => {
   });
 });
 
+describe("arrow keys", () => {
+  const FAMILY = [
+    thread("c1", "p"),
+    thread("g", "c1"),
+    thread("c2", "p"),
+    thread("p"),
+    thread("o"),
+  ];
+
+  /** Press `key` on the focused control; whether the list took it from the page. */
+  function press(list: AgUiThreads, key: string, init: KeyboardEventInit = {}): boolean {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+    shadow(list).activeElement?.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it("walks every row as drawn, into the groups and out of them", async () => {
+    const { list } = await mount(FAMILY);
+    control(list, "p", "row-main").focus();
+    const down: (string | undefined)[] = [];
+    while (press(list, "ArrowDown")) {
+      down.push(focusedRow(list));
+    }
+    expect(down).toEqual(["c1", "g", "c2", "o"]);
+    const up: (string | undefined)[] = [];
+    while (press(list, "ArrowUp")) {
+      up.push(focusedRow(list));
+    }
+    expect(up).toEqual(["c2", "g", "c1", "p"]);
+    expect(shadow(list).activeElement).toBe(control(list, "p", "row-main"));
+  });
+
+  it("walks along the pills, and leaves the other axis to the page in each variant", async () => {
+    const { list } = await mount(FAMILY, { variant: "pills" });
+    control(list, "p", "row-main").focus();
+    expect(press(list, "ArrowDown")).toBe(false);
+    expect(press(list, "ArrowRight")).toBe(true);
+    expect(focusedRow(list)).toBe("c1");
+    expect(press(list, "ArrowLeft")).toBe(true);
+    expect(focusedRow(list)).toBe("p");
+    list.variant = "list";
+    expect(press(list, "ArrowRight")).toBe(false);
+    expect(focusedRow(list)).toBe("p");
+  });
+
+  it("passes a row whose button is swapped for a confirm", async () => {
+    const { list } = await mount(FAMILY);
+    control(list, "c1", "delete").click();
+    control(list, "p", "row-main").focus();
+    expect(press(list, "ArrowDown")).toBe(true);
+    expect(focusedRow(list)).toBe("g");
+  });
+
+  it.each(["altKey", "ctrlKey", "metaKey", "shiftKey"])(
+    "leaves %s with an arrow alone",
+    async (modifier) => {
+      const { list } = await mount(FAMILY);
+      control(list, "p", "row-main").focus();
+      expect(press(list, "ArrowDown", { [modifier]: true })).toBe(false);
+      expect(focusedRow(list)).toBe("p");
+    },
+  );
+
+  it("leaves the arrows to a rename field and to the row's other buttons", async () => {
+    const { list } = await mount(FAMILY, { "data-rename": "" });
+    control(list, "p", "delete").focus();
+    expect(press(list, "ArrowDown")).toBe(false);
+    control(list, "p", "rename").click();
+    expect(press(list, "ArrowDown")).toBe(false);
+    expect(shadow(list).activeElement).toBe(control(list, "p", "rename-input"));
+  });
+});
+
 describe("a list without children", () => {
   const ROWS = [
     thread("t1", undefined, { title: "One", status: "waiting", preview: "**bold**", unread: true }),

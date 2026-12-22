@@ -33,6 +33,9 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
   `{ threadId }`, bubbling, composed and cancelable), then calls `chat.switchThread`, which
   **cancels a run in flight**, as the built-in list does. Call `preventDefault()` to route to the
   conversation yourself; otherwise it is the moment to close a popover the list sits in.
+- **Arrow keys** on a row's button move focus to the next row as drawn, a child's included: up
+  and down in a list, left and right along the pills. At either end, with a modifier held, or on
+  a row's other buttons they do what the browser does. Tab still visits every button.
 - **Run marks.** A row whose store reports [thread status](#thread-status) carries one mark:
   `waiting`, `failed`, `running` or `unread`, in that order of precedence, as `data-status` on
   the row and a dot with its word for a screen reader inside the row's button.

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { THREADS_CHANGE_EVENT, THREADS_TAG } from "../../src/constants.js";
 import type { AgUiThreads } from "../../src/threads/ag_ui_threads.js";
 import { defineThreads } from "../../src/threads/define_threads.js";
@@ -138,6 +139,29 @@ describe("children in a bar", () => {
     const { list } = await mount(FAMILY, 320, { variant: "pills", dir: "rtl" });
     expect(box(list, "c").right).toBeCloseTo(box(list, "p").left - 6, 1);
     expect(box(list, "o").right).toBeCloseTo(box(list, "g").left - 6, 1);
+  });
+});
+
+describe("arrow keys along a bar", () => {
+  it.each([
+    ["ltr", "{ArrowRight}", "{ArrowLeft}"],
+    ["rtl", "{ArrowLeft}", "{ArrowRight}"],
+  ] as const)("reach a child's pill the way it lies in %s", async (dir, onward, back) => {
+    const { list } = await mount(FAMILY, 320, { variant: "pills", dir });
+    const strip = (list.shadowRoot as ShadowRoot).querySelector(".list") as HTMLElement;
+    const focused = (): Element | null => (list.shadowRoot as ShadowRoot).activeElement;
+    part(list, "p", ".row-main").focus();
+    await userEvent.keyboard(onward);
+    expect(focused()).toBe(part(list, "c", ".row-main"));
+    await userEvent.keyboard(onward);
+    expect(focused()).toBe(part(list, "g", ".row-main"));
+    // Focus brings the pill into the strip's view.
+    const pill = box(list, "g");
+    const view = strip.getBoundingClientRect();
+    expect(pill.left).toBeLessThan(view.right);
+    expect(pill.right).toBeGreaterThan(view.left);
+    await userEvent.keyboard(back);
+    expect(focused()).toBe(part(list, "c", ".row-main"));
   });
 });
 

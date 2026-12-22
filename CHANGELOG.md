@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Arrow keys move between the rows of `<ag-ui-threads>`.** On a row's button, up and down in a list
+  and left and right along the pills move focus to the next row as drawn, a child's included, where
+  they used to scroll the page or the strip. At either end, with a modifier held, and on a row's
+  rename and delete they do what they did, and Tab still visits every button. Host opt-in: none,
+  **it is on by default**. A page that moves focus on these keys itself should skip an event whose
+  `defaultPrevented` is set, or focus moves twice.
+
 ### Changed
 
 - **`<ag-ui-threads>` draws a child session under its parent.** Its rows were one flat list, though

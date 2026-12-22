@@ -315,6 +315,29 @@ export class AgUiThreads extends HTMLElement {
     this.#render();
   };
 
+  /**
+   * Arrow keys on a row's button move to the next row as drawn, nested ones too:
+   * up and down a list, along a strip of pills the way it lies.
+   */
+  readonly #onArrow = (event: KeyboardEvent): void => {
+    const pills = this.variant === "pills";
+    const keys = pills ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+    if (pills && getComputedStyle(this).direction === "rtl") {
+      keys.reverse();
+    }
+    const key = keys.indexOf(event.key);
+    // With a modifier an arrow is the browser's: Alt goes back a page.
+    if (key < 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    const mains = [...this.#list.querySelectorAll<HTMLElement>(".row-main:not([hidden])")];
+    const next = mains[mains.indexOf(event.currentTarget as HTMLElement) + (key === 0 ? -1 : 1)];
+    if (next !== undefined) {
+      event.preventDefault();
+      next.focus();
+    }
+  };
+
   #label(): void {
     this.#list.setAttribute("aria-label", this.#strings.label);
   }
@@ -401,6 +424,7 @@ export class AgUiThreads extends HTMLElement {
       this.#drawContent(main, row, title, mark, detail);
     }
     main.addEventListener("click", () => this.#select(row.threadId));
+    main.addEventListener("keydown", this.#onArrow);
     item.append(main);
     if (this.#renaming === row.threadId) {
       main.hidden = true;
