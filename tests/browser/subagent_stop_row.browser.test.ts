@@ -341,6 +341,43 @@ describe("Stop keeps the keyboard's place (real browser)", () => {
     expect(focused(live.el)).toBe(composer);
   });
 
+  /** The recorded question run through its call's result, the group then folded by the user. */
+  async function foldedOnQuestion(): Promise<LiveRun> {
+    const live = await run("470px", taskRun("question").slice(0, 14));
+    one(live.el, ".tool-group-head").click();
+    expect(one(live.el, ".tool-group").getAttribute("data-open")).toBe("false");
+    return live;
+  }
+
+  /** The recorded question asked again under a new id, which opens the folded group. */
+  async function askAgain(live: LiveRun): Promise<void> {
+    const question = taskRun("question")[11] as StopEvent;
+    const value = question["value"] as { task: Record<string, unknown> };
+    await live.stream([
+      { ...question, value: { ...value, task: { ...value.task, questionId: "q-2" } } },
+    ]);
+    await painted();
+    expect(one(live.el, ".tool-group").getAttribute("data-open")).toBe("true");
+  }
+
+  it("moves from the row's Stop to the row's head when a question opens the row", async () => {
+    const live = await foldedOnQuestion();
+    one(live.el, ".tool-group-stop").focus();
+    expect(focused(live.el)).toBe(one(live.el, ".tool-group-stop"));
+    await askAgain(live);
+
+    expect(focused(live.el)).toBe(one(live.el, ".tool-group-head"));
+  });
+
+  it("leaves focus that is elsewhere where it is when a question opens the row", async () => {
+    const live = await foldedOnQuestion();
+    const composer = one<HTMLTextAreaElement>(live.el, "textarea");
+    composer.focus();
+    await askAgain(live);
+
+    expect(focused(live.el)).toBe(composer);
+  });
+
   it("moves from the panel's Stop to the panel's row once the stop is requested", async () => {
     const live = await opened();
     await press(live, ".subagent-stop");

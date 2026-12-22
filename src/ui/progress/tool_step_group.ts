@@ -270,6 +270,10 @@ export class ToolStepGroup {
 
   /** Show or hide the per-step cards. */
   setOpen(open: boolean): void {
+    // Opened, the row's Stop is not drawn, and focus it held would drop.
+    if (open && this.#stopFocused()) {
+      this.#head.focus({ preventScroll: true });
+    }
     this.element.setAttribute("data-open", String(open));
     this.#head.setAttribute("aria-expanded", String(open));
   }
@@ -352,6 +356,11 @@ export class ToolStepGroup {
     return null;
   }
 
+  /** Whether keyboard focus is on the row's Stop. */
+  #stopFocused(): boolean {
+    return (this.#stop.getRootNode() as Document | ShadowRoot).activeElement === this.#stop;
+  }
+
   /** Draw the row's Stop, and a refused one's words, from the panel it acts on. */
   #refreshStop(panel: Element | null): void {
     if (panel !== null && panel !== this.#stopPanel) {
@@ -360,10 +369,8 @@ export class ToolStepGroup {
       }
       this.#stopPanel = panel;
     }
-    // A hidden button drops its focus to nothing. Opened, the row's Stop is not
-    // drawn and cannot hold it.
-    const focused = (this.#stop.getRootNode() as Document | ShadowRoot).activeElement;
-    if (panel === null && focused === this.#stop) {
+    // A hidden button drops its focus to nothing; the row opening is `setOpen`'s.
+    if (panel === null && this.#stopFocused()) {
       this.#head.focus({ preventScroll: true });
     }
     this.#stop.hidden = panel === null;
