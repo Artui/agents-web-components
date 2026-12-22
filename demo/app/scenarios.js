@@ -290,6 +290,8 @@ export const SCENARIOS = [
       "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, and calls a reviewer model or a routine approved with no one asked (0.7.0).",
     prompts: [
       ["Three approvals, edited in fields", "import three rows"],
+      ["An approval asked on several lines", "create a weekly routine"],
+      ["A confirmation asked on several lines", "publish the digest"],
       ["A question", "ask me something"],
       ["Approved without asking", "approved without asking"],
       ["One pre-approved call", "one pre-approved call"],
