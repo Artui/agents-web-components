@@ -341,18 +341,24 @@ on the release branch).
 
 Merge-to-main triggered. `.github/workflows/release.yml` runs on every push to `main` and
 calls `make release-publish-prepare`. The script in `scripts/release-publish.sh` is the single
-source of truth (a near-byte-identical port of the Python packages' script):
+source of truth (a port of the Python packages' script, asking npm where that asks PyPI):
 
 1. Extract version from `src/version.ts`; assert `package.json` agrees.
-2. Short-circuit if `vX.Y.Z` already exists locally or on origin.
+2. Short-circuit if `vX.Y.Z` already exists locally or on origin, unless it names this commit:
+   that is a re-run, which finishes the release without publishing.
 3. `pnpm test` as a final gate.
-4. `pnpm build` into `dist/`.
+4. `pnpm build` into `dist/`. If an earlier commit set the version and npm has it, stop unless
+   npm's package is the one this commit packs.
 5. Extract the `## [X.Y.Z]` CHANGELOG section into release notes.
-6. Emit `released=true`.
+6. Emit one gate for each later step.
 
-If released:
-- Publish to npm via OIDC trusted publishing with provenance (`pnpm publish`).
-- Tag, push, create GitHub Release.
+Then each step runs on its own gate:
+- `released`: publish to npm via OIDC trusted publishing with provenance (`pnpm publish`).
+- `finalize`: tag, push, create GitHub Release.
+- `docs`: build the hosted demo and deploy the docs, unless a newer version is tagged.
+
+If a step fails, re-run the job, whichever step it was. Never push the tag by hand: it stands for
+a finished publish, so the re-run would never make one.
 
 ### Cutting a release
 

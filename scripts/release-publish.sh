@@ -4,10 +4,12 @@
 #
 # Mirror of the Python packages' scripts/release-publish.sh, adapted for an
 # npm/pnpm package. Phases:
-#   prepare   Extract version, no-op if already released, run tests, build dist,
-#             extract CHANGELOG section, write release metadata under
-#             .release-metadata/. Emits `released=true|false` and `version=…`
-#             to $GITHUB_OUTPUT when running under GitHub Actions.
+#   prepare   Extract version, no-op on any commit after the tagged one, run tests,
+#             build dist, extract CHANGELOG section, write release metadata under
+#             .release-metadata/. Emits `version=…` and one true|false gate per later
+#             step to $GITHUB_OUTPUT when running under GitHub Actions: `released`
+#             (npm publish), `finalize` (tag + GitHub Release) and `docs` (the hosted
+#             demo and the docs deploy).
 #   finalize  Tag, push the tag (retried), and create a GitHub Release. Skipped
 #             automatically if prepare decided no release.
 #   all       prepare → pnpm publish → finalize. Used for manual workstation
@@ -20,16 +22,22 @@
 #             merge finds an existing tag and ships nothing, green. Reports every
 #             failure rather than the first.
 #
-# Re-running a failed release job is the intended recovery, so no phase repeats an
-# effect that already landed: `prepare` no-ops once the tag exists, and `finalize`
-# skips a tag or a Release that is already there. The publish between them belongs
-# to the workflow, and skips a version the registry already has for the same
-# reason — without that, a failure in any step after the publish can only be
-# repaired by hand, and the obvious shortcut (pushing the tag manually) makes
-# `prepare` short-circuit, which skips everything after it.
+# Re-running a failed release job is the intended recovery, at whichever step it
+# failed, so no phase repeats an effect that already landed and none is skipped for
+# an earlier one that did. Before the tag, a re-run is a whole release, and the
+# workflow's publish skips a version npm already has. After it, the checkout is the
+# tagged commit, which no ordinary merge is: `prepare` rebuilds, turns the publish off,
+# and leaves `finalize` and the docs on. Behind a newer version the docs stay as they
+# are and the Release is not marked latest. Never push the tag by hand: it stands for a
+# finished publish, so the re-run would never make one.
+#
+# A merge can land between a publish and the re-run that tags it. `prepare` fails on
+# that merge, because npm holds a package its commit does not build. A version that was
+# never published is released by whichever merge gets its tests green, and re-running
+# that merge's job finishes it, as long as it packs the same files again.
 #
 # Required env:
-#   PACKAGE_NAME    Display name (npm name). Used in logs only.
+#   PACKAGE_NAME    The name on npm, for the logs and for asking npm about a version.
 #   VERSION_FILES   Newline-separated `path|grep-extractor` pairs. The extractor
 #                   pattern selects a line of the form `… = "X.Y.Z"`. All entries
 #                   must agree; the first wins.
@@ -99,15 +107,70 @@ emit_output() {
     fi
 }
 
+tag_on_origin() {
+    [[ -n "$(git ls-remote --tags origin "refs/tags/$1" 2>/dev/null)" ]]
+}
+
 tag_exists() {
-    local tag="$1"
-    if git rev-parse "$tag" >/dev/null 2>&1; then
-        return 0
-    fi
-    if [[ -n "$(git ls-remote --tags origin "$tag" 2>/dev/null)" ]]; then
-        return 0
-    fi
-    return 1
+    git rev-parse -q --verify "refs/tags/$1" >/dev/null || tag_on_origin "$1"
+}
+
+# Whether HEAD itself set the version, rather than a commit before it. HEAD^ is main before
+# the merge, since main takes squash merges only. A version file HEAD^ does not have, or
+# where the pattern finds nothing, says nothing about the version: that is not setting it.
+version_set_by_head() {
+    local entry before
+    entry="$(awk 'NF { print; exit }' <<<"$VERSION_FILES")"
+    before="$(git show "HEAD^:${entry%%|*}" 2>/dev/null \
+        | awk -F '"' "/${entry#*|}/ { print \$2; exit }" || true)"
+    [[ -n "$before" && "$before" != "$1" ]]
+}
+
+# Whether npm has the version, saving its answer to the file given. No clear answer ends the
+# run: a guess could publish.
+on_registry() {
+    local status
+    status="$(curl -sS -o "${2:-/dev/null}" -w '%{http_code}' --max-time 30 --retry 3 \
+        "https://registry.npmjs.org/${PACKAGE_NAME/\//%2F}/$1" || true)"
+    case "$status" in
+        200) return 0 ;;
+        404) return 1 ;;
+    esac
+    echo "could not tell whether $PACKAGE_NAME $1 is on npm (status '$status')" >&2
+    exit 1
+}
+
+# Whether the package in npm's saved answer (answer.json in the directory given) is the one
+# this tree packs. The tar inside is compared, not `dist.integrity`: that hashes the gzip
+# around it, whose bytes change with the zlib of the Node that packed. It has to be `pnpm
+# pack`, as `npm pack` writes another tar from the same files.
+registry_holds_our_build() {
+    local dir="$1" url
+    url="$(node -p 'JSON.parse(fs.readFileSync(process.argv[1], "utf8")).dist.tarball' \
+        "$dir/answer.json" 2>/dev/null)" || return 1
+    curl -sSf -o "$dir/theirs.tgz" --max-time 120 --retry 3 "$url" || return 1
+    pnpm pack --out "$dir/ours.tgz" >/dev/null || return 1
+    gzip -t "$dir/ours.tgz" "$dir/theirs.tgz" || return 1
+    cmp -s <(gzip -dc "$dir/ours.tgz") <(gzip -dc "$dir/theirs.tgz")
+}
+
+# Whether HEAD is the commit the tag names: a re-run of its release job, never a later merge.
+on_tagged_commit() {
+    [[ "$(git rev-parse -q --verify "refs/tags/$1^{commit}")" == "$(git rev-parse HEAD)" ]]
+}
+
+# Whether a higher vX.Y.Z than the given version is tagged. Pre-releases do not count.
+newer_version_tagged() {
+    git tag --list 'v*' | awk -v ver="$1" '
+        BEGIN { split(ver, own, ".") }
+        /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
+            split(substr($0, 2), tag, ".")
+            for (i = 1; i <= 3; i++) {
+                if (tag[i] + 0 > own[i] + 0) newer = 1
+                if (tag[i] + 0 != own[i] + 0) break
+            }
+        }
+        END { exit !newer }'
 }
 
 push_tag() {
@@ -115,13 +178,12 @@ push_tag() {
     # state. GitHub rejects a healthy tag push with a server-side
     # `remote: fatal error in commit_refs` often enough to have cost a release:
     # the package was already on the registry, so the tag, the GitHub Release and
-    # the docs deploy were all lost to one flake in the one step that cannot be
-    # re-run cheaply. Seconds of retry buys back a manual recovery.
+    # the docs deploy were all lost to one flake. Seconds of retry buys back a re-run.
     local tag="$1" attempt=1 delay=5
     until git push origin "$tag"; do
         # A push can land and still report failure. Ask the remote rather than
         # retrying into a "tag already exists" error and reporting that instead.
-        if [[ -n "$(git ls-remote --tags origin "$tag" 2>/dev/null)" ]]; then
+        if tag_on_origin "$tag"; then
             log "$tag reached the remote despite the error, continuing"
             return 0
         fi
@@ -157,7 +219,8 @@ extract_changelog_section() {
 }
 
 do_prepare() {
-    local version
+    local version asked docs=true may_be_published=false
+    released=true
     version="$(extract_versions)"
     assert_package_json_matches "$version"
     log "package=$PACKAGE_NAME version=$version"
@@ -168,10 +231,25 @@ do_prepare() {
 
     git fetch --tags --quiet origin || true
     if tag_exists "v$version"; then
-        log "v$version already released, nothing to publish"
-        emit_output released false
-        emit_output version "$version"
-        return 0
+        released=false
+        if ! on_tagged_commit "v$version"; then
+            log "v$version already released, nothing to publish"
+            emit_output released false
+            emit_output finalize false
+            emit_output docs false
+            emit_output version "$version"
+            return 0
+        fi
+        if ! tag_on_origin "v$version" && ! on_registry "$version"; then
+            released=true
+        fi
+        log "v$version is tagged on this commit, finishing its release (publish: $released)"
+    elif ! version_set_by_head "$version"; then
+        may_be_published=true
+    fi
+    if newer_version_tagged "$version"; then
+        log "a newer version is tagged, leaving its docs in place"
+        docs=false
     fi
 
     log "running final test gate"
@@ -180,11 +258,23 @@ do_prepare() {
     log "building distributions"
     pnpm build
 
+    if [[ "$may_be_published" == true ]]; then
+        asked="$(mktemp -d)"
+        if on_registry "$version" "$asked/answer.json" && ! registry_holds_our_build "$asked"; then
+            echo "$PACKAGE_NAME $version is on npm, but not known to be this commit's build:" \
+                "re-run the release job that published it, or release a new version" >&2
+            exit 1
+        fi
+        rm -rf "$asked"
+    fi
+
     mkdir -p .release-metadata
     extract_changelog_section "$version" .release-metadata/release-notes.md
     printf '%s\n' "$version" >.release-metadata/RELEASE_VERSION
 
-    emit_output released true
+    emit_output released "$released"
+    emit_output finalize true
+    emit_output docs "$docs"
     emit_output version "$version"
     log "prepared release v$version"
 }
@@ -203,20 +293,28 @@ do_finalize() {
         return 0
     fi
 
-    if tag_exists "v$version"; then
+    if tag_on_origin "v$version"; then
         log "tag v$version already exists, skipping push"
     else
-        git config user.name 'github-actions[bot]'
-        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-        git tag -a "v$version" -m "$version"
+        if ! tag_exists "v$version"; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git tag -a "v$version" -m "$version"
+        fi
         push_tag "v$version"
     fi
 
-    if gh release view "v$version" >/dev/null 2>&1; then
+    # A run killed mid-create can leave a draft, which nobody can see: that is not a release.
+    if [[ "$(gh release view "v$version" --json isDraft --jq .isDraft 2>/dev/null)" == false ]]; then
         log "GitHub Release v$version already exists, skipping create"
     else
+        local latest=()
+        if newer_version_tagged "$version"; then
+            latest=(--latest=false)
+        fi
         gh release create "v$version" \
             --title "v$version" \
+            ${latest[@]+"${latest[@]}"} \
             --notes-file .release-metadata/release-notes.md
     fi
 }
@@ -283,7 +381,9 @@ case "$phase" in
     all)
         do_prepare
         if [[ -f .release-metadata/RELEASE_VERSION ]]; then
-            do_publish_npm
+            if [[ "$released" == true ]]; then
+                do_publish_npm
+            fi
             do_finalize
         fi
         ;;
