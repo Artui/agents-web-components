@@ -63,6 +63,13 @@ export const SCENARIOS = [
     summary:
       "The five themes in light, dark and auto, density, the brand-accent recipe and the tokens a host sets on the element.",
     prompts: [["A turn with tools", "delegate this"]],
+    attrs: {
+      // The full-panel views, to see their bar beside the header's buttons.
+      "data-skill-editor-url": "/skills/editor/",
+      "data-skill-editor-button": "",
+      "data-routines-url": "/routines/routines/",
+      "data-connectors-url": "/connectors/",
+    },
   },
   {
     slug: "text",

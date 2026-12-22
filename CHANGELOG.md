@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The back and add buttons of a full-panel view are drawn in the panel's ink.** In the Skills,
+  Routines and Connectors panels they are header buttons by class, so a host's
+  `--ag-ui-header-fg`, picked for the header, coloured them too: a dark header ink on a light
+  header left them nearly invisible on a dark panel. In the chat they now take the panel's ink
+  (`--ag-ui-fg`) at full opacity and its hover shade (`--ag-ui-hover`) under every theme, and
+  neither `--ag-ui-header-fg` nor `--ag-ui-header-btn-hover` reaches them. The buttons in the
+  header follow both as before, and the editor elements are unchanged. It shows without either
+  token too: Quiet, Soft and Ledger drew these buttons in their third ink, and now draw them in
+  the full ink. Host opt-in: none needed. A host that wants another colour there sets it on
+  `::part(back-button)` or on the add button's part (`new-skill-button`, `new-routine-button`,
+  `new-connector-button`).
+
 ## [0.49.0] — 2026-12-22
 
 ### Added

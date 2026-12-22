@@ -30,6 +30,21 @@ export const PANEL_VIEW_STYLES: string = `
   border-bottom: 1px solid var(--_border);
 }
 
+/* The bar's controls are header buttons by class but sit on the panel, so they
+   take its ink and hover shade: a host's header ink is picked for the header.
+   :host is there for weight, not scope, since each theme restates the header
+   button's ink later in the sheet. .chat leaves the editor elements, which
+   have no header, to their own sheet and their host's hover square. */
+:host .chat .panel-view-bar .header-btn {
+  color: var(--_fg);
+  opacity: 1;
+}
+
+:host .chat .panel-view-bar .header-btn:hover {
+  color: var(--_fg);
+  background: var(--_hover);
+}
+
 .panel-view-heading {
   display: flex;
   align-items: baseline;

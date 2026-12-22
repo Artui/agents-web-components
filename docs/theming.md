@@ -176,6 +176,12 @@ ag-ui-chat {
   ```css
   ag-ui-chat { --ag-ui-header-btn-hover: color-mix(in srgb, #ffffff 18%, transparent); }
   ```
+- **A full-panel view's bar is on the panel, so its buttons do not follow the header.** The back
+  and add buttons of the Skills, Routines and Connectors panels carry `header-button` too, but in
+  the chat they draw in `--ag-ui-fg` on a `--ag-ui-hover` square, whatever `--ag-ui-header-fg`
+  and `--ag-ui-header-btn-hover` say. A `::part(header-button)` rule reaches them as well; to
+  style them apart, use `back-button`, `new-skill-button`, `new-routine-button` or
+  `new-connector-button`.
 - **`--ag-ui-tool-fg` colours every tool call**, in a step group as well as in the card displays.
   Unset, a grouped call is drawn in the second ink (`--ag-ui-ink-2`) under every theme.
 - Pick the pair yourself: `--ag-ui-header-fg` is not derived from the header colour the way

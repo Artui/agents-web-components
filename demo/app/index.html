@@ -387,6 +387,17 @@
             <label class="ctl check" title="The README's recipe for keeping a brand accent under any theme"
               ><span>Accent recipe</span> <input type="checkbox" id="cfg-accent-recipe"
             /></label>
+            <label class="ctl check" title="A light header with dark ink, whatever the scheme"
+              ><span>Light header</span> <input type="checkbox" id="cfg-light-header"
+            /></label>
+            <div class="ctl wide">
+              <span>Full-panel views</span>
+              <span class="inline">
+                <button type="button" id="cfg-panel-skills">Skills</button>
+                <button type="button" id="cfg-panel-routines">Routines</button>
+                <button type="button" id="cfg-panel-connectors">Connectors</button>
+              </span>
+            </div>
             <label class="ctl check"
               ><span>Header icons (slots)</span> <input type="checkbox" id="cfg-icons"
             /></label>
@@ -430,6 +441,11 @@
             <li>
               <strong>Accent recipe.</strong> Header, launcher and tool names in a brand blue under
               any theme; the header buttons follow the header text.
+            </li>
+            <li>
+              <strong>Panel bars.</strong> Turn on <em>Light header</em>, pick <em>dark</em>, then
+              open a full-panel view: the header's buttons take the header's dark ink, while the
+              view's back and add buttons stay in the panel's ink and hover shade.
             </li>
             <li>
               <strong>Header icons.</strong> Light-DOM markup in the <code>icon-*</code> slots
