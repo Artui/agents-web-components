@@ -2,7 +2,7 @@ name: release
 
 # Main-triggered: every merge to `main` runs `release-publish-prepare`, which
 # short-circuits to a no-op unless the version in src/version.ts has been
-# bumped past the most recent `vX.Y.Z` tag.
+# bumped past the most recent `vX.Y.Z` tag, or this is a re-run on the tagged commit.
 on:
   push:
     branches: [main]
@@ -53,10 +53,10 @@ jobs:
         run: make release-publish-prepare
 
       # From the dist/ that `prepare` built, so the demo runs the version being published.
-      # Before the publish: once the tag exists a re-run releases nothing, so a build that
-      # failed later would leave this version without its docs or demo.
+      # Before the publish, so a demo that does not build stops the release. On `docs` like
+      # the deploy below, which would otherwise go out without it on a re-run after the tag.
       - name: Build the hosted demo
-        if: steps.prepare.outputs.released == 'true'
+        if: steps.prepare.outputs.docs == 'true'
         run: node scripts/build-pages-demo.mjs
 
       - name: Publish to npm
@@ -67,7 +67,7 @@ jobs:
           # Idempotent on purpose, for the reason the Python siblings pass
           # `skip-existing` to their upload. What gates a release is the git tag,
           # not the registry (see `prepare`), so re-running this job after a
-          # failure in a later step arrives here having already published this
+          # failed tag push arrives here having already published this
           # version. Without the guard the publish is the step that makes that
           # re-run impossible, and every recovery becomes manual: one sibling
           # release lost its tag, its GitHub Release and its docs deploy to a
@@ -82,7 +82,7 @@ jobs:
           fi
 
       - name: Tag + GitHub Release
-        if: steps.prepare.outputs.released == 'true'
+        if: steps.prepare.outputs.finalize == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: make release-publish-finalize
@@ -90,10 +90,10 @@ jobs:
       # The docs site deploys with a release, as in the Python family: a docs-only merge
       # changes nothing on the site until the next version ships.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        if: steps.prepare.outputs.released == 'true'
+        if: steps.prepare.outputs.docs == 'true'
 
       - name: Deploy docs to gh-pages
-        if: steps.prepare.outputs.released == 'true'
+        if: steps.prepare.outputs.docs == 'true'
         env:
           PAGES_DEMO: build/pages-demo
         run: |
