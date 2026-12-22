@@ -664,7 +664,7 @@ export class AgUiWidget extends HTMLElement {
       // Read before the clear, which aborts the action's request and drops its line.
       const acting = this.#message?.key === "acting";
       this.#clear();
-      if (held !== null && held.closest(".delete, .delete-question") === null) {
+      if (held !== null && held.closest(".of-list") === null) {
         // What had it is gone, so it waits on the frame, as on Try again.
         this.#frame.focus();
       }
@@ -999,8 +999,8 @@ export class AgUiWidget extends HTMLElement {
     this.#title.hidden = none;
     this.#pin.hidden = none;
     this.#offer();
-    // A list's Delete stays: a widget that cannot be drawn may be deleted too.
-    this.#header.hidden = none && this.#header.querySelector(".delete:not([hidden])") === null;
+    // A list's own buttons stay: a widget that cannot be drawn may be deleted or taken back too.
+    this.#header.hidden = none && this.#header.querySelector(".of-list:not([hidden])") === null;
     this.#title.textContent = detail?.title ?? "";
     this.#pinLabel.textContent = strings.pin;
     this.#setPinned(this.#pinned);

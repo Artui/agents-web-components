@@ -1,0 +1,444 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { validateBody } from "../src/conformance/validate.js";
+import { WIDGET_ERROR_EVENT, WIDGETS_TAG } from "../src/constants.js";
+import type { AgUiWidget } from "../src/widget/ag_ui_widget.js";
+import type { AgUiWidgets } from "../src/widget/ag_ui_widgets.js";
+import { defineWidgets } from "../src/widget/define_widgets.js";
+import recorded from "./fixtures/widget_sharing.json";
+import widgets from "./fixtures/widgets.json";
+
+/**
+ * Share and Stop sharing on a card of `<ag-ui-widgets>`, over the list and the moves a
+ * released django-ag-ui answered (`scripts/record_widget_sharing_fixture.py`). In that list
+ * 1, 2 and 3 can be shared, 5 can be taken back, and 4, 6 and 7 cannot be moved.
+ */
+
+interface Answer {
+  readonly status: number;
+  readonly body: unknown;
+}
+
+type Row = Record<string, unknown> & { readonly id: string };
+
+const A = recorded.answers;
+const BASE = "/agent/widgets/";
+const LIST = `GET ${BASE}`;
+const CATALOG = { catalogId: widgets.detail.body.catalogId, components: {}, renderers: {} };
+const ANSWERED = "ag-ui-widgets-loaded";
+
+const patch = (id: string) => `PATCH ${BASE}${id}/`;
+
+/** A recorded list with rows changed or dropped. */
+function list(change: (row: Row) => Row | null, from: Answer = A.list): Answer {
+  const { widgets: rows } = from.body as { widgets: Row[] };
+  return { status: 200, body: { widgets: rows.flatMap((row) => change({ ...row }) ?? []) } };
+}
+
+/** The list of a server older than the route, which sends no `scopes`. */
+const olderList = (): Answer => list(({ scopes: _, ...row }) => row as Row);
+
+let sent: { route: string; init: RequestInit }[];
+let routes: Record<string, Answer[]>;
+let held: (() => void)[];
+let holding: string | null;
+
+const asked = (route: string) => sent.filter((each) => each.route === route).length;
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
+async function mount(attributes: Record<string, string> = {}): Promise<AgUiWidgets> {
+  const element = document.createElement(WIDGETS_TAG) as AgUiWidgets;
+  for (const [name, value] of Object.entries({ "data-widgets-url": BASE, ...attributes })) {
+    element.setAttribute(name, value);
+  }
+  element.catalog = CATALOG;
+  document.body.append(element);
+  await settle();
+  return element;
+}
+
+const find = (element: HTMLElement, part: string) =>
+  element.shadowRoot?.querySelector(`[part="${part}"]`) as HTMLElement;
+const cards = (element: AgUiWidgets) => [...find(element, "widgets").children] as AgUiWidget[];
+const ids = (element: AgUiWidgets) => cards(element).map((card) => card.getAttribute("widget-id"));
+const card = (element: AgUiWidgets, id: string) =>
+  cards(element).find((each) => each.getAttribute("widget-id") === id) as AgUiWidget;
+const heard = (element: AgUiWidgets) => element.shadowRoot?.querySelector(".heard")?.textContent;
+
+/** What a part says, or null where it is not there or does not show. */
+function seen(each: AgUiWidget, name: string): string | null {
+  const element = find(each, name);
+  return element === null || element.closest("[hidden]") !== null ? null : element.textContent;
+}
+
+const buttons = (element: AgUiWidgets) => cards(element).map((each) => seen(each, "share"));
+const asks = (each: AgUiWidget) =>
+  ["share-prompt", "share-who", "share-check", "share-snapshot"].map((name) => seen(each, name));
+
+function press(each: AgUiWidget, ...names: string[]): void {
+  for (const name of names) {
+    expect(seen(each, name), name).not.toBeNull();
+    find(each, name).click();
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  defineWidgets();
+  sent = [];
+  held = [];
+  holding = null;
+  routes = { [LIST]: [A.list] };
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const route = `${init.method} ${url}`;
+    sent.push({ route, init });
+    const queue = routes[route] ?? [];
+    const id = new RegExp(`${BASE}(\\w+)/$`).exec(url)?.[1];
+    const answer = (queue.length > 1 ? queue.shift() : queue[0]) ?? {
+      status: 200,
+      body: { ...widgets.detailSnapshot.body, id },
+    };
+    if (route === holding) {
+      await new Promise<void>((resolve) => held.push(resolve));
+    }
+    return new Response(answer.status === 204 ? null : JSON.stringify(answer.body), {
+      status: answer.status,
+    });
+  });
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("sharing a widget from the list", () => {
+  it("is recorded from the releases the script names, in the contract's shapes", () => {
+    expect([recorded.djangoAgUi, recorded.djangoSpecAgents]).toEqual(["0.114.0", "0.57.0"]);
+    for (const { body } of [A.list, A.listShared, A.listUnseen]) {
+      expect(validateBody("widgets.schema.json", "list", body).errors).toEqual([]);
+    }
+    for (const { body } of [A.shared, A.takenBack, A.snapshotShared, A.takenBackUnseen]) {
+      expect(validateBody("widgets.schema.json", "saved", body).errors).toEqual([]);
+    }
+  });
+
+  it("offers a card the scope its row names, and nothing where it names none", async () => {
+    const element = await mount();
+    const shares = ["Share", "Share", "Share", null, "Stop sharing", null, null];
+    expect(buttons(element)).toEqual(shares);
+    // Only the move the widget does not have already.
+    routes[LIST] = [list((row) => ({ ...row, scopes: [row["scope"]] }))];
+    await element.reload();
+    expect(buttons(element)).toEqual(shares.map(() => null));
+    routes[LIST] = [list((row) => ({ ...row, scopes: "shared" }))];
+    await element.reload();
+    expect(buttons(element)).toEqual(shares.map(() => null));
+  });
+
+  it("offers nothing where the rows have no scopes, as an older server's have not", async () => {
+    const element = await mount();
+    expect(buttons(element)).toContain("Share");
+    routes[LIST] = [olderList()];
+    await element.reload();
+    expect(buttons(element)).toEqual(ids(element).map(() => null));
+    expect(seen(card(element, "1"), "delete")).toBe("Delete");
+  });
+
+  it("asks first: who will see it, and that the title and labels reach them as written", async () => {
+    const element = await mount();
+    const one = card(element, "1");
+    press(one, "share");
+    expect(asks(one)).toEqual([
+      'Share "Open invoices"?',
+      "Everyone who sees shared widgets here will see it.",
+      "Its title and labels reach them as they are written, so check those first.",
+      null,
+    ]);
+    const question = find(one, "share-question");
+    const text = (attribute: string) =>
+      (question.getAttribute(attribute) ?? "")
+        .split(" ")
+        .map((id) => one.shadowRoot?.getElementById(id)?.textContent);
+    expect(text("aria-labelledby")).toEqual(['Share "Open invoices"?']);
+    expect(text("aria-describedby")).toEqual([...asks(one).slice(1, 3), ""]);
+    press(one, "share-cancel");
+    await settle();
+    expect(seen(one, "share-question")).toBeNull();
+    expect(asked(patch("1"))).toBe(0);
+  });
+
+  it("says of a snapshot that everyone sees its saver's data, and only when sharing it", async () => {
+    routes[LIST] = [A.list, A.listUnseen];
+    routes[patch("3")] = [A.snapshotShared];
+    const element = await mount();
+    const snapshot = card(element, "3");
+    press(snapshot, "share");
+    expect(asks(snapshot)[3]).toBe(
+      "It keeps the data of the person who saved it, and everyone will see that data.",
+    );
+    press(snapshot, "share-agree");
+    await settle();
+    press(snapshot, "share");
+    expect(asks(snapshot)[0]).toBe('Stop sharing "Invoices at the end of March"?');
+    expect(asks(snapshot)[3]).toBeNull();
+  });
+
+  it("asks before it takes a widget back, and says it may go from this list", async () => {
+    const element = await mount();
+    const five = card(element, "5");
+    press(five, "share");
+    expect(asks(five)).toEqual([
+      'Stop sharing "Team pipeline"?',
+      "The others will no longer see it, and it may go from your list too.",
+      null,
+      null,
+    ]);
+    expect(seen(five, "share-agree")).toBe("Stop sharing");
+    expect(asked(patch("5"))).toBe(0);
+  });
+
+  it("gives the card its new scope on a 200, then what the list says it may do", async () => {
+    routes[LIST] = [A.list, A.listShared, A.list];
+    routes[patch("1")] = [A.shared, A.takenBack];
+    const errors = vi.fn();
+    const element = await mount({ "data-csrf-token": "token" });
+    element.addEventListener(WIDGET_ERROR_EVENT, errors);
+    const one = card(element, "1");
+    press(one, "share", "share-agree");
+    expect(seen(one, "share-status")).toBe("Sharing...");
+    expect(find(one, "share-agree").getAttribute("aria-disabled")).toBe("true");
+    press(one, "share-agree", "share-cancel", "share");
+    expect(seen(one, "share-question")).not.toBeNull();
+    holding = LIST;
+    await settle();
+
+    const { init } = sent.find(({ route }) => route === patch("1")) as { init: RequestInit };
+    expect(asked(patch("1"))).toBe(1);
+    expect(JSON.parse(String(init.body))).toEqual({ scope: "shared" });
+    expect((init.headers as Headers).get("Content-Type")).toBe("application/json");
+    expect((init.headers as Headers).get("X-CSRFToken")).toBe("token");
+    // Until the list is read again, only the scope is known, not what may follow it.
+    expect([seen(one, "share"), seen(one, "share-question")]).toEqual([null, null]);
+    expect(seen(one, "share-status")).toBe("Open invoices is shared.");
+    expect(find(one, "share-status").hasAttribute("data-failed")).toBe(false);
+    press(one, "delete");
+    expect(seen(one, "delete-shared")).toContain("It is shared");
+    press(one, "delete-cancel");
+    held.pop()?.();
+    holding = null;
+    await settle();
+    expect(seen(one, "share")).toBe("Stop sharing");
+    expect(seen(one, "share-status")).toBe("Open invoices is shared.");
+
+    press(one, "share", "share-agree");
+    expect(seen(one, "share-status")).toBe("Taking it back...");
+    await settle();
+    expect(card(element, "1")).toBe(one);
+    expect(seen(one, "share")).toBe("Share");
+    expect(seen(one, "share-status")).toBe("Open invoices is no longer shared.");
+    // The card says it, and it is still there: once is enough.
+    expect(heard(element)).toBe("");
+    expect([asked(LIST), errors.mock.calls.length]).toEqual([3, 0]);
+  });
+
+  it("drops the card of a widget taken back once the list no longer has it, and says so", async () => {
+    routes[LIST] = [A.list, A.listUnseen];
+    routes[patch("5")] = [A.takenBackUnseen];
+    const element = await mount();
+    press(card(element, "5"), "share", "share-agree");
+    holding = LIST;
+    await settle();
+    expect(ids(element)).toContain("5");
+    held.pop()?.();
+    await settle();
+    expect(ids(element)).toEqual(["1", "2", "3", "4", "6", "7"]);
+    expect(heard(element)).toBe("Team pipeline is no longer shared.");
+  });
+
+  it.each([
+    ["2", A.buttonRefused, A.buttonRefused.body.error],
+    ["5", A.hostRefused, A.hostRefused.body.error],
+    ["1", A.forbidden, "You may not share this widget."],
+    ["5", A.forbidden, "You may not stop sharing this widget."],
+    ["1", { status: 400, body: { error: 7 } }, "Could not share the widget."],
+    ["1", { status: 400, body: ["no"] }, "Could not share the widget."],
+    ["5", { status: 500, body: null }, "Could not stop sharing the widget."],
+    ["1", { status: 200, body: { scope: "everyone" } }, "Could not share the widget."],
+    ["1", { status: 200, body: null }, "Could not share the widget."],
+  ])("leaves card %s as it was where the answer is %j", async (id, answer, why) => {
+    routes[patch(id)] = [answer];
+    const element = await mount();
+    const errors: unknown[] = [];
+    element.addEventListener(WIDGET_ERROR_EVENT, (event) =>
+      errors.push((event as CustomEvent).detail),
+    );
+    const before = buttons(element);
+    const one = card(element, id);
+    press(one, "share", "share-agree");
+    await settle();
+    expect(seen(one, "share-status")).toBe(why);
+    expect(find(one, "share-status").hasAttribute("data-failed")).toBe(true);
+    expect(seen(one, "share-question")).toBeNull();
+    expect(buttons(element)).toEqual(before);
+    expect(errors).toEqual([{ id, during: "share", status: answer.status }]);
+    expect(asked(LIST)).toBe(1);
+    await element.reload();
+    expect(seen(one, "share-status")).toBe(why);
+    press(one, "share");
+    expect(seen(one, "share-status")).toBe("");
+  });
+
+  it("gives up on a move that is never answered after a minute", async () => {
+    const element = await mount();
+    holding = patch("1");
+    const one = card(element, "1");
+    press(one, "share", "share-agree");
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(seen(one, "share-status")).toBe("Sharing...");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(seen(one, "share-status")).toBe("Could not share the widget.");
+  });
+
+  it("takes the card away where the server has no such widget any more", async () => {
+    routes[patch("1")] = [A.notFound];
+    const errors = vi.fn();
+    const element = await mount();
+    element.addEventListener(WIDGET_ERROR_EVENT, errors);
+    press(card(element, "1"), "share", "share-agree");
+    await settle();
+    expect(ids(element)).toEqual(["2", "3", "4", "5", "6", "7"]);
+    expect(heard(element)).toBe("Open invoices could not be found, so it is off the list.");
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("closes a question the list has answered meanwhile, rather than ask the other one", async () => {
+    routes[LIST] = [A.list, A.listShared];
+    const element = await mount();
+    const one = card(element, "1");
+    press(one, "share");
+    await element.reload();
+    expect([seen(one, "share"), seen(one, "share-question")]).toEqual(["Stop sharing", null]);
+  });
+
+  it("closes a question whose move the list no longer offers", async () => {
+    const element = await mount();
+    const one = card(element, "1");
+    press(one, "share");
+    routes[LIST] = [olderList()];
+    await element.reload();
+    expect([seen(one, "share"), seen(one, "share-question")]).toEqual([null, null]);
+    expect(one.shadowRoot?.activeElement).toBe(find(one, "widget"));
+  });
+
+  it("keeps what it asked while a move is on its way, whatever a read finds", async () => {
+    routes[LIST] = [A.list, A.listShared];
+    routes[patch("1")] = [{ status: 504, body: null }];
+    const element = await mount();
+    const one = card(element, "1");
+    holding = patch("1");
+    press(one, "share", "share-agree");
+    await element.reload();
+    expect(seen(one, "share-prompt")).toBe('Share "Open invoices"?');
+    expect(seen(one, "share-status")).toBe("Sharing...");
+    held.pop()?.();
+    await settle();
+    // It was moved after all, as the read had found.
+    expect([seen(one, "share"), seen(one, "share-question"), seen(one, "share-status")]).toEqual([
+      "Stop sharing",
+      null,
+      "",
+    ]);
+  });
+
+  it("reads the list again after a move that a read was already on its way for", async () => {
+    routes[LIST] = [A.list, A.list, A.listShared];
+    routes[patch("1")] = [A.shared];
+    const element = await mount();
+    const one = card(element, "1");
+    holding = LIST;
+    void element.reload();
+    await settle();
+    press(one, "share", "share-agree");
+    await settle();
+    holding = null;
+    held.forEach((answer) => {
+      answer(); // The first was read before the move, so it has the old scope.
+    });
+    await settle();
+    expect([asked(LIST), seen(one, "share")]).toEqual([3, "Stop sharing"]);
+  });
+
+  it("leaves the list as it is where a read took the card away before the answer", async () => {
+    routes[LIST] = [A.list, A.listUnseen];
+    routes[patch("5")] = [A.takenBackUnseen];
+    const element = await mount();
+    const loaded = vi.fn();
+    element.addEventListener(ANSWERED, loaded);
+    holding = patch("5");
+    press(card(element, "5"), "share", "share-agree");
+    await element.reload();
+    held.pop()?.();
+    await settle();
+    expect(ids(element)).not.toContain("5");
+    expect([heard(element), loaded.mock.calls.length]).toEqual(["", 1]);
+  });
+
+  it("is turned off and on by the host, which leaves Delete as it is", async () => {
+    const element = await mount({ "data-share-button": "false" });
+    const none = ids(element).map(() => null);
+    expect(buttons(element)).toEqual(none);
+    element.removeAttribute("data-share-button");
+    expect(buttons(element)).toContain("Share");
+    press(card(element, "1"), "share");
+    element.setAttribute("data-share-button", "false");
+    expect(buttons(element)).toEqual(none);
+    expect(seen(card(element, "1"), "share-question")).toBeNull();
+    expect(seen(card(element, "1"), "delete")).toBe("Delete");
+    element.setAttribute("data-share-button", "");
+    expect(buttons(element)).toContain("Stop sharing");
+    element.setAttribute("data-delete-button", "false");
+    expect(buttons(element)).toContain("Stop sharing");
+    expect(asked(LIST)).toBe(1);
+  });
+
+  it("is on a card that could not be drawn, whose header holds nothing else", async () => {
+    routes[`GET ${BASE}5/`] = [{ status: 500, body: null }];
+    routes[`GET ${BASE}6/`] = [{ status: 500, body: null }];
+    const element = await mount({ "data-delete-button": "false" });
+    const [five, six] = [card(element, "5"), card(element, "6")];
+    expect(["title", "pin", "share"].map((name) => seen(five, name))).toEqual([
+      null,
+      null,
+      "Stop sharing",
+    ]);
+    expect([find(five, "header").hidden, find(six, "header").hidden]).toEqual([false, true]);
+  });
+
+  it("says it all in the host's words, changed while the question is open too", async () => {
+    routes[patch("1")] = [A.forbidden, A.shared];
+    const element = await mount();
+    const one = card(element, "1");
+    press(one, "share");
+    element.strings = {
+      share: "Partilhar",
+      sharePrompt: "Partilhar {title}?",
+      shareWho: "Todos.",
+      shareCheck: "Verifique.",
+      shareCancel: "Cancelar",
+      shareForbidden: "Sem permissao.",
+      shared: "{title}: partilhado.",
+    };
+    expect(seen(one, "share-question")).toBe(
+      "Partilhar Open invoices?Todos.Verifique.CancelarPartilhar",
+    );
+    press(one, "share-agree");
+    await settle();
+    expect(seen(one, "share-status")).toBe("Sem permissao.");
+    routes[LIST] = [A.listShared];
+    press(one, "share", "share-agree");
+    await settle();
+    expect(seen(one, "share-status")).toBe("Open invoices: partilhado.");
+  });
+});
