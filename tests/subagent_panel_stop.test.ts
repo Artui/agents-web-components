@@ -116,7 +116,7 @@ describe("the delegation panel's Stop", () => {
     p.report(STOPPABLE);
     stop(p).click();
     expect(state(p)).toBe("sending");
-    expect(stop(p).disabled).toBe(true);
+    expect(stop(p).getAttribute("aria-disabled")).toBe("true");
     await vi.waitFor(() => expect(state(p)).toBe("offered"));
     expect(sent.stop).toHaveBeenCalledTimes(1);
     expect(sent.send).not.toHaveBeenCalled();

@@ -193,7 +193,10 @@ export interface UiStrings extends ConnectorsStrings {
   inputPlaceholder: string;
   /** Send button (idle composer). */
   send: string;
-  /** Stop button (composer while a run is in flight). */
+  /**
+   * The composer's Stop while a run is in flight, the word on a delegation
+   * panel's Stop, and the name of the folded row's for an unnamed sub-agent.
+   */
   stop: string;
   /** Length counter shown near the composer's `maxlength`. Tokens: `{count}`, `{max}`. */
   composerCount: string;
@@ -343,7 +346,9 @@ export interface UiStrings extends ConnectorsStrings {
   subAgentForceCancel: string;
   /**
    * The accessible name and tooltip of a running delegation's Stop, on the
-   * folded row and in its panel; the visible word is `stop`. Token: `{agent}`.
+   * folded row and in its panel. The panel's button shows the word `stop`; the
+   * row's draws a mark alone, and is named `stop` where the sub-agent has no
+   * name. Token: `{agent}`.
    */
   subAgentStop: string;
   /** The submit button of the steer or answer field. */

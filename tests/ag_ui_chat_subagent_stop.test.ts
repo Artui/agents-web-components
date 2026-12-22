@@ -64,6 +64,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("Stop on a folded row whose sub-agent runs", () => {
@@ -73,11 +74,23 @@ describe("Stop on a folded row whose sub-agent runs", () => {
     expect(one(el, ".tool-group").getAttribute("data-open")).toBe("false");
     expect(one(el, ".tool-group-meta").textContent).toBe("Delegated to researcher");
     expect(stop(el).hidden).toBe(false);
-    expect(stop(el).textContent).toBe("Stop");
     expect(stop(el).getAttribute("aria-label")).toBe("Stop researcher");
     expect(stop(el).title).toBe("Stop researcher");
     expect(stop(el).closest(".tool-group-head")).toBeNull();
     expect(stop(el).previousElementSibling).toBe(one(el, ".tool-group-head"));
+  });
+
+  it("draws the stop mark alone, in a holder with a part of its own", async () => {
+    const { el } = await run(cutAt("plain", "stop_requested")[0]);
+    const holder = one(el, ".tool-group-stop-icon");
+
+    expect(stop(el).textContent).toBe("");
+    expect([...stop(el).children]).toEqual([holder]);
+    expect(holder.getAttribute("part")).toBe("tool-group-stop-icon");
+    expect(holder.getAttribute("aria-hidden")).toBe("true");
+    expect(holder.querySelector("svg.glyph.glyph--solid rect")).not.toBeNull();
+    // The panel's stands among Steer, Answer and Cancel, and keeps its word.
+    expect(one(el, ".subagent-stop").textContent).toBe("Stop");
   });
 
   it("posts the delegation's stop with no body, and changes nothing by itself", async () => {
@@ -164,14 +177,19 @@ describe("Stop on a folded row whose sub-agent runs", () => {
     );
     stop(live.el).click();
     await live.settle();
-    expect(stop(live.el).disabled).toBe(true);
+    // Not `disabled`, which would drop the focus the press left on it.
+    expect(stop(live.el).getAttribute("aria-disabled")).toBe("true");
+    expect(stop(live.el).disabled).toBe(false);
+    expect(one(live.el, ".subagent-stop").getAttribute("aria-disabled")).toBe("true");
     stop(live.el).click();
+    one(live.el, ".subagent-stop").click();
     await live.settle();
     expect(live.posted).toHaveLength(1);
 
     settleRequest(accepted("plain"));
     await live.settle();
-    expect(stop(live.el).disabled).toBe(false);
+    expect(stop(live.el).hasAttribute("aria-disabled")).toBe(false);
+    expect(one(live.el, ".subagent-stop").hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("goes with the run when the run ends under the delegation", async () => {
@@ -213,6 +231,122 @@ describe("Stop on a folded row with several sub-agents running", () => {
     expect(stop(el).hidden).toBe(false);
     expect(one(el, ".tool-group-meta").textContent).toBe("Delegated to auditor");
     expect(stop(el).getAttribute("aria-label")).toBe("Stop auditor");
+  });
+});
+
+describe("Stop on a folded row as it passes to another delegation", () => {
+  /** The row's Stop passed from the researcher to the auditor, on a clock the test holds. */
+  async function passed(steps: (rest: readonly StopEvent[]) => readonly (readonly StopEvent[])[]) {
+    const [before, rest] = cutAt("parallel", "stop_requested");
+    const clock = { now: 10_000 };
+    vi.spyOn(performance, "now").mockImplementation(() => clock.now);
+    const live = await run(before, () => accepted("parallel"));
+    for (const events of steps(rest)) {
+      await live.stream(events);
+      clock.now += 2_000;
+    }
+    clock.now -= 2_000;
+    expect(stop(live.el).getAttribute("aria-label")).toBe("Stop auditor");
+    const press = async (after: number): Promise<readonly string[]> => {
+      clock.now += after;
+      stop(live.el).click();
+      await live.settle();
+      return live.posted.map(({ url }) => url.split("/delegations/")[1] ?? url);
+    };
+    return { ...live, press };
+  }
+
+  it("ignores a press for 500 ms when the first closed by itself, with no gap", async () => {
+    // rest[1] is the researcher's close: no stop_requested hid the Stop first.
+    const { press } = await passed((rest) => [rest.slice(1, 2)]);
+
+    expect(await press(0)).toEqual([]);
+    expect(await press(499)).toEqual([]);
+    expect(await press(1)).toEqual(["call-2/stop/"]);
+  });
+
+  it("counts from when the second appears, after the Stop was hidden a while", async () => {
+    const { press } = await passed((rest) => [rest.slice(0, 1), rest.slice(1, 2)]);
+
+    expect(await press(499)).toEqual([]);
+    expect(await press(1)).toEqual(["call-2/stop/"]);
+  });
+
+  it("takes a press at once on the first delegation it shows", async () => {
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    const live = await run(cutAt("plain", "stop_requested")[0]);
+    stop(live.el).click();
+    await live.settle();
+
+    expect(live.posted).toHaveLength(1);
+  });
+});
+
+describe("The folded row names what its Stop acts on", () => {
+  /** A background task whose delegating call has settled. */
+  const background = (): readonly StopEvent[] => {
+    const events = taskRun("cancelled");
+    const at = events.findIndex((event) => event["type"] === "TOOL_CALL_RESULT");
+    return events.slice(0, at + 1);
+  };
+  /** A server call still running after it. */
+  const search: readonly StopEvent[] = [
+    { type: "TOOL_CALL_START", toolCallId: "search-1", toolCallName: "search_orders" },
+    { type: "TOOL_CALL_END", toolCallId: "search-1" },
+  ];
+  const notes = (el: AgUiChat) =>
+    [...(el.shadowRoot?.querySelectorAll(".tool-group-note") ?? [])].map((n) => n.textContent);
+
+  it("names a background task on a row whose note is the running step", async () => {
+    const { el } = await run([...background(), ...search], () => accepted("task"));
+
+    expect(one(el, ".tool-group-label").textContent).toBe("Working through 2 steps");
+    expect(notes(el)).toEqual(["Search orders", "Delegated to researcher"]);
+    expect(stop(el).getAttribute("aria-label")).toBe("Stop researcher");
+  });
+
+  it("names it on a row that names nothing, the task's call having settled", async () => {
+    const { el } = await run(background(), () => accepted("task"));
+
+    expect(notes(el)).toEqual(["Delegated to researcher"]);
+  });
+
+  it("names the target beside a waiting count", async () => {
+    const [before] = cutAt("parallel", "stop_requested");
+    const live = await run(before, () => accepted("parallel"));
+    const card = live.el.shadowRoot?.querySelectorAll(".tool-call")[1];
+    card?.setAttribute("data-asking", "");
+    await live.settle();
+
+    expect(notes(live.el)).toEqual(["1 waiting for you", "Delegated to researcher"]);
+    expect(stop(live.el).getAttribute("aria-label")).toBe("Stop researcher");
+  });
+
+  it("says a sub-agent is working when the target's was never named", async () => {
+    const unnamed = background().map((event) => {
+      if (event["type"] === "SUBAGENT_STARTED") {
+        return { ...event, name: "" };
+      }
+      const value = event["value"] as Record<string, unknown> | undefined;
+      return value === undefined ? event : { ...event, value: { ...value, agent: undefined } };
+    });
+    const { el } = await run([...unnamed, ...search], () => accepted("task"));
+
+    expect(one(el, ".subagent").hasAttribute("data-agent")).toBe(false);
+    expect(notes(el)).toEqual(["Search orders", DEFAULT_UI_STRINGS.subAgentWorking]);
+    expect(stop(el).hidden).toBe(false);
+    // With no agent to name, the mark still has a name and a tooltip.
+    expect(stop(el).getAttribute("aria-label")).toBe(DEFAULT_UI_STRINGS.stop);
+    expect(stop(el).title).toBe(DEFAULT_UI_STRINGS.stop);
+  });
+
+  it("adds nothing once there is no Stop", async () => {
+    const [before, rest] = cutAt("task", "cancel_requested");
+    const live = await run(before);
+    await live.stream(rest.slice(0, 1));
+
+    expect(stop(live.el).hidden).toBe(true);
+    expect(notes(live.el)).toEqual([]);
   });
 });
 

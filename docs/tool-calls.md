@@ -105,7 +105,8 @@ opened, each of those cards says so itself and the row drops the count. `data-co
 
 Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-group-running`,
 `tool-group-done` or `tool-group-error`), `tool-group-head` (the button), `tool-group-icon`, `tool-group-label`,
-`tool-group-meta` (holding one `.tool-group-note` per note), `tool-group-stop` and
+`tool-group-meta` (holding one `.tool-group-note` per note), `tool-group-stop`, its mark
+`tool-group-stop-icon` and
 `tool-group-stop-error` (see [Stopping a delegation](#stopping-a-delegation)), `tool-group-list` (the cards), and
 `tool-card-repeat` on a repeated step. The focus ring is `--ag-ui-ring` and the disclosure chevron
 `--ag-ui-ico-chevron`. Strings (`strings` / `data-strings`): `toolGroupSteps`,
@@ -462,10 +463,14 @@ the delegation's task, until the second, a forced cancel's `cancel_requested`, o
 server that sends neither a `stoppable` step nor a task gets no Stop.
 
 - **On the folded row**, beside its head, under the default `grouped` tool display. It stops the
-  delegation the row names. When the row names none, as when a background task's delegating call
-  has settled, it stops the first that can be stopped, and its accessible name and tooltip say
-  which ("Stop researcher"). Opening the group hides it, since each panel inside has a control of
-  its own.
+  delegation the row names. When the row's note names none, because it counts what is waiting for
+  you, names another step or says nothing (a background task's delegating call has settled), it
+  stops that delegation or else the first that can be stopped, and the row adds
+  `subAgentDelegatedTo` ("Delegated to researcher", or `subAgentWorking` for a sub-agent with no
+  name) for it. Its accessible name and tooltip say which too ("Stop researcher"). When it passes
+  from one delegation to another, a press is ignored for 500 ms, so one meant for the first does
+  not stop the second. Opening the group hides it, since each panel inside has a control of its
+  own.
 - **In the delegation's own panel**, for a delegation that names no task: every running one has
   its own, so with several running the others are one click down. A task's panel keeps Steer,
   Answer and Cancel as above, with no second Stop.
@@ -480,6 +485,15 @@ lands. A refusal is worded under the row, or under the panel's controls when the
 `no_delegation` as `subAgentControlFinished`, `stopping` (a stop was already asked for) as
 `subAgentControlStopping`, and the rest as for the task controls.
 
+After the run's stream drops, Stop on a background task whose delegating call had returned stays,
+as the panel's Cancel does, because the task may still be running on the server; a press on one
+that has finished says so (`subAgentControlFinished`).
+
+While its request is in flight Stop is `aria-disabled`, not `disabled`, so it keeps keyboard focus,
+on a refusal too. When a focused Stop goes, focus moves to the folded row's head, or in an opened
+group to the panel's row (the panel itself while the child has called no tool and the row opens
+nothing). Focus elsewhere is left where it is.
+
 The two steps change no `data-phase`, since the delegation works on through both. Where a stop
 stands is on the `subagent` part:
 
@@ -488,8 +502,23 @@ stands is on the `subagent` part:
 | `data-stop` | `offered` while Stop can be pressed, `sending` while its request is in flight, `requested` once `stop_requested` arrived |
 | `data-stop-refusal` | the words of a refused stop, until the next press or the end of the offer |
 
-The parts are `tool-group-stop` and `tool-group-stop-error` on the row, and `subagent-stop` in the
-panel. The button's word is the `stop` string, its accessible name `subAgentStop`.
+The parts are `tool-group-stop`, `tool-group-stop-icon` and `tool-group-stop-error` on the row, and
+`subagent-stop` in the panel. The panel's button shows the word of the `stop` string. The row's
+shows no word, only the composer's stop mark, so what it stops is named by the row's own note.
+Both have `subAgentStop` as their accessible name and tooltip; for a sub-agent with no name the
+row's is named `stop`.
+
+To swap the row's mark for your own, style its part, `tool-group-stop-icon`: the drawn mark takes
+the holder's `color`, so make that transparent and paint yours as its background:
+
+```css
+ag-ui-chat::part(tool-group-stop-icon) {
+  color: transparent;
+  background: url("/static/stop.svg") center / contain no-repeat;
+}
+```
+
+A slot cannot be used, since the row repeats and a named slot can only be filled once.
 
 ### Child sessions
 

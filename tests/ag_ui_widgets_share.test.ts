@@ -261,6 +261,18 @@ describe("sharing a widget from the list", () => {
     expect(heard(element)).toBe("Team pipeline is no longer shared.");
   });
 
+  it("does not say a widget just shared is no longer shared, when the next read lacks it", async () => {
+    const without = list((row) => (row.id === "1" ? null : row), A.listShared);
+    routes[LIST] = [A.list, without];
+    routes[patch("1")] = [A.shared];
+    const element = await mount();
+    press(card(element, "1"), "share", "share-agree");
+    await settle();
+
+    expect(ids(element)).not.toContain("1");
+    expect(heard(element)).toBe("");
+  });
+
   it.each([
     ["2", A.buttonRefused, A.buttonRefused.body.error],
     ["5", A.hostRefused, A.hostRefused.body.error],
