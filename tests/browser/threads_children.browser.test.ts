@@ -165,6 +165,20 @@ describe("arrow keys along a bar", () => {
   });
 });
 
+describe("arrow keys down a rail", () => {
+  it("keep up as up and down as down in a right-to-left page", async () => {
+    const { list } = await mount(FAMILY, 260, { dir: "rtl" });
+    const focused = (): Element | null => (list.shadowRoot as ShadowRoot).activeElement;
+    part(list, "p", ".row-main").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focused()).toBe(part(list, "c", ".row-main"));
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focused()).toBe(part(list, "g", ".row-main"));
+    await userEvent.keyboard("{ArrowUp}");
+    expect(focused()).toBe(part(list, "c", ".row-main"));
+  });
+});
+
 describe("a row that moves into a group", () => {
   it("keeps an open rename, its focus and its text, and renames nothing", async () => {
     const apart = [thread("c", "p"), thread("o")];
