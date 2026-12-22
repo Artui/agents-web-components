@@ -11,6 +11,7 @@ import type {
   WidgetDetail,
   WidgetRefresh,
   WidgetRow,
+  WidgetScope,
 } from "./types.js";
 import { isDotSegment, withSlash } from "./utils.js";
 
@@ -87,6 +88,13 @@ export class WidgetClient {
     return answer(this.#request, this.#item, { method: "DELETE", signal }, accepted);
   }
 
+  /** Share it, or take it back: the answer is the scope the server kept. */
+  move(scope: WidgetScope, signal: AbortSignal): Promise<WidgetAnswer<WidgetScope>> {
+    const headers = { "Content-Type": "application/json" };
+    const init = { method: "PATCH", headers, body: JSON.stringify({ scope }), signal };
+    return json(this.#request, this.#item, init, readScope);
+  }
+
   #post<T>(
     url: string,
     body: object,
@@ -127,7 +135,9 @@ async function answer<T>(
       return { body };
     }
     const wait = response.headers.get("Retry-After") ?? "";
-    return { body: null, status, retryAfter: /^\d+$/.test(wait) ? Number(wait) : null };
+    const retryAfter = /^\d+$/.test(wait) ? Number(wait) : null;
+    const refusal = status === 400 ? readRefusal(await response.json()) : null;
+    return { body: null, status, retryAfter, ...(refusal === null ? {} : { refusal }) };
   } catch {
     return { body: null, status, retryAfter: null };
   }
@@ -142,6 +152,15 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
+function readRefusal(body: unknown): string | null {
+  return isObject(body) ? text(body["error"]) : null;
+}
+
+function readScope(body: unknown): WidgetScope | null {
+  const scope = isObject(body) ? body["scope"] : null;
+  return scope === "personal" || scope === "shared" ? scope : null;
+}
+
 /** A row with no id, or one that is no path segment, names no widget; one named twice is drawn once. */
 function readList(body: unknown): readonly WidgetRow[] | null {
   if (!isObject(body) || !Array.isArray(body["widgets"])) {
@@ -151,8 +170,14 @@ function readList(body: unknown): readonly WidgetRow[] | null {
   for (const row of body["widgets"] as readonly unknown[]) {
     const id = isObject(row) ? text(row["id"]) : null;
     if (id !== null && !isDotSegment(id)) {
-      const { title, scope } = row as Record<string, unknown>;
-      rows.set(id, { id, title: text(title) ?? id, shared: scope === "shared" });
+      const { title, scope, mode, scopes } = row as Record<string, unknown>;
+      rows.set(id, {
+        id,
+        title: text(title) ?? id,
+        shared: scope === "shared",
+        snapshot: mode === "snapshot",
+        scopes: Array.isArray(scopes) ? scopes : [],
+      });
     }
   }
   return [...rows.values()];

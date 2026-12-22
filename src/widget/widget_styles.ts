@@ -149,7 +149,7 @@ const HOST_STYLES = `
 }
 .saved,
 .frozen,
-.delete-status,
+.question-status,
 .messages,
 .messages p {
   margin: 0;
@@ -195,7 +195,7 @@ const HOST_STYLES = `
   margin: 0;
 }
 .consent-prompt,
-.delete-prompt {
+.question-prompt {
   font-weight: 600;
 }
 .consent-arguments {
@@ -225,11 +225,11 @@ const HOST_STYLES = `
   opacity: 0.6;
   cursor: default;
 }
-.delete-status[data-failed] {
+.question-status[data-failed] {
   color: var(--_danger);
 }
 /* Laid out, so that its first line is read out, but out of the flow, or it would leave a gap. */
-.delete-status:empty {
+.question-status:empty {
   position: absolute;
 }
 .frame-button.agree {

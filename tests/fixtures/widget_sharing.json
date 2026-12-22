@@ -1,0 +1,414 @@
+{
+  "recordedBy": "record_widget_sharing_fixture.py",
+  "djangoAgUi": "0.114.0",
+  "djangoSpecAgents": "0.57.0",
+  "answers": {
+    "list": {
+      "status": 200,
+      "body": {
+        "widgets": [
+          {
+            "id": "1",
+            "title": "Open invoices",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T12:00:00+00:00",
+            "updatedAt": "2026-12-14T12:00:00+00:00",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "2",
+            "title": "Invoices to chase",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T11:00:00+00:00",
+            "updatedAt": "2026-12-14T11:00:00+00:00",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "3",
+            "title": "Invoices at the end of March",
+            "scope": "personal",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T10:00:00+00:00",
+            "savedBy": "Ana Sousa",
+            "pinned": false,
+            "createdAt": "2026-12-14T10:00:00+00:00",
+            "updatedAt": "2026-12-14T10:00:00+00:00",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "4",
+            "title": "Invoices as I saw them",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T09:00:00+00:00",
+            "updatedAt": "2026-12-14T09:00:00+00:00",
+            "scopes": []
+          },
+          {
+            "id": "5",
+            "title": "Team pipeline",
+            "scope": "shared",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T08:00:00+00:00",
+            "updatedAt": "2026-12-14T08:00:00+00:00",
+            "scopes": [
+              "personal"
+            ]
+          },
+          {
+            "id": "6",
+            "title": "Budget, locked",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T07:00:00+00:00",
+            "savedBy": "rui",
+            "pinned": false,
+            "createdAt": "2026-12-14T07:00:00+00:00",
+            "updatedAt": "2026-12-14T07:00:00+00:00",
+            "scopes": []
+          },
+          {
+            "id": "7",
+            "title": "Left by someone",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T06:00:00+00:00",
+            "pinned": false,
+            "createdAt": "2026-12-14T06:00:00+00:00",
+            "updatedAt": "2026-12-14T06:00:00+00:00",
+            "scopes": []
+          }
+        ],
+        "modes": {
+          "personal": [
+            "live",
+            "snapshot"
+          ],
+          "shared": [
+            "live",
+            "snapshot"
+          ]
+        }
+      }
+    },
+    "shared": {
+      "status": 200,
+      "body": {
+        "id": "1",
+        "title": "Open invoices",
+        "scope": "shared",
+        "mode": "live",
+        "paths": [
+          {
+            "path": "/invoices",
+            "binding": "bound"
+          }
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "binding": "bound"
+          }
+        ]
+      }
+    },
+    "listShared": {
+      "status": 200,
+      "body": {
+        "widgets": [
+          {
+            "id": "1",
+            "title": "Open invoices",
+            "scope": "shared",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T12:00:00+00:00",
+            "updatedAt": "2026-12-14T12:00:00+00:00",
+            "scopes": [
+              "personal"
+            ]
+          },
+          {
+            "id": "2",
+            "title": "Invoices to chase",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T11:00:00+00:00",
+            "updatedAt": "2026-12-14T11:00:00+00:00",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "3",
+            "title": "Invoices at the end of March",
+            "scope": "personal",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T10:00:00+00:00",
+            "savedBy": "Ana Sousa",
+            "pinned": false,
+            "createdAt": "2026-12-14T10:00:00+00:00",
+            "updatedAt": "2026-12-14T10:00:00+00:00",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "4",
+            "title": "Invoices as I saw them",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T09:00:00+00:00",
+            "updatedAt": "2026-12-14T09:00:00+00:00",
+            "scopes": []
+          },
+          {
+            "id": "5",
+            "title": "Team pipeline",
+            "scope": "shared",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T08:00:00+00:00",
+            "updatedAt": "2026-12-14T08:00:00+00:00",
+            "scopes": [
+              "personal"
+            ]
+          },
+          {
+            "id": "6",
+            "title": "Budget, locked",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T07:00:00+00:00",
+            "savedBy": "rui",
+            "pinned": false,
+            "createdAt": "2026-12-14T07:00:00+00:00",
+            "updatedAt": "2026-12-14T07:00:00+00:00",
+            "scopes": []
+          },
+          {
+            "id": "7",
+            "title": "Left by someone",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T06:00:00+00:00",
+            "pinned": false,
+            "createdAt": "2026-12-14T06:00:00+00:00",
+            "updatedAt": "2026-12-14T06:00:00+00:00",
+            "scopes": []
+          }
+        ],
+        "modes": {
+          "personal": [
+            "live",
+            "snapshot"
+          ],
+          "shared": [
+            "live",
+            "snapshot"
+          ]
+        }
+      }
+    },
+    "takenBack": {
+      "status": 200,
+      "body": {
+        "id": "1",
+        "title": "Open invoices",
+        "scope": "personal",
+        "mode": "live",
+        "paths": [
+          {
+            "path": "/invoices",
+            "binding": "bound"
+          }
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "binding": "bound"
+          }
+        ]
+      }
+    },
+    "snapshotShared": {
+      "status": 200,
+      "body": {
+        "id": "3",
+        "title": "Invoices at the end of March",
+        "scope": "shared",
+        "mode": "snapshot",
+        "savedAt": "2026-12-14T10:00:00+00:00",
+        "savedBy": "Ana Sousa",
+        "paths": [
+          {
+            "path": "",
+            "binding": "frozen"
+          }
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "binding": "unbound"
+          }
+        ]
+      }
+    },
+    "buttonRefused": {
+      "status": 400,
+      "body": {
+        "error": "The button \"press\" would stop working once shared: a shared widget fixes ['message'] to a value the tool's schema does not list. Saving the widget again as shared, from the chat, may bind the button another way.",
+        "field": "scope"
+      }
+    },
+    "frozenRefused": {
+      "status": 400,
+      "body": {
+        "error": "A shared live widget cannot freeze \"/invoices\".",
+        "field": "scope"
+      }
+    },
+    "hostRefused": {
+      "status": 400,
+      "body": {
+        "error": "Nobody would see the widget once it is personal, so delete it instead.",
+        "field": "scope"
+      }
+    },
+    "forbidden": {
+      "status": 403,
+      "body": {
+        "error": "This caller may not change the widget's scope."
+      }
+    },
+    "takenBackUnseen": {
+      "status": 200,
+      "body": {
+        "id": "5",
+        "title": "Team pipeline",
+        "scope": "personal",
+        "mode": "live",
+        "paths": [
+          {
+            "path": "/invoices",
+            "binding": "bound"
+          }
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "binding": "bound"
+          }
+        ]
+      }
+    },
+    "listUnseen": {
+      "status": 200,
+      "body": {
+        "widgets": [
+          {
+            "id": "1",
+            "title": "Open invoices",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T12:00:00+00:00",
+            "updatedAt": "2026-12-14T12:00:00+00:00",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "2",
+            "title": "Invoices to chase",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T11:00:00+00:00",
+            "updatedAt": "2026-12-14T11:00:00+00:00",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "3",
+            "title": "Invoices at the end of March",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T10:00:00+00:00",
+            "savedBy": "Ana Sousa",
+            "pinned": false,
+            "createdAt": "2026-12-14T10:00:00+00:00",
+            "updatedAt": "2026-12-14T10:00:00+00:00",
+            "scopes": [
+              "personal"
+            ]
+          },
+          {
+            "id": "4",
+            "title": "Invoices as I saw them",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T09:00:00+00:00",
+            "updatedAt": "2026-12-14T09:00:00+00:00",
+            "scopes": []
+          },
+          {
+            "id": "6",
+            "title": "Budget, locked",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T07:00:00+00:00",
+            "savedBy": "rui",
+            "pinned": false,
+            "createdAt": "2026-12-14T07:00:00+00:00",
+            "updatedAt": "2026-12-14T07:00:00+00:00",
+            "scopes": []
+          },
+          {
+            "id": "7",
+            "title": "Left by someone",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T06:00:00+00:00",
+            "pinned": false,
+            "createdAt": "2026-12-14T06:00:00+00:00",
+            "updatedAt": "2026-12-14T06:00:00+00:00",
+            "scopes": []
+          }
+        ],
+        "modes": {
+          "personal": [
+            "live",
+            "snapshot"
+          ],
+          "shared": [
+            "live",
+            "snapshot"
+          ]
+        }
+      }
+    },
+    "notFound": {
+      "status": 404,
+      "body": {
+        "error": "not found"
+      }
+    }
+  }
+}

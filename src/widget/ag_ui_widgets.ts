@@ -6,9 +6,12 @@ import type { ClientTool } from "../tools/client_tool_registry.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { DeleteControl } from "./delete_control.js";
+import { ShareControl } from "./share_control.js";
 import type {
+  WidgetAnswer,
   WidgetPinnedDetail,
   WidgetRow,
+  WidgetScope,
   WidgetStrings,
   WidgetStringsInput,
   WidgetsLoadedDetail,
@@ -21,6 +24,9 @@ import { WIDGETS_STYLES } from "./widgets_styles.js";
 
 /** `"false"` takes the Delete button off every card. */
 const DELETE_BUTTON = "data-delete-button";
+
+/** `"false"` takes Share and Stop sharing off every card. */
+const SHARE_BUTTON = "data-share-button";
 
 /** The attributes each card carries as the list does. */
 const PASSED: readonly string[] = [
@@ -63,6 +69,15 @@ const CARD_PARTS = [
   "delete-cancel",
   "delete-agree",
   "delete-status",
+  "share",
+  "share-question",
+  "share-prompt",
+  "share-who",
+  "share-check",
+  "share-snapshot",
+  "share-cancel",
+  "share-agree",
+  "share-status",
 ].join(", ");
 
 /** What each state says under the cards; `drawn` says only that there are none. */
@@ -78,7 +93,11 @@ interface Card {
   readonly row: WidgetRow;
   readonly element: AgUiWidget;
   readonly deletion: DeleteControl;
+  readonly sharing: ShareControl;
 }
+
+/** Why a card left the list on its viewer's word, as the key of what is said of it. */
+type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
 
 /**
  * `<ag-ui-widgets data-widgets-url pinned refresh-seconds chat-about block-remote-images>`:
@@ -94,10 +113,18 @@ interface Card {
  *
  * Each card has a Delete button, which asks first, unless the host turns it off
  * with `data-delete-button="false"`. A card goes once the server has no such widget.
+ * Where the server says the viewer may share its widget, or take it back, a card
+ * has a button for that too, which `data-share-button="false"` turns off.
  * `data-print-button="false"` takes each card's Print button off the same way.
  */
 export class AgUiWidgets extends HTMLElement {
-  static readonly observedAttributes = ["data-widgets-url", "pinned", DELETE_BUTTON, ...PASSED];
+  static readonly observedAttributes = [
+    "data-widgets-url",
+    "pinned",
+    DELETE_BUTTON,
+    SHARE_BUTTON,
+    ...PASSED,
+  ];
 
   readonly #root: ShadowRoot;
   readonly #grid = part("div", "widgets");
@@ -123,7 +150,7 @@ export class AgUiWidgets extends HTMLElement {
   /** The cards on screen by their widget's id, in order. */
   #cards: ReadonlyMap<string, Card> = new Map();
   /** The card that last left on its viewer's word and what is said of it, until the list has it again. */
-  #left: { readonly row: WidgetRow; readonly said: "unpinned" | "deleted" } | null = null;
+  #left: { readonly row: WidgetRow; readonly said: Left } | null = null;
 
   constructor() {
     super();
@@ -230,7 +257,7 @@ export class AgUiWidgets extends HTMLElement {
     this.#each((card) => {
       card.strings = input;
     });
-    this.#drawDeletes();
+    this.#drawControls();
   }
 
   /** Hand every card a tool the page holds, now and later, as a single widget's `registerTool` does. */
@@ -274,8 +301,8 @@ export class AgUiWidgets extends HTMLElement {
       this.#each((card) => this.#pass(card, name));
       return;
     }
-    if (name === DELETE_BUTTON) {
-      this.#drawDeletes();
+    if (name === DELETE_BUTTON || name === SHARE_BUTTON) {
+      this.#drawControls();
       return;
     }
     if (name === "data-widgets-url") {
@@ -395,29 +422,54 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   /** The server has no widget of this card any more: it leaves the list, unless a read took it away. */
-  #deletedHere(element: AgUiWidget): void {
-    const card = [...this.#cards.values()].find((each) => each.element === element);
+  #goneHere(element: AgUiWidget, said: Left): void {
+    const card = this.#cardOf(element);
     if (card === undefined) {
       return;
     }
     const reading = this.#reading !== null;
-    this.#takeAway(card, "deleted");
+    this.#takeAway(card, said);
     if (reading) {
       // The list on its way may be from before the delete, and have it still.
       this.#schedule();
     }
   }
 
-  #takeAway({ row: gone }: Card, said: "unpinned" | "deleted"): void {
+  /**
+   * The server kept a move of this card's widget. The list is read again: only the
+   * server knows what the viewer may move it to now, and whether they still see it.
+   */
+  #movedHere(element: AgUiWidget, scope: WidgetScope): void {
+    const card = this.#cardOf(element);
+    if (card === undefined) {
+      return;
+    }
+    const row = { ...card.row, shared: scope === "shared", scopes: [] };
+    this.#cards = new Map(this.#cards).set(row.id, { ...card, row });
+    this.#drawControls();
+    if (scope === "personal") {
+      // Said once the read finds it gone, and forgotten once it finds it there.
+      this.#left = { row, said: "unshared" };
+    }
+    this.#schedule();
+  }
+
+  #cardOf(element: AgUiWidget): Card | undefined {
+    return [...this.#cards.values()].find((each) => each.element === element);
+  }
+
+  #takeAway({ row: gone }: Card, said: Left): void {
     this.#draw([...this.#cards.values()].flatMap(({ row }) => (row === gone ? [] : [row])));
     this.#left = { row: gone, said };
     this.#say();
   }
 
-  #drawDeletes(): void {
-    const offered = this.getAttribute(DELETE_BUTTON) !== "false";
-    for (const { row, deletion } of this.#cards.values()) {
-      deletion.draw(row, this.#strings, offered);
+  #drawControls(): void {
+    const deletes = this.getAttribute(DELETE_BUTTON) !== "false";
+    const shares = this.getAttribute(SHARE_BUTTON) !== "false";
+    for (const { row, deletion, sharing } of this.#cards.values()) {
+      sharing.draw(row, this.#strings, shares);
+      deletion.draw(row, this.#strings, deletes);
     }
   }
 
@@ -442,7 +494,7 @@ export class AgUiWidgets extends HTMLElement {
     this.#cards = new Map(
       rows.map((row) => [row.id, { ...(this.#cards.get(row.id) ?? this.#card(row.id)), row }]),
     );
-    this.#drawDeletes();
+    this.#drawControls();
     const cards = [...this.#cards.values()].map(({ element }) => element);
     const focused = this.#root.activeElement;
     const left = before.findIndex((card) => card === focused && !cards.includes(card));
@@ -501,12 +553,20 @@ export class AgUiWidgets extends HTMLElement {
     for (const tool of this.#tools.values()) {
       card.registerTool(tool);
     }
+    const whole = <T>(ask: (signal: AbortSignal) => Promise<WidgetAnswer<T>>) =>
+      inTime<WidgetAnswer<T>>(new AbortController().signal, ask, UNANSWERED);
+    const sharing = new ShareControl(
+      card,
+      (scope) => whole((signal) => client.move(scope, signal)),
+      (scope) => this.#movedHere(card, scope),
+      () => this.#goneHere(card, "shareGone"),
+    );
     const deletion = new DeleteControl(
       card,
-      () => inTime(new AbortController().signal, (signal) => client.remove(signal), UNANSWERED),
-      () => this.#deletedHere(card),
+      () => whole((signal) => client.remove(signal)),
+      () => this.#goneHere(card, "deleted"),
     );
-    return { element: card, deletion };
+    return { element: card, deletion, sharing };
   }
 
   /** The lines under the cards, the one that is only heard, and the button. */

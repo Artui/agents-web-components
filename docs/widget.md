@@ -15,7 +15,7 @@ by its id. It needs no chat on the page, and starts no run. `<ag-ui-widgets>` dr
 
 The server half is [the widgets contract](contract/widgets.md). django-ag-ui serves it from
 0.107.0: see [its widgets page](https://artui.github.io/django-ag-ui/widgets/). A server that
-checks CSRF, as Django does, also needs [the token](#authenticating) to refresh, act, pin or delete.
+checks CSRF, as Django does, also needs [the token](#authenticating) to refresh, act, pin, share or delete.
 
 This element shows a widget that is already saved, and can pin it. [Saving one](#saving-a-widget)
 is done from the chat that drew it, and [deleting one](#deleting) from the list.
@@ -83,7 +83,7 @@ in a field whose data the refresh does not read. The interval waits while the pa
 a refresh that came due meanwhile is sent when the page is shown again.
 
 Every request a widget or a list sends is given up after 60 seconds, as if no answer came: a
-refresh, an action, a pin, a delete, and the loading of either, which then offers Try again.
+refresh, an action, a pin, a share, a delete, and the loading of either, which then offers Try again.
 
 ### When the server does not answer
 
@@ -109,7 +109,7 @@ count over.
 Such a refresh does not wait out the server's limit first, since the server most often never saw it. If
 it did, it answers the next one with a `429`, which the element follows as above.
 
-Only reading is repeated. **An action, a pin and a delete are never sent again by the element**, and no
+Only reading is repeated. **An action, a pin, a share and a delete are never sent again by the element**, and no
 other answer is tried again by itself: not a `401`, `403`, `404` or `500`. Nor is the list's own
 request: `<ag-ui-widgets>` that could not be loaded waits for its Try again, while each card in it does as
 above.
@@ -340,6 +340,7 @@ and in one where it is narrow.
 | `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
 | `pinned` | List only the widgets this viewer pinned. |
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
+| `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. |
 | `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
@@ -388,6 +389,55 @@ A widget deleted from the list is not taken off the rest of the page. The same o
 `<ag-ui-widget>` says "This widget could not be found." at its next refresh, and a snapshot stays until the
 page is loaded again. Another list shows it until it is read again, with `reload()`.
 
+### Sharing
+
+A widget is personal, seen by the person who saved it, or shared, seen by everyone your server shows
+shared widgets to. Where the server says the viewer may move it, its card in the list has a Share button,
+or Stop sharing when it is shared already. A widget on its own has neither. Pressing it asks first, in the
+card, and Cancel and Escape send nothing.
+
+| The button | What the question says |
+| --- | --- |
+| Share | `Share "Open invoices"?`, that everyone who sees shared widgets here will see it, and that its title and labels reach them as they are written, so check those first |
+| Share, for a snapshot | The same, and that it keeps the data of the person who saved it, which everyone will see |
+| Stop sharing | `Stop sharing "Open invoices"?`, that the others will no longer see it, and that it may go from this list too |
+
+The widget is moved, not copied: it keeps its id, its data and everyone's pins.
+
+**A shared widget is listed, not pinned.** The people it is shared with find it in a list without `pinned`,
+and each pins it for themselves. A home page that lists only pinned widgets, with `pinned`, does not show it
+to anyone who has not pinned it.
+
+| The server answers | What the viewer sees |
+| --- | --- |
+| `200` | "Open invoices is shared." or "Open invoices is no longer shared.", and the list is read again |
+| `400` | The card stays as it was, with the server's own message, such as which button would stop working |
+| `403` | The card stays as it was and says "You may not share this widget." or "You may not stop sharing this widget." |
+| `404`: it is gone | The card goes |
+| Anything else, or nothing for 60 seconds | The card stays as it was and says "Could not share the widget." or "Could not stop sharing the widget."; asking again is safe |
+
+A viewer who takes a widget back may be unable to see it afterwards, when somebody else saved it. The card
+then goes as soon as the list is read, focus moves to the next one, and a screen reader hears "Team pipeline
+is no longer shared."
+
+The buttons come from the server. Each row of its list may name, as
+[`scopes`](contract/widgets.md#sharing), the scopes this viewer may move the widget to, and a card has a
+button only for a scope named there. django-ag-ui sends it from 0.114.0. An older server sends none, and its
+cards look as they did. The server checks again when it is asked, so it can still refuse.
+
+Before you share widgets with people who use another mount, or another site, check that theirs has the same
+tools under the same ids, and that its page has the same [`catalog`](#your-own-components). Otherwise a
+refresh fails there, or a button can no longer be used. Nobody is shown which tools a widget calls, so the
+question is the only review it gets.
+
+To have no such button, write the attribute:
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/" data-share-button="false"></ag-ui-widgets>
+```
+
+Another list on the page shows the change once it is read again, with `reload()`.
+
 ### As pins change
 
 Unpin a card in the pinned list and it goes, once the server has kept that. Focus moves from it to the
@@ -408,12 +458,16 @@ list without `pinned` does neither: there, the Pin button only changes.
 
 It fires one event, `ag-ui-widgets-loaded` (`WIDGETS_LOADED_EVENT`), each time it has drawn the list,
 with `{count}` as its `detail`. The cards fire [their own](#events), which bubble through it, and a
-delete that failed is one of them. A list that fails fires none: `ag-ui-widget-error` is about one widget.
+delete or a share that failed is one of them. A list that fails fires none: `ag-ui-widget-error` is about one widget.
 
 Its own texts are keys of the same [`strings`](#text-and-styling): `listLoading`, `listFailed`,
 `listForbidden`, `noPinnedWidgets`, `noWidgets` and `unpinned` (with `{title}`); and for the delete
 `delete`, `deletePrompt` (with `{title}`), `deleteShared`, `deleteCancel`, `deleting`, `deleteForbidden`,
-`deleteFailed` and `deleted` (with `{title}`).
+`deleteFailed` and `deleted` (with `{title}`). For [sharing](#sharing) they are `share`, `sharePrompt`,
+`shareWho`, `shareCheck`, `shareSnapshot`, `sharing`, `shareForbidden`, `shareFailed` and `shared`; for
+taking back `unshare`, `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbidden`, `unshareFailed` and
+`unshared`; and for both `shareCancel` and `shareGone`. The two prompts, `shared`, `unshared` and `shareGone`
+take `{title}`.
 
 ## Saving a widget
 
@@ -499,7 +553,7 @@ carries the widget's data.
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
 | `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |
 | `ag-ui-chat-about` | [Chat about this](#chat-about-this) was pressed. | `{id, title, include}`; `include` is `widget`, `data` or `both` |
-| `ag-ui-widget-error` | A request failed: each one, a [try](#when-the-server-does-not-answer) made by the element included. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` |
+| `ag-ui-widget-error` | A request failed: each one, a [try](#when-the-server-does-not-answer) made by the element included. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` or `share` (Stop sharing too) |
 
 The names are exported as `WIDGET_LOADED_EVENT`, `WIDGET_REFRESHED_EVENT`, `WIDGET_ACTED_EVENT`,
 `WIDGET_PINNED_EVENT`, `CHAT_ABOUT_EVENT` and `WIDGET_ERROR_EVENT`, and the details as the types
@@ -530,6 +584,7 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 | An action, anything else | "That did not work."; nothing is sent again |
 | Pinning | The button goes back, and "Could not change the pin." |
 | Deleting, in a list | The card stays, with [why](#deleting) |
+| Sharing or taking back, in a list | The card stays as it was, with [why](#sharing) |
 
 `status` in `ag-ui-widget-error` is the HTTP status, or `null` when no answer came. It is `200`
 when the answer was not what the contract says (a pin or a delete answered with a `200` page, where
@@ -603,6 +658,9 @@ passed on: style those in a list with the tokens.
 | `delete` | The Delete button on each card |
 | `delete-question`, `delete-prompt`, `delete-shared`, `delete-cancel`, `delete-agree` | What it asks, the line for a shared widget, and the two buttons |
 | `delete-status` | The line under the header: on its way, or why the widget is still there |
+| `share` | The Share or Stop sharing button on a card |
+| `share-question`, `share-prompt`, `share-who`, `share-check`, `share-snapshot`, `share-cancel`, `share-agree` | What it asks: who will see the widget, what to check, the line for a snapshot, and the two buttons |
+| `share-status` | The line under the header: on its way, done, or why not |
 
 Columns are at least 320px wide. Change that on the grid:
 
@@ -613,6 +671,6 @@ ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 209 KB
-minified (about 67 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 213 KB
+minified (about 69 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

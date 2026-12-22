@@ -19,6 +19,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `approveWithEdits`: a call that sends `null` for an argument described as an object or a list
   opens as JSON, since a field would send text in its place, and a call that leaves such an argument
   out, from a tool that describes nothing else, opens as fields with Edit as JSON beside them.
+- **A widget can be shared from the list, and taken back.** Where the server names a scope in a row's
+  optional `scopes`, the card in `<ag-ui-widgets>` has a Share button, or Stop sharing on a shared
+  widget. It asks first: who will see the widget, that its title and labels reach them as written, and
+  of a snapshot that everyone sees its saver's data. A refusal keeps the card and says the server's own
+  message, and a widget its viewer can no longer see leaves the list. A shared widget is listed for the
+  others, not pinned, so a page that lists only pinned widgets does not show it to them.
+  `data-share-button="false"` turns the control off. `ag-ui-widget-error` has a new `during`, `share`.
+  New parts: `share`, `share-question`, `share-prompt`, `share-who`, `share-check`, `share-snapshot`,
+  `share-cancel`, `share-agree`, `share-status`. New strings: `share`, `sharePrompt`, `shareWho`,
+  `shareCheck`, `shareSnapshot`, `sharing`, `shareForbidden`, `shareFailed`, `shared`, `unshare`,
+  `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbidden`, `unshareFailed`, `unshared`,
+  `shareCancel`, `shareGone`. See
+  [Sharing](https://artui.github.io/agents-web-components/widget/#sharing).
+  Host opt-in: none in the page, where **the button is on by default** once the server is django-ag-ui
+  0.114.0 or later and lets the viewer move the widget; an older server's cards look as they did. A page
+  that does not want it sets `data-share-button="false"`, and one with its own strings translates the
+  new ones.
 
 ## [0.49.0] — 2026-12-22
 

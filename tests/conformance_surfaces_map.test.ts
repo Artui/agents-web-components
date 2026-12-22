@@ -26,8 +26,6 @@ const MAP = routeMap();
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
 const AHEAD: ReadonlySet<string> = new Set([
   "widgets GET ?scope=personal",
-  "widgets DELETE {widget}/",
-  "widgets PATCH {widget}/",
   "mentions GET ",
   "mentions GET ?trigger={trigger}&q=",
   "thread-runs POST {thread}/delegations/{delegation}/stop/",
@@ -218,6 +216,12 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     WIDGET,
     'json(this.#request, this.#item, { method: "GET", signal }, readDetail)',
   ],
+  "widgets DELETE {widget}/": [WIDGET, 'this.#item, { method: "DELETE", signal }'],
+  "widgets PATCH {widget}/": [
+    WIDGET,
+    'const init = { method: "PATCH", headers, body: JSON.stringify({ scope }), signal };',
+    "json(this.#request, this.#item, init, readScope)",
+  ],
   "widgets PUT {widget}/pin/": [WIDGET, '`${this.#item}pin/`, { method: "PUT", signal }'],
   "widgets DELETE {widget}/pin/": [WIDGET, '`${this.#item}pin/`, { method: "DELETE", signal }'],
   "widgets POST {widget}/refresh/": [
@@ -319,6 +323,7 @@ const BODIES: Record<string, readonly [string, string, (readonly string[])?]> = 
     "const answer = await this.#post({",
     ["threadId", "messageId", "title", "scope", "mode", "timezone"],
   ],
+  "widgets PATCH {widget}/": [WIDGET, "body: JSON.stringify({ scope }), signal };", ["scope"]],
   "widgets POST {widget}/refresh/": [
     WIDGET,
     "this.#post(`${this.#item}refresh/`, {}, signal, readRefresh)",
@@ -347,6 +352,7 @@ const BARE: Record<string, readonly [string, string]> = {
   "threads POST {thread}/read/": [STORE, 'this.#mutate(threadId, "POST", undefined, "read/")'],
   "threads DELETE {thread}/": [STORE, 'this.#mutate(threadId, "DELETE")'],
   "routines DELETE {routine}/": [ROUTINES, '{ method: "DELETE" }, () => true'],
+  "widgets DELETE {widget}/": [WIDGET, 'this.#item, { method: "DELETE", signal }'],
   "widgets PUT {widget}/pin/": [WIDGET, 'pin/`, { method: "PUT", signal }'],
   "widgets DELETE {widget}/pin/": [WIDGET, 'pin/`, { method: "DELETE", signal }'],
 };

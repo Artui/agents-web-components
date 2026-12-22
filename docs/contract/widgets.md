@@ -10,7 +10,7 @@ validates each against its `$defs` entry. `<ag-ui-widget>` reads `data-widgets-u
 one widget by its id, refreshes it, sends its actions and pins it. `<ag-ui-widgets>` reads the list,
 whole or the viewer's pinned ones, and draws one of those for each row. A chat with `registerA2ui`
 reads it to [save a surface](../server-pushed-ui.md#saving-a-surface-as-a-widget), and reads the
-list for the modes to offer. `<ag-ui-widgets>` also sends [the delete](#deleting). No element sends the list of one scope yet, nor [the move to another scope](#sharing). A server can be checked with the [conformance kit](conformance.md).
+list for the modes to offer. `<ag-ui-widgets>` also sends [the delete](#deleting) and [the move to another scope](#sharing). No element sends the list of one scope yet. A server can be checked with the [conformance kit](conformance.md).
 
 The surface sits beside the [levels](index.md#levels), as [answers](answers.md) and the
 [agents directory and inbox](agents.md) do: its level is `null`, so a server that serves it does
@@ -468,7 +468,8 @@ and `pinned` in a row or a fetch is the caller's. `404` for a widget the caller 
 `PATCH <url><id>/` with `{"scope": "shared"}` shares a widget the caller saved as personal, and
 `{"scope": "personal"}` takes a shared one back. **The route is optional**: a server that does not
 serve it answers `404` or `405` and still conforms, and the contract version did not change when it
-was added. No element sends it yet.
+was added. `<ag-ui-widgets>` sends it from [each card's Share button](../widget.md#sharing), only for a
+scope the row's `scopes` names.
 
 The widget is moved in place, not copied: its id, its content and every viewer's pin stay. Who sees
 a shared widget is the server's rule, as for [the save](#saving): the same people it would show a

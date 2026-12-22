@@ -15,13 +15,17 @@
 // - DELETE /widgets/<id>/          a 204, and it is gone; a 403 for "november", which this
 //                                  server lets only Ana Sousa delete. A list asked for with
 //                                  X-Demo-Restore has every first one again
+// - PATCH  /widgets/<id>/          share it or take it back, where its row's "scopes" says so:
+//                                  "months" and "october" go either way, "images" taken back is
+//                                  Ana Sousa's alone and leaves the list, and "invoices" is a
+//                                  400, since one of its buttons would stop working
 //
 // "months" is live and holds charts alone: its amounts change at each read, and /budget is refused.
 //
 // "invoices" is live. Its /invoices and /collected are read again and change each time,
 // /delivery fails on every third read, /budget is refused, /note is held by the page, and
 // /currency and /message are frozen. "november" is a shared snapshot, and so is "images",
-// with an image of another server's. A write needs the X-CSRFToken header, as under
+// with an image of another server's. "october" is a personal snapshot. A write needs the X-CSRFToken header, as under
 // Django's middleware.
 import { HOST_CATALOG } from "./app/host-catalog.js";
 import { monthsAt, WIDGET_COMPONENTS, widgetOutcomes } from "./months-chart.mjs";
@@ -103,12 +107,23 @@ const open = [
 const pinned = new Set(["invoices", "november"]);
 /** Which of the ones that start here the viewer deleted. */
 const deleted = new Set();
+/** The scope each of them was moved to, and the ones this viewer may move. */
+const moved = new Map();
+const MOVABLE = new Set(["invoices", "months", "october", "images"]);
+const BUTTON_REFUSED =
+  'The button "send_reminders" would stop working once shared: a shared widget fixes [\'to\'] to a value the tool\'s schema does not list. Saving the widget again as shared, from the chat, may bind the button another way.';
 /** When each widget was saved, newest first, as the list has them. */
 const CREATED = {
   invoices: "2026-12-07T09:00:00+00:00",
   november: "2026-11-30T16:30:00+00:00",
   images: "2026-11-12T10:15:00+00:00",
   months: "2026-11-05T08:30:00+00:00",
+  october: "2026-10-31T17:00:00+00:00",
+};
+/** The snapshots of the same surface as "invoices", and who saved each. */
+const SNAPSHOTS = {
+  november: { title: "Invoices at the end of November", scope: "shared", savedBy: "Ana Sousa" },
+  october: { title: "Invoices at the end of October", scope: "personal", savedBy: "You" },
 };
 /** Each surface the mock agent drew, by its message, and what a tool call read of it: "release", "months" or null, when nothing of it can stay live. */
 const surfaces = new Map();
@@ -139,7 +154,41 @@ function row(id) {
   const { title, scope, mode, savedAt, savedBy } = widget(id);
   const created = saves.get(id)?.createdAt ?? CREATED[id];
   const at = { createdAt: created, updatedAt: created };
-  return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at };
+  const scopes = movable(id) ? [scope === "shared" ? "personal" : "shared"] : [];
+  return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at, scopes };
+}
+
+/** Whether this viewer may share the widget or take it back; of the saved ones, a live one with nothing frozen. */
+function movable(id) {
+  if (!saves.has(id)) {
+    return MOVABLE.has(id);
+  }
+  return saves.get(id).mode === "live" && bindings(id).paths.every(({ binding }) => binding === "bound");
+}
+
+/** Whether this viewer sees it: deleted it is gone, and taken back "images" is Ana Sousa's alone. */
+function visible(id) {
+  const known = saves.has(id) || Object.hasOwn(CREATED, id);
+  return known && !deleted.has(id) && !(id === "images" && moved.get(id) === "personal");
+}
+
+function move(res, id, scope) {
+  if (scope !== "personal" && scope !== "shared") {
+    json(res, 400, { error: "scope must be personal or shared", field: "scope" });
+  } else if (!movable(id)) {
+    json(res, 403, { error: "This caller may not change the widget's scope." });
+  } else if (id === "invoices" && scope === "shared") {
+    json(res, 400, { error: BUTTON_REFUSED, field: "scope" });
+  } else {
+    const kept = saves.get(id);
+    if (kept === undefined) {
+      moved.set(id, scope);
+    } else {
+      kept.scope = scope;
+    }
+    const { title, mode, savedAt, savedBy, paths, actions } = widget(id);
+    json(res, 200, { id, title, scope, mode, savedAt, savedBy, paths, actions });
+  }
 }
 
 /** A widget saved from the chat: its paths and actions are what the save answered. */
@@ -195,7 +244,7 @@ function imagesWidget(host) {
   return {
     id: "images",
     title: "Two images",
-    scope: "shared",
+    scope: moved.get("images") ?? "shared",
     mode: "snapshot",
     savedAt: CREATED.images,
     savedBy: "Ana Sousa",
@@ -217,7 +266,7 @@ function monthsWidget() {
   return {
     id: "months",
     title: "The year in charts",
-    scope: "personal",
+    scope: moved.get("months") ?? "personal",
     mode: "live",
     pinned: pinned.has("months"),
     catalogId,
@@ -238,15 +287,15 @@ function widget(id, host) {
   if (id === "months") {
     return monthsWidget();
   }
-  const snapshot = id === "november";
+  const snapshot = SNAPSHOTS[id];
   const surfaceId = `widget-${id}`;
   const { catalogId } = HOST_CATALOG;
   return {
     id,
-    title: snapshot ? "Invoices at the end of November" : "Open invoices",
-    scope: snapshot ? "shared" : "personal",
+    title: snapshot ? snapshot.title : "Open invoices",
+    scope: moved.get(id) ?? snapshot?.scope ?? "personal",
     mode: snapshot ? "snapshot" : "live",
-    ...(snapshot ? { savedAt: CREATED[id], savedBy: "Ana Sousa" } : {}),
+    ...(snapshot ? { savedAt: CREATED[id], savedBy: snapshot.savedBy } : {}),
     pinned: pinned.has(id),
     catalogId,
     operations: [
@@ -504,11 +553,12 @@ export function widgetsRoute(req, res, path) {
         pinned.add("invoices");
       }
       deleted.clear();
+      moved.clear();
     }
     const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
     json(res, 200, {
       widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)]
-        .filter((id) => !deleted.has(id) && (!only || pinned.has(id)))
+        .filter((id) => visible(id) && (!only || pinned.has(id)))
         .map(row),
       modes: { personal: ["live", "snapshot"], shared: ["live"] },
     });
@@ -529,12 +579,14 @@ export function widgetsRoute(req, res, path) {
     json(res, refusal, { error: "refused, as the page asked" });
   } else if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {
     json(res, 403, { error: "CSRF token missing" });
-  } else if (deleted.has(id) || (!Object.hasOwn(CREATED, id) && !saves.has(id))) {
+  } else if (!visible(id)) {
     json(res, 404, { error: "no such widget" });
   } else if (req.method === "GET" && route === undefined) {
     json(res, 200, widget(id, req.headers.host));
   } else if (req.method === "DELETE" && route === undefined) {
     remove(res, id);
+  } else if (req.method === "PATCH" && route === undefined) {
+    readBody(req, ({ scope }) => move(res, id, scope));
   } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
     pinned[req.method === "PUT" ? "add" : "delete"](id);
     res.writeHead(204);
