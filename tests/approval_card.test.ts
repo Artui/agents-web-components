@@ -492,6 +492,39 @@ describe("editing through the argument projection", () => {
     expect(node.querySelector(".tool-call-fields")).toBeNull();
   });
 
+  it.each<[string, ArgumentDisplay]>([
+    ["an object", { properties: new Map([["city", { title: "Town" }]]) }],
+    ["a list", { items: { format: "date" } }],
+  ])("keeps the JSON field for a null argument described as %s", (_case, display) => {
+    const { node } = open({ title: "Retro", place: null }, new Map([["place", display]]));
+
+    const field = node.querySelector(".approval-args") as HTMLTextAreaElement;
+    expect(field.hidden).toBe(false);
+    expect(JSON.parse(field.value)).toEqual({ title: "Retro", place: null });
+    expect(node.querySelector(".approval-modes")).toBeNull();
+    expect(node.querySelector(".approval-fields")).toBeNull();
+  });
+
+  it("still gives plain text its field where the argument is described as an object", () => {
+    const nested: ArgumentDisplay = { properties: new Map([["city", { title: "Town" }]]) };
+    const { node } = open({ place: "Lyon" }, new Map([["place", nested]]));
+
+    button(node, ".approval-mode--fields").click();
+    expect(control<HTMLInputElement>(node, "place").value).toBe("Lyon");
+  });
+
+  it("gives a null scalar its text field when the call leaves a nested argument out", async () => {
+    const nested: ArgumentDisplay = { properties: new Map([["city", { title: "Town" }]]) };
+    const { node, decision, seen } = open({ note: null }, new Map([["place", nested]]));
+
+    button(node, ".approval-mode--fields").click();
+    control<HTMLInputElement>(node, "note").value = "Bring slides";
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([{ note: "Bring slides" }]);
+  });
+
   it("keeps a nested value under a hidden key, and still offers the form", async () => {
     const args = { title: "Retro", trace_id: { span: 3 } };
     const { node, decision, seen } = open(args);
