@@ -1641,6 +1641,7 @@
               <span class="inline">
                 <button type="button" id="cs-parent">chat.switchThread("children-parent")</button>
                 <button type="button" id="cs-offsite">chat.switchThread("children-offsite")</button>
+                <button type="button" id="cs-reports">chat.switchThread("children-reports")</button>
               </span>
             </div>
             <label class="ctl check" title="Call preventDefault() on ag-ui-open-thread, as a host routing threads across agents would"
@@ -1682,7 +1683,14 @@
               child shows alone, without its parent.
             </li>
             <li>
-              <strong>A live link.</strong> Send the prompt: the start_session card gets its link
+              <strong>Reports, long and short.</strong> Open "children-reports", or send the second
+              prompt for the same cards live. The two long reports are cut, with Show more under
+              them; the short one and the long question show whole. Headings, the table and the code
+              block look as they do in an answer, and the javascript: link does nothing. Tab
+              through the ledger report: reaching the credit note link opens it.
+            </li>
+            <li>
+              <strong>A live link.</strong> Send the first prompt: the start_session card gets its link
               as the result streams in.
             </li>
             <li>

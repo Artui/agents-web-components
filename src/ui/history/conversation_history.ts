@@ -73,6 +73,8 @@ export interface ConversationHistoryHost {
   readonly hint: HTMLDivElement;
   /** The resolved string table. */
   readonly strings: () => UiStrings;
+  /** The element's `allowImages`, read per render. */
+  readonly allowImages: () => boolean;
   /** The element's `conversationStore`, read per use. */
   readonly conversationStore: () => ClientConversationStore;
   /** The element's `formatRelativeTime`. */
@@ -1408,7 +1410,9 @@ export class ConversationHistory {
       const child = childSessionMessage(metadata);
       if (child !== null) {
         const group = this.#host.transcript.ensureGroup();
-        group.append(renderChildSessionMessage(child, this.#host.strings()));
+        group.append(
+          renderChildSessionMessage(child, this.#host.strings(), this.#host.allowImages()),
+        );
         this.#host.transcript.afterGrew();
         return;
       }

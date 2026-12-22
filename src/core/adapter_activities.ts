@@ -15,12 +15,16 @@ import type { ActivityRegistration } from "./activity_registration.js";
  * registration for any of these names, always later, replaces it. `strings` is
  * read at draw time, so a string table set after construction still applies.
  */
-export function adapterActivities(strings: () => UiStrings): readonly ActivityRegistration[] {
+export function adapterActivities(
+  strings: () => UiStrings,
+  allowImages: () => boolean,
+): readonly ActivityRegistration[] {
   const nothing = (): Node => document.createDocumentFragment();
   return [
     {
       type: PYDANTIC_AI_ACTIVITY_TYPE.ENQUEUED_MESSAGES,
-      render: (content) => renderEnqueuedMessages(content, strings().enqueuedMessages, strings()),
+      render: (content) =>
+        renderEnqueuedMessages(content, strings().enqueuedMessages, strings(), allowImages()),
     },
     {
       type: PYDANTIC_AI_ACTIVITY_TYPE.MCP_APPS,

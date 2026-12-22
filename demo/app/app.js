@@ -1432,6 +1432,7 @@ function mount(pathname, restart) {
 
   $("cs-parent").addEventListener("click", () => void chat.switchThread("children-parent"), { signal });
   $("cs-offsite").addEventListener("click", () => void chat.switchThread("children-offsite"), { signal });
+  $("cs-reports").addEventListener("click", () => void chat.switchThread("children-reports"), { signal });
   $("cs-placement").addEventListener("change", (event) => {
     chat.setAttribute("placement", event.target.value);
   }, { signal });

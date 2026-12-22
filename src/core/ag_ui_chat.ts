@@ -1459,7 +1459,10 @@ export class AgUiChat extends HTMLElement {
           void this.sendMessage(prompt);
         }),
     });
-    for (const registration of adapterActivities(() => this.#strings)) {
+    for (const registration of adapterActivities(
+      () => this.#strings,
+      () => this.allowImages,
+    )) {
       this.registerActivityRenderer(registration);
     }
     this.#skillsMenu = new SkillsMenu({
@@ -1558,6 +1561,7 @@ export class AgUiChat extends HTMLElement {
       input: this.#input,
       hint: this.#composerHint,
       strings: () => this.#strings,
+      allowImages: () => this.allowImages,
       conversationStore: () => this.conversationStore,
       formatRelativeTime: () => this.formatRelativeTime,
       navigationResult: () => this.navigationResult,
