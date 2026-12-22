@@ -365,8 +365,7 @@ export class AgUiThreads extends HTMLElement {
     if (children.length === 0) {
       return [item];
     }
-    const group = document.createElement("ul");
-    group.className = "children";
+    const group = make("ul", "children");
     group.setAttribute("part", "children");
     group.setAttribute("aria-label", row.title || this.#strings.untitled);
     group.append(...children.flatMap((each) => this.#tree(each, activeId, true)));
@@ -376,8 +375,7 @@ export class AgUiThreads extends HTMLElement {
   }
 
   #row(row: ThreadRow, active: boolean, child: boolean): HTMLLIElement {
-    const item = document.createElement("li");
-    item.className = "row";
+    const item = make("li", "row");
     item.setAttribute("part", active ? "row row-active" : "row");
     if (child) {
       item.setAttribute("part", active ? "row row-active row-child" : "row row-child");
@@ -386,9 +384,7 @@ export class AgUiThreads extends HTMLElement {
     item.toggleAttribute("data-active", active);
     const title = row.title === "" ? this.#strings.untitled : row.title;
 
-    const main = document.createElement("button");
-    main.type = "button";
-    main.className = "row-main";
+    const main = make("button", "row-main");
     main.setAttribute("part", "row-button");
     if (active) {
       main.setAttribute("aria-current", "true");
@@ -426,12 +422,9 @@ export class AgUiThreads extends HTMLElement {
     mark: ThreadsMark | null,
     detail: boolean,
   ): void {
-    const text = document.createElement("span");
-    text.className = "title";
-    text.textContent = title;
-    const head: HTMLElement[] = [text];
+    const head = [make("span", "title", title)];
     if (mark !== null) {
-      const dot = this.#dot("mark", this.#strings[mark]);
+      const dot = make("span", "mark", this.#strings[mark]);
       dot.setAttribute("part", `mark mark-${mark}`);
       head.push(dot);
     }
@@ -440,26 +433,22 @@ export class AgUiThreads extends HTMLElement {
       return;
     }
     if (row.unread === true) {
-      const dot = this.#dot("unread", this.#strings.unread);
+      const dot = make("span", "unread", this.#strings.unread);
       dot.setAttribute("part", "row-unread");
       head.push(dot);
     }
-    const line = document.createElement("span");
-    line.className = "head";
+    const line = make("span", "head");
     line.append(...head);
-    const time = document.createElement("span");
-    time.className = "time";
+    const time = make("span", "time");
     time.setAttribute("part", "row-time");
     const format = this.#chat?.formatRelativeTime ?? null;
     time.textContent =
       format === null ? threadsRelativeTime(row.updatedAt, this.#strings) : format(row.updatedAt);
-    const sub = document.createElement("span");
-    sub.className = "sub";
+    const sub = make("span", "sub");
     sub.append(time);
     const drawn = markdownToText(row.preview);
     if (drawn !== "") {
-      const preview = document.createElement("span");
-      preview.className = "preview";
+      const preview = make("span", "preview");
       preview.setAttribute("part", "row-preview");
       preview.textContent =
         drawn.length <= PREVIEW_DRAWN ? drawn : `${drawn.slice(0, PREVIEW_DRAWN - 1).trimEnd()}…`;
@@ -469,24 +458,14 @@ export class AgUiThreads extends HTMLElement {
     main.append(line, sub);
   }
 
-  #dot(className: string, label: string): HTMLSpanElement {
-    const dot = document.createElement("span");
-    dot.className = className;
-    dot.textContent = label;
-    return dot;
-  }
-
   #renameButton(row: ThreadRow, title: string): HTMLButtonElement {
     const threadId = row.threadId;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "rename";
+    const button = make("button", "rename", "✎");
     button.setAttribute("part", "rename");
     button.setAttribute(
       "aria-label",
       this.#strings.rename.replace(/\{title\}/g, () => title),
     );
-    button.textContent = "✎";
     button.addEventListener("click", () => {
       this.#renaming = threadId;
       this.#renameDraft = row.title;
@@ -555,12 +534,9 @@ export class AgUiThreads extends HTMLElement {
   }
 
   #addDelete(item: HTMLLIElement, main: HTMLButtonElement, threadId: string, title: string): void {
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "delete";
+    const remove = make("button", "delete", "×");
     remove.setAttribute("part", "delete");
     remove.setAttribute("aria-label", this.#strings.delete.replace("{title}", title));
-    remove.textContent = "×";
     remove.addEventListener("click", () => {
       this.#confirming = threadId;
       this.#render();
@@ -573,20 +549,13 @@ export class AgUiThreads extends HTMLElement {
     item.toggleAttribute("data-confirming", true);
     main.hidden = true;
     remove.hidden = true;
-    const confirm = document.createElement("div");
-    confirm.className = "confirm";
+    const confirm = make("div", "confirm");
     confirm.setAttribute("part", "confirm");
     const question = document.createElement("span");
     question.textContent = this.#strings.deleteConfirm;
-    const yes = document.createElement("button");
-    yes.type = "button";
-    yes.className = "yes";
-    yes.textContent = this.#strings.deleteYes;
+    const yes = make("button", "yes", this.#strings.deleteYes);
     yes.addEventListener("click", () => this.#delete(threadId));
-    const no = document.createElement("button");
-    no.type = "button";
-    no.className = "no";
-    no.textContent = this.#strings.deleteNo;
+    const no = make("button", "no", this.#strings.deleteNo);
     no.addEventListener("click", () => {
       this.#confirming = null;
       this.#render();
@@ -626,4 +595,19 @@ function markOf(row: ThreadRow, detail: boolean): ThreadsMark | null {
     return row.status;
   }
   return row.unread === true && !detail ? "unread" : null;
+}
+
+/** An element with its class and its text; a button never submits. */
+function make<K extends "button" | "div" | "li" | "span" | "ul">(
+  tag: K,
+  className: string,
+  text = "",
+): HTMLElementTagNameMap[K] {
+  const made = document.createElement(tag);
+  if (tag === "button") {
+    made.setAttribute("type", "button");
+  }
+  made.className = className;
+  made.textContent = text;
+  return made;
 }

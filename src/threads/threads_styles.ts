@@ -85,7 +85,8 @@ export const THREADS_STYLES: string = `
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
 }
-.title {
+.title,
+.preview {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -95,7 +96,8 @@ export const THREADS_STYLES: string = `
 .row[data-active] .title {
   font-weight: 600;
 }
-.mark {
+.mark,
+.unread {
   position: relative;
   flex: none;
   width: 8px;
@@ -147,22 +149,8 @@ export const THREADS_STYLES: string = `
 .time {
   flex: none;
 }
-.preview {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .unread {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 50%;
   background: var(--_accent);
-  color: transparent;
-  font-size: 0;
 }
 .rename,
 .delete {
