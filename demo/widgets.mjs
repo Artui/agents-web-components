@@ -170,12 +170,12 @@ function row(id) {
   return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at, scopes };
 }
 
-/** Whether this viewer may share the widget or take it back; of the saved ones, a live one with nothing frozen. */
+/** Whether this viewer may share the widget or take it back; of the saved ones, a snapshot or a live one with nothing frozen. */
 function movable(id) {
   if (!saves.has(id)) {
     return MOVABLE.has(id);
   }
-  return saves.get(id).mode === "live" && bindings(id).paths.every(({ binding }) => binding === "bound");
+  return saves.get(id).mode === "snapshot" || bindings(id).paths.every(({ binding }) => binding === "bound");
 }
 
 /** Whether this viewer sees it: deleted it is gone, and taken back "images" is Ana Sousa's alone. */
