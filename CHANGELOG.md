@@ -7,6 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] — 2026-12-22
+
+### Added
+
+- **A page can send a message that names things, and the bubble marks them.**
+  `chat.sendMessage(content, { attachments?, mentions? })` takes each mention as
+  `{ id, kind, label, text }` and posts those whose `text` stands in the content in the user
+  message's `metadata.mentions`, as the mentions contract states it. Each is marked in the sent
+  bubble, live and after a reload, with the new part `mention`; a label is always drawn as text. A
+  turn the server refused because a run holds the thread keeps its mentions and is sent with them.
+  `sendMessage(content, attachments)` works as before, and `AgUiClient.send` takes the same options.
+  New exports: `MentionRef`, `SendMessageOptions` and `messageMentions()`. The `ag-ui-submit` detail
+  has a `mentions` list, empty when there are none, and `onTurnRefused` a third argument with them.
+  Host opt-in: needed. Until the composer's menu for choosing a mention ships, only a page's own
+  `sendMessage` call can add one, and the server has to read `metadata.mentions` for the agent to be
+  told. A page that passes none sends what it sent before; one that compares the whole
+  `ag-ui-submit` detail sees the new key.
+- **The images and files a model makes show in the chat.** With django-ag-ui's `PRESERVE_FILE_DATA` on
+  (0.112.0 or later, off by default), each one arrives as a `pydantic_ai_file` activity, which the chat
+  left in `unhandledActivityTypes`. A PNG, JPEG, GIF, WebP or AVIF is now drawn under the answer, live
+  and from a stored thread, with alternative text and a Download button. Every other type, HTML and SVG
+  included, is a download and is never drawn, framed or opened. So is a file whose declared type
+  disagrees with its URL, and a remote URL is neither fetched nor linked. `pydantic_ai_uploaded_file`, a
+  file only the model's provider holds, and `django_spec_agents_stripped_file`, what the cleanup command
+  leaves, are each a short notice. New strings: `modelFileImage`, `modelFileDownload`,
+  `modelFileDownloadLabel`, `modelFileUploaded`, `modelFileRemoved`, `modelFileUnreadable`; new parts:
+  `model-file` and those under it, `run-notice-model-file`. See
+  [Files the model makes](https://artui.github.io/agents-web-components/server-pushed-ui/#files-the-model-makes).
+  Host opt-in: none in the page, where a renderer you registered for one of these types still wins. The
+  server has to turn `PRESERVE_FILE_DATA` on, and a page with a Content-Security-Policy needs `data:` in
+  its `img-src` to show the picture.
+- **Arrow keys move between the rows of `<ag-ui-threads>`.** On a row's button, up and down in a list
+  and left and right along the pills move focus to the next row as drawn, a child's included, where
+  they used to scroll the page or the strip. At either end, with a modifier held, and on a row's
+  rename and delete they do what they did, and Tab still visits every button. Host opt-in: none,
+  **it is on by default**. A page that moves focus on these keys itself should skip an event whose
+  `defaultPrevented` is set, or focus moves twice.
+
+### Changed
+
+- **A child's report is drawn as markdown, and a long one is cut behind Show more.** The card showed
+  the report's source, `###`, `**` and pipes included, and three long ones pushed the answer several
+  screens down. Its body, and a question's, now goes through the answers' own sanitising renderer:
+  headings, tables, a copy button on code, images only under `allowImages`. A report taller than about
+  eight lines shows its first ones, with a button that opens and closes it by mouse or keyboard and
+  says which it is to a screen reader. A question always shows whole. Focus reaching a link past the
+  cut opens the report, and opening or closing one keeps the reader's place. New strings:
+  `childReportMore`, `childReportLess`; new parts: `child-report-body`, `child-report-toggle`. See
+  [Child sessions](https://artui.github.io/agents-web-components/tool-calls/#child-sessions). Host
+  opt-in: none, **the card changes look on upgrade** and no attribute turns it off. A page with its own
+  string table should translate the two new strings, and one that reads a card's text from the shadow
+  tree finds the drawn text rather than the markdown.
+- **`<ag-ui-threads>` draws a child session under its parent.** Its rows were one flat list, though
+  a server that sends parents had named them since child sessions came. A row whose `parent` is in the
+  list is now drawn in a group under that row, stepped in down a rail and as a dashed pill after its
+  parent's in a bar, by the rules of the chat's own drawer: a child whose parent is not listed stands
+  at the top level, and rows that name each other in a circle are each drawn once. Focus and an open
+  rename stay on a row that moves into or out of a group. See
+  [Child sessions](https://artui.github.io/agents-web-components/threads/#child-sessions). Host
+  opt-in: none, **a page whose conversations have child sessions changes look on upgrade**, and no
+  attribute turns it off. A child moves to where its parent is in the list, and is no longer in the
+  place its own date gave it. A list without children has the markup it had. The group is the new part
+  `children`, and a row in it also has the part `row-child`. A page that reads the shadow tree finds a
+  child's row one list further in; `threads` is as the store listed it.
+
 ## [0.48.0] — 2026-12-21
 
 ### Added
@@ -2736,7 +2801,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.48.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/Artui/agents-web-components/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Artui/agents-web-components/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/Artui/agents-web-components/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/Artui/agents-web-components/compare/v0.45.0...v0.46.0

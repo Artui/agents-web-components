@@ -126,6 +126,7 @@ export type { ToolRun } from "./core/events/tool_run.js";
 export type { UnreadDetail } from "./core/events/unread_detail.js";
 export type { FooterMessage } from "./core/footer_message.js";
 export { MemoryStore } from "./core/memory_store.js";
+export { type MentionRef, messageMentions } from "./core/mention.js";
 export type { MessageAction } from "./core/message_action.js";
 export type { MessageActionsProvider } from "./core/message_actions_provider.js";
 export type { MessageFooterRenderer } from "./core/message_footer_renderer.js";
@@ -133,6 +134,7 @@ export type { MessageRole } from "./core/message_role.js";
 export { RemoteConversationStore } from "./core/remote_conversation_store.js";
 export type { RunErrorFormatter } from "./core/run_error_formatter.js";
 export { RunIndex, type RunRow } from "./core/run_index.js";
+export type { SendMessageOptions } from "./core/send_message_options.js";
 export type { ThreadTab } from "./core/thread_tabs.js";
 export { type ToolOutcome, toolStatusFromOutcome } from "./core/tool_outcome.js";
 export {

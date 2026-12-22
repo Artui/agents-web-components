@@ -227,7 +227,7 @@ the attribute mirrors `endpoint` / `userKey` / `userName` / `toolDisplay` / `too
 run; `getHeaders` is the one to use for a credential that rotates. See
 [Authenticating requests](authentication.md#authenticating-requests).
 
-`allowImages` (default `false`) re-enables `<img>` in rendered assistant markdown.
+`allowImages` (default `false`) re-enables `<img>` in rendered assistant markdown, a child's report included.
 It is off by default because a model-controlled image URL is fetched by the browser
 with no user interaction — a zero-click exfiltration channel for prompt-injected
 page data. Enable only when the content source is trusted.
@@ -277,7 +277,7 @@ colour resolved in the current scheme), leaving out any it does not declare. `./
 
 ## Sending from your own UI
 
-`sendMessage(content, attachments?)` sends as if the user had typed it — user bubble,
+`sendMessage(content, attachments?)`, or `sendMessage(content, { attachments?, mentions? })`, sends as if the user had typed it — user bubble,
 `ag-ui-submit` event, run started. `ag-ui-submit` means a turn was sent, not that a run started:
 a Retry and a run continued from the checkpoint panel start runs without one. To know whether
 anything is running, read [`running`](header-and-panel.md#driving-the-conversation-from-your-own-chrome) or style on
@@ -350,6 +350,26 @@ chat.addEventListener("ag-ui-attachments", (e) => {
 });
 chat.attachFile(fileInput.files[0]);
 ```
+
+### Mentions in a message you send
+
+A message can say what the things it names are, so that the agent gets an id and not only a name:
+
+```js
+chat.sendMessage("Ask @Ana Silva about the plan", {
+  mentions: [{ id: "42", kind: "person", label: "Ana Silva", text: "@Ana Silva" }],
+});
+```
+
+Each mention goes in the user message's `metadata.mentions`, as
+[the mentions contract](contract/mentions.md#the-reference-on-a-message) states it, and is marked in
+the bubble, live and after a reload, with the `mention` [part](theming.md). `text` is exactly what
+stands in the message: a mention whose `text` is not in the content is left out, and every place it
+does stand is marked. The `ag-ui-submit` detail carries the mentions that were sent, as `mentions`.
+The composer has no menu for choosing one yet, so this call is the only way to add a mention.
+
+The server has to read the key and resolve each id again, as the run's user; one that does not sends
+the agent the text alone.
 
 ## Starting a run with forwarded props
 

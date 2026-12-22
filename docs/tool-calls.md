@@ -480,7 +480,8 @@ reload.** A refusal, or any other result, draws no link.
 - **The drawer** nests each child under its parent's row (`drawer-row-child`,
   inside a `drawer-children` group), in the parent's date group whatever the
   child's own date. A child whose parent is not listed, or that a filter matched
-  without its parent, stands at the top level.
+  without its parent, stands at the top level. `<ag-ui-threads>` nests its rows
+  [the same way](threads.md#child-sessions).
 - **A child's report and question.** When a child's report wakes its parent,
   a server marks what no user wrote with
   `metadata.origin`. The wake's own line (`wake`) is not drawn. A report
@@ -490,7 +491,19 @@ reload.** A refusal, or any other result, draws no link.
   link reads `childSessionOpen` and opens `task.threadId` the way the card link does.
   Both arrive inside the run's enqueued-messages activity live, and as marked user
   messages in server-held history; each draws the same. A failed report carries
-  `data-outcome="failed"`; style both through `child-report` and `child-report-link`.
+  `data-outcome="failed"`; style both through `child-report`, `child-report-body`,
+  `child-report-toggle` and `child-report-link`.
+
+**The body of a report or a question** is drawn as
+[an answer's markdown](messages.md#markdown-rendering) is, by the same sanitiser, with a copy
+button on a code block and images only under `allowImages`. A link in it opens in a new tab and
+fires no `ag-ui-link`, which is for a link in an answer.
+
+**A long report is cut** to about eight lines, by its drawn height, with a button under it that
+reads `childReportMore` ("Show more") or `childReportLess` ("Show less") and carries
+`aria-expanded`. The title and the link stay in view. A report that fits, and every question, has
+no button. The cut follows the panel's width, an opened report stays open until it is closed or
+the transcript is drawn again, and a link past the cut opens the report when focus reaches it.
 
 **Opening a thread asks first.** A link, a report's link or the breadcrumb dispatches
 **`ag-ui-open-thread`** (`OPEN_THREAD_EVENT`, detail `{ agentId, threadId }`,

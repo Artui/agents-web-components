@@ -1285,6 +1285,50 @@ function mount(pathname, restart) {
       }
     }, { signal });
   }
+  if (on("mentions")) {
+    const ANA = { id: "42", kind: "person", label: "Ana Silva", text: "@Ana Silva" };
+    const PLAN = { id: "7", kind: "thread", label: "Launch plan", text: "#Launch plan" };
+    const HTML = '<img src="/missing.png"><b>Ana</b>';
+    const MENTIONING = {
+      one: ["Tell @Ana Silva about #Launch plan before Friday.", { mentions: [ANA, PLAN] }],
+      twice: [
+        "Introduce @Ana Silva from Sales to @Ana Silva from Support.",
+        { mentions: [ANA, { ...ANA, id: "43" }] },
+      ],
+      file: [
+        "Send this to @Ana Silva.",
+        {
+          attachments: [{ id: "f1", name: "plan.pdf", mime: "application/pdf", size: 48213 }],
+          mentions: [ANA],
+        },
+      ],
+      html: [`Tell @${HTML} about it.`, { mentions: [{ ...ANA, label: HTML, text: `@${HTML}` }] }],
+      hebrew: ["שאל את @Ana Silva על התוכנית.", { mentions: [ANA] }],
+      gone: ["Tell @Ana about it.", { mentions: [ANA] }],
+    };
+    for (const button of document.querySelectorAll("[data-mention]")) {
+      button.addEventListener("click", () => {
+        chat.setCollapsed(false);
+        void chat.sendMessage(...MENTIONING[button.dataset.mention]);
+      }, { signal });
+    }
+    chat.addEventListener("ag-ui-submit", (event) => {
+      $("mention-out").textContent = JSON.stringify(event.detail.mentions);
+    }, { signal });
+    $("mention-part").addEventListener("change", (event) => {
+      chat.classList.toggle("styled-mentions", event.target.checked);
+    }, { signal });
+    $("mention-rtl").addEventListener("change", (event) => {
+      chat.dir = event.target.checked ? "rtl" : "";
+    }, { signal });
+    $("mention-dark").addEventListener("change", (event) => {
+      if (event.target.checked) {
+        chat.setAttribute("theme", "dark");
+      } else {
+        chat.removeAttribute("theme");
+      }
+    }, { signal });
+  }
   if (on("skill-editor")) {
     chat.getHeaders = () => ($("skills-csrf").checked ? { "X-CSRFToken": "demo-token" } : {});
     $("skills-open").addEventListener("click", () => chat.openSkillEditor(), { signal });
@@ -1388,6 +1432,7 @@ function mount(pathname, restart) {
 
   $("cs-parent").addEventListener("click", () => void chat.switchThread("children-parent"), { signal });
   $("cs-offsite").addEventListener("click", () => void chat.switchThread("children-offsite"), { signal });
+  $("cs-reports").addEventListener("click", () => void chat.switchThread("children-reports"), { signal });
   $("cs-placement").addEventListener("change", (event) => {
     chat.setAttribute("placement", event.target.value);
   }, { signal });

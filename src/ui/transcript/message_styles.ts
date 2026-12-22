@@ -85,6 +85,12 @@ export const MESSAGE_STYLES: string = `
   border-bottom-right-radius: 4px;
 }
 
+/* A mention in a sent message. Weight alone: a tint over the user bubble would
+   take contrast from its text in a theme this sheet does not know. */
+.mention {
+  font-weight: 600;
+}
+
 /* User messages a run took in while it was working, drawn inside the answer
    group they were delivered into. A column of its own, stretched to the group,
    because the user bubble right-aligns by align-self, which only a flex

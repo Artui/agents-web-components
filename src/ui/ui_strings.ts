@@ -143,6 +143,18 @@ export interface UiStrings extends ConnectorsStrings {
   citationDocument: string;
   /** Notice in place of an MCP App's view, which this element cannot show. Token: `{uri}`. */
   mcpAppUnsupported: string;
+  /** Alternative text of an image the model made. */
+  modelFileImage: string;
+  /** Button that saves a file the model made. */
+  modelFileDownload: string;
+  /** Accessible name of that button. Token: `{name}`. */
+  modelFileDownloadLabel: string;
+  /** Notice for a file only the model's provider holds. */
+  modelFileUploaded: string;
+  /** Notice where a file the model made was cleaned out of the thread. */
+  modelFileRemoved: string;
+  /** Notice for a file the model made whose data cannot be read. */
+  modelFileUnreadable: string;
   /** Label of the control that returns a fullscreen MCP App view inline. */
   mcpAppExitFullscreen: string;
   /** Prompt of the card that asks whether an MCP App view may send the message shown under it. */
@@ -681,6 +693,10 @@ export interface UiStrings extends ConnectorsStrings {
   childReport: string;
   /** Title of a question a child session asks its parent. Token: `{agent}`. */
   childQuestion: string;
+  /** The button under a long report that shows the rest of it. */
+  childReportMore: string;
+  /** The same button while the report is open, which cuts it again. */
+  childReportLess: string;
   // ── Readable tool payloads ──────────────────────────────────────────────────
   /** The control on a tool card region that swaps its readable list for the raw JSON. */
   toolPayloadViewRaw: string;
@@ -823,6 +839,12 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   citations: "Sources ({count})",
   citationDocument: "Document",
   mcpAppUnsupported: "An app view can't be shown here: {uri}",
+  modelFileImage: "Image made by the assistant",
+  modelFileDownload: "Download",
+  modelFileDownloadLabel: "Download {name}",
+  modelFileUploaded: "A file kept by the model's provider, which can't be shown here",
+  modelFileRemoved: "A file was here and has been removed",
+  modelFileUnreadable: "A file from the assistant couldn't be read",
   mcpAppExitFullscreen: "Exit full screen",
   mcpAppConfirmMessage: "This app wants to send this message for you:",
   mcpAppConfirmTool: "This app wants to run “{tool}”",
@@ -1070,6 +1092,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   answerNote: "",
   childReport: "Report from {agent}",
   childQuestion: "Question from {agent}",
+  childReportMore: "Show more",
+  childReportLess: "Show less",
   toolPayloadViewRaw: "View raw",
   toolPayloadHideRaw: "Hide raw",
   toolPayloadYes: "Yes",

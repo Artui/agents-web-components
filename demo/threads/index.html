@@ -8,11 +8,14 @@
       * {
         box-sizing: border-box;
       }
+      :root {
+        color-scheme: light;
+      }
       body {
         margin: 0;
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        color: #1a1a2e;
-        background: #f7f7fb;
+        color: light-dark(#1a1a2e, #ececf1);
+        background: light-dark(#f7f7fb, #101014);
       }
       /* The host's own bar: a brand, the conversations as pills, and its controls.
          The pills take what is left and scroll sideways when they run out. */
@@ -58,16 +61,16 @@
       aside {
         overflow: auto;
         padding: 8px;
-        border: 1px solid #e3e3ea;
+        border: 1px solid light-dark(#e3e3ea, #2a2a33);
         border-radius: 12px;
-        background: #fff;
+        background: light-dark(#fff, #18181d);
       }
       aside h2 {
         margin: 4px 10px 8px;
         font-size: 12px;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: #6b6b7b;
+        color: light-dark(#6b6b7b, #a0a0b0);
       }
       ag-ui-chat {
         height: 100%;
@@ -76,7 +79,10 @@
         margin: 12px 10px 0;
         font-size: 12px;
         line-height: 1.5;
-        color: #6b6b7b;
+        color: light-dark(#6b6b7b, #a0a0b0);
+      }
+      label.try {
+        display: block;
       }
       @media (max-width: 720px) {
         main {
@@ -88,6 +94,16 @@
         header.bar ag-ui-threads {
           order: 1;
           flex-basis: 100%;
+        }
+        /* The nested rail is what /threads/?children shows, so a phone stacks it over the chat. */
+        body[data-children] main {
+          height: auto;
+        }
+        body[data-children] aside {
+          display: block;
+        }
+        body[data-children] ag-ui-chat {
+          height: 480px;
         }
       }
     </style>
@@ -109,6 +125,8 @@
           <input type="checkbox" id="render-row" /> Draw the rail's rows with a
           <code>renderRow</code> hook
         </label>
+        <label class="try"><input type="checkbox" id="dark" /> Dark page</label>
+        <label class="try"><input type="checkbox" id="rtl" /> Right to left</label>
         <p class="try">
           The rail is bound by <code>for="chat"</code>, the pills in the bar by setting their
           <code>chat</code> property. Pick a row or a pill to switch; hover one for its delete,
@@ -125,6 +143,12 @@
           row is marked waiting, failed, running or unread. The running one finishes twenty
           seconds after the demo server starts and turns unread; open it to read it. The waiting
           one is parked on an approval: open it and approve or deny the delete.
+        </p>
+        <p class="try">
+          <a href="/threads/?children">Child sessions</a> lists threads some of which another one
+          started: each is drawn in a group under its parent, and one whose parent was deleted
+          stands on its own. Send a message in a thread to start a child of it, which joins the
+          group within five seconds. Arrow keys on a row or a pill walk them as drawn.
         </p>
       </aside>
       <ag-ui-chat id="chat" endpoint="/agent/" placement="embedded" data-start-open></ag-ui-chat>

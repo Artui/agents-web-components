@@ -1,0 +1,145 @@
+{
+  "generator": "scripts/record_model_files_fixture.py",
+  "djangoAgUi": "0.114.0",
+  "djangoSpecAgents": "0.54.0",
+  "pydanticAi": "2.83.0",
+  "canonicalized": [
+    "messageId",
+    "id",
+    "timestamp"
+  ],
+  "image": {
+    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m0\",\"delta\":\"Here it is.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"m0\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m1\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=\",\"media_type\":\"image/png\",\"id\":\"ig_1\",\"provider_name\":\"openai\",\"provider_details\":{\"size\":\"96x64\"},\"vendor_metadata\":{\"quality\":\"low\"}}}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "stored": [
+      {
+        "id": "u1",
+        "role": "user",
+        "content": "hi"
+      },
+      {
+        "id": "m0",
+        "role": "assistant",
+        "metadata": {
+          "model_id": "function:function::stream_fn"
+        },
+        "content": "Here it is."
+      },
+      {
+        "id": "m1",
+        "role": "activity",
+        "activityType": "pydantic_ai_file",
+        "content": {
+          "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=",
+          "media_type": "image/png",
+          "id": "ig_1",
+          "provider_name": "openai",
+          "provider_details": {
+            "size": "96x64"
+          },
+          "vendor_metadata": {
+            "quality": "low"
+          }
+        }
+      }
+    ]
+  },
+  "files": {
+    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m0\",\"delta\":\"The files.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"m0\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m1\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:text/html;base64,PCFkb2N0eXBlIGh0bWw+PHNjcmlwdD5wYXJlbnQucG9zdE1lc3NhZ2UoJ3JhbicsICcqJyk8L3NjcmlwdD48aDE+UmVwb3J0PC9oMT4=\",\"media_type\":\"text/html\"}}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PHNjcmlwdD5wYXJlbnQucG9zdE1lc3NhZ2UoJ3JhbicsICcqJyk8L3NjcmlwdD48cmVjdCB3aWR0aD0nNDAnIGhlaWdodD0nNDAnLz48L3N2Zz4=\",\"media_type\":\"image/svg+xml\"}}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m3\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:text/csv;base64,d2VlayxvcmRlcnMKNTAsMTIK\",\"media_type\":\"text/csv\"}}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "stored": [
+      {
+        "id": "u1",
+        "role": "user",
+        "content": "hi"
+      },
+      {
+        "id": "m0",
+        "role": "assistant",
+        "metadata": {
+          "model_id": "function:function::stream_fn"
+        },
+        "content": "The files."
+      },
+      {
+        "id": "m1",
+        "role": "activity",
+        "activityType": "pydantic_ai_file",
+        "content": {
+          "url": "data:text/html;base64,PCFkb2N0eXBlIGh0bWw+PHNjcmlwdD5wYXJlbnQucG9zdE1lc3NhZ2UoJ3JhbicsICcqJyk8L3NjcmlwdD48aDE+UmVwb3J0PC9oMT4=",
+          "media_type": "text/html"
+        }
+      },
+      {
+        "id": "m2",
+        "role": "activity",
+        "activityType": "pydantic_ai_file",
+        "content": {
+          "url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PHNjcmlwdD5wYXJlbnQucG9zdE1lc3NhZ2UoJ3JhbicsICcqJyk8L3NjcmlwdD48cmVjdCB3aWR0aD0nNDAnIGhlaWdodD0nNDAnLz48L3N2Zz4=",
+          "media_type": "image/svg+xml"
+        }
+      },
+      {
+        "id": "m3",
+        "role": "activity",
+        "activityType": "pydantic_ai_file",
+        "content": {
+          "url": "data:text/csv;base64,d2VlayxvcmRlcnMKNTAsMTIK",
+          "media_type": "text/csv"
+        }
+      }
+    ]
+  },
+  "uploaded": [
+    {
+      "id": "m0",
+      "role": "user",
+      "content": "Sum this up"
+    },
+    {
+      "id": "m1",
+      "role": "activity",
+      "activityType": "pydantic_ai_uploaded_file",
+      "content": {
+        "file_id": "file-abc123",
+        "provider_name": "openai",
+        "media_type": "application/pdf",
+        "identifier": "3a1a6c"
+      }
+    },
+    {
+      "id": "m2",
+      "role": "assistant",
+      "content": "It is a price list."
+    }
+  ],
+  "cleaned": [
+    {
+      "id": "u1",
+      "role": "user",
+      "content": "hi"
+    },
+    {
+      "id": "m0",
+      "role": "assistant",
+      "metadata": {
+        "model_id": "function:function::stream_fn"
+      },
+      "content": "Here it is."
+    },
+    {
+      "id": "m1",
+      "role": "activity",
+      "activityType": "django_spec_agents_stripped_file",
+      "content": {
+        "media_type": "image/png",
+        "id": "ig_1",
+        "provider_name": "openai",
+        "provider_details": {
+          "size": "96x64"
+        },
+        "vendor_metadata": {
+          "quality": "low"
+        }
+      }
+    }
+  ]
+}

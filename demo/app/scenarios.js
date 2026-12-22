@@ -112,6 +112,15 @@ export const SCENARIOS = [
     skills: true,
   },
   {
+    slug: "mentions",
+    group: "Conversation",
+    title: "Mentions",
+    since: "0.49.0",
+    summary:
+      "A page sends a message that names things, chat.sendMessage(text, { mentions }): each is marked in the bubble, live and after a reload, and posted in the message's metadata.",
+    prompts: [],
+  },
+  {
     slug: "skill-editor",
     group: "Conversation",
     title: "The skill editor",
@@ -361,11 +370,13 @@ export const SCENARIOS = [
     title: "Activity renderers",
     since: "0.3.0",
     summary:
-      "A surface redrawn in place that keeps your typing (0.3.0), a run started from its button with chat.run (0.3.0), the activity types an agent framework sends for its own bookkeeping (0.3.0), and a renderer that draws nothing by design (0.3.0).",
+      "A surface redrawn in place that keeps your typing (0.3.0), a run started from its button with chat.run (0.3.0), the activity types an agent framework sends for its own bookkeeping (0.3.0), a renderer that draws nothing by design (0.3.0), and the pictures and files a model makes (0.49.0).",
     prompts: [
       ["Release form", "release form"],
       ["Built-in activity types", "built-in activity types"],
       ["Nothing to draw", "nothing to draw"],
+      ["The model's picture", "Show the model's picture"],
+      ["The model's files", "Show the model's files"],
     ],
   },
   {
@@ -506,8 +517,11 @@ export const SCENARIOS = [
     title: "Child sessions",
     since: "0.10.0",
     summary:
-      "A start_session card links to the child session it started, read from the receipt in its result, so the link survives a reload; a child parked on a person reads needs-you in the parent and is answered only in its own thread; a child thread opens with a breadcrumb back to its parent; the drawer nests children under their parents.",
-    prompts: [["Start a child session", "Compare the supplier prices"]],
+      "A start_session card links to the child session it started, read from the receipt in its result, so the link survives a reload; a child parked on a person reads needs-you in the parent and is answered only in its own thread; a child thread opens with a breadcrumb back to its parent; the drawer nests children under their parents. A child's report is drawn as an answer is, and a long one is cut behind Show more.",
+    prompts: [
+      ["Start a child session", "Compare the supplier prices"],
+      ["Have the children report", "Report back on the quarter"],
+    ],
     attrs: {
       endpoint: "/children/agent/",
       "data-threads-url": "/children/threads/",

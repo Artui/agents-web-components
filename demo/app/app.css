@@ -778,3 +778,9 @@ ag-ui-chat[collapsed] {
 #pm-alert [role="alert"] {
   color: #b42318;
 }
+
+/* The mentions scenario's host style: a mention's part, underlined. */
+ag-ui-chat.styled-mentions::part(mention) {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}

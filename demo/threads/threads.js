@@ -8,8 +8,17 @@ const chat = document.getElementById("chat");
 // /threads/?status (or ?status=stream) lists threads from a server that reports
 // run status, and watches it, so each row carries its mark. Set before the
 // element is defined, since data-threads-url is read while it connects.
-const status = new URLSearchParams(location.search).get("status");
-if (status !== null) {
+const params = new URLSearchParams(location.search);
+const status = params.get("status");
+// /threads/?children lists threads some of which are child sessions, so the rail and
+// the pills draw them under their parents. It is polled: a message sent in a thread
+// starts a child of it, which joins its parent's group on the next list.
+if (params.has("children")) {
+  document.body.toggleAttribute("data-children", true);
+  chat.setAttribute("endpoint", "/children/agent/");
+  chat.setAttribute("data-threads-url", "/children/threads/");
+  chat.setAttribute("data-thread-status", "poll");
+} else if (status !== null) {
   chat.setAttribute("endpoint", "/status/agent/");
   chat.setAttribute("data-threads-url", "/status/threads/");
   chat.setAttribute("data-thread-status", status === "stream" ? "stream" : "poll");
@@ -35,6 +44,15 @@ document.getElementById("render-row").addEventListener("change", (event) => {
         return node;
       }
     : null;
+});
+
+// The page's own scheme and direction, which the lists take from it.
+document.getElementById("dark").addEventListener("change", (event) => {
+  document.documentElement.style.colorScheme = event.target.checked ? "dark" : "light";
+  chat.setAttribute("theme", event.target.checked ? "dark" : "light");
+});
+document.getElementById("rtl").addEventListener("change", (event) => {
+  document.documentElement.dir = event.target.checked ? "rtl" : "ltr";
 });
 
 document.getElementById("new-chat").addEventListener("click", () => chat.newChat());

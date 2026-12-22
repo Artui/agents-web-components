@@ -24,6 +24,7 @@ import { agentsHomeRoute } from "./agents-home.mjs";
 import { answerRoute } from "./answer.mjs";
 import { detachedRoute } from "./detached-runs.mjs";
 import { imagesRoute, imageComponents } from "./remote-images.mjs";
+import { MODEL_FILES, MODEL_PICTURE } from "./model-files.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
@@ -744,6 +745,7 @@ async function handleAgent(res, body, host) {
   const input = JSON.parse(body);
   const { threadId, runId, messages } = input;
   const prompt = lastUserText(messages);
+  const mentions = messages.findLast((message) => message.role === "user")?.metadata?.mentions;
 
   // A run POST refused as a lapsed session is, with a 403 and no code.
   if (/\bsigned out\b/i.test(prompt)) {
@@ -1237,6 +1239,14 @@ async function handleAgent(res, body, host) {
       await streamText(res, parent, [`Scrolling to \`${button.handle}\`.`]);
       emitToolCall(res, id("call"), "scroll_to", { target: button.handle }, parent);
     }
+  } else if (mentions !== undefined || /@Ana\b/.test(prompt)) {
+    // What the message named in its metadata, so that it is seen arriving.
+    const named = (mentions ?? []).map(({ kind, id: named }) => `\`${kind} ${named}\``);
+    await streamText(res, id("msg"), [
+      named.length === 0
+        ? "The message carried no `metadata.mentions`."
+        : `\`metadata.mentions\` named ${named.join(" and ")}.`,
+    ]);
   } else if (/\bshow context\b/i.test(prompt)) {
     // What this round's context carried, by description, so an entry a host
     // added with registerContext can be seen arriving.
@@ -1633,6 +1643,14 @@ async function handleAgent(res, body, host) {
     });
     emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_compaction", content: { content: "Earlier turns, summarised." } });
     await streamText(res, id("msg"), ["Twelve orders this week, ", "the same as last week."]);
+  } else if (/\bmodel's picture\b/i.test(prompt)) {
+    await streamText(res, id("msg"), ["Here is the lake at ", "sunset."]);
+    emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...MODEL_PICTURE });
+  } else if (/\bmodel's files\b/i.test(prompt)) {
+    await streamText(res, id("msg"), ["Here is everything ", "I made."]);
+    for (const made of MODEL_FILES) {
+      emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...made });
+    }
   } else if (/\bask\b/i.test(prompt)) {
     // Drives the built-in ask_user frontend tool, so the question card is
     // reachable without a real agent.

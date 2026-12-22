@@ -623,6 +623,57 @@
         </div>
       </section>
 
+      <section data-scenario="mentions" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>sendMessage</span>
+              <span class="inline">
+                <button type="button" data-mention="one">Name a person and a conversation</button>
+                <button type="button" data-mention="twice">Name two people called the same</button>
+                <button type="button" data-mention="file">Name a person beside a file</button>
+                <button type="button" data-mention="html">Name a label that holds HTML</button>
+                <button type="button" data-mention="hebrew">Name a person in Hebrew text</button>
+                <button type="button" data-mention="gone">Mention nobody the text names</button>
+              </span>
+            </div>
+            <label class="ctl check"
+              ><span>Style ::part(mention)</span> <input type="checkbox" id="mention-part"
+            /></label>
+            <label class="ctl check"
+              ><span>Right to left</span> <input type="checkbox" id="mention-rtl"
+            /></label>
+            <label class="ctl check"><span>Dark</span> <input type="checkbox" id="mention-dark" /></label>
+            <div class="ctl wide"><span>detail.mentions</span><output id="mention-out">nothing sent</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The mark.</strong> Each mention in the bubble is heavier than the text around
+              it. Reload the page: the same mentions are marked again.
+            </li>
+            <li>
+              <strong>A label is text.</strong> The label that holds HTML shows its tags as they
+              were written, and no image is asked for.
+            </li>
+            <li>
+              <strong>Only what the text names.</strong> The last button passes a mention whose text
+              is not in the message: nothing is marked and nothing is sent for it.
+            </li>
+            <li>
+              <strong>Direction.</strong> In Hebrew text the @ stays before the name it belongs to.
+            </li>
+            <li>
+              <strong>No menu.</strong> The composer does not offer mentions yet, so only a page's
+              own <code>sendMessage</code> adds one.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="threads" hidden>
         <div class="panel">
           <h2>The thread API</h2>
@@ -1140,6 +1191,19 @@
               this page's renderer answers with an empty fragment, which stays out of the readout,
               and one nobody registered, which lands in it.
             </li>
+            <li>
+              <strong>A picture the model made.</strong> <em>The model's picture</em> draws an image
+              under the answer, with its name, size and a Download button. Reload the tab: it is
+              still there. A server sends these with django-ag-ui's
+              <code>PRESERVE_FILE_DATA</code> on.
+            </li>
+            <li>
+              <strong>Files that are not drawn.</strong> <em>The model's files</em> sends a web page
+              and an SVG, each with a script in it, a CSV, and a page that claims to be a PNG: four
+              downloads, none of them drawn or opened, and no alert. Download saves the file without
+              opening a tab. Three notices follow: a remote address, which is never fetched, a file
+              the provider keeps, and one that was cleaned out.
+            </li>
           </ul>
         </div>
       </section>
@@ -1577,6 +1641,7 @@
               <span class="inline">
                 <button type="button" id="cs-parent">chat.switchThread("children-parent")</button>
                 <button type="button" id="cs-offsite">chat.switchThread("children-offsite")</button>
+                <button type="button" id="cs-reports">chat.switchThread("children-reports")</button>
               </span>
             </div>
             <label class="ctl check" title="Call preventDefault() on ag-ui-open-thread, as a host routing threads across agents would"
@@ -1618,7 +1683,14 @@
               child shows alone, without its parent.
             </li>
             <li>
-              <strong>A live link.</strong> Send the prompt: the start_session card gets its link
+              <strong>Reports, long and short.</strong> Open "children-reports", or send the second
+              prompt for the same cards live. The two long reports are cut, with Show more under
+              them; the short one and the long question show whole. Headings, the table and the code
+              block look as they do in an answer, and the javascript: link does nothing. Tab
+              through the ledger report: reaching the credit note link opens it.
+            </li>
+            <li>
+              <strong>A live link.</strong> Send the first prompt: the start_session card gets its link
               as the result streams in.
             </li>
             <li>

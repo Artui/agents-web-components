@@ -139,16 +139,21 @@ describe("focus into the composer", () => {
   });
 
   it("focus reported nowhere for a frame is not a move", async () => {
-    const el = mount();
+    const el = mount({ "data-start-open": "" });
     await settle();
+    const box = part<HTMLTextAreaElement>(el, "textarea");
+    // Refused by a disabled field, not by an opening panel, which turns visible on the clock
+    // rather than after a set number of frames.
+    box.disabled = true;
     pageButton();
-    el.setCollapsed(false);
     el.focusComposer();
+    expect(focused(el)).toBe(null);
+    // The one retry frame: focus reads as nowhere, and the field can take it.
+    box.disabled = false;
     Object.defineProperty(document, "activeElement", { get: () => null, configurable: true });
     await settle();
     Reflect.deleteProperty(document, "activeElement");
-    await frames();
-    expect(focused(el)).toBe(part(el, "textarea"));
+    expect(focused(el)).toBe(box);
   });
 
   it("focus falling to the page body is not a move", async () => {

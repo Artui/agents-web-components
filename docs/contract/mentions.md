@@ -5,9 +5,10 @@ agent is told what it names. `data-mentions-url` points at a server that offers 
 is the contract that server answers, with the schema [`mentions.schema.json`](mentions.schema.json):
 the triggers it offers, the matches a search answers, and the reference a user message carries.
 
-**The chat does not use this surface yet.** The contract comes first, so that a server can be built
-against it; the composer's menu and the reference it sends come in a later release. Until then no
-element reads `data-mentions-url`, and no server serves it. A server can be checked with the
+**The chat does not use this surface yet.** It has no menu, and no element reads
+`data-mentions-url`. The chat does send and draw [the reference](#the-reference-on-a-message): until
+the composer's menu ships, a message carries one only when the page itself passes it to
+[`sendMessage`](../quickstart.md#mentions-in-a-message-you-send). A server can be checked with the
 [conformance kit](#the-conformance-kit).
 
 The surface sits beside the [levels](index.md#levels), as [widgets](widgets.md) does: its level is

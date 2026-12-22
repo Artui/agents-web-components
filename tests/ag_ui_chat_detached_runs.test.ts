@@ -748,6 +748,31 @@ describe("a start refused because a run holds the thread", () => {
     });
   });
 
+  it("keeps a refused turn's mentions, and sends and marks them once that run has ended", async () => {
+    quietAgentErrors();
+    const { el, server } = mount();
+    await el.switchThread("t1");
+    const ana = { id: "42", kind: "person", label: "Ana Silva", text: "@Ana Silva" };
+    server.starts.push(() => json(409, recorded.busyStart.body));
+    const [head, rest] = replayHalves();
+    let replay: Live | undefined;
+    server.replays.push((init) => {
+      replay = live(init, head);
+      return replay.response;
+    });
+    server.starts.push(() => sse(finishedRun("r9", "a fresh answer")));
+    void el.sendMessage("Ask @Ana Silva", { mentions: [ana] });
+    await settle();
+    expect(shadow(el).querySelector(".queued-chip")?.textContent).toBe("Ask @Ana Silva");
+    replay?.push(rest);
+    replay?.end();
+    await settle();
+
+    const messages = server.starts_()[1]?.["messages"] as { metadata?: unknown }[];
+    expect(messages.at(-1)?.metadata).toEqual({ mentions: [ana] });
+    expect(shadow(el).querySelector(".mention")?.textContent).toBe("@Ana Silva");
+  });
+
   it("queues a refused turn that had only attachments under its files' names", async () => {
     quietAgentErrors();
     const { el, server } = mount();

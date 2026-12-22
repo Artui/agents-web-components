@@ -251,7 +251,7 @@ describe("forking a run", () => {
       submitted.push((event as CustomEvent).detail);
     });
     await chat.pick("fork", "one", "instead");
-    expect(submitted).toEqual([{ content: "instead", attachments: [] }]);
+    expect(submitted).toEqual([{ content: "instead", attachments: [], mentions: [] }]);
   });
 
   it("answers a page tool through the ordinary endpoint, with the whole thread", async () => {

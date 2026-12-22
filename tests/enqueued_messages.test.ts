@@ -8,12 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { renderEnqueuedMessages } from "../src/ui/transcript/enqueued_messages.js";
-
-const STRINGS = {
-  childReport: "Report from {agent}",
-  childQuestion: "Question from {agent}",
-  childSessionOpen: "Open the {agent} task",
-};
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 function bubbles(node: Node): string[] {
   const holder = document.createElement("div");
@@ -30,7 +25,8 @@ describe("renderEnqueuedMessages", () => {
     const node = renderEnqueuedMessages(
       { messages: [{ id: "u1", role: "user", content: "Compare with last week" }] },
       "Added during the run",
-      STRINGS,
+      DEFAULT_UI_STRINGS,
+      false,
     ) as HTMLElement;
 
     expect(node.className).toBe("enqueued-messages");
@@ -62,7 +58,8 @@ describe("renderEnqueuedMessages", () => {
         ],
       },
       "caption",
-      STRINGS,
+      DEFAULT_UI_STRINGS,
+      false,
     );
 
     expect(bubbles(node)).toEqual(["First line\nSecond line"]);
@@ -80,7 +77,8 @@ describe("renderEnqueuedMessages", () => {
         ],
       },
       "caption",
-      STRINGS,
+      DEFAULT_UI_STRINGS,
+      false,
     );
 
     expect(bubbles(node)).toEqual(["one", "two"]);
@@ -101,7 +99,8 @@ describe("renderEnqueuedMessages", () => {
         ],
       },
       "caption",
-      STRINGS,
+      DEFAULT_UI_STRINGS,
+      false,
     ) as HTMLElement;
 
     expect(bubbles(node)).toEqual([]);
@@ -121,7 +120,9 @@ describe("renderEnqueuedMessages", () => {
       null,
       "text",
     ]) {
-      expect(drawsNothing(renderEnqueuedMessages(content, "caption", STRINGS))).toBe(true);
+      expect(
+        drawsNothing(renderEnqueuedMessages(content, "caption", DEFAULT_UI_STRINGS, false)),
+      ).toBe(true);
     }
   });
 });
