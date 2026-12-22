@@ -9,6 +9,7 @@ import {
 } from "../constants.js";
 import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.js";
 import { markdownToText } from "../ui/history/markdown_to_text.js";
+import { nestThreads, type ThreadNode } from "../ui/history/nest_threads.js";
 import { threadsRelativeTime } from "./relative_time.js";
 import { DEFAULT_THREADS_STRINGS } from "./threads_strings.js";
 import { THREADS_STYLES } from "./threads_styles.js";
@@ -43,7 +44,9 @@ const PREVIEW_DRAWN = 100;
  * variants) calls `deleteThread`, and under `data-rename` an inline rename
  * calls `renameThread`. Under `data-row-detail` a list row adds its time, its
  * preview and an unread mark; {@link renderRow} replaces a row's content, and
- * a child in the `empty` slot replaces the empty text.
+ * a child in the `empty` slot replaces the empty text. A child session is drawn
+ * in a group under its parent's row while the list holds the parent, as in the
+ * chat's drawer.
  *
  * Bound by `for="<chat id>"`, looked up in the list's own root (the document,
  * or the shadow root it sits in), or by setting {@link chat}. Without either,
@@ -327,7 +330,7 @@ export class AgUiThreads extends HTMLElement {
     if (!this.#canRename || !this.#rows.some((row) => row.threadId === this.#renaming)) {
       this.#renaming = null;
     }
-    const items = this.#rows.map((row) => this.#row(row, row.threadId === activeId));
+    const items = nestThreads(this.#rows).flatMap((node) => this.#tree(node, activeId, false));
     const focused = this.#focused();
     this.#swapping = true;
     this.#list.replaceChildren(...items);
@@ -352,10 +355,33 @@ export class AgUiThreads extends HTMLElement {
     return { threadId, control: active.className };
   }
 
-  #row(row: ThreadRow, active: boolean): HTMLLIElement {
+  /**
+   * A row, and an item after it holding the list of its children, if it has any.
+   * Beside the row and not in it, or a child under the pointer would hover its parent.
+   */
+  #tree(node: ThreadNode, activeId: string | null, child: boolean): HTMLLIElement[] {
+    const { row, children } = node;
+    const item = this.#row(row, row.threadId === activeId, child);
+    if (children.length === 0) {
+      return [item];
+    }
+    const group = document.createElement("ul");
+    group.className = "children";
+    group.setAttribute("part", "children");
+    group.setAttribute("aria-label", row.title || this.#strings.untitled);
+    group.append(...children.flatMap((each) => this.#tree(each, activeId, true)));
+    const holder = document.createElement("li");
+    holder.append(group);
+    return [item, holder];
+  }
+
+  #row(row: ThreadRow, active: boolean, child: boolean): HTMLLIElement {
     const item = document.createElement("li");
     item.className = "row";
     item.setAttribute("part", active ? "row row-active" : "row");
+    if (child) {
+      item.setAttribute("part", active ? "row row-active row-child" : "row row-child");
+    }
     item.dataset["threadId"] = row.threadId;
     item.toggleAttribute("data-active", active);
     const title = row.title === "" ? this.#strings.untitled : row.title;

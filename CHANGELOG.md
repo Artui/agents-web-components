@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`<ag-ui-threads>` draws a child session under its parent.** Its rows were one flat list, though
+  a server that sends parents had named them since child sessions came. A row whose `parent` is in the
+  list is now drawn in a group under that row, stepped in down a rail and as a dashed pill after its
+  parent's in a bar, by the rules of the chat's own drawer: a child whose parent is not listed stands
+  at the top level, and rows that name each other in a circle are each drawn once. Focus and an open
+  rename stay on a row that moves into or out of a group. See
+  [Child sessions](https://artui.github.io/agents-web-components/threads/#child-sessions). Host
+  opt-in: none, **a page whose conversations have child sessions changes look on upgrade**, and no
+  attribute turns it off. A child moves to where its parent is in the list, and is no longer in the
+  place its own date gave it. A list without children has the markup it had. The group is the new part
+  `children`, and a row in it also has the part `row-child`. A page that reads the shadow tree finds a
+  child's row one list further in; `threads` is as the store listed it.
+
 ## [0.48.0] — 2026-12-21
 
 ### Added

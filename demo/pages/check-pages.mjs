@@ -74,6 +74,7 @@ await check("every page loads cold, with no server", async () => {
     `scenarios/${SCENARIOS.at(-1).slug}/`,
     "page/",
     "threads/?status=stream",
+    "threads/?children",
     "agents/",
     "agents/alone.html?piece=inbox",
     "editors/",

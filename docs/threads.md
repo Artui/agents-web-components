@@ -63,7 +63,8 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
   `unread`, the rename's `rename` and `renameInput`, and the times' `justNow`, `minutesAgo`,
   `hoursAgo`, `daysAgo`, `weeksAgo`, where `{n}` is the count), merged over the English, so `{ deleteNo: "Abbrechen" }`
   changes that one string.
-- **Styling.** Parts `list`, `row` (plus `row-active` on the thread on screen), `row-button`,
+- **Styling.** Parts `list`, `row` (plus `row-active` on the thread on screen and
+  `row-child` on a row under its parent), `children` (the group under a parent's row), `row-button`,
   `mark` (plus `mark-running`, `mark-waiting`, `mark-failed` or `mark-unread`), `row-time`,
   `row-preview`, `row-unread`, `rename`, `rename-input`, `delete`, `confirm`, `empty`; slot
   `empty`. The chat's colour tokens apply, plus `--ag-ui-danger` (the delete
@@ -81,6 +82,30 @@ The main `/bundle` does not carry the element. Without a build step, load
   defineChat();
   defineThreads();
 </script>
+```
+
+## Child sessions
+
+A thread that another one started, such as a [child session](tool-calls.md#child-sessions), is
+drawn under it when its row names a `parent` the list also holds. Nothing turns this on.
+
+- **A rail** steps the group of children in from its parent's row, and a child's own children one
+  step further. **A bar** stays on its one line: a child's pill follows its parent's and has a
+  dashed edge.
+- **Order.** A child goes where its parent is, whatever its own date; siblings keep the store's
+  order. `threads` still holds the rows as the store listed them.
+- **A child stands at the top level** when the list does not hold its parent, and rows that name
+  each other in a circle are each drawn once.
+- **A new list groups again**, so a parent that is listed later takes its children in. Keyboard
+  focus and an open rename stay on their row as it moves.
+- **`renderRow`** is called for nested rows too; `row.parent` names the parent.
+- **Styling.** The group is the part `children`, a list named after its parent for a screen
+  reader, and each row in it also has the part `row-child`. To take the step out of a rail:
+
+```css
+ag-ui-threads::part(children) {
+  padding-inline-start: 0;
+}
 ```
 
 ## Thread status

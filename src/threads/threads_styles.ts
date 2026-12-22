@@ -27,13 +27,17 @@ export const THREADS_STYLES: string = `
 :host([hidden]) {
   display: none;
 }
-.list {
+.list,
+.children {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.children {
+  padding-inline-start: 14px;
 }
 *,
 *::before,
@@ -243,8 +247,19 @@ export const THREADS_STYLES: string = `
   overflow-x: auto;
   scrollbar-width: thin;
 }
-:host([variant="pills"]) .row {
+/* One line still: a child's pill follows its parent's, told apart by its dashed edge. */
+:host([variant="pills"]) .children {
+  flex-direction: row;
+  gap: 6px;
+  padding: 0;
+}
+:host([variant="pills"]) .children .row {
+  border-style: dashed;
+}
+:host([variant="pills"]) li {
   flex: none;
+}
+:host([variant="pills"]) .row {
   max-width: 14rem;
   border: 1px solid var(--_line);
   border-radius: 999px;
