@@ -845,6 +845,23 @@ function mount(pathname, restart) {
     "icon-new": "🆕",
     "icon-collapse": "🔽",
   };
+  // A header ink picked for a light header, which in the dark scheme is close to the panel.
+  $("cfg-light-header").addEventListener("change", (event) => {
+    for (const [token, value] of Object.entries({
+      "--ag-ui-header-bg": "#f4f4f5",
+      "--ag-ui-header-fg": "#18181b",
+    })) {
+      if (event.target.checked) {
+        chat.style.setProperty(token, value);
+      } else {
+        chat.style.removeProperty(token);
+      }
+    }
+  }, { signal });
+  $("cfg-panel-skills").addEventListener("click", () => chat.openSkillEditor(), { signal });
+  $("cfg-panel-routines").addEventListener("click", () => chat.openRoutines(), { signal });
+  $("cfg-panel-connectors").addEventListener("click", () => chat.openConnectors(), { signal });
+
   $("cfg-icons").addEventListener("change", (event) => {
     for (const [slot, glyph] of Object.entries(HEADER_ICONS)) {
       const existing = chat.querySelector(`[slot="${slot}"]`);
