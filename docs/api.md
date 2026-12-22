@@ -79,7 +79,7 @@ paths.
 | `parseToolCatalog(data)` | function | Parse a fetched `data-tools-url` catalog into a `Record<string, ToolCatalogEntry>` — whole entries, not bare summaries, so a caller can reach `description` too. Malformed input yields an empty map rather than throwing. |
 | `ToolCatalogEntry` | type | One row of that catalog. |
 | `ArgumentDisplays` | type | A catalog entry's `arguments` projection, read: argument name to its `ArgumentDisplay` (a `Map`). |
-| `ArgumentDisplay` | type | How one argument reads: `{ title?, format?, choices?, hidden? }`. |
+| `ArgumentDisplay` | type | How one argument reads: `{ title?, format?, choices?, hidden?, properties?, items? }`, the last two holding the displays of an object's fields and of a list's elements. |
 | `ResultDisplay` | type | A catalog entry's `result`, read: `{ rows?, fields }`, the payload key a list's records sit under and field name to its `ResultField`. See [titled rows](tool-calls.md#a-list-result-drawn-as-titled-rows). |
 | `ResultField` | type | How one result field reads: `{ role, kind? }` (`role` is `label`, `handle` or `content`). |
 | `ArgumentChoice` | type | One choice of an enumerated argument: `{ const, title? }`. |

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import schema from "../docs/contract/tools.schema.json";
 import { parseToolCatalog } from "../src/tools/parse_tool_catalog.js";
+import nested from "./fixtures/tool_arguments.json";
 import recorded from "./fixtures/tools.json";
 import { requiredKeys, validatorFor, without, withRequired } from "./helpers/contract_schema.js";
 
@@ -35,6 +36,19 @@ describe("tools.schema.json against the recorded django-ag-ui bodies", () => {
   it("fails the recorded catalog once a key only some entries carry is required", () => {
     const check = validatorFor(withRequired(schema, "entry", "summary_template"));
     expect(check("catalog", catalog)).not.toBeNull();
+  });
+
+  it("validates the recorded nested arguments, and checks a node at every depth", () => {
+    const check = validatorFor(schema);
+    expect(check("catalog", nested.catalog)).toBeNull();
+    const field = { city: { title: 5 } };
+    for (const argument of [
+      { properties: field },
+      { items: { properties: field } },
+      { items: { items: { format: 5 } } },
+    ]) {
+      expect(check("argument", argument)).not.toBeNull();
+    }
   });
 
   it("fails an entry without its summary", () => {

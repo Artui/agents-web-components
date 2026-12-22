@@ -83,4 +83,4 @@ Keys of a tool's JSON Schema (all at the root but `x-hidden`), a WC contract tha
 | `x-summary` | a short label for the card |
 | `x-summary-template` | a label with `{name}` placeholders filled from the arguments |
 | `x-navigates` | the handler reloads the page; checkpoint and resume after |
-| `x-hidden` | on an argument property: a readable view leaves it out (`src/tools/parse_argument_displays.ts`) |
+| `x-hidden` | on an argument property, or on one nested in it under `properties` or `items`: a readable view leaves it out (`src/tools/parse_argument_displays.ts`) |

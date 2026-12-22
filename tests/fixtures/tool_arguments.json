@@ -1,6 +1,6 @@
 {
   "generator": "scripts/record_tool_arguments_fixture.py",
-  "djangoSpecAgents": "0.31.0",
+  "djangoSpecAgents": "0.57.0",
   "catalog": [
     {
       "name": "file_ticket",
@@ -49,6 +49,138 @@
       "name": "ping",
       "summary": "Ping",
       "description": "Check the server is up."
+    },
+    {
+      "name": "place_order",
+      "summary": "Place an order",
+      "description": "Place an order.",
+      "arguments": {
+        "billing": {
+          "properties": {
+            "city": {
+              "title": "Town"
+            },
+            "valid_from": {
+              "format": "date"
+            },
+            "geo_hash": {
+              "x-hidden": true
+            }
+          }
+        },
+        "lines": {
+          "items": {
+            "properties": {
+              "sku": {
+                "title": "Product code"
+              },
+              "ship_on": {
+                "format": "date"
+              },
+              "ship_to": {
+                "properties": {
+                  "city": {
+                    "title": "Town"
+                  },
+                  "valid_from": {
+                    "format": "date"
+                  },
+                  "geo_hash": {
+                    "x-hidden": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "shipping": {
+          "title": "Deliver to",
+          "properties": {
+            "city": {
+              "title": "Town"
+            },
+            "valid_from": {
+              "format": "date"
+            },
+            "geo_hash": {
+              "x-hidden": true
+            }
+          }
+        },
+        "category": {
+          "properties": {
+            "name": {
+              "title": "Category name"
+            },
+            "parent": {
+              "properties": {
+                "name": {
+                  "title": "Category name"
+                }
+              }
+            }
+          }
+        },
+        "reminders": {
+          "items": {
+            "format": "date"
+          }
+        },
+        "slots": {
+          "items": {
+            "items": {
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "book_visit",
+      "summary": "Book visit",
+      "description": "Book a visit.",
+      "arguments": {
+        "visit": {
+          "properties": {
+            "day": {
+              "format": "date"
+            },
+            "priority": {
+              "oneOf": [
+                {
+                  "const": "p1",
+                  "title": "Same day"
+                },
+                {
+                  "const": "p2",
+                  "title": "This week"
+                }
+              ]
+            },
+            "trace": {
+              "x-hidden": true
+            }
+          }
+        },
+        "guests": {
+          "items": {
+            "properties": {
+              "role": {
+                "oneOf": [
+                  {
+                    "const": "adult",
+                    "title": "Adult"
+                  },
+                  {
+                    "const": "child",
+                    "title": "Under 16"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "schemas": {
@@ -135,6 +267,245 @@
       "additionalProperties": false,
       "x-category": "other",
       "x-summary": "Ping"
+    },
+    "place_order": {
+      "$defs": {
+        "Address": {
+          "properties": {
+            "city": {
+              "title": "Town",
+              "type": "string"
+            },
+            "valid_from": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Valid From"
+            },
+            "geo_hash": {
+              "default": "",
+              "title": "Geo Hash",
+              "type": "string",
+              "x-hidden": true
+            }
+          },
+          "required": [
+            "city"
+          ],
+          "title": "Address",
+          "type": "object"
+        },
+        "Category": {
+          "properties": {
+            "name": {
+              "title": "Category name",
+              "type": "string"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Category"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "title": "Category",
+          "type": "object"
+        },
+        "Line": {
+          "properties": {
+            "sku": {
+              "title": "Product code",
+              "type": "string"
+            },
+            "ship_on": {
+              "format": "date",
+              "title": "Ship On",
+              "type": "string"
+            },
+            "ship_to": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Address"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "sku",
+            "ship_on"
+          ],
+          "title": "Line",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "billing": {
+          "$ref": "#/$defs/Address"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "shipping": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Address"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deliver to"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Category"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reminders": {
+          "anyOf": [
+            {
+              "items": {
+                "format": "date",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reminders"
+        },
+        "slots": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slots"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "billing",
+        "lines"
+      ],
+      "title": "place_order",
+      "type": "object",
+      "x-category": "other",
+      "x-summary": "Place an order"
+    },
+    "book_visit": {
+      "type": "object",
+      "properties": {
+        "visit": {
+          "type": "object",
+          "properties": {
+            "day": {
+              "type": "string",
+              "format": "date"
+            },
+            "priority": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "const": "p1",
+                  "title": "Same day"
+                },
+                {
+                  "const": "p2",
+                  "title": "This week"
+                }
+              ]
+            },
+            "trace": {
+              "type": "string",
+              "x-hidden": true
+            }
+          },
+          "required": [
+            "day"
+          ],
+          "additionalProperties": false
+        },
+        "guests": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "const": "adult",
+                    "title": "Adult"
+                  },
+                  {
+                    "const": "child",
+                    "title": "Under 16"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "visit"
+      ]
     }
   }
 }

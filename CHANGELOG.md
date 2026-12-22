@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Argument displays are read inside objects and lists.** A tool catalog's `arguments` node, and a
+  client tool's own schema, may hold `properties` (an object's fields) and `items` (a list's
+  elements), as django-spec-agents 0.54.0 and later serves them. `parseArgumentDisplays` keeps them,
+  and `ArgumentDisplay` has two new optional keys with the same names, to three levels of fields and
+  three lists deep. The [tools contract](https://artui.github.io/agents-web-components/contract/tools/#nested-arguments)
+  states both; its version does not change. Host opt-in: none. Cards look as they did: a nested value
+  is still drawn as a count, and a later release draws the groups. One difference, only with
+  `approveWithEdits`: a call with no nested value, whose tool describes nothing but nested ones, now
+  opens as fields with Edit as JSON beside them, where it opened as JSON.
+
 ## [0.49.0] — 2026-12-22
 
 ### Added

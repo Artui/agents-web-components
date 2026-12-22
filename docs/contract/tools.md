@@ -7,7 +7,7 @@ reads. It is written from one conforming server, django-ag-ui ([its profile](dja
 Its schema is [`tools.schema.json`](tools.schema.json): the required part, and the entry's optional
 `result` the card reads. Only the required part counts toward the [version](index.md#version).
 
-Every example below is quoted from `tests/fixtures/tools.json`, recorded by
+Every example below, the nested one aside, is quoted from `tests/fixtures/tools.json`, recorded by
 `scripts/record_tools_fixture.py` against django-ag-ui installed from PyPI, through its tools view
 rather than the catalog builder behind it.
 
@@ -33,7 +33,7 @@ the prettified name, and the run is unaffected.
 | `summary` | string | The card's label, unless the host's `toolSummaries` names the tool. |
 | `summary_template` | string, optional | A label with `{name}` placeholders filled from the call's top-level arguments; the card shows `summary` when one cannot be filled. |
 | `description` | string, optional | A longer line about the tool. |
-| `arguments` | object, optional | Argument name to how it reads to a person: `title`, `format` (`date` and `date-time` are drawn through `Intl`), `oneOf: [{"const", "title"?}]` choices, and `x-hidden: true` to leave it out of the readable list. |
+| `arguments` | object, optional | Argument name to how it reads to a person: `title`, `format` (`date` and `date-time` are drawn through `Intl`), `oneOf: [{"const", "title"?}]` choices, `x-hidden: true` to leave it out of the readable list, `properties` for an object's fields and `items` for a list's elements ([nested arguments](#nested-arguments)). |
 | `result` | object, optional | How the result's records read: `fields`, field name to `{"role", "kind"?}` (`role` is `label`, `handle` or `content`; `kind` names a value such as `moment`), and `rows`, the payload key the records sit under when the result is a list or a page. The card [titles each record by its label and leaves handles out](../tool-calls.md#a-list-result-drawn-as-titled-rows). |
 
 An entry without a string `name` and `summary` is dropped. An optional key of the wrong type costs
@@ -100,6 +100,50 @@ required, and a list spec's entry whose records are titled by `number`:
       }
     }
   ]
+}
+```
+
+### Nested arguments
+
+A node of `arguments` can hold further nodes: `properties` for an object, field name to node, and
+`items` for a list, one node for every element. Each is a node like the outer ones, with the same
+optional keys, and a node may hold nothing else. A malformed nested key costs only itself.
+
+The component follows three levels of fields, the arguments being the first, and three lists inside
+one another; a list stays at the level of the argument or field it belongs to. It reads no `$ref`,
+so a server resolves them first. Both keys are parsed and not drawn yet: a card still shows a nested
+value as a count.
+
+From `tests/fixtures/tool_arguments.json`, recorded by `scripts/record_tool_arguments_fixture.py`
+against django-spec-agents, a list of objects with an object in each:
+
+```json
+{
+  "lines": {
+    "items": {
+      "properties": {
+        "sku": {
+          "title": "Product code"
+        },
+        "ship_on": {
+          "format": "date"
+        },
+        "ship_to": {
+          "properties": {
+            "city": {
+              "title": "Town"
+            },
+            "valid_from": {
+              "format": "date"
+            },
+            "geo_hash": {
+              "x-hidden": true
+            }
+          }
+        }
+      }
+    }
+  }
 }
 ```
 
