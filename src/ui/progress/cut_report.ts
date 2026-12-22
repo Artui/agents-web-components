@@ -57,8 +57,9 @@ export function cutReport(
           ? scroller.scrollHeight
           : scroller.scrollTop + held.getBoundingClientRect().top - top;
       // Growing below the reader leaves the foot with nothing scrolled, and the transcript
-      // would throw them down with its next message: tell it to look again.
-      if (wasAtFoot) {
+      // would throw them down with its next message: tell it to look again. Not for a
+      // hidden list, whose sizes are all 0 and so read as the foot.
+      if (wasAtFoot && scroller.clientHeight > 0) {
         scroller.dispatchEvent(new Event("scroll"));
       }
     }
