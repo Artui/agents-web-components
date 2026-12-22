@@ -462,10 +462,14 @@ the delegation's task, until the second, a forced cancel's `cancel_requested`, o
 server that sends neither a `stoppable` step nor a task gets no Stop.
 
 - **On the folded row**, beside its head, under the default `grouped` tool display. It stops the
-  delegation the row names. When the row names none, as when a background task's delegating call
-  has settled, it stops the first that can be stopped, and its accessible name and tooltip say
-  which ("Stop researcher"). Opening the group hides it, since each panel inside has a control of
-  its own.
+  delegation the row names. When the row's note names none, because it counts what is waiting for
+  you, names another step or says nothing (a background task's delegating call has settled), it
+  stops that delegation or else the first that can be stopped, and the row adds
+  `subAgentDelegatedTo` ("Delegated to researcher", or `subAgentWorking` for a sub-agent with no
+  name) for it. Its accessible name and tooltip say which too ("Stop researcher"). When it passes
+  from one delegation to another, a press is ignored for 500 ms, so one meant for the first does
+  not stop the second. Opening the group hides it, since each panel inside has a control of its
+  own.
 - **In the delegation's own panel**, for a delegation that names no task: every running one has
   its own, so with several running the others are one click down. A task's panel keeps Steer,
   Answer and Cancel as above, with no second Stop.
@@ -479,6 +483,11 @@ As for every control, the request is sent once and sets no state: Stop goes when
 lands. A refusal is worded under the row, or under the panel's controls when the group is open:
 `no_delegation` as `subAgentControlFinished`, `stopping` (a stop was already asked for) as
 `subAgentControlStopping`, and the rest as for the task controls.
+
+While its request is in flight Stop is `aria-disabled`, not `disabled`, so it keeps keyboard focus,
+on a refusal too. When a focused Stop goes, focus moves to the folded row's head, or in an opened
+group to the panel's row (the panel itself while the child has called no tool and the row opens
+nothing). Focus elsewhere is left where it is.
 
 The two steps change no `data-phase`, since the delegation works on through both. Where a stop
 stands is on the `subagent` part:

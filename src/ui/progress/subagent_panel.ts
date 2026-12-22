@@ -2,6 +2,7 @@ import { SUBAGENT_PHASE } from "../../constants.js";
 import type { TaskControlAction, TaskControlResult } from "../../core/task_controls.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { leaveSubagentStop } from "./leave_subagent_stop.js";
 
 /** The longest text the task routes take; longer is refused with `invalid`. */
 const TASK_TEXT_LIMIT = 8000;
@@ -480,9 +481,18 @@ export class SubAgentPanel {
     const stoppable =
       open && (task || this.#stoppable) && !this.#stopAsked && this.#cancelAsked !== "forced";
     this.#stampStop(stoppable);
-    this.#stop.hidden = task || !stoppable;
-    this.#stop.disabled = this.#stopSending;
-    this.#controls.hidden = !live && this.#stop.hidden;
+    const offersStop = !task && stoppable;
+    if (!offersStop) {
+      leaveSubagentStop(this.element);
+    }
+    this.#stop.hidden = !offersStop;
+    // Not `disabled` while sending, which would drop the focus the press left.
+    if (this.#stopSending) {
+      this.#stop.setAttribute("aria-disabled", "true");
+    } else {
+      this.#stop.removeAttribute("aria-disabled");
+    }
+    this.#controls.hidden = !live && !offersStop;
     this.#steer.hidden = !task;
     const question = this.#openQuestion;
     this.#answer.hidden = question === null;

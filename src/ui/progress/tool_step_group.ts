@@ -28,6 +28,9 @@ const RUNNING_SUBAGENT = `.tool-call-subagent > .subagent:is(${[
   .map((phase) => `[data-phase="${phase}"]`)
   .join(", ")})`;
 
+/** How long after the row's Stop passes to another delegation a press on it is ignored. */
+const STOP_SWAP_GUARD_MS = 500;
+
 /** A sub-agent panel whose delegation can be stopped, or whose stop is being sent. */
 const STOPPABLE = '.subagent:is([data-stop="offered"], [data-stop="sending"])';
 
@@ -105,7 +108,9 @@ function hasDetails(card: HTMLElement, display: ToolGroupDisplayMode): boolean {
  * Folded, the row has a Stop beside its head while a delegation in it can be
  * stopped at once, as that delegation's panel says in `data-stop`. It presses
  * the panel's own Stop, so the panel is the one sender, and shows the words of
- * a refusal under the row. Not a child of the head, which is a button.
+ * a refusal under the row. Not a child of the head, which is a button. Whenever
+ * the row's note does not already name the delegation that Stop acts on, a
+ * note naming it is added.
  */
 export class ToolStepGroup {
   readonly element: HTMLDivElement;
@@ -121,6 +126,10 @@ export class ToolStepGroup {
   readonly #steps: Step[] = [];
   /** Whether the group has already opened itself for the current wait. */
   #openedForWait = false;
+  /** The last panel the row's Stop acted on, kept while the Stop is hidden. */
+  #stopPanel: Element | null = null;
+  /** When the row's Stop passed to that panel from another one. */
+  #stopPassedAt = Number.NEGATIVE_INFINITY;
   /** The task questions the group has already opened itself for, by task and question id. */
   #openedForQuestions: ReadonlySet<string> = new Set();
 
@@ -166,6 +175,10 @@ export class ToolStepGroup {
     this.#stop.setAttribute("part", "tool-group-stop");
     this.#stop.textContent = strings.stop;
     this.#stop.addEventListener("click", () => {
+      // A press meant for the last delegation must not stop the one that took its place.
+      if (performance.now() - this.#stopPassedAt < STOP_SWAP_GUARD_MS) {
+        return;
+      }
       this.#stopTarget()?.querySelector<HTMLButtonElement>(".subagent-stop")?.click();
     });
 
@@ -304,12 +317,8 @@ export class ToolStepGroup {
     return null;
   }
 
-  /** The row's note for a running sub-agent, naming it, or `null` for none. */
-  #delegation(): string | null {
-    const panel = this.#delegating();
-    if (panel === null) {
-      return null;
-    }
+  /** The row's note naming a panel's sub-agent. */
+  #delegationNote(panel: Element): string {
     const agent = panel.getAttribute("data-agent");
     return agent === null
       ? this.#strings.subAgentWorking
@@ -337,10 +346,26 @@ export class ToolStepGroup {
   }
 
   /** Draw the row's Stop, and a refused one's words, from the panel it acts on. */
-  #refreshStop(): void {
-    const panel = this.#stopTarget();
+  #refreshStop(panel: Element | null): void {
+    if (panel !== null && panel !== this.#stopPanel) {
+      if (this.#stopPanel !== null) {
+        this.#stopPassedAt = performance.now();
+      }
+      this.#stopPanel = panel;
+    }
+    // A hidden button drops its focus to nothing. Opened, the row's Stop is not
+    // drawn and cannot hold it.
+    const focused = (this.#stop.getRootNode() as Document | ShadowRoot).activeElement;
+    if (panel === null && focused === this.#stop) {
+      this.#head.focus({ preventScroll: true });
+    }
     this.#stop.hidden = panel === null;
-    this.#stop.disabled = panel?.getAttribute("data-stop") === "sending";
+    // Not `disabled` while sending, which would drop the focus the press left.
+    if (panel?.getAttribute("data-stop") === "sending") {
+      this.#stop.setAttribute("aria-disabled", "true");
+    } else {
+      this.#stop.removeAttribute("aria-disabled");
+    }
     const agent = panel?.getAttribute("data-agent") ?? null;
     if (agent === null) {
       this.#stop.removeAttribute("aria-label");
@@ -438,14 +463,21 @@ export class ToolStepGroup {
     }
 
     const notes: string[] = [];
-    const delegation = this.#delegation();
+    const delegating = this.#delegating();
     const current = open[0];
+    // The delegation the row's note names, if it names one.
+    let named: Element | null = null;
     if (waiting > 0) {
       notes.push(fillUiString(strings.toolGroupWaiting, { count: waiting }));
-    } else if (delegation !== null) {
-      notes.push(delegation);
+    } else if (delegating !== null) {
+      named = delegating;
+      notes.push(this.#delegationNote(delegating));
     } else if (current !== undefined && total > 1) {
       notes.push(current.label);
+    }
+    const target = this.#stopTarget();
+    if (target !== null && target !== named) {
+      notes.push(this.#delegationNote(target));
     }
     if (failed > 0) {
       notes.push(fillUiString(strings.toolGroupFailed, { count: failed }));
@@ -466,6 +498,6 @@ export class ToolStepGroup {
     }
     this.#meta.replaceChildren(...elements);
     this.#meta.hidden = elements.length === 0;
-    this.#refreshStop();
+    this.#refreshStop(target);
   }
 }

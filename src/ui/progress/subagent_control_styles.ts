@@ -89,9 +89,9 @@ export const SUBAGENT_CONTROL_STYLES: string = `
 .subagent-steer:disabled,
 .subagent-answer:disabled,
 .subagent-cancel:disabled,
-.subagent-stop:disabled,
+.subagent-stop[aria-disabled="true"],
 .subagent-reply-send:disabled,
-.tool-group-stop:disabled {
+.tool-group-stop[aria-disabled="true"] {
   cursor: default;
   opacity: 0.6;
 }
