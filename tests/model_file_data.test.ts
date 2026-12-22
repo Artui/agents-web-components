@@ -39,6 +39,7 @@ describe("modelFileData", () => {
     ["an image type over a page", "text/html", "image/png"],
     ["something that is not text", "image/png", 5],
     ["an empty string", "image/png", ""],
+    ["a list holding the same type", "image/png", ["image/png"]],
   ])("leaves a file with no type when %s is declared", (_, named, media_type) => {
     const url = `data:${named};base64,QUJD`;
     expect(modelFileData({ url, media_type })).toEqual({
@@ -46,6 +47,12 @@ describe("modelFileData", () => {
       base64: "QUJD",
       size: 3,
     });
+  });
+
+  it("offers a file whose declared type cannot be made into text", () => {
+    const content = { url: PNG, media_type: { toString: 1, valueOf: 1 } };
+    expect(() => modelFileData(content)).not.toThrow();
+    expect(modelFileData(content)?.mediaType).toBeNull();
   });
 
   it.each(["", "image", "image/", "/png", 'image/png"x', "image/png/x", " "])(

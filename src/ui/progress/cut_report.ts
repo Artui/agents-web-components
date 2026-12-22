@@ -47,6 +47,7 @@ export function cutReport(
   // Make a change with `held` staying where it is on screen, or the list at its foot.
   // The transcript turns the browser's own scroll anchoring off, so nothing else does.
   const keep = (held: Element | "foot", change: () => void): void => {
+    const wasAtFoot = atFoot();
     const top = held === "foot" ? 0 : held.getBoundingClientRect().top;
     change();
     const scroller = list();
@@ -55,6 +56,11 @@ export function cutReport(
         held === "foot"
           ? scroller.scrollHeight
           : scroller.scrollTop + held.getBoundingClientRect().top - top;
+      // Growing below the reader leaves the foot with nothing scrolled, and the transcript
+      // would throw them down with its next message: tell it to look again.
+      if (wasAtFoot) {
+        scroller.dispatchEvent(new Event("scroll"));
+      }
     }
   };
   const setOpen = (open: boolean, held: Element | "foot"): void => {
@@ -68,8 +74,8 @@ export function cutReport(
   };
 
   toggle.addEventListener("click", () => {
-    // Opening grows downward from the top; closing keeps the pressed button in place.
-    setOpen(!isOpen, atFoot() ? "foot" : isOpen ? toggle : view);
+    // Opening holds the top wherever the list stands; closing holds its foot, else the button.
+    setOpen(!isOpen, !isOpen ? view : atFoot() ? "foot" : toggle);
   });
   body.addEventListener("focusin", (event) => {
     const { bottom } = (event.target as Element).getBoundingClientRect();
