@@ -4,12 +4,7 @@ import {
   messageOrigin,
   renderChildSessionMessage,
 } from "../src/ui/progress/child_session_report.js";
-
-const STRINGS = {
-  childReport: "Report from {agent}",
-  childQuestion: "Question from {agent}",
-  childSessionOpen: "Open the {agent} task",
-};
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 describe("messageOrigin", () => {
   it.each([
@@ -59,30 +54,52 @@ describe("childSessionMessage", () => {
 });
 
 describe("renderChildSessionMessage", () => {
-  it("draws the body as text, never as markup", () => {
+  // What the body draws is the Chromium project's question: nothing sanitises here.
+  it("draws a report with its outcome, its parts and its link", () => {
     const card = renderChildSessionMessage(
       {
         origin: "task_output",
         agentName: "helper",
         threadId: "c1",
-        body: "<b>x</b>",
+        body: "all done",
         outcome: "ok",
       },
-      STRINGS,
+      DEFAULT_UI_STRINGS,
+      false,
     );
-    expect(card.querySelector(".child-report-body")?.textContent).toBe("<b>x</b>");
-    expect(card.querySelector("b")).toBeNull();
+    expect(card.querySelector(".child-report-body")?.textContent).toBe("all done");
+    expect(card.querySelector(".child-report-body")?.getAttribute("part")).toBe(
+      "child-report-body",
+    );
+    const toggle = card.querySelector<HTMLButtonElement>(".child-report-toggle");
+    expect(toggle?.getAttribute("part")).toBe("child-report-toggle");
+    expect(toggle?.hidden).toBe(true);
     expect(card.getAttribute("data-outcome")).toBe("ok");
     expect(card.querySelector(".child-report-link")?.getAttribute("data-agent-id")).toBe("helper");
+  });
+
+  it("opens and closes a card that stands in no transcript", () => {
+    const card = renderChildSessionMessage(
+      { origin: "task_output", agentName: "helper", threadId: "", body: "all done", outcome: "ok" },
+      DEFAULT_UI_STRINGS,
+      false,
+    );
+    const toggle = card.querySelector<HTMLButtonElement>(".child-report-toggle");
+    toggle?.click();
+    expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+    toggle?.click();
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("draws no link when the task names no thread, and no outcome when it has none", () => {
     const card = renderChildSessionMessage(
       { origin: "task_question", agentName: "helper", threadId: "", body: "which?", outcome: null },
-      STRINGS,
+      DEFAULT_UI_STRINGS,
+      false,
     );
     expect(card.querySelector(".child-report-link")).toBeNull();
     expect(card.hasAttribute("data-outcome")).toBe(false);
     expect(card.querySelector(".child-report-title")?.textContent).toBe("Question from helper");
+    expect(card.querySelector(".child-report-toggle")).toBeNull();
   });
 });

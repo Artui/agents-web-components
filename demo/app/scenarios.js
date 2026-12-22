@@ -517,8 +517,11 @@ export const SCENARIOS = [
     title: "Child sessions",
     since: "0.10.0",
     summary:
-      "A start_session card links to the child session it started, read from the receipt in its result, so the link survives a reload; a child parked on a person reads needs-you in the parent and is answered only in its own thread; a child thread opens with a breadcrumb back to its parent; the drawer nests children under their parents.",
-    prompts: [["Start a child session", "Compare the supplier prices"]],
+      "A start_session card links to the child session it started, read from the receipt in its result, so the link survives a reload; a child parked on a person reads needs-you in the parent and is answered only in its own thread; a child thread opens with a breadcrumb back to its parent; the drawer nests children under their parents. A child's report is drawn as an answer is, and a long one is cut behind Show more.",
+    prompts: [
+      ["Start a child session", "Compare the supplier prices"],
+      ["Have the children report", "Report back on the quarter"],
+    ],
     attrs: {
       endpoint: "/children/agent/",
       "data-threads-url": "/children/threads/",

@@ -693,6 +693,10 @@ export interface UiStrings extends ConnectorsStrings {
   childReport: string;
   /** Title of a question a child session asks its parent. Token: `{agent}`. */
   childQuestion: string;
+  /** The button under a long report that shows the rest of it. */
+  childReportMore: string;
+  /** The same button while the report is open, which cuts it again. */
+  childReportLess: string;
   // ── Readable tool payloads ──────────────────────────────────────────────────
   /** The control on a tool card region that swaps its readable list for the raw JSON. */
   toolPayloadViewRaw: string;
@@ -1088,6 +1092,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   answerNote: "",
   childReport: "Report from {agent}",
   childQuestion: "Question from {agent}",
+  childReportMore: "Show more",
+  childReportLess: "Show less",
   toolPayloadViewRaw: "View raw",
   toolPayloadHideRaw: "Hide raw",
   toolPayloadYes: "Yes",

@@ -491,7 +491,19 @@ reload.** A refusal, or any other result, draws no link.
   link reads `childSessionOpen` and opens `task.threadId` the way the card link does.
   Both arrive inside the run's enqueued-messages activity live, and as marked user
   messages in server-held history; each draws the same. A failed report carries
-  `data-outcome="failed"`; style both through `child-report` and `child-report-link`.
+  `data-outcome="failed"`; style both through `child-report`, `child-report-body`,
+  `child-report-toggle` and `child-report-link`.
+
+**The body of a report or a question** is drawn as
+[an answer's markdown](messages.md#markdown-rendering) is, by the same sanitiser, with a copy
+button on a code block and images only under `allowImages`. A link in it opens in a new tab and
+fires no `ag-ui-link`, which is for a link in an answer.
+
+**A long report is cut** to about eight lines, by its drawn height, with a button under it that
+reads `childReportMore` ("Show more") or `childReportLess` ("Show less") and carries
+`aria-expanded`. The title and the link stay in view. A report that fits, and every question, has
+no button. The cut follows the panel's width, an opened report stays open until it is closed or
+the transcript is drawn again, and a link past the cut opens the report when focus reaches it.
 
 **Opening a thread asks first.** A link, a report's link or the breadcrumb dispatches
 **`ag-ui-open-thread`** (`OPEN_THREAD_EVENT`, detail `{ agentId, threadId }`,

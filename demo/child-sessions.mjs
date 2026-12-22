@@ -12,6 +12,9 @@
 // parked on an approval and reads "needs you" in the parent. The offsite plan
 // is ten days old and its child is from today, which is what keeps the child in
 // the parent's date group. The orphan's parent is not listed at all.
+//
+// The quarter-close thread holds what three children sent back: two long reports,
+// a short one and a long question. "Report back" as a prompt sends the same live.
 import { createHash } from "node:crypto";
 
 const THREADS = /^\/children\/threads\/(?:([^/]+)\/(read\/)?)?$/;
@@ -42,7 +45,108 @@ const WAITING = [
   },
 ];
 
+// A report as a model writes one: long, with a heading, a table, code and a link
+// near its end, and two things the sanitiser has to take out.
+const LEDGER_REPORT = `### Ledger check
+
+All **four** suppliers reconcile. Two invoices needed a second look, and *one* is still open.
+
+| Supplier | Invoices | Total | Difference | Checked by | Status |
+| --- | --- | --- | --- | --- | --- |
+| Northwind | 12 | 4,310.00 | 0.00 | researcher | reconciled |
+| Contoso | 7 | 1,975.50 | 12.40 | researcher | reconciled |
+| Fabrikam | 3 | 880.00 | 0.00 | researcher | reconciled |
+| Adventure Works | 9 | 2,204.75 | 310.00 | researcher | open |
+
+#### What I did
+
+1. Matched each invoice to its purchase order.
+2. Compared the totals with the bank export.
+3. Asked the ledger for every difference over 10.00:
+
+\`\`\`sql
+SELECT supplier, SUM(amount) FROM invoices WHERE month = '2026-03' GROUP BY supplier;
+\`\`\`
+
+> The open difference is a credit note dated in April.
+
+<script>alert("never runs")</script>
+
+[This link does nothing](javascript:alert(1)), and the
+[credit note](https://example.com/credit-note) opens in a new tab.`;
+
+const RISK_REPORT = `## Risks
+
+${["Late invoices", "Duplicate suppliers", "Manual journals", "Currency rounding", "Missing approvals", "Expired contracts"]
+  .map((risk, i) => `- **${risk}**: ${i + 1} found, none above the threshold the controller set for this quarter.`)
+  .join("\n")}
+
+Nothing here blocks the close.`;
+
+const LONG_QUESTION = `Which way should I book the credit note?
+
+- **In March**, against the invoice it corrects. The quarter then closes with no difference, and
+  April needs a reversal.
+- **In April**, by its own date. March keeps an open difference of 310.00, which the auditors
+  will ask about.
+- **Split**, half in each. No one has done this before, and the ledger needs a manual journal.
+
+I have changed nothing yet. The close is on Friday, so an answer by Thursday leaves time to
+run the check again. If you are not sure, the controller decided the same question last year.`;
+
+const fromChild = (id, origin, agentName, body) => ({
+  id,
+  role: "user",
+  content: `<${origin} agent_name="${agentName}">\n${body}\n</${origin}>`,
+  metadata: {
+    origin,
+    task: {
+      taskId: "children-ledger",
+      threadId: "children-ledger",
+      agentName,
+      body,
+      ...(origin === "task_output" ? { outcome: "ok" } : {}),
+    },
+  },
+});
+
+const reportsFor = (prefix) => [
+  fromChild(`${prefix}-1`, "task_output", "ledger-check", LEDGER_REPORT),
+  fromChild(`${prefix}-2`, "task_output", "risk-review", RISK_REPORT),
+  fromChild(`${prefix}-3`, "task_output", "supplier-check", "All four suppliers are **registered**."),
+  fromChild(`${prefix}-4`, "task_question", "ledger-check", LONG_QUESTION),
+];
+const REPORTS_ANSWER = "The quarter can close once you decide where the credit note goes.";
+
 const threads = new Map([
+  [
+    "children-reports",
+    {
+      title: "Close the quarter",
+      updated: -120000,
+      parent: null,
+      status: "idle",
+      messages: [
+        { id: "q-u1", role: "user", content: "Check everything we need to close the quarter." },
+        { id: "q-a1", role: "assistant", content: "Three child sessions are on it." },
+        ...reportsFor("q-r"),
+        { id: "q-a2", role: "assistant", content: REPORTS_ANSWER },
+      ],
+    },
+  ],
+  [
+    "children-ledger",
+    {
+      title: "Check the ledger",
+      updated: -130000,
+      parent: "children-reports",
+      status: "idle",
+      messages: [
+        { id: "l-u1", role: "user", content: "Check the ledger for March" },
+        { id: "l-a1", role: "assistant", content: LEDGER_REPORT },
+      ],
+    },
+  ],
   [
     "children-parent",
     {
@@ -210,6 +314,30 @@ function run(req, res) {
           { id: "child-answer", role: "assistant", content: approved ? "Deleted." : "Kept." },
         );
       }
+    } else if (/report back/i.test(String(input.messages.at(-1)?.content))) {
+      // Children reporting into a run, as the adapter tells a chat: one activity.
+      const id = `reports-${Date.now()}`;
+      const messages = reportsFor(id);
+      events.push(
+        {
+          type: "ACTIVITY_SNAPSHOT",
+          messageId: `${id}-activity`,
+          activityType: "pydantic_ai_enqueued_messages",
+          content: { messages },
+        },
+        { type: "TEXT_MESSAGE_START", messageId: `${id}-answer`, role: "assistant" },
+        { type: "TEXT_MESSAGE_CONTENT", messageId: `${id}-answer`, delta: REPORTS_ANSWER },
+        { type: "TEXT_MESSAGE_END", messageId: `${id}-answer` },
+      );
+      threads.set(threadId, {
+        ...(threads.get(threadId) ?? { title: "Reports, live", parent: null, status: "idle" }),
+        updated: Date.now() - started,
+        messages: [
+          ...input.messages.filter((message) => message.role !== "activity"),
+          ...messages,
+          { id: `${id}-answer`, role: "assistant", content: REPORTS_ANSWER },
+        ],
+      });
     } else {
       // A new child session, started live: the receipt is the call's result.
       const child = `children-live-${threads.size}`;

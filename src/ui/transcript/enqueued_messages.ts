@@ -3,6 +3,7 @@ import {
   childSessionMessage,
   renderChildSessionMessage,
 } from "../progress/child_session_report.js";
+import type { UiStrings } from "../ui_strings.js";
 
 /**
  * Draw the user messages pydantic-ai's adapter reports a run took in while it
@@ -17,6 +18,7 @@ import {
  * A child session's report or question (`metadata.origin` `task_output` or
  * `task_question`) is drawn as a card from the child, from its plain `body`,
  * never as the framed text the model saw; the caption is for user lines only.
+ * That body is markdown, drawn as an answer's is, images under `allowImages` alone.
  *
  * The bubbles land inside the answer group the run is drawing, which is where
  * they were delivered, so the wrapper is a column of its own: that is what
@@ -25,7 +27,8 @@ import {
 export function renderEnqueuedMessages(
   content: unknown,
   caption: string,
-  strings: Parameters<typeof renderChildSessionMessage>[1],
+  strings: UiStrings,
+  allowImages: boolean,
 ): Node {
   const entries = userEntries(content);
   if (entries.length === 0) {
@@ -37,7 +40,7 @@ export function renderEnqueuedMessages(
   let users = 0;
   for (const entry of entries) {
     if (typeof entry !== "string") {
-      wrapper.append(renderChildSessionMessage(entry, strings));
+      wrapper.append(renderChildSessionMessage(entry, strings, allowImages));
       continue;
     }
     const bubble = document.createElement("div");

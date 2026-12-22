@@ -45,6 +45,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A child's report is drawn as markdown, and a long one is cut behind Show more.** The card showed
+  the report's source, `###`, `**` and pipes included, and three long ones pushed the answer several
+  screens down. Its body, and a question's, now goes through the answers' own sanitising renderer:
+  headings, tables, a copy button on code, images only under `allowImages`. A report taller than about
+  eight lines shows its first ones, with a button that opens and closes it by mouse or keyboard and
+  says which it is to a screen reader. A question always shows whole. Focus reaching a link past the
+  cut opens the report, and opening or closing one keeps the reader's place. New strings:
+  `childReportMore`, `childReportLess`; new parts: `child-report-body`, `child-report-toggle`. See
+  [Child sessions](https://artui.github.io/agents-web-components/tool-calls/#child-sessions). Host
+  opt-in: none, **the card changes look on upgrade** and no attribute turns it off. A page with its own
+  string table should translate the two new strings, and one that reads a card's text from the shadow
+  tree finds the drawn text rather than the markdown.
 - **`<ag-ui-threads>` draws a child session under its parent.** Its rows were one flat list, though
   a server that sends parents had named them since child sessions came. A row whose `parent` is in the
   list is now drawn in a group under that row, stepped in down a rail and as a dashed pill after its
