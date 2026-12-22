@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A page can send a message that names things, and the bubble marks them.**
+  `chat.sendMessage(content, { attachments?, mentions? })` takes each mention as
+  `{ id, kind, label, text }` and posts those whose `text` stands in the content in the user
+  message's `metadata.mentions`, as the mentions contract states it. Each is marked in the sent
+  bubble, live and after a reload, with the new part `mention`; a label is always drawn as text. A
+  turn the server refused because a run holds the thread keeps its mentions and is sent with them.
+  `sendMessage(content, attachments)` works as before, and `AgUiClient.send` takes the same options.
+  New exports: `MentionRef`, `SendMessageOptions` and `messageMentions()`. The `ag-ui-submit` detail
+  has a `mentions` list, empty when there are none, and `onTurnRefused` a third argument with them.
+  Host opt-in: needed. Until the composer's menu for choosing a mention ships, only a page's own
+  `sendMessage` call can add one, and the server has to read `metadata.mentions` for the agent to be
+  told. A page that passes none sends what it sent before; one that compares the whole
+  `ag-ui-submit` detail sees the new key.
+
 ## [0.48.0] — 2026-12-21
 
 ### Added

@@ -14,6 +14,7 @@ import {
   type ThreadStatus,
 } from "../../core/conversation_store.js";
 import type { ThreadDetail } from "../../core/events/thread_detail.js";
+import { type MentionRef, messageMentions } from "../../core/mention.js";
 import type { MessageRole } from "../../core/message_role.js";
 import { mintThread } from "../../core/mint_thread.js";
 import { RemoteConversationStore } from "../../core/remote_conversation_store.js";
@@ -33,6 +34,7 @@ import type { ChildSessions } from "../progress/child_sessions.js";
 import type { AnswerActions } from "../transcript/answer_actions.js";
 import { renderAnsweredByModel } from "../transcript/answered_by_model.js";
 import { renderAttachmentChips } from "../transcript/attachment_chips.js";
+import { markMentions } from "../transcript/mark_mentions.js";
 import { renderCitations } from "../transcript/render_citations.js";
 import type { Transcript } from "../transcript/transcript.js";
 import type { UiStrings } from "../ui_strings.js";
@@ -89,14 +91,14 @@ export interface ConversationHistoryHost {
    * Draw a turn the user sent and dispatch the submit event, as the element's
    * own send does before it starts a run.
    */
-  readonly announceTurn: (content: string) => void;
+  readonly announceTurn: (content: string, mentions: readonly MentionRef[]) => void;
   /**
-   * Record a turn taken from the composer for arrow-key recall, as the
-   * element's own send records one.
+   * Take the turn `content` out of the composer, recorded for arrow-key recall
+   * as the element's own send records one, and return what it mentions.
    */
-  readonly recordTurn: (content: string) => void;
-  /** Resize the composer to its content. */
-  readonly autoGrow: () => void;
+  readonly takeTurn: (content: string) => readonly MentionRef[];
+  /** Put a turn {@link takeTurn} took back in the composer, unless something is there. */
+  readonly putBackTurn: (content: string, mentions: readonly MentionRef[]) => void;
   /**
    * A continuation has ended, whether or not it ever ran.
    *
@@ -112,7 +114,7 @@ export interface ConversationHistoryHost {
    */
   readonly leaveThread: () => void;
   /** The element's `sendMessage`, with no attachments. */
-  readonly send: (content: string) => Promise<boolean>;
+  readonly send: (content: string, mentions: readonly MentionRef[]) => Promise<boolean>;
   /** Draw `messages` in place of the transcript, keeping the attachment tray. */
   readonly redraw: (messages: readonly Message[]) => void;
   /** Whether the store in use reads its threads from the server `data-threads-url` names. */
@@ -568,9 +570,7 @@ export class ConversationHistory {
     // send records one, rather than once it is sent: the box is empty from
     // here, and a continuation that fails before its run starts has still
     // taken the turn out of it.
-    this.#host.recordTurn(content);
-    this.#host.input.value = "";
-    this.#host.autoGrow();
+    const mentions = this.#host.takeTurn(content);
     // Held from the pick, so a turn typed while the index answers parks behind
     // this one, and let go of only once the continuation holds in its place.
     const hold = this.#host.holdRun(null);
@@ -580,14 +580,11 @@ export class ConversationHistory {
         return;
       }
       if (refusal !== null) {
-        if (this.#host.input.value === "") {
-          this.#host.input.value = content;
-          this.#host.autoGrow();
-        }
+        this.#host.putBackTurn(content, mentions);
         this.#refuse(refusal);
         return;
       }
-      await this.#sendResumed(index.resumeUrl(runId), content, hold);
+      await this.#sendResumed(index.resumeUrl(runId), content, mentions, hold);
     } finally {
       hold.release();
     }
@@ -608,7 +605,12 @@ export class ConversationHistory {
   }
 
   /** Run the resume itself, as the run in flight from here. */
-  async #sendResumed(endpoint: string, content: string, hold: RunHold): Promise<void> {
+  async #sendResumed(
+    endpoint: string,
+    content: string,
+    mentions: readonly MentionRef[],
+    hold: RunHold,
+  ): Promise<void> {
     const cleared = this.#cleared;
     // A fork still not loaded has nothing to load, and this is its next run. Nothing was
     // kept in the tab for it: that is done only where the server's threads are read.
@@ -665,7 +667,7 @@ export class ConversationHistory {
       // Only once the continuation is recorded, because a listener runs here:
       // a host's own send from it is refused as overlapping the run in flight,
       // as it would be from any later moment of this one.
-      this.#host.announceTurn(content);
+      this.#host.announceTurn(content, mentions);
       // A listener can also have stopped it: New chat, a thread switch, or
       // moving the element all reach the stop. That cancelled a client whose
       // run had not begun, and a run resets its own cancellation when it
@@ -675,7 +677,7 @@ export class ConversationHistory {
       if (this.#continuation !== client) {
         return;
       }
-      await client.send(content);
+      await client.send(content, { mentions });
     } finally {
       // Only if it is still the one in flight: stopping forgets it at once, and
       // a continuation started after that one is not this one to forget.
@@ -776,10 +778,7 @@ export class ConversationHistory {
       return;
     }
     const content = this.#host.input.value.trim();
-    this.#host.recordTurn(content);
-    this.#host.input.value = "";
-    this.#host.autoGrow();
-    const sent = this.#host.send(content);
+    const sent = this.#host.send(content, this.#host.takeTurn(content));
     // The send has added its turn by the time it returns.
     this.#noteFirst(threadId, fork, this.#host.client()?.messages ?? []);
     await sent;
@@ -1419,6 +1418,7 @@ export class ConversationHistory {
       const attachments = messageAttachments(message);
       if (text !== "" || attachments.length > 0) {
         const bubble = this.#host.appendMessage(MESSAGE_ROLE.USER, text);
+        markMentions(bubble, text, messageMentions(message));
         if (attachments.length > 0) {
           bubble.appendChild(renderAttachmentChips(attachments));
         }

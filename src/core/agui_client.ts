@@ -17,7 +17,10 @@ import {
 import { MAX_TOOL_ROUNDS, TOOL_OUTCOME } from "../constants.js";
 import type { AttachmentRef } from "./attachment.js";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
+import type { MentionRef } from "./mention.js";
+import type { SendMessageOptions } from "./send_message_options.js";
 import type { ToolOutcome } from "./tool_outcome.js";
+import { type UserTurn, userTurn } from "./user_turn.js";
 import { answerUnansweredCalls } from "./utils.js";
 import { StalledStreamError } from "./watch_stall.js";
 
@@ -209,10 +212,15 @@ export interface AgUiClientHandlers {
   /**
    * The server refused a {@link AgUiClient.send} because another run holds the
    * thread (a `409`), and the client is reattaching to that run instead.
-   * `content` and `attachments` are the refused turn's, the turn already taken
-   * back out of the history, for the host to send again once that run has ended.
+   * `content`, `attachments` and `mentions` are the refused turn's, the turn
+   * already taken back out of the history, for the host to send again once that
+   * run has ended.
    */
-  onTurnRefused?(content: string, attachments: readonly AttachmentRef[]): void;
+  onTurnRefused?(
+    content: string,
+    attachments: readonly AttachmentRef[],
+    mentions: readonly MentionRef[],
+  ): void;
   /**
    * The agent sent a `CUSTOM` event.
    *
@@ -577,9 +585,14 @@ export class AgUiClient {
    * `attachments` ride in the user message's `metadata`, under
    * `attachments`, which is how the server learns which files the agent can
    * read and how the default store round-trips them for history replay; see
-   * {@link messageAttachments}.
+   * {@link messageAttachments}. Given options in their place, the message's
+   * mentions ride there too, under `mentions`, those whose text is in `content`.
    */
-  async send(content: string, attachments: readonly AttachmentRef[] = []): Promise<void> {
+  async send(
+    content: string,
+    carried: readonly AttachmentRef[] | SendMessageOptions = [],
+  ): Promise<void> {
+    const { attachments, mentions } = userTurn(content, carried);
     // A new interaction, so the Stop of the one before it is forgotten here,
     // ahead of the save below: that save is the host's store, and a Stop it
     // makes (a new chat started from the save) has to stop this turn.
@@ -589,15 +602,19 @@ export class AgUiClient {
     // sends, so refs at the top level of the message are removed with a
     // console warning and the server is never told a file was attached. No metadata at all
     // without refs: an empty object would put a field on every plain message that says nothing.
+    const metadata = {
+      ...(attachments.length > 0 ? { attachments } : {}),
+      ...(mentions.length > 0 ? { mentions } : {}),
+    };
     const message: Message = {
       id: randomUUID(),
       role: "user",
       content,
-      ...(attachments.length > 0 ? { metadata: { attachments } } : {}),
+      ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
     };
     this.#agent.addMessage(message);
     this.#persist();
-    await this.#run(undefined, { id: message.id, content, attachments });
+    await this.#run(undefined, { id: message.id, content, attachments, mentions });
   }
 
   /**
@@ -826,7 +843,7 @@ export class AgUiClient {
     if (turn !== null) {
       this.#agent.setMessages(this.#agent.messages.filter((message) => message.id !== turn.id));
       this.#persist();
-      this.#handlers.onTurnRefused?.(turn.content, turn.attachments);
+      this.#handlers.onTurnRefused?.(turn.content, turn.attachments, turn.mentions);
     }
     return true;
   }
@@ -1402,10 +1419,8 @@ export class AgUiClient {
 }
 
 /** A typed turn {@link AgUiClient.send} added, which a refused start takes back out. */
-interface Turn {
+interface Turn extends UserTurn {
   readonly id: string;
-  readonly content: string;
-  readonly attachments: readonly AttachmentRef[];
 }
 
 /** Per-run mutable flags the subscriber writes and {@link AgUiClient} reads. */

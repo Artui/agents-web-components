@@ -744,6 +744,7 @@ async function handleAgent(res, body, host) {
   const input = JSON.parse(body);
   const { threadId, runId, messages } = input;
   const prompt = lastUserText(messages);
+  const mentions = messages.findLast((message) => message.role === "user")?.metadata?.mentions;
 
   // A run POST refused as a lapsed session is, with a 403 and no code.
   if (/\bsigned out\b/i.test(prompt)) {
@@ -1237,6 +1238,14 @@ async function handleAgent(res, body, host) {
       await streamText(res, parent, [`Scrolling to \`${button.handle}\`.`]);
       emitToolCall(res, id("call"), "scroll_to", { target: button.handle }, parent);
     }
+  } else if (mentions !== undefined || /@Ana\b/.test(prompt)) {
+    // What the message named in its metadata, so that it is seen arriving.
+    const named = (mentions ?? []).map(({ kind, id: named }) => `\`${kind} ${named}\``);
+    await streamText(res, id("msg"), [
+      named.length === 0
+        ? "The message carried no `metadata.mentions`."
+        : `\`metadata.mentions\` named ${named.join(" and ")}.`,
+    ]);
   } else if (/\bshow context\b/i.test(prompt)) {
     // What this round's context carried, by description, so an entry a host
     // added with registerContext can be seen arriving.

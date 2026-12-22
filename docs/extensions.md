@@ -43,7 +43,7 @@ Read from `message.metadata` (or the event's `metadata`) by the component.
 | --- | --- | --- | --- | --- |
 | `outcome` | tool message | a tool outcome string (`TOOL_OUTCOME`) | both | `src/core/agui_client.ts`, `src/core/utils.ts` |
 | `attachments` | user message | `[{ id, name, mime, size, url? }]` | client to server | `src/core/agui_client.ts`, `src/core/attachment.ts` |
-| `mentions` | user message | `[{ id, kind, label, text }]`, [the mentions contract](contract/mentions.md#the-reference-on-a-message) | client to server | not sent yet |
+| `mentions` | user message | `[{ id, kind, label, text }]`, [the mentions contract](contract/mentions.md#the-reference-on-a-message) | client to server | `src/core/agui_client.ts`, `src/core/mention.ts` |
 | `citations` | assistant text end | server citation list | server to client | `src/core/agui_client.ts`, `src/ui/history/conversation_history.ts` |
 | `answered_by` | tool result | who answered the call | server to client | `src/core/agui_client.ts` |
 | `model_id`, `model_fallback` | assistant message | the model that answered, and whether a fallback | server to client | `src/ui/transcript/answered_by_model.ts` |

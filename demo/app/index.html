@@ -623,6 +623,57 @@
         </div>
       </section>
 
+      <section data-scenario="mentions" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>sendMessage</span>
+              <span class="inline">
+                <button type="button" data-mention="one">Name a person and a conversation</button>
+                <button type="button" data-mention="twice">Name two people called the same</button>
+                <button type="button" data-mention="file">Name a person beside a file</button>
+                <button type="button" data-mention="html">Name a label that holds HTML</button>
+                <button type="button" data-mention="hebrew">Name a person in Hebrew text</button>
+                <button type="button" data-mention="gone">Mention nobody the text names</button>
+              </span>
+            </div>
+            <label class="ctl check"
+              ><span>Style ::part(mention)</span> <input type="checkbox" id="mention-part"
+            /></label>
+            <label class="ctl check"
+              ><span>Right to left</span> <input type="checkbox" id="mention-rtl"
+            /></label>
+            <label class="ctl check"><span>Dark</span> <input type="checkbox" id="mention-dark" /></label>
+            <div class="ctl wide"><span>detail.mentions</span><output id="mention-out">nothing sent</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The mark.</strong> Each mention in the bubble is heavier than the text around
+              it. Reload the page: the same mentions are marked again.
+            </li>
+            <li>
+              <strong>A label is text.</strong> The label that holds HTML shows its tags as they
+              were written, and no image is asked for.
+            </li>
+            <li>
+              <strong>Only what the text names.</strong> The last button passes a mention whose text
+              is not in the message: nothing is marked and nothing is sent for it.
+            </li>
+            <li>
+              <strong>Direction.</strong> In Hebrew text the @ stays before the name it belongs to.
+            </li>
+            <li>
+              <strong>No menu.</strong> The composer does not offer mentions yet, so only a page's
+              own <code>sendMessage</code> adds one.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="threads" hidden>
         <div class="panel">
           <h2>The thread API</h2>
