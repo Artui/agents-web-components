@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The images and files a model makes show in the chat.** With django-ag-ui's `PRESERVE_FILE_DATA` on
+  (0.112.0 or later, off by default), each one arrives as a `pydantic_ai_file` activity, which the chat
+  left in `unhandledActivityTypes`. A PNG, JPEG, GIF, WebP or AVIF is now drawn under the answer, live
+  and from a stored thread, with alternative text and a Download button. Every other type, HTML and SVG
+  included, is a download and is never drawn, framed or opened. So is a file whose declared type
+  disagrees with its URL, and a remote URL is neither fetched nor linked. `pydantic_ai_uploaded_file`, a
+  file only the model's provider holds, and `django_spec_agents_stripped_file`, what the cleanup command
+  leaves, are each a short notice. New strings: `modelFileImage`, `modelFileDownload`,
+  `modelFileDownloadLabel`, `modelFileUploaded`, `modelFileRemoved`, `modelFileUnreadable`; new parts:
+  `model-file` and those under it, `run-notice-model-file`. See
+  [Files the model makes](https://artui.github.io/agents-web-components/server-pushed-ui/#files-the-model-makes).
+  Host opt-in: none in the page, where a renderer you registered for one of these types still wins. The
+  server has to turn `PRESERVE_FILE_DATA` on, and a page with a Content-Security-Policy needs `data:` in
+  its `img-src` to show the picture.
+
 ## [0.48.0] — 2026-12-21
 
 ### Added

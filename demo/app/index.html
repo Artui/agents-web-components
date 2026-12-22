@@ -1140,6 +1140,19 @@
               this page's renderer answers with an empty fragment, which stays out of the readout,
               and one nobody registered, which lands in it.
             </li>
+            <li>
+              <strong>A picture the model made.</strong> <em>The model's picture</em> draws an image
+              under the answer, with its name, size and a Download button. Reload the tab: it is
+              still there. A server sends these with django-ag-ui's
+              <code>PRESERVE_FILE_DATA</code> on.
+            </li>
+            <li>
+              <strong>Files that are not drawn.</strong> <em>The model's files</em> sends a web page
+              and an SVG, each with a script in it, a CSV, and a page that claims to be a PNG: four
+              downloads, none of them drawn or opened, and no alert. Download saves the file without
+              opening a tab. Three notices follow: a remote address, which is never fetched, a file
+              the provider keeps, and one that was cleaned out.
+            </li>
           </ul>
         </div>
       </section>

@@ -24,7 +24,10 @@ const SILENT = [
   "pydantic_ai_model_settings_delta",
   "pydantic_ai_capability_load_delta",
 ] as const;
-const ALL = [ENQUEUED, MCP_APPS, ...SILENT] as const;
+const FILE = "pydantic_ai_file";
+const UPLOADED_FILE = "pydantic_ai_uploaded_file";
+const STRIPPED_FILE = "django_spec_agents_stripped_file";
+const ALL = [ENQUEUED, MCP_APPS, FILE, UPLOADED_FILE, STRIPPED_FILE, ...SILENT] as const;
 
 function shadow(el: AgUiChat): ShadowRoot {
   const root = el.shadowRoot;
@@ -91,6 +94,9 @@ describe("the activity types pydantic-ai's adapter sends", () => {
     const el = mount((emit) => {
       emit.activity(ENQUEUED, { messages: [{ role: "user", content: "also this" }] }, "a1");
       emit.activity(MCP_APPS, { resourceUri: "ui://app/view.html" }, "a2");
+      emit.activity(FILE, { url: "data:text/csv;base64,YQ==", media_type: "text/csv" }, "a3");
+      emit.activity(UPLOADED_FILE, { file_id: "file-1", provider_name: "openai" }, "a4");
+      emit.activity(STRIPPED_FILE, { media_type: "image/png" }, "a5");
       for (const [index, type] of SILENT.entries()) {
         emit.activity(type, {}, `s${index}`);
       }
@@ -173,6 +179,25 @@ describe("the activity types pydantic-ai's adapter sends", () => {
     );
   });
 
+  it("draw a file with a download, and a notice for one that has no bytes here", async () => {
+    const el = mount(
+      (emit) => {
+        emit.activity(FILE, { url: "data:text/csv;base64,YQ==", media_type: "text/csv" }, "a3");
+        emit.activity(UPLOADED_FILE, { file_id: "file-1", provider_name: "openai" }, "a4");
+        emit.activity(STRIPPED_FILE, { media_type: "image/png" }, "a5");
+      },
+      { modelFileDownload: "Save", modelFileUploaded: "Held", modelFileRemoved: "Gone" },
+    );
+
+    await send(el, "hi");
+
+    expect(
+      shadow(el).querySelector(".answer > .model-file .model-file-download")?.textContent,
+    ).toBe("Save");
+    const notices = [...shadow(el).querySelectorAll(".run-notice--model-file .run-notice-text")];
+    expect(notices.map((notice) => notice.textContent)).toEqual(["Held", "Gone"]);
+  });
+
   it("draw nothing for the four records meant for the model", async () => {
     const quiet = mount(() => {});
     await send(quiet, "hi");
@@ -229,5 +254,6 @@ describe("the activity types pydantic-ai's adapter sends", () => {
     );
     expect(shadow(el).querySelector(".enqueued-messages")).toBeNull();
     expect(shadow(el).querySelector(".run-notice--mcp-app")).toBeNull();
+    expect(shadow(el).querySelector(".model-file, .run-notice--model-file")).toBeNull();
   });
 });

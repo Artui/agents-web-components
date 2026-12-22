@@ -24,6 +24,7 @@ import { agentsHomeRoute } from "./agents-home.mjs";
 import { answerRoute } from "./answer.mjs";
 import { detachedRoute } from "./detached-runs.mjs";
 import { imagesRoute, imageComponents } from "./remote-images.mjs";
+import { MODEL_FILES, MODEL_PICTURE } from "./model-files.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
@@ -1633,6 +1634,14 @@ async function handleAgent(res, body, host) {
     });
     emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_compaction", content: { content: "Earlier turns, summarised." } });
     await streamText(res, id("msg"), ["Twelve orders this week, ", "the same as last week."]);
+  } else if (/\bmodel's picture\b/i.test(prompt)) {
+    await streamText(res, id("msg"), ["Here is the lake at ", "sunset."]);
+    emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...MODEL_PICTURE });
+  } else if (/\bmodel's files\b/i.test(prompt)) {
+    await streamText(res, id("msg"), ["Here is everything ", "I made."]);
+    for (const made of MODEL_FILES) {
+      emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...made });
+    }
   } else if (/\bask\b/i.test(prompt)) {
     // Drives the built-in ask_user frontend tool, so the question card is
     // reachable without a real agent.
