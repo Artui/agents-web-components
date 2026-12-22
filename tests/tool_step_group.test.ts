@@ -61,6 +61,26 @@ describe("ToolStepGroup", () => {
     expect(text(group, ".tool-group-meta")).toBe(DEFAULT_UI_STRINGS.subAgentWorking);
   });
 
+  it("offers a Stop with no name for a sub-agent that gave none, and none once it is over", async () => {
+    const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+    const card = step("pending");
+    card.innerHTML =
+      '<div class="tool-call-subagent"><div class="subagent" data-phase="started" data-stop="offered"></div></div>';
+    group.add(card, "Delegate task");
+    const stop = group.element.querySelector(".tool-group-stop") as HTMLButtonElement;
+
+    expect(stop.hidden).toBe(false);
+    expect(stop.hasAttribute("aria-label")).toBe(false);
+    expect(stop.textContent).toBe(DEFAULT_UI_STRINGS.stop);
+    // Nothing behind it to press, and nothing thrown.
+    stop.click();
+
+    card.querySelector(".subagent")?.removeAttribute("data-stop");
+    await observed();
+    expect(stop.hidden).toBe(true);
+    stop.click();
+  });
+
   it("takes every word from the string table it was built with", () => {
     const group = new ToolStepGroup(
       {

@@ -23,12 +23,14 @@ export type TaskControlResult =
   | { readonly ok: false; readonly status: number; readonly reason: string | null };
 
 /**
- * The three task routes django-ag-ui (0.91.0+) serves beside each thread,
- * derived from `data-threads-url` as {@link DetachedRuns} derives its two:
+ * The control routes django-ag-ui serves beside each thread, derived from
+ * `data-threads-url` as {@link DetachedRuns} derives its two. Three act on a
+ * task (0.91.0+) and one on any running delegation (0.114.0+):
  *
  * - `POST <url><id>/tasks/<task>/steer/` with `{"message"}`;
  * - `POST <url><id>/tasks/<task>/answer/` with `{"question_id", "answer"}`;
- * - `POST <url><id>/tasks/<task>/cancel/` with `{"force"}`.
+ * - `POST <url><id>/tasks/<task>/cancel/` with `{"force"}`;
+ * - `POST <url><id>/delegations/<delegation>/stop/` with no body.
  *
  * Each is acknowledged with `202` and nothing a caller should draw: the task's
  * state arrives on the run's stream. Each request is sent once. A control is
@@ -56,25 +58,37 @@ export class TaskControls {
   }
 
   /** Send one control to the task `taskId` of the thread `threadId`. Never throws. */
-  async send(
+  send(threadId: string, taskId: string, action: TaskControlAction): Promise<TaskControlResult> {
+    return this.#post(threadId, `/tasks/${encodeURIComponent(taskId)}/${action.kind}/`, {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody(action)),
+    });
+  }
+
+  /**
+   * Stop the running delegation `delegationId` of the thread `threadId`, a task
+   * or not. Never throws.
+   */
+  stop(threadId: string, delegationId: string): Promise<TaskControlResult> {
+    return this.#post(threadId, `/delegations/${encodeURIComponent(delegationId)}/stop/`, {});
+  }
+
+  /** POST to `path` under the thread, with the element's headers beneath the request's own. */
+  async #post(
     threadId: string,
-    taskId: string,
-    action: TaskControlAction,
+    path: string,
+    init: { readonly headers?: Record<string, string>; readonly body?: string },
   ): Promise<TaskControlResult> {
-    const url = `${this.#url}${encodeURIComponent(threadId)}/tasks/${encodeURIComponent(taskId)}/${action.kind}/`;
+    const url = `${this.#url}${encodeURIComponent(threadId)}${path}`;
     try {
       const response = await whenReady(this.#headers(url), (headers) =>
         fetch(
           url,
           withCredentials(
             {
+              ...init,
               method: "POST",
-              headers: {
-                ...headers,
-                "Content-Type": "application/json",
-                Accept: "application/json",
-              },
-              body: JSON.stringify(requestBody(action)),
+              headers: { ...headers, ...init.headers, Accept: "application/json" },
             },
             this.#credentials(),
           ),

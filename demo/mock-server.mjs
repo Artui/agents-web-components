@@ -26,6 +26,7 @@ import { detachedRoute } from "./detached-runs.mjs";
 import { imagesRoute, imageComponents } from "./remote-images.mjs";
 import { MODEL_FILES, MODEL_PICTURE } from "./model-files.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
+import { subagentStopRoute } from "./subagent-stop.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
 import { chartSurface } from "./months-chart.mjs";
@@ -2527,6 +2528,7 @@ const server = createServer((req, res) => {
     statusRoute(req, res, path) ||
     childSessionsRoute(req, res, path) ||
     taskControlsRoute(req, res, path) ||
+    subagentStopRoute(req, res, path) ||
     agentsHomeRoute(req, res, path) ||
     routinesRoute(req, res, path) ||
     answerRoute(req, res, path) ||

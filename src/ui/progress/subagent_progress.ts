@@ -1,5 +1,5 @@
 import { SUBAGENT_ERROR_CODE_PHASE, SUBAGENT_PHASE } from "../../constants.js";
-import type { TaskControls } from "../../core/task_controls.js";
+import type { TaskControlResult, TaskControls } from "../../core/task_controls.js";
 import { fillUiString } from "../fill_ui_string.js";
 import type { UiStrings } from "../ui_strings.js";
 import {
@@ -200,20 +200,21 @@ export class SubAgentProgress {
   }
 
   /**
-   * How a new panel sends its task's controls: to the thread the delegation
-   * streamed in, captured now, since a later switch draws another transcript.
+   * How a new panel sends its controls: to the thread the delegation streamed
+   * in, captured now, since a later switch draws another transcript.
    */
-  #port(): TaskControlPort {
+  #port(delegationId: string): TaskControlPort {
     const threadId = this.#host.threadId();
+    const ask = async (
+      request: (controls: TaskControls) => Promise<TaskControlResult>,
+    ): Promise<TaskControlResult> => {
+      const controls = this.#host.controls();
+      return controls === null ? { ok: false, status: 0, reason: null } : request(controls);
+    };
     return {
       available: () => this.#host.controls() !== null,
-      send: async (taskId, action) => {
-        const controls = this.#host.controls();
-        if (controls === null) {
-          return { ok: false, status: 0, reason: null };
-        }
-        return controls.send(threadId, taskId, action);
-      },
+      send: (taskId, action) => ask((controls) => controls.send(threadId, taskId, action)),
+      stop: () => ask((controls) => controls.stop(threadId, delegationId)),
     };
   }
 
@@ -237,7 +238,7 @@ export class SubAgentProgress {
       // The contract says exactly one opens a delegation, and a client that
       // insisted on it would answer a server that dropped one frame by showing
       // nothing at all for the rest of the run.
-      panel = new SubAgentPanel(this.#host.strings(), this.#port());
+      panel = new SubAgentPanel(this.#host.strings(), this.#port(update.delegationId));
       this.#subagentPanels.set(update.delegationId, panel);
       card.subagentSlot.appendChild(panel.element);
     }

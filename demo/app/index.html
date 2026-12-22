@@ -1111,6 +1111,36 @@
         </div>
       </section>
 
+      <section data-scenario="subagent-stop" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Two at once.</strong> The folded row names the researcher, and its Stop stops
+              the researcher. Open the row: each sub-agent has a Stop of its own, and the row's is
+              gone. Once the researcher closes as cancelled, the row and its Stop are the auditor's.
+            </li>
+            <li>
+              <strong>The stream decides.</strong> A press is answered 202 and Stop stays until the
+              server's step lands ("stop requested by you").
+            </li>
+            <li>
+              <strong>In the background.</strong> The delegating call settles at once, so the row
+              reads done, and Stop stays beside it: it force-cancels the task. Inside, the task
+              keeps Steer and Cancel.
+            </li>
+            <li>
+              <strong>No Stop offered.</strong> A server that never says it can stop the sub-agent
+              gets the row without one.
+            </li>
+            <li>
+              <strong>A refused stop.</strong> The refusal's words appear under the row, and Stop
+              stays.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <!-- Server-drawn content -->
       <section data-scenario="charts" hidden>
         <div class="notes">

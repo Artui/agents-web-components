@@ -28,7 +28,6 @@ const AHEAD: ReadonlySet<string> = new Set([
   "widgets GET ?scope=personal",
   "mentions GET ",
   "mentions GET ?trigger={trigger}&q=",
-  "thread-runs POST {thread}/delegations/{delegation}/stop/",
 ]);
 
 // Gates of surfaces no element reads yet: every route behind one is in AHEAD, and
@@ -135,6 +134,11 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     "src/core/task_controls.ts",
     "/tasks/${encodeURIComponent(taskId)}/${action.kind}/`",
     '"cancel"',
+  ],
+  "thread-runs POST {thread}/delegations/{delegation}/stop/": [
+    "src/core/task_controls.ts",
+    "`/delegations/${encodeURIComponent(delegationId)}/stop/`, {})",
+    'method: "POST"',
   ],
   "threads GET ": [STORE, "async #fetchThreads()", "this.#url,"],
   "threads GET {thread}/": [STORE, "this.#get(`${this.#url}${encodeURIComponent(threadId)}/`)"],
@@ -348,6 +352,11 @@ const BARE: Record<string, readonly [string, string]> = {
   "thread-runs POST {thread}/cancel/": [
     "src/core/detached_runs.ts",
     'fetch(url, withCredentials({ method: "POST", headers }, this.#credentials()))',
+  ],
+  "thread-runs POST {thread}/delegations/{delegation}/stop/": [
+    TASKS,
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: source text, matched as written.
+    "`/delegations/${encodeURIComponent(delegationId)}/stop/`, {})",
   ],
   "threads POST {thread}/read/": [STORE, 'this.#mutate(threadId, "POST", undefined, "read/")'],
   "threads DELETE {thread}/": [STORE, 'this.#mutate(threadId, "DELETE")'],

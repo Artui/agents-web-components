@@ -9,6 +9,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TaskControls } from "../src/core/task_controls.js";
+import * as stopped from "./helpers/subagent_stop_fixture.js";
 
 interface Sent {
   readonly url: string;
@@ -112,6 +113,24 @@ describe("TaskControls", () => {
 
     expect(sent[0]?.url).toBe("/agent/threads/t/tasks/task-3/cancel/");
     expect(sent.map(body)).toEqual([{ force: false }, { force: true }]);
+  });
+
+  it("stops a delegation by its id with no body, whatever the server says", async () => {
+    const answers = [stopped.accepted("plain"), stopped.refused("noDelegation")];
+    const sent = stub(() => answers.shift() as Response);
+
+    expect(await controls({ "X-CSRFToken": "tok" }).stop("t 1", "call/1")).toEqual({ ok: true });
+    expect(sent[0]?.url).toBe("/agent/threads/t%201/delegations/call%2F1/stop/");
+    expect(sent[0]?.init).toEqual({
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRFToken": "tok", Accept: "application/json" },
+    });
+    expect(await controls().stop("t", "call-none")).toEqual({
+      ok: false,
+      status: 404,
+      reason: "no_delegation",
+    });
   });
 
   it("waits for headers a host resolves asynchronously", async () => {

@@ -1,0 +1,657 @@
+{
+  "generator": "scripts/record_subagent_stop_fixture.py",
+  "djangoAgUi": "0.114.0",
+  "djangoSpecAgents": "0.57.0",
+  "pydanticAiHarness": "0.81.0",
+  "agUiProtocol": "1.0.0",
+  "canonicalized": [
+    "timestamp",
+    "uuid ids",
+    "task ids"
+  ],
+  "plain": {
+    "events": [
+      {
+        "type": "RUN_STARTED",
+        "timestamp": 1735689600000,
+        "threadId": "thread-plain",
+        "runId": "run-thread-plain",
+        "protocolVersion": "1.0"
+      },
+      {
+        "type": "TEXT_MESSAGE_START",
+        "timestamp": 1735689600000,
+        "messageId": "id-1",
+        "role": "assistant"
+      },
+      {
+        "type": "TEXT_MESSAGE_END",
+        "timestamp": 1735689600000,
+        "messageId": "id-1"
+      },
+      {
+        "type": "TOOL_CALL_START",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1",
+        "toolCallName": "delegate_task",
+        "parentMessageId": "id-1"
+      },
+      {
+        "type": "TOOL_CALL_ARGS",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1",
+        "delta": "{\"agent_name\": \"researcher\", \"task\": \"Go.\"}"
+      },
+      {
+        "type": "TOOL_CALL_END",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1"
+      },
+      {
+        "type": "SUBAGENT_STARTED",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "name": "researcher",
+        "parentToolCallId": "call-1"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "stoppable",
+          "status": "researcher: working",
+          "tool": null
+        }
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "tool_call",
+          "status": "researcher: calling read_handbook",
+          "tool": {
+            "toolCallId": "sub-1",
+            "name": "read_handbook",
+            "ok": null
+          }
+        }
+      },
+      {
+        "type": "TOOL_CALL_START",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1",
+        "toolCallName": "read_handbook"
+      },
+      {
+        "type": "TOOL_CALL_ARGS",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1",
+        "delta": "{\"phrase\": \"settlement\"}"
+      },
+      {
+        "type": "TOOL_CALL_END",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "stop_requested",
+          "status": "researcher: stop requested by you",
+          "tool": null,
+          "source": "user"
+        }
+      },
+      {
+        "type": "SUBAGENT_ERROR",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "message": "researcher was cancelled",
+        "code": "cancelled"
+      },
+      {
+        "type": "TOOL_CALL_RESULT",
+        "timestamp": 1735689600000,
+        "messageId": "id-2",
+        "toolCallId": "call-1",
+        "content": "A person stopped the sub-agent 'researcher' before it finished; there is no result. Do not delegate this task again unless the person asks.",
+        "role": "tool"
+      },
+      {
+        "type": "TEXT_MESSAGE_START",
+        "timestamp": 1735689600000,
+        "messageId": "id-3",
+        "role": "assistant"
+      },
+      {
+        "type": "TEXT_MESSAGE_CONTENT",
+        "timestamp": 1735689600000,
+        "messageId": "id-3",
+        "delta": "Done."
+      },
+      {
+        "type": "TEXT_MESSAGE_END",
+        "timestamp": 1735689600000,
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "messageId": "id-3"
+      },
+      {
+        "type": "RUN_FINISHED",
+        "timestamp": 1735689600000,
+        "threadId": "thread-plain",
+        "runId": "run-thread-plain",
+        "outcome": {
+          "type": "success"
+        }
+      }
+    ],
+    "accepted": {
+      "status": 202,
+      "body": {
+        "thread_id": "thread-plain",
+        "delegation_id": "call-1",
+        "stop_requested": true
+      }
+    },
+    "stopping": {
+      "status": 409,
+      "body": {
+        "error": "the delegation is already stopping",
+        "reason": "stopping",
+        "thread_id": "thread-plain",
+        "delegation_id": "call-1"
+      }
+    },
+    "noDelegation": {
+      "status": 404,
+      "body": {
+        "error": "the run has no running delegation by that id",
+        "reason": "no_delegation",
+        "thread_id": "thread-plain",
+        "delegation_id": "call-none"
+      }
+    },
+    "notLiveHere": {
+      "status": 404,
+      "body": {
+        "error": "the thread's run is not live here",
+        "reason": "not_live_here",
+        "thread_id": "thread-plain",
+        "delegation_id": "call-1"
+      }
+    },
+    "noRun": {
+      "status": 404,
+      "body": {
+        "error": "the thread has no run in progress",
+        "reason": "no_run",
+        "thread_id": "thread-plain",
+        "delegation_id": "call-1"
+      }
+    }
+  },
+  "parallel": {
+    "events": [
+      {
+        "type": "RUN_STARTED",
+        "timestamp": 1735689600000,
+        "threadId": "thread-parallel",
+        "runId": "run-thread-parallel",
+        "protocolVersion": "1.0"
+      },
+      {
+        "type": "TEXT_MESSAGE_START",
+        "timestamp": 1735689600000,
+        "messageId": "id-4",
+        "role": "assistant"
+      },
+      {
+        "type": "TEXT_MESSAGE_END",
+        "timestamp": 1735689600000,
+        "messageId": "id-4"
+      },
+      {
+        "type": "TOOL_CALL_START",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1",
+        "toolCallName": "delegate_task",
+        "parentMessageId": "id-4"
+      },
+      {
+        "type": "TOOL_CALL_ARGS",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1",
+        "delta": "{\"agent_name\": \"researcher\", \"task\": \"Go.\"}"
+      },
+      {
+        "type": "TOOL_CALL_END",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1"
+      },
+      {
+        "type": "TOOL_CALL_START",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-2",
+        "toolCallName": "delegate_task",
+        "parentMessageId": "id-4"
+      },
+      {
+        "type": "TOOL_CALL_ARGS",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-2",
+        "delta": "{\"agent_name\": \"auditor\", \"task\": \"Go.\"}"
+      },
+      {
+        "type": "TOOL_CALL_END",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-2"
+      },
+      {
+        "type": "SUBAGENT_STARTED",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "name": "researcher",
+        "parentToolCallId": "call-1"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "stoppable",
+          "status": "researcher: working",
+          "tool": null
+        }
+      },
+      {
+        "type": "SUBAGENT_STARTED",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-2",
+        "name": "auditor",
+        "parentToolCallId": "call-2"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-2",
+          "agent": "auditor",
+          "phase": "stoppable",
+          "status": "auditor: working",
+          "tool": null
+        }
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "tool_call",
+          "status": "researcher: calling read_handbook",
+          "tool": {
+            "toolCallId": "sub-1",
+            "name": "read_handbook",
+            "ok": null
+          }
+        }
+      },
+      {
+        "type": "TOOL_CALL_START",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1",
+        "toolCallName": "read_handbook"
+      },
+      {
+        "type": "TOOL_CALL_ARGS",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1",
+        "delta": "{\"phrase\": \"settlement\"}"
+      },
+      {
+        "type": "TOOL_CALL_END",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-2",
+          "agent": "auditor",
+          "phase": "tool_call",
+          "status": "auditor: calling read_handbook",
+          "tool": {
+            "toolCallId": "sub-2",
+            "name": "read_handbook",
+            "ok": null
+          }
+        }
+      },
+      {
+        "type": "TOOL_CALL_START",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-2",
+        "toolCallId": "sub-2",
+        "toolCallName": "read_handbook"
+      },
+      {
+        "type": "TOOL_CALL_ARGS",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-2",
+        "toolCallId": "sub-2",
+        "delta": "{\"phrase\": \"settlement\"}"
+      },
+      {
+        "type": "TOOL_CALL_END",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-2",
+        "toolCallId": "sub-2"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "stop_requested",
+          "status": "researcher: stop requested by you",
+          "tool": null,
+          "source": "user"
+        }
+      },
+      {
+        "type": "SUBAGENT_ERROR",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "message": "researcher was cancelled",
+        "code": "cancelled"
+      },
+      {
+        "type": "TOOL_CALL_RESULT",
+        "timestamp": 1735689600000,
+        "messageId": "id-5",
+        "toolCallId": "call-1",
+        "content": "A person stopped the sub-agent 'researcher' before it finished; there is no result. Do not delegate this task again unless the person asks.",
+        "role": "tool"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-2",
+          "agent": "auditor",
+          "phase": "tool_result",
+          "status": "auditor: read_handbook returned",
+          "tool": {
+            "toolCallId": "sub-2",
+            "name": "read_handbook",
+            "ok": true
+          }
+        }
+      },
+      {
+        "type": "TOOL_CALL_RESULT",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-2",
+        "messageId": "subagent-call-2:sub-2",
+        "toolCallId": "sub-2",
+        "content": "Three passages.",
+        "role": "tool"
+      },
+      {
+        "type": "SUBAGENT_FINISHED",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-2"
+      },
+      {
+        "type": "TOOL_CALL_RESULT",
+        "timestamp": 1735689600000,
+        "messageId": "id-6",
+        "toolCallId": "call-2",
+        "content": "Found.",
+        "role": "tool"
+      },
+      {
+        "type": "TEXT_MESSAGE_START",
+        "timestamp": 1735689600000,
+        "messageId": "id-7",
+        "role": "assistant"
+      },
+      {
+        "type": "TEXT_MESSAGE_CONTENT",
+        "timestamp": 1735689600000,
+        "messageId": "id-7",
+        "delta": "Done."
+      },
+      {
+        "type": "TEXT_MESSAGE_END",
+        "timestamp": 1735689600000,
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "messageId": "id-7"
+      },
+      {
+        "type": "RUN_FINISHED",
+        "timestamp": 1735689600000,
+        "threadId": "thread-parallel",
+        "runId": "run-thread-parallel",
+        "outcome": {
+          "type": "success"
+        }
+      }
+    ],
+    "accepted": {
+      "status": 202,
+      "body": {
+        "thread_id": "thread-parallel",
+        "delegation_id": "call-1",
+        "stop_requested": true
+      }
+    }
+  },
+  "task": {
+    "events": [
+      {
+        "type": "RUN_STARTED",
+        "timestamp": 1735689600000,
+        "threadId": "thread-task",
+        "runId": "run-thread-task",
+        "protocolVersion": "1.0"
+      },
+      {
+        "type": "TEXT_MESSAGE_START",
+        "timestamp": 1735689600000,
+        "messageId": "id-8",
+        "role": "assistant"
+      },
+      {
+        "type": "TEXT_MESSAGE_END",
+        "timestamp": 1735689600000,
+        "messageId": "id-8"
+      },
+      {
+        "type": "TOOL_CALL_START",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1",
+        "toolCallName": "delegate_task",
+        "parentMessageId": "id-8"
+      },
+      {
+        "type": "TOOL_CALL_ARGS",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1",
+        "delta": "{\"agent_name\": \"researcher\", \"task\": \"Go.\"}"
+      },
+      {
+        "type": "TOOL_CALL_END",
+        "timestamp": 1735689600000,
+        "toolCallId": "call-1"
+      },
+      {
+        "type": "SUBAGENT_STARTED",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "name": "researcher",
+        "parentToolCallId": "call-1"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "stoppable",
+          "status": "researcher: working",
+          "tool": null
+        }
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "tool_call",
+          "status": "researcher: calling read_handbook",
+          "tool": {
+            "toolCallId": "sub-1",
+            "name": "read_handbook",
+            "ok": null
+          }
+        }
+      },
+      {
+        "type": "TOOL_CALL_START",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1",
+        "toolCallName": "read_handbook"
+      },
+      {
+        "type": "TOOL_CALL_ARGS",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1",
+        "delta": "{\"phrase\": \"settlement\"}"
+      },
+      {
+        "type": "TOOL_CALL_END",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "toolCallId": "sub-1"
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "cancel_requested",
+          "status": "researcher: cancellation requested by you",
+          "tool": null,
+          "task": {
+            "taskId": "id-11",
+            "forced": true,
+            "source": "user"
+          }
+        }
+      },
+      {
+        "type": "CUSTOM",
+        "timestamp": 1735689600000,
+        "name": "ag_ui.subagent",
+        "value": {
+          "delegationId": "call-1",
+          "agent": "researcher",
+          "phase": "stop_requested",
+          "status": "researcher: stop requested by you",
+          "tool": null,
+          "source": "user"
+        }
+      },
+      {
+        "type": "SUBAGENT_ERROR",
+        "timestamp": 1735689600000,
+        "subagentRunId": "subagent-call-1",
+        "message": "researcher was cancelled",
+        "code": "cancelled"
+      },
+      {
+        "type": "TOOL_CALL_RESULT",
+        "timestamp": 1735689600000,
+        "messageId": "id-9",
+        "toolCallId": "call-1",
+        "content": "Task id-11 (cancelled):\nA person stopped the sub-agent 'researcher' before it finished; there is no result. Do not delegate this task again unless the person asks.",
+        "role": "tool"
+      },
+      {
+        "type": "TEXT_MESSAGE_START",
+        "timestamp": 1735689600000,
+        "messageId": "id-10",
+        "role": "assistant"
+      },
+      {
+        "type": "TEXT_MESSAGE_CONTENT",
+        "timestamp": 1735689600000,
+        "messageId": "id-10",
+        "delta": "Done."
+      },
+      {
+        "type": "TEXT_MESSAGE_END",
+        "timestamp": 1735689600000,
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "messageId": "id-10"
+      },
+      {
+        "type": "RUN_FINISHED",
+        "timestamp": 1735689600000,
+        "threadId": "thread-task",
+        "runId": "run-thread-task",
+        "outcome": {
+          "type": "success"
+        }
+      }
+    ],
+    "accepted": {
+      "status": 202,
+      "body": {
+        "thread_id": "thread-task",
+        "task_id": "id-11",
+        "cancel_requested": true,
+        "forced": true
+      }
+    }
+  }
+}

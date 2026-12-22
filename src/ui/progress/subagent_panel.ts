@@ -1,5 +1,6 @@
 import { SUBAGENT_PHASE } from "../../constants.js";
 import type { TaskControlAction, TaskControlResult } from "../../core/task_controls.js";
+import { fillUiString } from "../fill_ui_string.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 
 /** The longest text the task routes take; longer is refused with `invalid`. */
@@ -11,7 +12,7 @@ type ReplyMode =
   | { readonly kind: "answer"; readonly questionId: string };
 
 /** Refusal reasons that mean the task is no longer there to control. */
-const GONE: ReadonlySet<string> = new Set(["not_running", "no_task", "no_run"]);
+const GONE: ReadonlySet<string> = new Set(["not_running", "no_task", "no_run", "no_delegation"]);
 /** Refusal reasons that mean this server cannot reach the task from here. */
 const UNREACHABLE: ReadonlySet<string> = new Set(["not_live_here", "remote"]);
 
@@ -25,6 +26,13 @@ const SETTLED: ReadonlySet<string> = new Set([
 
 /** One phase of a delegation's life, as the server spells it. */
 export type SubAgentPhase = (typeof SUBAGENT_PHASE)[keyof typeof SUBAGENT_PHASE];
+
+/**
+ * What one announcement reports: a phase, or one of the two stop steps. Those
+ * are not phases, since the delegation goes on working through both: the server
+ * can stop it (`stoppable`), and it accepted a stop (`stop_requested`).
+ */
+export type SubAgentStep = SubAgentPhase | "stoppable" | "stop_requested";
 
 /**
  * One tool call the child made, as the two tool phases report it.
@@ -74,6 +82,8 @@ export interface SubAgentTask {
 export interface TaskControlPort {
   readonly available: () => boolean;
   readonly send: (taskId: string, action: TaskControlAction) => Promise<TaskControlResult>;
+  /** Stop the panel's own delegation, which need not be a task. */
+  readonly stop: () => Promise<TaskControlResult>;
 }
 
 /**
@@ -89,7 +99,7 @@ export interface SubAgentUpdate {
   readonly delegationId: string;
   /** The child agent's name, for a host that wants to style or select by it. */
   readonly agent: string | null;
-  readonly phase: SubAgentPhase;
+  readonly phase: SubAgentStep;
   /** The server's pre-rendered line. The collapsed row needs nothing else. */
   readonly status: string | null;
   /** Present on the two tool phases only. */
@@ -144,6 +154,11 @@ export interface SubAgentUpdate {
  * task's retry), and `data-source` (`user` or `model`, who acted on the latest
  * steer, answer or cancel).
  *
+ * `data-stop` says where a stop stands: `offered` while the delegation can be
+ * stopped at once, `sending` while that request is in flight, and `requested`
+ * once the stream says the server took one. `data-stop-refusal` is a refused
+ * stop's words. The enclosing group draws its folded row's Stop from the two.
+ *
  * ## The task's controls
  *
  * Given a {@link TaskControlPort} that is available, a live task offers Steer
@@ -154,6 +169,13 @@ export interface SubAgentUpdate {
  * task to stop before its next model request; once that request is on the
  * stream it offers to stop the task at once (`force`). A refusal is worded from
  * its reason code, and the controls are withdrawn when the task settles.
+ *
+ * ## Stop
+ *
+ * A delegation that names no task has one control, Stop, from the server's
+ * `stoppable` step until its `stop_requested`. A task keeps Cancel instead, and
+ * its Stop is drawn on the group's folded row alone, which presses this panel's
+ * button: there it is the task's own cancel with `force`.
  *
  * Nothing here is persisted: the events ride the imperative carrier, so a thread
  * restore rebuilds the tool card and not the delegation under it.
@@ -199,6 +221,7 @@ export class SubAgentPanel {
   readonly #steer: HTMLButtonElement;
   readonly #answer: HTMLButtonElement;
   readonly #cancel: HTMLButtonElement;
+  readonly #stop: HTMLButtonElement;
   readonly #reply: HTMLFormElement;
   readonly #replyInput: HTMLInputElement;
   readonly #replySend: HTMLButtonElement;
@@ -209,6 +232,11 @@ export class SubAgentPanel {
   #settled = false;
   /** What the stream said of a cancel, mirrored in data-cancel. */
   #cancelAsked: "requested" | "forced" | null = null;
+  /** The server said it can stop this delegation by its own id. */
+  #stoppable = false;
+  /** The server said it accepted a stop. */
+  #stopAsked = false;
+  #stopSending = false;
   /** The open reply: a steer, or an answer to the question open when it was opened. */
   #mode: ReplyMode | null = null;
 
@@ -279,7 +307,9 @@ export class SubAgentPanel {
     this.#cancel.setAttribute("part", "subagent-cancel");
     this.#steer.setAttribute("aria-expanded", "false");
     this.#answer.setAttribute("aria-expanded", "false");
-    actions.append(this.#steer, this.#answer, this.#cancel);
+    this.#stop = controlButton("subagent-stop", strings.stop);
+    this.#stop.setAttribute("part", "subagent-stop");
+    actions.append(this.#steer, this.#answer, this.#cancel, this.#stop);
 
     this.#reply = document.createElement("form");
     this.#reply.className = "subagent-reply";
@@ -314,6 +344,7 @@ export class SubAgentPanel {
       const force = this.#cancelAsked === "requested";
       void this.#send(this.#cancel, { kind: "cancel", force });
     });
+    this.#stop.addEventListener("click", () => void this.#sendStop());
     this.#reply.addEventListener("submit", (event) => {
       event.preventDefault();
       void this.#submitReply();
@@ -331,10 +362,13 @@ export class SubAgentPanel {
    * the row it closes.
    */
   report(update: SubAgentUpdate): void {
-    this.element.setAttribute("data-phase", update.phase);
+    this.#recordPhase(update.phase);
     if (update.agent !== null) {
       this.#agent = update.agent;
       this.element.setAttribute("data-agent", update.agent);
+      const label = fillUiString(this.#strings.subAgentStop, { agent: update.agent });
+      this.#stop.setAttribute("aria-label", label);
+      this.#stop.title = label;
     }
     if (update.status !== null) {
       this.#status.textContent = update.status;
@@ -353,8 +387,24 @@ export class SubAgentPanel {
     this.#refreshControls();
   }
 
+  /**
+   * Stamp the phase, or keep what a stop step said. A stop step leaves the phase
+   * as it stands, and opens a panel whose opening never arrived.
+   */
+  #recordPhase(step: SubAgentStep): void {
+    if (step !== "stoppable" && step !== "stop_requested") {
+      this.element.setAttribute("data-phase", step);
+      return;
+    }
+    this.#stoppable ||= step === "stoppable";
+    this.#stopAsked ||= step === "stop_requested";
+    if (!this.element.hasAttribute("data-phase")) {
+      this.element.setAttribute("data-phase", SUBAGENT_PHASE.STARTED);
+    }
+  }
+
   /** Stamp what a task step leaves standing after its moment has passed. */
-  #recordTask(phase: SubAgentPhase, task: SubAgentTask): void {
+  #recordTask(phase: SubAgentStep, task: SubAgentTask): void {
     this.element.setAttribute("data-task-id", task.taskId);
     this.#taskId = task.taskId;
     if (task.source !== null) {
@@ -422,10 +472,18 @@ export class SubAgentPanel {
     return row;
   }
 
-  /** Show the controls the task's current state allows, from the stream alone. */
+  /** Show the controls the delegation's current state allows, from the stream alone. */
   #refreshControls(): void {
-    const live = this.#port?.available() && this.#taskId !== null && !this.#settled;
-    this.#controls.hidden = !live;
+    const open = this.#port?.available() === true && !this.#settled;
+    const task = this.#taskId !== null;
+    const live = open && task;
+    const stoppable =
+      open && (task || this.#stoppable) && !this.#stopAsked && this.#cancelAsked !== "forced";
+    this.#stampStop(stoppable);
+    this.#stop.hidden = task || !stoppable;
+    this.#stop.disabled = this.#stopSending;
+    this.#controls.hidden = !live && this.#stop.hidden;
+    this.#steer.hidden = !task;
     const question = this.#openQuestion;
     this.#answer.hidden = question === null;
     if (live && question !== null) {
@@ -436,12 +494,47 @@ export class SubAgentPanel {
     this.#question.hidden = question?.text == null;
     this.#question.textContent = question?.text ?? "";
     const cancel = this.#cancelAsked;
-    this.#cancel.hidden = cancel === "forced";
+    this.#cancel.hidden = !task || cancel === "forced";
     this.#cancel.textContent =
       cancel === "requested" ? this.#strings.subAgentForceCancel : this.#strings.subAgentCancelTask;
     if (!live || (this.#mode?.kind === "answer" && this.#mode.questionId !== question?.id)) {
       this.#closeReply();
     }
+  }
+
+  /** Say where a stop stands, for the enclosing group's folded row. */
+  #stampStop(stoppable: boolean): void {
+    if (this.#stopAsked) {
+      this.element.setAttribute("data-stop", "requested");
+    } else if (stoppable) {
+      this.element.setAttribute("data-stop", this.#stopSending ? "sending" : "offered");
+    } else {
+      this.element.removeAttribute("data-stop");
+    }
+    if (!stoppable) {
+      this.element.removeAttribute("data-stop-refusal");
+    }
+  }
+
+  /** Stop the delegation at once: its task's forced cancel, or its own stop. */
+  async #sendStop(): Promise<void> {
+    if (this.element.getAttribute("data-stop") !== "offered") {
+      return;
+    }
+    // Offered only through a port that is available.
+    const port = this.#port as TaskControlPort;
+    const taskId = this.#taskId;
+    this.element.removeAttribute("data-stop-refusal");
+    this.#stopSending = true;
+    this.#refreshControls();
+    const accepted = await this.#ask(
+      taskId === null ? port.stop() : port.send(taskId, { kind: "cancel", force: true }),
+    );
+    this.#stopSending = false;
+    if (!accepted) {
+      this.element.setAttribute("data-stop-refusal", this.#error.textContent as string);
+    }
+    this.#refreshControls();
   }
 
   #toggleReply(mode: ReplyMode): void {
@@ -498,9 +591,15 @@ export class SubAgentPanel {
       return false;
     }
     control.disabled = true;
-    this.#error.hidden = true;
-    const result = await this.#port.send(taskId, action);
+    const accepted = await this.#ask(this.#port.send(taskId, action));
     control.disabled = false;
+    return accepted;
+  }
+
+  /** Wait for a request's answer, and word a refusal under the controls. */
+  async #ask(request: Promise<TaskControlResult>): Promise<boolean> {
+    this.#error.hidden = true;
+    const result = await request;
     if (result.ok) {
       return true;
     }
@@ -513,6 +612,9 @@ export class SubAgentPanel {
   #refusal(status: number, reason: string | null): string {
     if (reason !== null && GONE.has(reason)) {
       return this.#strings.subAgentControlFinished;
+    }
+    if (reason === "stopping") {
+      return this.#strings.subAgentControlStopping;
     }
     if (reason === "not_waiting") {
       return this.#strings.subAgentControlNotWaiting;

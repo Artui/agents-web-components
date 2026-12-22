@@ -354,6 +354,24 @@ export const SCENARIOS = [
       "data-threads-url": "/tasks/threads/",
     },
   },
+  {
+    slug: "subagent-stop",
+    group: "Tools and approvals",
+    title: "Stop a sub-agent",
+    since: "0.50.0",
+    summary:
+      "Stop beside the folded row while a sub-agent runs: two at once, one in the background, one the server cannot stop, and a stop it refuses.",
+    prompts: [
+      ["Two at once", "delegate to two"],
+      ["In the background", "run one in the background"],
+      ["No Stop offered", "delegate on an older server"],
+      ["A refused stop", "refuse a stop"],
+    ],
+    attrs: {
+      endpoint: "/stop/agent/",
+      "data-threads-url": "/stop/threads/",
+    },
+  },
   // Server-drawn content
   {
     slug: "charts",
