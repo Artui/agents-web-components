@@ -480,7 +480,8 @@ reload.** A refusal, or any other result, draws no link.
 - **The drawer** nests each child under its parent's row (`drawer-row-child`,
   inside a `drawer-children` group), in the parent's date group whatever the
   child's own date. A child whose parent is not listed, or that a filter matched
-  without its parent, stands at the top level.
+  without its parent, stands at the top level. `<ag-ui-threads>` nests its rows
+  [the same way](threads.md#child-sessions).
 - **A child's report and question.** When a child's report wakes its parent,
   a server marks what no user wrote with
   `metadata.origin`. The wake's own line (`wake`) is not drawn. A report

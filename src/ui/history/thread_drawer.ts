@@ -3,6 +3,7 @@ import { fillUiString } from "../fill_ui_string.js";
 import { FocusTrap } from "../shell/focus_trap.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { markdownToText } from "./markdown_to_text.js";
+import { nestThreads, type ThreadNode } from "./nest_threads.js";
 import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
 
 /**
@@ -263,10 +264,8 @@ export class ThreadDrawer {
       this.#list.appendChild(empty);
       return;
     }
-    const { roots, children } = this.#forest(shown);
-    const groups = this.#groups(roots);
-    const drawn = new Set<string>();
-    for (const [label, metas] of groups) {
+    const groups = this.#groups(nestThreads(shown));
+    for (const [label, nodes] of groups) {
       // One group would label the whole list, which says nothing the rows do not.
       if (groups.length > 1) {
         const heading = document.createElement("div");
@@ -277,109 +276,50 @@ export class ThreadDrawer {
         heading.textContent = label;
         this.#list.appendChild(heading);
       }
-      for (const meta of metas) {
-        this.#renderTree(meta, children, drawn, this.#list, false);
+      for (const node of nodes) {
+        this.#renderTree(node, this.#list, false);
       }
     }
   }
 
   /**
-   * A row, then its children in a group under it, each row once however the
-   * list nests them. Nested rather than marked with a depth, so each level's
-   * indent adds to its parent's without a rule per level.
+   * A row, then its children in a group under it. Nested rather than marked with
+   * a depth, so each level's indent adds to its parent's without a rule per level.
    */
-  #renderTree(
-    meta: ThreadMeta,
-    children: ReadonlyMap<string, readonly ThreadMeta[]>,
-    drawn: Set<string>,
-    into: HTMLElement,
-    child: boolean,
-  ): void {
-    drawn.add(meta.threadId);
-    into.appendChild(this.#renderRow(meta, child));
-    const below = (children.get(meta.threadId) ?? []).filter((row) => !drawn.has(row.threadId));
-    if (below.length === 0) {
+  #renderTree(node: ThreadNode, into: HTMLElement, child: boolean): void {
+    into.appendChild(this.#renderRow(node.row, child));
+    if (node.children.length === 0) {
       return;
     }
     const group = document.createElement("div");
     group.className = "drawer-children";
     group.setAttribute("part", "drawer-children");
     into.appendChild(group);
-    for (const row of below) {
-      this.#renderTree(row, children, drawn, group, true);
+    for (const below of node.children) {
+      this.#renderTree(below, group, true);
     }
   }
 
   /**
-   * The shown rows as top-level rows and, by parent id, the children under each.
-   *
-   * A child nests only under a parent that is itself shown, so an orphan, or a
-   * child the filter matched without its parent, stands at the top level. A
-   * row only reachable through a cycle of parents is promoted too, or the
-   * malformed list would draw none of the cycle.
-   */
-  #forest(shown: readonly ThreadMeta[]): {
-    roots: ThreadMeta[];
-    children: Map<string, ThreadMeta[]>;
-  } {
-    const ids = new Set(shown.map((meta) => meta.threadId));
-    const roots: ThreadMeta[] = [];
-    const children = new Map<string, ThreadMeta[]>();
-    for (const meta of shown) {
-      const parentId = meta.parent?.threadId;
-      if (parentId === undefined || !ids.has(parentId)) {
-        roots.push(meta);
-        continue;
-      }
-      const siblings = children.get(parentId);
-      if (siblings === undefined) {
-        children.set(parentId, [meta]);
-      } else {
-        siblings.push(meta);
-      }
-    }
-    const reached = new Set<string>();
-    const reach = (meta: ThreadMeta): void => {
-      if (reached.has(meta.threadId)) {
-        return;
-      }
-      reached.add(meta.threadId);
-      for (const child of children.get(meta.threadId) ?? []) {
-        reach(child);
-      }
-    };
-    for (const root of roots) {
-      reach(root);
-    }
-    for (const meta of shown) {
-      if (!reached.has(meta.threadId)) {
-        roots.push(meta);
-        reach(meta);
-      }
-    }
-    return { roots, children };
-  }
-
-  /**
-   * The rows by age from local midnight, in list order within each group, empty
+   * The top-level rows by age from local midnight, in list order within each group, empty
    * groups dropped. A date that does not parse is never today, so it lands in Older.
    */
-  #groups(shown: readonly ThreadMeta[]): [string, ThreadMeta[]][] {
+  #groups(nodes: readonly ThreadNode[]): [string, ThreadNode[]][] {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const recent: ThreadMeta[] = [];
-    const week: ThreadMeta[] = [];
-    const older: ThreadMeta[] = [];
-    for (const meta of shown) {
-      const at = meta.updatedAt;
-      (at >= today ? recent : at >= today - 7 * DAY_MS ? week : older).push(meta);
+    const recent: ThreadNode[] = [];
+    const week: ThreadNode[] = [];
+    const older: ThreadNode[] = [];
+    for (const node of nodes) {
+      const at = node.row.updatedAt;
+      (at >= today ? recent : at >= today - 7 * DAY_MS ? week : older).push(node);
     }
-    const groups: [string, ThreadMeta[]][] = [
+    const groups: [string, ThreadNode[]][] = [
       [this.#strings.threadsToday, recent],
       [this.#strings.threadsPreviousWeek, week],
       [this.#strings.threadsOlder, older],
     ];
-    return groups.filter(([, metas]) => metas.length > 0);
+    return groups.filter(([, inGroup]) => inGroup.length > 0);
   }
 
   /**

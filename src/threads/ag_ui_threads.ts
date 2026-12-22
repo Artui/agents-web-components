@@ -9,6 +9,7 @@ import {
 } from "../constants.js";
 import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.js";
 import { markdownToText } from "../ui/history/markdown_to_text.js";
+import { nestThreads, type ThreadNode } from "../ui/history/nest_threads.js";
 import { threadsRelativeTime } from "./relative_time.js";
 import { DEFAULT_THREADS_STRINGS } from "./threads_strings.js";
 import { THREADS_STYLES } from "./threads_styles.js";
@@ -43,7 +44,9 @@ const PREVIEW_DRAWN = 100;
  * variants) calls `deleteThread`, and under `data-rename` an inline rename
  * calls `renameThread`. Under `data-row-detail` a list row adds its time, its
  * preview and an unread mark; {@link renderRow} replaces a row's content, and
- * a child in the `empty` slot replaces the empty text.
+ * a child in the `empty` slot replaces the empty text. A child session is drawn
+ * in a group under its parent's row while the list holds the parent, as in the
+ * chat's drawer.
  *
  * Bound by `for="<chat id>"`, looked up in the list's own root (the document,
  * or the shadow root it sits in), or by setting {@link chat}. Without either,
@@ -312,6 +315,29 @@ export class AgUiThreads extends HTMLElement {
     this.#render();
   };
 
+  /**
+   * Arrow keys on a row's button move to the next row as drawn, nested ones too:
+   * up and down a list, along a strip of pills the way it lies.
+   */
+  readonly #onArrow = (event: KeyboardEvent): void => {
+    const pills = this.variant === "pills";
+    const keys = pills ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+    if (pills && getComputedStyle(this).direction === "rtl") {
+      keys.reverse();
+    }
+    const key = keys.indexOf(event.key);
+    // With a modifier an arrow is the browser's: Alt goes back a page.
+    if (key < 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    const mains = [...this.#list.querySelectorAll<HTMLElement>(".row-main:not([hidden])")];
+    const next = mains[mains.indexOf(event.currentTarget as HTMLElement) + (key === 0 ? -1 : 1)];
+    if (next !== undefined) {
+      event.preventDefault();
+      next.focus();
+    }
+  };
+
   #label(): void {
     this.#list.setAttribute("aria-label", this.#strings.label);
   }
@@ -327,7 +353,7 @@ export class AgUiThreads extends HTMLElement {
     if (!this.#canRename || !this.#rows.some((row) => row.threadId === this.#renaming)) {
       this.#renaming = null;
     }
-    const items = this.#rows.map((row) => this.#row(row, row.threadId === activeId));
+    const items = nestThreads(this.#rows).flatMap((node) => this.#tree(node, activeId, false));
     const focused = this.#focused();
     this.#swapping = true;
     this.#list.replaceChildren(...items);
@@ -352,17 +378,36 @@ export class AgUiThreads extends HTMLElement {
     return { threadId, control: active.className };
   }
 
-  #row(row: ThreadRow, active: boolean): HTMLLIElement {
-    const item = document.createElement("li");
-    item.className = "row";
+  /**
+   * A row, and an item after it holding the list of its children, if it has any.
+   * Beside the row and not in it, or a child under the pointer would hover its parent.
+   */
+  #tree(node: ThreadNode, activeId: string | null, child: boolean): HTMLLIElement[] {
+    const { row, children } = node;
+    const item = this.#row(row, row.threadId === activeId, child);
+    if (children.length === 0) {
+      return [item];
+    }
+    const group = make("ul", "children");
+    group.setAttribute("part", "children");
+    group.setAttribute("aria-label", row.title || this.#strings.untitled);
+    group.append(...children.flatMap((each) => this.#tree(each, activeId, true)));
+    const holder = document.createElement("li");
+    holder.append(group);
+    return [item, holder];
+  }
+
+  #row(row: ThreadRow, active: boolean, child: boolean): HTMLLIElement {
+    const item = make("li", "row");
     item.setAttribute("part", active ? "row row-active" : "row");
+    if (child) {
+      item.setAttribute("part", active ? "row row-active row-child" : "row row-child");
+    }
     item.dataset["threadId"] = row.threadId;
     item.toggleAttribute("data-active", active);
     const title = row.title === "" ? this.#strings.untitled : row.title;
 
-    const main = document.createElement("button");
-    main.type = "button";
-    main.className = "row-main";
+    const main = make("button", "row-main");
     main.setAttribute("part", "row-button");
     if (active) {
       main.setAttribute("aria-current", "true");
@@ -379,6 +424,7 @@ export class AgUiThreads extends HTMLElement {
       this.#drawContent(main, row, title, mark, detail);
     }
     main.addEventListener("click", () => this.#select(row.threadId));
+    main.addEventListener("keydown", this.#onArrow);
     item.append(main);
     if (this.#renaming === row.threadId) {
       main.hidden = true;
@@ -400,12 +446,9 @@ export class AgUiThreads extends HTMLElement {
     mark: ThreadsMark | null,
     detail: boolean,
   ): void {
-    const text = document.createElement("span");
-    text.className = "title";
-    text.textContent = title;
-    const head: HTMLElement[] = [text];
+    const head = [make("span", "title", title)];
     if (mark !== null) {
-      const dot = this.#dot("mark", this.#strings[mark]);
+      const dot = make("span", "mark", this.#strings[mark]);
       dot.setAttribute("part", `mark mark-${mark}`);
       head.push(dot);
     }
@@ -414,26 +457,22 @@ export class AgUiThreads extends HTMLElement {
       return;
     }
     if (row.unread === true) {
-      const dot = this.#dot("unread", this.#strings.unread);
+      const dot = make("span", "unread", this.#strings.unread);
       dot.setAttribute("part", "row-unread");
       head.push(dot);
     }
-    const line = document.createElement("span");
-    line.className = "head";
+    const line = make("span", "head");
     line.append(...head);
-    const time = document.createElement("span");
-    time.className = "time";
+    const time = make("span", "time");
     time.setAttribute("part", "row-time");
     const format = this.#chat?.formatRelativeTime ?? null;
     time.textContent =
       format === null ? threadsRelativeTime(row.updatedAt, this.#strings) : format(row.updatedAt);
-    const sub = document.createElement("span");
-    sub.className = "sub";
+    const sub = make("span", "sub");
     sub.append(time);
     const drawn = markdownToText(row.preview);
     if (drawn !== "") {
-      const preview = document.createElement("span");
-      preview.className = "preview";
+      const preview = make("span", "preview");
       preview.setAttribute("part", "row-preview");
       preview.textContent =
         drawn.length <= PREVIEW_DRAWN ? drawn : `${drawn.slice(0, PREVIEW_DRAWN - 1).trimEnd()}…`;
@@ -443,24 +482,14 @@ export class AgUiThreads extends HTMLElement {
     main.append(line, sub);
   }
 
-  #dot(className: string, label: string): HTMLSpanElement {
-    const dot = document.createElement("span");
-    dot.className = className;
-    dot.textContent = label;
-    return dot;
-  }
-
   #renameButton(row: ThreadRow, title: string): HTMLButtonElement {
     const threadId = row.threadId;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "rename";
+    const button = make("button", "rename", "✎");
     button.setAttribute("part", "rename");
     button.setAttribute(
       "aria-label",
       this.#strings.rename.replace(/\{title\}/g, () => title),
     );
-    button.textContent = "✎";
     button.addEventListener("click", () => {
       this.#renaming = threadId;
       this.#renameDraft = row.title;
@@ -529,12 +558,9 @@ export class AgUiThreads extends HTMLElement {
   }
 
   #addDelete(item: HTMLLIElement, main: HTMLButtonElement, threadId: string, title: string): void {
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "delete";
+    const remove = make("button", "delete", "×");
     remove.setAttribute("part", "delete");
     remove.setAttribute("aria-label", this.#strings.delete.replace("{title}", title));
-    remove.textContent = "×";
     remove.addEventListener("click", () => {
       this.#confirming = threadId;
       this.#render();
@@ -547,20 +573,13 @@ export class AgUiThreads extends HTMLElement {
     item.toggleAttribute("data-confirming", true);
     main.hidden = true;
     remove.hidden = true;
-    const confirm = document.createElement("div");
-    confirm.className = "confirm";
+    const confirm = make("div", "confirm");
     confirm.setAttribute("part", "confirm");
     const question = document.createElement("span");
     question.textContent = this.#strings.deleteConfirm;
-    const yes = document.createElement("button");
-    yes.type = "button";
-    yes.className = "yes";
-    yes.textContent = this.#strings.deleteYes;
+    const yes = make("button", "yes", this.#strings.deleteYes);
     yes.addEventListener("click", () => this.#delete(threadId));
-    const no = document.createElement("button");
-    no.type = "button";
-    no.className = "no";
-    no.textContent = this.#strings.deleteNo;
+    const no = make("button", "no", this.#strings.deleteNo);
     no.addEventListener("click", () => {
       this.#confirming = null;
       this.#render();
@@ -600,4 +619,19 @@ function markOf(row: ThreadRow, detail: boolean): ThreadsMark | null {
     return row.status;
   }
   return row.unread === true && !detail ? "unread" : null;
+}
+
+/** An element with its class and its text; a button never submits. */
+function make<K extends "button" | "div" | "li" | "span" | "ul">(
+  tag: K,
+  className: string,
+  text = "",
+): HTMLElementTagNameMap[K] {
+  const made = document.createElement(tag);
+  if (tag === "button") {
+    made.setAttribute("type", "button");
+  }
+  made.className = className;
+  made.textContent = text;
+  return made;
 }
