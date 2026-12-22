@@ -163,17 +163,52 @@ exactly like yours, not privileged branches, so registering any of those names
 ### Built in: what pydantic-ai's AG-UI adapter sends
 
 pydantic-ai's own AG-UI adapter sends activities of its own, and each has a
-built-in renderer, so none of them shows in `unhandledActivityTypes`.
+built-in renderer, as has the record a cleaned file leaves, so none of them shows
+in `unhandledActivityTypes`.
 
 | `activityType` | Drawn as |
 | --- | --- |
 | `pydantic_ai_enqueued_messages` | Each user message's text as a user bubble (`message-user`), as text and never as HTML, in an `enqueued-messages` column with an `enqueued-messages-note` caption (string `enqueuedMessages`). Messages the run took in while it was working, through `RunContext.enqueue`. Other roles draw nothing. |
 | `mcp-apps` | A run notice (`run-notice-mcp-app`) that the app view cannot be shown here, naming its `resourceUri` (string `mcpAppUnsupported`, token `{uri}`). |
+| `pydantic_ai_file` | A file the model made: the picture when it is a raster image, and a download for any file. See [Files the model makes](#files-the-model-makes). |
+| `pydantic_ai_uploaded_file` | A run notice (`run-notice-model-file`, string `modelFileUploaded`) that the model's provider keeps a file. The activity names it by the provider's id and has no bytes, so there is nothing to draw or save. |
+| `django_spec_agents_stripped_file` | A run notice (`run-notice-model-file`, string `modelFileRemoved`) that a file was here and has been removed. It is what django-spec-agents' cleanup command leaves of a `pydantic_ai_file`. |
 | `pydantic_ai_compaction`, `pydantic_ai_tool_availability_delta`, `pydantic_ai_model_settings_delta`, `pydantic_ai_capability_load_delta` | Nothing: records the adapter keeps for the model. |
 
 `compaction`, the server's own notice, is separate and stays drawn. The
 adapter's enqueued messages are drawn only: `@ag-ui/client` does not send
 activities back to the server, so a later run does not see them as turns.
+
+### Files the model makes
+
+A model that makes an image, or any other file, sends nothing of it by default.
+Turn on django-ag-ui's `PRESERVE_FILE_DATA` (0.112.0 or later) and each file
+arrives as a `pydantic_ai_file` activity, `{ url, media_type }` with `url` a
+base64 `data:` URL. The chat draws it live, and again from a stored thread:
+
+- **A PNG, JPEG, GIF, WebP or AVIF** is drawn in an `<img>`, with
+  `modelFileImage` as its alternative text, over its name, its size and a
+  Download button.
+- **Any other type**, HTML and SVG included, is the name, the size and the
+  button. It is never drawn, framed or opened.
+- **A file it cannot read** is a notice (`modelFileUnreadable`): one with no
+  bytes, or with any URL but a base64 `data:` one. A remote address is neither
+  fetched nor linked.
+
+The file is treated as hostile, since the model may have read hostile text. One
+whose `media_type` disagrees with its URL is not drawn. Download saves the bytes
+as `application/octet-stream` and opens no tab, under a name the element makes
+from the type (`image.png`, `file.html`, or `file.bin` for a type it does not
+know), never one the model wrote. A saved HTML file is still a web page: opened
+from disk, it runs.
+
+A page with a Content-Security-Policy needs `data:` in its `img-src` for the
+picture; without it the download is still there. A thread kept in the browser is
+bound by the size of `sessionStorage`, which a few large images fill, so keep
+threads on the server (`data-threads-url`) when a model makes images.
+
+To draw files your own way, register a renderer for `pydantic_ai_file`: it
+replaces the built-in one, and the URL is then yours to check.
 
 ### Updating a surface in place, and drawing it inert on replay
 

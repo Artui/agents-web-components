@@ -753,6 +753,16 @@ export const PYDANTIC_AI_ACTIVITY_TYPE = {
    * Drawn as a notice that the view cannot be shown here.
    */
   MCP_APPS: "mcp-apps",
+  /**
+   * A file the model made (`{ url, media_type?, ... }`, `url` a base64 `data:`
+   * URL), sent when django-ag-ui's `PRESERVE_FILE_DATA` is on. A raster image is
+   * drawn, and every file has a download.
+   */
+  FILE: "pydantic_ai_file",
+  /** A file the model's provider holds (`{ file_id, provider_name }`), without its bytes. A notice. */
+  UPLOADED_FILE: "pydantic_ai_uploaded_file",
+  /** What django-spec-agents' cleanup command leaves of a {@link FILE}: no `url`. A notice. */
+  STRIPPED_FILE: "django_spec_agents_stripped_file",
 } as const;
 
 /**

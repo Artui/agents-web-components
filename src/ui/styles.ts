@@ -29,6 +29,7 @@ import { HISTORY_STYLES } from "./history/history_styles.js";
 import { APPROVAL_STYLES } from "./interrupts/approval_styles.js";
 import { CONFIRMATION_STYLES } from "./interrupts/confirmation_styles.js";
 import { QUESTION_STYLES } from "./interrupts/question_styles.js";
+import { MODEL_FILE_STYLES } from "./model_files/model_file_styles.js";
 import { PLACE_STYLES } from "./place/place_styles.js";
 import { COLLAPSE_STYLES } from "./placement/collapse_styles.js";
 import { DOCK_STYLES } from "./placement/dock_styles.js";
@@ -135,6 +136,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     ANSWERED_BY_MODEL_STYLES,
     CHILD_SESSION_REPORT_STYLES,
     CITATION_STYLES,
+    MODEL_FILE_STYLES,
     // The step group restates, inside a group, card rules the modules above set
     // at rest; it outweighs them rather than relying on order, and sits ahead
     // of the themes so a theme restating a group rule at equal weight wins.
