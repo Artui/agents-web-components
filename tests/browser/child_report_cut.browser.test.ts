@@ -389,17 +389,36 @@ describe("what the cut hides", () => {
 });
 
 describe("the reader's place", () => {
-  it("is at the foot once a long report is drawn, and stays there through the button", async () => {
+  it("is at the foot once drawn, holds the report's top on opening, and stays on closing", async () => {
     const el = await reloaded({ report: LONG });
     expect(list(el).scrollHeight).toBeGreaterThan(list(el).clientHeight - 1);
     expect(fromFoot(el)).toBeLessThanOrEqual(1);
+    const title = find(el, `${REPORT} .child-report-title`);
+    const titled = top(title);
 
-    for (const expanded of ["true", "false"]) {
-      button(el).click();
-      await settle();
-      expect(button(el).getAttribute("aria-expanded")).toBe(expanded);
-      expect(fromFoot(el)).toBeLessThanOrEqual(1);
-    }
+    await userEvent.click(button(el));
+    await settle();
+    expect(button(el).getAttribute("aria-expanded")).toBe("true");
+    expect(Math.abs(top(title) - titled)).toBeLessThan(2);
+
+    list(el).scrollTop = list(el).scrollHeight;
+    await settle();
+    await userEvent.click(button(el));
+    await settle();
+    expect(button(el).getAttribute("aria-expanded")).toBe("false");
+    expect(fromFoot(el)).toBeLessThanOrEqual(1);
+  });
+
+  it("is not thrown to the foot by a message that follows the opening at once", async () => {
+    const el = await reloaded({ report: LONG });
+    const title = find(el, `${REPORT} .child-report-title`);
+    const titled = top(title);
+
+    button(el).click();
+    el.appendMessage("assistant", "And one more thing.");
+    await settle();
+
+    expect(Math.abs(top(title) - titled)).toBeLessThan(2);
   });
 
   it("holds the report's top on opening and the button on closing, away from the foot", async () => {
