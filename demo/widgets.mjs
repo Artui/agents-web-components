@@ -1,9 +1,9 @@
 // The server behind the widget demo: the routes of docs/contract/widgets.md that
-// <ag-ui-widget>, the list of them and the chat's save control call, under /widgets/, for one viewer, two
-// widgets that are always there and the last few saved from the chat.
+// <ag-ui-widget>, the list of them and the chat's save control call, under /widgets/, for one viewer, the
+// widgets that start here and the last few saved from the chat.
 //
 // - GET    /widgets/               every widget, or with ?pinned=1 the pinned ones, and the modes
-//                                  the save form offers; a shared save is live only
+//                                  the save form offers
 // - POST   /widgets/               a save, 400 for a live one of a surface with nothing to
 //                                  refresh; it is kept, pinned, until the server stops. A
 //                                  title with "lost" in it loses the answer: a 504 at once,
@@ -17,10 +17,14 @@
 //                                  X-Demo-Restore has every first one again
 // - PATCH  /widgets/<id>/          share it or take it back, where its row's "scopes" says so:
 //                                  "months" and "october" go either way, "images" taken back is
-//                                  Ana Sousa's alone and leaves the list, and "invoices" is a
-//                                  400, since one of its buttons would stop working
+//                                  Ana Sousa's alone and leaves the list, and "reminders" is a
+//                                  400, since its button would stop working. "invoices" is never
+//                                  offered: it has frozen paths, and a live widget with any is
+//                                  not moved
 //
 // "months" is live and holds charts alone: its amounts change at each read, and /budget is refused.
+//
+// "reminders" is live, its one path bound: the invoices of "invoices" still waiting, and a button.
 //
 // "invoices" is live. Its /invoices and /collected are read again and change each time,
 // /delivery fails on every third read, /budget is refused, /note is held by the page, and
@@ -83,6 +87,12 @@ const PATHS = [
   { path: "/message", binding: "frozen" },
 ];
 const NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
+/** The small live widget with nothing frozen, whose share the server refuses for its button. */
+const REMINDER_COMPONENTS = [
+  { id: "root", component: "Column", children: ["waiting", "remind"] },
+  text("waiting", format("Invoices waiting to be paid: ${/waiting}")),
+  ...button("remind", "Send reminders", "send_reminders", { message: "Your invoice is due." }),
+];
 const FROZEN = { currency: "EUR", message: "Your invoice is due." };
 const SAVED = {
   invoices: {
@@ -104,17 +114,19 @@ const open = [
   { number: 1042, customer: CUSTOMERS[1], total: 640 },
   { number: 1043, customer: CUSTOMERS[2], total: 75 },
 ];
-const pinned = new Set(["invoices", "november"]);
+const PINNED_AT_START = ["invoices", "reminders", "november"];
+const pinned = new Set(PINNED_AT_START);
 /** Which of the ones that start here the viewer deleted. */
 const deleted = new Set();
 /** The scope each of them was moved to, and the ones this viewer may move. */
 const moved = new Map();
-const MOVABLE = new Set(["invoices", "months", "october", "images"]);
+const MOVABLE = new Set(["reminders", "months", "october", "images"]);
 const BUTTON_REFUSED =
   'The button "send_reminders" would stop working once shared: a shared widget fixes [\'to\'] to a value the tool\'s schema does not list. Saving the widget again as shared, from the chat, may bind the button another way.';
 /** When each widget was saved, newest first, as the list has them. */
 const CREATED = {
   invoices: "2026-12-07T09:00:00+00:00",
+  reminders: "2026-12-03T11:00:00+00:00",
   november: "2026-11-30T16:30:00+00:00",
   images: "2026-11-12T10:15:00+00:00",
   months: "2026-11-05T08:30:00+00:00",
@@ -177,7 +189,7 @@ function move(res, id, scope) {
     json(res, 400, { error: "scope must be personal or shared", field: "scope" });
   } else if (!movable(id)) {
     json(res, 403, { error: "This caller may not change the widget's scope." });
-  } else if (id === "invoices" && scope === "shared") {
+  } else if (id === "reminders" && scope === "shared") {
     json(res, 400, { error: BUTTON_REFUSED, field: "scope" });
   } else {
     const kept = saves.get(id);
@@ -277,6 +289,30 @@ function monthsWidget() {
   };
 }
 
+/** What a read of "reminders" finds: the invoices still open. */
+function waitingOutcomes() {
+  return [{ path: "/waiting", status: "ok", value: open.length }];
+}
+
+/** A live widget with one bound path and one bound button. */
+function remindersWidget() {
+  const { catalogId } = HOST_CATALOG;
+  const dataModel = { waiting: open.length };
+  const createSurface = { surfaceId: "widget-reminders", catalogId, components: REMINDER_COMPONENTS, dataModel };
+  return {
+    id: "reminders",
+    title: "Payment reminders",
+    scope: moved.get("reminders") ?? "personal",
+    mode: "live",
+    pinned: pinned.has("reminders"),
+    catalogId,
+    operations: [{ version: "1.0", createSurface }],
+    paths: [{ path: "/waiting", binding: "bound" }],
+    actions: [{ name: "send_reminders", binding: "bound" }],
+    minRefreshSeconds: 0,
+  };
+}
+
 function widget(id, host) {
   if (saves.has(id)) {
     return savedWidget(id);
@@ -286,6 +322,9 @@ function widget(id, host) {
   }
   if (id === "months") {
     return monthsWidget();
+  }
+  if (id === "reminders") {
+    return remindersWidget();
   }
   const snapshot = SNAPSHOTS[id];
   const surfaceId = `widget-${id}`;
@@ -549,8 +588,8 @@ export function widgetsRoute(req, res, path) {
   // The chat's page sends no CSRF token, so these two ask for none.
   if (path === "/widgets/" && req.method === "GET") {
     if (req.headers["x-demo-restore"] !== undefined) {
-      if (deleted.has("invoices")) {
-        pinned.add("invoices");
+      for (const id of PINNED_AT_START.filter((id) => deleted.has(id))) {
+        pinned.add(id);
       }
       deleted.clear();
       moved.clear();
@@ -560,7 +599,7 @@ export function widgetsRoute(req, res, path) {
       widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)]
         .filter((id) => visible(id) && (!only || pinned.has(id)))
         .map(row),
-      modes: { personal: ["live", "snapshot"], shared: ["live"] },
+      modes: { personal: ["live", "snapshot"], shared: ["live", "snapshot"] },
     });
     return true;
   }
@@ -599,6 +638,8 @@ export function widgetsRoute(req, res, path) {
       } else if (id === "months" && route === "refresh") {
         monthReads += 1;
         json(res, 200, { paths: widgetOutcomes(monthReads) });
+      } else if (id === "reminders" && route === "refresh") {
+        json(res, 200, { paths: waitingOutcomes() });
       } else {
         post(res, snapshot, route, body);
       }

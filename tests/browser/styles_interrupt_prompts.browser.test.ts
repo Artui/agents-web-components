@@ -2,12 +2,14 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { viewConsent } from "../../src/mcp_apps/view_consent.js";
 import { requestApproval } from "../../src/ui/interrupts/approval_card.js";
 import { requestConfirmation } from "../../src/ui/interrupts/confirmation_card.js";
+import { DEFAULT_UI_STRINGS } from "../../src/ui/ui_strings.js";
 import { makeFakeAgent } from "../helpers/fake_agent.js";
 
 /**
- * The question on the approval and confirmation cards, as it is laid out.
+ * The question on the approval, confirmation and MCP App consent cards, as it is laid out.
  *
  * A server writes a question over several lines (a routine's prompt and its
  * schedule), and the card sets it as text, so only the stylesheet decides
@@ -60,6 +62,16 @@ const CARDS = [
     },
     card: ".confirm",
     body: ".confirm-body",
+  },
+  {
+    kind: "MCP App consent",
+    // Its question is one of the element's strings, which a host words.
+    open: (list: HTMLElement, message: string): void => {
+      const strings = { ...DEFAULT_UI_STRINGS, mcpAppConfirmMessage: message };
+      void viewConsent(list, () => strings).ask({ method: "ui/message", text: "Hello" });
+    },
+    card: ".mcp-app-consent",
+    body: ".mcp-app-consent .confirm-body",
   },
 ];
 

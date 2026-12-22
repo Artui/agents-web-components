@@ -484,6 +484,10 @@ lands. A refusal is worded under the row, or under the panel's controls when the
 `no_delegation` as `subAgentControlFinished`, `stopping` (a stop was already asked for) as
 `subAgentControlStopping`, and the rest as for the task controls.
 
+After the run's stream drops, Stop on a background task whose delegating call had returned stays,
+as the panel's Cancel does, because the task may still be running on the server; a press on one
+that has finished says so (`subAgentControlFinished`).
+
 While its request is in flight Stop is `aria-disabled`, not `disabled`, so it keeps keyboard focus,
 on a refusal too. When a focused Stop goes, focus moves to the folded row's head, or in an opened
 group to the panel's row (the panel itself while the child has called no tool and the row opens
