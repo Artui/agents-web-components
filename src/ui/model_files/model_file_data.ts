@@ -33,8 +33,12 @@ export function modelFileData(content: unknown): ModelFileData | null {
   if (header === null || !decodes(base64)) {
     return null;
   }
-  const named = essence(header[1]);
-  const agreed = declared === undefined || declared === null || essence(declared) === named;
+  const named = essence(header[1] as string);
+  // A declared type that is not text is never coerced: doing so can throw, or make it agree.
+  const agreed =
+    declared === undefined ||
+    declared === null ||
+    (typeof declared === "string" && essence(declared) === named);
   const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
   return {
     mediaType: agreed ? named : null,
@@ -44,8 +48,8 @@ export function modelFileData(content: unknown): ModelFileData | null {
 }
 
 /** A media type without its parameters, or `null` for anything not shaped like one. */
-function essence(value: unknown): string | null {
-  const type = String(value).replace(/;.*$/s, "").trim().toLowerCase();
+function essence(value: string): string | null {
+  const type = value.replace(/;.*$/s, "").trim().toLowerCase();
   return /^[a-z0-9][\w.+-]*\/[a-z0-9][\w.+-]*$/.test(type) ? type : null;
 }
 
