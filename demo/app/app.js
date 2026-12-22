@@ -559,6 +559,21 @@ function mount(pathname, restart) {
     },
   });
 
+  if (scenario?.slug === "approvals") {
+    chat.registerTool({
+      name: "publish_digest",
+      description: "Publish the weekly digest. Destructive: asks for confirmation.",
+      parameters: {
+        type: "object",
+        properties: {},
+        [X_DESTRUCTIVE_KEY]: true,
+        "x-confirm": "Publish the digest?\nTo: the whole team\nWhen: now",
+        "x-summary": "Publish digest",
+      },
+      handler: async () => "published",
+    });
+  }
+
   $("save").addEventListener("click", () => {
     $("banner").classList.add("show");
   }, { signal });

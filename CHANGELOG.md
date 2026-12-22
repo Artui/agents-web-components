@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A question written on several lines is drawn on several lines.** The approval card and the
+  confirmation card collapsed its newlines, so a routine's prompt and schedule read as one run-on
+  paragraph. A long unbroken word, such as an address, now breaks inside the card instead of running
+  past its edge. The consent card an MCP App view raises shares the confirmation card's question
+  style, and behaves the same. Host opt-in: none, a host has nothing to opt in to.
+
 ## [0.49.0] — 2026-12-22
 
 ### Added
