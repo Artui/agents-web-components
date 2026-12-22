@@ -105,7 +105,8 @@ opened, each of those cards says so itself and the row drops the count. `data-co
 
 Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-group-running`,
 `tool-group-done` or `tool-group-error`), `tool-group-head` (the button), `tool-group-icon`, `tool-group-label`,
-`tool-group-meta` (holding one `.tool-group-note` per note), `tool-group-stop` and
+`tool-group-meta` (holding one `.tool-group-note` per note), `tool-group-stop`, its mark
+`tool-group-stop-icon` and
 `tool-group-stop-error` (see [Stopping a delegation](#stopping-a-delegation)), `tool-group-list` (the cards), and
 `tool-card-repeat` on a repeated step. The focus ring is `--ag-ui-ring` and the disclosure chevron
 `--ag-ui-ico-chevron`. Strings (`strings` / `data-strings`): `toolGroupSteps`,
@@ -501,8 +502,23 @@ stands is on the `subagent` part:
 | `data-stop` | `offered` while Stop can be pressed, `sending` while its request is in flight, `requested` once `stop_requested` arrived |
 | `data-stop-refusal` | the words of a refused stop, until the next press or the end of the offer |
 
-The parts are `tool-group-stop` and `tool-group-stop-error` on the row, and `subagent-stop` in the
-panel. The button's word is the `stop` string, its accessible name `subAgentStop`.
+The parts are `tool-group-stop`, `tool-group-stop-icon` and `tool-group-stop-error` on the row, and
+`subagent-stop` in the panel. The panel's button shows the word of the `stop` string. The row's
+shows no word, only the composer's stop mark, so what it stops is named by the row's own note.
+Both have `subAgentStop` as their accessible name and tooltip; for a sub-agent with no name the
+row's is named `stop`.
+
+To swap the row's mark for your own, style its part, `tool-group-stop-icon`: the drawn mark takes
+the holder's `color`, so make that transparent and paint yours as its background:
+
+```css
+ag-ui-chat::part(tool-group-stop-icon) {
+  color: transparent;
+  background: url("/static/stop.svg") center / contain no-repeat;
+}
+```
+
+A slot cannot be used, since the row repeats and a named slot can only be filled once.
 
 ### Child sessions
 

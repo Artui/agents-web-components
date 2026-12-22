@@ -37,7 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that does not want it sets `data-share-button="false"`, and one with its own strings translates the
   new ones.
 - **Stop a running sub-agent from its folded row.** Under the default `grouped` tool display the row
-  has a Stop beside its head while a sub-agent in it runs. It stops the delegation the row names,
+  has a Stop beside its head while a sub-agent in it runs, drawn as the composer's stop mark with no
+  word, and named "Stop {agent}" to a screen reader and in its tooltip. It stops the delegation the row names,
   and where the row's note is something else (a waiting count, another step, or nothing, as after a
   background task's call settled) the row also says "Delegated to {agent}" for the one it acts on.
   With several running, each of the others has a Stop in its own panel, one click down. When the
@@ -48,7 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the delegation is a task, which it force-cancels through the task's existing route, and it goes when
   the stream says a stop was requested. The panel's Steer, Answer and Cancel are unchanged. New
   strings: `subAgentStop`, `subAgentControlStopping`; new parts: `tool-group-stop`,
-  `tool-group-stop-error`, `subagent-stop`; new attributes on the `subagent` part: `data-stop`,
+  `tool-group-stop-icon`, `tool-group-stop-error`, `subagent-stop`; new attributes on the `subagent` part: `data-stop`,
   `data-stop-refusal`. See
   [Stopping a delegation](https://artui.github.io/agents-web-components/tool-calls/#stopping-a-delegation).
   Host opt-in: none beyond `data-threads-url`, which the task controls already need. A server without

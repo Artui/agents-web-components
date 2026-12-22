@@ -61,7 +61,7 @@ describe("ToolStepGroup", () => {
     expect(text(group, ".tool-group-meta")).toBe(DEFAULT_UI_STRINGS.subAgentWorking);
   });
 
-  it("offers a Stop with no name for a sub-agent that gave none, and none once it is over", async () => {
+  it("names the Stop by its word for a sub-agent that gave no name, and drops it once over", async () => {
     const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
     const card = step("pending");
     card.innerHTML =
@@ -70,8 +70,9 @@ describe("ToolStepGroup", () => {
     const stop = group.element.querySelector(".tool-group-stop") as HTMLButtonElement;
 
     expect(stop.hidden).toBe(false);
-    expect(stop.hasAttribute("aria-label")).toBe(false);
-    expect(stop.textContent).toBe(DEFAULT_UI_STRINGS.stop);
+    expect(stop.getAttribute("aria-label")).toBe(DEFAULT_UI_STRINGS.stop);
+    expect(stop.title).toBe(DEFAULT_UI_STRINGS.stop);
+    expect(stop.textContent).toBe("");
     // Nothing behind it to press, and nothing thrown.
     stop.click();
 

@@ -71,13 +71,28 @@ export const SUBAGENT_CONTROL_STYLES: string = `
   color: var(--_danger);
 }
 
-/* In a row of small text, and still a full target for a finger. */
+/* A mark alone, in a full target for a finger; its name and tooltip say what it
+   stops, and so does the row beside it. */
 .tool-group-stop {
   box-sizing: border-box;
+  min-width: 24px;
   min-height: 24px;
-  padding-block: 1px;
-  font-size: var(--_text-xs);
-  line-height: 1.3;
+  padding: 2px;
+  line-height: 0;
+}
+
+/* Drawn in the ink of the button, which forced colours repaint with it. */
+.tool-group-stop-icon {
+  display: block;
+  width: var(--_glyph-size);
+  height: var(--_glyph-size);
+  margin: 0 auto;
+}
+
+.tool-group-stop-icon .glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .subagent-stop:focus-visible,

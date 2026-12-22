@@ -74,11 +74,23 @@ describe("Stop on a folded row whose sub-agent runs", () => {
     expect(one(el, ".tool-group").getAttribute("data-open")).toBe("false");
     expect(one(el, ".tool-group-meta").textContent).toBe("Delegated to researcher");
     expect(stop(el).hidden).toBe(false);
-    expect(stop(el).textContent).toBe("Stop");
     expect(stop(el).getAttribute("aria-label")).toBe("Stop researcher");
     expect(stop(el).title).toBe("Stop researcher");
     expect(stop(el).closest(".tool-group-head")).toBeNull();
     expect(stop(el).previousElementSibling).toBe(one(el, ".tool-group-head"));
+  });
+
+  it("draws the stop mark alone, in a holder with a part of its own", async () => {
+    const { el } = await run(cutAt("plain", "stop_requested")[0]);
+    const holder = one(el, ".tool-group-stop-icon");
+
+    expect(stop(el).textContent).toBe("");
+    expect([...stop(el).children]).toEqual([holder]);
+    expect(holder.getAttribute("part")).toBe("tool-group-stop-icon");
+    expect(holder.getAttribute("aria-hidden")).toBe("true");
+    expect(holder.querySelector("svg.glyph.glyph--solid rect")).not.toBeNull();
+    // The panel's stands among Steer, Answer and Cancel, and keeps its word.
+    expect(one(el, ".subagent-stop").textContent).toBe("Stop");
   });
 
   it("posts the delegation's stop with no body, and changes nothing by itself", async () => {
@@ -323,6 +335,9 @@ describe("The folded row names what its Stop acts on", () => {
     expect(one(el, ".subagent").hasAttribute("data-agent")).toBe(false);
     expect(notes(el)).toEqual(["Search orders", DEFAULT_UI_STRINGS.subAgentWorking]);
     expect(stop(el).hidden).toBe(false);
+    // With no agent to name, the mark still has a name and a tooltip.
+    expect(stop(el).getAttribute("aria-label")).toBe(DEFAULT_UI_STRINGS.stop);
+    expect(stop(el).title).toBe(DEFAULT_UI_STRINGS.stop);
   });
 
   it("adds nothing once there is no Stop", async () => {

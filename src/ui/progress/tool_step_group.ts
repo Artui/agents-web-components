@@ -1,4 +1,5 @@
 import {
+  ICON_STOP,
   SUBAGENT_PHASE,
   TOOL_CALL_STATUS,
   TOOL_GROUP_DISPLAY,
@@ -173,7 +174,13 @@ export class ToolStepGroup {
     this.#stop.type = "button";
     this.#stop.className = "tool-group-stop";
     this.#stop.setAttribute("part", "tool-group-stop");
-    this.#stop.textContent = strings.stop;
+    const mark = document.createElement("span");
+    mark.className = "tool-group-stop-icon";
+    mark.setAttribute("part", "tool-group-stop-icon");
+    mark.setAttribute("aria-hidden", "true");
+    // Author-written markup from constants, never message content.
+    mark.innerHTML = ICON_STOP;
+    this.#stop.append(mark);
     this.#stop.addEventListener("click", () => {
       // A press meant for the last delegation must not stop the one that took its place.
       if (performance.now() - this.#stopPassedAt < STOP_SWAP_GUARD_MS) {
@@ -367,14 +374,11 @@ export class ToolStepGroup {
       this.#stop.removeAttribute("aria-disabled");
     }
     const agent = panel?.getAttribute("data-agent") ?? null;
-    if (agent === null) {
-      this.#stop.removeAttribute("aria-label");
-      this.#stop.removeAttribute("title");
-    } else {
-      const label = fillUiString(this.#strings.subAgentStop, { agent });
-      this.#stop.setAttribute("aria-label", label);
-      this.#stop.title = label;
-    }
+    // The button draws a mark alone, so it is always named.
+    const label =
+      agent === null ? this.#strings.stop : fillUiString(this.#strings.subAgentStop, { agent });
+    this.#stop.setAttribute("aria-label", label);
+    this.#stop.title = label;
     const refusal = panel?.getAttribute("data-stop-refusal") ?? null;
     this.#stopError.textContent = refusal;
     this.#stopError.hidden = refusal === null;

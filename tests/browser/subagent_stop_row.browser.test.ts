@@ -4,6 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cdp } from "vitest/browser";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
@@ -95,7 +96,9 @@ describe("Stop on the folded row (real browser)", () => {
           }
         }
         expect(messages.scrollWidth).toBeLessThanOrEqual(messages.clientWidth);
-        // One word on one line, and a target a finger can hit.
+        // The mark alone, and a target a finger can hit.
+        expect(stop.width).toBeGreaterThanOrEqual(24);
+        expect(stop.width).toBeLessThan(30);
         expect(stop.height).toBeGreaterThanOrEqual(24);
         expect(stop.height).toBeLessThan(30);
       });
@@ -134,11 +137,44 @@ describe("Stop on the folded row (real browser)", () => {
           }
         }
         expect(messages.scrollWidth).toBeLessThanOrEqual(messages.clientWidth);
+        expect(stop.width).toBeGreaterThanOrEqual(24);
+        expect(stop.width).toBeLessThan(30);
         expect(stop.height).toBeGreaterThanOrEqual(24);
         expect(stop.height).toBeLessThan(30);
       });
     }
   }
+
+  it("centres the mark in its target, in the danger ink", async () => {
+    const { el } = await run("470px");
+    const button = one(el, ".tool-group-stop");
+    const glyph = one(el, ".tool-group-stop-icon").querySelector("svg") as SVGElement;
+    const outer = button.getBoundingClientRect();
+    const inner = glyph.getBoundingClientRect();
+
+    expect(inner.width).toBeGreaterThanOrEqual(16);
+    expect(inner.width).toBeCloseTo(inner.height, 1);
+    expect(inner.left - outer.left).toBeCloseTo(outer.right - inner.right, 0);
+    expect(inner.top - outer.top).toBeCloseTo(outer.bottom - inner.bottom, 0);
+    expect(getComputedStyle(glyph).fill).toBe(getComputedStyle(button).color);
+  });
+
+  it("keeps the mark visible in forced colours", async () => {
+    await cdp().send("Emulation.setEmulatedMedia", {
+      features: [{ name: "forced-colors", value: "active" }],
+    });
+    try {
+      const { el } = await run("470px");
+      expect(matchMedia("(forced-colors: active)").matches).toBe(true);
+      const button = one(el, ".tool-group-stop");
+      const glyph = one(el, ".tool-group-stop-icon").querySelector("svg") as SVGElement;
+
+      expect(getComputedStyle(glyph).fill).toBe(getComputedStyle(button).color);
+      expect(getComputedStyle(glyph).fill).not.toBe(getComputedStyle(button).backgroundColor);
+    } finally {
+      await cdp().send("Emulation.setEmulatedMedia", { features: [] });
+    }
+  });
 
   it("does not make the row taller than the head beside it", async () => {
     const { el } = await run("470px");
