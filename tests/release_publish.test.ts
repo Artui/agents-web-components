@@ -243,12 +243,15 @@ describe("release-publish.sh once the version is tagged", () => {
     expect(created(run("finalize", { draft }).calls)).toHaveLength(creates);
   });
 
-  it.each(["v1.2.0", "v1.10.0", "v2.0.0"])("does not replace %s as the latest", (newer) => {
-    git(origin, "tag", "v1.1.0");
-    git(origin, "tag", newer);
-    expect(run("prepare").outputs).toEqual(gates(false, true, false));
-    expect(created(run("finalize").calls)[0]).toContain("--latest=false");
-  });
+  it.each(["v1.1.1", "v1.2.0", "v1.10.0", "v2.0.0"])(
+    "does not replace %s as the latest",
+    (newer) => {
+      git(origin, "tag", "v1.1.0");
+      git(origin, "tag", newer);
+      expect(run("prepare").outputs).toEqual(gates(false, true, false));
+      expect(created(run("finalize").calls)[0]).toContain("--latest=false");
+    },
+  );
 
   it("does not take a pre-release for a newer version", () => {
     git(origin, "tag", "v1.1.0");
@@ -342,7 +345,7 @@ describe("release-publish.sh all, on a workstation", () => {
 });
 
 describe("release.yml", () => {
-  /** Each step's name (or action) and the `prepare` outputs its `if:` waits for. */
+  /** Each step's name (or action) and the `prepare` output that is its whole `if:`. */
   function steps(): [string, string[]][] {
     const workflow = readFileSync(join(ROOT, ".github", "workflows", "release.yml"), "utf8");
     return workflow
@@ -352,8 +355,8 @@ describe("release.yml", () => {
         const [first = ""] = step.split("\n");
         const name = first.replace(/^(name|uses): /, "").replace(/@.*/, "");
         const condition = /^ {8}if: (.*)$/m.exec(step)?.[1] ?? "";
-        const found = condition.matchAll(/steps\.prepare\.outputs\.(\w+) == 'true'/g);
-        return [name, [...found].map((match) => match[1] ?? "")];
+        const gate = /^steps\.prepare\.outputs\.(\w+) == 'true'$/.exec(condition)?.[1];
+        return [name, condition ? [gate ?? condition] : []];
       });
   }
 
