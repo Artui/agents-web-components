@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Stop a running sub-agent from its folded row.** Under the default `grouped` tool display the row
+  has a Stop beside its head while a sub-agent in it runs. It stops the one the row names; with
+  several running, each of the others has a Stop in its own panel, one click down. It appears when
+  the server says it can stop the delegation (the `stoppable` step, django-ag-ui 0.114.0 or later) or
+  the delegation is a task, which it force-cancels through the task's existing route, and it goes when
+  the stream says a stop was requested. The panel's Steer, Answer and Cancel are unchanged. New
+  strings: `subAgentStop`, `subAgentControlStopping`; new parts: `tool-group-stop`,
+  `tool-group-stop-error`, `subagent-stop`; new attributes on the `subagent` part: `data-stop`,
+  `data-stop-refusal`. See
+  [Stopping a delegation](https://artui.github.io/agents-web-components/tool-calls/#stopping-a-delegation).
+  Host opt-in: none beyond `data-threads-url`, which the task controls already need. A server without
+  the stop route sends no `stoppable` step, so a plain delegation there has no Stop; a page that sets
+  `strings` or `data-strings` in another language has two to translate.
+
 ## [0.49.0] — 2026-12-22
 
 ### Added

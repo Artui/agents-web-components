@@ -9,6 +9,9 @@
  * `cancel_requested`, `retried`) arrive under the server's task control with
  * `tool: null` and a `task` record, narrowed by {@link asTask}.
  *
+ * **The two stop steps** (`stoppable`, `stop_requested`) arrive with `tool: null`
+ * and no `task`, on any delegation a server with the stop route can reach.
+ *
  * **The three lifecycle phases are still accepted here, deliberately.** A current
  * server sends only `tool_call` and `tool_result` on this carrier -- the
  * delegation's lifetime moved to the protocol's `SUBAGENT_*` events -- but a
@@ -23,19 +26,18 @@
  * announcement must not take a run down with it — the same rule the invalidation
  * channel applies to the same field. What is refused here is only what cannot be
  * rendered at all: without a `delegationId` there is no card to attach to, and
- * without a known `phase` there is no state to be in. Everything else degrades to
+ * without a known `phase` there is nothing to draw. Everything else degrades to
  * `null`, which the panel reads as "said nothing about this".
  */
 
 import { SUBAGENT_PHASE } from "../../constants.js";
-import type {
-  SubAgentPhase,
-  SubAgentTask,
-  SubAgentTool,
-  SubAgentUpdate,
-} from "./subagent_panel.js";
+import type { SubAgentStep, SubAgentTask, SubAgentTool, SubAgentUpdate } from "./subagent_panel.js";
 
-const PHASES: readonly string[] = Object.values(SUBAGENT_PHASE);
+const STEPS: ReadonlySet<string> = new Set<SubAgentStep>([
+  ...Object.values(SUBAGENT_PHASE),
+  "stoppable",
+  "stop_requested",
+]);
 
 /** A record view of `value`, or `null` for anything that is not an object. */
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -115,12 +117,12 @@ export function subAgentUpdate(value: unknown): SubAgentUpdate | null {
   }
   const delegationId = asText(record["delegationId"]);
   const phase = record["phase"];
-  if (delegationId === null || typeof phase !== "string" || !PHASES.includes(phase)) {
+  if (delegationId === null || typeof phase !== "string" || !STEPS.has(phase)) {
     return null;
   }
   return {
     delegationId,
-    phase: phase as SubAgentPhase,
+    phase: phase as SubAgentStep,
     agent: asText(record["agent"]),
     status: asText(record["status"]),
     tool: asTool(record["tool"]),

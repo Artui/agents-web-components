@@ -48,7 +48,7 @@ describe("the stop of one delegation, in the contract", () => {
     }
   });
 
-  it("names the two stop phases in the step table, and the component drops both today", () => {
+  it("names the two stop steps in the step table, and the component draws both", () => {
     expect(STEPS).toContain(
       "| `stoppable` | after `started`, when the server can stop this delegation | nothing more |",
     );
@@ -57,10 +57,10 @@ describe("the stop of one delegation, in the contract", () => {
     );
     for (const phase of ["stoppable", "stop_requested"]) {
       const step = { delegationId: "call-1", agent: "researcher", phase, status: "s", tool: null };
-      expect(subAgentUpdate(step), phase).toBeNull();
+      expect(subAgentUpdate(step)?.phase, phase).toBe(phase);
     }
     expect(
-      subAgentUpdate({ delegationId: "call-1", agent: "r", phase: "started", status: "s" }),
-    ).not.toBeNull();
+      subAgentUpdate({ delegationId: "call-1", agent: "r", phase: "paused", status: "s" }),
+    ).toBeNull();
   });
 });

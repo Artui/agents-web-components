@@ -1,5 +1,6 @@
-// A running task's controls, under its sub-agent row: a question, three small
-// buttons, a one-line reply field and a refusal line. Every class here that
+// A running delegation's controls, under its sub-agent row: a question, small
+// buttons, a one-line reply field and a refusal line; and the Stop beside a
+// folded step group's head, here because only a delegation draws it. Every class here that
 // declares a display has its own hidden rule, since the panel hides each part
 // with the hidden attribute.
 
@@ -37,7 +38,9 @@ export const SUBAGENT_CONTROL_STYLES: string = `
 .subagent-steer,
 .subagent-answer,
 .subagent-cancel,
-.subagent-reply-send {
+.subagent-stop,
+.subagent-reply-send,
+.tool-group-stop {
   flex: none;
   padding: 3px 10px;
   border: 1px solid var(--_border);
@@ -62,14 +65,33 @@ export const SUBAGENT_CONTROL_STYLES: string = `
   color: var(--_on-accent);
 }
 
-.subagent-cancel {
+.subagent-cancel,
+.subagent-stop,
+.tool-group-stop {
   color: var(--_danger);
+}
+
+/* In a row of small text, and still a full target for a finger. */
+.tool-group-stop {
+  box-sizing: border-box;
+  min-height: 24px;
+  padding-block: 1px;
+  font-size: var(--_text-xs);
+  line-height: 1.3;
+}
+
+.subagent-stop:focus-visible,
+.tool-group-stop:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: 1px;
 }
 
 .subagent-steer:disabled,
 .subagent-answer:disabled,
 .subagent-cancel:disabled,
-.subagent-reply-send:disabled {
+.subagent-stop:disabled,
+.subagent-reply-send:disabled,
+.tool-group-stop:disabled {
   cursor: default;
   opacity: 0.6;
 }
@@ -77,6 +99,11 @@ export const SUBAGENT_CONTROL_STYLES: string = `
 .subagent-steer[hidden],
 .subagent-answer[hidden],
 .subagent-cancel[hidden] {
+  display: none;
+}
+
+/* The run ended under the call, so there is nothing left to stop. */
+.tool-call[data-status="interrupted"] .subagent-stop {
   display: none;
 }
 
@@ -103,9 +130,11 @@ export const SUBAGENT_CONTROL_STYLES: string = `
   font: inherit;
 }
 
-.subagent-control-error {
+.subagent-control-error,
+.tool-group-stop-error {
   margin: 0;
   color: var(--_danger);
   font-size: 0.9em;
+  overflow-wrap: anywhere;
 }
 `;

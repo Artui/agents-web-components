@@ -183,8 +183,8 @@ const INTERNAL_ATTRIBUTES = new Set([
   // Read by a step group off the nodes it holds: a card's status, whether a
   // question or confirmation is open on it, whether it has arguments or a
   // result to show, the record of who let it through, the group's own
-  // disclosure state, and the name, task and answerable question a sub-agent
-  // panel stamps on itself.
+  // disclosure state, and the name, task, answerable question and stop a
+  // sub-agent panel stamps on itself; the panel reads its own phase and stop back.
   "data-status",
   "data-asking",
   "data-has-args",
@@ -195,6 +195,9 @@ const INTERNAL_ATTRIBUTES = new Set([
   "data-agent",
   "data-task-id",
   "data-answerable",
+  "data-phase",
+  "data-stop",
+  "data-stop-refusal",
   // Stamped on a child report's link by its card, read back when the link is clicked.
   "data-thread-id",
   "data-agent-id",

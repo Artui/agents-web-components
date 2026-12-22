@@ -55,6 +55,21 @@ ${GROUPED} .tool-group {
   min-width: 0;
 }
 
+/* The head and, while a delegation in the group can be stopped, its Stop. The
+   head gives way: its text wraps, and Stop keeps its size beside it. */
+${GROUPED} .tool-group-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Opened, each delegation's own panel has its Stop or Cancel, and says what
+   became of it, so the row does not repeat either. */
+${GROUPED} .tool-group[data-open="true"] :is(.tool-group-stop, .tool-group-stop-error) {
+  display: none;
+}
+
 ${GROUPED} .tool-group-head {
   appearance: none;
   align-self: flex-start;
@@ -317,7 +332,9 @@ ${CARDS} .tool-group-list {
   display: contents;
 }
 
+${CARDS} .tool-group-bar,
 ${CARDS} .tool-group-head,
+${CARDS} .tool-group-stop-error,
 ${CARDS} .tool-call-repeat {
   display: none;
 }
@@ -327,6 +344,7 @@ ${CARDS} .tool-call-repeat {
    weight, not scope: it lifts these over the card-mode rules above that set
    display, which are heavier than a bare class and attribute. */
 :host .tool-group[hidden],
+:host .tool-group-bar[hidden],
 :host .tool-group-head[hidden],
 :host .tool-group-list[hidden] {
   display: none;

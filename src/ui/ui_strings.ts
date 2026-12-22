@@ -341,6 +341,11 @@ export interface UiStrings extends ConnectorsStrings {
   subAgentCancelTask: string;
   /** The same control once that request is on the stream: stop the task at once. */
   subAgentForceCancel: string;
+  /**
+   * The accessible name and tooltip of a running delegation's Stop, on the
+   * folded row and in its panel; the visible word is `stop`. Token: `{agent}`.
+   */
+  subAgentStop: string;
   /** The submit button of the steer or answer field. */
   subAgentSend: string;
   /** Placeholder and label of the steer field. */
@@ -353,6 +358,8 @@ export interface UiStrings extends ConnectorsStrings {
   subAgentControlFinished: string;
   /** An answer refused because the task is no longer waiting on that question. */
   subAgentControlNotWaiting: string;
+  /** A stop refused because one was already asked for this delegation. */
+  subAgentControlStopping: string;
   /** A control this server cannot deliver: another process, a remote worker, or no routes. */
   subAgentControlUnavailable: string;
   /** The link from a card to the child session it started. Token: `{agent}`. */
@@ -925,12 +932,14 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   subAgentAnswer: "Answer",
   subAgentCancelTask: "Cancel",
   subAgentForceCancel: "Stop now",
+  subAgentStop: "Stop {agent}",
   subAgentSend: "Send",
   subAgentSteerPlaceholder: "Tell the task what to change",
   subAgentAnswerPlaceholder: "Your answer",
   subAgentControlFailed: "Couldn't reach the task. Try again.",
   subAgentControlFinished: "The task has already finished.",
   subAgentControlNotWaiting: "The task is no longer waiting on that question.",
+  subAgentControlStopping: "The task is already stopping.",
   subAgentControlUnavailable: "This task can't be controlled from here.",
   childSessionOpen: "Open the {agent} task",
   childSessionNeedsYou: "The {agent} task needs you",
