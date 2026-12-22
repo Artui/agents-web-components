@@ -181,8 +181,12 @@ describe("sharing a widget from the list", () => {
     press(snapshot, "share-agree");
     await settle();
     press(snapshot, "share");
-    expect(asks(snapshot)[0]).toBe('Stop sharing "Invoices at the end of March"?');
-    expect(asks(snapshot)[3]).toBeNull();
+    expect(asks(snapshot)).toEqual([
+      'Stop sharing "Invoices at the end of March"?',
+      "The others will no longer see it, and it may go from your list too.",
+      null,
+      null,
+    ]);
   });
 
   it("asks before it takes a widget back, and says it may go from this list", async () => {
