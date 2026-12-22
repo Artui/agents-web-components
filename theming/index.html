@@ -3571,7 +3571,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Answers</td>
-<td><code>answer</code> (the per-turn group), <code>message</code> (plus <code>message-user</code>, <code>message-assistant</code>, and <code>message-failed</code> on the bubble of a failed run, whose icon is <code>message-failed-icon</code>), <code>code-copy</code>, <code>enqueued-messages</code> and <code>enqueued-messages-note</code> (user messages a run took in mid-turn), <code>citations</code> (the collapsed sources list under an answer that cites them), <code>answered-by-model</code> (the line naming the model a fallback answer came from), <code>avatar</code> (plus <code>avatar-user</code>, <code>avatar-assistant</code>; the copy of a slotted avatar before each message), <code>message-footer</code> (under a finished answer, after its action row, holding the two below), <code>answer-note</code> (the <code>data-answer-note</code> line)</td>
+<td><code>answer</code> (the per-turn group), <code>message</code> (plus <code>message-user</code>, <code>message-assistant</code>, and <code>message-failed</code> on the bubble of a failed run, whose icon is <code>message-failed-icon</code>), <code>code-copy</code>, <code>enqueued-messages</code> and <code>enqueued-messages-note</code> (user messages a run took in mid-turn), <code>mention</code> (each mention in a sent message, semibold), <code>model-file</code> (a <a href="../server-pushed-ui/#files-the-model-makes">file the model made</a>) with <code>model-file-image</code>, <code>model-file-row</code>, <code>model-file-name</code>, <code>model-file-size</code> and <code>model-file-download</code>, <code>citations</code> (the collapsed sources list under an answer that cites them), <code>answered-by-model</code> (the line naming the model a fallback answer came from), <code>avatar</code> (plus <code>avatar-user</code>, <code>avatar-assistant</code>; the copy of a slotted avatar before each message), <code>message-footer</code> (under a finished answer, after its action row, holding the two below), <code>answer-note</code> (the <code>data-answer-note</code> line)</td>
 </tr>
 <tr>
 <td>Reasoning</td>
@@ -3591,7 +3591,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Run notices</td>
-<td><code>run-notice</code> (plus <code>run-notice-interrupted</code>, <code>run-notice-attachment-pending</code>, <code>run-notice-compaction</code>, <code>run-notice-skill</code>, <code>run-notice-guide</code>, <code>run-notice-history-replaced</code>, <code>run-notice-chart-undrawable</code>, <code>run-notice-surface</code>, <code>run-notice-not-connected</code>, <code>run-notice-mcp-app</code>), <code>run-notice-icon</code>, <code>run-notice-text</code>, <code>run-notice-undo</code></td>
+<td><code>run-notice</code> (plus <code>run-notice-interrupted</code>, <code>run-notice-attachment-pending</code>, <code>run-notice-compaction</code>, <code>run-notice-skill</code>, <code>run-notice-guide</code>, <code>run-notice-history-replaced</code>, <code>run-notice-chart-undrawable</code>, <code>run-notice-surface</code>, <code>run-notice-not-connected</code>, <code>run-notice-mcp-app</code>, <code>run-notice-model-file</code>), <code>run-notice-icon</code>, <code>run-notice-text</code>, <code>run-notice-undo</code></td>
 </tr>
 <tr>
 <td>Tool cards</td>
@@ -3607,7 +3607,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Child sessions</td>
-<td><code>child-session-link</code>, <code>parent-breadcrumb</code>, <code>parent-breadcrumb-link</code>, <code>child-report</code> (a child's report or question in its parent's transcript, with <code>data-origin</code> and <code>data-outcome</code>), <code>child-report-link</code></td>
+<td><code>child-session-link</code>, <code>parent-breadcrumb</code>, <code>parent-breadcrumb-link</code>, <code>child-report</code> (a child's report or question in its parent's transcript, with <code>data-origin</code> and <code>data-outcome</code>), <code>child-report-body</code> (its drawn markdown), <code>child-report-toggle</code> (Show more or Show less under a long report), <code>child-report-link</code></td>
 </tr>
 <tr>
 <td>Client-side confirmation</td>

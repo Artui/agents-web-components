@@ -1976,6 +1976,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mentions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mentions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#voice-input" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2166,6 +2177,17 @@
     <span class="md-ellipsis">
       
         Attachments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mentions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mentions
       
     </span>
   </a>
@@ -2931,6 +2953,33 @@ paths.</p>
 <td><code>messageAttachments(message)</code></td>
 <td>function</td>
 <td>Read the refs a restored user message carries: from its <code>metadata</code>, or from the top level where an earlier release stored them.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="mentions">Mentions<a class="headerlink" href="#mentions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Export</th>
+<th>Kind</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MentionRef</code></td>
+<td>type</td>
+<td>One thing a user message names (<code>{ id, kind, label, text }</code>), as <a href="../contract/mentions/#the-reference-on-a-message">the mentions contract</a> states it.</td>
+</tr>
+<tr>
+<td><code>messageMentions(message)</code></td>
+<td>function</td>
+<td>Read the mentions a user message carries in its <code>metadata</code>, dropping any malformed one.</td>
+</tr>
+<tr>
+<td><code>SendMessageOptions</code></td>
+<td>type</td>
+<td>What <code>sendMessage</code> on the element, and <code>send</code> on <code>AgUiClient</code>, take after the content (<code>{ attachments?, mentions? }</code>). The attachments alone, as an array, still work in its place.</td>
 </tr>
 </tbody>
 </table>

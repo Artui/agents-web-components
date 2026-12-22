@@ -2191,9 +2191,10 @@
 agent is told what it names. <code>data-mentions-url</code> points at a server that offers mentions. This page
 is the contract that server answers, with the schema <a href="../mentions.schema.json"><code>mentions.schema.json</code></a>:
 the triggers it offers, the matches a search answers, and the reference a user message carries.</p>
-<p><strong>The chat does not use this surface yet.</strong> The contract comes first, so that a server can be built
-against it; the composer's menu and the reference it sends come in a later release. Until then no
-element reads <code>data-mentions-url</code>, and no server serves it. A server can be checked with the
+<p><strong>The chat does not use this surface yet.</strong> It has no menu, and no element reads
+<code>data-mentions-url</code>. The chat does send and draw <a href="#the-reference-on-a-message">the reference</a>: until
+the composer's menu ships, a message carries one only when the page itself passes it to
+<a href="../../quickstart/#mentions-in-a-message-you-send"><code>sendMessage</code></a>. A server can be checked with the
 <a href="#the-conformance-kit">conformance kit</a>.</p>
 <p>The surface sits beside the <a href="../#levels">levels</a>, as <a href="../widgets/">widgets</a> does: its level is
 <code>null</code>, so a server that serves it does not move the level it reaches, and a server that serves none

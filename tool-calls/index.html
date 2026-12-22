@@ -2981,7 +2981,8 @@ reload.</strong> A refusal, or any other result, draws no link.</p>
 <li><strong>The drawer</strong> nests each child under its parent's row (<code>drawer-row-child</code>,
   inside a <code>drawer-children</code> group), in the parent's date group whatever the
   child's own date. A child whose parent is not listed, or that a filter matched
-  without its parent, stands at the top level.</li>
+  without its parent, stands at the top level. <code>&lt;ag-ui-threads&gt;</code> nests its rows
+  <a href="../threads/#child-sessions">the same way</a>.</li>
 <li><strong>A child's report and question.</strong> When a child's report wakes its parent,
   a server marks what no user wrote with
   <code>metadata.origin</code>. The wake's own line (<code>wake</code>) is not drawn. A report
@@ -2991,8 +2992,18 @@ reload.</strong> A refusal, or any other result, draws no link.</p>
   link reads <code>childSessionOpen</code> and opens <code>task.threadId</code> the way the card link does.
   Both arrive inside the run's enqueued-messages activity live, and as marked user
   messages in server-held history; each draws the same. A failed report carries
-  <code>data-outcome="failed"</code>; style both through <code>child-report</code> and <code>child-report-link</code>.</li>
+  <code>data-outcome="failed"</code>; style both through <code>child-report</code>, <code>child-report-body</code>,
+  <code>child-report-toggle</code> and <code>child-report-link</code>.</li>
 </ul>
+<p><strong>The body of a report or a question</strong> is drawn as
+<a href="../messages/#markdown-rendering">an answer's markdown</a> is, by the same sanitiser, with a copy
+button on a code block and images only under <code>allowImages</code>. A link in it opens in a new tab and
+fires no <code>ag-ui-link</code>, which is for a link in an answer.</p>
+<p><strong>A long report is cut</strong> to about eight lines, by its drawn height, with a button under it that
+reads <code>childReportMore</code> ("Show more") or <code>childReportLess</code> ("Show less") and carries
+<code>aria-expanded</code>. The title and the link stay in view. A report that fits, and every question, has
+no button. The cut follows the panel's width, an opened report stays open until it is closed or
+the transcript is drawn again, and a link past the cut opens the report when focus reaches it.</p>
 <p><strong>Opening a thread asks first.</strong> A link, a report's link or the breadcrumb dispatches
 <strong><code>ag-ui-open-thread</code></strong> (<code>OPEN_THREAD_EVENT</code>, detail <code>{ agentId, threadId }</code>,
 typed <code>OpenThreadDetail</code>), bubbling, composed and cancelable. <code>agentId</code> is the

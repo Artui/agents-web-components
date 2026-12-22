@@ -472,6 +472,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Sending from your own UI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mentions-in-a-message-you-send" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mentions in a message you send
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2105,6 +2122,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Sending from your own UI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mentions-in-a-message-you-send" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mentions in a message you send
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2673,7 +2707,7 @@ the attribute mirrors <code>endpoint</code> / <code>userKey</code> / <code>userN
 <p><code>headers</code> and <code>getHeaders</code> authenticate <strong>every</strong> request the element makes, not only the agent
 run; <code>getHeaders</code> is the one to use for a credential that rotates. See
 <a href="../authentication/#authenticating-requests">Authenticating requests</a>.</p>
-<p><code>allowImages</code> (default <code>false</code>) re-enables <code>&lt;img&gt;</code> in rendered assistant markdown.
+<p><code>allowImages</code> (default <code>false</code>) re-enables <code>&lt;img&gt;</code> in rendered assistant markdown, a child's report included.
 It is off by default because a model-controlled image URL is fetched by the browser
 with no user interaction — a zero-click exfiltration channel for prompt-injected
 page data. Enable only when the content source is trusted.</p>
@@ -2714,7 +2748,7 @@ looked for past any shadow root the element is in, else the browser's language.
 <code>tokenValues(names)</code> returns the values the panel computes for the custom properties <code>names</code> (a
 colour resolved in the current scheme), leaving out any it does not declare. <code>./mcp-apps</code> hands a view the theme through these three.</p>
 <h2 id="sending-from-your-own-ui">Sending from your own UI<a class="headerlink" href="#sending-from-your-own-ui" title="Permanent link">&para;</a></h2>
-<p><code>sendMessage(content, attachments?)</code> sends as if the user had typed it — user bubble,
+<p><code>sendMessage(content, attachments?)</code>, or <code>sendMessage(content, { attachments?, mentions? })</code>, sends as if the user had typed it — user bubble,
 <code>ag-ui-submit</code> event, run started. <code>ag-ui-submit</code> means a turn was sent, not that a run started:
 a Retry and a run continued from the checkpoint panel start runs without one. To know whether
 anything is running, read <a href="../header-and-panel/#driving-the-conversation-from-your-own-chrome"><code>running</code></a> or style on
@@ -2780,15 +2814,29 @@ still in flight. Send once <code>pending</code> is <code>0</code>, or you will l
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">});</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">attachFile</span><span class="p">(</span><span class="nx">fileInput</span><span class="p">.</span><span class="nx">files</span><span class="p">[</span><span class="mf">0</span><span class="p">]);</span>
 </code></pre></div>
+<h3 id="mentions-in-a-message-you-send">Mentions in a message you send<a class="headerlink" href="#mentions-in-a-message-you-send" title="Permanent link">&para;</a></h3>
+<p>A message can say what the things it names are, so that the agent gets an id and not only a name:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">sendMessage</span><span class="p">(</span><span class="s2">"Ask @Ana Silva about the plan"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nx">mentions</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"42"</span><span class="p">,</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"person"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Ana Silva"</span><span class="p">,</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="s2">"@Ana Silva"</span><span class="w"> </span><span class="p">}],</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">});</span>
+</code></pre></div>
+<p>Each mention goes in the user message's <code>metadata.mentions</code>, as
+<a href="../contract/mentions/#the-reference-on-a-message">the mentions contract</a> states it, and is marked in
+the bubble, live and after a reload, with the <code>mention</code> <a href="../theming/">part</a>. <code>text</code> is exactly what
+stands in the message: a mention whose <code>text</code> is not in the content is left out, and every place it
+does stand is marked. The <code>ag-ui-submit</code> detail carries the mentions that were sent, as <code>mentions</code>.
+The composer has no menu for choosing one yet, so this call is the only way to add a mention.</p>
+<p>The server has to read the key and resolve each id again, as the run's user; one that does not sends
+the agent the text alone.</p>
 <h2 id="starting-a-run-with-forwarded-props">Starting a run with forwarded props<a class="headerlink" href="#starting-a-run-with-forwarded-props" title="Permanent link">&para;</a></h2>
 <p><code>run({ forwardedProps, runId?, message? })</code> starts a run for an action the server reads from
 <code>RunAgentInput.forwardedProps</code> rather than from a typed turn, such as what the user picked on a
 surface an activity drew.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">await</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">run</span><span class="p">({</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nx">forwardedProps</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="s2">"approve"</span><span class="p">,</span><span class="w"> </span><span class="nx">surface</span><span class="o">:</span><span class="w"> </span><span class="s2">"s1"</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nx">runId</span><span class="o">:</span><span class="w"> </span><span class="nx">actionRunId</span><span class="p">,</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">actionRunId</span><span class="si">}</span><span class="sb">-turn`</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="s2">"Approve the refund"</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">await</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">run</span><span class="p">({</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nx">forwardedProps</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="s2">"approve"</span><span class="p">,</span><span class="w"> </span><span class="nx">surface</span><span class="o">:</span><span class="w"> </span><span class="s2">"s1"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nx">runId</span><span class="o">:</span><span class="w"> </span><span class="nx">actionRunId</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">actionRunId</span><span class="si">}</span><span class="sb">-turn`</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="s2">"Approve the refund"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">});</span>
 </code></pre></div>
 <ul>
 <li><strong>Only the first request carries <code>forwardedProps</code> and <code>runId</code>.</strong> <code>runId</code> reaches the wire
@@ -2819,11 +2867,11 @@ surface an activity drew.</p>
 <h2 id="adding-to-every-runs-context">Adding to every run's context<a class="headerlink" href="#adding-to-every-runs-context" title="Permanent link">&para;</a></h2>
 <p><code>registerContext(provider)</code> adds entries to every run's context beside <code>getContext</code> rather than
 in place of it, and returns the function that removes them again:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">unregister</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">registerContext</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"open_surface"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">surface</span><span class="p">.</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="p">]);</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1">// later</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nx">unregister</span><span class="p">();</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">unregister</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">registerContext</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"open_surface"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">surface</span><span class="p">.</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">]);</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1">// later</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="nx">unregister</span><span class="p">();</span>
 </code></pre></div>
 <p>Each round's context is what <code>getContext</code> returns, then each registered provider's entries in
 registration order, then the place. Providers are read fresh for every round, a checkpoint

@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-7RFGP72F.js", "/agents-web-components.chunks/chunk-ADCQJXZ6.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-ISKNWPVJ.js", "/agents-web-components.chunks/chunk-QUCRTT5F.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-7IBMECE4.js", "/agents-web-components.chunks/routines_panel-TVTEHEDX.js", "/agents-web-components.chunks/skill_editor_panel-ZFRHN2M7.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-N27AYZRH.js", "/agents-web-components.chunks/upload_tray-5S5P5W3M.js", "/agents-web-components.chunks/voice_mic-63EDGURE.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-CVYXWQHX.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-HZWKDQP3.js", "/agents-web-components.chunks/chunk-IS7SYGRX.js", "/agents-web-components.chunks/chunk-KVEHQOOS.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-Z6363A27.js", "/agents-web-components.chunks/routines_panel-YGSOUPJI.js", "/agents-web-components.chunks/skill_editor_panel-2JASLDYG.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-SKLVUT4K.js", "/agents-web-components.chunks/upload_tray-D4CINSMR.js", "/agents-web-components.chunks/voice_mic-TEF3NWH3.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -189,7 +189,101 @@
       metadata: { destructive: true, kind: "approval" }
     }
   ];
+  var LEDGER_REPORT = `### Ledger check
+
+All **four** suppliers reconcile. Two invoices needed a second look, and *one* is still open.
+
+| Supplier | Invoices | Total | Difference | Checked by | Status |
+| --- | --- | --- | --- | --- | --- |
+| Northwind | 12 | 4,310.00 | 0.00 | researcher | reconciled |
+| Contoso | 7 | 1,975.50 | 12.40 | researcher | reconciled |
+| Fabrikam | 3 | 880.00 | 0.00 | researcher | reconciled |
+| Adventure Works | 9 | 2,204.75 | 310.00 | researcher | open |
+
+#### What I did
+
+1. Matched each invoice to its purchase order.
+2. Compared the totals with the bank export.
+3. Asked the ledger for every difference over 10.00:
+
+\`\`\`sql
+SELECT supplier, SUM(amount) FROM invoices WHERE month = '2026-03' GROUP BY supplier;
+\`\`\`
+
+> The open difference is a credit note dated in April.
+
+<script>alert("never runs")<\/script>
+
+[This link does nothing](javascript:alert(1)), and the
+[credit note](https://example.com/credit-note) opens in a new tab.`;
+  var RISK_REPORT = `## Risks
+
+${["Late invoices", "Duplicate suppliers", "Manual journals", "Currency rounding", "Missing approvals", "Expired contracts"].map((risk, i) => `- **${risk}**: ${i + 1} found, none above the threshold the controller set for this quarter.`).join("\n")}
+
+Nothing here blocks the close.`;
+  var LONG_QUESTION = `Which way should I book the credit note?
+
+- **In March**, against the invoice it corrects. The quarter then closes with no difference, and
+  April needs a reversal.
+- **In April**, by its own date. March keeps an open difference of 310.00, which the auditors
+  will ask about.
+- **Split**, half in each. No one has done this before, and the ledger needs a manual journal.
+
+I have changed nothing yet. The close is on Friday, so an answer by Thursday leaves time to
+run the check again. If you are not sure, the controller decided the same question last year.`;
+  var fromChild = (id2, origin, agentName, body2) => ({
+    id: id2,
+    role: "user",
+    content: `<${origin} agent_name="${agentName}">
+${body2}
+</${origin}>`,
+    metadata: {
+      origin,
+      task: {
+        taskId: "children-ledger",
+        threadId: "children-ledger",
+        agentName,
+        body: body2,
+        ...origin === "task_output" ? { outcome: "ok" } : {}
+      }
+    }
+  });
+  var reportsFor = (prefix) => [
+    fromChild(`${prefix}-1`, "task_output", "ledger-check", LEDGER_REPORT),
+    fromChild(`${prefix}-2`, "task_output", "risk-review", RISK_REPORT),
+    fromChild(`${prefix}-3`, "task_output", "supplier-check", "All four suppliers are **registered**."),
+    fromChild(`${prefix}-4`, "task_question", "ledger-check", LONG_QUESTION)
+  ];
+  var REPORTS_ANSWER = "The quarter can close once you decide where the credit note goes.";
   var threads = /* @__PURE__ */ new Map([
+    [
+      "children-reports",
+      {
+        title: "Close the quarter",
+        updated: -12e4,
+        parent: null,
+        status: "idle",
+        messages: [
+          { id: "q-u1", role: "user", content: "Check everything we need to close the quarter." },
+          { id: "q-a1", role: "assistant", content: "Three child sessions are on it." },
+          ...reportsFor("q-r"),
+          { id: "q-a2", role: "assistant", content: REPORTS_ANSWER }
+        ]
+      }
+    ],
+    [
+      "children-ledger",
+      {
+        title: "Check the ledger",
+        updated: -13e4,
+        parent: "children-reports",
+        status: "idle",
+        messages: [
+          { id: "l-u1", role: "user", content: "Check the ledger for March" },
+          { id: "l-a1", role: "assistant", content: LEDGER_REPORT }
+        ]
+      }
+    ],
     [
       "children-parent",
       {
@@ -352,6 +446,29 @@
             { id: "child-answer", role: "assistant", content: approved ? "Deleted." : "Kept." }
           );
         }
+      } else if (/report back/i.test(String(input.messages.at(-1)?.content))) {
+        const id2 = `reports-${Date.now()}`;
+        const messages = reportsFor(id2);
+        events.push(
+          {
+            type: "ACTIVITY_SNAPSHOT",
+            messageId: `${id2}-activity`,
+            activityType: "pydantic_ai_enqueued_messages",
+            content: { messages }
+          },
+          { type: "TEXT_MESSAGE_START", messageId: `${id2}-answer`, role: "assistant" },
+          { type: "TEXT_MESSAGE_CONTENT", messageId: `${id2}-answer`, delta: REPORTS_ANSWER },
+          { type: "TEXT_MESSAGE_END", messageId: `${id2}-answer` }
+        );
+        threads.set(threadId, {
+          ...threads.get(threadId) ?? { title: "Reports, live", parent: null, status: "idle" },
+          updated: Date.now() - started,
+          messages: [
+            ...input.messages.filter((message) => message.role !== "activity"),
+            ...messages,
+            { id: `${id2}-answer`, role: "assistant", content: REPORTS_ANSWER }
+          ]
+        });
       } else {
         const child = `children-live-${threads.size}`;
         const call = `live-call-${threads.size}`;
@@ -1126,6 +1243,28 @@ data: ${body2}
     }
     return true;
   }
+
+  // demo/model-files.mjs
+  var PICTURE = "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";
+  var file = (mediaType, base64, declared = mediaType) => ({
+    activityType: "pydantic_ai_file",
+    content: { url: `data:${mediaType};base64,${base64}`, media_type: declared }
+  });
+  var PAGE = "<!doctype html><script>alert('ran')<\/script><h1>Weekly report</h1>";
+  var DRAWING = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><script>alert('ran')<\/script></svg>";
+  var MODEL_PICTURE = file("image/png", PICTURE);
+  var MODEL_FILES = [
+    file("text/html", btoa(PAGE)),
+    file("image/svg+xml", btoa(DRAWING)),
+    file("text/csv", btoa("week,orders\n50,12\n")),
+    file("text/html", btoa(PAGE), "image/png"),
+    { activityType: "pydantic_ai_file", content: { url: "https://example.com/a.png", media_type: "image/png" } },
+    {
+      activityType: "pydantic_ai_uploaded_file",
+      content: { file_id: "file-abc123", provider_name: "openai", media_type: "application/pdf" }
+    },
+    { activityType: "django_spec_agents_stripped_file", content: { media_type: "image/png" } }
+  ];
 
   // demo/run-checkpoints.mjs
   var MOUNT = "/checkpoints/";
@@ -2593,6 +2732,7 @@ data: ${body2}
     const input = JSON.parse(body2);
     const { threadId, runId, messages } = input;
     const prompt = lastUserText(messages);
+    const mentions = messages.findLast((message) => message.role === "user")?.metadata?.mentions;
     if (/\bsigned out\b/i.test(prompt)) {
       res.writeHead(403, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ detail: "Authentication credentials were not provided." }));
@@ -2966,6 +3106,11 @@ data: ${body2}
         await streamText(res, parent, [`Scrolling to \`${button2.handle}\`.`]);
         emitToolCall(res, id("call"), "scroll_to", { target: button2.handle }, parent);
       }
+    } else if (mentions !== void 0 || /@Ana\b/.test(prompt)) {
+      const named = (mentions ?? []).map(({ kind, id: named2 }) => `\`${kind} ${named2}\``);
+      await streamText(res, id("msg"), [
+        named.length === 0 ? "The message carried no `metadata.mentions`." : `\`metadata.mentions\` named ${named.join(" and ")}.`
+      ]);
     } else if (/\bshow context\b/i.test(prompt)) {
       const context = Array.isArray(input.context) ? input.context : [];
       const clip = (text3) => text3.length > 48 ? `${text3.slice(0, 48)}\u2026` : text3;
@@ -3287,6 +3432,14 @@ data: ${body2}
       });
       emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_compaction", content: { content: "Earlier turns, summarised." } });
       await streamText(res, id("msg"), ["Twelve orders this week, ", "the same as last week."]);
+    } else if (/\bmodel's picture\b/i.test(prompt)) {
+      await streamText(res, id("msg"), ["Here is the lake at ", "sunset."]);
+      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...MODEL_PICTURE });
+    } else if (/\bmodel's files\b/i.test(prompt)) {
+      await streamText(res, id("msg"), ["Here is everything ", "I made."]);
+      for (const made of MODEL_FILES) {
+        emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...made });
+      }
     } else if (/\bask\b/i.test(prompt)) {
       const parent = id("msg");
       await streamText(res, parent, ["Before I continue \u2014"]);

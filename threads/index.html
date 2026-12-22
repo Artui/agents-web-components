@@ -806,6 +806,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#child-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Child sessions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#thread-status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2019,6 +2030,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#child-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Child sessions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#thread-status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2086,6 +2108,9 @@ on screen as current, and drives the chat through the <a href="../header-and-pan
   <code>{ threadId }</code>, bubbling, composed and cancelable), then calls <code>chat.switchThread</code>, which
   <strong>cancels a run in flight</strong>, as the built-in list does. Call <code>preventDefault()</code> to route to the
   conversation yourself; otherwise it is the moment to close a popover the list sits in.</li>
+<li><strong>Arrow keys</strong> on a row's button move focus to the next row as drawn, a child's included: up
+  and down in a list, left and right along the pills. At either end, with a modifier held, or on
+  a row's other buttons they do what the browser does. Tab still visits every button.</li>
 <li><strong>Run marks.</strong> A row whose store reports <a href="#thread-status">thread status</a> carries one mark:
   <code>waiting</code>, <code>failed</code>, <code>running</code> or <code>unread</code>, in that order of precedence, as <code>data-status</code> on
   the row and a dot with its word for a screen reader inside the row's button.</li>
@@ -2116,7 +2141,8 @@ on screen as current, and drives the chat through the <a href="../header-and-pan
   <code>unread</code>, the rename's <code>rename</code> and <code>renameInput</code>, and the times' <code>justNow</code>, <code>minutesAgo</code>,
   <code>hoursAgo</code>, <code>daysAgo</code>, <code>weeksAgo</code>, where <code>{n}</code> is the count), merged over the English, so <code>{ deleteNo: "Abbrechen" }</code>
   changes that one string.</li>
-<li><strong>Styling.</strong> Parts <code>list</code>, <code>row</code> (plus <code>row-active</code> on the thread on screen), <code>row-button</code>,
+<li><strong>Styling.</strong> Parts <code>list</code>, <code>row</code> (plus <code>row-active</code> on the thread on screen and
+  <code>row-child</code> on a row under its parent), <code>children</code> (the group under a parent's row), <code>row-button</code>,
   <code>mark</code> (plus <code>mark-running</code>, <code>mark-waiting</code>, <code>mark-failed</code> or <code>mark-unread</code>), <code>row-time</code>,
   <code>row-preview</code>, <code>row-unread</code>, <code>rename</code>, <code>rename-input</code>, <code>delete</code>, <code>confirm</code>, <code>empty</code>; slot
   <code>empty</code>. The chat's colour tokens apply, plus <code>--ag-ui-danger</code> (the delete
@@ -2132,6 +2158,27 @@ on screen as current, and drives the chat through the <a href="../header-and-pan
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nx">defineChat</span><span class="p">();</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="nx">defineThreads</span><span class="p">();</span>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<h2 id="child-sessions">Child sessions<a class="headerlink" href="#child-sessions" title="Permanent link">&para;</a></h2>
+<p>A thread that another one started, such as a <a href="../tool-calls/#child-sessions">child session</a>, is
+drawn under it when its row names a <code>parent</code> the list also holds. Nothing turns this on.</p>
+<ul>
+<li><strong>A rail</strong> steps the group of children in from its parent's row, and a child's own children one
+  step further. <strong>A bar</strong> stays on its one line: a child's pill follows its parent's and has a
+  dashed edge.</li>
+<li><strong>Order.</strong> A child goes where its parent is, whatever its own date; siblings keep the store's
+  order. <code>threads</code> still holds the rows as the store listed them.</li>
+<li><strong>A child stands at the top level</strong> when the list does not hold its parent, and rows that name
+  each other in a circle are each drawn once.</li>
+<li><strong>A new list groups again</strong>, so a parent that is listed later takes its children in. Keyboard
+  focus and an open rename stay on their row as it moves.</li>
+<li><strong><code>renderRow</code></strong> is called for nested rows too; <code>row.parent</code> names the parent.</li>
+<li><strong>Styling.</strong> The group is the part <code>children</code>, a list named after its parent for a screen
+  reader, and each row in it also has the part <code>row-child</code>. To take the step out of a rail:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">ag-ui-threads</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">children</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="k">padding-inline-start</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">}</span>
 </code></pre></div>
 <h2 id="thread-status">Thread status<a class="headerlink" href="#thread-status" title="Permanent link">&para;</a></h2>
 <p>A server with a run store lists each thread with its run's <code>status</code>

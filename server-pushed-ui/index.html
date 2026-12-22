@@ -714,6 +714,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#files-the-model-makes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files the model makes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#updating-a-surface-in-place-and-drawing-it-inert-on-replay" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2281,6 +2292,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#files-the-model-makes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files the model makes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#updating-a-surface-in-place-and-drawing-it-inert-on-replay" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2625,7 +2647,8 @@ exactly like yours, not privileged branches, so registering any of those names
 <strong>replaces the built-in</strong>, before or after the element connects.</p>
 <h3 id="built-in-what-pydantic-ais-ag-ui-adapter-sends">Built in: what pydantic-ai's AG-UI adapter sends<a class="headerlink" href="#built-in-what-pydantic-ais-ag-ui-adapter-sends" title="Permanent link">&para;</a></h3>
 <p>pydantic-ai's own AG-UI adapter sends activities of its own, and each has a
-built-in renderer, so none of them shows in <code>unhandledActivityTypes</code>.</p>
+built-in renderer, as has the record a cleaned file leaves, so none of them shows
+in <code>unhandledActivityTypes</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2643,6 +2666,18 @@ built-in renderer, so none of them shows in <code>unhandledActivityTypes</code>.
 <td>A run notice (<code>run-notice-mcp-app</code>) that the app view cannot be shown here, naming its <code>resourceUri</code> (string <code>mcpAppUnsupported</code>, token <code>{uri}</code>).</td>
 </tr>
 <tr>
+<td><code>pydantic_ai_file</code></td>
+<td>A file the model made: the picture when it is a raster image, and a download for any file. See <a href="#files-the-model-makes">Files the model makes</a>.</td>
+</tr>
+<tr>
+<td><code>pydantic_ai_uploaded_file</code></td>
+<td>A run notice (<code>run-notice-model-file</code>, string <code>modelFileUploaded</code>) that the model's provider keeps a file. The activity names it by the provider's id and has no bytes, so there is nothing to draw or save.</td>
+</tr>
+<tr>
+<td><code>django_spec_agents_stripped_file</code></td>
+<td>A run notice (<code>run-notice-model-file</code>, string <code>modelFileRemoved</code>) that a file was here and has been removed. It is what django-spec-agents' cleanup command leaves of a <code>pydantic_ai_file</code>.</td>
+</tr>
+<tr>
 <td><code>pydantic_ai_compaction</code>, <code>pydantic_ai_tool_availability_delta</code>, <code>pydantic_ai_model_settings_delta</code>, <code>pydantic_ai_capability_load_delta</code></td>
 <td>Nothing: records the adapter keeps for the model.</td>
 </tr>
@@ -2651,6 +2686,33 @@ built-in renderer, so none of them shows in <code>unhandledActivityTypes</code>.
 <p><code>compaction</code>, the server's own notice, is separate and stays drawn. The
 adapter's enqueued messages are drawn only: <code>@ag-ui/client</code> does not send
 activities back to the server, so a later run does not see them as turns.</p>
+<h3 id="files-the-model-makes">Files the model makes<a class="headerlink" href="#files-the-model-makes" title="Permanent link">&para;</a></h3>
+<p>A model that makes an image, or any other file, sends nothing of it by default.
+Turn on django-ag-ui's <code>PRESERVE_FILE_DATA</code> (0.112.0 or later) and each file
+arrives as a <code>pydantic_ai_file</code> activity, <code>{ url, media_type }</code> with <code>url</code> a
+base64 <code>data:</code> URL. The chat draws it live, and again from a stored thread:</p>
+<ul>
+<li><strong>A PNG, JPEG, GIF, WebP or AVIF</strong> is drawn in an <code>&lt;img&gt;</code>, with
+  <code>modelFileImage</code> as its alternative text, over its name, its size and a
+  Download button.</li>
+<li><strong>Any other type</strong>, HTML and SVG included, is the name, the size and the
+  button. It is never drawn, framed or opened.</li>
+<li><strong>A file it cannot read</strong> is a notice (<code>modelFileUnreadable</code>): one with no
+  bytes, or with any URL but a base64 <code>data:</code> one. A remote address is neither
+  fetched nor linked.</li>
+</ul>
+<p>The file is treated as hostile, since the model may have read hostile text. One
+whose <code>media_type</code> disagrees with its URL is not drawn. Download saves the bytes
+as <code>application/octet-stream</code> and opens no tab, under a name the element makes
+from the type (<code>image.png</code>, <code>file.html</code>, or <code>file.bin</code> for a type it does not
+know), never one the model wrote. A saved HTML file is still a web page: opened
+from disk, it runs.</p>
+<p>A page with a Content-Security-Policy needs <code>data:</code> in its <code>img-src</code> for the
+picture; without it the download is still there. A thread kept in the browser is
+bound by the size of <code>sessionStorage</code>, which a few large images fill, so keep
+threads on the server (<code>data-threads-url</code>) when a model makes images.</p>
+<p>To draw files your own way, register a renderer for <code>pydantic_ai_file</code>: it
+replaces the built-in one, and the URL is then yours to check.</p>
 <h3 id="updating-a-surface-in-place-and-drawing-it-inert-on-replay">Updating a surface in place, and drawing it inert on replay<a class="headerlink" href="#updating-a-surface-in-place-and-drawing-it-inert-on-replay" title="Permanent link">&para;</a></h3>
 <p><code>render</code> takes a second argument, an <code>ActivityRenderContext</code>:
 <code>{ messageId, previous, live }</code>. A one-argument renderer ignores it and keeps
