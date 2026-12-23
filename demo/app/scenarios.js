@@ -307,6 +307,19 @@ export const SCENARIOS = [
     attrs: { "data-tools-url": "/tools/" },
   },
   {
+    slug: "nested-arguments",
+    group: "Tools and approvals",
+    title: "Nested arguments",
+    since: "0.52.0",
+    summary:
+      "A call whose arguments hold objects and lists reads as labelled groups before it is approved, with the catalog's nested titles, dates and choice labels; a tool's result opens its own the same way where the page sets data-tool-result-nested.",
+    prompts: [
+      ["Approve a nested call", "register the acme group"],
+      ["A nested result", "fetch the acme group"],
+    ],
+    attrs: { "data-tools-url": "/tools/", "data-tool-result-nested": "expand" },
+  },
+  {
     slug: "connectors",
     group: "Tools and approvals",
     title: "Connectors",

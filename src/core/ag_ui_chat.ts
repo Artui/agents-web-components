@@ -1301,6 +1301,7 @@ export class AgUiChat extends HTMLElement {
       serverSummaryTemplate: (name) => this.#tools.summaryTemplate(name),
       argumentDisplays: (name) => this.#tools.argumentDisplays(name),
       resultDisplay: (name) => this.#tools.resultDisplay(name),
+      nestedResult: () => this.#nestedResult,
       locale: () => this.locale,
       toolDisplay: () => this.toolDisplay,
       toolGroupDisplay: () => this.toolGroupDisplay,
@@ -2207,6 +2208,15 @@ export class AgUiChat extends HTMLElement {
 
   set toolGroupDisplay(value: ToolGroupDisplayMode) {
     this.setAttribute("data-tool-group-display", value);
+  }
+
+  /**
+   * How a tool card's result draws a nested object or list, from the
+   * `data-tool-result-nested` attribute: `expand` opens it as the arguments are
+   * opened; absent or anything else draws a count. Read as each result is drawn.
+   */
+  get #nestedResult(): "count" | "expand" {
+    return this.getAttribute("data-tool-result-nested") === "expand" ? "expand" : "count";
   }
 
   /**

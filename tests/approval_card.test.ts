@@ -108,7 +108,10 @@ describe("editing the arguments before approving", () => {
     return { node, decision };
   }
 
+  /** The JSON field, opened from Edit as JSON. */
   function field(node: HTMLElement): HTMLTextAreaElement {
+    const mode = node.querySelector<HTMLElement>(".approval-modes:not([hidden]) button");
+    mode?.click();
     return node.querySelector(".approval-args") as HTMLTextAreaElement;
   }
 
@@ -475,10 +478,79 @@ describe("editing through the argument projection", () => {
     expect(seen).toEqual([]);
   });
 
+  it.each<[string, Record<string, unknown>, ArgumentDisplays | null, string]>([
+    ["no projection", ARGS, null, "Retro"],
+    ["a list", { ...ARGS, attendees: ["Ana", "Bo"] }, DISPLAYS, "Bo"],
+    ["an object", { ...ARGS, place: { room: "Oak" } }, DISPLAYS, "Oak"],
+    [
+      "a null described as an object",
+      { title: "Retro", place: null },
+      new Map([["place", { properties: new Map([["city", { title: "Town" }]]) }]]),
+      "None",
+    ],
+    [
+      "a null described as a list",
+      { title: "Retro", place: null },
+      new Map([["place", { items: { format: "date" } }]]),
+      "None",
+    ],
+  ])("reads a call with %s as the list with Edit as JSON alone", (_case, args, displays, shown) => {
+    const { node } = open(args, displays);
+
+    expect(node.querySelector<HTMLElement>(".approval-args")?.hidden).toBe(true);
+    expect(node.querySelector(".approval-edit > .tool-call-fields")?.textContent).toContain(shown);
+    expect(
+      [...node.querySelectorAll(".approval-modes > button")].map((each) => each.textContent),
+    ).toEqual(["Edit as JSON"]);
+    expect(node.querySelector(".approval-fields")).toBeNull();
+  });
+
+  it("shows every nested value of a call with its label, and edits it from Edit as JSON", async () => {
+    const args = {
+      name: "Acme",
+      address: { address_1: "1 Main St", city: "Lyon", state: "ARA", zip_code: "69001" },
+      loan: {},
+      companies: [
+        {
+          role: "Owner",
+          name: "Acme Holding",
+          members: [{ email: "a@acme.test", first_name: "Ana", last_name: "Roy" }],
+        },
+      ],
+    };
+    const { node, decision, seen } = open(args, null);
+    const list = node.querySelector(".approval-edit > .tool-call-fields") as HTMLElement;
+    const text = (name: string) =>
+      [...list.querySelectorAll(name)].map((cell) => cell.textContent).join("|");
+
+    expect(text("dt")).toBe(
+      "Name|Address|Address 1|City|State|Zip code|Loan|Companies|Role|Name|Members|Email|First name|Last name",
+    );
+    expect(text("dd:not(:has(dl))")).toBe(
+      "Acme|1 Main St|Lyon|ARA|69001|None|Owner|Acme Holding|a@acme.test|Ana|Roy",
+    );
+
+    button(node, ".approval-mode--json").click();
+    const field = node.querySelector(".approval-args") as HTMLTextAreaElement;
+    expect([list.hidden, field.hidden]).toEqual([true, false]);
+    expect(document.activeElement).toBe(field);
+    expect(JSON.parse(field.value)).toEqual(args);
+    field.value = JSON.stringify({ ...args, address: { city: "Nice" } });
+    approve(node);
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([{ ...args, address: { city: "Nice" } }]);
+  });
+
+  it("approves a nested call as proposed from the list", async () => {
+    const { node, decision, seen } = open({ place: { room: 4 } }, null);
+
+    approve(node);
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([]);
+  });
+
   it.each([
-    ["no projection", ARGS, null],
-    ["a nested value", { ...ARGS, attendees: ["a", "b"] }, DISPLAYS],
-    ["a nested object", { ...ARGS, place: { room: 4 } }, DISPLAYS],
     ["every argument hidden", { trace_id: "t" }, DISPLAYS],
     ["no arguments at all", {}, DISPLAYS],
   ])("falls back to today's open JSON field for %s", (_case, args, displays) => {
@@ -490,19 +562,6 @@ describe("editing through the argument projection", () => {
     expect(node.querySelector(".approval-modes")).toBeNull();
     expect(node.querySelector(".approval-fields")).toBeNull();
     expect(node.querySelector(".tool-call-fields")).toBeNull();
-  });
-
-  it.each<[string, ArgumentDisplay]>([
-    ["an object", { properties: new Map([["city", { title: "Town" }]]) }],
-    ["a list", { items: { format: "date" } }],
-  ])("keeps the JSON field for a null argument described as %s", (_case, display) => {
-    const { node } = open({ title: "Retro", place: null }, new Map([["place", display]]));
-
-    const field = node.querySelector(".approval-args") as HTMLTextAreaElement;
-    expect(field.hidden).toBe(false);
-    expect(JSON.parse(field.value)).toEqual({ title: "Retro", place: null });
-    expect(node.querySelector(".approval-modes")).toBeNull();
-    expect(node.querySelector(".approval-fields")).toBeNull();
   });
 
   it("still gives plain text its field where the argument is described as an object", () => {

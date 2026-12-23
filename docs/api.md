@@ -188,8 +188,8 @@ paths.
 | `RunErrorFormatter` | type | Words for a failed run's bubble (`AgUiChat.formatRunError`); a string is sanitised markdown, a node is inserted, `null` keeps the default. |
 | `ToolPayloadFormatter` | type | Draws one region of a card's body (`AgUiChat.formatToolPayload`); `null` falls through to the built-in pretty-print. |
 | `ToolPayload` | type | The region being drawn: `arguments` (the parsed record) or `result` (the raw string and its outcome). |
-| `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings: `formatPayload` and `display` (a `PayloadDisplay`, read by the arguments region only). |
-| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale? }`, an `ArgumentDisplays` map and the `Intl` locale dates draw in. |
+| `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings: `formatPayload`, `display` (a `PayloadDisplay`, read by the arguments region only) and `nestedResult` (how the result draws nested values, `count` or `expand`, asked as it is drawn). |
+| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale?, nested? }`, an `ArgumentDisplays` map, the `Intl` locale dates draw in, and whether nested values draw as a `count` or `expand` (a tool card's arguments and the approval card always expand). |
 | `requestConfirmation(host, request, options?)` | function | Append the inline confirmation card to the transcript. |
 | `ConfirmationRequest` | type | What the card displays. |
 | `ConfirmationOptions` | type | `{ signal?, strings?, onAlwaysAllow? }` — abort resolves the card as declined; `strings` localizes it; passing `onAlwaysAllow` is what adds the third button. |
@@ -200,7 +200,7 @@ paths.
 | `RenderMarkdownOptions` | type | `{ allowImages? }` — opt `<img>` back into the sanitized output. |
 | `requestApproval(host, request, options?)` | function | Append the inline approval card that gates a server-side tool. |
 | `ApprovalRequest` | type | What that card displays (`{ message?, toolName?, args? }`). |
-| `ApprovalOptions` | type | `{ signal?, strings?, onEdit?, display?, metadata?, alwaysAllow? }` — abort resolves the card as denied; `strings` localizes it; passing `onEdit` offers the call's arguments for editing and is called only when they actually changed; `display` is the call's argument projection, which with `onEdit` turns a flat call's editor into a labelled list with Edit (a field per argument) and Edit as JSON; `metadata` is the interrupt's, whose `connector` adds the line naming it; `alwaysAllow` (`{ tool, save }`) offers Always allow beside that line, `save(connectorId)` called on a ticked approval without the card waiting. |
+| `ApprovalOptions` | type | `{ signal?, strings?, onEdit?, display?, metadata?, alwaysAllow? }` — abort resolves the card as denied; `strings` localizes it; passing `onEdit` offers the call's arguments for editing and is called only when they actually changed; with `onEdit` the call reads as a labelled list with Edit as JSON, and `display`, its argument projection, labels it and gives a flat call Edit (a field per argument) too; `metadata` is the interrupt's, whose `connector` adds the line naming it; `alwaysAllow` (`{ tool, save }`) offers Always allow beside that line, `save(connectorId)` called on a ticked approval without the card waiting. |
 | `ApprovalRenderer` | type | Replace the built-in approval card outright (`AgUiChat.approvalRenderer`). |
 | `requestQuestion(host, request, options?)` | function | Append the inline `ask_user` card (radios and/or free text). |
 | `QuestionRequest` | type | What that card asks. |

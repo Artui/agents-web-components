@@ -1,10 +1,17 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
+import { fillUiString } from "../fill_ui_string.js";
 import type { UiStrings } from "../ui_strings.js";
 import { argumentChoiceTitle } from "./argument_choice_title.js";
 import { prettifyToolName } from "./prettify_tool_name.js";
 
 /** What a value drew as, stamped on its cell so the shadow CSS can mute the words it chose. */
-type ValueKind = "text" | "boolean" | "empty" | "count";
+type ValueKind = "text" | "boolean" | "empty" | "count" | "group" | "list";
+
+/** How deep fields are opened, the payload's own being the first level; displays are read as deep. */
+const MAX_LEVELS = 3;
+
+/** How many lists inside lists are opened; a list stays at its own level. */
+const MAX_LISTS = 3;
 
 /** A non-integer in `locale` with at most two fraction digits and no grouping; any other number as sent. */
 function formatNumber(value: number, locale: string | undefined): string {
@@ -20,7 +27,7 @@ function formatNumber(value: number, locale: string | undefined): string {
   }
 }
 
-/** The words and kind one value draws as: a scalar as itself, anything nested as a count. */
+/** The words and kind one value draws as: a scalar as itself, anything nested as a count of what it holds. */
 function describeValue(
   value: unknown,
   strings: UiStrings,
@@ -54,6 +61,41 @@ export interface PayloadDisplay {
   readonly arguments?: ArgumentDisplays;
   /** The `Intl` locale dates and non-integers draw in; the browser's own when absent. */
   readonly locale?: string;
+  /**
+   * How a nested value draws: `count` (the default) as how much it holds,
+   * `expand` as the labelled group or list itself.
+   */
+  readonly nested?: "count" | "expand";
+}
+
+/** What every value of one payload is drawn with. */
+interface Drawing {
+  readonly strings: UiStrings;
+  readonly locale: string | undefined;
+  readonly expand: boolean;
+}
+
+/** Where a value sits: the level of the row it belongs to, and the lists around it in that row. */
+interface Place {
+  readonly level: number;
+  readonly lists: number;
+}
+
+type Fields = Record<string, unknown>;
+
+/** True for an object or an array, which a card opens or counts rather than writes out. */
+function isNested(value: unknown): value is object {
+  return value !== null && typeof value === "object";
+}
+
+/** An element with a class; its caller names the part, a literal so that a search finds it. */
+function piece<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  element.className = className;
+  return element;
 }
 
 /** The `Intl` options a JSON Schema `format` draws with; a date-only value is a UTC calendar day. */
@@ -93,64 +135,172 @@ function describeArgument(
 }
 
 /**
+ * A list's elements, or null for one drawn as a count: past the depth limits,
+ * or with every element hidden. Plain values are a bulleted list; once any
+ * element is nested, each is numbered under a heading ("1 of 3").
+ */
+function drawItems(
+  values: readonly unknown[],
+  display: ArgumentDisplay,
+  place: Place,
+  drawing: Drawing,
+): HTMLElement | null {
+  const tooDeep =
+    place.level >= MAX_LEVELS && values.every((v) => isNested(v) && !Array.isArray(v));
+  if (tooDeep || place.lists >= MAX_LISTS || display.hidden === true) {
+    return null;
+  }
+  const inside = { level: place.level, lists: place.lists + 1 };
+  const numbered = values.some(isNested);
+  const list = piece(numbered ? "ol" : "ul", "tool-call-field-items");
+  list.setAttribute("part", "tool-card-field-items");
+  for (const [index, value] of values.entries()) {
+    const item = piece("li", "tool-call-field-item");
+    item.setAttribute("part", "tool-card-field-item");
+    list.append(item);
+    if (!numbered) {
+      fillCell(item, value, display, inside, drawing);
+      continue;
+    }
+    const heading = piece("div", "tool-call-field-item-label");
+    heading.setAttribute("part", "tool-card-field-item-label");
+    const ordinal = fillUiString(drawing.strings.toolPayloadItemOf, {
+      index: index + 1,
+      count: values.length,
+    });
+    heading.textContent = display.title === undefined ? ordinal : `${display.title} (${ordinal})`;
+    const cell = piece("div", "tool-call-field-value");
+    cell.setAttribute("part", "tool-card-field-value");
+    fillCell(cell, value, display, inside, drawing);
+    item.append(heading, cell);
+  }
+  return list;
+}
+
+/** An object's fields as a group, or null for one drawn as a count: too deep, or every field hidden. */
+function drawGroup(
+  value: object,
+  displays: ArgumentDisplays | undefined,
+  place: Place,
+  drawing: Drawing,
+): HTMLElement | null {
+  if (place.level >= MAX_LEVELS) {
+    return null;
+  }
+  const rows = drawRows(value as Fields, displays, place.level + 1, drawing);
+  if (rows.length === 0) {
+    return null;
+  }
+  const group = piece("dl", "tool-call-fields tool-call-field-group");
+  group.setAttribute("part", "tool-card-field-group");
+  group.append(...rows);
+  return group;
+}
+
+/** Draw one value into its cell and stamp the kind; true when it took the cell's own block. */
+function fillCell(
+  cell: HTMLElement,
+  value: unknown,
+  display: ArgumentDisplay,
+  place: Place,
+  drawing: Drawing,
+): boolean {
+  if (drawing.expand && isNested(value)) {
+    if (Object.keys(value).length === 0) {
+      cell.setAttribute("data-kind", "empty" satisfies ValueKind);
+      cell.textContent = drawing.strings.toolPayloadEmpty;
+      return false;
+    }
+    const isList = Array.isArray(value);
+    const block = isList
+      ? drawItems(value, display.items ?? {}, place, drawing)
+      : drawGroup(value, display.properties, place, drawing);
+    if (block !== null) {
+      cell.setAttribute("data-kind", (isList ? "list" : "group") satisfies ValueKind);
+      cell.append(block);
+      return !(block instanceof HTMLUListElement);
+    }
+  }
+  const drawn = describeArgument(value, display, drawing.locale);
+  const { text, kind } =
+    drawn === null
+      ? describeValue(value, drawing.strings, drawing.locale)
+      : { text: drawn, kind: "text" as const };
+  cell.setAttribute("data-kind", kind);
+  cell.textContent = text;
+  return false;
+}
+
+/** One row per shown key of a record, at ``level``. */
+function drawRows(
+  value: Fields,
+  displays: ArgumentDisplays | undefined,
+  level: number,
+  drawing: Drawing,
+): HTMLElement[] {
+  const rows: HTMLElement[] = [];
+  for (const [key, entry] of Object.entries(value)) {
+    const argument = displays?.get(key) ?? {};
+    if (argument.hidden === true) {
+      continue;
+    }
+    const row = piece("div", "tool-call-field");
+    row.setAttribute("part", "tool-card-field");
+    row.setAttribute("data-key", key);
+
+    const label = piece("dt", "tool-call-field-label");
+    label.setAttribute("part", "tool-card-field-label");
+    label.textContent = argument.title ?? prettifyToolName(key);
+
+    const cell = piece("dd", "tool-call-field-value");
+    cell.setAttribute("part", "tool-card-field-value");
+    if (fillCell(cell, entry, argument, { level, lists: 0 }, drawing)) {
+      row.classList.add("tool-call-field--nested");
+    }
+
+    row.append(label, cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/**
  * Draw a tool payload as a label/value list a person can read, or return null
  * when it is not a record with at least one key, so the caller keeps its text.
  *
  * A non-integer number draws through `Intl` in `display.locale`, at most two
- * fraction digits; an integer draws as sent. Only the top level is listed: a nested object or array is summarised as a
- * count, since a tree of lists inside a card is the wall of JSON again in
- * another shape. Keys are labelled by the rule {@link prettifyToolName} applies
- * to a tool's name. Every word lands as a text node, so a key or value that
- * looks like markup is shown as written and never parsed.
+ * fraction digits; an integer draws as sent. Keys are labelled by the rule
+ * {@link prettifyToolName} applies to a tool's name. Every word lands as a text
+ * node, so a key or value that looks like markup is shown as written and never
+ * parsed.
+ *
+ * A nested object or array draws as a count, unless `display.nested` is
+ * `expand`: then an object is a labelled group, a list of plain values a list,
+ * a list of anything else numbered, and an empty one the empty marker, to three
+ * levels of fields and three lists deep, with the count below them.
  *
  * With `display.arguments`, a key's title replaces its prettified label, an
  * enum constant draws as its label, a `date` or `date-time` string draws
  * through `Intl`, and a hidden key is left out (the raw view keeps it), so a
- * payload whose every key is hidden draws as an empty list, not as raw text.
+ * payload whose every key is hidden draws as an empty list, not as raw text. A
+ * nested value with nothing left to show draws as its count.
  */
 export function renderReadablePayload(
   value: unknown,
   strings: UiStrings,
   display: PayloadDisplay = {},
 ): HTMLElement | null {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (!isNested(value) || Array.isArray(value) || Object.keys(value).length === 0) {
     return null;
   }
-  const entries = Object.entries(value);
-  if (entries.length === 0) {
-    return null;
-  }
-  const list = document.createElement("dl");
-  list.className = "tool-call-fields";
+  const list = piece("dl", "tool-call-fields");
   list.setAttribute("part", "tool-card-fields");
-  for (const [key, entry] of entries) {
-    const argument = display.arguments?.get(key) ?? {};
-    if (argument.hidden === true) {
-      continue;
-    }
-    const row = document.createElement("div");
-    row.className = "tool-call-field";
-    row.setAttribute("part", "tool-card-field");
-    row.setAttribute("data-key", key);
-
-    const label = document.createElement("dt");
-    label.className = "tool-call-field-label";
-    label.setAttribute("part", "tool-card-field-label");
-    label.textContent = argument.title ?? prettifyToolName(key);
-
-    const drawn = describeArgument(entry, argument, display.locale);
-    const { text, kind } =
-      drawn === null
-        ? describeValue(entry, strings, display.locale)
-        : { text: drawn, kind: "text" as const };
-    const cell = document.createElement("dd");
-    cell.className = "tool-call-field-value";
-    cell.setAttribute("part", "tool-card-field-value");
-    cell.setAttribute("data-kind", kind);
-    cell.textContent = text;
-
-    row.append(label, cell);
-    list.append(row);
-  }
+  list.append(
+    ...drawRows(value as Fields, display.arguments, 1, {
+      strings,
+      locale: display.locale,
+      expand: display.nested === "expand",
+    }),
+  );
   return list;
 }

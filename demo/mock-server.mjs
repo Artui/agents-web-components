@@ -657,6 +657,24 @@ const TOOL_CATALOG = [
       request_id: { "x-hidden": true },
     },
   },
+  {
+    // The gated call whose arguments nest: titles, a date, choice labels and a
+    // hidden key inside an object and a list, as django-spec-agents projects them.
+    name: "register_group",
+    summary: "Register a group",
+    arguments: {
+      address: { title: "Head office", properties: { address_1: { title: "Street" }, trace_id: { "x-hidden": true } } },
+      companies: {
+        items: {
+          properties: {
+            role: { oneOf: [{ const: "own", title: "Owner" }, { const: "gua", title: "Guarantor" }] },
+            since: { title: "Member since", format: "date" },
+            members: { title: "People", items: { properties: { email: { title: "E-mail" } } } },
+          },
+        },
+      },
+    },
+  },
 ];
 
 function emitToolCall(res, id, name, args, parentMessageId) {
@@ -1713,6 +1731,40 @@ async function handleAgent(res, body, host) {
       emitToolResult(res, call, JSON.stringify({ ok: true }));
     }
     await streamText(res, id("msg"), ["Done."]);
+  } else if (/\b(register|fetch) the acme group\b/i.test(prompt)) {
+    // Nested arguments, which the card opens, and the same record as a result,
+    // which it opens only under data-tool-result-nested="expand".
+    const group = {
+      name: "Acme",
+      address: { address_1: "1 Main Street, second courtyard", city: "Lyon", state: "ARA", zip_code: "69001", trace_id: "t-81f2" },
+      loan: {},
+      tags: ["new customer", "call back"],
+      companies: [
+        {
+          role: "own",
+          name: "Acme Holding",
+          since: "2024-03-01",
+          members: [
+            { email: "ana@acme.example", first_name: "Ana", last_name: "Roy", phones: { work: "+33 4 00 00 00 00" } },
+            { email: "bo@acme.example", first_name: "Bo", last_name: "Lind" },
+          ],
+        },
+        { role: "gua", name: "Acme Finance", since: "2025-11-15", members: [] },
+      ],
+    };
+    const parent = id("msg");
+    const call = id("call");
+    if (/\bregister\b/i.test(prompt)) {
+      emitToolCall(res, call, "register_group", group, parent);
+      const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message: "Register this group?" }];
+      emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+      res.end();
+      return;
+    }
+    emitToolCall(res, call, "fetch_group", { name: "Acme" }, parent);
+    await sleep(400);
+    emitToolResult(res, call, JSON.stringify(group));
+    await streamText(res, id("msg"), ["That is what we hold on Acme."]);
   } else if (/\blist invoices\b/i.test(prompt)) {
     // A list result the catalog's result roles draw as titled rows; View raw keeps the JSON.
     const parent = id("msg");

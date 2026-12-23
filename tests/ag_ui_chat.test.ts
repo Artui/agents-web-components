@@ -729,6 +729,7 @@ describe("AgUiChat", () => {
 
     sendNoWait(el, "update it");
     await flush();
+    shadow(el).querySelector<HTMLButtonElement>(".approval-mode--json")?.click();
     const field = shadow(el).querySelector<HTMLTextAreaElement>(".approval-args");
     expect(JSON.parse(field?.value ?? "{}")).toEqual({ id: 7, note: "before" });
     (field as HTMLTextAreaElement).value = JSON.stringify({ id: 7, note: "after" });

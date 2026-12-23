@@ -122,7 +122,7 @@ Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-gro
 ### Readable arguments and results
 
 With no configuration, a card draws the arguments, and a result that parses to a JSON object,
-as a label/value list rather than as JSON. Only the top level is listed:
+as a label/value list rather than as JSON:
 
 - each key is labelled by the rule the card head uses for a tool name (`invoice_id` reads
   "Invoice id");
@@ -133,8 +133,9 @@ as a label/value list rather than as JSON. Only the top level is listed:
   host that wants another rule formats it in `formatToolPayload`;
 - `true` and `false` read as `toolPayloadYes` / `toolPayloadNo`, and `null` or an empty string
   as `toolPayloadEmpty`;
-- a nested array is drawn as its length (`toolPayloadItems`, "Items ({count})") and a nested
-  object as its key count (`toolPayloadFields`, "Fields ({count})"), never as its contents.
+- in a result, a nested array is drawn as its length (`toolPayloadItems`, "Items ({count})") and a
+  nested object as its key count (`toolPayloadFields`, "Fields ({count})"), unless the page asks for
+  [their contents](#nested-objects-and-lists). The arguments always show theirs.
 
 Any other result (an array, a scalar, an empty object, text that is not JSON) keeps the
 pretty-print. A region drawn as a list has a **View raw** control in its heading row
@@ -145,7 +146,33 @@ A call waiting on an approval shows its arguments in every display mode, so the 
 this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw-toggle`,
 `tool-card-fields` (the list), `tool-card-field` (one row), `tool-card-field-label`,
 `tool-card-field-value`; a value the card worded itself carries `data-kind` (`boolean`,
-`empty` or `count`, else `text`).
+`empty` or `count`, else `text`), and an opened one `group` or `list`.
+
+#### Nested objects and lists
+
+The arguments list opens what is nested in it, so a person approves a call they can read:
+
+- an object is a group of its own rows, under its label;
+- a list of plain values is a bulleted list beside its label;
+- a list with an object or a list in it is numbered, each element headed by its place
+  (`toolPayloadItemOf`, "{index} of {count}"), after the element's own `title` if the schema gives one;
+- an empty object or list reads as `toolPayloadEmpty`.
+
+It opens three levels of fields, the arguments being the first, and three lists inside one another.
+Anything deeper is drawn as its count, and so is a value whose every field or element is `x-hidden`,
+which says that something is there without showing it. View raw has it all.
+
+A result keeps the counts, since it can hold far more than a call. A page that wants results opened
+the same way, in the readable list and in [titled rows](#a-list-result-drawn-as-titled-rows), says so:
+
+```html
+<ag-ui-chat endpoint="/agent/" data-tool-result-nested="expand"></ag-ui-chat>
+```
+
+The attribute is read as each result is drawn, so a change reaches the results after it. Any other
+value, or none, keeps the counts. Parts: `tool-card-field-group` (an object's rows),
+`tool-card-field-items` (a list), `tool-card-field-item` (one element) and
+`tool-card-field-item-label` (a numbered element's heading). The rows inside keep the parts above.
 
 #### What the server says about each argument
 
@@ -159,7 +186,10 @@ Per argument:
   keeps the constant);
 - `format: "date"` and `"date-time"` draw a string through `Intl.DateTimeFormat` in the
   chat's locale (a date as its calendar day), and fall back to the text if it does not parse;
-- `x-hidden: true` leaves the argument out of the list; View raw still shows it.
+- `x-hidden: true` leaves the argument out of the list; View raw still shows it;
+- `properties` says the same of an object's fields, and `items` of a list's elements (see
+  [the tools contract](contract/tools.md#nested-arguments)). A nested key it does not describe reads
+  under its prettified name.
 
 A malformed `arguments` costs only itself: the entry keeps its label. The result region never
 reads them, since a result's keys are not arguments; it reads the entry's `result` instead.
@@ -603,7 +633,10 @@ negotiation** — capabilities are not on the wire this component reads, so it
 cannot check. Turned on against a server that ignores `editedArgs`, a user would
 edit arguments it silently discards, which is worse than not offering.
 
-The card then offers the call's arguments for editing. `editedArgs` rides
+The card then reads the call as the same labelled list the tool card draws,
+[nested values](#nested-objects-and-lists) opened, and **Edit as JSON** opens a field with its
+arguments as JSON in the list's place. Approving from the list sends the call as proposed. A call
+with nothing to list, whose every argument is `x-hidden`, has the field at once. `editedArgs` rides
 the resume payload **only when something actually changed**, so a server can tell
 "approved as proposed" from "approved, but like this" without diffing what it
 already sent. Unparseable JSON, or JSON that is not an object, keeps the card
@@ -617,8 +650,7 @@ for — the card is where the arguments still are.
 
 When the tool has an argument projection (the catalog's `arguments`, see
 [What the server says about each argument](#what-the-server-says-about-each-argument), or a
-client tool's own `parameters.properties`) and no argument is nested, the card reads the call
-as the same labelled list the tool card draws, with two buttons:
+client tool's own `parameters.properties`) and no argument is nested, the list has two buttons:
 
 - **Edit** opens a field per argument, labelled by its `title`. The projection carries no
   type, so the field follows the value: a boolean is a checkbox, a number a number field, a
@@ -630,8 +662,7 @@ as the same labelled list the tool card draws, with two buttons:
   does. A field left as it was is not an edit, so an untouched form approves as proposed.
 - **Edit as JSON** opens the JSON field described above, unchanged.
 
-Approving from the list sends the call as proposed. A call with a nested argument, a `null` for
-an argument described as an object or a list, or a tool with no projection, gets the JSON field
-at once. The list keeps the tool card's
+A call with a nested argument, a `null` for an argument described as an object or a list, or a tool
+with no projection, has Edit as JSON alone. The list keeps the tool card's
 parts (`tool-card-fields`, `tool-card-field`), so a host's `::part` rule for them reaches it
 too; the form's own are listed under [Parts and slots](theming.md#parts-and-slots).
