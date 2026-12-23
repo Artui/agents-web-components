@@ -52,9 +52,9 @@ export interface ConfirmationOptions {
  * The card lives in the transcript rather than in a modal overlay, so it reads
  * after the assistant's explanation. Focus stays with whatever on the page holds
  * it. When nothing does, the card itself takes it, never a button, so no key
- * pressed as it is drawn answers it. The card announces nothing and does not
- * scroll into view unless it takes focus: `<ag-ui-chat>` does both, and a host
- * calling this alone does its own.
+ * pressed as it is drawn answers it. The card announces nothing and never
+ * scrolls itself into view: `<ag-ui-chat>` does both, and a host calling this
+ * alone does its own.
  *
  * Answering it removes it: the record of the decision belongs to the tool card
  * this gates, which settles to `done` or `declined` and carries it. A spent

@@ -128,6 +128,9 @@ still typing. So a card never takes focus from what holds it: the composer, a fi
 of the page, or a field in an iframe or a shadow root. The next key goes where it was meant to go,
 and none answers the card.
 
+A chat inside a frame cannot see what holds focus on the page around it. So where the frame's
+document does not have focus, a card takes none, even with nothing focused inside the frame.
+
 When nothing on the page holds focus, an approval or a confirmation takes it on the card itself,
 never on a button. No key answers it from there, and `Tab` goes on to its controls. A
 question puts focus in its first field, which sends nothing by itself.
@@ -135,18 +138,19 @@ question puts focus in its first field, which sends nothing by itself.
 | Focus is | Approval, confirmation | Question |
 | --- | --- | --- |
 | anywhere on the page | stays there | stays there |
+| outside the frame the chat is in | stays there | stays there |
 | nowhere | the card itself | the first option, or the text field |
 
 After sending with `Enter` the composer still holds focus, so a second `Enter`
 does not approve. `Shift+Tab` from the composer goes back to the card's controls.
 
-The chat scrolls the card into view, unless the reader has scrolled up, when the jump button shows
-instead. It also says in its status region that a card is waiting: `announceAwaitingDecision` for an
+Taking focus never scrolls. The chat scrolls the card into view, unless the reader has scrolled up,
+when the jump button shows instead. It also says in its status region that a card is waiting: `announceAwaitingDecision` for an
 approval or a confirmation, `announceAwaitingAnswer` for a question ([strings](i18n.md)).
 
 A host that calls `requestApproval`, `requestConfirmation` or `requestQuestion` itself gets the same
-focus rule and nothing more. The card announces nothing, and scrolls into view only when it takes
-focus, so scroll to it and announce it yourself. A host's own `approvalRenderer` or
+focus rule and nothing more. The card announces nothing and never scrolls itself into view, so
+scroll to it and announce it yourself. A host's own `approvalRenderer` or
 `askUserRenderer` decides where focus goes in what it draws.
 
 ### Readable arguments and results

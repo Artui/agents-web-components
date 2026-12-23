@@ -106,8 +106,8 @@ export type ApprovalRenderer = (
  *
  * Focus stays with whatever on the page holds it. When nothing does, the card
  * itself takes it, never a button, so no key pressed as it is drawn answers it.
- * The card announces nothing and does not scroll into view unless it takes
- * focus: `<ag-ui-chat>` does both, and a host calling this alone does its own.
+ * The card announces nothing and never scrolls itself into view: `<ag-ui-chat>`
+ * does both, and a host calling this alone does its own.
  */
 export function requestApproval(
   host: Node & ParentNode,
@@ -149,8 +149,12 @@ export function requestApproval(
         return;
       }
       settled = true;
-      deny.disabled = true;
-      approve.disabled = true;
+      for (const control of [deny, approve]) {
+        // A disabled control holds focus until the next frame, so a card drawn
+        // before then would take focus to be held and leave it there.
+        control.blur();
+        control.disabled = true;
+      }
       card.setAttribute("data-resolved", approved ? "approved" : "denied");
       resolve(approved);
       always?.settle(approved);
@@ -223,6 +227,7 @@ function buildAlwaysAllow(
     root.replaceWith(note);
   };
   const settle = (approved: boolean): void => {
+    box.blur();
     box.disabled = true;
     if (approved && box.checked) {
       // Through a promise, so a save that throws before it starts fails like one that rejects.

@@ -63,8 +63,8 @@ function answerInput(placeholder: string): HTMLInputElement {
  *
  * Focus stays with whatever on the page holds it. When nothing does, the first
  * radio or the text field takes it, and neither submits anything by itself. The
- * card announces nothing and does not scroll into view unless it takes focus:
- * `<ag-ui-chat>` does both, and a host calling this alone does its own.
+ * card announces nothing and never scrolls itself into view: `<ag-ui-chat>`
+ * does both, and a host calling this alone does its own.
  */
 export function requestQuestion(
   host: Node & ParentNode,

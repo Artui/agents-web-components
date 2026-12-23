@@ -55,6 +55,9 @@ function cards(el: AgUiChat): HTMLElement[] {
 }
 
 async function send(el: AgUiChat, text: string): Promise<void> {
+  // The tests run in a frame, where a card takes focus only if the frame has it, as after a send.
+  window.focus();
+  expect(document.hasFocus()).toBe(true);
   void el.sendMessage(text);
   await new Promise((resolve) => setTimeout(resolve, 30));
 }
