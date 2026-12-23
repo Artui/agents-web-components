@@ -1,4 +1,5 @@
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { focusWhenFree } from "./focus_when_free.js";
 
 /** What the inline question card asks (the `ask_user` frontend tool's args). */
 export interface QuestionRequest {
@@ -59,6 +60,11 @@ function answerInput(placeholder: string): HTMLInputElement {
  * set or no `options` are given. Stays in the transcript as a resolved record,
  * controls disabled and `data-resolved` set; a Stop while it is open resolves
  * it with an empty string.
+ *
+ * Focus stays with whatever on the page holds it. When nothing does, the first
+ * radio or the text field takes it, and neither submits anything by itself. The
+ * card announces nothing and does not scroll into view unless it takes focus:
+ * `<ag-ui-chat>` does both, and a host calling this alone does its own.
  */
 export function requestQuestion(
   host: Node & ParentNode,
@@ -166,15 +172,11 @@ export function requestQuestion(
         return;
       }
       settled = true;
-      submit.disabled = true;
-      for (const radio of radios) {
-        radio.disabled = true;
-      }
-      if (otherRadio !== null) {
-        otherRadio.disabled = true;
-      }
-      if (input !== null) {
-        input.disabled = true;
+      for (const control of [submit, ...radios, otherRadio, input]) {
+        // A disabled control holds focus until the next frame, so a question
+        // asked before then would take focus to be held and leave it there.
+        control?.blur();
+        control?.toggleAttribute("disabled", true);
       }
       card.setAttribute("data-resolved", answer === "" ? "cancelled" : "answered");
       resolve(answer);
@@ -208,6 +210,6 @@ export function requestQuestion(
       return;
     }
     refresh();
-    (hasChoices ? radios[0] : input)?.focus();
+    focusWhenFree((radios[0] ?? input) as HTMLInputElement);
   });
 }

@@ -13,6 +13,13 @@ export const APPROVAL_STYLES: string = `
   border-radius: 10px;
 }
 
+/* The card takes focus itself when nothing on the page holds it. The ring sits
+   inside the border, so a tool card's clipped edge cannot cut it. */
+.approval:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: -2px;
+}
+
 .approval[data-resolved] {
   opacity: 0.7;
   border-color: var(--_border);

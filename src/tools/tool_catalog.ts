@@ -146,6 +146,11 @@ export class ToolCatalog {
     return this.#toolRegistry.has(name) ? this.#toolRegistry.get(name) : null;
   }
 
+  /** Whether `name` is the built-in `ask_user`, which puts a question to the person. */
+  asksUser(name: string): boolean {
+    return this.#askUserTool().some((tool) => tool.name === name);
+  }
+
   /** The server catalog's label for a tool, if it sent one. */
   summary(name: string): string | undefined {
     return this.#toolCatalog[name]?.summary;
@@ -307,11 +312,15 @@ export class ToolCatalog {
     // A Stop aborts the signal, resolving the card with an empty answer.
     const signal = this.#host.decision.open();
     this.#host.hidePending();
-    const builtIn = (): Promise<string> =>
-      requestQuestion(this.#host.ensureGroup(), request, {
+    const builtIn = (): Promise<string> => {
+      const drawn = requestQuestion(this.#host.ensureGroup(), request, {
         signal,
         strings: this.#host.strings(),
       });
+      // The card leaves focus where it was, so focus cannot be what scrolls it into view.
+      this.#host.follow();
+      return drawn;
+    };
     const renderer = this.#host.askUserRenderer();
     let answer: string;
     // Asking until answered, stopped or failed, so the step row does not read as running.
