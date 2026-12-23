@@ -400,7 +400,7 @@ export class PanelPlacement {
    * can be read back as used pixel lengths. See the `.viewport-probe` rule for
    * why a custom property cannot be read directly.
    */
-  readonly probe = document.createElement("div");
+  readonly probe: HTMLDivElement = document.createElement("div");
 
   /**
    * Where the user dragged the launcher, in viewport coordinates, or null

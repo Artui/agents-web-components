@@ -25,9 +25,9 @@ const PRESETS_ATTRIBUTE = "data-connector-presets";
  * saved reloads the list.
  */
 export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
-  static readonly observedAttributes = ["for", "agents", URL_ATTRIBUTE];
+  static readonly observedAttributes: string[] = ["for", "agents", URL_ATTRIBUTE];
 
-  protected readonly urlAttribute = URL_ATTRIBUTE;
+  protected readonly urlAttribute: typeof URL_ATTRIBUTE = URL_ATTRIBUTE;
   /** Never read: {@link url} is overridden, so an entry's `connectors_url` reaches only the provider's chat. */
   protected readonly entryKey = "skill_editor_url";
   protected readonly editorName = "connectors";

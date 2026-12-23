@@ -7,7 +7,7 @@ export interface CopyPayload {
 }
 
 /** Elements whose content starts on a line of its own. */
-const BLOCK_TAGS = new Set([
+const BLOCK_TAGS: ReadonlySet<string> = new Set([
   "ADDRESS",
   "ARTICLE",
   "ASIDE",

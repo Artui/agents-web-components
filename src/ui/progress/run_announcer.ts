@@ -23,7 +23,7 @@ import { ANNOUNCE_CLEAR_MS } from "../../constants.js";
  */
 export class RunAnnouncer {
   /** The invisible `role="status"` region the statuses are written into. */
-  readonly region = document.createElement("div");
+  readonly region: HTMLDivElement = document.createElement("div");
   /** Pending clear of {@link region}; see {@link announce} for why it is cleared at all. */
   #timer: ReturnType<typeof setTimeout> | null = null;
 

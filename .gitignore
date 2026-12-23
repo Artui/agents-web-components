@@ -53,7 +53,8 @@ pnpm-debug.log*
 
 # AI-specific items
 .ai/
-.claude/
+.claude/*
+!.claude/rules/
 
 # Demo screenshots (generated)
 demo/shot-*.png

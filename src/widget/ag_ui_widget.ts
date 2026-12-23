@@ -164,7 +164,7 @@ interface Place {
  * the widget's.
  */
 export class AgUiWidget extends HTMLElement {
-  static readonly observedAttributes = [
+  static readonly observedAttributes: string[] = [
     "data-widgets-url",
     "widget-id",
     "refresh-seconds",

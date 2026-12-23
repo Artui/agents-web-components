@@ -508,7 +508,7 @@ export const ATTACHMENT_STATUS = {
  * `ATTACHMENT_MAX_BYTES` also uses. Overridable via `data-attachment-max-bytes`; the
  * server stays authoritative.
  */
-export const DEFAULT_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+export const DEFAULT_ATTACHMENT_MAX_BYTES: number = 10 * 1024 * 1024;
 
 /**
  * How much detail a tool-call card shows. Set via `data-tool-display`; the
@@ -903,7 +903,7 @@ export const AGENT_CHANGE_EVENT = "ag-ui-agent-change";
 export const TABS_EVENT = "ag-ui-tabs";
 
 /** The per-tab `sessionStorage` key base of a chat's open threads. */
-export const TABS_KEY = `${STORAGE_ROOT}.open-threads`;
+export const TABS_KEY: `${typeof STORAGE_ROOT}.open-threads` = `${STORAGE_ROOT}.open-threads`;
 
 /** The Custom Element tag name registered by {@link defineInbox}. */
 export const INBOX_TAG = "ag-ui-inbox";

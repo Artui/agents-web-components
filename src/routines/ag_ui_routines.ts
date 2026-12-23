@@ -19,7 +19,7 @@ import type { AgUiRoutinesStrings, RoutinesChat } from "./types.js";
  * absent and the second is the {@link ROUTINES_OPEN_THREAD_EVENT} alone.
  */
 export class AgUiRoutines extends EditorElement<AgUiRoutinesStrings> {
-  static readonly observedAttributes = ["for", "agents", "data-routines-url"];
+  static readonly observedAttributes: string[] = ["for", "agents", "data-routines-url"];
 
   protected readonly urlAttribute = "data-routines-url";
   protected readonly entryKey = "routines_url";

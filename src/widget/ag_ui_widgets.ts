@@ -159,7 +159,7 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * stand beside a card's title.
  */
 export class AgUiWidgets extends HTMLElement {
-  static readonly observedAttributes = [
+  static readonly observedAttributes: string[] = [
     "data-widgets-url",
     "pinned",
     DELETE_BUTTON,
