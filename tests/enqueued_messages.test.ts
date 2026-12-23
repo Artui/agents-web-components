@@ -1,6 +1,7 @@
 /**
  * What `renderEnqueuedMessages` draws from the `{ messages }` pydantic-ai's
- * adapter sends: a user bubble per user message with text, and nothing else.
+ * adapter sends: a user bubble per user message with text, a file its model
+ * made, and nothing else.
  * Whether that text stays text in a real DOM is the Chromium project's
  * question (`tests/browser/recorded_wire_payload.browser.test.ts`).
  */
@@ -108,9 +109,52 @@ describe("renderEnqueuedMessages", () => {
     expect(node.querySelector(".enqueued-messages-note")).toBeNull();
   });
 
-  it("draws nothing, by design, when no user message has any text", () => {
+  it("draws a file with no user line beside it, and no caption", () => {
+    const node = renderEnqueuedMessages(
+      {
+        messages: [
+          { role: "assistant", content: "Here you are." },
+          {
+            role: "activity",
+            activityType: "pydantic_ai_file",
+            content: { url: "data:text/html;base64,QUJD", media_type: "text/html" },
+          },
+        ],
+      },
+      "caption",
+      DEFAULT_UI_STRINGS,
+      false,
+    ) as HTMLElement;
+
+    expect([...node.children].map((child) => child.className)).toEqual(["model-file"]);
+    expect(node.querySelector(".model-file-name")?.textContent).toBe("file.html");
+  });
+
+  it("neither fetches nor links a file held at an address", () => {
+    const node = renderEnqueuedMessages(
+      {
+        messages: [
+          {
+            role: "activity",
+            activityType: "pydantic_ai_file",
+            content: { url: "https://example.com/a.png", media_type: "image/png" },
+          },
+        ],
+      },
+      "caption",
+      DEFAULT_UI_STRINGS,
+      false,
+    ) as HTMLElement;
+
+    expect(node.textContent).toContain(DEFAULT_UI_STRINGS.modelFileUnreadable);
+    expect(node.querySelector("img, a, button")).toBeNull();
+  });
+
+  it("draws nothing, by design, when no message has text or a file", () => {
     for (const content of [
       { messages: [{ role: "assistant", content: "hello" }] },
+      { messages: [{ role: "activity", activityType: "pydantic_ai_compaction", content: {} }] },
+      { messages: [{ role: "user", activityType: "pydantic_ai_file", content: {} }] },
       { messages: [{ role: "user", content: "   " }] },
       { messages: [{ role: "user", content: [{ type: "binary", data: "AAAA" }] }] },
       { messages: [{ role: "user" }] },

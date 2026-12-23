@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A model's file is drawn when it arrives among the messages a run took in.** A tool that passes another
+  agent's answer to `RunContext.enqueue` delivers its files inside the `pydantic_ai_enqueued_messages`
+  activity, where they drew nothing. They are now drawn in their place among the user's lines, live and after a
+  reload, by the rules a file sent on its own has: a raster image is a picture, and any other type, HTML and SVG
+  included, is only a download. One the server has since cleaned out leaves the same notice. User lines and a
+  child's report are drawn as before.
+  Host opt-in: **none here; it shows on upgrade** where django-ag-ui has `PRESERVE_FILE_DATA` on, and nothing
+  changes where it is off. A page with its own `pydantic_ai_file` renderer has one thing to check: that renderer
+  is not asked about a file inside a delivery, so register one for `pydantic_ai_enqueued_messages` too.
+
 ## [0.52.0] — 2026-12-23
 
 ### Added

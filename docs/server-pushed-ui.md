@@ -168,7 +168,7 @@ in `unhandledActivityTypes`.
 
 | `activityType` | Drawn as |
 | --- | --- |
-| `pydantic_ai_enqueued_messages` | Each user message's text as a user bubble (`message-user`), as text and never as HTML, in an `enqueued-messages` column with an `enqueued-messages-note` caption (string `enqueuedMessages`). Messages the run took in while it was working, through `RunContext.enqueue`. Other roles draw nothing. |
+| `pydantic_ai_enqueued_messages` | Each user message's text as a user bubble (`message-user`), as text and never as HTML, in an `enqueued-messages` column with an `enqueued-messages-note` caption (string `enqueuedMessages`). Messages the run took in while it was working, through `RunContext.enqueue`. A file the model made is drawn among them, in its place, as [below](#files-the-model-makes). Anything else in the list draws nothing. |
 | `mcp-apps` | A run notice (`run-notice-mcp-app`) that the app view cannot be shown here, naming its `resourceUri` (string `mcpAppUnsupported`, token `{uri}`). |
 | `pydantic_ai_file` | A file the model made: the picture when it is a raster image, and a download for any file. See [Files the model makes](#files-the-model-makes). |
 | `pydantic_ai_uploaded_file` | A run notice (`run-notice-model-file`, string `modelFileUploaded`) that the model's provider keeps a file. The activity names it by the provider's id and has no bytes, so there is nothing to draw or save. |
@@ -207,8 +207,16 @@ picture; without it the download is still there. A thread kept in the browser is
 bound by the size of `sessionStorage`, which a few large images fill, so keep
 threads on the server (`data-threads-url`) when a model makes images.
 
+A tool can hand a file on to the run it is in, by passing another agent's answer
+to `RunContext.enqueue`. That file arrives inside the
+`pydantic_ai_enqueued_messages` activity and is drawn there by the same rules,
+live and from a stored thread. A picture enqueued as part of a user turn is not
+a model's file and is not drawn: the server takes its bytes out of the thread.
+
 To draw files your own way, register a renderer for `pydantic_ai_file`: it
-replaces the built-in one, and the URL is then yours to check.
+replaces the built-in one, and the URL is then yours to check. It is not asked
+about a file inside `pydantic_ai_enqueued_messages`: register a renderer for that
+type too, which then draws the whole delivery.
 
 ### Updating a surface in place, and drawing it inert on replay
 
