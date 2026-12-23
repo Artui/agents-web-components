@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A model's text is drawn when it arrives among the messages a run took in.** A tool that runs a second agent
+  and passes its answer to `RunContext.enqueue` delivers that answer inside the `pydantic_ai_enqueued_messages`
+  activity, where its text drew nothing. It is now drawn in its place, live and after a reload, as an answer's
+  text is: sanitised markdown, a copy button on each code block, and images only with `allowImages` on. It has
+  no action row, footer or announcement of its own, and a link in it fires `ag-ui-link` with a `messageId` of
+  `null`. User lines, a child's report and a model's file are drawn as before. Citations, tool calls, tool
+  results, reasoning and system prompts in a delivery are not drawn. See
+  [An answer a tool hands on](https://artui.github.io/agents-web-components/server-pushed-ui/#an-answer-a-tool-hands-on).
+  Host opt-in: **none; it shows on upgrade**. A page with its own renderer for `pydantic_ai_enqueued_messages`
+  keeps it, and draws the text itself.
+
 ## [0.53.0] — 2026-12-23
 
 ### Changed
