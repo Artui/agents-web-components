@@ -855,14 +855,14 @@ describe("deleting a widget", () => {
     const element = mount({ pinned: "", "data-delete-button": "false" });
     await settle();
     const all = () => cards(element).map((each) => seen(each, "delete"));
-    const header = () => find(card(element, "2"), "header").hidden;
-    expect([all(), header()]).toEqual([[null, null, null], true]);
+    const footer = () => find(card(element, "2"), "footer").hidden;
+    expect([all(), footer()]).toEqual([[null, null, null], true]);
     expect(seen(card(element, "1"), "pin")).toBe("Pin");
     element.removeAttribute("data-delete-button");
-    expect([all(), header()]).toEqual([["Delete", "Delete", "Delete"], false]);
+    expect([all(), footer()]).toEqual([["Delete", "Delete", "Delete"], false]);
     press(card(element, "1"), "delete");
     element.setAttribute("data-delete-button", "false");
-    expect([all(), header()]).toEqual([[null, null, null], true]);
+    expect([all(), footer()]).toEqual([[null, null, null], true]);
     expect(shown(card(element, "1")).question).toBeNull();
     expect(seen(card(element, "1"), "pin")).toBe("Pin");
     element.setAttribute("data-delete-button", "");

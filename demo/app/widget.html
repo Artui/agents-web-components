@@ -123,6 +123,12 @@
             "No Print button" for a list without it (<code>data-print-button="false"</code>).
           </li>
           <li>
+            <strong>Where the buttons are.</strong> Pin is beside a card's title and the other buttons are under
+            what it draws. "Beside the title" moves them, in the list and in every card below it
+            (<code>data-header-buttons</code>): no card is fetched again, and a question that is open
+            goes with its button.
+          </li>
+          <li>
             <strong>Yours.</strong> Save a surface in
             <a href="/scenarios/a2ui/">A2UI surfaces</a> and it is here, pinned and first in the list. Its
             channel is read again at each refresh. The server keeps the last five until it stops.
@@ -193,6 +199,15 @@
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
           <label class="check"><input type="checkbox" id="no-share" /> No Share button</label>
           <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>
+          <label
+            >Beside the title
+            <select id="header-buttons">
+              <option value="pin">Pin</option>
+              <option value="pin refresh">Pin and Refresh</option>
+              <option value="pin refresh print chat-about share delete">All of them</option>
+              <option value="">None</option>
+            </select>
+          </label>
           <label class="check"
             ><input type="checkbox" id="new-chat" /> Chat about this starts a new chat</label
           >

@@ -36,11 +36,37 @@ There are two kinds, chosen when the widget is saved:
 | `chat-about` | Show the [Chat about this](#chat-about-this) button. Its value is what the agent looks at to begin with, `widget`, `data` or `both`; empty, or anything else, is `both`. |
 | `block-remote-images` | Load no image from another origin than the page's. See [Images from other servers](#images-from-other-servers). |
 | `data-print-button` | `"false"` takes the [Print button](#printing) off. It is on by default, and for any other value. |
+| `data-header-buttons` | The buttons that stand beside the title, by their part names; the others stand under the surface. Unset, it is `pin`. See [Where the buttons are](#where-the-buttons-are). |
 | `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | The CSRF token, or the cookie to read it from, and the header to send it in (`X-CSRFToken` by default). See [Authenticating](#authenticating). |
 
 Nothing is sent until both `data-widgets-url` and `widget-id` are set. Changing either clears the
 card and fetches the new widget. Setting or removing `block-remote-images` fetches the same widget
 again.
+
+## Where the buttons are
+
+A card has two rows of buttons: one beside the title, the part `header`, and one under the surface, the
+part `footer`. Pin stands beside the title and every other button in the row under the surface.
+`data-header-buttons` names the ones you want beside the title instead, on one widget or on the list. It
+holds part names with spaces between them, out of `pin`, `refresh`, `print`, `chat-about` and, on a card
+of the list, `share` and `delete`:
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/" data-header-buttons="pin refresh"></ag-ui-widgets>
+```
+
+| The value | Beside the title |
+| --- | --- |
+| Unset | Pin |
+| Names | Those buttons. A name that is no button's is ignored |
+| `""` | None: Pin is in the row under the surface too |
+| `"pin refresh print chat-about share delete"` | All of them, as before 0.51.0 |
+
+It says where a button stands, not whether the card has it: that is each button's own attribute. The
+buttons keep one order, whatever order the names are in, and Tab follows it. A question that a button
+opens, and the line that says what came of it, stand under the row the button is in. A row with no
+button and no title takes no room. Changing the attribute on a drawn card moves its buttons, asks the
+server nothing and keeps the focus.
 
 ## Properties
 
@@ -341,7 +367,7 @@ and in one where it is narrow.
 | `pinned` | List only the widgets this viewer pinned. |
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
 | `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. |
-| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
+| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
 `catalog` and `strings`, and so is `registerTool(tool)`. Each reaches every card, those already drawn

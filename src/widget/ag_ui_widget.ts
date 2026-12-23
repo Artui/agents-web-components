@@ -26,6 +26,7 @@ import { includeOf } from "../ui/place/include_of.js";
 import type { WidgetReference } from "../ui/place/widget_reference.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
+import { placeButtons } from "./place_buttons.js";
 import { printOnPaper } from "./print_on_paper.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { runClientCalls } from "./run_client_calls.js";
@@ -51,6 +52,8 @@ import { WIDGET_STYLES } from "./widget_styles.js";
 const BLOCK_REMOTE_IMAGES = "block-remote-images";
 /** `"false"` takes the Print button off. */
 const PRINT_BUTTON = "data-print-button";
+/** The buttons that stand beside the title, by their parts; unset is Pin alone. */
+const HEADER_BUTTONS = "data-header-buttons";
 
 /** The most frozen paths named in a line; more are a list to open. */
 const FROZEN_IN_LINE = 3;
@@ -122,7 +125,8 @@ interface Place {
 
 /**
  * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about
- * block-remote-images data-print-button>`: one saved widget, drawn with no chat on the page
+ * block-remote-images data-print-button data-header-buttons>`: one saved widget, drawn with no
+ * chat on the page
  * (`docs/contract/widgets.md`).
  *
  * It fetches the widget, draws its surface with the a2ui renderers and, for a
@@ -145,6 +149,9 @@ interface Place {
  *
  * Its Print button, off with `data-print-button="false"`, prints it alone.
  *
+ * Pin stands beside the title and the other buttons under the surface, unless
+ * `data-header-buttons` names, by their parts, the ones that stand beside the title.
+ *
  * With `block-remote-images` its surface loads no image from another origin, as
  * `blockRemoteImages` of `registerA2ui`.
  *
@@ -159,6 +166,7 @@ export class AgUiWidget extends HTMLElement {
     "chat-about",
     BLOCK_REMOTE_IMAGES,
     PRINT_BUTTON,
+    HEADER_BUTTONS,
   ];
 
   /** Static request headers, sent with every request. */
@@ -182,6 +190,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #saved = part("time", "saved");
   readonly #surface = part("div", "surface");
   readonly #asking = document.createElement("div");
+  readonly #footer = part("div", "footer");
   readonly #messages = part("div", "messages");
   readonly #withheld = part("p", "withheld");
   readonly #unread = part("p", "unread");
@@ -242,12 +251,14 @@ export class AgUiWidget extends HTMLElement {
     this.#messages.append(this.#withheld, this.#unread, this.#status);
     this.#pin.innerHTML = ICON_PIN;
     this.#pin.append(this.#pinLabel);
-    this.#header.append(this.#title, this.#pin, this.#refresh, this.#print, this.#chatAbout);
+    this.#header.append(this.#title);
+    this.#footer.append(this.#pin, this.#refresh, this.#print, this.#chatAbout);
     this.#frame.append(
       this.#header,
       this.#saved,
       this.#surface,
       this.#asking,
+      this.#footer,
       this.#messages,
       this.#retry,
       this.#frozen,
@@ -416,7 +427,7 @@ export class AgUiWidget extends HTMLElement {
       }
       return;
     }
-    if (name === "chat-about" || name === PRINT_BUTTON) {
+    if (name === "chat-about" || name === PRINT_BUTTON || name === HEADER_BUTTONS) {
       this.#offer();
       return;
     }
@@ -998,14 +1009,12 @@ export class AgUiWidget extends HTMLElement {
     const none = detail === undefined;
     this.#title.hidden = none;
     this.#pin.hidden = none;
-    this.#offer();
-    // A list's own buttons stay: a widget that cannot be drawn may be deleted or taken back too.
-    this.#header.hidden = none && this.#header.querySelector(".of-list:not([hidden])") === null;
     this.#title.textContent = detail?.title ?? "";
     this.#pinLabel.textContent = strings.pin;
     this.#setPinned(this.#pinned);
     this.#refresh.textContent = strings.refresh;
     this.#refresh.hidden = !this.#refreshable;
+    this.#offer();
     this.#print.textContent = strings.print;
     this.#chatAbout.textContent = strings.chatAbout;
     this.#retry.textContent = strings.retry;
@@ -1026,13 +1035,17 @@ export class AgUiWidget extends HTMLElement {
     this.#frozen.replaceChildren(...frozenLine(frozen, strings));
   }
 
-  /** Show the buttons an attribute decides on, for a widget that is drawn. */
+  /**
+   * Show the buttons an attribute decides on, for a widget that is drawn, each in its
+   * row. A list's own stay: a widget that cannot be drawn may be deleted or taken back too.
+   */
   #offer(): void {
     const none = this.#shown === null;
     this.#chatAbout.hidden = none || !this.hasAttribute("chat-about");
     // Some browsers inside an app have no print() at all.
     this.#print.hidden =
       none || this.getAttribute(PRINT_BUTTON) === "false" || typeof window.print !== "function";
+    placeButtons(this.#root);
   }
 
   /**

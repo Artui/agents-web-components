@@ -365,7 +365,8 @@ describe("<ag-ui-widget> in a browser", () => {
 
     const snapshot = mount("3");
     await vi.waitFor(() => expect(drawn(snapshot, "pay")).not.toBeNull());
-    expect(box(snapshot, "widget").bottom - box(snapshot, "surface").bottom).toBeCloseTo(inset, 1);
+    expect(box(snapshot, "footer").top - box(snapshot, "surface").bottom).toBeCloseTo(space, 1);
+    expect(box(snapshot, "widget").bottom - box(snapshot, "footer").bottom).toBeCloseTo(inset, 1);
     const region = part(snapshot, "messages");
     expect(region.getAttribute("role")).toBe("status");
     expect(region.hidden).toBe(false);
@@ -374,7 +375,7 @@ describe("<ag-ui-widget> in a browser", () => {
     routes["POST 1/refresh/"] = [recorded.refresh, { ...recorded.refreshTooSoon, status: 500 }];
     const live = mount("1");
     await vi.waitFor(() => expect(part(live, "status").textContent).not.toBe(""));
-    expect(box(live, "withheld").top - box(live, "surface").bottom).toBeCloseTo(space, 1);
+    expect(box(live, "withheld").top - box(live, "footer").bottom).toBeCloseTo(space, 1);
     expect(box(live, "unread").top - box(live, "withheld").bottom).toBeCloseTo(0, 1);
     expect(box(live, "status").top - box(live, "unread").bottom).toBeCloseTo(0, 1);
     expect(box(live, "frozen").top - box(live, "status").bottom).toBeCloseTo(space, 1);

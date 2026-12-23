@@ -34,6 +34,7 @@ const PASSED: readonly string[] = [
   "chat-about",
   "block-remote-images",
   "data-print-button",
+  "data-header-buttons",
   "data-csrf-token",
   "data-csrf-cookie",
   "data-csrf-header",
@@ -50,6 +51,7 @@ const CARD_PARTS = [
   "chat-about",
   "saved",
   "surface",
+  "footer",
   "messages",
   "withheld",
   "unread",
@@ -115,7 +117,8 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * with `data-delete-button="false"`. A card goes once the server has no such widget.
  * Where the server says the viewer may share its widget, or take it back, a card
  * has a button for that too, which `data-share-button="false"` turns off.
- * `data-print-button="false"` takes each card's Print button off the same way.
+ * `data-print-button="false"` takes each card's Print button off the same way, and
+ * `data-header-buttons` names the buttons that stand beside a card's title.
  */
 export class AgUiWidgets extends HTMLElement {
   static readonly observedAttributes = [

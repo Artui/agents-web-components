@@ -698,48 +698,51 @@ describe("a widget on paper", () => {
 });
 
 describe("the Print button", () => {
-  it.each(["light", "dark"])(
-    "fits the header of a card 320px wide with every other button (%s)",
-    async (theme) => {
-      document.documentElement.style.colorScheme = theme;
-      await page.viewport(360, 800);
-      routes["GET ?pinned=1"] = () => ({ widgets: [{ ...detail("1"), operations: undefined }] });
-      const list = document.createElement(WIDGETS_TAG) as AgUiWidgets;
-      list.style.width = "320px";
-      for (const [name, value] of Object.entries({
-        "data-widgets-url": BASE,
-        pinned: "",
-        "chat-about": "",
-      })) {
-        list.setAttribute(name, value);
-      }
-      list.catalog = catalog();
-      document.body.append(list);
-      await vi.waitFor(() => expect(sent.at(-1)?.route).toBe("POST 1/refresh/"));
-      const card = list.shadowRoot?.querySelector(WIDGET_TAG) as AgUiWidget;
-      const header = part(card, "header");
-      await vi.waitFor(() => expect(part(card, "print").offsetWidth).toBeGreaterThan(0));
-      const shown = [...header.children].filter((each) => !(each as HTMLElement).hidden);
-      expect(shown.map((each) => each.getAttribute("part"))).toEqual([
-        "title",
-        "pin",
-        "refresh",
-        "print",
-        "chat-about",
-        "delete",
-      ]);
-      const box = header.getBoundingClientRect();
-      for (const each of shown) {
-        const { left, right, height } = each.getBoundingClientRect();
-        expect(left).toBeGreaterThanOrEqual(box.left);
-        expect(right).toBeLessThanOrEqual(box.right + 0.5);
-        expect(height).toBeLessThan(40);
-      }
-      list.setAttribute("data-print-button", "false");
-      expect(part(card, "print").offsetWidth).toBe(0);
-      await page.viewport(1280, 800);
-    },
-  );
+  it.each([
+    ["light", "header"],
+    ["dark", "header"],
+    ["light", "footer"],
+    ["dark", "footer"],
+  ])("fits a card 320px wide with every other button (%s, in the %s)", async (theme, row) => {
+    document.documentElement.style.colorScheme = theme;
+    await page.viewport(360, 800);
+    routes["GET ?pinned=1"] = () => ({ widgets: [{ ...detail("1"), operations: undefined }] });
+    const list = document.createElement(WIDGETS_TAG) as AgUiWidgets;
+    list.style.width = "320px";
+    for (const [name, value] of Object.entries({
+      "data-widgets-url": BASE,
+      pinned: "",
+      "chat-about": "",
+      "data-header-buttons": row === "header" ? "pin refresh print chat-about delete" : "",
+    })) {
+      list.setAttribute(name, value);
+    }
+    list.catalog = catalog();
+    document.body.append(list);
+    await vi.waitFor(() => expect(sent.at(-1)?.route).toBe("POST 1/refresh/"));
+    const card = list.shadowRoot?.querySelector(WIDGET_TAG) as AgUiWidget;
+    const header = part(card, row);
+    await vi.waitFor(() => expect(part(card, "print").offsetWidth).toBeGreaterThan(0));
+    const shown = [...header.children].filter((each) => !(each as HTMLElement).hidden);
+    expect(shown.map((each) => each.getAttribute("part"))).toEqual([
+      ...(row === "header" ? ["title"] : []),
+      "pin",
+      "refresh",
+      "print",
+      "chat-about",
+      "delete",
+    ]);
+    const box = header.getBoundingClientRect();
+    for (const each of shown) {
+      const { left, right, height } = each.getBoundingClientRect();
+      expect(left).toBeGreaterThanOrEqual(box.left);
+      expect(right).toBeLessThanOrEqual(box.right + 0.5);
+      expect(height).toBeLessThan(40);
+    }
+    list.setAttribute("data-print-button", "false");
+    expect(part(card, "print").offsetWidth).toBe(0);
+    await page.viewport(1280, 800);
+  });
 
   it("prints a widget that stands in another element's own tree", async () => {
     const host = document.body.appendChild(document.createElement("div"));

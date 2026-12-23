@@ -1,5 +1,6 @@
 import { WIDGET_ERROR_EVENT } from "../constants.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
+import { placeButtons } from "./place_buttons.js";
 import type { CardQuestionText, WidgetErrorDetail, WidgetStrings } from "./types.js";
 import { button, part, write } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
@@ -10,10 +11,10 @@ type Line = (strings: WidgetStrings) => string;
 const NOTHING: Line = () => "";
 
 /**
- * What one card of the list asks before its widget is changed: the button in
- * the card's header, the question under it and the line that says what came of it.
+ * What one card of the list asks before its widget is changed: the button in a
+ * row of the card's, the question under it and the line that says what came of it.
  *
- * It belongs to the list and stands in the card's own tree, to sit beside Pin.
+ * It belongs to the list and stands in the card's own tree, beside its other buttons.
  * So nothing the widget does to itself, a refresh that finds it gone included,
  * closes the question or drops an answer.
  *
@@ -23,7 +24,6 @@ const NOTHING: Line = () => "";
 export class CardQuestion {
   readonly #card: AgUiWidget;
   readonly #root: ShadowRoot;
-  readonly #header: HTMLElement;
   readonly #button: HTMLButtonElement;
   readonly #question: HTMLElement;
   readonly #prompt: HTMLElement;
@@ -39,7 +39,6 @@ export class CardQuestion {
   constructor(card: AgUiWidget, name: string, lines: readonly string[], agreed: () => void) {
     this.#card = card;
     this.#root = card.shadowRoot as ShadowRoot;
-    this.#header = this.#root.querySelector(".header") as HTMLElement;
     this.#button = button(name);
     this.#question = part("div", `${name}-question`);
     this.#prompt = part("p", `${name}-prompt`);
@@ -64,8 +63,11 @@ export class CardQuestion {
     buttons.className = "consent-buttons";
     buttons.append(this.#cancel, this.#agree);
     this.#question.append(this.#prompt, ...this.#lines, buttons);
-    this.#header.append(this.#button);
-    this.#header.after(this.#question, this.#status);
+    // Under the surface until it is first drawn, which puts them in their place.
+    const frame = this.#root.querySelector(".widget") as HTMLElement;
+    frame.append(this.#question, this.#status);
+    // Any class may be on a host's component in the surface, and the row is after it.
+    frame.querySelector(":scope > .footer")?.append(this.#button);
     this.#button.addEventListener("click", () => this.#ask());
     this.#cancel.addEventListener("click", () => this.#leave());
     this.#agree.addEventListener("click", () => {
@@ -107,10 +109,7 @@ export class CardQuestion {
     if (!offered && !this.#question.hidden) {
       this.#leave();
     }
-    // With no widget drawn the header holds the list's buttons alone, and no title.
-    this.#header.hidden =
-      this.#header.querySelector(".title[hidden]") !== null &&
-      this.#header.querySelector(".of-list:not([hidden])") === null;
+    placeButtons(this.#root);
     this.#write();
   }
 

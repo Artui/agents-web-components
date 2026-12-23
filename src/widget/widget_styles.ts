@@ -79,7 +79,8 @@ const HOST_STYLES = `
   outline: 2px solid var(--_ring);
   outline-offset: 2px;
 }
-.header {
+.header,
+.footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -213,7 +214,7 @@ const HOST_STYLES = `
   justify-content: flex-end;
   gap: 6px;
 }
-/* On a line of its own where the header wraps, away from the buttons that undo. */
+/* On a line of its own where its row wraps, away from the buttons that undo. */
 .delete {
   margin-inline-start: auto;
 }

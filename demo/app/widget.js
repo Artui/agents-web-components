@@ -91,6 +91,14 @@ for (const name of ["delete", "share", "print"]) {
   box.addEventListener("change", set);
   set(); // A reload keeps the box as it was.
 }
+const headerButtons = document.getElementById("header-buttons");
+const placeButtons = () => {
+  for (const element of document.querySelectorAll("ag-ui-widgets, ag-ui-widget")) {
+    element.setAttribute("data-header-buttons", headerButtons.value);
+  }
+};
+headerButtons.addEventListener("change", placeButtons);
+placeButtons(); // A reload keeps the choice as it was.
 document.getElementById("pinned").addEventListener("change", ({ target }) => {
   list.toggleAttribute("pinned", target.checked);
 });

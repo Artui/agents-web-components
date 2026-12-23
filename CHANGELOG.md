@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A saved widget keeps Pin beside its title and has its other buttons in a row under the surface.**
+  Refresh, Print and Chat about this move there, and so do Share and Delete on a card of
+  `<ag-ui-widgets>`, each with its question and what came of it beside it. A narrow card then begins with
+  what the agent drew and not with its controls. The new attribute `data-header-buttons`, on
+  `<ag-ui-widget>` and `<ag-ui-widgets>`, names the buttons that stand beside the title, by their part
+  names. New part: `footer`, the row under the surface. See
+  [Where the buttons are](https://artui.github.io/agents-web-components/widget/#where-the-buttons-are).
+  Host opt-in: none, **every card has the new layout on upgrade**. A page that wants the earlier one sets
+  `data-header-buttons="pin refresh print chat-about share delete"`. A `::part(header)` rule that styled
+  the row of buttons is needed on `::part(footer)` too.
+
 ## [0.50.0] — 2026-12-22
 
 ### Added
