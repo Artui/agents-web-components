@@ -56,7 +56,8 @@ export const SOFT_STYLES: string = `
   max-width: 100%;
 }
 
-:host([theme~="soft"]) .message--assistant a {
+:host([theme~="soft"]) .message--assistant a,
+:host([theme~="soft"]) :is(.child-report-body a, .child-report-toggle, .child-report-link) {
   color: var(--_accent-ink);
 }
 

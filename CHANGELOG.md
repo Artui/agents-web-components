@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Links in a child's report are as readable as links in an answer.** A link in the report's text, its
+  Show more button and its link to the task were drawn in the raw accent in every theme, so a light
+  `--ag-ui-accent` left them hard to read: `#79aec8` measured 2.41:1 on the default light panel. They now take
+  the colour and the underline colour each theme gives a link in an answer, and stay underlined. Host opt-in:
+  none. A host that overrode these colours, on `::part(child-report-body)`, `::part(child-report-toggle)` or
+  `::part(child-report-link)`, can drop the override.
+
 ## [0.53.0] — 2026-12-23
 
 ### Changed
