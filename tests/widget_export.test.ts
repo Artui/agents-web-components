@@ -170,6 +170,17 @@ describe("exporting a widget", () => {
     });
   });
 
+  it("gives no field that a row only inherits, though a column has its name", async () => {
+    const columns = ["name", "constructor"].map((key) => ({ key, label: key }));
+    detail = exportWidget([{ ...CUSTOMERS_TABLE, columns }], DATA);
+    const card = await open((each) => {
+      each.exporters = [keep];
+    });
+    press(card, "Keep");
+    // By its keys: an equality of objects does not tell a field that holds nothing from none.
+    expect(exported[0]?.data.rows.map(Object.keys)).toEqual([["name"], ["name"]]);
+  });
+
   it("writes CSV and TSV of its own", async () => {
     const card = await open();
     expect(formats(card)).toEqual(["CSV", "TSV"]);
@@ -345,6 +356,33 @@ describe("an export that is not complete", () => {
     expect(find(card, "export-incomplete").textContent).toContain("could not be read");
     press(card, "Keep");
     expect(exported[0]).toMatchObject({ readAt: null, withheld: false, unread: true });
+  });
+
+  it("does not call data unread where it was withheld and no path was read", async () => {
+    const budget = { budget: null };
+    detail = exportWidget(
+      [MONTHS_CHART],
+      { months: MONTHS, ...budget },
+      { paths: [{ path: "/budget", binding: "bound" }] },
+    );
+    refresh.body = exportRefresh(budget, { budget: "refused" });
+    const card = await open((each) => {
+      each.exporters = [keep];
+    });
+    press(card, "Keep");
+    expect(exported[0]).toMatchObject({ readAt: null, withheld: true, unread: false });
+  });
+
+  it("does not call a path unread that was read and came to nothing", async () => {
+    const data = { ...DATA, budget: null };
+    detail = exportWidget(BOTH, data);
+    refresh.body = exportRefresh(data);
+    const card = await open((each) => {
+      each.exporters = [keep];
+    });
+    expect(find(card, "export-incomplete").hidden).toBe(true);
+    press(card, "Keep");
+    expect(exported[0]).toMatchObject({ readAt: NOW, withheld: false, unread: false });
   });
 
   it("dates a snapshot by when it was saved", async () => {

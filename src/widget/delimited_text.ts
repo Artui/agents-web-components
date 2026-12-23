@@ -1,7 +1,16 @@
 import type { OfferedData } from "../a2ui/core/offered_data.js";
 
-/** Text a spreadsheet may run as a formula: some of them pass over what is blank before the sign. */
-const FORMULA = /^(?:[\t\r\n]|[\s\p{Cc}]*[=+\-@＝＋－＠])/u;
+/** The blanks and the sign that a formula begins with: some spreadsheets pass over what is blank. */
+const SIGN = "[\\s\\p{Cc}]*[=+\\-@＝＋－＠]";
+
+/** Text a spreadsheet may run as a formula. */
+const FORMULA = new RegExp(`^(?:[\\t\\r\\n]|${SIGN})`, "u");
+
+/**
+ * A semicolon or line break inside a text, with what could be a formula behind it: an Excel
+ * set to semicolons begins a cell there, and drops a quote that the cell begins with.
+ */
+const INNER_FORMULA = new RegExp(`(\\r\\n|[;\\r\\n])(?="?${SIGN})`, "gu");
 
 /** A signed number as text, with its separators, exponent, currency or percent sign, which runs nothing. */
 const NUMBER = /^[+-] ?\p{Sc}? ?\d[\d.,\u00a0\u202f ]*(?:e[+-]?\d+)?[\p{Sc}%]?$/iu;
@@ -11,7 +20,8 @@ const NUMBER = /^[+-] ?\p{Sc}? ?\d[\d.,\u00a0\u202f ]*(?:e[+-]?\d+)?[\p{Sc}%]?$/
  * has it, with a byte order mark first, so that Excel reads accents.
  *
  * The text comes from an agent or from other people's data, so text that a spreadsheet
- * could run is put behind an apostrophe. A number is left alone, one sent as text too.
+ * could run is put behind an apostrophe, at its start and after a semicolon or line break
+ * inside it. A number is left alone, one sent as text too.
  */
 export function delimitedText({ columns, rows }: OfferedData, separator: string): string {
   const lines = [
@@ -24,10 +34,20 @@ export function delimitedText({ columns, rows }: OfferedData, separator: string)
 function cell(value: unknown): string {
   if (typeof value !== "string") {
     return quoted(
-      typeof value === "object" ? (value && JSON.stringify(value)) || "" : String(value ?? ""),
+      guarded(
+        typeof value === "object" ? (value && JSON.stringify(value)) || "" : String(value ?? ""),
+      ),
     );
   }
-  return quoted(FORMULA.test(value) && !NUMBER.test(value) ? `'${value}` : value);
+  if (NUMBER.test(value.trim())) {
+    return quoted(value);
+  }
+  return quoted(guarded(FORMULA.test(value) ? `'${value}` : value));
+}
+
+/** With an apostrophe wherever a spreadsheet could begin a formula in the middle of the text. */
+function guarded(text: string): string {
+  return text.replace(INNER_FORMULA, "$1'");
 }
 
 /** Quoted for a semicolon too: there an Excel that takes it for the separator could split a cell. */

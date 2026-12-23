@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
+import { printOnPaper } from "../../src/widget/print_on_paper.js";
 import { WIDGET_STYLES } from "../../src/widget/widget_styles.js";
 import {
   type AgUiWidget,
@@ -330,6 +331,29 @@ describe("printing a widget", () => {
     say("afterprint");
     await settled();
     expect(isBack(element)).toBe(true);
+  });
+
+  it("leaves in its place what was dropped in the task that the print ended in", async () => {
+    const element = document.body.appendChild(document.createElement("div"));
+    const surface = element.appendChild(document.createElement("p"));
+    const life = new AbortController();
+    vi.stubGlobal("print", () => {
+      life.abort();
+      say("afterprint");
+    });
+    await printOnPaper("Report", [
+      {
+        element,
+        pending: () => null,
+        surface: () => surface,
+        lines: () => [],
+        signal: () => life.signal,
+      },
+    ]);
+    await settled();
+    // Not laid out again on a paper that is gone, which would keep it.
+    expect(surface.parentNode).toBe(element);
+    expect(paper()).toBeNull();
   });
 });
 

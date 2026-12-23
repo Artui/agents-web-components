@@ -444,6 +444,22 @@ describe("what the list says of it", () => {
     expect(offered(element)).toBe(true);
   });
 
+  it("says loading again, without the button, for Try again over the cards it has", async () => {
+    routes[PINNED] = [list("1"), failure(500)];
+    const element = mount();
+    await settle();
+    await element.reload();
+    expect([said(element), offered(element)]).toEqual([FAILED, true]);
+    held = [];
+    find(element, "widgets-retry").click();
+    await settle();
+    expect([said(element), offered(element), ids(element)]).toEqual([
+      DEFAULT_WIDGET_STRINGS.listLoading,
+      false,
+      ["1"],
+    ]);
+  });
+
   it("says both new lines in the host's words, changed while they show too", async () => {
     routes[PINNED] = [DOWN, failure(401)];
     const element = mount();

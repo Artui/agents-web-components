@@ -27,7 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   function that gets the columns, the raw rows, the widget's id and title, when the data was read and whether
   some of it is missing. What is exported is the rows the page holds. When data is withheld or was not read
   the question says so, and the file's name does. Text that a spreadsheet would run as a formula gets an
-  apostrophe before it in both built-in formats. No event carries the data. New attribute:
+  apostrophe before it in both built-in formats, and so does such text after a semicolon or a line break inside
+  a longer one, since an Excel set to semicolons begins a cell there: a line that begins with a sign inside a
+  longer text gets one too. No event carries the data. New attribute:
   `data-export-button`. New types: `WidgetExporter`, `WidgetExport`, `OfferedData`, `OfferedColumn`. New parts:
   `export`, `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`,
   `export-formats`, `export-format`, `export-cancel`, `export-status`. New strings: `export`, `exportPrompt`,
