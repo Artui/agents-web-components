@@ -109,7 +109,7 @@ async function sendFromComposer(el: AgUiChat): Promise<void> {
   expect(root(el).activeElement).toBe(composer(el));
 }
 
-/** Leave nothing on the page holding focus. */
+/** Leave nothing on the page holding focus, the frame the tests run in still focused. */
 function dropFocus(): void {
   let active = document.activeElement;
   while (active?.shadowRoot?.activeElement) {
@@ -117,6 +117,8 @@ function dropFocus(): void {
   }
   (active as HTMLElement | null)?.blur();
   expect(document.activeElement).toBe(document.body);
+  // A framed document without focus gets none from a card, whatever it holds.
+  expect(document.hasFocus()).toBe(true);
 }
 
 const askApproval = (emit: Emit): void => {
@@ -207,17 +209,34 @@ describe.each(WAITS)("$kind drawn while the composer has focus", ({ ask, card, c
   });
 
   it("offers the jump button to a reader who scrolled up, rather than moving them", async () => {
-    const { el, land } = mount(ask, LONG);
-    await sendFromComposer(el);
-    const list = part(el, ".messages");
-    list.scrollTop = 0;
-    await settle();
-    land();
-    await vi.waitFor(() => expect(root(el).querySelectorAll(card)).toHaveLength(cards));
-    await settle();
+    await expectJumpButton(ask, card, cards, () => {});
+  });
+});
 
-    expect(list.scrollTop).toBe(0);
-    expect(root(el).querySelector('[data-missed="true"]')).not.toBeNull();
+/** Scroll to the top of a long answer, run `before`, and let the card arrive. */
+async function expectJumpButton(
+  ask: (emit: Emit) => void,
+  card: string,
+  cards: number,
+  before: () => void,
+): Promise<void> {
+  const { el, land } = mount(ask, LONG);
+  await sendFromComposer(el);
+  const list = part(el, ".messages");
+  list.scrollTop = 0;
+  await settle();
+  before();
+  land();
+  await vi.waitFor(() => expect(root(el).querySelectorAll(card)).toHaveLength(cards));
+  await settle();
+
+  expect(list.scrollTop).toBe(0);
+  expect(root(el).querySelector('[data-missed="true"]')).not.toBeNull();
+}
+
+describe.each(WAITS)("$kind drawn with nothing focused", ({ ask, card, cards }) => {
+  it("offers the jump button to a reader who scrolled up, rather than moving them", async () => {
+    await expectJumpButton(ask, card, cards, dropFocus);
   });
 });
 
@@ -295,13 +314,16 @@ describe("a card drawn with nothing focused", () => {
     }
   });
 
-  it("draws a ring round the card that took it", async () => {
-    const { el, land } = mount(askApproval);
+  it.each([
+    { ask: askApproval, selector: ".approval" },
+    { ask: askConfirmation, selector: ".confirm" },
+  ])("draws a ring round the card that took it: $selector", async ({ ask, selector }) => {
+    const { el, land } = mount(ask);
     await sendFromComposer(el);
     dropFocus();
     land();
-    await vi.waitFor(() => part(el, ".approval"));
-    const card = part(el, ".approval");
+    await vi.waitFor(() => part(el, selector));
+    const card = part(el, selector);
     expect(root(el).activeElement).toBe(card);
     expect(getComputedStyle(card).outlineStyle).toBe("solid");
     expect(getComputedStyle(card).outlineWidth).toBe("2px");
@@ -377,7 +399,94 @@ describe.each(Object.entries(HOLDERS))("focus held by %s", (_name, hold) => {
   it.each(Object.entries(DRAWS))("stays there when a bare %s card is drawn", (_kind, draw) => {
     const { held } = hold();
     expect(held()).toBe(true);
+    expect(document.hasFocus()).toBe(true);
     draw(document.body.appendChild(document.createElement("div")));
     expect(held()).toBe(true);
+  });
+});
+
+/** An approval card with an Always allow box, on a connector's call. */
+function connectorApproval(host: HTMLElement, signal: AbortSignal): Promise<boolean> {
+  return requestApproval(
+    host,
+    {},
+    {
+      signal,
+      metadata: { connector: { id: "c1", name: "Files", host: "files.example", editable: true } },
+      alwaysAllow: { tool: "delete_rows", save: async () => ({ kind: "saved" }) },
+    },
+  );
+}
+
+/** A way to answer a card while one of its controls has focus. */
+const ANSWERS = [
+  {
+    by: "its Approve button",
+    draw: connectorApproval,
+    control: ".approval-btn--approve",
+    stop: false,
+  },
+  { by: "its Deny button", draw: connectorApproval, control: ".approval-btn--deny", stop: false },
+  { by: "a Stop on its box", draw: connectorApproval, control: "input", stop: true },
+  {
+    by: "a confirmation's Confirm button",
+    draw: (host: HTMLElement) => requestConfirmation(host, { toolName: "delete_rows", args: {} }),
+    control: ".confirm-btn--confirm",
+    stop: false,
+  },
+];
+
+describe("an approval asked in the frame the card before it was answered", () => {
+  it.each(ANSWERS)("takes focus, the first answered by $by", ({ draw, control, stop }) => {
+    dropFocus();
+    const host = document.body.appendChild(document.createElement("div"));
+    const run = new AbortController();
+    void draw(host, run.signal);
+    const answered = host.querySelector(control) as HTMLElement;
+    answered.focus();
+    expect(document.activeElement).toBe(answered);
+    if (stop) {
+      run.abort();
+    } else {
+      answered.click();
+    }
+
+    void requestApproval(host, {});
+
+    expect(document.activeElement).toBe([...host.querySelectorAll(".approval")].at(-1));
+  });
+});
+
+/** A same-origin frame on the page, with a place in it for a card. */
+function frame(): { readonly view: Window; readonly doc: Document; readonly host: HTMLElement } {
+  const node = document.body.appendChild(document.createElement("iframe"));
+  const doc = node.contentDocument as Document;
+  const host = doc.body.appendChild(doc.createElement("div"));
+  return { view: node.contentWindow as Window, doc, host };
+}
+
+describe.each(Object.entries(DRAWS))("a bare %s card drawn in a frame", (_kind, draw) => {
+  it("leaves focus with a field of the page around it", async () => {
+    const { doc, host } = frame();
+    const input = document.body.appendChild(document.createElement("input"));
+    input.focus();
+    expect(doc.hasFocus()).toBe(false);
+
+    draw(host);
+
+    expect(document.activeElement).toBe(input);
+    await userEvent.keyboard("x");
+    expect(input.value).toBe("x");
+  });
+
+  it("takes focus where the frame has it and nothing holds it", () => {
+    const { view, doc, host } = frame();
+    view.focus();
+    expect(doc.hasFocus()).toBe(true);
+    expect(doc.activeElement).toBe(doc.body);
+
+    draw(host);
+
+    expect(host.contains(doc.activeElement)).toBe(true);
   });
 });

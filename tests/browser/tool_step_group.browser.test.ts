@@ -65,6 +65,9 @@ function all(el: AgUiChat, selector: string): HTMLElement[] {
  * `ready`, the state its test is about to read, and waits for that instead.
  */
 async function send(el: AgUiChat, text: string, ready?: () => void): Promise<void> {
+  // The tests run in a frame, where a card takes focus only if the frame has it, as after a send.
+  window.focus();
+  expect(document.hasFocus()).toBe(true);
   if (ready === undefined) {
     await el.sendMessage(text);
     return;

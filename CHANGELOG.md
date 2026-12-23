@@ -13,10 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   confirmation used to focus their Approve or Confirm button as they were drawn, and a question its first
   field. A key meant for the composer could then approve a call, run a destructive tool or answer a
   question, and the text was lost. Now focus stays with whatever on the page holds it: the composer, any other
-  control, an iframe, or a field in a shadow root. When nothing holds it, an approval or a confirmation takes
-  focus on the card itself, never on a button, and Tab reaches the buttons; a question still focuses its first
-  field. The chat scrolls each card into view without focus, and a confirmation and an `ask_user` question
-  are now announced to a screen reader, as an approval already was. New string: `announceAwaitingAnswer`. See
+  control, an iframe, or a field in a shadow root. A chat inside a frame that does not have focus takes none,
+  since the page around it may hold it. When nothing holds it, an approval or a confirmation takes focus on the
+  card itself, never on a button, and Tab reaches the buttons; a question still focuses its first field. Taking
+  focus never scrolls: the chat scrolls each card into view itself, and leaves a reader who scrolled up where
+  they are. A confirmation and an `ask_user` question are now announced to a screen reader, as an approval
+  already was. New string: `announceAwaitingAnswer`. See
   [Where focus goes when a card asks](https://artui.github.io/agents-web-components/tool-calls/#where-focus-goes-when-a-card-asks).
   Host opt-in: none, **the behaviour changes on upgrade**. After sending with Enter, a second Enter no longer
   approves: Shift+Tab from the composer reaches the card's controls. A page with its own strings translates the new one. A
