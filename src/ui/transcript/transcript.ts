@@ -56,6 +56,8 @@ export interface TranscriptHost {
   readonly argumentDisplays: (name: string) => ArgumentDisplays | undefined;
   /** How the server catalog says a tool's result reads, asked when its call settles. */
   readonly resultDisplay: (name: string) => ResultDisplay | undefined;
+  /** How a result draws its nested values (`data-tool-result-nested`), asked as each is drawn. */
+  readonly nestedResult: () => "count" | "expand";
   /** The element's `locale`, read per card: its readable lists draw dates and fractions in it. */
   readonly locale: () => string;
   /** The element's `formatToolPayload`, asked per region of a card. */
@@ -630,6 +632,7 @@ export class Transcript {
       formatPayload: (payload) => this.#host.formatToolPayload(payload),
       // A thunk too; a catalog landing after the settle redraws it through refreshResults.
       resultDisplay: () => this.#host.resultDisplay(call.name),
+      nestedResult: () => this.#host.nestedResult(),
       metadata: call.metadata,
       locale: this.#host.locale(),
     });

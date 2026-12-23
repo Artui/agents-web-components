@@ -35,7 +35,7 @@ agent at a time.
   `data-tools-url`, `data-threads-url`, `data-runs-url`, `data-skills-url`,
   `data-skill-editor-url`, `data-routines-url`, `data-attachments-url`,
   `data-transcribe-url` and `data-capabilities-url` (removed where the entry has `null` or no such
-  key), `data-connectors-url` and `data-widgets-url` (removed at `null`,
+  key), `data-connectors-url`, `data-widgets-url` and `data-mentions-url` (removed at `null`,
   [left as they are](#urls-an-older-server-does-not-send) without the key), and put back where it
   was. That is how a chat applies its
   [connect-time attributes](quickstart.md#when-each-attribute-is-read), so no warning is raised, and like any
@@ -94,9 +94,10 @@ element, so give it `display: contents` when it should not affect layout.
 
 ### URLs an older server does not send
 
-A server may be older than two keys of a directory entry: `connectors_url`, which fills the chat's
-`data-connectors-url`, and `widgets_url`, which fills `data-widgets-url`. An entry without one of
-them does not say the agent lacks the route, so the chat's attribute stays:
+A server may be older than three keys of a directory entry: `connectors_url`, which fills the chat's
+`data-connectors-url`, `widgets_url`, which fills `data-widgets-url`, and `mentions_url`, which
+fills `data-mentions-url`. An entry without one of them does not say the agent lacks the route, so
+the chat's attribute stays:
 
 | The entry has | The chat's attribute |
 | --- | --- |
@@ -109,8 +110,8 @@ them does not say the agent lacks the route, so the chat's attribute stays:
   one at `null` offers nothing. An entry with a `capabilities_url` too offers it only where that
   document names `widgets` in its `surfaces`.
 - **On an older server, set the attribute yourself.** No entry has the key, so a
-  `data-widgets-url` or `data-connectors-url` the page writes on the chat stays through every
-  switch.
+  `data-widgets-url`, `data-connectors-url` or `data-mentions-url` the page writes on the chat
+  stays through every switch.
 - **A directory that mixes the two carries a URL over.** After a switch from an entry with the key
   to one without it, the chat keeps the first agent's URL, so Save there asks the first agent's
   server, and the page's own value does not come back. A server normally sends the key in every
@@ -134,8 +135,8 @@ object a directory entry carries as `capabilities` plus three keys of the server
 ```
 
 - **`surfaces`** names the optional surfaces the server serves: `threads`, `thread-runs`, `runs`,
-  `tools`, `skills`, `skill-editor`, `routines`, `attachments`, `transcribe` and `connectors`.
-  Unknown names are ignored. A surface is used only when the document names it **and** its
+  `tools`, `skills`, `skill-editor`, `routines`, `attachments`, `transcribe`, `connectors`,
+  `mcp-apps`, `widgets` and `mentions`. Unknown names are ignored. A surface is used only when the document names it **and** its
   attribute is set: one left out sends no request and draws no control, whatever its attribute
   says. Above, routines are not named, so the chat shows no Routines button. Names only: each
   route still comes from its attribute.
@@ -167,8 +168,8 @@ object a directory entry carries as `capabilities` plus three keys of the server
   `getCapabilities()` answers for a directory entry. Hide on a declaration, never on `undefined`.
 - **Under a provider** the entry's `capabilities_url` fills `data-capabilities-url`, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
-  The entry's `connectors_url` and `widgets_url` fill `data-connectors-url` and `data-widgets-url`
-  likewise; see [URLs an older server does not send](#urls-an-older-server-does-not-send).
+  The entry's `connectors_url`, `widgets_url` and `mentions_url` fill `data-connectors-url`,
+  `data-widgets-url` and `data-mentions-url` likewise; see [URLs an older server does not send](#urls-an-older-server-does-not-send).
   `registerMcpApps({ url })` is a host call, not an attribute, so `mcp-apps` gates nothing here.
 
 ## An agents home

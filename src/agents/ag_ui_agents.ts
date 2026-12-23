@@ -39,13 +39,18 @@ const CHAT_ATTRIBUTES = [
   ["capabilities_url", "data-capabilities-url"],
   ["connectors_url", "data-connectors-url"],
   ["widgets_url", "data-widgets-url"],
+  ["mentions_url", "data-mentions-url"],
 ] as const satisfies readonly (readonly [keyof AgentEntry, string])[];
 
 /**
  * The keys a server may be older than: an entry without one leaves the chat's
  * attribute as it is, the host's own or what the entry before it set.
  */
-const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = ["connectors_url", "widgets_url"];
+const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = [
+  "connectors_url",
+  "widgets_url",
+  "mentions_url",
+];
 
 const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
 

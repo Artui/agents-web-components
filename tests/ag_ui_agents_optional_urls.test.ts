@@ -70,6 +70,7 @@ async function mounted(
 describe.each([
   ["connectors_url", "data-connectors-url"],
   ["widgets_url", "data-widgets-url"],
+  ["mentions_url", "data-mentions-url"],
 ] as const)("<ag-ui-agents> and an entry's optional %s", (key, attribute) => {
   it("fills the attribute from a URL, over the page's own, and removes it at null", async () => {
     const { home, chat } = await mounted(

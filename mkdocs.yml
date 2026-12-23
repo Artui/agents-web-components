@@ -83,6 +83,7 @@ nav:
       - Tool calls and sub-agents: tool-calls.md
       - What the server draws: server-pushed-ui.md
       - Skills and run notices: skills.md
+      - Mentions: mentions.md
       - File uploads: uploads.md
   - Other elements:
       - The conversation list: threads.md

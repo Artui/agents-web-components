@@ -23,7 +23,7 @@ Everything below is optional for a server. Each row says what a server that igno
 | --- | --- | --- |
 | `metadata.outcome` on a tool message | [Message metadata keys](../extensions.md#message-metadata-keys) | never learns a tool call failed or was declined: it settles as done |
 | `metadata.attachments` on a user message | [Message metadata keys](../extensions.md#message-metadata-keys) | never tells the agent a file was attached |
-| `metadata.mentions` on a user message (sent today only for a page's own `sendMessage`) | [Message metadata keys](../extensions.md#message-metadata-keys) | never tells the agent what a [mention](mentions.md#the-reference-on-a-message) names |
+| `metadata.mentions` on a user message (chosen in [the composer](../mentions.md), or passed to `sendMessage`) | [Message metadata keys](../extensions.md#message-metadata-keys) | never tells the agent what a [mention](mentions.md#the-reference-on-a-message) names |
 | `forwardedProps.detach` | [RunAgentInput.forwardedProps keys](../extensions.md#runagentinputforwardedprops-keys) | the run is cancelled when the client disconnects, as before |
 | `forwardedProps.a2uiAction` | [RunAgentInput.forwardedProps keys](../extensions.md#runagentinputforwardedprops-keys) | an action a surface sends starts a run the server cannot tell from an empty one |
 | the `page_map`, `place` and `widget` context entries | [RunAgentInput.context entries](../extensions.md#runagentinputcontext-entries) | the agent is not told where the user is, what the page offers or which saved widget the conversation is about |

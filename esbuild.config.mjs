@@ -425,8 +425,8 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  * row was lowered by what moving the root to its own file took out of it, and
  * again by the features the chat loads on first use (the skill editor,
  * routines and connectors panels, the upload tray, the mic, the sub-agent
- * progress, the chart renderer, the skills menu); the lazy row is the largest of those chunks,
- * the connectors panel, plus 3%.
+ * progress, the chart renderer, the skills menu, the mentions menu); the lazy row is the
+ * largest of those chunks, the connectors panel, plus 3%.
  * Raising one is a one-line diff a reviewer sees (tests/bundle_budget.test.ts).
  *
  * @type {Record<string, { minified: number, gzip: number }>}

@@ -49,15 +49,15 @@ first. Read by `AgUiAgents.refresh` in `src/agents/ag_ui_agents.ts`.
 
 ### Route URLs
 
-Each URL key fills one chat attribute when the chat is mounted on the entry (`CHAT_ATTRIBUTES`
-in `src/agents/ag_ui_agents.ts`). A URL is a string, or `null` for a route the mount does not
-serve; `null` and an absent key both leave the attribute unset, except `connectors_url` and
-`widgets_url`, which a server may be older than. `null` in either removes the attribute, and an
-entry without the key leaves the attribute as it is: the page's own value, where no entry has
-replaced it. A switch from an entry with the key to one without it therefore keeps the first
-entry's URL, and the page's own value does not come back. A server that sends either key should
-therefore send it in every entry, with `null` where the mount does not serve the route. The page's
-side is in [URLs an older server does not send](../agents.md#urls-an-older-server-does-not-send).
+Each URL key fills one chat attribute when the chat is mounted on the entry (`CHAT_ATTRIBUTES` in
+`src/agents/ag_ui_agents.ts`). A URL is a string, or `null` for a route the mount does not serve;
+`null` and an absent key both leave the attribute unset, except `connectors_url`, `widgets_url` and
+`mentions_url`, which a server may be older than. `null` in one removes the attribute, and an entry
+without the key leaves the attribute as it is: the page's own value, where no entry has replaced it.
+A switch from an entry with the key to one without it therefore keeps the first entry's URL, and the
+page's own value does not come back. A server that sends one of these keys should therefore send it
+in every entry, with `null` where the mount does not serve the route. The page's side is in [URLs an
+older server does not send](../agents.md#urls-an-older-server-does-not-send).
 
 | Key | Fills | Surface |
 | --- | --- | --- |
@@ -72,17 +72,13 @@ side is in [URLs an older server does not send](../agents.md#urls-an-older-serve
 | `capabilities_url` | `data-capabilities-url` | the [capabilities document](capabilities.md) |
 | `connectors_url` | `data-connectors-url` | `connectors` |
 | `widgets_url` | `data-widgets-url` | [`widgets`](widgets.md): where the chat saves a surface it drew |
-| `mentions_url` | nothing yet | [`mentions`](mentions.md) |
+| `mentions_url` | `data-mentions-url` | [`mentions`](mentions.md) |
 
-django-ag-ui sends every key but `mentions_url`, `null` for a route it does not mount
-(`capabilities_url` and `connectors_url` since 0.101.0, `widgets_url` since 0.113.0); go-services
-sends every key but `capabilities_url`, `connectors_url`, `widgets_url` and `mentions_url`. No URL
-key is required, and `widgets_url` is an optional addition, so the contract version does not change
-with it.
-
-`mentions_url` names the mount's [mentions](mentions.md) route, or `null` where it serves none, so
-that a provider's chat can find the route too. No element reads it yet, so it fills no attribute.
-It is optional, and the contract version does not change with it.
+django-ag-ui sends every key, `null` for a route it does not mount (`capabilities_url` and
+`connectors_url` since 0.101.0, `widgets_url` since 0.113.0, `mentions_url` since 0.114.0);
+go-services sends every key but `capabilities_url`, `connectors_url`, `widgets_url` and
+`mentions_url`. No URL key is required, and `widgets_url` and `mentions_url` are optional
+additions, so the contract version does not change with them.
 
 ### `capabilities`
 

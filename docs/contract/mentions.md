@@ -5,10 +5,9 @@ agent is told what it names. `data-mentions-url` points at a server that offers 
 is the contract that server answers, with the schema [`mentions.schema.json`](mentions.schema.json):
 the triggers it offers, the matches a search answers, and the reference a user message carries.
 
-**The chat does not use this surface yet.** It has no menu, and no element reads
-`data-mentions-url`. The chat does send and draw [the reference](#the-reference-on-a-message): until
-the composer's menu ships, a message carries one only when the page itself passes it to
-[`sendMessage`](../quickstart.md#mentions-in-a-message-you-send). A server can be checked with the
+The chat reads it for [the composer's menu](../mentions.md), and sends and draws
+[the reference](#the-reference-on-a-message), which a page can also pass to
+[`sendMessage`](../quickstart.md#mentions-in-a-message-you-send) itself. A server can be checked with the
 [conformance kit](#the-conformance-kit).
 
 The surface sits beside the [levels](index.md#levels), as [widgets](widgets.md) does: its level is
@@ -20,7 +19,7 @@ point at it with `mentions_url`.
 ## The promise
 
 Declaring `mentions` promises more than the two reads: **the run reads `metadata.mentions`**. The
-chat will send each mention the person picked as [a reference](#the-reference-on-a-message) on the
+chat sends each mention the person picked as [a reference](#the-reference-on-a-message) on the
 user message, and a server that serves this surface resolves those references and tells its agent
 what they name. A server that offers the menu but never reads that key lets a person pick a mention
 the agent is never told about. In a [capabilities document](capabilities.md), naming `mentions` in

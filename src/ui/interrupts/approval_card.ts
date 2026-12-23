@@ -56,9 +56,9 @@ export interface ApprovalOptions {
   onEdit?: (args: Record<string, unknown>) => void;
   /**
    * How the call's arguments read to a person, the tool card's own `display`.
-   * With its `arguments` and {@link onEdit}, a flat call reads as a labelled
-   * list with Edit (a field per argument) and Edit as JSON; without, the
-   * card is unchanged.
+   * With {@link onEdit} the call reads as a labelled list with Edit as JSON,
+   * and with `arguments` a flat call has Edit (a field per argument) too.
+   * Nested values are opened whatever `nested` says.
    */
   display?: PayloadDisplay;
   /**
@@ -268,9 +268,10 @@ function refuse(error: HTMLElement, message: string, control: HTMLElement): fals
 /**
  * The editable-arguments region, or `null` when this card does not offer one.
  *
- * With an argument projection (`options.display.arguments`) and a flat call,
- * the arguments read as a labelled list, Edit opens a field per argument and
- * Edit as JSON opens the JSON field; otherwise the JSON field shows at once.
+ * The arguments read as a labelled list, nested values opened, and Edit as JSON
+ * opens the JSON field. With an argument projection (`options.display.arguments`)
+ * and a flat call, Edit opens a field per argument too. With nothing to list (no
+ * argument, or every one hidden) the JSON field shows at once.
  */
 function buildEditor(
   request: ApprovalRequest,
@@ -321,9 +322,9 @@ function buildEditor(
     return true;
   };
 
-  const list = renderReadablePayload(args, strings, display);
+  const list = renderReadablePayload(args, strings, { ...display, nested: "expand" });
   const form = buildApprovalFields(args, display?.arguments, strings);
-  if (list === null || form === null) {
+  if (list === null || list.childElementCount === 0) {
     root.append(field, error);
     return { root, commit: commitJson };
   }
@@ -331,12 +332,9 @@ function buildEditor(
   const modes = document.createElement("div");
   modes.className = "approval-modes";
   modes.setAttribute("part", "approval-modes");
-  const editFields = modeButton("fields", strings.approvalEditFields);
   const editJson = modeButton("json", strings.approvalEditJson);
-  editFields.setAttribute("part", "approval-mode approval-mode-fields");
   editJson.setAttribute("part", "approval-mode approval-mode-json");
-  modes.append(editFields, editJson);
-  form.root.hidden = true;
+  modes.append(editJson);
   field.hidden = true;
 
   // Approving from the list sends the call as proposed; a mode, once opened, stays.
@@ -348,25 +346,32 @@ function buildEditor(
     commit = next;
     focus();
   };
-  editFields.addEventListener("click", () =>
-    open(form.root, form.focus, () => {
-      const read = form.read();
-      if ("invalid" in read) {
-        return refuse(
-          error,
-          fillUiString(strings.approvalFieldInvalid, { field: read.invalid }),
-          read.control,
-        );
-      }
-      error.hidden = true;
-      if (JSON.stringify(read.args) !== JSON.stringify(args)) {
-        onEdit(read.args);
-      }
-      return true;
-    }),
-  );
   editJson.addEventListener("click", () => open(field, () => field.focus(), commitJson));
+  root.append(list, modes, field, error);
 
-  root.append(list, modes, form.root, field, error);
+  if (form !== null) {
+    const editFields = modeButton("fields", strings.approvalEditFields);
+    editFields.setAttribute("part", "approval-mode approval-mode-fields");
+    form.root.hidden = true;
+    editFields.addEventListener("click", () =>
+      open(form.root, form.focus, () => {
+        const read = form.read();
+        if ("invalid" in read) {
+          return refuse(
+            error,
+            fillUiString(strings.approvalFieldInvalid, { field: read.invalid }),
+            read.control,
+          );
+        }
+        error.hidden = true;
+        if (JSON.stringify(read.args) !== JSON.stringify(args)) {
+          onEdit(read.args);
+        }
+        return true;
+      }),
+    );
+    modes.prepend(editFields);
+    modes.after(form.root);
+  }
   return { root, commit: () => commit() };
 }

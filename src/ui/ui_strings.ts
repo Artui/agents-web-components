@@ -129,6 +129,8 @@ export interface UiStrings extends ConnectorsStrings {
   chartUndrawable: string;
   /** Missing-placeholder skill hint. Tokens: `{title}`, `{fields}`. */
   skillNeeds: string;
+  /** Said in the mentions menu when a search for what to mention failed. */
+  mentionsFailed: string;
   /** Notice shown when the agent condensed earlier turns. Token: `{count}`. */
   historyCompacted: string;
   /** Notice shown when the agent loads an agent skill. Token: `{name}`. */
@@ -724,6 +726,8 @@ export interface UiStrings extends ConnectorsStrings {
   toolPayloadItems: string;
   /** A nested object in a tool card's readable list, drawn as its key count. Token: `{count}`. */
   toolPayloadFields: string;
+  /** Heads one element of an opened list of objects or lists. Tokens: `{index}`, `{count}`. */
+  toolPayloadItemOf: string;
   // ── Connectors on the transcript ────────────────────────────────────────────
   /** The line on a connector's tool-call card naming whose tool it is. Tokens: `{name}`, `{host}`. */
   connectorProvenance: string;
@@ -874,6 +878,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   conversationNotLoaded:
     "The conversation couldn't be loaded from the server, so nothing was sent. Try again.",
   skillNeeds: "“{title}” needs {fields} — fill it in below, then send.",
+  mentionsFailed: "The search failed. Keep typing to try again.",
 
   message: "Message",
   inputPlaceholder: "Ask anything…",
@@ -1115,6 +1120,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolPayloadEmpty: "None",
   toolPayloadItems: "Items ({count})",
   toolPayloadFields: "Fields ({count})",
+  toolPayloadItemOf: "{index} of {count}",
   "skillScope:personal": "Personal",
   "skillScope:shared": "Company",
 };

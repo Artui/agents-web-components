@@ -151,6 +151,28 @@ async function drawn({
 const visible = (element: Element) => element.getClientRects().length > 0;
 
 describe("saving a surface from the chat", () => {
+  it("centres each radio on the first line of its words, wrapped or not", async () => {
+    const { root, finish, open } = await drawn();
+    await finish();
+    await open();
+    const options = [...root.querySelectorAll<HTMLElement>('[part~="a2ui-save-option"]')];
+    expect(options).toHaveLength(4);
+    const words = (options[0] as HTMLElement).querySelector("span") as HTMLElement;
+    words.textContent = "Only me, and a label long enough to wrap over more than one line here";
+    const lines = (option: HTMLElement) => {
+      const range = document.createRange();
+      range.selectNodeContents(option.querySelector("span") as HTMLElement);
+      return [...range.getClientRects()];
+    };
+    expect(lines(options[0] as HTMLElement).length).toBeGreaterThan(1);
+    for (const option of options) {
+      const radio = (option.querySelector("input") as HTMLElement).getBoundingClientRect();
+      const line = lines(option)[0] as DOMRect;
+      const off = radio.top + radio.height / 2 - (line.top + line.height / 2);
+      expect(Math.abs(off), option.textContent ?? "").toBeLessThan(1);
+    }
+  });
+
   it("appears when the run ends, saves it live, and shows the parts that stay frozen", async () => {
     const { el, find, finish, open, lines, posts } = await drawn();
     expect(visible(find("-button"))).toBe(false);

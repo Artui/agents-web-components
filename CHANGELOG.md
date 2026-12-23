@@ -7,6 +7,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.0] — 2026-12-23
+
+### Added
+
+- **The composer offers what a message can mention.** With `data-mentions-url`, a character the server names, such
+  as `@` or `#`, opens a menu over the composer with what the server finds as the person types. Choosing puts
+  the name in the message, and the message carries its id in `metadata.mentions`. Backspace after a chosen
+  mention takes out all of it. The menu has the `/` palette's look and keys, the active row is named to a screen
+  reader while focus stays in the field, and a search that fails is said in the menu and leaves the composer
+  working. In `<ag-ui-agents>` the entry's `mentions_url` sets the attribute. New attribute: `data-mentions-url`. New parts:
+  `mention-palette`, `mention-item`, `mention-item-label`, `mention-item-desc`, `mention-note`. New string:
+  `mentionsFailed`. See [Mentions](https://artui.github.io/agents-web-components/mentions/).
+  Host opt-in: **set `data-mentions-url`** to a server that keeps to
+  [the mentions contract](https://artui.github.io/agents-web-components/contract/mentions/) (django-ag-ui 0.114.0,
+  `AGUIServer(mentions=[...])`). A chat without it sends nothing new. A chat inside `<ag-ui-agents>` needs
+  nothing: **it has the menu on upgrade** where the directory sends `mentions_url`. A page with its own strings
+  translates the new one.
+- **A tool card's result can show what is nested in it.** With `data-tool-result-nested="expand"` on
+  `<ag-ui-chat>`, a result's objects and lists are opened as the arguments' are (below), in the
+  readable list and in titled rows. `ToolCallCardOptions` has a new `nestedResult`, and
+  `PayloadDisplay` a new `nested`, for a host that builds cards itself. Host opt-in: **set the
+  attribute**. Without it every result draws as it did, nested values as counts.
+
+### Changed
+
+- **A call's nested arguments are shown, not counted.** A tool card's arguments, which are what a person
+  approves from, drew an object as "Fields (2)" and a list as "Items (1)". Now an object is a labelled
+  group, a list of objects is numbered ("1 of 3"), a list of plain values is a bulleted list, and an empty
+  one reads "None", to three levels of fields, with the count below them. A nested title, date format,
+  choice label or `x-hidden` from the tool catalog or a client tool's schema is used, as
+  django-spec-agents 0.54.0 and later serves them; without one a key reads under its prettified name. New parts:
+  `tool-card-field-group`, `tool-card-field-items`, `tool-card-field-item`, `tool-card-field-item-label`. New
+  string: `toolPayloadItemOf`. See
+  [Nested objects and lists](https://artui.github.io/agents-web-components/tool-calls/#nested-objects-and-lists).
+  Host opt-in: none, **every card's arguments do this on upgrade**. A page with its own strings translates the
+  new one. Arguments with nothing nested draw as they did.
+- **Under `approveWithEdits` every call reads as a list before it is edited.** A call with a nested
+  argument, or a tool with no argument projection, showed its JSON in an open field. It now shows the
+  labelled list with an Edit as JSON button, which opens that field. Host opt-in: none, **every page that sets
+  `approveWithEdits` has this on upgrade**; one that leaves it unset sees no change here. A script or test that
+  writes to `.approval-args` presses Edit as JSON first.
+- **Setting `draft` lets go of the mentions chosen in the old text**, unless the new text begins with the old, as
+  `chat.draft += " today"` does. Host opt-in: none.
+- The `/` palette scrolls its active row into view, and its rows start at the right in a right-to-left page. Host
+  opt-in: none.
+
+### Fixed
+
+- The `/` palette shows which row Enter takes. In the default look the active row had no background of its own.
+  It is drawn with `--ag-ui-hover` in every theme, where it was `--ag-ui-assistant-bg`. Host opt-in: none; a page that
+  set the row's colour through `--ag-ui-assistant-bg` sets `--ag-ui-hover`.
+- Enter no longer sends the message while an input method is composing, when it takes the candidate in the
+  input method's own list. Host opt-in: none.
+- The choices in the chat's Save as a widget form are level with their radio buttons, which sat 2 px too high. Host
+  opt-in: none.
+
 ## [0.51.0] — 2026-12-23
 
 ### Added
@@ -2935,7 +2991,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.51.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.52.0...HEAD
+[0.52.0]: https://github.com/Artui/agents-web-components/compare/v0.51.0...v0.52.0
 [0.51.0]: https://github.com/Artui/agents-web-components/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/Artui/agents-web-components/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/Artui/agents-web-components/compare/v0.48.0...v0.49.0

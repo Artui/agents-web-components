@@ -59,6 +59,7 @@ import { buildComposer } from "../ui/composer/build_composer.js";
 import { ComposerAttachments } from "../ui/composer/composer_attachments.js";
 import { ComposerMentions } from "../ui/composer/composer_mentions.js";
 import { ComposerVoice } from "../ui/composer/composer_voice.js";
+import { MentionsMenu } from "../ui/composer/mentions_menu.js";
 import { SkillsMenu } from "../ui/composer/skills_menu.js";
 import { syncComposerCounter } from "../ui/composer/sync_composer_counter.js";
 import { TranscriptQuoteOffer } from "../ui/excerpts/transcript_quote_offer.js";
@@ -211,6 +212,7 @@ const CONNECT_TIME_ATTRIBUTES = [
   "data-threads-cache",
   "data-tools-url",
   "data-skills-url",
+  "data-mentions-url",
   "data-skill-editor-url",
   "data-skill-editor-button",
   "data-routines-url",
@@ -235,7 +237,8 @@ type SurfaceName =
   | "routines"
   | "attachments"
   | "transcribe"
-  | "connectors";
+  | "connectors"
+  | "mentions";
 
 /** One capabilities document read, held by the chat for the URL it was read from. */
 interface HeldCapabilities {
@@ -962,6 +965,8 @@ export class AgUiChat extends HTMLElement {
   readonly #queuedRow: HTMLDivElement = document.createElement("div");
   /** The references chosen for the text in the composer. */
   readonly #mentions = new ComposerMentions();
+  /** The menu a trigger character opens, offered when `data-mentions-url` is set. */
+  readonly #mentionsMenu: MentionsMenu;
   /** How far back the composer has been walked; null while the user is typing. */
   #recallIndex: number | null = null;
   /**
@@ -1301,6 +1306,7 @@ export class AgUiChat extends HTMLElement {
       serverSummaryTemplate: (name) => this.#tools.summaryTemplate(name),
       argumentDisplays: (name) => this.#tools.argumentDisplays(name),
       resultDisplay: (name) => this.#tools.resultDisplay(name),
+      nestedResult: () => this.#nestedResult,
       locale: () => this.locale,
       toolDisplay: () => this.toolDisplay,
       toolGroupDisplay: () => this.toolGroupDisplay,
@@ -1469,8 +1475,24 @@ export class AgUiChat extends HTMLElement {
       pick: (skill) => this.#skills.apply(skill),
       loaded: (styles) => {
         this.#loaded({ styles });
+        // The palette may open as it lands, and the two never show together.
+        this.#mentionsMenu.close();
       },
       value: () => this.#input.value,
+    });
+    this.#mentionsMenu = new MentionsMenu({
+      input: this.#input,
+      held: this.#mentions,
+      // An empty attribute names no route.
+      url: () => this.#surfaceUrl("mentions") || null,
+      request: (url) => this.request(url),
+      blocked: () => this.#skillsMenu.isOpen(),
+      strings: () => this.#strings,
+      announce: (message) => this.#announcer.announce(message),
+      changed: () => this.#onInput(),
+      loaded: (styles) => {
+        this.#loaded({ styles });
+      },
     });
     this.#skills = new SkillCatalog({
       element: this,
@@ -2210,6 +2232,15 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
+   * How a tool card's result draws a nested object or list, from the
+   * `data-tool-result-nested` attribute: `expand` opens it as the arguments are
+   * opened; absent or anything else draws a count. Read as each result is drawn.
+   */
+  get #nestedResult(): "count" | "expand" {
+    return this.getAttribute("data-tool-result-nested") === "expand" ? "expand" : "count";
+  }
+
+  /**
    * The host's own constructed stylesheets, adopted after the built-in one.
    *
    * The escape hatch for structure that neither the tokens nor the parts
@@ -2412,7 +2443,8 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * The catalog requests the element issues on startup: the tool labels
-   * (`data-tools-url`) and the backend skills (`data-skills-url`).
+   * (`data-tools-url`), the backend skills (`data-skills-url`) and the
+   * mentions' triggers (`data-mentions-url`).
    *
    * Deliberately one microtask behind `connectedCallback`. A framework ref is
    * attached after the node is inserted but within the same commit, so a
@@ -2440,11 +2472,12 @@ export class AgUiChat extends HTMLElement {
     this.#readCapabilities();
     void this.#tools.fetchCatalog();
     void this.#skills.fetch();
+    void this.#mentionsMenu.fetch();
   }
 
   /**
    * Re-run everything the element loads on startup — the tool-label catalog,
-   * the backend skill catalog and the thread's history — with the transport
+   * the backend skill catalog, the mentions' triggers and the thread's history — with the transport
    * configuration as it stands now.
    *
    * For a host that can only configure the element after the fact (a token
@@ -2466,6 +2499,7 @@ export class AgUiChat extends HTMLElement {
     await Promise.all([
       this.#tools.fetchCatalog(),
       this.#skills.fetch(),
+      this.#mentionsMenu.fetch(),
       this.#history.rehydrate("restore"),
     ]);
   }
@@ -2491,6 +2525,7 @@ export class AgUiChat extends HTMLElement {
     this.#voice.dispose();
     this.#transcript.disposeScroller();
     this.#announcer.dispose();
+    this.#mentionsMenu.close();
     // A reconnect redraws the transcript from history, so what a renderer
     // mounted is let go of here rather than left running while detached.
     this.#activities.clearBlocks();
@@ -2565,13 +2600,17 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * The composer's text, as typed and not yet sent. Setting it replaces the
-   * text and grows the box to fit; append with `el.draft += text`.
+   * text and grows the box to fit; append with `el.draft += text`. A mention
+   * chosen in the text stays one when the text is appended to, and is plain
+   * text in any other.
    */
   get draft(): string {
     return this.#input.value;
   }
 
   set draft(text: string) {
+    const before = this.#input.value;
+    this.#mentions.replace(text.startsWith(before) ? this.#mentions.standing(before) : []);
     this.#input.value = text;
     this.#composerHint.hidden = true;
     this.#fitComposer();
@@ -2686,6 +2725,8 @@ export class AgUiChat extends HTMLElement {
 
   /** Grow the field to its text and redraw the length counter beside Send. */
   #fitComposer(): void {
+    // Every write to the field comes here, and may have taken the mention being typed with it.
+    this.#mentionsMenu.recheck();
     autoGrow(this.#input);
     syncComposerCounter(this.#composerCounter, this.#input, this.maxLength, this.#strings);
   }
@@ -2880,12 +2921,18 @@ export class AgUiChat extends HTMLElement {
     if (this.#skillEditorUrl() === null) {
       return;
     }
-    this.#skillsMenu.close();
+    this.#closeMenus();
     this.#openPanel(
       this.#skillEditor,
       () => this.#skillEditorUrl(),
       ({ view, client }, at) => view.open(client(at, (to, init) => this.request(to, init))),
     );
+  }
+
+  /** Close the menus over the composer, which a full-panel view takes the place of. */
+  #closeMenus(): void {
+    this.#skillsMenu.close();
+    this.#mentionsMenu.close();
   }
 
   /**
@@ -2912,7 +2959,7 @@ export class AgUiChat extends HTMLElement {
       open();
       return;
     }
-    this.#skillsMenu.close();
+    this.#closeMenus();
     this.dispatchEvent(
       new CustomEvent<OpenEditorDetail>(OPEN_EDITOR_EVENT, {
         detail:
@@ -3067,7 +3114,7 @@ export class AgUiChat extends HTMLElement {
     if (this.#routinesUrl() === null) {
       return;
     }
-    this.#skillsMenu.close();
+    this.#closeMenus();
     this.#openPanel(
       this.#routines,
       () => this.#routinesUrl(),
@@ -3095,7 +3142,7 @@ export class AgUiChat extends HTMLElement {
     if (this.#connectorsUrl() === null) {
       return;
     }
-    this.#skillsMenu.close();
+    this.#closeMenus();
     this.#openPanel(
       this.#connectors,
       () => this.#connectorsUrl(),
@@ -3163,6 +3210,7 @@ export class AgUiChat extends HTMLElement {
       ["attachments", this.getAttribute("data-attachments-url")],
       ["transcribe", this.getAttribute("data-transcribe-url")],
       ["connectors", this.getAttribute("data-connectors-url")],
+      ["mentions", this.getAttribute("data-mentions-url")],
     ];
   }
 
@@ -3951,7 +3999,7 @@ export class AgUiChat extends HTMLElement {
         if (event.key !== "Escape" || sheet.detent === null) {
           return;
         }
-        if (this.#running && !this.#skillsMenu.isOpen()) {
+        if (this.#running && !this.#skillsMenu.isOpen() && !this.#mentionsMenu.isOpen()) {
           event.preventDefault();
           event.stopPropagation();
           void this.stop();
@@ -4067,6 +4115,7 @@ export class AgUiChat extends HTMLElement {
         this.#rescopeStore(next);
         // The catalog is per caller now: the anonymous one may hide stored skills.
         void this.#skills.fetch();
+        void this.#mentionsMenu.fetch();
       }
       return;
     }
@@ -4103,6 +4152,7 @@ export class AgUiChat extends HTMLElement {
     this.#forgetUnread([...this.#unreadByThread.keys()], true);
     // Their stored skills too: the catalog's and the editor's, bodies included.
     this.#skills.forget();
+    this.#mentionsMenu.forget();
     this.#dropPanelView();
     if (!live) {
       return;
@@ -4116,6 +4166,7 @@ export class AgUiChat extends HTMLElement {
     void this.#history.rehydrate("rescope");
     void this.#history.refreshDrawer();
     void this.#skills.fetch();
+    void this.#mentionsMenu.fetch();
   }
 
   /**
@@ -4832,7 +4883,7 @@ export class AgUiChat extends HTMLElement {
     this.#messagesWrap.replaceChildren(this.#messages, this.#jumpButton, this.#excerpts.button);
 
     // Composer surfaces sit just above the input: the skills palette (opens on
-    // `/`), the chips, the hint saying what the composer still needs, the
+    // `/`), the mentions menu, the chips, the hint saying what the composer still needs, the
     // queued messages and the pending-attachments tray, then the host's own
     // content directly over the input.
     this.#dropPanelView();
@@ -4843,6 +4894,7 @@ export class AgUiChat extends HTMLElement {
       this.#panelView.element,
       this.#messagesWrap,
       this.#skillsMenu.palette,
+      this.#mentionsMenu.palette,
       this.#skillsMenu.chips,
       this.#composerHint,
       this.#queuedRow,
@@ -5066,7 +5118,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
-   * Forward input changes to the skills palette and clear any stale hint.
+   * Forward input changes to the composer's menus and clear any stale hint.
    *
    * Typing is the answer to every hint that surface carries -- a skill short of
    * a field, a continuation short of its next turn -- so the keystroke that
@@ -5074,6 +5126,8 @@ export class AgUiChat extends HTMLElement {
    */
   #onInput(): void {
     this.#skillsMenu.onInput(this.#input.value);
+    // After the palette: the mentions menu gives way to it when it opened.
+    this.#mentionsMenu.onInput();
     this.#composerHint.hidden = true;
     this.#fitComposer();
     // Typing puts the composer back in the user's hands: the next ArrowUp
@@ -5085,8 +5139,13 @@ export class AgUiChat extends HTMLElement {
   }
 
   #onKeydown(event: KeyboardEvent): void {
-    // The skills palette consumes arrows/enter/escape while open.
-    if (this.#skillsMenu.onKeydown(event)) {
+    // The key belongs to an input method composing text: its Enter takes a candidate, and
+    // Safari sends that one after the composition ended, known only by its key code.
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+    // Whichever menu is open consumes arrows/enter/escape.
+    if (this.#skillsMenu.onKeydown(event) || this.#mentionsMenu.onKeydown(event)) {
       event.preventDefault();
       return;
     }

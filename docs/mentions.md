@@ -1,0 +1,67 @@
+# Mentions
+
+A person writing a message can name someone or something your server knows: `@` for a person, `#` for a
+conversation, or any other character the server offers. The composer opens a menu over what the server finds,
+and the message then tells the agent the id of what was chosen, not only its name.
+
+```html
+<ag-ui-chat endpoint="/agent/" data-mentions-url="/agent/mentions/"></ag-ui-chat>
+```
+
+Without `data-mentions-url`, or with it empty, there is no menu and no request, and the same where a
+[capabilities document](contract/capabilities.md) does not name `mentions`. The server side is
+[the mentions contract](contract/mentions.md); with django-ag-ui it is `AGUIServer(mentions=[...])`, from 0.114.0.
+
+## The menu
+
+The menu opens when a trigger character starts a word: at the start of the message, after a space or a line
+break, or after an opening bracket. It searches as the person types, after a pause of 150 milliseconds, and a space
+ends the search. So `a@b.com` and `# Heading` open nothing.
+
+| Key | With a row active |
+| --- | --- |
+| Up, Down | Move, going round at either end |
+| Enter, Tab | Put the row's name in the message |
+| Shift+Enter, Shift+Tab | A new line, and the control before the field, as without a menu |
+| Escape | Close the menu, for this mention, until its trigger is deleted |
+
+A click or a tap on a row chooses it. Focus stays in the message field throughout, which names the active row
+to a screen reader (`aria-activedescendant`), and a key an input method is composing with is left to it.
+
+- **While a search is out** the last rows stay, and none is active, so Enter sends the message.
+- **Before the first answer** there are no rows yet, and Escape already dismisses the mention. It does not
+  stop a run in progress.
+- **When focus leaves the field** the menu closes, and an answer that lands afterwards opens nothing.
+- **With no match** the menu closes, and Enter sends the message.
+- **When a search fails** the menu says so (the string `mentionsFailed`), and the next one is asked as the person
+  types on. The composer works as before.
+- **The `/` palette** and this menu look alike and are never open together.
+
+## A chosen mention
+
+What was chosen stands in the message as its trigger and its name, `@Ana Silva`, and is ordinary text. Backspace
+at its end takes out all of it. Changed in any other way it is no longer a mention, and is sent as the text it is.
+On send, the message carries
+[a reference](contract/mentions.md#the-reference-on-a-message) for each mention still in the text, and its
+name is marked in the bubble.
+
+A page that sets [`draft`](header-and-panel.md#driving-the-conversation-from-your-own-chrome) replaces the text, and the mentions chosen in the old text go with it.
+Appending (`chat.draft += " today"`) keeps them. A page that sends a message itself passes its mentions to
+[`sendMessage`](quickstart.md#mentions-in-a-message-you-send).
+
+## When the triggers are read
+
+Once when the chat connects, and again on `reload()` and when `user-key` changes. Each read and each
+search goes through the chat's own [`request()`](authentication.md), so it carries `headers`,
+`getHeaders` and the credentials mode. `data-mentions-url` is a
+[connect-time attribute](quickstart.md#when-each-attribute-is-read).
+
+In an [`<ag-ui-agents>`](agents.md) the mounted entry's `mentions_url` sets the attribute, so each agent has its
+own menu, or none.
+
+## Styling and words
+
+The menu is drawn with the `/` palette's parts and adds its own beside them: `mention-palette`,
+`mention-item`, `mention-item-label`, `mention-item-desc`, and `mention-note` for the line that says a search failed.
+See [the parts table](theming.md). Its one string of its own is
+[`mentionsFailed`](i18n.md); the menu's name is the trigger's `label`, which the server sends.

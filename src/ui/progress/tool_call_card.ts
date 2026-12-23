@@ -82,7 +82,10 @@ function displaysKey(displays: ArgumentDisplays | undefined): unknown {
     return "";
   }
   try {
-    return JSON.stringify([...displays]);
+    // A nested object's fields are a Map too, which JSON alone would write as {}.
+    return JSON.stringify([...displays], (_key, value: unknown) =>
+      value instanceof Map ? [...value] : value,
+    );
   } catch {
     return displays;
   }
@@ -157,6 +160,11 @@ export interface ToolCallCardOptions {
    * that loaded after the card was drawn, or after it settled, still counts.
    */
   readonly resultDisplay?: () => ResultDisplay | undefined;
+  /**
+   * How the result draws a nested value, asked each time it is drawn: as a
+   * count when absent. The arguments always open theirs, whatever `display` says.
+   */
+  readonly nestedResult?: () => NonNullable<PayloadDisplay["nested"]>;
   /** The call's `TOOL_CALL_START` metadata: a connector's call shows the connector it came from. */
   readonly metadata?: unknown;
   /** The `Intl` locale both regions draw dates and non-integers in; the browser's own when absent. */
@@ -248,6 +256,7 @@ export class ToolCallCard {
   readonly #name: string;
   readonly #formatPayload: ToolPayloadFormatter | null;
   readonly #resultDisplay: () => ResultDisplay | undefined;
+  readonly #nestedResult: () => NonNullable<PayloadDisplay["nested"]>;
   readonly #locale: PayloadDisplay;
   #settled = false;
   /** The argument displays the region was last drawn with, as a key; null once the host's formatter drew it. */
@@ -270,6 +279,7 @@ export class ToolCallCard {
     this.#name = name;
     this.#formatPayload = options.formatPayload ?? null;
     this.#resultDisplay = options.resultDisplay ?? (() => undefined);
+    this.#nestedResult = options.nestedResult ?? (() => "count");
     this.#locale = options.locale === undefined ? {} : { locale: options.locale };
 
     this.element = document.createElement("div");
@@ -313,7 +323,7 @@ export class ToolCallCard {
       { kind: "arguments", toolName: name, args },
       args,
       JSON.stringify(args, null, 2),
-      { ...options.display, ...this.#locale },
+      { ...options.display, ...this.#locale, nested: "expand" },
     );
     this.#argumentsKey = argsHostDrawn ? null : displaysKey(options.display?.arguments);
     // Drop the region rather than frame an empty object. The marker is what
@@ -520,7 +530,11 @@ export class ToolCallCard {
           { kind: "arguments", toolName: this.#name, args: this.args },
           this.args,
           JSON.stringify(this.args, null, 2),
-          { ...(displays === undefined ? {} : { arguments: displays }), ...this.#locale },
+          {
+            ...(displays === undefined ? {} : { arguments: displays }),
+            ...this.#locale,
+            nested: "expand",
+          },
         );
         this.#argumentsKey = hostDrawn ? null : key;
       });
@@ -557,7 +571,7 @@ export class ToolCallCard {
       { kind: "result", toolName: this.#name, status, text },
       parseJson(text),
       prettyPrint(text),
-      this.#locale,
+      { ...this.#locale, nested: this.#nestedResult() },
       rows,
     );
     this.#result = hostDrawn ? null : { status, text, rows };
@@ -623,7 +637,9 @@ export class ToolCallCard {
       return true;
     }
     const list =
-      (rows === undefined ? null : renderResultRows(value, rows, this.#strings, display.locale)) ??
+      (rows === undefined
+        ? null
+        : renderResultRows(value, rows, this.#strings, display.locale, display.nested)) ??
       renderReadablePayload(value, this.#strings, display);
     if (list === null) {
       body.textContent = raw;

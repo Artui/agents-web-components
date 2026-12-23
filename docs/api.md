@@ -28,7 +28,7 @@ paths.
 | `OpenEditorDetail` | type | `detail` shape of the `ag-ui-open-editor` event (`{ editor, fromConversation, connectorId? }`). |
 | `AgUiAgents` | class | The headless `<ag-ui-agents>` provider: the agents directory, the inbox, and the chat it mounts on an entry. See [Several agents under one provider](agents.md#several-agents-under-one-provider). |
 | `defineAgents()` | function | Register `<ag-ui-agents>`; a no-op if it is already registered, and throws if another class holds the tag. |
-| `AgentEntry` | type | One directory entry: `id`, `name`, `description`, `endpoint` and one URL per route, `null` where the mount serves none (`routines_url`, `capabilities_url`, `connectors_url` and `widgets_url` may be absent from an older server), and `capabilities`, optional: what the mount declares of AG-UI's `AgentCapabilities`. |
+| `AgentEntry` | type | One directory entry: `id`, `name`, `description`, `endpoint` and one URL per route, `null` where the mount serves none (`routines_url`, `capabilities_url`, `connectors_url`, `widgets_url` and `mentions_url` may be absent from an older server), and `capabilities`, optional: what the mount declares of AG-UI's `AgentCapabilities`. |
 | `CapabilitiesDocument` | type | What `getCapabilities()` on `<ag-ui-chat>` resolves: AG-UI's `AgentCapabilities` plus `contractVersion`, `surfaces` and the optional `maxContextChars`, every other key as served. See [A lone chat's capabilities document](agents.md#a-lone-chats-capabilities-document). |
 | `InboxRow` | type | An inbox row: a `ThreadMeta` plus `agentId`. |
 | `InboxServerRow` | type | An inbox row as the server lists it: a thread row plus `agent_id`. |
@@ -164,6 +164,8 @@ paths.
 
 ## Mentions
 
+[The menu](mentions.md) is `data-mentions-url` on the chat and needs no import.
+
 | Export | Kind | Summary |
 | --- | --- | --- |
 | `MentionRef` | type | One thing a user message names (`{ id, kind, label, text }`), as [the mentions contract](contract/mentions.md#the-reference-on-a-message) states it. |
@@ -188,8 +190,8 @@ paths.
 | `RunErrorFormatter` | type | Words for a failed run's bubble (`AgUiChat.formatRunError`); a string is sanitised markdown, a node is inserted, `null` keeps the default. |
 | `ToolPayloadFormatter` | type | Draws one region of a card's body (`AgUiChat.formatToolPayload`); `null` falls through to the built-in pretty-print. |
 | `ToolPayload` | type | The region being drawn: `arguments` (the parsed record) or `result` (the raw string and its outcome). |
-| `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings: `formatPayload` and `display` (a `PayloadDisplay`, read by the arguments region only). |
-| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale? }`, an `ArgumentDisplays` map and the `Intl` locale dates draw in. |
+| `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings: `formatPayload`, `display` (a `PayloadDisplay`, read by the arguments region only) and `nestedResult` (how the result draws nested values, `count` or `expand`, asked as it is drawn). |
+| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale?, nested? }`, an `ArgumentDisplays` map, the `Intl` locale dates draw in, and whether nested values draw as a `count` or `expand` (a tool card's arguments and the approval card always expand). |
 | `requestConfirmation(host, request, options?)` | function | Append the inline confirmation card to the transcript. |
 | `ConfirmationRequest` | type | What the card displays. |
 | `ConfirmationOptions` | type | `{ signal?, strings?, onAlwaysAllow? }` — abort resolves the card as declined; `strings` localizes it; passing `onAlwaysAllow` is what adds the third button. |
@@ -200,7 +202,7 @@ paths.
 | `RenderMarkdownOptions` | type | `{ allowImages? }` — opt `<img>` back into the sanitized output. |
 | `requestApproval(host, request, options?)` | function | Append the inline approval card that gates a server-side tool. |
 | `ApprovalRequest` | type | What that card displays (`{ message?, toolName?, args? }`). |
-| `ApprovalOptions` | type | `{ signal?, strings?, onEdit?, display?, metadata?, alwaysAllow? }` — abort resolves the card as denied; `strings` localizes it; passing `onEdit` offers the call's arguments for editing and is called only when they actually changed; `display` is the call's argument projection, which with `onEdit` turns a flat call's editor into a labelled list with Edit (a field per argument) and Edit as JSON; `metadata` is the interrupt's, whose `connector` adds the line naming it; `alwaysAllow` (`{ tool, save }`) offers Always allow beside that line, `save(connectorId)` called on a ticked approval without the card waiting. |
+| `ApprovalOptions` | type | `{ signal?, strings?, onEdit?, display?, metadata?, alwaysAllow? }` — abort resolves the card as denied; `strings` localizes it; passing `onEdit` offers the call's arguments for editing and is called only when they actually changed; with `onEdit` the call reads as a labelled list with Edit as JSON, and `display`, its argument projection, labels it and gives a flat call Edit (a field per argument) too; `metadata` is the interrupt's, whose `connector` adds the line naming it; `alwaysAllow` (`{ tool, save }`) offers Always allow beside that line, `save(connectorId)` called on a ticked approval without the card waiting. |
 | `ApprovalRenderer` | type | Replace the built-in approval card outright (`AgUiChat.approvalRenderer`). |
 | `requestQuestion(host, request, options?)` | function | Append the inline `ask_user` card (radios and/or free text). |
 | `QuestionRequest` | type | What that card asks. |

@@ -90,6 +90,24 @@ describe("ToolCallCard.refreshArguments", () => {
     expect(drawn.element.querySelector(".tool-call-args > *")).not.toBe(list);
   });
 
+  it("redraws when only a nested node changed, and not when an equal one lands", () => {
+    const nested = (title: string): ArgumentDisplays =>
+      new Map([["address", { properties: new Map([["city", { title }]]) }]]);
+    const drawn = new ToolCallCard(
+      "file_ticket",
+      { address: { city: "Lyon" } },
+      undefined,
+      DEFAULT_UI_STRINGS,
+      { display: { arguments: nested("City") } },
+    );
+    expect(labels(drawn)).toEqual(["Address", "City"]);
+    drawn.refreshArguments(nested("Town"));
+    expect(labels(drawn)).toEqual(["Address", "Town"]);
+    const list = drawn.element.querySelector(".tool-call-args > *");
+    drawn.refreshArguments(nested("Town"));
+    expect(drawn.element.querySelector(".tool-call-args > *")).toBe(list);
+  });
+
   it("leaves a card with no arguments alone", () => {
     const drawn = card(undefined, {});
     drawn.refreshArguments(CATALOG);

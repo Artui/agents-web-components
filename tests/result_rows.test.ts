@@ -286,3 +286,45 @@ describe("a tool card's numbers in its locale", () => {
     ).toBe("0,5");
   });
 });
+
+describe("nested values in a result", () => {
+  const RESULT = {
+    items: [{ number: "INV-1", customer: { city: "Lyon" } }],
+    page: { size: 20 },
+  };
+  const texts = (root: ParentNode | null | undefined) =>
+    [...(root?.querySelectorAll("dt") ?? [])].map((label) => label.textContent);
+
+  it("draws a row's and the envelope's as counts unless told to expand them", () => {
+    const counted = draw(RESULT);
+    expect(texts(counted)).toEqual(["Customer", "Page"]);
+    expect(counted?.textContent).toContain("Fields (1)");
+
+    const opened = renderResultRows(RESULT, INVOICES, DEFAULT_UI_STRINGS, undefined, "expand");
+    expect(texts(opened)).toEqual(["Customer", "City", "Page", "Size"]);
+    expect(opened?.textContent).not.toContain("Fields (");
+  });
+
+  it("asks how to draw a card's result as it settles, its arguments expanded either way", () => {
+    let nested: "count" | "expand" = "count";
+    const settle = () => {
+      const card = new ToolCallCard("t", { a: { b: 1 } }, undefined, DEFAULT_UI_STRINGS, {
+        nestedResult: () => nested,
+      });
+      card.settle("done", '{"address":{"city":"Lyon"}}');
+      expect(texts(card.element.querySelector(".tool-call-args"))).toEqual(["A", "B"]);
+      return texts(card.element.querySelector(".tool-call-result"));
+    };
+    expect(settle()).toEqual(["Address"]);
+    nested = "expand";
+    expect(settle()).toEqual(["Address", "City"]);
+  });
+
+  it("draws a card's result as counts when no option says otherwise", () => {
+    const card = new ToolCallCard("t", {});
+    card.settle("done", '{"address":{"city":"Lyon"},"loan":{},"tags":[]}');
+    expect(
+      [...card.element.querySelectorAll(".tool-call-result dd")].map((cell) => cell.textContent),
+    ).toEqual(["Fields (1)", "Fields (0)", "Items (0)"]);
+  });
+});

@@ -4,6 +4,7 @@ import { ELEMENT_TAG, SHEET_DETENT_EVENT, TOGGLE_EVENT } from "../../src/constan
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { makeFakeAgent } from "../helpers/fake_agent.js";
+import { MentionsServer } from "../helpers/mentions_server.js";
 
 /**
  * The sheet as the element draws it at phone width: opened, stepped, closed,
@@ -324,6 +325,26 @@ describe("the bottom sheet controller (real browser)", () => {
     expect(focusIn(el, part(el, "panel"))).toBe(true);
     await userEvent.keyboard("{Escape}");
     expect(el.collapsed).toBe(true);
+  });
+
+  it.each([true, false])("closes the mentions menu alone on Esc, mid-run %s", async (running) => {
+    const mentions = new MentionsServer();
+    vi.stubGlobal("fetch", mentions.fetch);
+    const el = mount({ endpoint: "/agent/", "data-mentions-url": "/agent/mentions/" });
+    await vi.waitUntil(() => mentions.requests.length === 1);
+    const run = running ? await midRun(el) : null;
+    const input = el.shadowRoot?.querySelector(".input") as HTMLTextAreaElement;
+    input.focus();
+    await userEvent.keyboard("@");
+    const menu = part(el, "mention-palette");
+    await vi.waitUntil(() => shown(menu));
+    await userEvent.keyboard("{Escape}");
+    expect(shown(menu)).toBe(false);
+    expect(run?.handle.abortRuns ?? 0).toBe(0);
+    expect(el.running).toBe(running);
+    expect(el.collapsed).toBe(false);
+    run?.release();
+    vi.unstubAllGlobals();
   });
 
   it("stops the run on Esc from the handle and keeps the sheet open", async () => {

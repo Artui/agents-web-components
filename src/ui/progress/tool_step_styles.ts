@@ -280,9 +280,49 @@ export const TOOL_STEP_STYLES: string = `
 /* Words the card chose rather than the tool sent: an empty value and the count
    a nested value collapses to. A yes or no is an answer, so it keeps full colour. */
 .tool-call-field-value[data-kind="empty"],
-.tool-call-field-value[data-kind="count"] {
+.tool-call-field-value[data-kind="count"],
+.tool-call-field-item[data-kind="empty"],
+.tool-call-field-item[data-kind="count"] {
   color: var(--_muted);
   font-style: italic;
+}
+
+/* A nested object, or a list of them, under its label rather than beside it: a
+   column inside a column leaves the third level no room in a narrow panel. A
+   rule on the reading edge says which rows belong to it. */
+.tool-call-field--nested > .tool-call-field-label,
+.tool-call-field--nested > .tool-call-field-value {
+  grid-column: 1 / -1;
+}
+
+.tool-call-field--nested > .tool-call-field-label {
+  font-weight: 600;
+}
+
+.tool-call-field--nested > .tool-call-field-value {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--_border);
+}
+
+.tool-call-field-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Bullets, so a value that wraps does not read as two. */
+ul.tool-call-field-items {
+  padding-inline-start: 1.4em;
+  list-style: disc;
+}
+
+ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
+  margin-top: 6px;
+}
+
+.tool-call-field-item-label {
+  color: var(--_muted);
+  overflow-wrap: anywhere;
 }
 
 /* A list result drawn as titled rows (the catalog's result roles): one block per

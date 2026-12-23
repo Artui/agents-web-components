@@ -1096,6 +1096,7 @@ function mount(pathname, restart) {
   bind("cfg-tools", "data-tool-display");
   // How an opened group draws its calls; read only while Tool cards is grouped.
   bind("cfg-group-tools", "data-tool-group-display");
+  bind("cfg-tool-nested", "data-tool-result-nested");
 
   // ::part() takes no attribute selector, so each status is its own part name,
   // and one rule per name is the whole of the host's side.
@@ -1344,6 +1345,12 @@ function mount(pathname, restart) {
         void chat.sendMessage(...MENTIONING[button.dataset.mention]);
       }, { signal });
     }
+    $("mention-draft-set").addEventListener("click", () => {
+      chat.draft = "Tell @Ana Silva";
+    }, { signal });
+    $("mention-draft-add").addEventListener("click", () => {
+      chat.draft += " today";
+    }, { signal });
     chat.addEventListener("ag-ui-submit", (event) => {
       $("mention-out").textContent = JSON.stringify(event.detail.mentions);
     }, { signal });
