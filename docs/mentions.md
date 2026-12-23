@@ -8,7 +8,7 @@ and the message then tells the agent the id of what was chosen, not only its nam
 <ag-ui-chat endpoint="/agent/" data-mentions-url="/agent/mentions/"></ag-ui-chat>
 ```
 
-Without `data-mentions-url` there is no menu and no request, and the same where a
+Without `data-mentions-url`, or with it empty, there is no menu and no request, and the same where a
 [capabilities document](contract/capabilities.md) does not name `mentions`. The server side is
 [the mentions contract](contract/mentions.md); with django-ag-ui it is `AGUIServer(mentions=[...])`, from 0.114.0.
 
@@ -29,6 +29,9 @@ A click or a tap on a row chooses it. Focus stays in the message field throughou
 to a screen reader (`aria-activedescendant`), and a key an input method is composing with is left to it.
 
 - **While a search is out** the last rows stay, and none is active, so Enter sends the message.
+- **Before the first answer** there are no rows yet, and Escape already dismisses the mention. It does not
+  stop a run in progress.
+- **When focus leaves the field** the menu closes, and an answer that lands afterwards opens nothing.
 - **With no match** the menu closes, and Enter sends the message.
 - **When a search fails** the menu says so (the string `mentionsFailed`), and the next one is asked as the person
   types on. The composer works as before.

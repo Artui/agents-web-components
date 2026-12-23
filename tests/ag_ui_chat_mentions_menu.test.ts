@@ -122,13 +122,15 @@ describe("the mentions a chat reads", () => {
     type("@ana");
     await vi.waitFor(() => expect(labels()).toHaveLength(2));
     let answer: (response: Response) => void = () => {};
-    vi.stubGlobal("fetch", () => new Promise((resolve) => (answer = resolve)));
+    const fetched = vi.fn((_url: string) => new Promise<Response>((resolve) => (answer = resolve)));
+    vi.stubGlobal("fetch", fetched);
     el.setAttribute("user-key", "bo");
     await settle();
     expect(palette.hidden).toBe(true);
     type("@ana");
     await searched();
-    expect(server.searches).toHaveLength(1);
+    // The new user's read of the triggers, still out, and no search by the last one's.
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual(["/agent/mentions/"]);
     vi.stubGlobal("fetch", server.fetch);
     answer(mentionsAnswer("triggers"));
     await settle();
@@ -225,6 +227,43 @@ describe("the mentions a chat reads", () => {
     vi.stubGlobal("fetch", server.fetch);
     answer(mentionsAnswer("triggers"));
     await vi.waitFor(() => expect(labels()).toEqual(["Ana Silva", "Analytics"]));
+  });
+
+  it("searches for nothing when the triggers land while the field has no focus", async () => {
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal("fetch", () => new Promise((resolve) => (answer = resolve)));
+    const { type } = await mount();
+    type("@ana");
+    vi.stubGlobal("fetch", server.fetch);
+    answer(mentionsAnswer("triggers"));
+    await settle();
+    await searched();
+    expect(asked()).toEqual([]);
+  });
+
+  it("takes no trigger as answered when the menu lands under a caret in mid text", async () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-mentions-url", "/agent/mentions/");
+    document.body.appendChild(el);
+    const input = el.shadowRoot?.querySelector("textarea.input") as HTMLTextAreaElement;
+    // Typed in the same task, so before the menu's chunk is here to see it.
+    input.focus();
+    input.value = "@an @";
+    input.setSelectionRange(3, 3);
+    await vi.waitFor(() => expect(asked()).toHaveLength(1));
+    input.setSelectionRange(5, 5);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await searched();
+    expect(asked()[1]).toEqual({ trigger: "people", q: "" });
+  });
+
+  it("searches for nothing once the element left the page during the pause", async () => {
+    const { el, type } = await mount();
+    type("@ana");
+    el.remove();
+    await searched();
+    expect(asked()).toEqual([]);
   });
 });
 
@@ -362,6 +401,41 @@ describe("a row of the mentions menu", () => {
     await vi.waitFor(() => expect(labels()).toHaveLength(2));
   });
 
+  it("gives Escape back once the mention it was searching for has ended", async () => {
+    const { type, press } = await mount();
+    type("@an");
+    type("@an ");
+    expect(press("Escape")).toBe(false);
+  });
+
+  it("closes on Shift+Escape too", async () => {
+    const { type, labels, press, palette } = await mount();
+    type("@an");
+    await vi.waitFor(() => expect(labels()).toHaveLength(3));
+    expect(press("Escape", { shiftKey: true })).toBe(true);
+    expect(palette.hidden).toBe(true);
+  });
+
+  it.each([
+    ["further on", "hi @an"],
+    ["at another trigger", "#an"],
+  ])("drops the rows at once for a mention %s", async (_where, text) => {
+    const { type, labels, palette } = await mount();
+    type("@an");
+    await vi.waitFor(() => expect(labels()).toHaveLength(3));
+    type(text);
+    expect(palette.hidden).toBe(true);
+  });
+
+  it("closes when the caret moves to another mention of the same text", async () => {
+    const { input, type, labels, palette } = await mount();
+    type("@an x @an");
+    await vi.waitFor(() => expect(labels()).toHaveLength(3));
+    input.setSelectionRange(3, 3);
+    input.dispatchEvent(new KeyboardEvent("keyup", { key: "Home" }));
+    expect(palette.hidden).toBe(true);
+  });
+
   it("opens nothing over a selection", async () => {
     const { input, type } = await mount();
     input.value = "@ana";
@@ -394,6 +468,44 @@ describe("the mentions menu beside the others", () => {
     expect(open()).toEqual([true, false]);
     type("Ask @ana");
     await vi.waitFor(() => expect(open()).toEqual([false, true]));
+  });
+
+  it("gives way to a / menu that lands over text already typed", async () => {
+    const chunk = "../src/ui/composer/skills_menu_view.js";
+    let land: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (land = resolve));
+    vi.doMock(chunk, async () => {
+      await gate;
+      return vi.importActual(chunk);
+    });
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      url === "/agent/skills/"
+        ? Promise.resolve(Response.json([{ name: "ask", title: "Ask @ana", prompt: "Go." }]))
+        : server.fetch(url, init),
+    );
+    const { root, type, palette, labels } = await mount({
+      ...MENTIONS,
+      "data-skills-url": "/agent/skills/",
+      "data-slash-commands": "",
+    });
+    const skills = root.querySelector(".skill-palette:not(#mention-palette)") as HTMLElement;
+    type("/ask @ana");
+    await vi.waitFor(() => expect(labels()).toHaveLength(2));
+    land();
+    await vi.waitFor(() => expect(skills.hidden).toBe(false));
+    expect(palette.hidden).toBe(true);
+    vi.doUnmock(chunk);
+  });
+
+  it("closes for a panel that takes the composer's place", async () => {
+    const { el, type, labels, palette } = await mount({
+      ...MENTIONS,
+      "data-skill-editor-url": "/agent/skill-editor/",
+    });
+    type("@an");
+    await vi.waitFor(() => expect(labels()).toHaveLength(3));
+    el.openSkillEditor();
+    expect(palette.hidden).toBe(true);
   });
 });
 

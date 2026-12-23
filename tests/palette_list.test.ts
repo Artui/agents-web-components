@@ -78,6 +78,14 @@ describe("PaletteList", () => {
     expect(press("Enter")).toBe(false);
   });
 
+  it("opens at the top, wherever the last rows were scrolled to", () => {
+    const { show, element } = list();
+    show("a", "b");
+    element.scrollTop = 40;
+    show("c", "d");
+    expect(element.scrollTop).toBe(0);
+  });
+
   it("tells its owner which row is active, and when none is", () => {
     const heard = vi.fn();
     const { show, press, element } = list(heard);

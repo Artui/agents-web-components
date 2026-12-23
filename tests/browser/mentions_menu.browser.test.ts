@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { makeFakeAgent } from "../helpers/fake_agent.js";
 import { MentionsServer, mentionsAnswer } from "../helpers/mentions_server.js";
 
 let server: MentionsServer;
@@ -220,4 +221,196 @@ it("knows a chosen mention again after another is chosen, and one of two alike",
   await opened();
   await userEvent.keyboard("{Enter}{Backspace}");
   expect(input.value).toBe("@Analytics @Anders Berg ");
+});
+
+/** A search the test answers when it likes. */
+function held(): (response: Response) => void {
+  let answer: (response: Response) => void = () => {};
+  server.next.push(() => new Promise((resolve) => (answer = resolve)));
+  return (response) => answer(response);
+}
+
+const end = (input: HTMLTextAreaElement) =>
+  input.setSelectionRange(input.value.length, input.value.length);
+
+it.each([
+  ["a chosen one", "{Enter}", "@an"],
+  ["an escaped one", "{Escape}", "@an"],
+  ["an escaped one, by another trigger", "{Escape}", "#"],
+])("opens for a mention typed over a selection that covered %s", async (_what, key, typed) => {
+  const { input, palette, opened } = await mount();
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard(key);
+  input.select();
+  await userEvent.keyboard(typed);
+  await vi.waitFor(() => expect([input.value, palette.hidden]).toEqual([typed, false]));
+});
+
+it("keeps an escaped mention closed when text goes in or out before it", async () => {
+  const { input, palette, opened } = await mount();
+  await userEvent.keyboard("@an");
+  await opened();
+  await userEvent.keyboard("{Escape}");
+  input.setSelectionRange(0, 0);
+  await userEvent.keyboard("Hi ");
+  end(input);
+  await userEvent.keyboard("a");
+  await quiet();
+  expect([input.value, palette.hidden]).toEqual(["Hi @ana", true]);
+  input.setSelectionRange(3, 3);
+  await userEvent.keyboard("{Backspace}{Backspace}");
+  end(input);
+  await userEvent.keyboard("l");
+  await quiet();
+  expect([input.value, palette.hidden]).toEqual(["H@anal", true]);
+});
+
+it("keeps an escaped mention closed when a selection after its trigger is typed over", async () => {
+  const { input, palette, opened } = await mount();
+  await userEvent.keyboard("@analyt");
+  await opened();
+  await userEvent.keyboard("{Escape}");
+  input.setSelectionRange(3, 7);
+  await userEvent.keyboard("x");
+  await quiet();
+  expect([input.value, palette.hidden]).toEqual(["@anx", true]);
+});
+
+it("searches nothing after a chosen mention that text before it moved", async () => {
+  const { input, palette, opened } = await mount();
+  await userEvent.keyboard("@analy");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  input.setSelectionRange(0, 0);
+  await userEvent.keyboard("Hi ");
+  end(input);
+  await userEvent.keyboard(",");
+  await quiet();
+  expect(server.searches.map((each) => each.get("q"))).toEqual(["analy"]);
+  expect(palette.hidden).toBe(true);
+});
+
+it("deletes a selection that starts where a chosen mention ends, and keeps the mention", async () => {
+  const { input, opened } = await mount();
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter} and more");
+  input.setSelectionRange("@Ana Silva".length, input.value.length);
+  await userEvent.keyboard("{Backspace}");
+  expect(input.value).toBe("@Ana Silva");
+});
+
+it("sends no request for an empty data-mentions-url", async () => {
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("endpoint", "/agent/");
+  el.setAttribute("data-mentions-url", "");
+  document.body.appendChild(el);
+  await quiet();
+  expect(server.requests).toEqual([]);
+});
+
+/** Move `el` to the page again with its mentions route at `url`, whose reads fail. */
+async function rereadFailing(el: AgUiChat, url: string): Promise<void> {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.stubGlobal("fetch", async (input: string) =>
+    input.includes("trigger=") ? server.fetch(input) : new Response("no", { status: 500 }),
+  );
+  el.remove();
+  el.setAttribute("data-mentions-url", url);
+  document.body.appendChild(el);
+  await quiet();
+}
+
+it.each([
+  ["drops", "another route", "/agent/mentions/?agent=2", 0],
+  ["keeps", "the same route", "/agent/mentions/", 1],
+])("%s the triggers when reading %s fails", async (_does, _which, url, searches) => {
+  const { el, input } = await mount();
+  await rereadFailing(el, url);
+  input.focus();
+  await userEvent.keyboard("@an");
+  await quiet();
+  expect(server.searches).toHaveLength(searches);
+});
+
+it("closes when focus leaves the field", async () => {
+  const { palette, opened } = await mount();
+  const other = document.body.appendChild(document.createElement("input"));
+  await userEvent.keyboard("@an");
+  await opened();
+  other.focus();
+  expect(palette.hidden).toBe(true);
+});
+
+it("opens nothing late once focus left the field", async () => {
+  const { palette } = await mount();
+  const other = document.body.appendChild(document.createElement("input"));
+  const answer = held();
+  await userEvent.keyboard("@an");
+  await vi.waitFor(() => expect(server.searches).toHaveLength(1));
+  other.focus();
+  answer(mentionsAnswer("matches"));
+  await quiet();
+  expect(palette.hidden).toBe(true);
+});
+
+it.each([
+  ["a panel", ""],
+  ["a sheet", "sheet"],
+])("takes Escape while the first search is out mid-run, in %s", async (_shape, small) => {
+  await page.viewport(390, 700);
+  const { el, input, palette } = await mount();
+  el.setAttribute("data-small-viewport", small);
+  el.setAttribute("placement", "floating");
+  el.setCollapsed(false);
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const run = makeFakeAgent({
+    script: async (emit) => {
+      emit.runStart();
+      await gate;
+    },
+  });
+  el.agentFactory = () => run.agent;
+  void el.sendMessage("hello");
+  await vi.waitFor(() => expect(el.running).toBe(true));
+  input.focus();
+  const answer = held();
+  await userEvent.keyboard("@an");
+  await vi.waitFor(() => expect(server.searches).toHaveLength(1));
+  await userEvent.keyboard("{Escape}");
+  answer(mentionsAnswer("matches"));
+  await quiet();
+  expect([run.abortRuns, el.running, el.collapsed, palette.hidden]).toEqual([0, true, false, true]);
+  // Dismissed, not only closed: typing on searches for it no more.
+  await userEvent.keyboard("a");
+  await quiet();
+  expect(server.searches).toHaveLength(1);
+  release();
+  await page.viewport(1280, 800);
+});
+
+it("leaves Escape to the run once the first search found nothing", async () => {
+  const { el, input } = await mount();
+  const stop = vi.spyOn(el, "stop");
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const run = makeFakeAgent({
+    script: async (emit) => {
+      emit.runStart();
+      await gate;
+    },
+  });
+  el.agentFactory = () => run.agent;
+  void el.sendMessage("hello");
+  await vi.waitFor(() => expect(el.running).toBe(true));
+  input.focus();
+  await userEvent.keyboard("@zzz");
+  await quiet();
+  server.next.push(() => new Promise(() => {}));
+  await userEvent.keyboard("z");
+  await userEvent.keyboard("{Escape}");
+  expect(stop).toHaveBeenCalledTimes(1);
+  release();
 });
