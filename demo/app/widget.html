@@ -187,6 +187,15 @@
             failed. Another tab in front holds the tries back. Mark paid is never sent twice.
           </li>
           <li>
+            <strong>A list that was not answered.</strong> Beside the list, set "The list is answered" to
+            503 and press Start the list anew, as if this page was opened while the server restarts. It says it
+            is trying again, and the log shows it do so after about 2, 4, 8 and 16 seconds. Set "as usual"
+            before the last one and the cards come with no click. Read the list again sends nothing while a
+            try waits, and Try again asks at once. With the cards there, press Read the list again at 503:
+            they stay under the same line. A 401 says that the sign-in expired, and a 403 that you may not
+            see them; either takes the cards away.
+          </li>
+          <li>
             <strong>Charts.</strong> The year in charts is made of the Chart component, which this page adds
             to its catalog with <code>chartComponent()</code>. Press Refresh: the last month and both
             charts of what is open change. Nobody here may read the budget, so its chart is a line of
@@ -213,6 +222,16 @@
         <div class="controls">
           <label class="check"><input type="checkbox" id="pinned" checked /> Only the pinned ones</label>
           <button type="button" id="reload">Read the list again</button>
+          <button type="button" id="anew">Start the list anew</button>
+          <label
+            >The list is answered
+            <select id="refuse-list">
+              <option value="">as usual</option>
+              <option>401</option>
+              <option>403</option>
+              <option>503</option>
+            </select>
+          </label>
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
           <label class="check"><input type="checkbox" id="no-share" /> No Share button</label>
           <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>

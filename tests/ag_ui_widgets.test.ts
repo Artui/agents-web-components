@@ -233,7 +233,7 @@ describe("<ag-ui-widgets>", () => {
     const element = mount();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(said(element)).toEqual({
-      status: "Could not load the widgets.",
+      status: "Could not load the widgets. Trying again...",
       empty: "",
       retry: true,
     });
@@ -243,7 +243,10 @@ describe("<ag-ui-widgets>", () => {
     expect(ids(element)).toEqual(["1", "2", "3"]);
   });
 
-  it.each([401, 403])("says a %d is refused, with none of the cards left", async (status) => {
+  it.each([
+    [401, "Your sign-in has expired. Sign in again to see these widgets."],
+    [403, "You may not see these widgets."],
+  ])("says a %d is refused, with none of the cards left", async (status, line) => {
     routes[PINNED] = [list(row("1")), failure(status), list(row("1"))];
     const element = mount();
     const loaded = vi.fn();
@@ -251,7 +254,7 @@ describe("<ag-ui-widgets>", () => {
     await settle();
     await element.reload();
     expect(said(element)).toEqual({
-      status: "You may not see these widgets.",
+      status: line,
       empty: "",
       retry: true,
     });

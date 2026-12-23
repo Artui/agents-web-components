@@ -14,7 +14,8 @@
 // - PUT    /widgets/<id>/pin/      and DELETE, each a 204
 // - DELETE /widgets/<id>/          a 204, and it is gone; a 403 for "november", which this
 //                                  server lets only Ana Sousa delete. A list asked for with
-//                                  X-Demo-Restore has every first one again
+//                                  X-Demo-Restore has every first one again. A list asked for
+//                                  with X-Demo-Refuse-List is refused with the status it names
 // - PATCH  /widgets/<id>/          share it or take it back, where its row's "scopes" says so:
 //                                  "months" and "october" go either way, "images" taken back is
 //                                  Ana Sousa's alone and leaves the list, and "reminders" is a
@@ -606,9 +607,19 @@ function readBody(req, then) {
   req.on("end", () => then(JSON.parse(raw || "{}")));
 }
 
+/** What the page asks a request to be refused with, to show what each status does. */
+function refusalOf(req, header) {
+  return { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers[header]];
+}
+
 export function widgetsRoute(req, res, path) {
   // The chat's page sends no CSRF token, so these two ask for none.
   if (path === "/widgets/" && req.method === "GET") {
+    const unlisted = refusalOf(req, "x-demo-refuse-list");
+    if (unlisted !== undefined) {
+      json(res, unlisted, { error: "refused, as the page asked" });
+      return true;
+    }
     if (req.headers["x-demo-restore"] !== undefined) {
       for (const id of PINNED_AT_START.filter((id) => deleted.has(id))) {
         pinned.add(id);
@@ -634,8 +645,7 @@ export function widgetsRoute(req, res, path) {
     return false;
   }
   const [, id, route] = match;
-  // What the page asks to be refused with, to show what each does to a card that is drawn.
-  const refusal = { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers["x-demo-refuse"]];
+  const refusal = refusalOf(req, "x-demo-refuse");
   if (refusal !== undefined) {
     json(res, refusal, { error: "refused, as the page asked" });
   } else if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {

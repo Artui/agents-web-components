@@ -30,6 +30,7 @@ import { ExportControl } from "./export_control.js";
 import { ON_PAPER } from "./on_paper.js";
 import { placeButtons } from "./place_buttons.js";
 import { printOnPaper } from "./print_on_paper.js";
+import { ReadTries } from "./read_tries.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { runClientCalls } from "./run_client_calls.js";
 import { timeInWords } from "./time_in_words.js";
@@ -65,13 +66,6 @@ const HEADER_BUTTONS = "data-header-buttons";
 
 /** The most frozen paths named in a line; more are a list to open. */
 const FROZEN_IN_LINE = 3;
-
-/** How often a load or a refresh that got no answer is sent again by itself. */
-const TRIES = 4;
-/** The seconds before the first of them; each later wait is twice the one before. */
-const FIRST_TRY_SECONDS = 2;
-/** The most a wait grows at random, so the cards of a page do not all ask at once. */
-const SPREAD = 0.5;
 
 /** What became of an action, said under the surface. */
 const ACTED = {
@@ -235,7 +229,7 @@ export class AgUiWidget extends HTMLElement {
   /** The fetch and first refresh of the widget on its way, which a refresh asked for meanwhile joins. */
   #loading: Promise<void> | null = null;
   /** Tries made by themselves since a refresh that worked, or since the viewer or a page asked with none waiting. */
-  #tries = 0;
+  readonly #tries = new ReadTries(this.#clock);
   /** The last pin heard while this one was fetching or pressing, which a later answer must not undo. */
   #heardPin: boolean | null = null;
   /** The `client` paths whose second leg has not come, so what they show is from before. */
@@ -303,7 +297,7 @@ export class AgUiWidget extends HTMLElement {
         return;
       }
       // A try is on its way by itself: this press joins it, and starts the count over.
-      this.#tries = 0;
+      this.#tries.startOver();
       this.#retry.hidden = true;
       this.#say("loading");
     });
@@ -386,7 +380,7 @@ export class AgUiWidget extends HTMLElement {
     if (leaveTry && this.#clock.retrying) {
       return Promise.resolve();
     }
-    this.#tries = 0;
+    this.#tries.startOver();
     if (this.#loading !== null) {
       return this.#loading;
     }
@@ -534,7 +528,7 @@ export class AgUiWidget extends HTMLElement {
     this.#clock.plan(null);
     this.#shown = null;
     this.#loading = null;
-    this.#tries = 0;
+    this.#tries.startOver();
     this.#heardPin = null;
     this.#pinning = false;
     this.#owed = [];
@@ -637,19 +631,9 @@ export class AgUiWidget extends HTMLElement {
     this.#loading = null;
     this.#surface.replaceChildren();
     this.#retry.hidden = false;
-    const failed = this.#tryAgain(status) ? "retrying" : "failed";
+    const failed = this.#tries.plan(status) ? "retrying" : "failed";
     this.#say(acting ? "actionUnanswered" : (NOT_LOADED[status ?? 0] ?? failed));
     this.#fail(during, status);
-  }
-
-  /** Plan one more try at a read that got no answer, unless it had them all or got one. */
-  #tryAgain(status: number | null): boolean {
-    if (!isPassing(status) || this.#tries === TRIES) {
-      return false;
-    }
-    this.#clock.retry(FIRST_TRY_SECONDS * 2 ** this.#tries * (1 + Math.random() * SPREAD));
-    this.#tries += 1;
-    return true;
   }
 
   /** The refresh button: say what comes of it, since a floor may hold it back. */
@@ -706,7 +690,7 @@ export class AgUiWidget extends HTMLElement {
     }
     const ended = this.#take(shown, answer.body.outcomes.map(settled));
     this.#restarted = false;
-    this.#tries = 0;
+    this.#tries.startOver();
     this.#readAt = ended.ok > 0 ? new Date() : null;
     this.#stale = null;
     const key = this.#message?.key;
@@ -768,12 +752,12 @@ export class AgUiWidget extends HTMLElement {
     }
     const key = this.#message?.key;
     // A try made by itself says nothing over what an action or a pin came to meanwhile.
-    const kept = this.#tries > 0 && key !== undefined && !UNSETTLED.has(key);
-    const passing = isPassing(answer.status);
+    const kept = this.#tries.begun && key !== undefined && !UNSETTLED.has(key);
+    const passing = ReadTries.isPassing(answer.status);
     if (passing) {
       this.#clock.hold(0);
     }
-    const retrying = this.#tryAgain(answer.status);
+    const retrying = this.#tries.plan(answer.status);
     this.#stale = retrying
       ? "refreshRetrying"
       : answer.status === 401
@@ -888,7 +872,7 @@ export class AgUiWidget extends HTMLElement {
       this.#applyTo(shown, acted.operations);
       // The server lets one refresh through after an action, so one in flight, read before it, goes.
       this.#clock.hold(0);
-      this.#tries = 0;
+      this.#tries.startOver();
       if (this.#refreshable) {
         void this.#read(true);
       }
@@ -1054,7 +1038,7 @@ export class AgUiWidget extends HTMLElement {
     }
     this.#run?.abort();
     this.#run = null;
-    this.#tries = 0;
+    this.#tries.startOver();
     this.#clock.hold((this.#shown as Shown).detail.minRefreshSeconds + 1);
     this.#clock.plan(0);
   };
@@ -1254,11 +1238,6 @@ function offersOf({ surfaces }: Shown) {
 
 function isClient({ status }: PathOutcome): boolean {
   return status === "client";
-}
-
-/** Whether a read came to nothing for a reason that may pass: no answer, or a gateway's or a server's that is starting. */
-function isPassing(status: number | null): boolean {
-  return status === null || status === 502 || status === 503 || status === 504;
 }
 
 /** Whether a write's answer left it open that the server ran it: none came, or a gateway's, or an unreadable one. */

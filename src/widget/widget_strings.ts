@@ -59,6 +59,8 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   consentDecline: "Decline",
   listLoading: "Loading the widgets...",
   listFailed: "Could not load the widgets.",
+  listRetrying: "Could not load the widgets. Trying again...",
+  listSignInExpired: "Your sign-in has expired. Sign in again to see these widgets.",
   listForbidden: "You may not see these widgets.",
   noPinnedWidgets: "No pinned widgets yet.",
   noWidgets: "No widgets yet.",

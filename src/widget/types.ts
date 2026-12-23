@@ -89,9 +89,13 @@ export interface WidgetStrings {
   readonly consentTool: string;
   readonly consentAgree: string;
   readonly consentDecline: string;
-  /** `<ag-ui-widgets>` alone reads these: its list is on its way, failed, or was a `401` or `403`. */
+  /** `<ag-ui-widgets>` alone reads these: its list is on its way, failed, or was a `403`. */
   readonly listLoading: string;
   readonly listFailed: string;
+  /** The same after no answer, a `502`, `503` or `504`, while the list still tries by itself. */
+  readonly listRetrying: string;
+  /** A `401` to the list. */
+  readonly listSignInExpired: string;
   readonly listForbidden: string;
   /** Its list has no widget, with the `pinned` attribute and without it. */
   readonly noPinnedWidgets: string;

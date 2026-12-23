@@ -14,6 +14,8 @@ import type { AgUiWidget } from "./ag_ui_widget.js";
 import { DeleteControl } from "./delete_control.js";
 import { ON_PAPER } from "./on_paper.js";
 import { printOnPaper } from "./print_on_paper.js";
+import { ReadTries } from "./read_tries.js";
+import { RefreshClock } from "./refresh_clock.js";
 import { ShareControl } from "./share_control.js";
 import { timeInWords } from "./time_in_words.js";
 import type {
@@ -112,9 +114,14 @@ const SAID = {
   unasked: null,
   loading: "listLoading",
   failed: "listFailed",
+  retrying: "listRetrying",
+  signedOut: "listSignInExpired",
   forbidden: "listForbidden",
   drawn: null,
 } as const satisfies Record<string, keyof WidgetStrings | null>;
+
+/** The state for the statuses that take the cards away; any other that is a failure keeps them. */
+const REFUSED: Readonly<Record<number, keyof typeof SAID>> = { 401: "signedOut", 403: "forbidden" };
 
 interface Card {
   readonly row: WidgetRow;
@@ -134,6 +141,9 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * What is set on the list reaches every card: before a new one connects, so it
  * is fetched once, and whenever it changes. Reading the list again keeps the
  * cards that stay, with what is typed in them and the focus on them.
+ *
+ * A read of the list that got no answer, or a `502`, `503` or `504`, is sent again by
+ * itself a few times while the document is visible, as a card's own is.
  *
  * The pinned list takes away a card its viewer unpins, and reads itself again
  * when a widget of the same URL is pinned or unpinned elsewhere on the page.
@@ -177,6 +187,8 @@ export class AgUiWidgets extends HTMLElement {
   #exporters: readonly WidgetExporter[] = [];
   #connected = false;
   #scheduled = false;
+  readonly #clock = new RefreshClock(() => void this.#load(true));
+  readonly #tries = new ReadTries(this.#clock);
   /** The read of the list on its way; aborted is superseded. */
   #reading: AbortController | null = null;
   #state: keyof typeof SAID = "unasked";
@@ -318,9 +330,10 @@ export class AgUiWidgets extends HTMLElement {
   /**
    * Read the list again, and resolve once it is drawn, has failed, or was left
    * for a newer read. A card whose widget is still listed stays as it is.
+   * While a try at a failed read is planned it is left to come, and this resolves at once.
    */
   reload(): Promise<void> {
-    return this.#load();
+    return this.#clock.retrying ? Promise.resolve() : this.#load();
   }
 
   connectedCallback(): void {
@@ -329,6 +342,7 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#connected = true;
     document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    this.#clock.start();
     this.#schedule();
   }
 
@@ -339,6 +353,7 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#connected = false;
     document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    this.#clock.stop();
     this.#clear();
   }
 
@@ -389,8 +404,9 @@ export class AgUiWidgets extends HTMLElement {
 
   /** Read once this task ends, so what is set or pinned together counts as one change. */
   #schedule(): void {
-    // Nothing read before the change is drawn after it.
+    // Nothing read before the change is drawn after it, and no try at it is left to come.
     this.#reading?.abort();
+    this.#clock.plan(null);
     if (this.#scheduled) {
       return;
     }
@@ -412,16 +428,22 @@ export class AgUiWidgets extends HTMLElement {
     this.#say();
   }
 
-  async #load(): Promise<void> {
+  /** `again`: a try made by itself, after one that failed. */
+  async #load(again = false): Promise<void> {
     this.#scheduled = false;
     this.#reading?.abort();
     this.#reading = null;
+    this.#clock.plan(null);
+    if (!again) {
+      this.#tries.startOver();
+    }
     if (!this.isConnected || this.#url === "") {
       return;
     }
     const reading = new AbortController();
     this.#reading = reading;
-    if (this.#cards.size === 0 || !this.#retry.hidden) {
+    // A try leaves the line and the button: the line is not said twice, nor focus lost.
+    if (!again && (this.#cards.size === 0 || !this.#retry.hidden)) {
       this.#state = "loading";
       this.#say();
     }
@@ -441,9 +463,9 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#reading = null;
     if (answer.body === null) {
-      const refused = answer.status === 401 || answer.status === 403;
-      this.#state = refused ? "forbidden" : "failed";
-      if (refused) {
+      const refused = REFUSED[answer.status ?? 0];
+      this.#state = refused ?? (this.#tries.plan(answer.status) ? "retrying" : "failed");
+      if (refused !== undefined) {
         // The server no longer serves this viewer, so nothing of the last answer stays.
         this.#draw([]);
       }
@@ -671,7 +693,7 @@ export class AgUiWidgets extends HTMLElement {
     this.#print.textContent = strings.printAll;
     this.#offerPrint();
     const key = SAID[this.#state];
-    const failed = this.#state === "failed" || this.#state === "forbidden";
+    const failed = key !== null && this.#state !== "loading";
     const none = this.#state === "drawn" && this.#cards.size === 0;
     write(this.#status, key === null ? "" : strings[key]);
     write(this.#empty, none ? strings[this.#pinned ? "noPinnedWidgets" : "noWidgets"] : "");

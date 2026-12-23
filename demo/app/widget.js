@@ -102,6 +102,7 @@ function setUp(widget) {
   widget.getHeaders = () => ({
     "X-CSRFToken": "demo-token",
     "X-Demo-Refuse": document.getElementById("refuse").value,
+    "X-Demo-Refuse-List": document.getElementById("refuse-list").value, // Only the list's own request heeds it.
   });
   widget.exporters = EXPORTERS;
   widget.registerTool(READ_PAGE_NOTE);
@@ -128,6 +129,12 @@ document.getElementById("pinned").addEventListener("change", ({ target }) => {
   list.toggleAttribute("pinned", target.checked);
 });
 document.getElementById("reload").addEventListener("click", () => list.reload());
+// Another URL is another list, so the cards go and it is read as on a page that was just opened.
+document.getElementById("anew").addEventListener("click", () => {
+  const url = list.getAttribute("data-widgets-url");
+  list.removeAttribute("data-widgets-url");
+  list.setAttribute("data-widgets-url", url);
+});
 const blockImages = document.getElementById("block-images");
 const setBlocking = () => {
   for (const element of [list, document.getElementById("images")]) {

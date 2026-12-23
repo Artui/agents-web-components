@@ -138,9 +138,15 @@ Such a refresh does not wait out the server's limit first, since the server most
 it did, it answers the next one with a `429`, which the element follows as above.
 
 Only reading is repeated. **An action, a pin, a share and a delete are never sent again by the element**, and no
-other answer is tried again by itself: not a `401`, `403`, `404` or `500`. Nor is the list's own
-request: `<ag-ui-widgets>` that could not be loaded waits for its Try again, while each card in it does as
-above.
+other answer is tried again by itself: not a `401`, `403`, `404` or `500`.
+
+`<ag-ui-widgets>` reads its own list again by the same rules: after the same answers, up to four times, after
+the same waits, and not while the page is hidden. It says "Could not load the widgets. Trying again...", once,
+with Try again under it, and cards that are there already stay while it tries. Pressing Try again asks at once,
+in place of a try that waits, and the count starts over. A page that calls `reload()` while a try waits sends
+nothing: the try comes in its time and the promise resolves at once. Called when no try waits, `reload()` asks at
+once and starts the count over. Another `data-widgets-url`, a change of `pinned`, and a pin elsewhere on the
+page that the list does not show yet, also read at once in place of the try. Each card goes on as above by itself.
 
 ### What the viewer sees
 
@@ -495,7 +501,7 @@ inserts the list, or each card is fetched again for a late `catalog`.
 
 | Method | What it does |
 | --- | --- |
-| `reload()` | Reads the list again. Returns a promise that resolves once it is drawn, has failed, or a newer read took its place; it does not reject. |
+| `reload()` | Reads the list again. Returns a promise that resolves once it is drawn, has failed, or a newer read took its place; it does not reject. While a [try by itself](#when-the-server-does-not-answer) waits, it sends nothing and resolves at once. |
 | `registerTool(tool)` | Gives every card a tool your page holds. See [Data the page holds](#data-the-page-holds). |
 
 A reload keeps the card of every widget still listed, with what is typed in it and the focus on it. It
@@ -633,7 +639,9 @@ list without `pinned` does neither: there, the Pin button only changes.
 | --- | --- |
 | Is on its way for the first time | "Loading the widgets..." |
 | Has nothing on it | "No pinned widgets yet.", or "No widgets yet." without `pinned` |
-| Is refused, `401` or `403` | "You may not see these widgets." and Try again; the cards go |
+| Is refused, `401` | "Your sign-in has expired. Sign in again to see these widgets." and Try again; the cards go |
+| Is refused, `403` | "You may not see these widgets." and Try again; the cards go |
+| Got no answer, or a `502`, `503` or `504` | "Could not load the widgets. Trying again..." and Try again while the list [tries by itself](#when-the-server-does-not-answer), then as the next row; the cards that were there stay |
 | Failed in any other way | "Could not load the widgets." and Try again; the cards that were there stay |
 
 It fires one event, `ag-ui-widgets-loaded` (`WIDGETS_LOADED_EVENT`), each time it has drawn the list,
@@ -641,9 +649,9 @@ with `{count}` as its `detail`. The cards fire [their own](#events), which bubbl
 delete or a share that failed is one of them. A list that fails fires none: `ag-ui-widget-error` is about one widget.
 
 Its own texts are keys of the same [`strings`](#text-and-styling): `listLoading`, `listFailed`,
-`listForbidden`, `noPinnedWidgets`, `noWidgets` and `unpinned` (with `{title}`); and for the delete
-`delete`, `deletePrompt` (with `{title}`), `deleteShared`, `deleteCancel`, `deleting`, `deleteForbidden`,
-`deleteFailed` and `deleted` (with `{title}`). For [sharing](#sharing) they are `share`, `sharePrompt`,
+`listRetrying`, `listSignInExpired`, `listForbidden`, `noPinnedWidgets`, `noWidgets` and `unpinned`
+(with `{title}`); and for the delete `delete`, `deletePrompt` (with `{title}`), `deleteShared`,
+`deleteCancel`, `deleting`, `deleteForbidden`, `deleteFailed` and `deleted` (with `{title}`). For [sharing](#sharing) they are `share`, `sharePrompt`,
 `shareWho`, `shareCheck`, `shareSnapshot`, `sharing`, `shareForbidden`, `shareFailed` and `shared`; for
 taking back `unshare`, `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbidden`, `unshareFailed` and
 `unshared`; and for both `shareCancel` and `shareGone`. The two prompts, `shared`, `unshared` and `shareGone`

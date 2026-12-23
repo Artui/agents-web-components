@@ -46,6 +46,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A list of saved widgets that got no answer reads itself again.** After no answer, a `502`, `503` or `504`,
+  `<ag-ui-widgets>` tries again by itself, as each card has done since 0.48.0: up to four times, after about 2,
+  4, 8 and 16 seconds, and not while the page is hidden. So a page opened while the server restarts gets its
+  cards with no click. The list says once that it is trying, keeps its Try again button, and keeps the cards it
+  has. A `401` now has its own line, that the sign-in has expired; a `403` reads as before, and both still take the
+  cards away. `reload()` called while a try waits sends nothing and resolves at once. New strings:
+  `listRetrying`, `listSignInExpired`. See
+  [When the server does not answer](https://artui.github.io/agents-web-components/widget/#when-the-server-does-not-answer).
+  Host opt-in: none, **every list does this on upgrade**. A page with its own strings translates the new ones. One
+  that calls `reload()` on a timer to recover by itself no longer needs to.
 - **A saved widget keeps Pin beside its title and has its other buttons in a row under the surface.**
   Refresh, Print and Chat about this move there, and so do Share and Delete on a card of
   `<ag-ui-widgets>`, each with its question and what came of it beside it. A narrow card then begins with
