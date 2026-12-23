@@ -65,7 +65,7 @@ const DECLARED = /^export (?:default )?(?:abstract |async )?(?:class|function\*?
 /** A constant whose value is a function or a class; a call or a sum in brackets is neither. */
 const HELD =
   /^export const (\w+)\b[^;]*?=\s*(?:async\s+)?(?:function\b|class\b|\w+\s*=>|(?:<[^;()]*>)?\((?:[^()]|\([^()]*\))*\)(?:\s*:\s*[^=;()]+)?\s*=>)/gm;
-const LISTED = /^export (?:type )?\{[^}]*\}(?!\s*from\b)/m;
+const LISTED = /^export (?:type )?\{\s*\w[^}]*\}(?!\s*from\b)/m;
 
 const VARIABLE = /^(?:export )?(?:let|var) (\w+)/gm;
 const EMPTY = String.raw`\s*(?:new (?:Map|Set|WeakMap|WeakSet)\b|\[\]|\{\})`;
@@ -76,7 +76,7 @@ const COLLECTION = new RegExp(
 );
 const CONSTANT = /^(?:export )?const (\w+)\b/gm;
 const FIELD = String.raw`^  (?:(?:public|private|protected|override) )*static `;
-const STATIC = new RegExp(String.raw`${FIELD}(?!readonly |async |get |set |accessor )(#?\w+)[?!]?\s*[:=;]`, "gm");
+const STATIC = new RegExp(String.raw`${FIELD}(?!readonly )(?:accessor )?(#?\w+)[?!]?\s*[:=;]`, "gm");
 const STATIC_COLLECTION = new RegExp(
   String.raw`${FIELD}readonly (#?\w+)\b(?!: (?:Readonly|readonly ))(?:=>|[^=;])*=${EMPTY}`,
   "gm",
@@ -91,11 +91,11 @@ function words(name) {
     .split(/[_-]/);
 }
 
-/** The source with its comments gone and its strings empty; a template keeps its text. */
+/** The source with its comments gone and its strings empty; what a template works out is kept. */
 function codeOf(source) {
   return source.replace(
     /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*$/gm,
-    (match) => (match.startsWith("/") ? "" : '""'),
+    (match) => (match.startsWith("/") ? "" : match.includes("${") ? match : '""'),
   );
 }
 
@@ -105,18 +105,21 @@ function matched(pattern, source) {
 
 /** Whether the module changes what its constant `name` holds, rather than only reading it. */
 function isWritten(name, code) {
-  const member = String.raw`\b${name}(?:\.\w+|\[[^\]]*\])`;
+  const own = String.raw`(?<![.#\w])${name}`;
+  const member = String.raw`${own}(?:\.\w+|\[[^\]]*\])`;
   return [
     String.raw`${member}+\s*(?:[-+*/%&|^?]{0,3}=(?![=>])|\+\+|--)`,
-    String.raw`\bdelete ${member}`,
-    String.raw`\b${name}\.(?:push|pop|shift|unshift|splice|sort|reverse|fill|set|add|delete|clear)\(`,
+    String.raw`(?:\+\+|--|\bdelete )${member}`,
+    String.raw`\bObject\.assign\(${own}\b`,
+    String.raw`${own}\.(?:push|pop|shift|unshift|splice|sort|reverse|fill|set|add|delete|clear)\(`,
   ].some((pattern) => new RegExp(pattern).test(code));
 }
 
 function exportProblems(path, source) {
-  const names = [...matched(DECLARED, source), ...matched(HELD, source)];
+  const code = codeOf(source);
+  const names = [...matched(DECLARED, code), ...matched(HELD, code)];
   const stem = basename(path, ".ts");
-  if (dirname(path) !== "src" && LISTED.test(source)) {
+  if (dirname(path) !== "src" && LISTED.test(code)) {
     return ["exports in a list: put `export` where each thing is declared"];
   }
   if (stem === "utils" || stem === "constants" || STUBS.includes(path)) {
@@ -219,11 +222,11 @@ export function thinDirectories(paths) {
 export function unreadExports(files) {
   const modules = Object.entries(files)
     .filter(([path]) => path.startsWith("src/"))
-    .map(([path, source]) => ({ path, source, code: codeOf(source) }));
+    .map(([path, source]) => ({ path, code: codeOf(source) }));
   return modules
     .filter(({ path }) => dirname(path) !== "src" && !STUBS.includes(path))
-    .flatMap(({ path, source }) =>
-      [...matched(DECLARED, source), ...matched(HELD, source)]
+    .flatMap(({ path, code }) =>
+      [...matched(DECLARED, code), ...matched(HELD, code)]
         .filter((name) => !READ_ELSEWHERE.includes(name))
         .filter((name) => {
           const named = new RegExp(`\\b${name}\\b`);

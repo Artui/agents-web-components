@@ -29,10 +29,18 @@ describe("check-structure", () => {
     "export const fillAll = async <T>(a: T): Promise<void> => {};",
     "export const fillAll: (fill: (a: string) => void) => void = (fill) => fill(LIMIT);",
     "export const fillAll = function (): void {};",
+    "export const fillAll: Fill = field => {};",
+    "export const fillAll = (fill: (a: string) => void): void => {};",
     "export const FillAll = class {};",
   ])("counts a function or class held in a constant: %s", (source) => {
     const one = "export function fillField(): void {}\n";
     expect(run(`${one}${source}\n`)).toEqual([expect.stringContaining("2 exported classes")]);
+  });
+
+  it("reads code, not what a string or a comment says", () => {
+    const one = "export function fillField(): void {}\n";
+    expect(run(`${one}export const HINT = "use = () => x";\n`)).toEqual([]);
+    expect(run("/*\nlet last = 0;\n*/\n")).toEqual([]);
   });
 
   it("does not count a constant that is worked out by a function", () => {
@@ -45,7 +53,9 @@ describe("check-structure", () => {
     const listed =
       "function fillField(): void {}\nfunction b(): void {}\nexport { fillField, b };\n";
     expect(run(listed)).toEqual([expect.stringContaining("exports in a list")]);
-    expect(run('export { fillField } from "./dom/fill_field.js";\n', "src/index.ts")).toEqual([]);
+    expect(run('export { fillField } from "./dom/fill_field.js";\n')).toEqual([]);
+    expect(run("import { b } from './b.js';\nexport { b };\n", "src/index.ts")).toEqual([]);
+    expect(run("declare global {}\nexport {};\n")).toEqual([]);
   });
 
   it("holds each listed file to its count, in both directions", () => {
@@ -78,6 +88,9 @@ describe("check-structure", () => {
     "const state = { last: 0 };\nfunction next(): void {\n  state.last += 1;\n}",
     "const state = { last: 0 };\nfunction next(): void {\n  state.last++;\n}",
     "const table = { a: 1 };\nfunction put(key: string): void {\n  table[key] = 2;\n}",
+    "const state = { last: 0 };\nfunction next(): void {\n  ++state.last;\n}",
+    "const state = { last: 0 };\nfunction next(): void {\n  delete state.last;\n}",
+    "const state = { last: 0 };\nfunction next(): void {\n  Object.assign(state, { last: 1 });\n}",
     "const queue = [first];\nfunction put(): void {\n  queue.push(1);\n}",
     "export class FillField {\n  static cache = new Map<string, string>();\n}",
     "export class FillField {\n  static #last: string | null = null;\n}",
@@ -91,6 +104,8 @@ describe("check-structure", () => {
     expect(run("const NONE: readonly string[] = [];\n")).toEqual([]);
     expect(run("function count(): void {\n  let last = 0;\n}\n")).toEqual([]);
     expect(run("const TABLE = { a: 1 };\nconst same = TABLE.a === 1;\n")).toEqual([]);
+    const element = "function show(el: HTMLElement): void {\n  el.style.color = this.#style.a;\n";
+    expect(run(`const style = { a: "" };\n${element}  this.#style.a = "";\n}\n`)).toEqual([]);
     const fields =
       '  static readonly observedAttributes: string[] = ["for"];\n' +
       "  static readonly NONE: ReadonlySet<string> = new Set();\n" +
@@ -153,5 +168,10 @@ describe("check-structure", () => {
     expect(unreadExports({ ...files, "src/dom/open.ts": accept })).toEqual([]);
     const url = "const url = `https://x`; fillField();\n";
     expect(unreadExports({ ...files, "src/dom/open.ts": url })).toEqual([]);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a template in the source it is given.
+    const quoted = 'const html = `<a title="${fillField()}">`;\n';
+    expect(unreadExports({ ...files, "src/dom/open.ts": quoted })).toEqual([]);
+    const held = { "src/dom/fill_field.ts": "export const fillField = (): void => {};\n" };
+    expect(unreadExports(held)).toHaveLength(1);
   });
 });
