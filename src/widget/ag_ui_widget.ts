@@ -127,9 +127,8 @@ interface Place {
 
 /**
  * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about
- * block-remote-images data-print-button data-export-button data-header-buttons>`: one saved widget, drawn with no
- * chat on the page
- * (`docs/contract/widgets.md`).
+ * block-remote-images data-print-button data-export-button data-header-buttons>`: one
+ * saved widget, drawn with no chat on the page (`docs/contract/widgets.md`).
  *
  * It fetches the widget, draws its surface with the a2ui renderers and, for a
  * live one, refreshes its bound paths on load, every `refresh-seconds` while

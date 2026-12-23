@@ -155,7 +155,8 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * The Print all button above the cards prints every card the list shows as one report,
  * and `data-print-all-button="false"` takes it off.
  * `data-print-button="false"` and `data-export-button="false"` take each card's Print and
- * Export buttons off the same way, and `data-header-buttons` names the buttons that stand beside a card's title.
+ * Export buttons off the same way, and `data-header-buttons` names the buttons that
+ * stand beside a card's title.
  */
 export class AgUiWidgets extends HTMLElement {
   static readonly observedAttributes = [
