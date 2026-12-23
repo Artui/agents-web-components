@@ -129,6 +129,8 @@ export interface UiStrings extends ConnectorsStrings {
   chartUndrawable: string;
   /** Missing-placeholder skill hint. Tokens: `{title}`, `{fields}`. */
   skillNeeds: string;
+  /** Said in the mentions menu when a search for what to mention failed. */
+  mentionsFailed: string;
   /** Notice shown when the agent condensed earlier turns. Token: `{count}`. */
   historyCompacted: string;
   /** Notice shown when the agent loads an agent skill. Token: `{name}`. */
@@ -874,6 +876,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   conversationNotLoaded:
     "The conversation couldn't be loaded from the server, so nothing was sent. Try again.",
   skillNeeds: "“{title}” needs {fields} — fill it in below, then send.",
+  mentionsFailed: "The search failed. Keep typing to try again.",
 
   message: "Message",
   inputPlaceholder: "Ask anything…",

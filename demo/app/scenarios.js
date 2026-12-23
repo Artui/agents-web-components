@@ -124,8 +124,13 @@ export const SCENARIOS = [
     title: "Mentions",
     since: "0.49.0",
     summary:
-      "A page sends a message that names things, chat.sendMessage(text, { mentions }): each is marked in the bubble, live and after a reload, and posted in the message's metadata.",
+      "Type @ or # in the composer to name a person or a conversation the server finds (0.52.0), or have the page send a message that names things, chat.sendMessage(text, { mentions }). Each is marked in the bubble, live and after a reload, and posted in the message's metadata.",
     prompts: [],
+    attrs: {
+      "data-mentions-url": "/mentions/",
+      "data-skills-url": "/skills/",
+      "data-slash-commands": "true",
+    },
   },
   {
     slug: "skill-editor",

@@ -35,7 +35,7 @@ agent at a time.
   `data-tools-url`, `data-threads-url`, `data-runs-url`, `data-skills-url`,
   `data-skill-editor-url`, `data-routines-url`, `data-attachments-url`,
   `data-transcribe-url` and `data-capabilities-url` (removed where the entry has `null` or no such
-  key), `data-connectors-url` and `data-widgets-url` (removed at `null`,
+  key), `data-connectors-url`, `data-widgets-url` and `data-mentions-url` (removed at `null`,
   [left as they are](#urls-an-older-server-does-not-send) without the key), and put back where it
   was. That is how a chat applies its
   [connect-time attributes](quickstart.md#when-each-attribute-is-read), so no warning is raised, and like any

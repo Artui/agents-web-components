@@ -1,5 +1,5 @@
-// The skills menu over the composer: the chips row and the / palette. Loaded with
-// the menu, into the slot just ahead of the suggestions and the skill hint.
+// The menus over the composer: the skills' chips row and / palette, and the mentions
+// menu, which is drawn with the palette's classes. Loaded with whichever comes first, into the slot just ahead of the suggestions and the skill hint.
 export const SKILLS_MENU_STYLES: string = `
 /* Skills — chips row + the /-command palette, above the input. */
 .skill-chips {
@@ -64,7 +64,7 @@ export const SKILLS_MENU_STYLES: string = `
   border: none;
   background: none;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   color: var(--_fg);
 }
@@ -90,6 +90,13 @@ export const SKILLS_MENU_STYLES: string = `
 
 .skill-item-desc {
   font-size: 0.85em;
+  color: var(--_muted);
+}
+
+/* The mentions menu saying that its search failed. */
+.mention-note {
+  padding: 8px 12px;
+  font-size: 0.9em;
   color: var(--_muted);
 }
 `;

@@ -1,5 +1,6 @@
 import type { Skill } from "../../skills/skill.js";
 import type { LazyStyles } from "../styles.js";
+import { PaletteList, type PaletteRow } from "./palette_list.js";
 import { SKILLS_MENU_STYLES } from "./skills_menu_styles.js";
 
 /**
@@ -17,17 +18,17 @@ export class SkillsMenuView {
   readonly styles: LazyStyles = { skillsMenu: SKILLS_MENU_STYLES };
 
   readonly #onPick: (skill: Skill) => void;
+  readonly #list: PaletteList;
   #skills: readonly Skill[] = [];
   #chipsEnabled = false;
   #slashEnabled = false;
-  #filtered: Skill[] = [];
-  #activeIndex = 0;
   #manage: { readonly label: string; readonly onManage: () => void } | null = null;
 
   constructor(onPick: (skill: Skill) => void, chips: HTMLDivElement, palette: HTMLDivElement) {
     this.#onPick = onPick;
     this.chips = chips;
     this.palette = palette;
+    this.#list = new PaletteList(palette, ["Enter"]);
   }
 
   /** Replace the catalog (both surfaces re-derive from it). */
@@ -56,7 +57,7 @@ export class SkillsMenuView {
 
   /** Whether the palette is currently open. */
   isOpen(): boolean {
-    return !this.palette.hidden;
+    return this.#list.isOpen();
   }
 
   /**
@@ -76,40 +77,12 @@ export class SkillsMenuView {
    * (the host should `preventDefault` and skip its own handling).
    */
   onKeydown(event: KeyboardEvent): boolean {
-    if (!this.isOpen()) {
-      return false;
-    }
-    if (event.key === "ArrowDown") {
-      this.#move(1);
-      return true;
-    }
-    if (event.key === "ArrowUp") {
-      this.#move(-1);
-      return true;
-    }
-    if (event.key === "Escape") {
-      this.close();
-      return true;
-    }
-    if (event.key === "Enter") {
-      if (this.#activeIndex === this.#filtered.length) {
-        this.#openManage();
-        return true;
-      }
-      // `slice(i, i+1)` yields a 0-or-1 element array; forEach gives a
-      // definite Skill (no indexed-access `| undefined`).
-      this.#filtered.slice(this.#activeIndex, this.#activeIndex + 1).forEach((skill) => {
-        this.#pick(skill);
-      });
-      return true;
-    }
-    return false;
+    return this.#list.onKeydown(event);
   }
 
   /** Close the palette. */
   close(): void {
-    this.palette.hidden = true;
-    this.palette.replaceChildren();
+    this.#list.close();
   }
 
   #open(query: string): void {
@@ -123,27 +96,7 @@ export class SkillsMenuView {
       this.close();
       return;
     }
-    this.#filtered = matches;
-    this.#activeIndex = 0;
-    this.#renderPalette();
-    this.palette.hidden = false;
-  }
-
-  #move(delta: number): void {
-    const count = this.#filtered.length + (this.#manage === null ? 0 : 1);
-    this.#activeIndex = (this.#activeIndex + delta + count) % count;
-    this.#renderPalette();
-  }
-
-  #pick(skill: Skill): void {
-    this.close();
-    this.#onPick(skill);
-  }
-
-  #openManage(): void {
-    const manage = this.#manage as { readonly onManage: () => void };
-    this.close();
-    manage.onManage();
+    this.#list.show([...matches.map((skill) => this.#row(skill)), ...this.#manageRow()]);
   }
 
   #renderChips(): void {
@@ -162,57 +115,50 @@ export class SkillsMenuView {
       // memorise — but naming the command it stands for makes the two
       // discoverable as the same thing.
       button.title = `/${skill.name}`;
-      button.addEventListener("click", () => this.#pick(skill));
+      button.addEventListener("click", () => {
+        this.close();
+        this.#onPick(skill);
+      });
       this.chips.appendChild(button);
     }
   }
 
-  #renderPalette(): void {
-    this.palette.replaceChildren();
-    this.#filtered.forEach((skill, index) => {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "skill-item";
-      item.setAttribute("part", "skill-item");
-      item.setAttribute("role", "option");
-      item.setAttribute("aria-selected", index === this.#activeIndex ? "true" : "false");
+  #row(skill: Skill): PaletteRow {
+    const item = PaletteList.item("skill-item");
+    item.setAttribute("part", "skill-item");
+    const title = document.createElement("span");
+    title.className = "skill-item-title";
+    title.setAttribute("part", "skill-item-title");
 
-      const title = document.createElement("span");
-      title.className = "skill-item-title";
-      title.setAttribute("part", "skill-item-title");
+    // The token leads, because it is the thing the user has to type. A row
+    // showing only the label taught the label and not the command, so the
+    // palette could not be used to learn its own vocabulary.
+    const token = document.createElement("code");
+    token.className = "skill-item-token";
+    token.setAttribute("part", "skill-item-token");
+    token.textContent = `/${skill.name}`;
+    title.append(token, document.createTextNode(` ${skill.title}`));
+    item.appendChild(title);
 
-      // The token leads, because it is the thing the user has to type. A row
-      // showing only the label taught the label and not the command, so the
-      // palette could not be used to learn its own vocabulary.
-      const token = document.createElement("code");
-      token.className = "skill-item-token";
-      token.setAttribute("part", "skill-item-token");
-      token.textContent = `/${skill.name}`;
-      title.append(token, document.createTextNode(` ${skill.title}`));
-      item.appendChild(title);
-
-      if (skill.description !== undefined) {
-        const desc = document.createElement("span");
-        desc.className = "skill-item-desc";
-        desc.setAttribute("part", "skill-item-desc");
-        desc.textContent = skill.description;
-        item.appendChild(desc);
-      }
-
-      item.addEventListener("click", () => this.#pick(skill));
-      this.palette.appendChild(item);
-    });
-    if (this.#manage !== null) {
-      const manage = document.createElement("button");
-      manage.type = "button";
-      manage.className = "skill-item skill-item--manage";
-      manage.setAttribute("part", "skill-item skill-manage");
-      manage.setAttribute("role", "option");
-      const active = this.#activeIndex === this.#filtered.length;
-      manage.setAttribute("aria-selected", active ? "true" : "false");
-      manage.textContent = this.#manage.label;
-      manage.addEventListener("click", () => this.#openManage());
-      this.palette.appendChild(manage);
+    if (skill.description !== undefined) {
+      const desc = document.createElement("span");
+      desc.className = "skill-item-desc";
+      desc.setAttribute("part", "skill-item-desc");
+      desc.textContent = skill.description;
+      item.appendChild(desc);
     }
+    return { item, choose: () => this.#onPick(skill) };
+  }
+
+  /** The row that leaves for the skill editor, or nothing without one. */
+  #manageRow(): PaletteRow[] {
+    if (this.#manage === null) {
+      return [];
+    }
+    const { label, onManage } = this.#manage;
+    const item = PaletteList.item("skill-item skill-item--manage");
+    item.setAttribute("part", "skill-item skill-manage");
+    item.textContent = label;
+    return [{ item, choose: onManage }];
   }
 }

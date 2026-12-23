@@ -654,6 +654,13 @@
                 <button type="button" data-mention="gone">Mention nobody the text names</button>
               </span>
             </div>
+            <div class="ctl wide">
+              <span>draft</span>
+              <span class="inline">
+                <button type="button" id="mention-draft-set">Set it to "Tell @Ana Silva"</button>
+                <button type="button" id="mention-draft-add">Append " today"</button>
+              </span>
+            </div>
             <label class="ctl check"
               ><span>Style ::part(mention)</span> <input type="checkbox" id="mention-part"
             /></label>
@@ -683,8 +690,15 @@
               <strong>Direction.</strong> In Hebrew text the @ stays before the name it belongs to.
             </li>
             <li>
-              <strong>No menu.</strong> The composer does not offer mentions yet, so only a page's
-              own <code>sendMessage</code> adds one.
+              <strong>The menu.</strong> Type <code>Ask @an</code> in the composer, or
+              <code>#</code>: the arrows move, Enter or Tab chooses, Escape closes.
+              <code>@many</code> lists more than fit, <code>@slow</code> answers after two seconds
+              and <code>@fail</code> fails. <code>a@b.com</code> and <code># Heading</code> open
+              nothing, and <code>/</code> opens the skills in its place.
+            </li>
+            <li>
+              <strong>A chosen mention.</strong> Backspace after it takes out all of it. The two
+              draft buttons show that new text lets go of it, and appended text does not.
             </li>
           </ul>
         </div>

@@ -24,15 +24,7 @@ const MAP = routeMap();
 
 // Routes defined ahead of any element that sends them, so there is nothing to pin them to;
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
-const AHEAD: ReadonlySet<string> = new Set([
-  "widgets GET ?scope=personal",
-  "mentions GET ",
-  "mentions GET ?trigger={trigger}&q=",
-]);
-
-// Gates of surfaces no element reads yet: every route behind one is in AHEAD, and
-// contract_mentions_schema.test.ts fails the day a source file names one.
-const GATES_AHEAD: ReadonlySet<string> = new Set(["data-mentions-url"]);
+const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal"]);
 
 let replay: Replay | undefined;
 
@@ -75,6 +67,7 @@ describe("the replay server", () => {
 
 const CHAT = "src/core/ag_ui_chat.ts";
 const STORE = "src/core/remote_conversation_store.ts";
+const MENTIONS = "src/ui/composer/mentions_menu_view.ts";
 const SKILL_EDITOR = "src/skills/skill_editor_client.ts";
 const ROUTINES = "src/ui/routines/routines_client.ts";
 const CONNECTORS = "src/connectors/connectors_view.ts";
@@ -92,6 +85,7 @@ const GATES: Record<string, readonly [string, string]> = {
   "data-transcribe-url": [CHAT, '["transcribe", this.getAttribute("data-transcribe-url")]'],
   "data-tools-url": [CHAT, '["tools", this.getAttribute("data-tools-url")]'],
   "data-skills-url": [CHAT, '["skills", this.getAttribute("data-skills-url")]'],
+  "data-mentions-url": [CHAT, '["mentions", this.getAttribute("data-mentions-url")]'],
   "data-skill-editor-url": [CHAT, '["skill-editor", this.getAttribute("data-skill-editor-url")]'],
   "data-routines-url": [CHAT, '["routines", this.getAttribute("data-routines-url")]'],
   "data-connectors-url": [CHAT, '["connectors", this.getAttribute("data-connectors-url")]'],
@@ -166,6 +160,11 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
   ],
   "tools GET ": ["src/tools/tool_catalog.ts", "const response = await this.#host.request(url);"],
   "skills GET ": ["src/skills/skill_catalog.ts", "const response = await this.#host.request(url);"],
+  "mentions GET ": [MENTIONS, "parseMentionTriggers(await this.#get(url))"],
+  "mentions GET ?trigger={trigger}&q=": [
+    MENTIONS,
+    "new URLSearchParams({ trigger: name, q: query.text })",
+  ],
   "skill-editor GET ": [SKILL_EDITOR, 'this.#call(this.#url, { method: "GET" }'],
   "skill-editor POST ": [SKILL_EDITOR, 'this.#write(this.#url, "POST", draft)'],
   "skill-editor PUT {skill}/": [SKILL_EDITOR, 'this.#write(this.#item(id), "PUT", draft)'],
@@ -409,14 +408,8 @@ describe("the route map", () => {
   });
 
   it("pins every gate to where the component reads it", () => {
-    const read = surfaces.filter(([, surface]) => !GATES_AHEAD.has(surface.gate));
-    expect(Object.keys(GATES).sort()).toEqual([...new Set(read.map(([, s]) => s.gate))].sort());
-    for (const [name, surface] of surfaces.filter(([, each]) => GATES_AHEAD.has(each.gate))) {
-      expect(surface.level, name).toBeNull();
-      for (const route of surface.routes) {
-        expect(AHEAD, name).toContain(`${name} ${route.method} ${route.path}`);
-      }
-    }
+    const gates = new Set(surfaces.map(([, surface]) => surface.gate));
+    expect(Object.keys(GATES).sort()).toEqual([...gates].sort());
     for (const [gate, [file, text]] of Object.entries(GATES)) {
       expect(readFileSync(file, "utf8"), gate).toContain(text);
     }

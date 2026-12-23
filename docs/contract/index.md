@@ -35,8 +35,8 @@ the [agents directory and inbox](agents.md) (`data-agents-url`, `data-inbox-url`
 [`widgets.schema.json`](widgets.schema.json)), which belong to other elements. `<ag-ui-widget>`
 reads one saved widget, `<ag-ui-widgets>` the list of them, and a chat with `registerA2ui` saves one.
 [Mentions](mentions.md) (`data-mentions-url`, schema [`mentions.schema.json`](mentions.schema.json))
-are what a composer offers to name a person or a conversation in a message; the chat does not use
-them yet.
+are what the composer's [menu](../mentions.md) offers, to name a person or a conversation in a
+message.
 
 ## Levels
 

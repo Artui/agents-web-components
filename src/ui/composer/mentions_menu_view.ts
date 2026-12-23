@@ -1,0 +1,276 @@
+import { findMentionQuery } from "../../core/find_mention_query.js";
+import type { MentionMatch } from "../../core/mention_match.js";
+import type { MentionQuery } from "../../core/mention_query.js";
+import type { MentionTrigger } from "../../core/mention_trigger.js";
+import { parseMentionMatches } from "../../core/parse_mention_matches.js";
+import { parseMentionTriggers } from "../../core/parse_mention_triggers.js";
+import type { LazyStyles } from "../styles.js";
+import type { MentionsMenuHost } from "./mentions_menu.js";
+import { PaletteList, type PaletteRow } from "./palette_list.js";
+import { SKILLS_MENU_STYLES } from "./skills_menu_styles.js";
+
+/** How long typing pauses before a search goes out. */
+const SEARCH_PAUSE_MS = 150;
+
+/** What the composer says of itself while the menu has an active row. */
+const OPEN_ATTRIBUTES = ["aria-autocomplete", "aria-controls", "aria-activedescendant"];
+
+/**
+ * What {@link MentionsMenu} loads: the triggers, the search and the drawing.
+ * The rules are the `/` menu's own, in the same slot, so the two look alike.
+ */
+export class MentionsMenuView {
+  readonly styles: LazyStyles = { skillsMenu: SKILLS_MENU_STYLES };
+
+  readonly #host: MentionsMenuHost;
+  readonly #palette: HTMLElement;
+  readonly #list: PaletteList;
+  #triggers: readonly MentionTrigger[] = [];
+  /** The mention searched for or shown, or `null` when none is. */
+  #query: MentionQuery | null = null;
+  /** Where a trigger is that was answered, by a pick or Escape: it opens nothing again. */
+  #settled = -1;
+  // Bumped by every read and every search: only the newest of each may land.
+  #reads = 0;
+  #searches = 0;
+  #pause: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(host: MentionsMenuHost, palette: HTMLElement) {
+    this.#host = host;
+    this.#palette = palette;
+    this.#list = new PaletteList(palette, ["Enter", "Tab"], (item) => this.#describe(item));
+    // A press on a row would take focus out of the composer, and the caret with it.
+    palette.addEventListener("mousedown", (event) => event.preventDefault());
+    const { input } = host;
+    input.addEventListener("beforeinput", (event) => this.#onBeforeInput(event));
+    // Moving the caret is no input event, and the mention it leaves is no longer being typed.
+    input.addEventListener("keyup", () => this.recheck());
+    input.addEventListener("click", () => this.recheck());
+  }
+
+  async fetch(): Promise<void> {
+    const url = this.#host.url();
+    // Loading the menu took a moment, in which the element may have left the page.
+    if (url === null || !this.#host.input.isConnected) {
+      return;
+    }
+    this.#reads += 1;
+    const read = this.#reads;
+    try {
+      const triggers = parseMentionTriggers(await this.#get(url));
+      if (read === this.#reads) {
+        this.#triggers = triggers;
+        this.#onRead();
+      }
+    } catch (error) {
+      console.warn(`<ag-ui-chat>: reading the mentions at ${url} failed`, error);
+    }
+  }
+
+  forget(): void {
+    this.#reads += 1;
+    this.#triggers = [];
+    this.close();
+  }
+
+  isOpen(): boolean {
+    return this.#list.isOpen();
+  }
+
+  onInput(): void {
+    const query = this.#find();
+    if (query === null) {
+      this.close();
+      return;
+    }
+    // The rows of the same mention stay, with none active, so typing on does not flicker.
+    if (query.start === this.#query?.start && query.trigger === this.#query.trigger) {
+      this.#list.rest();
+    } else {
+      this.close();
+    }
+    this.#query = query;
+    this.#searches += 1;
+    const search = this.#searches;
+    clearTimeout(this.#pause);
+    this.#pause = setTimeout(() => void this.#search(query, search), SEARCH_PAUSE_MS);
+  }
+
+  onKeydown(event: KeyboardEvent): boolean {
+    // Shift+Enter is a new line and Shift+Tab the way back, with the menu open too.
+    if (event.shiftKey && event.key !== "Escape") {
+      return false;
+    }
+    const start = this.#query?.start ?? -1;
+    const consumed = this.#list.onKeydown(event);
+    if (consumed && event.key === "Escape") {
+      this.close();
+      this.#settled = start;
+    }
+    return consumed;
+  }
+
+  recheck(): void {
+    const query = this.#find();
+    if (query?.start !== this.#query?.start || query?.text !== this.#query?.text) {
+      this.close();
+    }
+  }
+
+  close(): void {
+    clearTimeout(this.#pause);
+    this.#searches += 1;
+    this.#query = null;
+    this.#list.close();
+  }
+
+  /** The mention being typed before the caret, unless it was answered already. */
+  #find(): MentionQuery | null {
+    const { value, selectionStart, selectionEnd } = this.#host.input;
+    if (!this.#triggers.some(({ trigger }) => value.startsWith(trigger, this.#settled))) {
+      this.#settled = -1;
+    }
+    if (selectionStart !== selectionEnd || this.#host.blocked()) {
+      return null;
+    }
+    const before = value.slice(0, selectionStart);
+    const query = findMentionQuery(before, this.#triggers);
+    if (query === null || query.start === this.#settled) {
+      return null;
+    }
+    // The caret is back at the end of a chosen one.
+    const chosen = this.#chosenBefore(value, before);
+    return chosen.length >= before.length - query.start ? null : query;
+  }
+
+  /** The text of the chosen mention that ends `before`, the longest where several do. */
+  #chosenBefore(value: string, before: string): string {
+    return this.#host.held
+      .standing(value)
+      .map(({ text }) => text)
+      .filter((text) => before.endsWith(text))
+      .reduce((longest, text) => (text.length > longest.length ? text : longest), "");
+  }
+
+  /** The triggers landed: a mention typed while they were read is searched for now. */
+  #onRead(): void {
+    const { input } = this.#host;
+    if ((input.getRootNode() as ShadowRoot).activeElement === input) {
+      this.onInput();
+    }
+  }
+
+  async #get(url: string): Promise<unknown> {
+    const response = await this.#host.request(url);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json();
+  }
+
+  async #search(query: MentionQuery, search: number): Promise<void> {
+    const { name, label } = query.trigger;
+    let matches: readonly MentionMatch[] | null = null;
+    try {
+      const url = this.#host.url() as string;
+      const asked = new URLSearchParams({ trigger: name, q: query.text });
+      matches = parseMentionMatches(
+        await this.#get(`${url}${url.includes("?") ? "&" : "?"}${asked}`),
+      );
+    } catch {
+      // Said in the menu below, as an answer that is no list is.
+    }
+    if (search !== this.#searches) {
+      return;
+    }
+    if (matches === null) {
+      this.#showFailure();
+    } else if (matches.length === 0) {
+      this.#list.close();
+    } else {
+      this.#palette.setAttribute("role", "listbox");
+      this.#palette.setAttribute("aria-label", label);
+      this.#list.show(matches.map((match, index) => this.#row(match, index)));
+    }
+  }
+
+  #showFailure(): void {
+    const { mentionsFailed } = this.#host.strings();
+    const note = document.createElement("div");
+    note.className = "mention-note";
+    note.setAttribute("part", "mention-note");
+    note.textContent = mentionsFailed;
+    this.#palette.removeAttribute("role");
+    this.#palette.removeAttribute("aria-label");
+    this.#list.showNote(note);
+    this.#host.announce(mentionsFailed);
+  }
+
+  #row(match: MentionMatch, index: number): PaletteRow {
+    const item = PaletteList.item("skill-item");
+    item.setAttribute("part", "skill-item mention-item");
+    item.id = `mention-item-${index}`;
+    // Reached from the composer by the arrows; Tab chooses, so it never lands here.
+    item.tabIndex = -1;
+    const label = document.createElement("span");
+    label.className = "skill-item-title";
+    label.setAttribute("part", "skill-item-title mention-item-label");
+    label.dir = "auto";
+    label.textContent = match.label;
+    item.appendChild(label);
+    if (match.description !== undefined) {
+      const desc = document.createElement("span");
+      desc.className = "skill-item-desc";
+      desc.setAttribute("part", "skill-item-desc mention-item-desc");
+      desc.dir = "auto";
+      desc.textContent = match.description;
+      item.appendChild(desc);
+    }
+    return { item, choose: () => this.#pick(match) };
+  }
+
+  /** Put `match` where the mention was being typed, with the caret after it. */
+  #pick({ id, kind, label }: MentionMatch): void {
+    const { input, held, changed } = this.#host;
+    const { start, trigger } = this.#query as MentionQuery;
+    const { value, selectionStart } = input;
+    // One line: the field rewrites a line break its own way, and the text would not be found again.
+    const text = `${trigger.trigger}${label.replace(/\s+/g, " ").trim()}`;
+    held.add({ id, kind, label, text }, `${value.slice(0, start)}\n${value.slice(selectionStart)}`);
+    input.setRangeText(text, start, selectionStart, "end");
+    this.#settled = start;
+    input.focus();
+    changed();
+  }
+
+  /** Backspace at the end of a chosen mention takes all of it out, and its reference. */
+  #onBeforeInput(event: InputEvent): void {
+    const { input, held, changed } = this.#host;
+    const { value, selectionStart, selectionEnd } = input;
+    if (event.inputType !== "deleteContentBackward" || selectionStart !== selectionEnd) {
+      return;
+    }
+    const { length } = this.#chosenBefore(value, value.slice(0, selectionStart));
+    if (length === 0) {
+      return;
+    }
+    event.preventDefault();
+    input.setRangeText("", selectionStart - length, selectionStart, "end");
+    held.replace(held.standing(input.value));
+    changed();
+  }
+
+  /** Name the active row from the composer, where a screen reader's focus stays. */
+  #describe(item: HTMLElement | null): void {
+    const { input } = this.#host;
+    if (item === null) {
+      for (const name of OPEN_ATTRIBUTES) {
+        input.removeAttribute(name);
+      }
+      return;
+    }
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-controls", this.#palette.id);
+    input.setAttribute("aria-activedescendant", item.id);
+  }
+}

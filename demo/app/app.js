@@ -1344,6 +1344,12 @@ function mount(pathname, restart) {
         void chat.sendMessage(...MENTIONING[button.dataset.mention]);
       }, { signal });
     }
+    $("mention-draft-set").addEventListener("click", () => {
+      chat.draft = "Tell @Ana Silva";
+    }, { signal });
+    $("mention-draft-add").addEventListener("click", () => {
+      chat.draft += " today";
+    }, { signal });
     chat.addEventListener("ag-ui-submit", (event) => {
       $("mention-out").textContent = JSON.stringify(event.detail.mentions);
     }, { signal });

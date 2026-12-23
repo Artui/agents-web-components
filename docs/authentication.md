@@ -12,6 +12,7 @@ and nothing else, and the history drawer comes back empty because its request wa
 | Thread index / a thread's messages / rename / delete | `data-threads-url` | `fetch` |
 | Tool-label catalog | `data-tools-url` | `fetch` |
 | Skill catalog | `data-skills-url` | `fetch` |
+| The mentions' triggers and searches | `data-mentions-url` | `fetch` |
 | Run index | `data-runs-url` | `fetch` |
 | Voice transcription | `data-transcribe-url` | `fetch` |
 | File upload | `data-attachments-url` | `XMLHttpRequest` (for progress events) |

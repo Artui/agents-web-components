@@ -164,6 +164,8 @@ paths.
 
 ## Mentions
 
+[The menu](mentions.md) is `data-mentions-url` on the chat and needs no import.
+
 | Export | Kind | Summary |
 | --- | --- | --- |
 | `MentionRef` | type | One thing a user message names (`{ id, kind, label, text }`), as [the mentions contract](contract/mentions.md#the-reference-on-a-message) states it. |

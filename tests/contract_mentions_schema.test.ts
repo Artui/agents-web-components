@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import agents from "../docs/contract/agents.schema.json";
 import schema from "../docs/contract/mentions.schema.json";
 import type { RouteMap } from "../src/conformance/types.js";
+import recorded from "./fixtures/mentions.json";
 
 const SURFACES = JSON.parse(readFileSync("docs/contract/surfaces.json", "utf8")) as RouteMap;
 const PAGE = readFileSync("docs/contract/mentions.md", "utf8");
@@ -113,11 +114,36 @@ describe("mentions.schema.json", () => {
   });
 });
 
-describe("the mentions page", () => {
-  it("says the chat does not use the surface yet", () => {
-    expect(PAGE).toContain("**The chat does not use this surface yet.**");
+describe("mentions.schema.json against the recorded django-ag-ui bodies", () => {
+  const DEFS = {
+    triggers: "triggers",
+    suggestions: "matches",
+    matches: "matches",
+    threads: "matches",
+    noMatches: "matches",
+    tooLong: "matches",
+    unknownTrigger: null,
+    unauthenticated: null,
+    forbidden: null,
+    throttled: null,
+  } as const;
+
+  it("takes every answer, and names every one that is recorded", () => {
+    expect(Object.keys(DEFS).sort()).toEqual(Object.keys(recorded.answers).sort());
+    for (const [name, def] of Object.entries(DEFS)) {
+      const { status, body } = recorded.answers[name as keyof typeof DEFS];
+      expect(status < 400, name).toBe(def !== null);
+      expect(def === null ? null : check(def, body), name).toBeNull();
+    }
   });
 
+  it("is named by the same mount's capabilities, and its URL by the directory", () => {
+    expect(recorded.capabilities.surfaces).toContain("mentions");
+    expect(recorded.directory.agents[0]?.mentions_url).toBe("/agent/mentions/");
+  });
+});
+
+describe("the mentions page", () => {
   it("states the promise as the attachments page does, and that the kit cannot prove it", () => {
     expect(PAGE).toContain("**the run reads `metadata.mentions`**");
     expect(PAGE).toContain("The conformance kit cannot prove the promise");
@@ -159,17 +185,6 @@ describe("the mentions entry in the route map", () => {
       { method: "GET", path: "?trigger={trigger}&q=", def: "matches", writes: false, rows: "" },
     ]);
   });
-
-  it("is named by no source file yet, so the first that reads its gate must pin its routes", () => {
-    const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((name) =>
-      name.endsWith(".ts"),
-    );
-    expect(files.length).toBeGreaterThan(100);
-    const naming = files.filter((name) =>
-      readFileSync(`src/${name}`, "utf8").includes("data-mentions-url"),
-    );
-    expect(naming).toEqual([]);
-  });
 });
 
 describe("mentions_url in the agents directory", () => {
@@ -188,8 +203,8 @@ describe("mentions_url in the agents directory", () => {
     expect(entry?.({ ...BASE, mentions_url: 7 })).toBe(false);
   });
 
-  it("is in the directory's table, filling nothing yet", () => {
+  it("is in the directory's table, filling the chat's attribute", () => {
     const page = readFileSync("docs/contract/agents.md", "utf8");
-    expect(page).toContain("| `mentions_url` | nothing yet | [`mentions`](mentions.md) |");
+    expect(page).toContain("| `mentions_url` | `data-mentions-url` | [`mentions`](mentions.md) |");
   });
 });

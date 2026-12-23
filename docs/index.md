@@ -21,7 +21,8 @@ It wraps [`@ag-ui/client`](https://www.npmjs.com/package/@ag-ui/client)'s `HttpA
   runs — rendered right in the transcript, never a modal overlay.
 - **Markdown + HTML rendering** of assistant replies (sanitized `marked` + DOMPurify), with
   themes, density/placement presets, incoming-text animations, tool-call display modes, an
-  animated thinking indicator, and an opt-in **skills** palette (prompt chips + `/`-commands).
+  animated thinking indicator, and an opt-in **skills** palette (prompt chips + `/`-commands),
+  and opt-in [**mentions**](mentions.md) of people and conversations.
 - A **new-chat** button and a **collapse** toggle built into the header.
 - An **MPA durability story**: a durable conversation store, a stable thread id, and a resumable
   run loop that survives full page reloads (`x-navigates` + `navigationResult`).

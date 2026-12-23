@@ -24,6 +24,7 @@ import { agentsHomeRoute } from "./agents-home.mjs";
 import { answerRoute } from "./answer.mjs";
 import { detachedRoute } from "./detached-runs.mjs";
 import { imagesRoute, imageComponents } from "./remote-images.mjs";
+import { mentionsRoute } from "./mentions.mjs";
 import { MODEL_FILES, MODEL_PICTURE } from "./model-files.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { subagentStopRoute } from "./subagent-stop.mjs";
@@ -2632,6 +2633,10 @@ const server = createServer((req, res) => {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ text: "Draft an article about sea otters." }));
     });
+    return;
+  }
+  if (path === "/mentions/") {
+    mentionsRoute(res, new URL(req.url, "http://demo").searchParams);
     return;
   }
   if (path === "/skills/" || path.startsWith("/skills/editor/")) {

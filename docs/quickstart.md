@@ -85,6 +85,7 @@ another origin, add `credentials="include"` too; see
 | `data-slash-commands` | — | Present (bare, or any value but `"false"`) to enable the `/`-command palette. |
 | `data-skills` | — | Inline JSON skill catalog. A value that will not parse is ignored and reported on the console, rather than reading as an empty catalog. |
 | `data-skills-url` | — | URL of a JSON skill catalog (fetched with the element's headers and cookie policy). |
+| `data-mentions-url` | — | URL of what a message can [mention](mentions.md) (`mentions/`): a character such as `@` opens a menu over the composer with what the server finds. Without it there is no menu and no request. Under `<ag-ui-agents>`, the mounted entry's `mentions_url` sets it. |
 | `data-skill-editor-url` | — | URL of the server's skill editor endpoint (`skills/editor/`). Opts into the [skill editor](skills.md#the-skill-editor): a "Manage skills" row at the foot of the `/` palette under `data-slash-commands`, a header button with `data-skill-editor-button`, or `openSkillEditor()`. |
 | `data-routines-url` | — | URL of the server's routines editor (`routines/`). Opts into [routines](skills.md#routines): a Routines button in the header, a Make this a routine item in its More menu, `openRoutines()` and `makeRoutine()`. Read at connect time, like the other endpoint URLs. |
 | `data-connectors-url` | — | URL of the server's connectors editor (`connectors/`). Opts into [connectors](connectors.md): a Connectors row in the header's [More menu](header-and-panel.md#the-header-row-and-its-more-menu), and `openConnectors()`, which open the panel where the caller adds MCP servers, signs in to them and chooses their tools. Read at connect time, like the other endpoint URLs. |
@@ -204,7 +205,7 @@ the element enters the DOM, or remove and re-insert it. See
 [Framework hosts](authentication.md#framework-hosts-configure-before-you-insert), where the boundary bites hardest.
 The list: `data-capabilities-url`, `data-attachments-url`, `data-attachment-accept`, `data-attachment-max-bytes`,
 `data-transcribe-url`, `data-threads-url`, `data-threads-cache`, `data-tools-url`,
-`data-skills-url`, `data-skill-editor-url`, `data-skill-editor-button`, `data-routines-url`,
+`data-skills-url`, `data-mentions-url`, `data-skill-editor-url`, `data-skill-editor-button`, `data-routines-url`,
 `data-connectors-url`, `data-connectors-button`, `data-skills`, `data-prompt-chips`,
 `data-slash-commands`, `data-theme-toggle`, `data-strings`, `data-icon-url`.
 
@@ -366,7 +367,7 @@ Each mention goes in the user message's `metadata.mentions`, as
 the bubble, live and after a reload, with the `mention` [part](theming.md). `text` is exactly what
 stands in the message: a mention whose `text` is not in the content is left out, and every place it
 does stand is marked. The `ag-ui-submit` detail carries the mentions that were sent, as `mentions`.
-The composer has no menu for choosing one yet, so this call is the only way to add a mention.
+With `data-mentions-url` a person chooses one from [the composer's menu](mentions.md) instead.
 
 The server has to read the key and resolve each id again, as the run's user; one that does not sends
 the agent the text alone.

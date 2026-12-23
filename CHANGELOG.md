@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The composer offers what a message can mention.** With `data-mentions-url`, a character the server names, such
+  as `@` or `#`, opens a menu over the composer with what the server finds as the person types. Choosing puts
+  the name in the message, and the message carries its id in `metadata.mentions`. Backspace after a chosen
+  mention takes out all of it. The menu has the `/` palette's look and keys, the active row is named to a screen
+  reader while focus stays in the field, and a search that fails is said in the menu and leaves the composer
+  working. In `<ag-ui-agents>` the entry's `mentions_url` sets the attribute. New attribute: `data-mentions-url`. New parts:
+  `mention-palette`, `mention-item`, `mention-item-label`, `mention-item-desc`, `mention-note`. New string:
+  `mentionsFailed`. See [Mentions](https://artui.github.io/agents-web-components/mentions/).
+  Host opt-in: **set `data-mentions-url`** to a server that keeps to
+  [the mentions contract](https://artui.github.io/agents-web-components/contract/mentions/) (django-ag-ui 0.114.0,
+  `AGUIServer(mentions=[...])`). A chat without it sends nothing new. A chat inside `<ag-ui-agents>` needs
+  nothing: **it has the menu on upgrade** where the directory sends `mentions_url`. A page with its own strings
+  translates the new one.
+
+### Changed
+
+- **Setting `draft` lets go of the mentions chosen in the old text**, unless the new text begins with the old, as
+  `chat.draft += " today"` does. Host opt-in: none.
+- The `/` palette scrolls its active row into view, and its rows start at the right in a right-to-left page. Host
+  opt-in: none.
+
+### Fixed
+
+- Enter no longer sends the message while an input method is composing, when it takes the candidate in the
+  input method's own list. Host opt-in: none.
+
 ## [0.51.0] — 2026-12-23
 
 ### Added
