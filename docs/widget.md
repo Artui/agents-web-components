@@ -36,6 +36,7 @@ There are two kinds, chosen when the widget is saved:
 | `chat-about` | Show the [Chat about this](#chat-about-this) button. Its value is what the agent looks at to begin with, `widget`, `data` or `both`; empty, or anything else, is `both`. |
 | `block-remote-images` | Load no image from another origin than the page's. See [Images from other servers](#images-from-other-servers). |
 | `data-print-button` | `"false"` takes the [Print button](#printing) off. It is on by default, and for any other value. |
+| `data-export-button` | `"false"` takes the [Export button](#exporting) off. It is on by default, and for any other value, on a widget with something to export. |
 | `data-header-buttons` | The buttons that stand beside the title, by their part names; the others stand under the surface. Unset, it is `pin`. See [Where the buttons are](#where-the-buttons-are). |
 | `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | The CSRF token, or the cookie to read it from, and the header to send it in (`X-CSRFToken` by default). See [Authenticating](#authenticating). |
 
@@ -48,8 +49,8 @@ again.
 A card has two rows of buttons: one beside the title, the part `header`, and one under the surface, the
 part `footer`. Pin stands beside the title and every other button in the row under the surface.
 `data-header-buttons` names the ones you want beside the title instead, on one widget or on the list. It
-holds part names with spaces between them, out of `pin`, `refresh`, `print`, `chat-about` and, on a card
-of the list, `share` and `delete`:
+holds part names with spaces between them, out of `pin`, `refresh`, `print`, `export`, `chat-about` and, on
+a card of the list, `share` and `delete`:
 
 ```html
 <ag-ui-widgets data-widgets-url="/agent/widgets/" data-header-buttons="pin refresh"></ag-ui-widgets>
@@ -60,7 +61,7 @@ of the list, `share` and `delete`:
 | Unset | Pin |
 | Names | Those buttons. A name that is no button's is ignored |
 | `""` | None: Pin is in the row under the surface too |
-| `"pin refresh print chat-about share delete"` | All of them, as before 0.51.0 |
+| `"pin refresh print export chat-about share delete"` | All of them, as before 0.51.0, which had no Export |
 
 It says where a button stands, not whether the card has it: that is each button's own attribute. The
 buttons keep one order, whatever order the names are in, and Tab follows it. A question that a button
@@ -75,6 +76,7 @@ server nothing and keeps the focus.
 | `headers`, `getHeaders`, `credentials`, `trustedOrigins` | How its requests are authenticated. See [Authenticating](#authenticating). |
 | `catalog` | Your own A2UI components, or `null`. See [Your own components](#your-own-components). |
 | `strings` | Your text in place of the English. See [Text and styling](#text-and-styling). |
+| `exporters` | The formats you write, beside CSV and TSV. See [A format of your own](#a-format-of-your-own). |
 
 ## Methods
 
@@ -293,6 +295,120 @@ What to know when the page is yours to change:
 - **Margins and paper size** are the page's `@page` rule and what the viewer picks.
 - **A long table repeats its header** on each sheet in Chromium and Firefox; WebKit, Safari's engine, prints it once.
 
+## Exporting
+
+A widget with a [chart](#charts), or a [component of yours that offers its data](#data-to-export), has an
+Export button. It asks for a format, and first which table or chart where there are several: each is its own
+file, and they are never put together. CSV and TSV are built in, and you add the others. Where nothing
+offers any rows there is no button. To have none at all, write the attribute, on one widget or on the list:
+
+```html
+<ag-ui-widget data-widgets-url="/agent/widgets/" widget-id="42" data-export-button="false"></ag-ui-widget>
+```
+
+**What is exported is the rows this page holds**, drawn or not, with their raw values: 1234.5, not "$1,234.50",
+unless the tool sent it as text. The tool that filled the widget may have sent only a first page of them, and
+the element is not told whether there are more. For everything, see
+[The full data set](#the-full-data-set). A chart gives its category and the series it draws, and no other
+field of its records.
+
+When some of the widget's data is withheld from the viewer or could not be read, the question says "This export
+is not complete." and why, your exporter is told, and the name of a CSV or TSV file ends in "(incomplete)". It
+is said of the whole widget, since the element cannot tell which part the missing data belongs to. Data
+[kept as saved](#what-the-viewer-sees) may be older than the rest: the card's own line names it, the file does not.
+
+### CSV and TSV
+
+The file is called after the widget and the item, less what a file name may not hold. It is UTF-8 with a
+byte order mark, so that Excel reads accents, with a header row, and a cell is quoted where it has to be. A
+row that lacks a value has an empty cell; an object or a list is written as JSON.
+
+- **Formulas.** A spreadsheet runs text that begins with `=`, `+`, `-` or `@` as a formula, and an agent, or
+  whoever wrote the data, may have put one there to send the sheet's other cells away. Such text, and text that
+  begins with a tab or a line break, gets an apostrophe before it, which shows in the cell. Numbers do not, sent as
+  text or not: `-5` and `"-12.50"` stay as they are.
+- **Semicolons.** Where the comma is the decimal sign, Excel expects semicolons in a CSV and opens this one in
+  a single column, and text that holds a semicolon may then be split there, past the apostrophe. Those viewers
+  should use TSV or Excel's Data > From Text/CSV, or you can put an exporter of your own in the place of the
+  built-in one, with the id `csv`.
+- **Long numbers.** A spreadsheet rounds a number of more than 15 digits, one written as text in the file too.
+- **Downloads.** A sandboxed frame saves files only with `allow-downloads`. The page is not told that the
+  browser blocked one, so the card says "Exported." all the same.
+
+### A format of your own
+
+Set `exporters` on `<ag-ui-widget>`, or on `<ag-ui-widgets>` for every card: a list of `{id, label, handler}`.
+Each has a button after CSV and TSV; one with the id `csv` or `tsv` takes that one's place. The element ships
+no Excel writer, since that needs a library. With [ExcelJS](https://github.com/exceljs/exceljs):
+
+```js
+const excel = {
+  id: "xlsx",
+  label: "Excel",
+  handler: async ({ title, data }) => {
+    const { default: ExcelJS } = await import("exceljs");
+    const book = new ExcelJS.Workbook();
+    const sheet = book.addWorksheet("Data");
+    // The library reads some objects as formulas, so none is handed to it.
+    const cell = (value) => (value !== null && typeof value === "object" ? JSON.stringify(value) : value);
+    sheet.addRow(data.columns.map(({ label }) => label));
+    sheet.addRows(data.rows.map((row) => data.columns.map(({ key }) => cell(row[key]))));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()]));
+    link.download = `${title.replace(/[\\/:*?"<>|]/g, " ")}.xlsx`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  },
+};
+document.querySelector("ag-ui-widget").exporters = [excel];
+```
+
+The handler is given one object, a `WidgetExport`:
+
+| Key | What it is |
+| --- | --- |
+| `id`, `title` | The widget's |
+| `data` | What the person chose: `{title, columns, rows}`. A column is `{key, label}`; a row holds raw values by `key`, and may lack one |
+| `readAt` | A `Date`: when the data was read, or when a snapshot's was saved. `null` when none of it was read on this page |
+| `withheld` | Whether the viewer may not read some of the widget's data |
+| `unread` | Whether some of the widget's data could not be read |
+
+**The values are as the page has them, with no apostrophe.** If your format is one a spreadsheet parses, such
+as a CSV, guard against formulas as above. A library that writes text cells needs no guard. Say in your
+file that data is missing when `withheld` or `unread` is set.
+
+The card says "Exporting..." until the handler's promise resolves, then "Exported.". When it throws or
+rejects, the card says "Could not export this.", the console has the error, and the widget goes on working. For a
+person who closed a dialog of yours, reject with an `AbortError`, as the browser's own file picker does: the
+card then says nothing. The data goes to this function alone: no [event](#events) carries it, and none is fired
+for an export.
+
+### The full data set
+
+The page holds the rows a widget shows, and has no route to ask for the rest. To export all of them, have
+your exporter call an endpoint you write, with the widget's id:
+
+```js
+const all = {
+  id: "all",
+  label: "All rows (CSV)",
+  handler: async ({ id }) => {
+    const response = await fetch(`/reports/widgets/${encodeURIComponent(id)}/export/`);
+    if (!response.ok) {
+      throw new Error(`export failed: ${response.status}`);
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = "all-rows.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  },
+};
+```
+
+That endpoint reads the data again **with the viewer's own permissions**, and looks up from the id what fills the
+widget: [the page is never told](contract/widgets.md) which tools do.
+
 ## Chat about this
 
 With `chat-about` a drawn widget, a snapshot too, has a Chat about this button. Without the attribute
@@ -367,10 +483,10 @@ and in one where it is narrow.
 | `pinned` | List only the widgets this viewer pinned. |
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
 | `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. |
-| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
+| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-export-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
-`catalog` and `strings`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
+`catalog`, `strings` and `exporters`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
 and those that come later, so give them to the list and never to a card. Set them in the task that
 inserts the list, or each card is fetched again for a late `catalog`.
 
@@ -567,6 +683,35 @@ A renderer that sends an action should also call `scope.gate(action, (allowed) =
 its control disabled while `allowed` is `false`. Without it the control looks usable and does
 nothing when the action is unbound or another one is on its way. In a chat it is always `true`.
 
+### Data to export
+
+A renderer that shows data can offer it for [Export](#exporting), with `scope.offer(read)`:
+
+```js
+Table: ({ title, rows }, scope) => {
+  const columns = [
+    { key: "number", label: "Invoice" },
+    { key: "total", label: "Total" },
+  ];
+  scope.offer(() => ({
+    title: String(scope.resolve(title) ?? ""),
+    columns,
+    rows: scope.resolve(rows) ?? [],
+  }));
+  return drawTable(columns, rows, scope);
+},
+```
+
+`read` is called when somebody exports, and whenever the surface's data changes, to know whether there is
+anything to export, so keep it quick and have it read what is there now. Return `null` when there is none. A row's
+fields that no column names, such as ids, are never exported. Name the columns yourself and do not take them from
+the first row, which may lack one. A component whose data comes from elsewhere calls `scope.offer` again when that
+changes. What was offered is dropped when the component is redrawn or removed. If `read` throws, that component
+adds nothing to export and the console says why.
+
+A component that offers nothing adds nothing. The built-in List is one: it has no column names, so a table drawn
+with it cannot be exported.
+
 ## Events
 
 Each bubbles and crosses shadow roots, so one listener on the document hears every widget. None
@@ -611,6 +756,7 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 | Pinning | The button goes back, and "Could not change the pin." |
 | Deleting, in a list | The card stays, with [why](#deleting) |
 | Sharing or taking back, in a list | The card stays as it was, with [why](#sharing) |
+| [Exporting](#exporting) | The card stays as it was, and "Could not export this." No event is fired |
 
 `status` in `ag-ui-widget-error` is the HTTP status, or `null` when no answer came. It is `200`
 when the answer was not what the contract says (a pin or a delete answered with a `200` page, where
@@ -657,6 +803,10 @@ The lines about a request that failed are `failed`, `retrying`, `signInExpired`,
 The [Print](#printing) button is `print`, and the line on paper that dates a live widget is `readAt`, or
 `printedAt` when its data was not read here, each with `{time}`.
 
+For the [export](#exporting) they are `export`, `exportPrompt` (with `{title}`), `exportWhich`,
+`exportIncomplete`, `exportIncompleteName` (a file's name, with `{title}`), `exportCsv`, `exportTsv`,
+`exportCancel`, `exporting`, `exported` and `exportFailed`.
+
 What a [chart](#charts) with nothing to draw says is set in the catalog instead.
 
 It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and follows the page's
@@ -665,11 +815,13 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | Parts | What they are |
 | --- | --- |
 | `widget`, `header`, `title` | The card, its top row and its title |
-| `pin`, `refresh`, `print`, `chat-about`, `retry` | The buttons |
+| `pin`, `refresh`, `print`, `export`, `chat-about`, `retry` | The buttons |
 | `saved` | A snapshot's line: when and by whom |
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
 | `messages`, `withheld`, `unread`, `status` | The lines under the surface |
 | `frozen` | The line that names what is kept as saved |
+| `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`, `export-formats`, `export-format`, `export-cancel` | What Export asks: its heading, the line that data is missing, the label and the list of what to export, the formats and the button of each, and Cancel |
+| `export-status` | The line that says what came of it |
 | `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question the server asks before it takes an action |
 
 The list has the parts below of its own, and passes on each card's parts above, so
@@ -697,6 +849,6 @@ ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 213 KB
-minified (about 69 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 221 KB
+minified (about 72 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

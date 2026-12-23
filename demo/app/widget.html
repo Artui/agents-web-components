@@ -123,6 +123,15 @@
             "No Print button" for a list without it (<code>data-print-button="false"</code>).
           </li>
           <li>
+            <strong>Export.</strong> Payment reminders has a table of this page's own, which offers its rows,
+            so its card has an Export button. CSV and TSV are the element's: open one in a spreadsheet, where
+            <code>=1+1</code> stays text and -75 a number. JSON is this page's, set as <code>exporters</code>, and the
+            log says what it was given; the last one always fails, and the card says so. The year in charts has
+            three charts with data, so it asks which. Nobody here may read its budget, so it says that the export is not complete,
+            and the file's name does too. Open invoices has nothing that offers its data, and no button. Tick
+            "No Export button" for a list without it (<code>data-export-button="false"</code>).
+          </li>
+          <li>
             <strong>Where the buttons are.</strong> Pin is beside a card's title and the other buttons are under
             what it draws. "Beside the title" moves them, in the list and in every card below it
             (<code>data-header-buttons</code>): no card is fetched again, and a question that is open
@@ -199,12 +208,13 @@
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
           <label class="check"><input type="checkbox" id="no-share" /> No Share button</label>
           <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>
+          <label class="check"><input type="checkbox" id="no-export" /> No Export button</label>
           <label
             >Beside the title
             <select id="header-buttons">
               <option value="pin">Pin</option>
               <option value="pin refresh">Pin and Refresh</option>
-              <option value="pin refresh print chat-about share delete">All of them</option>
+              <option value="pin refresh print export chat-about share delete">All of them</option>
               <option value="">None</option>
             </select>
           </label>

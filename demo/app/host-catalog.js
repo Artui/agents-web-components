@@ -1,6 +1,6 @@
 /**
- * This page's own A2UI component: a gauge, offered to the agent beside the basic
- * ones. The catalog id is the page's, so a change that breaks a stored surface
+ * This page's own A2UI components: a gauge, and a table that offers its rows for export,
+ * for the agent beside the basic ones. The catalog id is the page's, so a change that breaks a stored surface
  * would take a new one.
  */
 export const HOST_CATALOG = {
@@ -16,8 +16,25 @@ export const HOST_CATALOG = {
       },
       required: ["label", "value"],
     },
+    Table: {
+      description: "A table of a list of records, for figures worth reading one by one.",
+      properties: {
+        title: { $ref: "DynamicString", description: "What the table shows." },
+        rows: { $ref: "DataBinding", description: "The records: a list of objects in the data." },
+        columns: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { key: { type: "string" }, label: { type: "string" } },
+            required: ["key", "label"],
+          },
+          description: "The field each column shows, and its heading.",
+        },
+      },
+      required: ["rows", "columns"],
+    },
   },
-  renderers: { Gauge: renderGauge },
+  renderers: { Gauge: renderGauge, Table: renderTable },
 };
 
 /**
@@ -63,4 +80,43 @@ function renderGauge(component, scope) {
   });
   button.addEventListener("click", () => scope.act(component.action, component));
   return button;
+}
+
+/** The table, styled inline as the gauge is. What it offers for export is what it shows. */
+function renderTable({ title, rows, columns }, scope) {
+  const shown = Array.isArray(columns) ? columns : [];
+  // Its own box to scroll in: a table is as wide as its columns need.
+  const box = document.createElement("div");
+  box.style.cssText = "max-width: 100%; overflow-x: auto;";
+  const table = document.createElement("table");
+  table.style.cssText = "border-collapse: collapse; font-size: 0.9em;";
+  box.append(table);
+  const line = (tag, texts) => {
+    const row = document.createElement("tr");
+    for (const text of texts) {
+      const cell = document.createElement(tag);
+      cell.textContent = String(text ?? "");
+      cell.style.cssText = "padding: 4px 8px; border: 1px solid #8884; text-align: start; white-space: pre-line;";
+      row.append(cell);
+    }
+    return row;
+  };
+  const records = (value) => (Array.isArray(value) ? value.filter((row) => row !== null) : []);
+  scope.watch({ title, rows }, (value) => {
+    const caption = document.createElement("caption");
+    caption.textContent = String(value.title ?? "");
+    caption.style.cssText = "padding-bottom: 4px; text-align: start; font-weight: 600;";
+    table.replaceChildren(
+      caption,
+      line("th", shown.map(({ label }) => label)),
+      ...records(value.rows).map((row) => line("td", shown.map(({ key }) => row[key]))),
+    );
+  });
+  // Read when somebody exports, so it is what the data model holds by then.
+  scope.offer(() => ({
+    title: String(scope.resolve(title) ?? ""),
+    columns: shown,
+    rows: records(scope.resolve(rows)),
+  }));
+  return box;
 }

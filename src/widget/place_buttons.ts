@@ -5,7 +5,7 @@ const HEADER_BUTTONS = "data-header-buttons";
 const BY_DEFAULT = "pin";
 
 /** Every button of a card, in the order each row shows them. */
-const ORDER = ["pin", "refresh", "print", "chat-about", "share", "delete"] as const;
+const ORDER = ["pin", "refresh", "print", "export", "chat-about", "share", "delete"] as const;
 
 /**
  * Put each button of a card in its row, the one beside the title or the one under

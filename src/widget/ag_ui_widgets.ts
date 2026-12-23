@@ -9,6 +9,7 @@ import { DeleteControl } from "./delete_control.js";
 import { ShareControl } from "./share_control.js";
 import type {
   WidgetAnswer,
+  WidgetExporter,
   WidgetPinnedDetail,
   WidgetRow,
   WidgetScope,
@@ -34,6 +35,7 @@ const PASSED: readonly string[] = [
   "chat-about",
   "block-remote-images",
   "data-print-button",
+  "data-export-button",
   "data-header-buttons",
   "data-csrf-token",
   "data-csrf-cookie",
@@ -64,6 +66,16 @@ const CARD_PARTS = [
   "consent-arguments",
   "consent-decline",
   "consent-agree",
+  "export",
+  "export-question",
+  "export-prompt",
+  "export-incomplete",
+  "export-choice",
+  "export-item",
+  "export-formats",
+  "export-cancel",
+  "export-format",
+  "export-status",
   "delete",
   "delete-question",
   "delete-prompt",
@@ -117,8 +129,8 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * with `data-delete-button="false"`. A card goes once the server has no such widget.
  * Where the server says the viewer may share its widget, or take it back, a card
  * has a button for that too, which `data-share-button="false"` turns off.
- * `data-print-button="false"` takes each card's Print button off the same way, and
- * `data-header-buttons` names the buttons that stand beside a card's title.
+ * `data-print-button="false"` and `data-export-button="false"` take each card's Print and
+ * Export buttons off the same way, and `data-header-buttons` names the buttons that stand beside a card's title.
  */
 export class AgUiWidgets extends HTMLElement {
   static readonly observedAttributes = [
@@ -145,6 +157,7 @@ export class AgUiWidgets extends HTMLElement {
   #trustedOrigins: readonly string[] = [];
   #catalog: A2uiHostCatalog | null = null;
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
+  #exporters: readonly WidgetExporter[] = [];
   #connected = false;
   #scheduled = false;
   /** The read of the list on its way; aborted is superseded. */
@@ -261,6 +274,18 @@ export class AgUiWidgets extends HTMLElement {
       card.strings = input;
     });
     this.#drawControls();
+  }
+
+  /** The formats the host writes, on every card, as a single widget's `exporters`. */
+  get exporters(): readonly WidgetExporter[] {
+    return this.#exporters;
+  }
+
+  set exporters(exporters: readonly WidgetExporter[]) {
+    this.#exporters = exporters;
+    this.#each((card) => {
+      card.exporters = exporters;
+    });
   }
 
   /** Hand every card a tool the page holds, now and later, as a single widget's `registerTool` does. */
@@ -553,6 +578,7 @@ export class AgUiWidgets extends HTMLElement {
     card.trustedOrigins = this.#trustedOrigins;
     card.catalog = this.#catalog;
     card.strings = this.#strings;
+    card.exporters = this.#exporters;
     for (const tool of this.#tools.values()) {
       card.registerTool(tool);
     }

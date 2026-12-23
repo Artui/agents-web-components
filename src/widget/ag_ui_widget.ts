@@ -26,6 +26,7 @@ import { includeOf } from "../ui/place/include_of.js";
 import type { WidgetReference } from "../ui/place/widget_reference.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
+import { ExportControl } from "./export_control.js";
 import { placeButtons } from "./place_buttons.js";
 import { printOnPaper } from "./print_on_paper.js";
 import { RefreshClock } from "./refresh_clock.js";
@@ -37,6 +38,8 @@ import type {
   WidgetConsent,
   WidgetDetail,
   WidgetErrorDetail,
+  WidgetExport,
+  WidgetExporter,
   WidgetLoadedDetail,
   WidgetPinnedDetail,
   WidgetRefresh,
@@ -52,6 +55,8 @@ import { WIDGET_STYLES } from "./widget_styles.js";
 const BLOCK_REMOTE_IMAGES = "block-remote-images";
 /** `"false"` takes the Print button off. */
 const PRINT_BUTTON = "data-print-button";
+/** `"false"` takes the Export button off. */
+const EXPORT_BUTTON = "data-export-button";
 /** The buttons that stand beside the title, by their parts; unset is Pin alone. */
 const HEADER_BUTTONS = "data-header-buttons";
 
@@ -125,7 +130,7 @@ interface Place {
 
 /**
  * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about
- * block-remote-images data-print-button data-header-buttons>`: one saved widget, drawn with no
+ * block-remote-images data-print-button data-export-button data-header-buttons>`: one saved widget, drawn with no
  * chat on the page
  * (`docs/contract/widgets.md`).
  *
@@ -149,6 +154,10 @@ interface Place {
  *
  * Its Print button, off with `data-print-button="false"`, prints it alone.
  *
+ * Its Export button, off with `data-export-button="false"`, gives the rows of a chart, or
+ * of a host's component that offers its own, as CSV, TSV or a format of {@link exporters}.
+ * It shows only where there is something to export.
+ *
  * Pin stands beside the title and the other buttons under the surface, unless
  * `data-header-buttons` names, by their parts, the ones that stand beside the title.
  *
@@ -166,6 +175,7 @@ export class AgUiWidget extends HTMLElement {
     "chat-about",
     BLOCK_REMOTE_IMAGES,
     PRINT_BUTTON,
+    EXPORT_BUTTON,
     HEADER_BUTTONS,
   ];
 
@@ -198,6 +208,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #retry = button("retry");
   readonly #frozen = part("div", "frozen");
 
+  readonly #export: ExportControl;
   readonly #tools = new ClientToolRegistry();
   readonly #clock = new RefreshClock(() => void this.#due());
   readonly #nextId = idCounter();
@@ -209,6 +220,7 @@ export class AgUiWidget extends HTMLElement {
   #renderers: OperationsOptions["catalogs"] = this.#renderersOf(null);
   #connected = false;
   #scheduled = false;
+  #offering = false;
   /** Cancels everything the widget on screen, or on its way, asked for; aborted is superseded. */
   #life = new AbortController();
   #shown: Shown | null = null;
@@ -264,6 +276,7 @@ export class AgUiWidget extends HTMLElement {
       this.#frozen,
     );
     this.#root.append(this.#frame);
+    this.#export = new ExportControl(this.#root, () => this.#exported());
     this.#pin.addEventListener("click", () => void this.#togglePin());
     this.#refresh.addEventListener("click", () => this.#askRefresh());
     this.#print.addEventListener("click", () => void this.print());
@@ -326,6 +339,19 @@ export class AgUiWidget extends HTMLElement {
     this.#strings = { ...DEFAULT_WIDGET_STRINGS, ...input };
     this.#drawFrame();
     this.#drawMessages();
+  }
+
+  /**
+   * The formats the host writes, offered beside CSV and TSV: a spreadsheet's own, or
+   * one its server makes. One with the id `csv` or `tsv` takes the place of that one.
+   */
+  get exporters(): readonly WidgetExporter[] {
+    return this.#export.exporters;
+  }
+
+  set exporters(exporters: readonly WidgetExporter[]) {
+    this.#export.exporters = exporters;
+    this.#offer();
   }
 
   /**
@@ -427,7 +453,12 @@ export class AgUiWidget extends HTMLElement {
       }
       return;
     }
-    if (name === "chat-about" || name === PRINT_BUTTON || name === HEADER_BUTTONS) {
+    if (
+      name === "chat-about" ||
+      name === PRINT_BUTTON ||
+      name === EXPORT_BUTTON ||
+      name === HEADER_BUTTONS
+    ) {
       this.#offer();
       return;
     }
@@ -488,6 +519,7 @@ export class AgUiWidget extends HTMLElement {
     this.#retry.hidden = true;
     this.#surface.replaceChildren();
     this.#asking.replaceChildren();
+    this.#export.reset();
     this.#withheld.hidden = true;
     this.#unread.hidden = true;
     this.#drawFrame();
@@ -541,6 +573,7 @@ export class AgUiWidget extends HTMLElement {
           void this.#act(shown, structuredClone(action), null);
         }
       },
+      onOffer: () => this.#offerSoon(),
       onError: (error) => console.warn("ag-ui-widget: A2UI error", error),
     };
     const surfaces = applyOperations(detail.operations, options);
@@ -1045,7 +1078,32 @@ export class AgUiWidget extends HTMLElement {
     // Some browsers inside an app have no print() at all.
     this.#print.hidden =
       none || this.getAttribute(PRINT_BUTTON) === "false" || typeof window.print !== "function";
+    const exports = !none && this.getAttribute(EXPORT_BUTTON) !== "false";
+    this.#export.draw(exports ? offersOf(this.#shown as Shown) : [], this.#strings);
     placeButtons(this.#root);
+  }
+
+  /** The same once this task ends: a draw offers the data of each component by itself. */
+  #offerSoon(): void {
+    if (!this.#offering) {
+      this.#offering = true;
+      queueMicrotask(() => {
+        this.#offering = false;
+        this.#offer();
+      });
+    }
+  }
+
+  /** What an exporter is told of the widget, beside the data. */
+  #exported(): Omit<WidgetExport, "data"> {
+    const shown = this.#shown as Shown;
+    const { title, live, savedAt } = shown.detail;
+    const saved = new Date(savedAt ?? "");
+    const readAt = live ? this.#readAt : Number.isNaN(saved.getTime()) ? null : saved;
+    const withheld = !this.#withheld.hidden;
+    // Emptied before this page read any of it: no line says so then, and nor why.
+    const blank = this.#readAt === null && !withheld && this.#blank(shown);
+    return { id: this.#id, title, readAt, withheld, unread: !this.#unread.hidden || blank };
   }
 
   /**
@@ -1117,6 +1175,11 @@ export class AgUiWidget extends HTMLElement {
 /** The data model the widget's paths point into: that of the one surface it draws. */
 function modelOf(shown: Shown) {
   return [...shown.surfaces.values()].find(({ surface }) => surface !== null)?.surface?.model;
+}
+
+/** What reads the data each of the widget's components offers. */
+function offersOf({ surfaces }: Shown) {
+  return [...surfaces.values()].flatMap(({ surface }) => surface?.offers ?? []);
 }
 
 function isClient({ status }: PathOutcome): boolean {

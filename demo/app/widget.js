@@ -68,6 +68,30 @@ const READ_PAGE_NOTE = {
   handler: ({ field }) => ({ note: document.getElementById(field)?.value ?? null }),
 };
 
+// A format of this page's own beside CSV and TSV, as a host adds Excel with a library, and one that fails.
+const EXPORTERS = [
+  {
+    id: "json",
+    label: "JSON",
+    handler: ({ id, title, data, readAt, withheld, unread }) => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      link.download = `${id}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      const about = { id, title, item: data.title, rows: data.rows.length, readAt, withheld, unread };
+      note(`This page's JSON exporter was given ${JSON.stringify(about)}`);
+    },
+  },
+  {
+    id: "broken",
+    label: "One that fails",
+    handler: async () => {
+      throw new Error("this exporter always fails");
+    },
+  },
+];
+
 // One object for every widget: a card keeps what it drew while its catalog stays the same.
 const CATALOG = withChart(chartComponent());
 
@@ -79,13 +103,14 @@ function setUp(widget) {
     "X-CSRFToken": "demo-token",
     "X-Demo-Refuse": document.getElementById("refuse").value,
   });
+  widget.exporters = EXPORTERS;
   widget.registerTool(READ_PAGE_NOTE);
 }
 
 document.querySelectorAll("ag-ui-widgets, ag-ui-widget").forEach(setUp);
 
 const list = document.querySelector("ag-ui-widgets");
-for (const name of ["delete", "share", "print"]) {
+for (const name of ["delete", "share", "print", "export"]) {
   const box = document.getElementById(`no-${name}`);
   const set = () => list.setAttribute(`data-${name}-button`, String(!box.checked));
   box.addEventListener("change", set);

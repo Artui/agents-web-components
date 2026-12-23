@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A saved widget exports the data behind its charts and tables.** A card of `<ag-ui-widget>` or
+  `<ag-ui-widgets>` that has a chart, or a component of the host's that offers its rows, has an Export
+  button. It asks which one, where there are several, and in which format: CSV and TSV are built in, and
+  the new property `exporters`, on either element, adds the host's own, such as Excel. An exporter is a
+  function that gets the columns, the raw rows, the widget's id and title, when the data was read and whether
+  some of it is missing. What is exported is the rows the page holds. When data is withheld or was not read
+  the question says so, and the file's name does. Text that a spreadsheet would run as a formula gets an
+  apostrophe before it in both built-in formats. No event carries the data. New attribute:
+  `data-export-button`. New types: `WidgetExporter`, `WidgetExport`, `OfferedData`, `OfferedColumn`. New parts:
+  `export`, `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`,
+  `export-formats`, `export-format`, `export-cancel`, `export-status`. New strings: `export`, `exportPrompt`,
+  `exportWhich`, `exportIncomplete`, `exportIncompleteName`, `exportCsv`, `exportTsv`, `exportCancel`,
+  `exporting`, `exported`, `exportFailed`. See
+  [Exporting](https://artui.github.io/agents-web-components/widget/#exporting).
+  Host opt-in: none for a widget with a `chartComponent()` chart, where **the button is on by default**. A page
+  that does not want it sets `data-export-button="false"`, and one with its own strings translates the new
+  ones. For Excel, or the full data set from the server, set `exporters`. A host's own table joins in once its
+  renderer calls `scope.offer`. A page that sets `data-header-buttons` to have every button beside the title
+  adds `export` to it.
+- **`SurfaceScope` has a new method, `offer(read)`**, by which a component's renderer offers the data it
+  shows. `chartComponent()` calls it. Host opt-in: none to go on as before. A test of a host's renderer that
+  builds a `SurfaceScope` by hand needs the method too, or does not type-check, and throws where the renderer
+  is `chartComponent()`'s.
+
 ### Changed
 
 - **A saved widget keeps Pin beside its title and has its other buttons in a row under the surface.**

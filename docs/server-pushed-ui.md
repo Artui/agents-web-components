@@ -364,7 +364,7 @@ It returns the function that stops posting the catalog.
 
 The entry also exports the types a host writes against: `A2uiOptions`,
 `A2uiHostCatalog`, `A2uiComponentSchema`, `ComponentRenderer`, `SurfaceScope`,
-`A2uiComponent`, `CheckFailure`, `A2uiErrorMessage`, `A2uiHost`, `A2uiStrings`,
+`OfferedData`, `OfferedColumn`, `A2uiComponent`, `CheckFailure`, `A2uiErrorMessage`, `A2uiHost`, `A2uiStrings`,
 `ChartComponentStrings` and `WidgetSavedDetail`.
 
 The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
@@ -488,6 +488,8 @@ children with `scope.child` or `scope.children`; send an action with `scope.act`
 Draw the control that sends it disabled while `scope.gate(component.action, apply)`
 passes `false`: a saved widget takes no action it binds to nothing, and one at a
 time. In a chat it always passes `true`.
+A component that shows rows can offer them with `scope.offer`, so that a saved widget can
+[export them](widget.md#data-to-export); a chat does nothing with it yet.
 Set text as `textContent`: the values come from the agent, and nothing sanitises
 markup a host writes itself. Check a URL before you load it, since
 [`blockRemoteImages`](#images-from-other-servers) does not reach your renderer. A conforming server checks that the required

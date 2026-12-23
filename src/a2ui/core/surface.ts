@@ -10,6 +10,7 @@ import { idCounter } from "./id_counter.js";
 import { isObject } from "./is_object.js";
 import { joinPointer } from "./join_pointer.js";
 import { notice } from "./notice.js";
+import type { OfferedData } from "./offered_data.js";
 import type { SurfaceScope } from "./surface_scope.js";
 import { toValidationResult } from "./to_validation_result.js";
 import type { UserAction } from "./user_action.js";
@@ -29,6 +30,8 @@ export interface SurfaceOptions {
   readonly nextId?: (prefix: string) => string;
   /** Holds back events by name; absent, a live surface sends every one. */
   readonly gate?: ActionGate;
+  /** Called when what {@link Surface.offers} holds, or what it reads, may have changed. */
+  readonly onOffer?: () => void;
 }
 
 interface Watcher {
@@ -37,10 +40,13 @@ interface Watcher {
   last: string;
 }
 
-/** The watchers one drawn subtree owns, and the subtrees drawn inside it. */
+/** What one drawn subtree owns, and the subtrees drawn inside it: each component has its own. */
 interface Bag {
   readonly watchers: Set<Watcher>;
   readonly bags: Set<Bag>;
+  /** The component's element, once it is drawn, and what reads the data it offers. */
+  element?: Element;
+  offer?: () => OfferedData | null;
 }
 
 interface Place {
@@ -101,13 +107,18 @@ export class Surface {
   /** Draw the tree from `root` into a new node, retiring the watchers of the last draw. */
   draw(): HTMLElement {
     this.dispose();
-    const bag: Bag = { watchers: new Set(), bags: new Set() };
+    const bag = newBag();
     this.#drawn = bag;
     const node = document.createElement("div");
     node.setAttribute("part", "a2ui-surface");
     node.dataset["a2uiSurface"] = this.surfaceId;
     node.append(this.#scope({ base: "", index: undefined, bag, ancestors: [] }).child("root"));
     return node;
+  }
+
+  /** What reads the data of each component in the document that offers some, in the order they were drawn. */
+  get offers(): readonly (() => OfferedData | null)[] {
+    return this.#drawn === null ? [] : offersOf(this.#drawn);
   }
 
   /** Stop every watcher of the last draw. */
@@ -144,6 +155,7 @@ export class Surface {
         }
       }
     }
+    this.#options.onOffer?.();
   }
 
   #retire(bag: Bag): void {
@@ -255,8 +267,11 @@ export class Surface {
       );
       return notice(`This surface uses a ${type} component, which cannot be drawn here.`);
     }
-    const inner: Place = { ...place, ancestors: [...place.ancestors, definition.id] };
+    const bag = newBag();
+    place.bag.bags.add(bag);
+    const inner: Place = { ...place, bag, ancestors: [...place.ancestors, definition.id] };
     const element = renderer(definition, this.#scope(inner));
+    bag.element = element;
     this.#decorate(inner, element, definition);
     return element;
   }
@@ -339,7 +354,7 @@ export class Surface {
         items = [];
         container.replaceChildren();
         for (let index = 0; index < (length as number); index++) {
-          const bag: Bag = { watchers: new Set(), bags: new Set() };
+          const bag = newBag();
           place.bag.bags.add(bag);
           items.push(bag);
           const item: Place = { ...place, base: `${pointer}/${index}`, index, bag };
@@ -442,9 +457,23 @@ export class Surface {
           (allowed) => apply(allowed as boolean),
         ),
       checks: (component, apply) => this.#checks(place, component, apply),
+      offer: (read) => {
+        place.bag.offer = read;
+        this.#options.onOffer?.();
+      },
       nextId: (prefix) => this.#nextId(prefix),
     };
   }
+}
+
+function newBag(): Bag {
+  return { watchers: new Set(), bags: new Set() };
+}
+
+function offersOf({ element, offer, bags }: Bag): (() => OfferedData | null)[] {
+  // One a host's renderer took out by itself is still in its parent's bag.
+  const own = offer !== undefined && element?.isConnected ? [offer] : [];
+  return [...own, ...[...bags].flatMap(offersOf)];
 }
 
 function isComponent(value: unknown): value is A2uiComponent {
