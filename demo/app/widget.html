@@ -123,6 +123,14 @@
             "No Print button" for a list without it (<code>data-print-button="false"</code>).
           </li>
           <li>
+            <strong>Print all.</strong> The button above the list prints its cards as one report, in their
+            order, under a heading with the time. With "Only the pinned ones" ticked those are the pinned
+            ones; clear it for the rest. Under "The server answers" pick 404, press Refresh on one card and
+            then Print all: the report names that card and says why it is not there. Each card's own Print
+            still prints that card alone. Tick "No Print all button" for a list without it
+            (<code>data-print-all-button="false"</code>).
+          </li>
+          <li>
             <strong>Export.</strong> Payment reminders has a table of this page's own, which offers its rows,
             so its card has an Export button. CSV and TSV are the element's: open one in a spreadsheet, where
             <code>=1+1</code> stays text and -75 a number. JSON is this page's, set as <code>exporters</code>, and the
@@ -208,6 +216,7 @@
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
           <label class="check"><input type="checkbox" id="no-share" /> No Share button</label>
           <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>
+          <label class="check"><input type="checkbox" id="no-print-all" /> No Print all button</label>
           <label class="check"><input type="checkbox" id="no-export" /> No Export button</label>
           <label
             >Beside the title

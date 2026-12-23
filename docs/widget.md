@@ -295,6 +295,8 @@ What to know when the page is yours to change:
 - **Margins and paper size** are the page's `@page` rule and what the viewer picks.
 - **A long table repeats its header** on each sheet in Chromium and Firefox; WebKit, Safari's engine, prints it once.
 
+A list also prints [all its cards as one report](#printing-the-list).
+
 ## Exporting
 
 A widget with a [chart](#charts), or a [component of yours that offers its data](#data-to-export), has an
@@ -483,6 +485,7 @@ and in one where it is narrow.
 | `pinned` | List only the widgets this viewer pinned. |
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
 | `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. |
+| `data-print-all-button` | `"false"` takes the list's own [Print all button](#printing-the-list) off. It is on by default, and for any other value. `data-print-button` is another one: it is about the Print button of each card. |
 | `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-export-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
@@ -498,6 +501,41 @@ inserts the list, or each card is fetched again for a late `catalog`.
 A reload keeps the card of every widget still listed, with what is typed in it and the focus on it. It
 does not refresh those cards: each refreshes by itself, as one widget does. Every card sends its own
 requests, so a long list is many of them.
+
+### Printing the list
+
+Above the cards the list has a Print all button. It opens the browser's print dialog, which can also save a
+PDF, with every card the list shows, in its order, as one report. A list of the pinned widgets prints only
+those. Each card's own Print button still prints [that card alone](#printing).
+
+The report begins with a heading, "Widgets" or "Pinned widgets", and when it was printed. Then come the
+widgets, each with the title, time and lines it has when it is printed alone. They follow one another: a new
+page starts where there is no more room, and no widget's title is left at the foot of a page without what it
+is about. The browser proposes the heading and the day as the file's name, such as "Pinned widgets
+2026-12-23". The heading is yours to change, in [`strings`](#text-and-styling): `report` and `reportPinned`.
+
+No widget is left out without a word:
+
+| The widget | In the report |
+| --- | --- |
+| Could not be loaded, or its viewer lost access | Its title and why, as its card says |
+| Is still loading, or its data is being read for the first time | Waited for. The wait for all the widgets and their images is three seconds at most, since browsers forget the press after about five. One that is late is named with "This widget was not ready when this was printed." |
+| Has an empty place that no line explains, as when the server asked it to wait | Printed, with "Some of this data could not be read." |
+| Is deleted or unpinned before the dialog closes | Left out, and the others stay |
+
+The button is there while at least one card shows its widget or is loading it, and the browser can print. To
+have none, write the attribute:
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/" pinned data-print-all-button="false"></ag-ui-widgets>
+```
+
+What [Printing](#printing) says of one card holds for each: its surface is moved, not copied, and is back once
+the dialog is closed.
+
+The element sets no limit on how many widgets a report has. A hundred, each with a chart and a table of 30
+rows, made 101 pages in Chromium and were laid out in under a second. What limits a long list is the three
+seconds: press Print all once its cards are drawn, since those still on their way are only named.
 
 ### Deleting
 
@@ -801,7 +839,9 @@ The lines about a request that failed are `failed`, `retrying`, `signInExpired`,
 `notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.
 
 The [Print](#printing) button is `print`, and the line on paper that dates a live widget is `readAt`, or
-`printedAt` when its data was not read here, each with `{time}`.
+`printedAt` when its data was not read here, each with `{time}`. For the [report of a list](#printing-the-list)
+they are `printAll` for its button, `report` and `reportPinned` for its heading, `printedAt` under it, and
+`notReady` for a widget that was late.
 
 For the [export](#exporting) they are `export`, `exportPrompt` (with `{title}`), `exportWhich`,
 `exportIncomplete`, `exportIncompleteName` (a file's name, with `{title}`), `exportCsv`, `exportTsv`,
@@ -831,6 +871,7 @@ passed on: style those in a list with the tokens.
 | Parts | What they are |
 | --- | --- |
 | `widgets` | The grid of cards |
+| `widgets-print` | The Print all button above it |
 | `widgets-messages`, `widgets-status`, `widgets-empty` | What is said in place of it, or under it |
 | `widgets-retry` | Its Try again button |
 | `delete` | The Delete button on each card |

@@ -7,7 +7,8 @@ import { WIDGET_BUNDLE } from "../esbuild.config.mjs";
 import { pdfText } from "./helpers/pdf_text.js";
 
 /**
- * What a printed widget puts on paper, read out of the PDF Chromium makes of it.
+ * What a printed widget, and a printed list of them, puts on paper, read out of the
+ * PDF Chromium makes of it.
  *
  * It runs in Node with a browser of its own: the browser project draws each test
  * in a frame, which paper cuts off, and its page cannot carry a policy header.
@@ -48,9 +49,16 @@ customElements.define("host-bar", class extends HTMLElement {
 defineWidgets();
 document.querySelector("ag-ui-widgets").catalog = {
   catalogId: "${CATALOG_ID}",
-  components: { Rows: {}, Wide: {}, Bar: {} },
+  components: { Tall: {}, Rows: {}, Wide: {}, Bar: {} },
   renderers: {
-    Rows: () => table(["Number", "Customer"], upTo(${ROWS}, (n) => ["No." + n + ".", "Customer"])),
+    Tall: ({ name }) => {
+      const tall = Object.assign(document.createElement("div"), { textContent: name });
+      tall.setAttribute("part", "a2ui-chart");
+      tall.append(Object.assign(document.createElement("img"), { height: 180 }));
+      return tall;
+    },
+    Rows: ({ count, name }) =>
+      table(["Number", "Customer"], upTo(count, (n) => [name + n + ".", "Customer"])),
     Wide: () => table(upTo(16, (n) => "Col" + n + "."), [upTo(16, () => "123")]),
     Bar: () => Object.assign(document.createElement("host-bar"), { value: 42 }),
   },
@@ -124,32 +132,75 @@ const WIDGETS: Record<string, unknown> = {
       text("in-send", "Surface button"),
       { id: "bar", component: "Bar" } as never,
       { id: "wide", component: "Wide" } as never,
-      { id: "rows", component: "Rows" } as never,
+      { id: "rows", component: "Rows", count: ROWS, name: "No." } as never,
     ]),
   },
   other: { title: "Another widget", operations: surface([text("o", "Of another widget")]) },
 };
 
-function answer(path: string): { type: string; body: string } | null {
-  const id = /^\/widgets\/(\w+)\/$/.exec(path)?.[1];
+/** What the list has besides once a test asks for it: a snapshot, and one that is gone. */
+const MORE: Record<string, unknown> = {
+  kept: {
+    title: "Kept as it was",
+    mode: "snapshot",
+    savedAt: "2026-11-30T16:30:00Z",
+    savedBy: "Ana Sousa",
+    operations: surface([text("k", "Of the kept one")]),
+  },
+  gone: { title: "The lost one" },
+};
+
+/** A list whose cards end anywhere on a page: each has three lines, what cannot be cut, and a table of its own length. */
+const MANY = Array.from({ length: 30 }, (_, at) => [
+  `many${at}`,
+  {
+    title: `Title${at}.`,
+    paths: [
+      { path: "/rate", binding: "bound" },
+      { path: "/typed", binding: "frozen" },
+    ],
+    operations: surface([
+      { id: "tall", component: "Tall", name: `Tall${at}.` } as never,
+      { id: "rows", component: "Rows", count: at + 1, name: `R${at}.` } as never,
+    ]),
+  },
+]);
+
+const LISTS: Record<string, Record<string, unknown>> = {
+  "/widgets/": WIDGETS,
+  "/report/": { ...WIDGETS, ...MORE },
+  "/many/": Object.fromEntries(MANY),
+};
+const PINNED = ["other", "kept"];
+
+function answer({ pathname: path, search }: URL): { type: string; body: string } | null {
+  const [, mount = "", id] = /^(\/\w+\/)(?:(\w+)\/)?$/.exec(path) ?? [];
+  const widgets = LISTS[mount];
   const row = (id: string) => ({ id, scope: "personal", mode: "live", pinned: false });
   const json = (body: unknown) => ({ type: "application/json", body: JSON.stringify(body) });
-  if (id !== undefined) {
+  if (id === "gone") {
+    return null;
+  }
+  if (widgets !== undefined && id !== undefined) {
     const paths = [{ path: "/rate", binding: "bound" }];
     const kept = { catalogId: CATALOG_ID, paths, actions: [], minRefreshSeconds: 0 };
-    return json({ ...row(id), ...kept, ...(WIDGETS[id] as object) });
+    return json({ ...row(id), ...kept, ...(widgets[id] as object) });
+  }
+  if (widgets !== undefined) {
+    const listed = Object.entries(widgets).filter(
+      ([id]) => search !== "?pinned=1" || PINNED.includes(id),
+    );
+    return json({
+      widgets: listed.map(([id, widget]) => ({
+        ...row(id),
+        title: (widget as { title: string }).title,
+      })),
+    });
   }
   if (path.endsWith("/refresh/")) {
     return json({ paths: [{ path: "/rate", status: "ok", value: 2 }] });
   }
   switch (path) {
-    case "/widgets/":
-      return json({
-        widgets: Object.entries(WIDGETS).map(([id, widget]) => ({
-          ...row(id),
-          title: (widget as { title: string }).title,
-        })),
-      });
     case "/":
       return { type: "text/html", body: PAGE };
     case "/page.css":
@@ -183,7 +234,7 @@ async function open(): Promise<void> {
     };
   });
   await page.route("**/*", (route) => {
-    const found = answer(new URL(route.request().url()).pathname);
+    const found = answer(new URL(route.request().url()));
     return route.fulfill({
       status: found === null ? 404 : 200,
       contentType: found?.type ?? "text/plain",
@@ -215,6 +266,36 @@ async function onPaper(name: string) {
   const pages = pdfText(pdf);
   return { pages: pages.map((runs) => runs.map((run) => run.text).join("\n")), runs: pages.flat() };
 }
+
+/** Show another list, and wait until every card of it is drawn, or says why not. */
+async function show(url: string, pinned = false): Promise<void> {
+  const list = page.locator("ag-ui-widgets");
+  await list.evaluate(
+    (element, [url, pinned]) => {
+      element.toggleAttribute("pinned", pinned);
+      element.setAttribute("data-widgets-url", url);
+    },
+    [url, pinned] as const,
+  );
+  await page.waitForFunction((url) => {
+    const cards = document
+      .querySelector("ag-ui-widgets")
+      ?.shadowRoot?.querySelectorAll("ag-ui-widget");
+    return (
+      cards?.length &&
+      [...cards].every((card) => {
+        const shown = (part: string) =>
+          card.shadowRoot?.querySelector(`[part~=${part}]`)?.matches(":not([hidden])");
+        return card.getAttribute("data-widgets-url") === url && (shown("title") || shown("retry"));
+      })
+    );
+  }, url);
+}
+const printAll = () => page.getByRole("button", { name: "Print all", exact: true }).click();
+/** Where each text is first found, all pages as one; -1 where it is not. */
+const places = (pages: string[], ...texts: string[]) =>
+  texts.map((text) => pages.join("\n").indexOf(text));
+const inOrder = (at: number[]) => at.every((each, n) => each > (at[n - 1] ?? -1));
 
 const big = () => page.locator("ag-ui-widget[widget-id=big]");
 const count = (pages: string[], wanted: RegExp) => pages.join("\n").match(wanted)?.length ?? 0;
@@ -262,5 +343,88 @@ describe("a widget printed from a list on a page that cuts it off", () => {
     );
     const bar = big().locator("host-bar");
     expect(await bar.evaluate((each) => each.shadowRoot?.textContent)).toBe("Fed 42");
+  });
+});
+
+describe("a list of widgets printed as one report", () => {
+  it("has them all in the list's order, each with its title, time and lines, and nothing of the page", async () => {
+    await open();
+    await show("/report/");
+    await printAll();
+    const { pages, runs } = await onPaper("report");
+
+    const whole = pages.join("\n");
+    const found = places(
+      pages,
+      "Widgets",
+      "Printed",
+      "The big report",
+      "No.1.",
+      `No.${ROWS}.`,
+      "Another widget",
+      "Of another widget",
+      "Kept as it was",
+      "by Ana Sousa",
+      "Of the kept one",
+      "The lost one",
+      "This widget could not be found.",
+    );
+    expect(found).not.toContain(-1);
+    expect(inOrder(found)).toBe(true);
+    const rows = Array.from({ length: ROWS }, (_, at) => `No.${at + 1}.`);
+    expect(rows.filter((row) => !whole.includes(row))).toEqual([]);
+    // One line for when it was printed, and one for each live widget's data.
+    expect([count(pages, /Printed /g), count(pages, /Data read /g)]).toEqual([1, 2]);
+    expect(
+      count(
+        pages,
+        /ost (header|aside|text|pseudo)|button|Refresh|Pin\b|Print\b|Export|Delete|Try/g,
+      ),
+    ).toBe(0);
+    const pale = runs.filter(({ text, color }) => text.trim() !== "" && Math.min(...color) > 0.5);
+    expect(pale).toEqual([]);
+    expect(refused).toEqual([]);
+    expect(await page.locator("html").getAttribute("data-printed")).toMatch(
+      /^Widgets \d{4}-\d\d-\d\d$/,
+    );
+
+    expect(await page.locator("ag-ui-print").count()).toBe(0);
+    expect(await page.title()).toBe("The host page");
+    expect(await big().locator("table").count()).toBe(2);
+
+    // One card still prints alone.
+    await page
+      .locator("ag-ui-widget[widget-id=kept]")
+      .getByRole("button", { name: "Print", exact: true })
+      .click();
+    const alone = (await onPaper("report-one")).pages;
+    expect(alone).toHaveLength(1);
+    expect(alone[0]).toContain("Of the kept one");
+    expect(count(alone, /Widgets|big report|Another|lost/g)).toBe(0);
+  });
+
+  it("has only the pinned ones of a list that shows only those", async () => {
+    await open();
+    await show("/report/", true);
+    await printAll();
+    const { pages } = await onPaper("report-pinned");
+    const found = places(pages, "Pinned widgets", "Another widget", "Kept as it was");
+    expect(found).not.toContain(-1);
+    expect(inOrder(found)).toBe(true);
+    expect(count(pages, /big report|lost one/g)).toBe(0);
+    expect(pages).toHaveLength(1);
+  });
+
+  it("lets widgets follow one another, and parts no heading from what is under it", async () => {
+    await open();
+    await show("/many/");
+    await printAll();
+    const { pages } = await onPaper("report-many");
+    const at = (text: string) => pages.findIndex((page) => page.includes(text));
+    const parted = MANY.flatMap((_, n) => (at(`Title${n}.`) === at(`Tall${n}.`) ? [] : [n]));
+    expect(parted).toEqual([]);
+    // Several begin on one page, and one begins under the rows of another.
+    expect(count([pages[0] ?? ""], /Title\d+\./g)).toBeGreaterThan(1);
+    expect(pages.length).toBeLessThan(MANY.length);
   });
 });

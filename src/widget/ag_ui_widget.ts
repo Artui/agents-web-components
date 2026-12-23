@@ -27,12 +27,15 @@ import type { WidgetReference } from "../ui/place/widget_reference.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
 import { ExportControl } from "./export_control.js";
+import { ON_PAPER } from "./on_paper.js";
 import { placeButtons } from "./place_buttons.js";
 import { printOnPaper } from "./print_on_paper.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { runClientCalls } from "./run_client_calls.js";
+import { timeInWords } from "./time_in_words.js";
 import type {
   PathOutcome,
+  Printable,
   WidgetActedDetail,
   WidgetAnswer,
   WidgetConsent,
@@ -396,12 +399,36 @@ export class AgUiWidget extends HTMLElement {
    * widget is drawn, or while another print is under way.
    */
   print(): Promise<void> {
-    if (this.#shown === null) {
+    const shown = this.#shown;
+    if (shown === null) {
       return Promise.resolve();
     }
-    const item = { element: this, surface: this.#surface, lines: () => this.#onPaper() };
-    // What drops the widget, a 403 or another id, ends its print too.
-    return printOnPaper(this.#shown.detail.title, [item], this.#life.signal);
+    // What drops the widget, a 403 or another id, leaves nothing to print, and so ends its print.
+    const still = (): boolean => this.#shown === shown;
+    const item: Printable = {
+      element: this,
+      pending: () => null,
+      surface: () => (still() ? this.#surface : null),
+      lines: () => (still() ? this.#onPaper() : []),
+      signal: () => this.#life.signal,
+    };
+    return printOnPaper(shown.detail.title, [item]);
+  }
+
+  /**
+   * What the list prints of this card, whatever it has come to by then: the widget, or
+   * `name` and why it is not there, or nothing once the card is off the page.
+   *
+   * @internal
+   */
+  [ON_PAPER](name: string): Printable {
+    return {
+      element: this,
+      pending: () => this.#pending,
+      surface: () => this.#shown && this.#surface,
+      lines: () => (this.isConnected ? this.#inReport(name) : []),
+      signal: () => this.#life.signal,
+    };
   }
 
   /** What the clock planned: a try at the load that failed, else a refresh. */
@@ -535,6 +562,8 @@ export class AgUiWidget extends HTMLElement {
 
   async #fetchWidget(again: boolean): Promise<void> {
     if (again) {
+      // A print that names this card as failed listens to it, and to the next one from then on.
+      this.#life.abort();
       // The card is empty already. Its line and its button stay: the line is not said twice, nor focus lost.
       this.#heardPin = null;
     } else {
@@ -1060,7 +1089,7 @@ export class AgUiWidget extends HTMLElement {
       savedAt === null
         ? ""
         : fillUiString(detail?.savedBy ? strings.savedBy : strings.savedAt, {
-            time: inWords(savedAt),
+            time: timeInWords(savedAt),
             name: detail?.savedBy ?? "",
           });
     const frozen = detail?.live ? detail.frozen.map((path) => this.#nameOf(path)) : [];
@@ -1118,7 +1147,7 @@ export class AgUiWidget extends HTMLElement {
     const at = (this.#readAt ?? new Date()).toISOString();
     time.dateTime = at;
     time.textContent = fillUiString(this.#readAt === null ? strings.printedAt : strings.readAt, {
-      time: inWords(at),
+      time: timeInWords(at),
     });
     const failed = part("p", "failed");
     failed.textContent = this.#stale && strings[this.#stale];
@@ -1134,6 +1163,47 @@ export class AgUiWidget extends HTMLElement {
       copy(this.#unread),
       frozen,
     ].filter((line) => !line.hidden && line.textContent !== "");
+  }
+
+  /** The lines of {@link #onPaper} in a report, where a widget that is not there or not read is named. */
+  #inReport(name: string): readonly Node[] {
+    const strings = this.#strings;
+    const why = part("p", "failed");
+    why.textContent = strings.notReady;
+    if (this.#shown !== null) {
+      if (this.#run === null) {
+        // Nothing is on its way, as where the server asked to wait longer than a print can.
+        why.textContent = strings.unread;
+      }
+      return this.#unready ? [...this.#onPaper(), why] : this.#onPaper();
+    }
+    const title = part("h3", "title");
+    title.textContent = name;
+    if (this.#message !== null && this.#message.key !== "loading") {
+      // On paper nothing is tried again.
+      const { key } = this.#message;
+      why.textContent = key === "retrying" ? strings.failed : this.#status.textContent;
+    }
+    return [title, why];
+  }
+
+  /** The widget on its way, or the first read of its data; `null` when neither is. */
+  get #pending(): Promise<unknown> | null {
+    if (this.#scheduled) {
+      return Promise.resolve().then(() => this.#loading);
+    }
+    return this.#loading ?? (this.#unready && this.#run !== null ? this.#reading : null);
+  }
+
+  /** Whether the widget is drawn with an empty place where data is to come, and no line says why. */
+  get #unready(): boolean {
+    const said = this.#stale !== null || !this.#withheld.hidden || !this.#unread.hidden;
+    return (
+      this.#refreshable &&
+      this.#readAt === null &&
+      (this.#run !== null || !said) &&
+      this.#blank(this.#shown as Shown)
+    );
   }
 
   #nameOf(path: string): string {
@@ -1199,14 +1269,6 @@ function unanswered(status: number | null): boolean {
 /** The last leg's outcome: a path still left to the browser then was not read. */
 function settled(outcome: PathOutcome): PathOutcome {
   return isClient(outcome) ? { path: outcome.path, status: "failed" } : outcome;
-}
-
-/** A time in the viewer's locale and zone, or as it was sent when it is no date. */
-function inWords(time: string): string {
-  const date = new Date(time);
-  return Number.isNaN(date.getTime())
-    ? time
-    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
 /** The frozen paths' names in a line, or behind a summary when there are many. */

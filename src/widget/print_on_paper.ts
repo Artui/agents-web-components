@@ -5,8 +5,11 @@ import { WIDGET_STYLES } from "./widget_styles.js";
 /** The element a widget is printed on: in the body only while it is, which says that a print is under way. */
 const PAPER_TAG = "ag-ui-print";
 
-/** The longest a print waits for images. Browsers forget the press that asked for it after about 5 seconds. */
-const IMAGES_MS = 3000;
+/**
+ * The longest a print waits, for widgets and their images together. Browsers forget the
+ * press that asked for it after about 5 seconds.
+ */
+const READY_MS = 3000;
 
 /** How soon a print that was let through has begun. */
 const REFUSED_MS = 1000;
@@ -71,93 +74,111 @@ const PAGE_STYLES = `
 }
 `;
 
+/** An item on its paper. */
+interface Laid {
+  /** Whether it is worth a print with nothing beside it, as a heading is not. */
+  readonly alone: boolean;
+  /** Take it off the paper, and put what was lent back in its place. */
+  readonly back: () => void;
+}
+
+/** Put an item on its paper, or nothing where it has nothing to show; `dropped` is called once it lets go of that. */
+type Sheet = (dropped: () => void) => Laid | null;
+
 /**
- * Print `items`, each on paper of its own, and nothing else of the page. It
+ * Print `items`, one after another, and nothing else of the page. It
  * resolves once all is back in its place, whether it was printed or not.
  *
  * What a page cuts off cannot be repaired where it stands, so each surface is
  * moved into an element at the end of the body, itself and not a copy, since a
  * copy of a component that was given its data through a property is blank. One
  * print at a time: it does nothing while another is under way, unless no dialog
- * opened for that one, or once `signal` is aborted, which also ends it.
+ * opened for that one. An item dropped meanwhile goes back and the others stay;
+ * once none is left, the print is over.
  */
-export async function printOnPaper(
-  title: string,
-  items: readonly Printable[],
-  signal: AbortSignal,
-): Promise<void> {
+export async function printOnPaper(title: string, items: readonly Printable[]): Promise<void> {
   document.dispatchEvent(new Event(NEXT_PRINT));
   if (document.querySelector(PAPER_TAG) !== null) {
     return;
   }
   const papers = items.map(() => document.createElement(PAPER_TAG));
   document.body.append(...papers);
-  const loading = items.flatMap(({ surface }) => [...within(surface)].filter(isLoading));
-  // With none, the dialog opens in the task of the press, as some browsers want it to.
-  if (loading.length > 0) {
-    await loaded(loading, signal);
+  // With nothing on its way, the dialog opens in the task of the press, as some browsers want it to.
+  if (items.some((item) => item.pending() !== null || imagesOf(item).length > 0)) {
+    await ready(items);
   }
   const clear = (): void => {
     for (const paper of papers) {
       paper.remove();
     }
   };
-  if (signal.aborted) {
-    clear();
-    return;
-  }
-  const sheets = items.map((item, at) => paperOf(item, papers[at] as HTMLElement));
-  await dialog(title, sheets, signal, clear);
+  const styles = [sheetOf(WIDGET_STYLES), sheetOf(PAPER_STYLES)];
+  const sheets = items.map((item, at) => paperOf(item, papers[at] as HTMLElement, styles));
+  await dialog(title, sheets, clear);
 }
 
 /**
  * Open the dialog with everything on paper, take it back when it closes, whatever
  * becomes of it, and then `clear` the paper away.
  */
-function dialog(
-  title: string,
-  sheets: readonly (() => () => void)[],
-  signal: AbortSignal,
-  clear: () => void,
-): Promise<void> {
+function dialog(title: string, sheets: readonly Sheet[], clear: () => void): Promise<void> {
   const page = sheetOf(PAGE_STYLES);
-  let undo: (() => void) | null = null;
-  const takeBack = (): void => {
-    undo?.();
-    undo = null;
-  };
-  const lay = (): void => {
-    if (undo !== null) {
-      return;
-    }
-    const before = document.title;
-    // A browser proposes it as the file's name.
-    document.title = title || before;
-    const printed = document.title;
-    const back = sheets.map((put) => put());
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, page];
-    undo = () => {
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== page);
-      if (document.title === printed) {
-        document.title = before;
-      }
-      for (const each of back) {
-        each();
-      }
-    };
-  };
   return new Promise((resolve) => {
     const over = new AbortController();
     const heard = { signal: over.signal, capture: true };
+    let undo: (() => void) | null = null;
+    const takeBack = (): void => {
+      undo?.();
+      undo = null;
+    };
     const end = (): void => {
       over.abort();
       takeBack();
       clear();
       resolve();
     };
+    const lay = (): void => {
+      if (undo !== null) {
+        return;
+      }
+      const laid = new Map<Sheet, Laid | null>();
+      const put = (sheet: Sheet): void => {
+        laid.get(sheet)?.back();
+        const dropped = (): void =>
+          // Once the widget has come to what it says instead.
+          queueMicrotask(() => {
+            if (undo === mine) {
+              put(sheet);
+              endIfNone();
+            }
+          });
+        laid.set(sheet, sheet(dropped));
+      };
+      const endIfNone = (): void => {
+        if (![...laid.values()].some((each) => each?.alone)) {
+          end();
+        }
+      };
+      const before = document.title;
+      // A browser proposes it as the file's name.
+      document.title = title || before;
+      const printed = document.title;
+      const mine = (): void => {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== page);
+        if (document.title === printed) {
+          document.title = before;
+        }
+        for (const each of laid.values()) {
+          each?.back();
+        }
+      };
+      undo = mine;
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, page];
+      sheets.forEach(put);
+      endIfNone();
+    };
     let begun = false;
     let refused = false;
-    signal.addEventListener("abort", end, heard);
     window.addEventListener("afterprint", end, heard);
     window.addEventListener(
       "beforeprint",
@@ -168,6 +189,9 @@ function dialog(
       heard,
     );
     lay();
+    if (over.signal.aborted) {
+      return;
+    }
     try {
       window.print();
     } catch (error) {
@@ -202,12 +226,12 @@ function dialog(
   });
 }
 
-/** Make `paper` ready for `item`: what that returns puts it there, and what this one returns takes it back. */
-function paperOf({ element, surface, lines }: Printable, paper: HTMLElement): () => () => void {
+/** Make `paper` ready for `item`: what that returns puts it there. */
+function paperOf(item: Printable, paper: HTMLElement, styles: CSSStyleSheet[]): Sheet {
   const root = paper.attachShadow({ mode: "open" });
-  root.adoptedStyleSheets = [sheetOf(WIDGET_STYLES), sheetOf(PAPER_STYLES)];
+  root.adoptedStyleSheets = styles;
   // The paper stands in the body, out of reach of what is set on an element around the widget.
-  const look = getComputedStyle(element);
+  const look = getComputedStyle(item.element);
   paper.style.setProperty("direction", look.direction);
   for (const [name] of WIDGET_STYLES.matchAll(/--ag-ui-[\w-]+/g)) {
     const value = look.getPropertyValue(name);
@@ -216,17 +240,37 @@ function paperOf({ element, surface, lines }: Printable, paper: HTMLElement): ()
     }
   }
   paper.style.setProperty("--ag-ui-font", look.fontFamily);
-  return () => {
-    const back = lend(surface);
-    root.replaceChildren(...lines(), surface);
-    const written = writeOut(surface);
-    return () => {
-      for (const each of written) {
-        each.remove();
-      }
-      back();
-      root.replaceChildren();
+  return (dropped) => {
+    const surface = item.surface();
+    const lines = item.lines();
+    if (surface === null && lines.length === 0) {
+      return null;
+    }
+    const signal = item.signal();
+    signal?.addEventListener("abort", dropped, { once: true });
+    root.replaceChildren(...lines);
+    const back = surface && putOn(root, surface);
+    return {
+      alone: signal !== null,
+      back: () => {
+        signal?.removeEventListener("abort", dropped);
+        back?.();
+        root.replaceChildren();
+      },
     };
+  };
+}
+
+/** Move `surface` to the end of `root`, and what that returns takes it back. */
+function putOn(root: ShadowRoot, surface: HTMLElement): () => void {
+  const back = lend(surface);
+  root.append(surface);
+  const written = writeOut(surface);
+  return () => {
+    for (const each of written) {
+      each.remove();
+    }
+    back();
   };
 }
 
@@ -305,17 +349,33 @@ function isLoading(element: Element): element is HTMLImageElement {
   return element instanceof HTMLImageElement && !element.complete;
 }
 
-/** Wait until each image is there or has failed, for a while at most; one below the fold is asked for now. */
-async function loaded(images: readonly HTMLImageElement[], signal: AbortSignal): Promise<void> {
-  for (const image of images) {
-    image.loading = "eager";
-  }
+/** The images of an item that are still on their way. */
+function imagesOf(item: Printable): HTMLImageElement[] {
+  const surface = item.surface();
+  return surface === null ? [] : [...within(surface)].filter(isLoading);
+}
+
+/**
+ * Wait until each item is there, and then each of its images, or has failed, for a
+ * while at most; an image below the fold is asked for now.
+ */
+async function ready(items: readonly Printable[]): Promise<void> {
   const over = new AbortController();
   const late = new Promise((resolve) => {
-    const timer = setTimeout(resolve, IMAGES_MS);
-    signal.addEventListener("abort", resolve, { signal: over.signal });
+    const timer = setTimeout(resolve, READY_MS);
     over.signal.addEventListener("abort", () => clearTimeout(timer));
   });
-  await Promise.race([Promise.allSettled(images.map((image) => image.decode())), late]);
+  const whole = async (item: Printable): Promise<void> => {
+    await item.pending();
+    const images = imagesOf(item).map((image) => {
+      image.loading = "eager";
+      return image.decode();
+    });
+    const dropped = new Promise((resolve) =>
+      item.signal()?.addEventListener("abort", resolve, { signal: over.signal }),
+    );
+    await Promise.race([Promise.allSettled(images), dropped]);
+  };
+  await Promise.race([Promise.allSettled(items.map(whole)), late]);
   over.abort();
 }

@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A list of saved widgets prints as one report, or saves as one PDF.** `<ag-ui-widgets>` has a Print all
+  button above its cards. It prints every card the list shows, in its order, under a heading and the time:
+  with `pinned`, the pinned ones. Each widget has the title, time and lines it has when it is printed alone, and
+  no title is parted from what is under it. A widget that could not be loaded is named with why, and one that
+  is still loading is waited for, three seconds at most, and then named as not ready. A card that refreshes, is
+  deleted or loses access while the dialog is open leaves the others as they are. New attribute:
+  `data-print-all-button`. New part: `widgets-print`. New strings: `printAll`, `report`, `reportPinned`,
+  `notReady`. See [Printing the list](https://artui.github.io/agents-web-components/widget/#printing-the-list).
+  Host opt-in: none, **every list has the button on upgrade**. A page that does not want it sets
+  `data-print-all-button="false"`; `data-print-button="false"` still takes off each card's own Print and not this
+  one. A page with its own strings translates the new ones.
 - **A saved widget exports the data behind its charts and tables.** A card of `<ag-ui-widget>` or
   `<ag-ui-widgets>` that has a chart, or a component of the host's that offers its rows, has an Export
   button. It asks which one, where there are several, and in which format: CSV and TSV are built in, and

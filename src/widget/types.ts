@@ -32,6 +32,14 @@ export interface WidgetStrings {
   readonly pinFailed: string;
   /** The button that prints a widget. */
   readonly print: string;
+  /** The list's button that prints all its cards as one report. */
+  readonly printAll: string;
+  /** The heading of that report, and with the day the name its file is given. */
+  readonly report: string;
+  /** The same for a list of the pinned widgets. */
+  readonly reportPinned: string;
+  /** Under a widget of a report that was not loaded, or its data not read, in time. */
+  readonly notReady: string;
   /** The button that exports a widget's data, on a card with some to export. */
   readonly export: string;
   /** Over the choice of a format, `{title}`, and the label of the choice between several tables or charts. */
@@ -220,14 +228,22 @@ export interface ClientCall {
   readonly args: Record<string, unknown>;
 }
 
-/** One widget, as a print takes it. */
+/**
+ * One widget, or the heading of several, as a print takes it. Each function is asked
+ * again as it is laid out, since a widget may load, change or go meanwhile. One with no
+ * surface and no line is left out.
+ */
 export interface Printable {
   /** The element on the page, whose tokens, font and direction the paper takes. */
   readonly element: HTMLElement;
-  /** What is moved onto the paper, and back. */
-  readonly surface: HTMLElement;
+  /** What is on its way to it, to be waited for a little; `null` when nothing is. */
+  readonly pending: () => Promise<unknown> | null;
+  /** What is moved onto the paper, and back; `null` where there is only something to say. */
+  readonly surface: () => HTMLElement | null;
   /** What is written above it, made anew each time. */
   readonly lines: () => readonly Node[];
+  /** Aborted once the widget drops what it shows; `null` for a heading, which is not printed by itself. */
+  readonly signal: () => AbortSignal | null;
 }
 
 /** What the server asks the viewer to agree to. */

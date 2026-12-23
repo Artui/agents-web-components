@@ -905,6 +905,36 @@ describe("deleting a widget", () => {
   });
 });
 
+describe("printing the list", () => {
+  it("prints its cards in order under a heading, names one that is not there, and takes all back", async () => {
+    let printed: (string | undefined)[] = [];
+    vi.stubGlobal("print", () => {
+      const lines = [...document.querySelectorAll("ag-ui-print")].flatMap((paper) => [
+        ...(paper.shadowRoot?.querySelectorAll('[part="report"], [part="title"], .failed') ?? []),
+      ]);
+      printed = [document.title, ...lines.map((line) => line.textContent)];
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    vi.setSystemTime(new Date(2026, 2, 5, 23, 30));
+    routes[`GET ${BASE}1/`] = [failure(404)];
+    const { title } = recorded.detailSnapshot.body;
+    const element = mount({ pinned: "" });
+    await settle();
+    find(element, "widgets-print").click();
+    // The day is the viewer's own.
+    expect(printed).toEqual([
+      "Pinned widgets 2026-03-05",
+      "Pinned widgets",
+      "Open invoices",
+      "This widget could not be found.",
+      title,
+      title,
+    ]);
+    expect(document.querySelector("ag-ui-print")).toBeNull();
+    expect(cards(element).every((card) => find(card, "surface") !== null)).toBe(true);
+  });
+});
+
 describe("defineWidgets", () => {
   it("throws naming the tag when another class holds it, and defines nothing over it", () => {
     const get = vi.spyOn(customElements, "get");

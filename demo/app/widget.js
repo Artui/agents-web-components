@@ -110,7 +110,7 @@ function setUp(widget) {
 document.querySelectorAll("ag-ui-widgets, ag-ui-widget").forEach(setUp);
 
 const list = document.querySelector("ag-ui-widgets");
-for (const name of ["delete", "share", "print", "export"]) {
+for (const name of ["delete", "share", "print", "print-all", "export"]) {
   const box = document.getElementById(`no-${name}`);
   const set = () => list.setAttribute(`data-${name}-button`, String(!box.checked));
   box.addEventListener("change", set);
