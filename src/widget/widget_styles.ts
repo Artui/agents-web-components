@@ -121,13 +121,20 @@ const HOST_STYLES = `
   gap: 4px;
 }
 /* Pinned or not shows in the pin's shape, a tilted outline or solid and upright, so not by colour alone. */
+/* The holder is the part a page styles. It carries the pin's size, fill and stroke, and the drawing
+   takes them from it, so a page's rule on the part can leave the built-in pin undrawn. */
 .pin-icon {
   flex: none;
-  overflow: visible;
   width: 0.642em;
   height: 1.1em;
   fill: none;
   stroke: currentColor;
+}
+.pin-icon > svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -136,6 +143,8 @@ const HOST_STYLES = `
 }
 [aria-pressed="true"] > .pin-icon {
   fill: currentColor;
+}
+[aria-pressed="true"] > .pin-icon > svg {
   rotate: none;
   translate: none;
 }

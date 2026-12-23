@@ -37,6 +37,7 @@ export class PlaceChip {
   readonly #label: HTMLElement = document.createElement("span");
   readonly #detail: HTMLElement = document.createElement("span");
   readonly #toggle: HTMLButtonElement = document.createElement("button");
+  readonly #toggleIcon: HTMLElement = document.createElement("span");
   #place: Place | null = null;
   #excluded: string | null = null;
   #strings: UiStrings = DEFAULT_UI_STRINGS;
@@ -54,6 +55,9 @@ export class PlaceChip {
     this.#toggle.type = "button";
     this.#toggle.className = "place-toggle";
     this.#toggle.setAttribute("part", "place-toggle");
+    this.#toggleIcon.className = "place-toggle-icon";
+    this.#toggleIcon.setAttribute("aria-hidden", "true");
+    this.#toggle.append(this.#toggleIcon);
     const text = document.createElement("span");
     text.className = "place-text";
     text.append(this.#label, this.#detail);
@@ -140,7 +144,13 @@ export class PlaceChip {
       { label: place.label },
     );
     const action = shared ? this.#strings.placeStopSharing : this.#strings.placeShareAgain;
-    this.#toggle.innerHTML = shared ? ICON_PLACE_SHARED : ICON_PLACE_WITHHELD;
+    // ::part() takes no attribute selector, so the state is a part name, stated for the parts check.
+    if (shared) {
+      this.#toggleIcon.setAttribute("part", "place-toggle-icon place-toggle-icon-shared");
+    } else {
+      this.#toggleIcon.setAttribute("part", "place-toggle-icon place-toggle-icon-withheld");
+    }
+    this.#toggleIcon.innerHTML = shared ? ICON_PLACE_SHARED : ICON_PLACE_WITHHELD;
     this.#toggle.title = action;
     this.#toggle.setAttribute("aria-label", action);
   }

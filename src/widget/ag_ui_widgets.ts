@@ -63,6 +63,8 @@ const CARD_PARTS = [
   "header",
   "title",
   "pin",
+  "pin-icon",
+  "pin-icon-pinned",
   "refresh",
   "print",
   "chat-about",

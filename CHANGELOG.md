@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The pin on a saved widget and the eye on the place chip have parts of their own**, so a page can swap
+  either icon, for instance with a CSS mask. The pin is `pin-icon`, and `pin-icon-pinned` too while the widget
+  is pinned; an `<ag-ui-widgets>` list passes both on. The eye is `place-toggle-icon`, with
+  `place-toggle-icon-shared` or `place-toggle-icon-withheld` for its state. Each drawing takes its fill and
+  stroke from that part, so `fill: none; stroke: none` leaves it undrawn. Both look as before, and both buttons
+  keep their names. See
+  [Your own pin](https://artui.github.io/agents-web-components/widget/#your-own-pin).
+  Host opt-in: none.
+
 ### Fixed
 
 - **Links in a child's report are as readable as links in an answer.** A link in the report's text, its

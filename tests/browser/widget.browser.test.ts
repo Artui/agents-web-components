@@ -827,26 +827,23 @@ describe("<ag-ui-widgets> in a browser", () => {
 
   it("lets the page style a card's parts through the list", async () => {
     const sheet = document.createElement("style");
-    sheet.textContent = `${WIDGETS_TAG}::part(title) { color: rgb(1, 2, 3); }`;
+    sheet.textContent = `${WIDGETS_TAG}::part(title) { color: rgb(1, 2, 3); }
+      ${WIDGETS_TAG}::part(pin-icon-pinned) { color: rgb(4, 5, 6); }`;
     document.head.append(sheet);
     const element = await pinnedList("1");
     const [card] = cards(element) as [AgUiWidget];
     expect(getComputedStyle(part(card, "title")).color).toBe("rgb(1, 2, 3)");
+    const icon = part(card, "pin").firstElementChild as Element;
+    expect(getComputedStyle(icon).color).toBe("rgb(4, 5, 6)");
     sheet.remove();
     const own = [...(card.shadowRoot?.querySelectorAll("[part]") ?? [])]
       .filter(
         (each) => each.closest('[part="surface"]') === null || each.matches('[part="surface"]'),
       )
-      .map((each) => each.getAttribute("part"));
+      .flatMap((each) => [...each.part]);
     expect(own.length).toBeGreaterThan(10);
     expect(
-      own.filter(
-        (name) =>
-          !card
-            .getAttribute("exportparts")
-            ?.split(", ")
-            .includes(name ?? ""),
-      ),
+      own.filter((name) => !card.getAttribute("exportparts")?.split(", ").includes(name)),
     ).toEqual([]);
   });
 });
