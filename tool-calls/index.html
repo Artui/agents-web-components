@@ -669,6 +669,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#where-focus-goes-when-a-card-asks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where focus goes when a card asks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#readable-arguments-and-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2276,6 +2287,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#where-focus-goes-when-a-card-asks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where focus goes when a card asks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#readable-arguments-and-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2522,7 +2544,8 @@ reads as <code>compact</code>; a host that wants the boxed cards back sets <code
 that mode's cards and the inner value is ignored; switching back to <code>grouped</code> applies it again.
 It is live like the outer attribute: changing it restyles groups already in the transcript.</p>
 <p>A call waiting on an approval shows its arguments and its Approve and Deny buttons in every inner
-mode, as it does in every card mode, and Approve takes focus when the group opens for it.</p>
+mode, as it does in every card mode. Neither button takes focus when the group opens for it: see
+<a href="#where-focus-goes-when-a-card-asks">Where focus goes when a card asks</a>.</p>
 <h3 id="the-step-group">The step group<a class="headerlink" href="#the-step-group" title="Permanent link">&para;</a></h3>
 <p>Under <code>grouped</code> the row reads, by state:</p>
 <table>
@@ -2563,7 +2586,8 @@ opened, each of those cards says so itself and the row drops the count. <code>da
 <li><strong>It opens itself while a step waits on you.</strong> A server-side approval renders inside the gated
   call's own card, so a folded group would hide the question it is asking: the group opens when a
   step goes <code>deferred</code>, once per wait, and stays folded if you fold it again. It opens before the
-  approval is drawn, so the Approve button takes focus and scrolls into view. A client-side
+  approval is drawn, so the approval scrolls into view, and it can take
+  <a href="#where-focus-goes-when-a-card-asks">focus</a> when nothing on the page holds it. A client-side
   confirmation and an <code>ask_user</code> question render in the answer beside the group rather than inside
   a card, so they are in view without it opening; the row still reads <code>waiting</code> ("1 waiting for
   you") while one is open, as the card carries a <code>data-asking</code> flag for the group to read, and its
@@ -2599,6 +2623,51 @@ opened, each of those cards says so itself and the row drops the count. <code>da
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="cm">&lt;!-- Keep per-call cards, as before grouped was the default --&gt;</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-display</span><span class="o">=</span><span class="s">"full"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
+<h3 id="where-focus-goes-when-a-card-asks">Where focus goes when a card asks<a class="headerlink" href="#where-focus-goes-when-a-card-asks" title="Permanent link">&para;</a></h3>
+<p>An approval, a confirmation and an <code>ask_user</code> question are drawn by the run, often while someone is
+still typing. So a card never takes focus from what holds it: the composer, a field, button or link
+of the page, or a field in an iframe or a shadow root. The next key goes where it was meant to go,
+and none answers the card.</p>
+<p>A chat inside a frame cannot see what holds focus on the page around it. So where the frame's
+document does not have focus, a card takes none, even with nothing focused inside the frame.</p>
+<p>When nothing on the page holds focus, an approval or a confirmation takes it on the card itself,
+never on a button. No key answers it from there, and <code>Tab</code> goes on to its controls. A
+question puts focus in its first field, which sends nothing by itself.</p>
+<table>
+<thead>
+<tr>
+<th>Focus is</th>
+<th>Approval, confirmation</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>anywhere on the page</td>
+<td>stays there</td>
+<td>stays there</td>
+</tr>
+<tr>
+<td>outside the frame the chat is in</td>
+<td>stays there</td>
+<td>stays there</td>
+</tr>
+<tr>
+<td>nowhere</td>
+<td>the card itself</td>
+<td>the first option, or the text field</td>
+</tr>
+</tbody>
+</table>
+<p>After sending with <code>Enter</code> the composer still holds focus, so a second <code>Enter</code>
+does not approve. <code>Shift+Tab</code> from the composer goes back to the card's controls.</p>
+<p>Taking focus never scrolls. The chat scrolls the card into view, unless the reader has scrolled up,
+when the jump button shows instead. It also says in its status region that a card is waiting: <code>announceAwaitingDecision</code> for an
+approval or a confirmation, <code>announceAwaitingAnswer</code> for a question (<a href="../i18n/">strings</a>).</p>
+<p>A host that calls <code>requestApproval</code>, <code>requestConfirmation</code> or <code>requestQuestion</code> itself gets the same
+focus rule and nothing more. The card announces nothing and never scrolls itself into view, so
+scroll to it and announce it yourself. A host's own <code>approvalRenderer</code> or
+<code>askUserRenderer</code> decides where focus goes in what it draws.</p>
 <h3 id="readable-arguments-and-results">Readable arguments and results<a class="headerlink" href="#readable-arguments-and-results" title="Permanent link">&para;</a></h3>
 <p>With no configuration, a card draws the arguments, and a result that parses to a JSON object,
 as a label/value list rather than as JSON:</p>
