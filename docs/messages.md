@@ -321,8 +321,9 @@ reload, the stored one. A split around reasoning or a provider compaction is sto
 under the ids it streamed, so it draws and rates the same either way.
 
 Copy and a rating's `content` leave the list out. Style it through the
-`citations` part, or the strings `citations` (token `{count}`) and
-`citationDocument`.
+`citations` part and the parts inside it, listed under
+[Theming](theming.md#parts-and-slots). Its words are the strings `citations`
+(token `{count}`) and `citationDocument`.
 
 ## The model a fallback answer came from
 

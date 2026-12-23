@@ -189,9 +189,11 @@ async function openView(
   // The frame's box, which fullscreen fixes over the page: restyled, never moved.
   const stage = document.createElement("div");
   stage.className = "mcp-app-view-stage";
+  stage.setAttribute("part", "mcp-app-stage");
   const exit = document.createElement("button");
   exit.type = "button";
   exit.className = "mcp-app-view-exit";
+  exit.setAttribute("part", "mcp-app-exit");
   exit.textContent = services.host.uiStrings.mcpAppExitFullscreen;
   exit.hidden = true;
   stage.append(exit);

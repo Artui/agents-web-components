@@ -125,6 +125,7 @@ export class SkillEditor {
     const strings = this.#host.strings();
     const line = document.createElement("p");
     line.className = "skill-editor-unavailable";
+    line.setAttribute("part", "skill-unavailable");
     line.setAttribute("role", "alert");
     line.textContent = strings.skillsUnavailable;
     this.#host.view.show({ title: strings.skills, body: [line] });
@@ -157,21 +158,25 @@ export class SkillEditor {
     const strings = this.#host.strings();
     const row = document.createElement("div");
     row.className = skill.enabled ? "skill-row" : "skill-row skill-row--off";
-    row.setAttribute("part", "skill-row");
+    row.setAttribute("part", skill.enabled ? "skill-row" : "skill-row skill-row-off");
     const open = document.createElement("button");
     open.type = "button";
     open.className = "skill-row-open";
+    open.setAttribute("part", "skill-row-button");
     const name = document.createElement("span");
     name.className = "skill-row-name";
+    name.setAttribute("part", "skill-name");
     name.textContent = `/${skill.name}`;
     const description = document.createElement("span");
     description.className = "skill-row-desc";
+    description.setAttribute("part", "skill-description");
     description.textContent = skill.description;
     const line = document.createElement("span");
     line.className = "skill-row-line";
     line.append(name, ...scopeBadge(skill, strings));
     const meta = document.createElement("span");
     meta.className = "skill-row-meta";
+    meta.setAttribute("part", "skill-meta");
     const reach = [
       skill.enabled ? null : strings.skillOff,
       skill.userInvocable ? strings.skillInMenu : null,
@@ -191,6 +196,7 @@ export class SkillEditor {
       const turnOn = document.createElement("button");
       turnOn.type = "button";
       turnOn.className = "skill-editor-btn skill-editor-btn--ghost";
+      turnOn.setAttribute("part", "editor-button skill-turn-on");
       turnOn.textContent = strings.turnOn;
       turnOn.addEventListener("click", () => {
         void this.#setEnabled(skill, true);
@@ -220,6 +226,7 @@ export class SkillEditor {
     const write = document.createElement("button");
     write.type = "button";
     write.className = "skill-editor-btn skill-editor-btn--ghost";
+    write.setAttribute("part", "editor-button skill-write");
     write.textContent = strings.writeSkill;
     write.addEventListener("click", () => this.#edit(null));
     wrap.append(
@@ -240,6 +247,7 @@ export class SkillEditor {
     const draft = document.createElement("button");
     draft.type = "button";
     draft.className = className;
+    draft.setAttribute("part", "editor-button skill-draft");
     draft.textContent = this.#host.strings().draftSkill;
     draft.addEventListener("click", () => onDraft());
     return [draft];
@@ -253,10 +261,12 @@ export class SkillEditor {
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "skill-editor-btn skill-editor-btn--ghost";
+    cancel.setAttribute("part", "editor-button skill-cancel");
     cancel.textContent = strings.cancel;
     cancel.addEventListener("click", () => this.back());
     save.type = "button";
     save.className = "skill-editor-btn skill-editor-btn--primary";
+    save.setAttribute("part", "editor-button skill-save");
     save.textContent = skill === null ? strings.create : strings.save;
     save.addEventListener("click", () => {
       void this.#save(skill, form.read(), (refusal) => {
@@ -270,6 +280,7 @@ export class SkillEditor {
       const turnOff = document.createElement("button");
       turnOff.type = "button";
       turnOff.className = "skill-editor-btn skill-editor-btn--danger";
+      turnOff.setAttribute("part", "editor-button skill-turn-off");
       turnOff.textContent = strings.turnOff;
       turnOff.addEventListener("click", () => {
         void this.#setEnabled(skill, false);

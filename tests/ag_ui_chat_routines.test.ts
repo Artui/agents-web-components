@@ -241,8 +241,8 @@ describe("the routines view in <ag-ui-chat>", () => {
     expect(next).toMatch(/^Next /);
     expect(paused).toBe("Paused");
     expect(all(el, ".routine-last")).toEqual(["Finished", "Not run yet"]);
-    expect(all(el, ".routine-row [part='routine-toggle']")).toEqual(["Pause", "Resume"]);
-    expect(all(el, ".routine-row [part='routine-run']")).toEqual(["Run now", "Run now"]);
+    expect(all(el, ".routine-row [part~='routine-toggle']")).toEqual(["Pause", "Resume"]);
+    expect(all(el, ".routine-row [part~='routine-run']")).toEqual(["Run now", "Run now"]);
     expect(
       server.seen.filter((seen) => seen.url.endsWith("/runs/")).map((seen) => seen.url),
     ).toEqual(["/agent/routines/1/runs/", "/agent/routines/2/runs/"]);
@@ -565,7 +565,7 @@ describe("the routines view in <ag-ui-chat>", () => {
     el.makeRoutine();
     await flush();
     expect(q(el, ".panel-view-title").textContent).toBe("Routines");
-    expect(shadow(el).querySelector("[part='make-routine']")).toBeNull();
+    expect(shadow(el).querySelector("[part~='make-routine']")).toBeNull();
     el.closeRoutines();
 
     await el.sendMessage("Summarise yesterday's tickets");
@@ -583,7 +583,7 @@ describe("the routines view in <ag-ui-chat>", () => {
     );
     button(el, "Cancel", ".panel-view-footer").click();
     expect(q(el, ".panel-view-title").textContent).toBe("Routines");
-    q<HTMLButtonElement>(el, "[part='make-routine']").click();
+    q<HTMLButtonElement>(el, "[part~='make-routine']").click();
     expect(q<HTMLTextAreaElement>(el, "#routine-field-prompt").value).toMatch(/^Summarise/);
   });
 
@@ -805,7 +805,7 @@ describe("the routines view in <ag-ui-chat>", () => {
     server.hold = new Promise<void>((resolve) => {
       release = resolve;
     });
-    q<HTMLButtonElement>(el, ".routine-row [part=routine-run]").click();
+    q<HTMLButtonElement>(el, ".routine-row [part~=routine-run]").click();
     q<HTMLButtonElement>(el, ".routine-row .skill-row-open").click();
     expect(q(el, ".panel-view-title").textContent).toBe("Edit routine");
     release();
@@ -833,7 +833,7 @@ describe("the routines view in <ag-ui-chat>", () => {
     server.hold = new Promise<void>((resolve) => {
       release = resolve;
     });
-    q<HTMLButtonElement>(el, ".routine-row [part=routine-toggle]").click();
+    q<HTMLButtonElement>(el, ".routine-row [part~=routine-toggle]").click();
     q<HTMLButtonElement>(el, ".routine-row .skill-row-open").click();
     expect(q(el, ".panel-view-title").textContent).toBe("Edit routine");
     release();
@@ -856,18 +856,18 @@ describe("the routines view in <ag-ui-chat>", () => {
     function deleteOf(el: AgUiChat, index: number): HTMLButtonElement {
       const rows = shadow(el).querySelectorAll(".routine-row");
       return (rows[index] as HTMLElement).querySelector(
-        "[part='routine-delete']",
+        "[part~='routine-delete']",
       ) as HTMLButtonElement;
     }
 
     it("shows no Delete for a server that does not say it can delete, or says it cannot", async () => {
       for (const canDelete of [null, false]) {
         const el = await listed(canDelete);
-        expect(shadow(el).querySelectorAll("[part='routine-delete']")).toHaveLength(0);
+        expect(shadow(el).querySelectorAll("[part~='routine-delete']")).toHaveLength(0);
         el.remove();
       }
       const el = await listed(true);
-      expect(all(el, ".routine-row [part='routine-delete']")).toEqual(["Delete", "Delete"]);
+      expect(all(el, ".routine-row [part~='routine-delete']")).toEqual(["Delete", "Delete"]);
     });
 
     it("asks first, saying the conversations are kept, and sends nothing until agreed", async () => {
@@ -883,7 +883,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       expect(deleteOf(el, 0).getAttribute("aria-expanded")).toBe("true");
       expect(writes()).toEqual([]);
 
-      q<HTMLButtonElement>(el, "[part='routine-delete-cancel']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-cancel']").click();
       expect(shadow(el).querySelector("[part='routine-delete-question']")).toBeNull();
       expect(shadow(el).activeElement).toBe(deleteOf(el, 0));
       expect(writes()).toEqual([]);
@@ -910,11 +910,11 @@ describe("the routines view in <ag-ui-chat>", () => {
     it("removes the row on 204, with the live CSRF header and no body, and says so", async () => {
       const el = await listed();
       deleteOf(el, 0).click();
-      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       expect(all(el, "[part='routine-delete-status']")).toEqual(["Deleting…"]);
-      expect(q(el, "[part='routine-delete-agree']").getAttribute("aria-disabled")).toBe("true");
-      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
-      q<HTMLButtonElement>(el, "[part='routine-delete-cancel']").click();
+      expect(q(el, "[part~='routine-delete-agree']").getAttribute("aria-disabled")).toBe("true");
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-cancel']").click();
       deleteOf(el, 1).click();
       await flush();
       expect(writes().map((seen) => [seen.url, seen.method, seen.csrf, seen.body])).toEqual([
@@ -934,7 +934,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       el.openRoutines();
       await flush();
       deleteOf(el, 0).click();
-      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       await flush();
       expect(shadow(el).querySelectorAll(".routine-row")).toHaveLength(0);
       expect(shadow(el).activeElement).toBe(q(el, ".header-btn--new-routine"));
@@ -944,7 +944,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       const el = await listed();
       server.refuse = { status: 409, body: { error: "Its last firing has not finished yet." } };
       deleteOf(el, 0).click();
-      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       await flush();
       expect(all(el, ".routine-row-name")).toEqual(["standup", "cleanup"]);
       const status = q<HTMLElement>(el, ".routine-row [part='routine-delete-status']");
@@ -957,7 +957,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       server.refuse = { status: 404, body: {} };
       deleteOf(el, 0).click();
       expect(shadow(el).querySelector("[part='routine-delete-status']")).toBeNull();
-      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       await flush();
       expect(all(el, ".routine-row-name")).toEqual(["standup", "cleanup"]);
       expect(all(el, "[part='routine-delete-status']")).toEqual([
@@ -988,7 +988,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       server.hold = new Promise<void>((resolve) => {
         release = resolve;
       });
-      q<HTMLButtonElement>(el, ".routine-row [part=routine-toggle]").click();
+      q<HTMLButtonElement>(el, ".routine-row [part~=routine-toggle]").click();
       deleteOf(el, 1).click();
       release();
       await flush();
@@ -1003,7 +1003,7 @@ describe("the routines view in <ag-ui-chat>", () => {
         release = resolve;
       });
       deleteOf(el, 0).click();
-      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       el.closeRoutines();
       release();
       await flush();
@@ -1017,7 +1017,7 @@ describe("the routines view in <ag-ui-chat>", () => {
         release = resolve;
       });
       deleteOf(el, 0).click();
-      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       q<HTMLButtonElement>(el, ".routine-row:nth-child(2) .skill-row-open").click();
       release();
       await flush();
@@ -1110,9 +1110,9 @@ describe("the routines view in <ag-ui-chat>", () => {
         "routine-save",
         "routine-cancel",
       ]) {
-        expect(shadow(el).querySelectorAll(`[part='${name}']`), name).toHaveLength(1);
+        expect(shadow(el).querySelectorAll(`[part~='${name}']`), name).toHaveLength(1);
       }
-      expect(q(el, "[part='routine-save']").textContent).toBe("Save");
+      expect(q(el, "[part~='routine-save']").textContent).toBe("Save");
     });
   });
 
@@ -1310,8 +1310,8 @@ describe("the routines view in <ag-ui-chat>", () => {
         release = resolve;
       });
       await tick();
-      q<HTMLButtonElement>(el, "[part='routine-delete']").click();
-      q<HTMLButtonElement>(el, "[part='routine-delete-agree']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete']").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       await flush();
       expect(shadow(el).querySelectorAll(".routine-row")).toHaveLength(0);
       release();

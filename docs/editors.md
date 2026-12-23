@@ -58,7 +58,8 @@ Both elements share these rules:
 - **Focus.** The list has no back arrow; a form's arrow steps back to the list. A redraw moves
   focus only when focus was already inside the element.
 - **Styling.** The full-panel view's parts (`panel-view`, `panel-view-bar`, `panel-view-title`,
-  `panel-view-body`, `panel-view-footer`, `back-button`) and the view's own, as listed under
+  `panel-view-sub`, `panel-view-actions`, `panel-view-status`, `panel-view-body`,
+  `panel-view-footer`, `back-button`) and the view's own, as listed under
   [Theming](theming.md#theming-density-and-placement). The chat's colour, font and size tokens apply,
   plus `--ag-ui-danger`. The element takes the page's `color-scheme`, unless its `theme`
   attribute names `light`, `dark` or `auto`.

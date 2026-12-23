@@ -210,10 +210,18 @@ The page still receives the event as `ag-ui-custom`. Nothing to opt into.
 | --- | --- |
 | `connector-rows` | The list. |
 | `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `view-changed`, `sign-in`, `refused`, `unreachable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team` or `team-missing`. |
+| `connector-row-button` | The row's main button, which opens the connector. |
 | `connector-status` | The row's status line. |
 | `connector-state` | A read-only row's On or Off. |
 | `connector-detail-status` | A read-only connector's screen: its On or Off and sign-in, as a line under the host; carries the row's `data-status`. |
-| `connector-action` | The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out. |
+| `connector-action` | The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out. Also Connect, and a read-only connector's Sign out, on the connector's own screen. |
+| `editor-button` | On every button here that reads a word except the two of `connector-seg`, beside its own name; the skill editor's and the routines' buttons carry it too. |
+| `connector-add` | Add a connector, under the list and in the empty state. |
+| `connector-save` | The add form's Save and connect, and a tools screen's Save or Approve changes. |
+| `connector-cancel` | Cancel, on the add form and the waiting screen. |
+| `connector-open-again` | The waiting screen's button that opens the popup again (Open again). |
+| `connector-remove`, `connector-toggle`, `connector-test` | On a connector's screen: Remove, Turn off or Turn on, and Test again. |
+| `connector-turn-all-on` | Turn all on, above a connector's tools. |
 | `connector-shared` | The add form's "One credential for everyone" switch. |
 | `connector-empty` | The empty state, with its Add button. |
 | `connector-form` | The add form. |
@@ -224,6 +232,7 @@ The page still receives the event as `ag-ui-custom`. Nothing to opt into.
 | `connector-tool` | One tool; `data-status` is the test's `approved`, `changed` or `new`, and an approved tool whose view changed carries `data-view-changed`. |
 | `connector-tag` | A tool's New, Changed, View changed or Removed tag. |
 | `connector-seg` | A tool's Ask and Always allow pair. |
+| `connector-seg-button` | Each button of that pair; the chosen one is also `connector-seg-button-pressed`. |
 | `new-connector-button` | The Add button in the view's bar, beside `header-button`. |
 | `connector-provenance` | In the chat, the line on a connector's tool-call card and its approval card; `data-connector-id` is its id. |
 | `approval-always` | On a connector call's approval card, the Always allow box and its label. |
