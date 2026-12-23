@@ -1,5 +1,5 @@
 // Sanitisation is verified only in the `chromium` project: DOMPurify silently
-// sanitises nothing under happy-dom, so CLAUDE.md has the root cause.
+// sanitises nothing under happy-dom, so .claude/rules/tests.md has the cause.
 import DOMPurify, { type Config, type DOMPurify as Purifier } from "dompurify";
 import { Marked } from "marked";
 
@@ -90,7 +90,7 @@ export const SANITIZE_CONFIG_WITH_IMAGES: Config = {
 
 /** The one class value markdown is allowed to carry, and where it may sit. */
 const LANGUAGE_CLASS = /^language-[A-Za-z0-9_+#.-]+$/;
-const LANGUAGE_HOSTS = new Set(["CODE", "PRE"]);
+const LANGUAGE_HOSTS: ReadonlySet<string> = new Set(["CODE", "PRE"]);
 
 /**
  * Per-element hardening, run *inside* the sanitiser.

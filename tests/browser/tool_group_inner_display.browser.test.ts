@@ -55,6 +55,9 @@ function cards(el: AgUiChat): HTMLElement[] {
 }
 
 async function send(el: AgUiChat, text: string): Promise<void> {
+  // The tests run in a frame, where a card takes focus only if the frame has it, as after a send.
+  window.focus();
+  expect(document.hasFocus()).toBe(true);
   void el.sendMessage(text);
   await new Promise((resolve) => setTimeout(resolve, 30));
 }
@@ -201,7 +204,7 @@ describe("an approval inside a group under an inner mode", () => {
   }
 
   for (const mode of MODES) {
-    it(`shows its arguments and both buttons under ${mode}, and focuses Approve`, async () => {
+    it(`shows its arguments and both buttons under ${mode}, and focuses the card`, async () => {
       const el = mount(
         (emit, params) => {
           emit.runStart();
@@ -227,7 +230,7 @@ describe("an approval inside a group under an inner mode", () => {
       const approve = part(card, ".approval-btn--approve");
       expect(shown(approve)).toBe(true);
       expect(shown(part(card, ".approval-btn--deny"))).toBe(true);
-      expect(shadow(el).activeElement).toBe(approve);
+      expect(shadow(el).activeElement).toBe(part(card, ".approval"));
     });
   }
 });

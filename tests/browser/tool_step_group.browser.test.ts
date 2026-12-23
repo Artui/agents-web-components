@@ -65,6 +65,9 @@ function all(el: AgUiChat, selector: string): HTMLElement[] {
  * `ready`, the state its test is about to read, and waits for that instead.
  */
 async function send(el: AgUiChat, text: string, ready?: () => void): Promise<void> {
+  // The tests run in a frame, where a card takes focus only if the frame has it, as after a send.
+  window.focus();
+  expect(document.hasFocus()).toBe(true);
   if (ready === undefined) {
     await el.sendMessage(text);
     return;
@@ -301,7 +304,7 @@ describe("a group that waits on the user", () => {
     expect(head.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("hands focus to the approve button and scrolls it into view, as under full", async () => {
+  it("hands focus to the card, not its button, and brings the buttons into view, as under full", async () => {
     const long = Array.from({ length: 80 }, (_, i) => `Line ${i} of a long answer.`).join("\n\n");
     const el = mount((emit, params) => {
       emit.runStart();
@@ -318,13 +321,13 @@ describe("a group that waits on the user", () => {
     });
     await send(el, "import", () => part(shadow(el), ".approval-btn--approve"));
 
-    // The group was folded when the prompt rendered, so focus had nothing on
-    // screen to land on unless the group opened first, synchronously. The
-    // scroll that focus causes is smooth, so the button is waited for.
+    // The group was folded when the prompt rendered, so with nothing on the
+    // page focused, focus had nothing on screen to land on unless the group
+    // opened first, synchronously.
     await vi.waitFor(
       () => {
         const approve = part(shadow(el), ".approval-btn--approve");
-        expect(shadow(el).activeElement).toBe(approve);
+        expect(shadow(el).activeElement).toBe(part(shadow(el), ".approval"));
         const button = approve.getBoundingClientRect();
         const list = part(shadow(el), ".messages").getBoundingClientRect();
         expect(button.top).toBeGreaterThanOrEqual(list.top);
@@ -778,7 +781,7 @@ describe("a one-step group's opened list", () => {
   });
 
   for (const inner of [undefined, "minimal"] as const) {
-    it(`opens for a single deferred call and focuses Approve, inner ${inner ?? "default"}`, async () => {
+    it(`opens for a single deferred call and focuses its card, inner ${inner ?? "default"}`, async () => {
       const el = mountInner(inner, (emit, params) => {
         emit.runStart();
         if (params.resume === undefined) {
@@ -794,7 +797,7 @@ describe("a one-step group's opened list", () => {
         expect(group.getAttribute("data-open")).toBe("true");
         const approve = part(shadow(el), ".approval-btn--approve");
         expect(height(approve)).toBeGreaterThan(0);
-        expect(shadow(el).activeElement).toBe(approve);
+        expect(shadow(el).activeElement).toBe(part(shadow(el), ".approval"));
       });
     });
   }

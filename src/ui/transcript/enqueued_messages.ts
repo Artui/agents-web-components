@@ -1,19 +1,24 @@
+import { PYDANTIC_AI_ACTIVITY_TYPE } from "../../constants.js";
+import { renderModelFile } from "../model_files/model_file.js";
 import {
-  type ChildSessionMessage,
   childSessionMessage,
   renderChildSessionMessage,
 } from "../progress/child_session_report.js";
+import { renderRunNotice } from "../progress/run_notice.js";
 import type { UiStrings } from "../ui_strings.js";
 
 /**
- * Draw the user messages pydantic-ai's adapter reports a run took in while it
- * was working (`RunContext.enqueue`), as user bubbles under one caption.
+ * Draw the messages pydantic-ai's adapter reports a run took in while it was
+ * working (`RunContext.enqueue`): user bubbles under one caption, and the files
+ * a model made.
  *
- * `content` is `{ messages }`, AG-UI messages as the adapter dumps them. Only a
- * user message's text is drawn, as text and never as HTML: a string `content`,
- * or the `text` of each `{ type: "text" }` part. Anything else draws nothing,
- * and so does a list with no user text, as an empty fragment (see
- * {@link ActivityRenderer}) rather than an empty caption.
+ * `content` is `{ messages }`, AG-UI messages as the adapter dumps them. Of a
+ * user message only the text is drawn, as text and never as HTML: a string
+ * `content`, or the `text` of each `{ type: "text" }` part. A file is an
+ * activity among them, and is drawn as one sent on its own is, by
+ * {@link renderModelFile}; one the server has since cleaned out leaves the same
+ * notice. Anything else draws nothing, and a list with nothing to draw is an
+ * empty fragment (see {@link ActivityRenderer}) rather than an empty caption.
  *
  * A child session's report or question (`metadata.origin` `task_output` or
  * `task_question`) is drawn as a card from the child, from its plain `body`,
@@ -30,25 +35,32 @@ export function renderEnqueuedMessages(
   strings: UiStrings,
   allowImages: boolean,
 ): Node {
-  const entries = userEntries(content);
-  if (entries.length === 0) {
-    return document.createDocumentFragment();
-  }
+  const messages = recordOf(content)?.["messages"];
   const wrapper = document.createElement("div");
   wrapper.className = "enqueued-messages";
   wrapper.setAttribute("part", "enqueued-messages");
   let users = 0;
-  for (const entry of entries) {
-    if (typeof entry !== "string") {
-      wrapper.append(renderChildSessionMessage(entry, strings, allowImages));
+  for (const message of Array.isArray(messages) ? messages : []) {
+    const record = recordOf(message);
+    if (record?.["role"] === "activity") {
+      wrapper.append(...fileNodes(record, strings));
+    }
+    if (record?.["role"] !== "user") {
       continue;
     }
-    const bubble = document.createElement("div");
-    bubble.className = "message message--user";
-    bubble.setAttribute("part", "message message-user");
-    bubble.textContent = entry;
-    wrapper.append(bubble);
-    users += 1;
+    const child = childSessionMessage(record["metadata"]);
+    if (child !== null) {
+      wrapper.append(renderChildSessionMessage(child, strings, allowImages));
+      continue;
+    }
+    const text = textOf(record["content"]);
+    if (text.trim() !== "") {
+      wrapper.append(userBubble(text));
+      users += 1;
+    }
+  }
+  if (!wrapper.hasChildNodes()) {
+    return document.createDocumentFragment();
   }
   if (users > 0) {
     const note = document.createElement("div");
@@ -60,26 +72,24 @@ export function renderEnqueuedMessages(
   return wrapper;
 }
 
-function userEntries(content: unknown): (string | ChildSessionMessage)[] {
-  const messages = recordOf(content)?.["messages"];
-  if (!Array.isArray(messages)) {
-    return [];
+/** What a delivered activity draws: a model's file, the notice of a removed one, or nothing. */
+function fileNodes(activity: Record<string, unknown>, strings: UiStrings): Node[] {
+  switch (activity["activityType"]) {
+    case PYDANTIC_AI_ACTIVITY_TYPE.FILE:
+      return [renderModelFile(activity["content"], strings)];
+    case PYDANTIC_AI_ACTIVITY_TYPE.STRIPPED_FILE:
+      return [renderRunNotice("\u{1F4CE}", strings.modelFileRemoved, "model-file")];
+    default:
+      return [];
   }
-  const entries: (string | ChildSessionMessage)[] = [];
-  for (const message of messages) {
-    const record = recordOf(message);
-    if (record?.["role"] !== "user") {
-      continue;
-    }
-    const child = childSessionMessage(record["metadata"]);
-    const text = textOf(record["content"]);
-    if (child !== null) {
-      entries.push(child);
-    } else if (text.trim() !== "") {
-      entries.push(text);
-    }
-  }
-  return entries;
+}
+
+function userBubble(text: string): HTMLElement {
+  const bubble = document.createElement("div");
+  bubble.className = "message message--user";
+  bubble.setAttribute("part", "message message-user");
+  bubble.textContent = text;
+  return bubble;
 }
 
 function textOf(content: unknown): string {

@@ -271,3 +271,36 @@ describe("the announcer empties itself", () => {
     }
   });
 });
+
+describe("a question is announced only for the tool that asks one", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("says nothing of a question as an ordinary client tool runs", async () => {
+    const handler = vi.fn(() => "ok");
+    let round = 0;
+    const el = mountWithAgent((emit) => {
+      emit.runStart();
+      round += 1;
+      if (round === 1) {
+        emit.toolCall("t1", "read_page", {});
+      }
+      emit.runEnd();
+    });
+    el.registerTool({
+      name: "read_page",
+      description: "Read the page.",
+      parameters: { type: "object", properties: {} },
+      handler,
+    });
+    const seen = recordAnnouncements(el);
+
+    await send(el, "go");
+    await vi.waitFor(() => expect(round).toBe(2));
+    await flush();
+
+    expect(handler).toHaveBeenCalledOnce();
+    expect(seen).not.toContain(DEFAULT_UI_STRINGS.announceAwaitingAnswer);
+  });
+});

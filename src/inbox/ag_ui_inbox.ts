@@ -67,7 +67,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  * row's content.
  */
 export class AgUiInbox extends HTMLElement {
-  static readonly observedAttributes = ["agents", "variant", "data-row-detail"];
+  static readonly observedAttributes: string[] = ["agents", "variant", "data-row-detail"];
 
   readonly #badge: HTMLButtonElement;
   readonly #count: HTMLSpanElement;

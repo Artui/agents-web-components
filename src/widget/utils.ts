@@ -45,7 +45,7 @@ export async function inTime<T>(
   signal: AbortSignal,
   ask: (signal: AbortSignal) => Promise<T>,
   none: T,
-  ms = ANSWER_TIMEOUT_MS,
+  ms: number = ANSWER_TIMEOUT_MS,
 ): Promise<T> {
   const own = new AbortController();
   const stop = (): void => own.abort();
@@ -91,7 +91,10 @@ export function isOfMount(event: Event, url: string): boolean {
 }
 
 /** An element whose class and style hook are `name`. */
-export function part<K extends keyof HTMLElementTagNameMap>(tag: K, name: string) {
+export function part<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  name: string,
+): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   element.className = name;
   element.setAttribute("part", name);

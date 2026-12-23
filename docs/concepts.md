@@ -294,8 +294,9 @@ you would be content for the model to read, and log the detail instead.
 When a tool call needs confirmation, the element appends an **inline confirmation card** (a
 `<div class="confirm">`) to the transcript via
 [`requestConfirmation`](https://github.com/Artui/agents-web-components/blob/main/src/ui/interrupts/confirmation_card.ts) — it is not a modal overlay. The card reads
-naturally after the assistant's explanation, never steals focus from the page, and stays in the
-transcript as a resolved record after the decision:
+naturally after the assistant's explanation, leaves focus with
+[whatever on the page holds it](tool-calls.md#where-focus-goes-when-a-card-asks), and goes once it
+is answered. The tool card it gated keeps the record of the decision:
 
 - **Confirm** → the handler runs and the result is posted back.
 - **Cancel** → a `"User declined the action."` result is posted; the agent acknowledges on its
@@ -460,7 +461,8 @@ question with an empty answer.
 The question card is **fully customizable** at three levels:
 
 - **Text** — every label is a `strings` key: `askUserAction` (the card's `aria-label`),
-  `otherOption`, `answerPlaceholder`, `submit`.
+  `otherOption`, `answerPlaceholder`, `submit`, and `announceAwaitingAnswer`, which a screen
+  reader hears.
 - **CSS** — every element exposes a `::part()`: `question`, `question-body`, `question-options`,
   `question-choice`, `question-radio`, `question-input`, `question-actions`, `question-button`
   (plus the `--ag-ui-*` theme variables). No shadow piercing.

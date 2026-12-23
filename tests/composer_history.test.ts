@@ -500,10 +500,7 @@ describe("what the recall history outlives", () => {
 
   afterEach(() => {
     document.body.innerHTML = "";
-    // Storage is cleared by the shared setup, which is the only place that can
-    // do it safely: happy-dom implements no `localStorage` at all -- the object
-    // is there and every method on it is undefined -- while CI's Node provides
-    // a real one, so a bare `.clear()` here passes there and throws here.
+    // The shared setup clears both stores before each test.
     sessionStorage.clear();
     vi.unstubAllGlobals();
   });

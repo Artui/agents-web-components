@@ -1684,6 +1684,20 @@ async function handleAgent(res, body, host) {
     });
     emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_compaction", content: { content: "Earlier turns, summarised." } });
     await streamText(res, id("msg"), ["Twelve orders this week, ", "the same as last week."]);
+  } else if (/\bhand on a picture\b/i.test(prompt)) {
+    emit(res, {
+      type: "ACTIVITY_SNAPSHOT",
+      messageId: id("m"),
+      activityType: "pydantic_ai_enqueued_messages",
+      content: {
+        messages: [
+          { id: id("m"), role: "activity", ...MODEL_PICTURE },
+          { id: id("m"), role: "activity", ...MODEL_FILES[0] },
+          { id: id("u"), role: "user", content: "Use that picture in the summary" },
+        ],
+      },
+    });
+    await streamText(res, id("msg"), ["The summary now opens ", "with the lake."]);
   } else if (/\bmodel's picture\b/i.test(prompt)) {
     await streamText(res, id("msg"), ["Here is the lake at ", "sunset."]);
     emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...MODEL_PICTURE });

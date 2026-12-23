@@ -60,7 +60,8 @@ that mode's cards and the inner value is ignored; switching back to `grouped` ap
 It is live like the outer attribute: changing it restyles groups already in the transcript.
 
 A call waiting on an approval shows its arguments and its Approve and Deny buttons in every inner
-mode, as it does in every card mode, and Approve takes focus when the group opens for it.
+mode, as it does in every card mode. Neither button takes focus when the group opens for it: see
+[Where focus goes when a card asks](#where-focus-goes-when-a-card-asks).
 
 ### The step group
 
@@ -80,7 +81,8 @@ opened, each of those cards says so itself and the row drops the count. `data-co
 - **It opens itself while a step waits on you.** A server-side approval renders inside the gated
   call's own card, so a folded group would hide the question it is asking: the group opens when a
   step goes `deferred`, once per wait, and stays folded if you fold it again. It opens before the
-  approval is drawn, so the Approve button takes focus and scrolls into view. A client-side
+  approval is drawn, so the approval scrolls into view, and it can take
+  [focus](#where-focus-goes-when-a-card-asks) when nothing on the page holds it. A client-side
   confirmation and an `ask_user` question render in the answer beside the group rather than inside
   a card, so they are in view without it opening; the row still reads `waiting` ("1 waiting for
   you") while one is open, as the card carries a `data-asking` flag for the group to read, and its
@@ -118,6 +120,38 @@ Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-gro
 <!-- Keep per-call cards, as before grouped was the default -->
 <ag-ui-chat endpoint="/agent/" data-tool-display="full"></ag-ui-chat>
 ```
+
+### Where focus goes when a card asks
+
+An approval, a confirmation and an `ask_user` question are drawn by the run, often while someone is
+still typing. So a card never takes focus from what holds it: the composer, a field, button or link
+of the page, or a field in an iframe or a shadow root. The next key goes where it was meant to go,
+and none answers the card.
+
+A chat inside a frame cannot see what holds focus on the page around it. So where the frame's
+document does not have focus, a card takes none, even with nothing focused inside the frame.
+
+When nothing on the page holds focus, an approval or a confirmation takes it on the card itself,
+never on a button. No key answers it from there, and `Tab` goes on to its controls. A
+question puts focus in its first field, which sends nothing by itself.
+
+| Focus is | Approval, confirmation | Question |
+| --- | --- | --- |
+| anywhere on the page | stays there | stays there |
+| outside the frame the chat is in | stays there | stays there |
+| nowhere | the card itself | the first option, or the text field |
+
+After sending with `Enter` the composer still holds focus, so a second `Enter`
+does not approve. `Shift+Tab` from the composer goes back to the card's controls.
+
+Taking focus never scrolls. The chat scrolls the card into view, unless the reader has scrolled up,
+when the jump button shows instead. It also says in its status region that a card is waiting: `announceAwaitingDecision` for an
+approval or a confirmation, `announceAwaitingAnswer` for a question ([strings](i18n.md)).
+
+A host that calls `requestApproval`, `requestConfirmation` or `requestQuestion` itself gets the same
+focus rule and nothing more. The card announces nothing and never scrolls itself into view, so
+scroll to it and announce it yourself. A host's own `approvalRenderer` or
+`askUserRenderer` decides where focus goes in what it draws.
 
 ### Readable arguments and results
 

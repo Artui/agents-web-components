@@ -71,7 +71,7 @@ const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
  * this and keeps working without a provider.
  */
 export class AgUiAgents extends HTMLElement {
-  static readonly observedAttributes = [
+  static readonly observedAttributes: string[] = [
     "agent",
     "data-agents-url",
     "data-inbox-url",

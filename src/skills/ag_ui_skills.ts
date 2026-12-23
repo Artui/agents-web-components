@@ -19,7 +19,7 @@ import type { AgUiSkillsStrings, SkillsChat } from "./skills_element_types.js";
  * draft button is absent.
  */
 export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
-  static readonly observedAttributes = ["for", "agents", "data-skill-editor-url"];
+  static readonly observedAttributes: string[] = ["for", "agents", "data-skill-editor-url"];
 
   protected readonly urlAttribute = "data-skill-editor-url";
   protected readonly entryKey = "skill_editor_url";

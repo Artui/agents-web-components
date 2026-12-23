@@ -16,8 +16,8 @@ import {
  * turn every remount, and every framework re-render that moves the node, into a
  * false collision that costs the element its own conversation.
  *
- * Module-level on purpose, and the one piece of shared mutable state the
- * repository's `CLAUDE.md` exempts from its rule against it: the question is
+ * Module-level on purpose, and one of the two registries that
+ * `.claude/rules/module-state.md` allows: the question is
  * about the *other* live elements, which no instance field can answer. See the
  * three conditions recorded there before adding anything beside it.
  */

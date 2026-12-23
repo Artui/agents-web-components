@@ -215,7 +215,7 @@ function collapse(text: string, parent: HTMLElement): string {
 }
 
 /** The `white-space` values under which every space is content. */
-const PREFORMATTED = new Set(["pre", "pre-wrap", "break-spaces"]);
+const PREFORMATTED: ReadonlySet<string> = new Set(["pre", "pre-wrap", "break-spaces"]);
 
 /** The computed `white-space` of `element`, or `""` where it cannot be read. */
 function whiteSpaceOf(element: HTMLElement): string {

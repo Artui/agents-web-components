@@ -4,6 +4,7 @@ import { renderConnectorProvenance } from "../progress/connector_provenance.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { buildApprovalFields } from "./approval_fields.js";
+import { focusWhenFree } from "./focus_when_free.js";
 
 /** What the inline approval card displays for one server-side-tool interrupt. */
 export interface ApprovalRequest {
@@ -102,6 +103,11 @@ export type ApprovalRenderer = (
  * `resume[]`, and this is the browser half of that loop. Unlike the
  * confirmation card, this one stays in the transcript as a resolved record,
  * buttons disabled and `data-resolved` set.
+ *
+ * Focus stays with whatever on the page holds it. When nothing does, the card
+ * itself takes it, never a button, so no key pressed as it is drawn answers it.
+ * The card announces nothing and never scrolls itself into view: `<ag-ui-chat>`
+ * does both, and a host calling this alone does its own.
  */
 export function requestApproval(
   host: Node & ParentNode,
@@ -118,6 +124,7 @@ export function requestApproval(
     }
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", strings.approveAction);
+    card.tabIndex = -1;
 
     const body = document.createElement("div");
     body.className = "approval-body";
@@ -142,8 +149,12 @@ export function requestApproval(
         return;
       }
       settled = true;
-      deny.disabled = true;
-      approve.disabled = true;
+      for (const control of [deny, approve]) {
+        // A disabled control holds focus until the next frame, so a card drawn
+        // before then would take focus to be held and leave it there.
+        control.blur();
+        control.disabled = true;
+      }
       card.setAttribute("data-resolved", approved ? "approved" : "denied");
       resolve(approved);
       always?.settle(approved);
@@ -173,7 +184,7 @@ export function requestApproval(
       close(false);
       return;
     }
-    approve.focus();
+    focusWhenFree(card);
   });
 }
 
@@ -216,6 +227,7 @@ function buildAlwaysAllow(
     root.replaceWith(note);
   };
   const settle = (approved: boolean): void => {
+    box.blur();
     box.disabled = true;
     if (approved && box.checked) {
       // Through a promise, so a save that throws before it starts fails like one that rejects.

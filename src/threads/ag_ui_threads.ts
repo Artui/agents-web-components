@@ -56,7 +56,7 @@ const PREVIEW_DRAWN = 100;
  * A chat that is not there yet is picked up when it first reports its thread.
  */
 export class AgUiThreads extends HTMLElement {
-  static readonly observedAttributes = [
+  static readonly observedAttributes: string[] = [
     "for",
     "agents",
     "variant",

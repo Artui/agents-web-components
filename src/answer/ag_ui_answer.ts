@@ -90,7 +90,7 @@ function stringOrNull(value: unknown): string | null {
  * chat's copy and rating row; a rating fires `ag-ui-feedback`.
  */
 export class AgUiAnswer extends HTMLElement {
-  static readonly observedAttributes = ["src", "skill", "subject", "version", "open"];
+  static readonly observedAttributes: string[] = ["src", "skill", "subject", "version", "open"];
 
   /** Static request headers, sent with every request. */
   headers: Record<string, string> = {};

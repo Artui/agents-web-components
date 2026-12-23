@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -32,14 +32,22 @@
       },
       "style": {
         "useImportType": "error",
-        "noNonNullAssertion": "warn"
+        "noNonNullAssertion": "error"
       },
       "suspicious": {
-        "noExplicitAny": "warn"
+        "noExplicitAny": "error"
       },
       "correctness": {
         "noUnusedVariables": "error",
-        "noUnusedImports": "error"
+        "noUnusedImports": "error",
+        "useImportExtensions": {
+          "level": "error",
+          "options": { "extensionMappings": { "ts": "js", "mts": "mjs" } }
+        }
+      },
+      "performance": {
+        "noBarrelFile": "error",
+        "noReExportAll": "error"
       }
     }
   },
@@ -50,5 +58,63 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**/*.ts", "!src/bundle.ts", "!src/bundle_root.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/a2ui.js",
+                      "**/answer.js",
+                      "**/bundle.js",
+                      "**/bundle_root.js",
+                      "**/chat.js",
+                      "**/conformance.js",
+                      "**/connectors.js",
+                      "**/inbox.js",
+                      "**/index.js",
+                      "**/mcp_apps.js",
+                      "**/routines.js",
+                      "**/skills.js",
+                      "**/threads.js",
+                      "**/widget.js",
+                      "!**/probes/*.js"
+                    ],
+                    "message": "An entry file is for hosts: import from the module that defines the name."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/*.ts"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/bundle.ts", "src/bundle_root.ts"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noReExportAll": "off"
+          }
+        }
+      }
+    }
+  ]
 }

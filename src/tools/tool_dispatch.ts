@@ -176,6 +176,7 @@ export class ToolDispatch {
       const signal = this.#host.decision.open();
       // Asking for as long as the prompt is open, so a step row reads "waiting for you".
       card.setAsking(true);
+      this.#announceAwaitingDecision(1);
       let accepted: boolean;
       try {
         const decision = requestConfirmation(this.#host.transcript.ensureGroup(), request, {
@@ -219,6 +220,9 @@ export class ToolDispatch {
     if (navigates) {
       // Checkpoint before the reload; the result is supplied on the next mount via the resume path.
       this.#host.conversationStore().saveCheckpoint(threadId, { toolCallId: call.id });
+    }
+    if (this.#host.tools.asksUser(call.name)) {
+      this.#host.announce(this.#host.strings().announceAwaitingAnswer);
     }
     try {
       const result = await tool.handler(call.args, call.id);
@@ -275,9 +279,7 @@ export class ToolDispatch {
   ): Promise<Record<string, InterruptResponse>> {
     const signal = this.#host.decision.open();
     // The transcript is not a live region, so a screen reader needs this to know the run awaits a person.
-    this.#host.announce(
-      fillUiString(this.#host.strings().announceAwaitingDecision, { count: interrupts.length }),
-    );
+    this.#announceAwaitingDecision(interrupts.length);
     this.#host.transcript.hidePending();
     const answered = await Promise.all(
       interrupts.map(async (interrupt) => {
@@ -306,27 +308,35 @@ export class ToolDispatch {
             ? this.#host.tools.argumentDisplays(request.toolName)
             : undefined;
         card?.mark(TOOL_CALL_STATUS.DEFERRED);
-        // Before either renderer: a folded step group has no box to focus in.
+        // Before either renderer: a folded step group has no box to focus or scroll to.
         if (card !== undefined) {
           this.#host.transcript.revealStep(card);
         }
         const alwaysAllow = this.#alwaysAllow(request.toolName);
         // Falls back to the answer group when the interrupt names no call we hold.
-        const builtIn = (): Promise<boolean> =>
-          requestApproval(card?.approvalSlot ?? this.#host.transcript.ensureGroup(), request, {
-            signal,
-            strings: this.#host.strings(),
-            metadata: interrupt.metadata,
-            ...(alwaysAllow === null ? {} : { alwaysAllow }),
-            ...(editable
-              ? {
-                  onEdit: (args: Record<string, unknown>) => {
-                    editedArgs = args;
-                  },
-                  ...(displays === undefined ? {} : { display: { arguments: displays } }),
-                }
-              : {}),
-          });
+        const builtIn = (): Promise<boolean> => {
+          const drawn = requestApproval(
+            card?.approvalSlot ?? this.#host.transcript.ensureGroup(),
+            request,
+            {
+              signal,
+              strings: this.#host.strings(),
+              metadata: interrupt.metadata,
+              ...(alwaysAllow === null ? {} : { alwaysAllow }),
+              ...(editable
+                ? {
+                    onEdit: (args: Record<string, unknown>) => {
+                      editedArgs = args;
+                    },
+                    ...(displays === undefined ? {} : { display: { arguments: displays } }),
+                  }
+                : {}),
+            },
+          );
+          // The card leaves focus where it was, so focus cannot be what scrolls it into view.
+          this.#host.transcript.follow();
+          return drawn;
+        };
         const renderer = this.#host.approvalRenderer();
         let approved: boolean;
         if (renderer === null) {
@@ -364,6 +374,11 @@ export class ToolDispatch {
         : { status: "cancelled" };
     }
     return responses;
+  }
+
+  /** Say that `count` cards wait on a person, who may be focused anywhere on the page. */
+  #announceAwaitingDecision(count: number): void {
+    this.#host.announce(fillUiString(this.#host.strings().announceAwaitingDecision, { count }));
   }
 
   /**

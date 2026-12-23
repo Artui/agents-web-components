@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.0] — 2026-12-23
+
+### Changed
+
+- **A card that asks something no longer takes focus from what you are typing in.** An approval and a
+  confirmation used to focus their Approve or Confirm button as they were drawn, and a question its first
+  field. A key meant for the composer could then approve a call, run a destructive tool or answer a
+  question, and the text was lost. Now focus stays with whatever on the page holds it: the composer, any other
+  control, an iframe, or a field in a shadow root. A chat inside a frame that does not have focus takes none,
+  since the page around it may hold it. When nothing holds it, an approval or a confirmation takes focus on the
+  card itself, never on a button, and Tab reaches the buttons; a question still focuses its first field. Taking
+  focus never scrolls: the chat scrolls each card into view itself, and leaves a reader who scrolled up where
+  they are. A confirmation and an `ask_user` question are now announced to a screen reader, as an approval
+  already was. New string: `announceAwaitingAnswer`. See
+  [Where focus goes when a card asks](https://artui.github.io/agents-web-components/tool-calls/#where-focus-goes-when-a-card-asks).
+  Host opt-in: none, **the behaviour changes on upgrade**. After sending with Enter, a second Enter no longer
+  approves: Shift+Tab from the composer reaches the card's controls. A page with its own strings translates the new one. A
+  host that calls `requestApproval`, `requestConfirmation` or `requestQuestion` itself gets the same focus rule,
+  and now scrolls to the card and announces it itself. A host's guard that kept these cards from taking focus
+  can go.
+
+### Fixed
+
+- **A model's file is drawn when it arrives among the messages a run took in.** A tool that passes another
+  agent's answer to `RunContext.enqueue` delivers its files inside the `pydantic_ai_enqueued_messages`
+  activity, where they drew nothing. They are now drawn in their place among the user's lines, live and after a
+  reload, by the rules a file sent on its own has: a raster image is a picture, and any other type, HTML and SVG
+  included, is only a download. One the server has since cleaned out leaves the same notice. User lines and a
+  child's report are drawn as before.
+  Host opt-in: **none here; it shows on upgrade** where django-ag-ui has `PRESERVE_FILE_DATA` on, and nothing
+  changes where it is off. A page with its own `pydantic_ai_file` renderer has one thing to check: that renderer
+  is not asked about a file inside a delivery, so register one for `pydantic_ai_enqueued_messages` too.
+
 ## [0.52.0] — 2026-12-23
 
 ### Added
@@ -2991,7 +3024,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.52.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.53.0...HEAD
+[0.53.0]: https://github.com/Artui/agents-web-components/compare/v0.52.0...v0.53.0
 [0.52.0]: https://github.com/Artui/agents-web-components/compare/v0.51.0...v0.52.0
 [0.51.0]: https://github.com/Artui/agents-web-components/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/Artui/agents-web-components/compare/v0.49.0...v0.50.0

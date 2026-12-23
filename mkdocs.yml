@@ -36,9 +36,15 @@ theme:
     - content.action.edit
     - toc.follow
 
-# mkdocs reports an unresolved anchor at INFO, so a link to a heading that moved stays
+# A page kept only to send an old link on.
+not_in_nav: |
+  /threads-contract.md
+
+# mkdocs reports an unresolved anchor and a page missing from the nav at INFO, so each stays
 # broken through a clean --strict build. Warnings are errors under --strict.
 validation:
+  nav:
+    omitted_files: warn
   anchors: warn
   links:
     absolute_links: warn

@@ -1,5 +1,6 @@
 import { fillUiString } from "../fill_ui_string.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { focusWhenFree } from "./focus_when_free.js";
 
 /** What the inline confirmation card displays. */
 export interface ConfirmationRequest {
@@ -49,7 +50,11 @@ export interface ConfirmationOptions {
  * resolve `true` on confirm, `false` on cancel.
  *
  * The card lives in the transcript rather than in a modal overlay, so it reads
- * after the assistant's explanation and never steals focus from the page.
+ * after the assistant's explanation. Focus stays with whatever on the page holds
+ * it. When nothing does, the card itself takes it, never a button, so no key
+ * pressed as it is drawn answers it. The card announces nothing and never
+ * scrolls itself into view: `<ag-ui-chat>` does both, and a host calling this
+ * alone does its own.
  *
  * Answering it removes it: the record of the decision belongs to the tool card
  * this gates, which settles to `done` or `declined` and carries it. A spent
@@ -74,6 +79,7 @@ export function requestConfirmation(
     card.setAttribute("data-tool-name", request.toolName);
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", strings.confirmAction);
+    card.tabIndex = -1;
 
     const body = document.createElement("div");
     body.className = "confirm-body";
@@ -133,6 +139,6 @@ export function requestConfirmation(
       close(false);
       return;
     }
-    confirm.focus();
+    focusWhenFree(card);
   });
 }

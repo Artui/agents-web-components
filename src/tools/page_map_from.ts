@@ -31,7 +31,7 @@ interface Found {
   readonly fields: Fields;
 }
 
-const LANDMARK_ROLES = new Set([
+const LANDMARK_ROLES: ReadonlySet<string> = new Set([
   "banner",
   "complementary",
   "contentinfo",
@@ -42,7 +42,7 @@ const LANDMARK_ROLES = new Set([
   "search",
 ]);
 
-const FIELD_ROLES = new Set([
+const FIELD_ROLES: ReadonlySet<string> = new Set([
   "checkbox",
   "combobox",
   "listbox",
@@ -63,10 +63,10 @@ const BUTTON_INPUTS: Readonly<Record<string, string>> = {
 };
 
 /** Input types never listed: a password, and a value the user never sees. */
-const UNLISTED_INPUTS = new Set(["hidden", "password"]);
+const UNLISTED_INPUTS: ReadonlySet<string> = new Set(["hidden", "password"]);
 
 /** Elements whose text is a value or not text at all, so a name never reads it. */
-const SILENT_TAGS = new Set([
+const SILENT_TAGS: ReadonlySet<string> = new Set([
   "input",
   "noscript",
   "output",
