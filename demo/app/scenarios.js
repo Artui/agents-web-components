@@ -124,8 +124,13 @@ export const SCENARIOS = [
     title: "Mentions",
     since: "0.49.0",
     summary:
-      "A page sends a message that names things, chat.sendMessage(text, { mentions }): each is marked in the bubble, live and after a reload, and posted in the message's metadata.",
+      "Type @ or # in the composer to name a person or a conversation the server finds (0.52.0), or have the page send a message that names things, chat.sendMessage(text, { mentions }). Each is marked in the bubble, live and after a reload, and posted in the message's metadata.",
     prompts: [],
+    attrs: {
+      "data-mentions-url": "/agents-web-components/demo/mentions/",
+      "data-skills-url": "/agents-web-components/demo/skills/",
+      "data-slash-commands": "true",
+    },
   },
   {
     slug: "skill-editor",
@@ -305,6 +310,19 @@ export const SCENARIOS = [
     ],
     // The catalog's argument projection is what turns the approval's JSON field into a form.
     attrs: { "data-tools-url": "/agents-web-components/demo/tools/" },
+  },
+  {
+    slug: "nested-arguments",
+    group: "Tools and approvals",
+    title: "Nested arguments",
+    since: "0.52.0",
+    summary:
+      "A call whose arguments hold objects and lists reads as labelled groups before it is approved, with the catalog's nested titles, dates and choice labels; a tool's result opens its own the same way where the page sets data-tool-result-nested.",
+    prompts: [
+      ["Approve a nested call", "register the acme group"],
+      ["A nested result", "fetch the acme group"],
+    ],
+    attrs: { "data-tools-url": "/agents-web-components/demo/tools/", "data-tool-result-nested": "expand" },
   },
   {
     slug: "connectors",

@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-CVYXWQHX.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-EM4BR5US.js", "/agents-web-components.chunks/chunk-FUZAMS4S.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-KVEHQOOS.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-Z6363A27.js", "/agents-web-components.chunks/routines_panel-YGSOUPJI.js", "/agents-web-components.chunks/skill_editor_panel-2JASLDYG.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-DEOADHAY.js", "/agents-web-components.chunks/upload_tray-FYUE5KTF.js", "/agents-web-components.chunks/voice_mic-SPFR272F.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-CVYXWQHX.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-GQFYY4XE.js", "/agents-web-components.chunks/chunk-JJLTVMBO.js", "/agents-web-components.chunks/chunk-KVEHQOOS.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-PO5AWKBH.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-Z6363A27.js", "/agents-web-components.chunks/mentions_menu_view-Z6RD2QR4.js", "/agents-web-components.chunks/routines_panel-YGSOUPJI.js", "/agents-web-components.chunks/skill_editor_panel-2JASLDYG.js", "/agents-web-components.chunks/skills_menu_view-UL47TP7O.js", "/agents-web-components.chunks/subagent_feed-IU5NCPEN.js", "/agents-web-components.chunks/upload_tray-5OUOM73O.js", "/agents-web-components.chunks/voice_mic-GE7LF6YN.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -1242,6 +1242,53 @@ data: ${body3}
       json(res, 405, { error: "method not allowed" });
     }
     return true;
+  }
+
+  // demo/mentions.mjs
+  var TRIGGERS = [
+    { name: "people", trigger: "@", label: "People" },
+    { name: "threads", trigger: "#", label: "Conversations" }
+  ];
+  var OFFERED = {
+    people: [
+      { id: "42", kind: "person", label: "Ana Silva", description: "Sales" },
+      { id: "43", kind: "person", label: "Ana Silva", description: "Support" },
+      { id: "44", kind: "person", label: "Anders Berg", description: "Finance" },
+      { id: "45", kind: "person", label: "\u05E0\u05D5\u05E2\u05D4 \u05DC\u05D5\u05D9", description: "\u05DE\u05DB\u05D9\u05E8\u05D5\u05EA" },
+      { id: "46", kind: "person", label: "Wilhelmina van der Berg-Oosterhuis of the Rotterdam office" },
+      { id: "7", kind: "team", label: "Analytics", description: "Six people" }
+    ],
+    threads: [
+      { id: "7", kind: "thread", label: "Launch plan", description: "Yesterday" },
+      { id: "8", kind: "thread", label: "Quarterly numbers", description: "Last week" }
+    ]
+  };
+  var MANY = Array.from({ length: 50 }, (_, at3) => ({
+    id: `many-${at3 + 1}`,
+    kind: "person",
+    label: `Person ${at3 + 1}`
+  }));
+  function mentionsRoute(res, query) {
+    const json4 = (status, body3) => {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(body3));
+    };
+    const name = query.get("trigger");
+    const offered = OFFERED[name];
+    const asked = (query.get("q") ?? "").toLowerCase();
+    if (name === null) {
+      json4(200, TRIGGERS);
+    } else if (offered === void 0) {
+      json4(404, { error: "no such trigger" });
+    } else if (asked === "fail") {
+      json4(503, { error: "the directory is down" });
+    } else if (asked === "many") {
+      json4(200, MANY);
+    } else if (asked === "slow") {
+      setTimeout(() => json4(200, offered), 2e3);
+    } else {
+      json4(200, offered.filter(({ label }) => label.toLowerCase().includes(asked)));
+    }
   }
 
   // demo/model-files.mjs
@@ -3029,6 +3076,24 @@ data: ${body3}
         remind: { title: "Remind me" },
         request_id: { "x-hidden": true }
       }
+    },
+    {
+      // The gated call whose arguments nest: titles, a date, choice labels and a
+      // hidden key inside an object and a list, as django-spec-agents projects them.
+      name: "register_group",
+      summary: "Register a group",
+      arguments: {
+        address: { title: "Head office", properties: { address_1: { title: "Street" }, trace_id: { "x-hidden": true } } },
+        companies: {
+          items: {
+            properties: {
+              role: { oneOf: [{ const: "own", title: "Owner" }, { const: "gua", title: "Guarantor" }] },
+              since: { title: "Member since", format: "date" },
+              members: { title: "People", items: { properties: { email: { title: "E-mail" } } } }
+            }
+          }
+        }
+      }
     }
   ];
   function emitToolCall(res, id2, name, args, parentMessageId) {
@@ -3847,6 +3912,38 @@ data: ${body3}
         emitToolResult(res, call, JSON.stringify({ ok: true }));
       }
       await streamText(res, id("msg"), ["Done."]);
+    } else if (/\b(register|fetch) the acme group\b/i.test(prompt)) {
+      const group = {
+        name: "Acme",
+        address: { address_1: "1 Main Street, second courtyard", city: "Lyon", state: "ARA", zip_code: "69001", trace_id: "t-81f2" },
+        loan: {},
+        tags: ["new customer", "call back"],
+        companies: [
+          {
+            role: "own",
+            name: "Acme Holding",
+            since: "2024-03-01",
+            members: [
+              { email: "ana@acme.example", first_name: "Ana", last_name: "Roy", phones: { work: "+33 4 00 00 00 00" } },
+              { email: "bo@acme.example", first_name: "Bo", last_name: "Lind" }
+            ]
+          },
+          { role: "gua", name: "Acme Finance", since: "2025-11-15", members: [] }
+        ]
+      };
+      const parent = id("msg");
+      const call = id("call");
+      if (/\bregister\b/i.test(prompt)) {
+        emitToolCall(res, call, "register_group", group, parent);
+        const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message: "Register this group?" }];
+        emit3(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+        res.end();
+        return;
+      }
+      emitToolCall(res, call, "fetch_group", { name: "Acme" }, parent);
+      await sleep3(400);
+      emitToolResult(res, call, JSON.stringify(group));
+      await streamText(res, id("msg"), ["That is what we hold on Acme."]);
     } else if (/\blist invoices\b/i.test(prompt)) {
       const parent = id("msg");
       await streamText(res, parent, ["Fetching the open invoices\u2026"]);
@@ -4668,6 +4765,10 @@ data: ${body3}
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ text: "Draft an article about sea otters." }));
       });
+      return;
+    }
+    if (path === "/mentions/") {
+      mentionsRoute(res, new URL(req.url, "http://demo").searchParams);
       return;
     }
     if (path === "/skills/" || path.startsWith("/skills/editor/")) {

@@ -657,6 +657,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mentions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../uploads/" class="md-nav__link">
         
   
@@ -2277,8 +2305,8 @@ required, and a list spec's entry whose records are titled by <code>number</code
 optional keys, and a node may hold nothing else. A malformed nested key costs only itself.</p>
 <p>The component follows three levels of fields, the arguments being the first, and three lists inside
 one another; a list stays at the level of the argument or field it belongs to. It reads no <code>$ref</code>,
-so a server resolves them first. Both keys are parsed and not drawn yet: a card still shows a nested
-value as a count.</p>
+so a server resolves them first. A tool card's arguments are drawn from both
+keys, and so is <a href="../../tool-calls/#nested-objects-and-lists">a result that opens its nested values</a>.</p>
 <p>From <code>tests/fixtures/tool_arguments.json</code>, recorded by <code>scripts/record_tool_arguments_fixture.py</code>
 against django-spec-agents, a list of objects with an object in each:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>

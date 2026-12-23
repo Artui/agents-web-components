@@ -784,6 +784,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mentions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../uploads/" class="md-nav__link">
         
   
@@ -2289,6 +2317,11 @@ another origin, add <code>credentials="include"</code> too; see
 <td>How an opened step group draws its calls under <code>grouped</code>: <code>compact</code> (the default) / <code>full</code> / <code>minimal</code> / <code>inline</code>. Ignored under the four card modes. An absent or unknown value reads as <code>compact</code>; set <code>full</code> for the boxed cards. See <a href="../tool-calls/#choosing-how-a-group-draws-its-calls">Choosing how a group draws its calls</a>.</td>
 </tr>
 <tr>
+<td><code>data-tool-result-nested</code></td>
+<td>—</td>
+<td><code>expand</code> opens the objects and lists inside a tool result, as a call's arguments always are (<a href="../tool-calls/#nested-objects-and-lists">Nested objects and lists</a>); absent or any other value draws them as counts. Read as each result is drawn.</td>
+</tr>
+<tr>
 <td><code>data-text-animation</code></td>
 <td>—</td>
 <td>Incoming-text reveal: <code>none</code> (default) / <code>fade</code> / <code>word</code>.</td>
@@ -2312,6 +2345,11 @@ another origin, add <code>credentials="include"</code> too; see
 <td><code>data-skills-url</code></td>
 <td>—</td>
 <td>URL of a JSON skill catalog (fetched with the element's headers and cookie policy).</td>
+</tr>
+<tr>
+<td><code>data-mentions-url</code></td>
+<td>—</td>
+<td>URL of what a message can <a href="../mentions/">mention</a> (<code>mentions/</code>): a character such as <code>@</code> opens a menu over the composer with what the server finds. Without it there is no menu and no request. Under <code>&lt;ag-ui-agents&gt;</code>, the mounted entry's <code>mentions_url</code> sets it.</td>
 </tr>
 <tr>
 <td><code>data-skill-editor-url</code></td>
@@ -2688,7 +2726,7 @@ the element enters the DOM, or remove and re-insert it. See
 <a href="../authentication/#framework-hosts-configure-before-you-insert">Framework hosts</a>, where the boundary bites hardest.
 The list: <code>data-capabilities-url</code>, <code>data-attachments-url</code>, <code>data-attachment-accept</code>, <code>data-attachment-max-bytes</code>,
 <code>data-transcribe-url</code>, <code>data-threads-url</code>, <code>data-threads-cache</code>, <code>data-tools-url</code>,
-<code>data-skills-url</code>, <code>data-skill-editor-url</code>, <code>data-skill-editor-button</code>, <code>data-routines-url</code>,
+<code>data-skills-url</code>, <code>data-mentions-url</code>, <code>data-skill-editor-url</code>, <code>data-skill-editor-button</code>, <code>data-routines-url</code>,
 <code>data-connectors-url</code>, <code>data-connectors-button</code>, <code>data-skills</code>, <code>data-prompt-chips</code>,
 <code>data-slash-commands</code>, <code>data-theme-toggle</code>, <code>data-strings</code>, <code>data-icon-url</code>.</p>
 <p>What re-inserting costs: the chrome is built again from the attributes as they stand, a run in
@@ -2825,7 +2863,7 @@ still in flight. Send once <code>pending</code> is <code>0</code>, or you will l
 the bubble, live and after a reload, with the <code>mention</code> <a href="../theming/">part</a>. <code>text</code> is exactly what
 stands in the message: a mention whose <code>text</code> is not in the content is left out, and every place it
 does stand is marked. The <code>ag-ui-submit</code> detail carries the mentions that were sent, as <code>mentions</code>.
-The composer has no menu for choosing one yet, so this call is the only way to add a mention.</p>
+With <code>data-mentions-url</code> a person chooses one from <a href="../mentions/">the composer's menu</a> instead.</p>
 <p>The server has to read the key and resolve each id again, as the run's user; one that does not sends
 the agent the text alone.</p>
 <h2 id="starting-a-run-with-forwarded-props">Starting a run with forwarded props<a class="headerlink" href="#starting-a-run-with-forwarded-props" title="Permanent link">&para;</a></h2>

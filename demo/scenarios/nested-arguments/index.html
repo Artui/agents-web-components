@@ -1,0 +1,1885 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>agents-web-components demo</title>
+    <link rel="stylesheet" href="/agents-web-components/demo/app/app.css" />
+  </head>
+  <body>
+    <!-- The phone's bar: the nav is a drawer behind its button. -->
+    <header class="topbar">
+      <button type="button" class="menu" id="nav-toggle" aria-expanded="false" aria-controls="nav">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        <span>Scenarios</span>
+      </button>
+      <a class="topbar-brand" href="/agents-web-components/demo/">agents-web-components</a>
+    </header>
+
+    <nav class="nav" id="nav" aria-label="Scenarios">
+      <a class="brand" href="/agents-web-components/demo/">
+        <span class="brand-name">agents-web-components</span>
+        <span class="brand-sub">demo <span id="version"></span></span>
+      </a>
+      <div id="nav-groups"></div>
+      <a class="nav-out" href="/agents-web-components/demo/page/">Full page route</a>
+      <a class="nav-out" href="/agents-web-components/demo/agents/">Agents home (provider)</a>
+    </nav>
+
+    <main id="main">
+      <!-- Drawn from scenarios.js: the start page, or the scenario's title, summary and Try row. -->
+      <div id="scenario-head"></div>
+
+      <!-- The start page. -->
+      <section data-scenario="start" hidden>
+        <div id="start-groups" class="start-groups"></div>
+        <div class="panel">
+          <h2>Every phrase the scripted agent answers</h2>
+          <p class="muted">
+            The demo runs against <code>demo/mock-server.mjs</code>, which answers a fixed set of
+            phrases. Anything else gets a short note pointing here.
+          </p>
+          <table class="prompt-index" id="prompt-index">
+            <thead>
+              <tr><th>Send</th><th>Scenario</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Layout -->
+      <section data-scenario="placements" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>Placement</span>
+              <select id="cfg-placement">
+                <optgroup label="documented">
+                  <option value="floating">floating</option>
+                  <option value="sidebar">sidebar (rail)</option>
+                  <option value="page">page (centred column)</option>
+                  <option value="embedded">embedded</option>
+                </optgroup>
+                <!-- Still parsed, styled and tested, but not in the README's four:
+                     this is the only place they can be looked at. -->
+                <optgroup label="supported, undocumented">
+                  <option value="bottom-left">bottom-left</option>
+                  <option value="side">side</option>
+                  <option value="full">full</option>
+                </optgroup>
+              </select></label
+            >
+            <!-- data-side: which edge a sidebar docks to; right removes the attribute. -->
+            <label class="ctl"
+              ><span>Side</span>
+              <select id="cfg-side">
+                <option value="" selected>right</option>
+                <option value="left">left</option>
+              </select></label
+            >
+            <!-- The page a sidebar or side column must leave beside it; unset caps nothing. -->
+            <label class="ctl"
+              ><span>Min page width</span>
+              <select id="cfg-min-page">
+                <option value="" selected>unset</option>
+                <option value="480px">480px</option>
+                <option value="800px">800px</option>
+              </select></label
+            >
+            <!-- The panel's width, to watch the header row move controls into More and back. -->
+            <label class="ctl"
+              ><span>Panel width</span>
+              <select id="cfg-width">
+                <option value="" selected>unset</option>
+                <option value="240px">240px</option>
+                <option value="340px">340px</option>
+                <option value="520px">520px</option>
+              </select></label
+            >
+            <!-- Narrow screens only: default removes the attribute (full-bleed). -->
+            <label class="ctl"
+              ><span>Phone shape</span>
+              <select id="cfg-small-viewport">
+                <option value="" selected>default (full screen)</option>
+                <option value="sheet">sheet</option>
+                <option value="off">off</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Sheet detents</span>
+              <input type="text" id="cfg-detents" placeholder="0.6 1" size="10"
+            /></label>
+            <!-- auto removes collapse-to; peek rests the closed sheet as a strip. -->
+            <label class="ctl"
+              ><span>Sheet closes to</span>
+              <select id="cfg-sheet-collapse">
+                <option value="" selected>auto (launcher)</option>
+                <option value="peek">peek (strip)</option>
+              </select></label
+            >
+            <!-- Default dims every open detent; 0.6 leaves the lowest undimmed, as 0.33.0 did. -->
+            <label class="ctl"
+              ><span>Undimmed detent</span>
+              <select id="cfg-undimmed">
+                <option value="" selected>none (all dim)</option>
+                <option value="0.6">0.6</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Breakpoint (px)</span>
+              <input type="text" id="cfg-breakpoint" placeholder="600" size="5" inputmode="numeric"
+            /></label>
+            <div class="ctl"><span>Sheet detent event</span><output id="cfg-sheet-detent">-</output></div>
+            <div class="ctl"><span>Maximize event</span><output id="cfg-maximized">maximized: false</output></div>
+            <div class="ctl">
+              <span>Size</span>
+              <button type="button" id="cfg-reset-size">resetSize()</button>
+            </div>
+            <div class="ctl">
+              <span>Host move</span>
+              <button type="button" id="cfg-move" title="moveTo('top-left'), and what describeSurface() says">
+                moveTo('top-left')
+              </button>
+            </div>
+            <div class="ctl wide"><span>describeSurface()</span><output id="cfg-move-out">-</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Resize.</strong> Drag the panel's top-left grip. Switch placement to see the
+              axes change: <em>side</em> is width-only, <em>full</em> and <em>page</em> have no grip.
+            </li>
+            <li>
+              <strong>Maximize.</strong> On <em>sidebar</em> or <em>side</em>, the header's maximize
+              control widens the panel up to <em>Min page width</em>; the readout shows the event.
+            </li>
+            <li>
+              <strong>Bottom sheet.</strong> Set <em>Phone shape: sheet</em> and open the chat on
+              a phone, or in a window no wider than the breakpoint. Drag the handle between the
+              detents, swipe down to close, and tap the dimmed page above the sheet. The readout
+              shows each <code>ag-ui-sheet-detent</code>.
+            </li>
+            <li>
+              <strong>Peek strip.</strong> With the sheet, set <em>Sheet closes to: peek</em>: closing
+              leaves the sheet as a strip at the bottom edge, with the page above usable. Tap it or
+              swipe it up to open; swipe down from the lowest detent to return to it.
+            </li>
+            <li>
+              <strong>Dimming.</strong> Every open detent dims by default. <em>Undimmed detent: 0.6</em>
+              leaves the lowest one undimmed and the page usable; drag up to 1 and the dim fades in.
+              The page's own top bar dims with the rest: this page lifts the element above its bar
+              while the sheet dims, the recipe in Theming under Dimming.
+            </li>
+            <li>
+              <strong>Embedded.</strong> The panel drops into the dashed slot below these notes,
+              in the page's flow.
+            </li>
+            <li>
+              <strong>The host's chrome.</strong> On a wide window the panel stops at this page's
+              navigation, and on a phone below its top bar: the page sets
+              <code>--ag-ui-viewport-inset-left</code> and <code>-top</code>.
+            </li>
+            <li>
+              <strong>Host move.</strong> Under <em>Collapse to: bar</em> or <em>none</em> a corner
+              panel moves on a wide window; on a phone it reports <code>movable: false</code>.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="collapse" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <!-- default removes the attribute so the placement's own mark shows. -->
+            <label class="ctl"
+              ><span>Collapse icon</span>
+              <select id="cfg-collapse-icon">
+                <option value="" selected>default (by placement)</option>
+                <option value="panel-close">panel-close</option>
+                <option value="chevron-down">chevron-down</option>
+                <option value="chevron-up">chevron-up</option>
+                <option value="chevron-left">chevron-left</option>
+                <option value="chevron-right">chevron-right</option>
+              </select></label
+            >
+            <!-- none shows the host bar and anchors the panel to its Agent button;
+                 none (corner) shows the bar without anchoring. -->
+            <label class="ctl"
+              ><span>Collapse to</span>
+              <select id="cfg-collapse-to">
+                <option value="" selected>auto</option>
+                <option value="bar">bar</option>
+                <option value="none">none (host bar)</option>
+                <option value="none-corner">none (corner)</option>
+                <option value="none-header">none (header)</option>
+                <option value="none-header-left">none (header, left)</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Anchor side</span>
+              <select id="cfg-anchor-side">
+                <option value="" selected>auto</option>
+                <option value="above">above</option>
+                <option value="below">below</option>
+              </select></label
+            >
+            <label class="ctl check"
+              ><span>Unread badge</span> <input type="checkbox" id="cfg-badge" checked
+            /></label>
+            <div class="ctl">
+              <span>Badge</span>
+              <button type="button" id="cfg-ping">Collapse + ping</button>
+            </div>
+            <label class="ctl check"
+              ><span>Autofocus on open</span> <input type="checkbox" id="cfg-autofocus"
+            /></label>
+            <div class="ctl">
+              <span>Focus</span>
+              <button type="button" id="cfg-focus-later">Collapse + focusComposer()</button>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Collapse.</strong> The header's chevron scales the panel into the round
+              launcher, and the launcher expands it again. Under <em>Placements</em>, a
+              <em>sidebar</em> slides to an edge rail instead. <em>Collapse icon</em> picks the
+              mark outright.
+            </li>
+            <li>
+              <strong>Bottom bar.</strong> <em>Collapse to: bar</em>, then collapse: the launcher
+              becomes a strip along the bottom with the title, the badge and a running mark, and
+              the page pads itself by the reported height. Its clock opens the history as a popover
+              over the bar.
+            </li>
+            <li>
+              <strong>Nothing.</strong> <em>none</em> hides the widget while collapsed and shows a
+              host toolbar; its <em>Agent</em> button toggles the panel, which rises above it (or
+              drops below it in the header variants).
+            </li>
+            <li>
+              <strong>Unread badge.</strong> <em>Collapse + ping</em> collapses and sends, so the
+              answer lands behind the launcher and the badge counts it. Untick the box for the
+              opt-out: the count still runs, only the dot is gone.
+            </li>
+            <li>
+              <strong>Focus into the composer.</strong> Tick <em>Autofocus on open</em>
+              (<code>data-autofocus</code>), collapse, and open from the launcher: the caret is in
+              the composer. Unticked, opening leaves focus on the launcher, as before.
+              <em>Collapse + focusComposer()</em> calls the method while collapsed; nothing moves
+              until you open the panel, which then lands in the composer once. Clicking transcript
+              text leaves focus off the composer, and a selection made by double-click survives.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="greeting" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <!-- On by default for page and opt-in for embedded; default removes the attribute. -->
+            <label class="ctl"
+              ><span>Greeting</span>
+              <select id="cfg-greeting">
+                <option value="" selected>default (page only)</option>
+                <option value="on">on (embedded too)</option>
+                <option value="off">off</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>User name</span> <input type="text" id="cfg-user-name" value="Ada" size="10"
+            /></label>
+            <label class="ctl"
+              ><span>Max length</span>
+              <select id="cfg-maxlength">
+                <option value="" selected>none</option>
+                <option value="40">40</option>
+                <option value="500">500</option>
+              </select></label
+            >
+          </div>
+          <div class="controls">
+            <button type="button" class="ghost" id="cfg-starters">Swap starters</button>
+            <button type="button" class="ghost" id="cfg-draft">Put a draft</button>
+            <button type="button" class="ghost" id="cfg-stop">Stop</button>
+            <button type="button" class="ghost" id="cfg-rename">Rename thread</button>
+            <button type="button" class="ghost" id="cfg-latest">Scroll to latest</button>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The empty page.</strong> This scenario opens on <em>page</em>: press the
+              header's <em>New chat</em> and the empty conversation greets <em>User name</em> with
+              the composer centred under it. Sending slides it to the foot.
+            </li>
+            <li>
+              <strong>The name.</strong> Edit it on the empty page and the greeting follows as you
+              type; clear it for the nameless greeting. <em>off</em> is the layout from before.
+            </li>
+            <li>
+              <strong>Driving it from the host.</strong> <em>Swap starters</em> sets
+              <code>starters</code> and the empty page redraws its chips; <em>Put a draft</em>
+              appends to <code>draft</code> and the composer grows; <em>Stop</em> awaits
+              <code>stop()</code> during a run and logs when it settled; <em>Rename thread</em>
+              calls <code>renameThread()</code> and the header follows; <em>Scroll to latest</em>
+              is the jump button's <code>scrollToLatest()</code>.
+            </li>
+            <li>
+              <strong>A length limit.</strong> Set <em>Max length</em> to 40 and type: from 32
+              characters a counter appears left of Send, and typing stops at 40. <em>Put a
+              draft</em> twice goes past it: the counter turns red and Send refuses with a hint
+              until the text is shortened. Check it at the narrowest panel too, beside the place
+              chip.
+            </li>
+            <li>
+              <strong>The full page.</strong> <a href="/agents-web-components/demo/page/">The full page route</a> is the chat
+              with nothing else on it, with its own greeting slot, starters and the above-composer
+              slot travelling with the centred composer.
+            </li>
+            <li>
+              <strong>A phone.</strong> Open the address the demo server prints on this network,
+              focus the composer, and check it stays above the on-screen keyboard.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Look -->
+      <section data-scenario="themes" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>Theme</span>
+              <select id="cfg-theme">
+                <option value="">quiet (default)</option>
+                <option value="soft">soft</option>
+                <option value="ledger">ledger</option>
+                <option value="classic">classic</option>
+                <option value="code">code</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Scheme</span>
+              <select id="cfg-scheme">
+                <option value="">light (default)</option>
+                <option value="dark">dark</option>
+                <option value="auto">auto (OS)</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Density</span>
+              <select id="cfg-density">
+                <option value="comfortable">comfortable</option>
+                <option value="compact">compact</option>
+              </select></label
+            >
+            <label class="ctl check" title="The README's recipe for keeping a brand accent under any theme"
+              ><span>Accent recipe</span> <input type="checkbox" id="cfg-accent-recipe"
+            /></label>
+            <label class="ctl check" title="A light header with dark ink, whatever the scheme"
+              ><span>Light header</span> <input type="checkbox" id="cfg-light-header"
+            /></label>
+            <div class="ctl wide">
+              <span>Full-panel views</span>
+              <span class="inline">
+                <button type="button" id="cfg-panel-skills">Skills</button>
+                <button type="button" id="cfg-panel-routines">Routines</button>
+                <button type="button" id="cfg-panel-connectors">Connectors</button>
+              </span>
+            </div>
+            <label class="ctl check"
+              ><span>Header icons (slots)</span> <input type="checkbox" id="cfg-icons"
+            /></label>
+            <!-- The theme toggle's slots: one per scheme, or theme for both. -->
+            <label class="ctl"
+              ><span>Theme toggle marks</span>
+              <select id="cfg-theme-marks">
+                <option value="" selected>built-in</option>
+                <option value="scheme">icon-theme-light / icon-theme-dark</option>
+                <option value="shared">theme (both schemes)</option>
+              </select></label
+            >
+            <div class="ctl wide">
+              <span>--ag-ui-ring</span>
+              <span class="inline">
+                <input type="checkbox" id="cfg-ring-on" aria-label="Set the ring colour" />
+                <input type="color" id="cfg-ring" value="#e11d48" aria-label="Ring colour" />
+                <button type="button" id="cfg-ring-focus">Focus a group head</button>
+              </span>
+            </div>
+            <div class="ctl"><span>Ring</span><output id="cfg-ring-out">default</output></div>
+            <div class="ctl wide">
+              <span>--ag-ui-header-btn-hover</span>
+              <span class="inline">
+                <input type="checkbox" id="cfg-hover-on" aria-label="Set the hover colour" />
+                <input type="color" id="cfg-hover" value="#fde68a" aria-label="Hover square colour" />
+                <output id="cfg-hover-out">default</output>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Themes.</strong> Each of the five in light and dark; the header's toggle flips
+              the scheme and the <em>Scheme</em> picker follows it back. Under <em>auto</em> the
+              toggle's glyph follows the operating system as it switches (0.1.2), and setting the
+              scheme from here redraws the glyph too (0.1.0).
+            </li>
+            <li>
+              <strong>Accent recipe.</strong> Header, launcher and tool names in a brand blue under
+              any theme; the header buttons follow the header text.
+            </li>
+            <li>
+              <strong>Panel bars.</strong> Turn on <em>Light header</em>, pick <em>dark</em>, then
+              open a full-panel view: the header's buttons take the header's dark ink, while the
+              view's back and add buttons stay in the panel's ink and hover shade.
+            </li>
+            <li>
+              <strong>Header icons.</strong> Light-DOM markup in the <code>icon-*</code> slots
+              replaces the glyphs without touching the shadow styles.
+            </li>
+            <li>
+              <strong>Theme toggle marks.</strong> <em>icon-theme-light / icon-theme-dark</em> puts a
+              crescent in the toggle while the panel is light and a sun while it is dark; click the
+              toggle and the mark follows the scheme. <em>theme</em> is one mark in both schemes.
+            </li>
+            <li>
+              <strong>Tokens.</strong> <code>--ag-ui-ring</code> is a step group head's focus
+              outline: send the Try prompt first, then <em>Focus a group head</em>. The hover token
+              draws the square behind a hovered header button.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="text" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>Text animation</span>
+              <select id="cfg-text">
+                <option value="none">none</option>
+                <option value="fade" selected>fade</option>
+                <option value="word">word-by-word</option>
+              </select></label
+            >
+            <label class="ctl check"
+              ><span>Answer well</span> <input type="checkbox" id="cfg-well"
+            /></label>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Reasoning.</strong> <em>Reason, then answer</em> streams a thinking region that
+              folds when the answer starts; the answer is markdown with a heading, a list, a quote
+              and a code block.
+            </li>
+            <li>
+              <strong>Nothing behind it.</strong> <em>Reason silently</em> reasons without text: the
+              block settles to a plain <em>Thought for 2s</em> with no toggle.
+            </li>
+            <li>
+              <strong>The well.</strong> Ticked, answers sit in a tinted well instead of on the bare
+              panel.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="host-content" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Subtitle (slot)</span> <input type="checkbox" id="hc-subtitle"
+            /></label>
+            <label class="ctl check" title="Remounts the chat, so the stored thread redraws with them"
+              ><span>Avatars (user-avatar, assistant-avatar)</span> <input type="checkbox" id="hc-avatars"
+            /></label>
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Note (data-answer-note)</span> <input type="checkbox" id="hc-note"
+            /></label>
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Own loader (pending slot)</span> <input type="checkbox" id="hc-pending"
+            /></label>
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Footer (renderMessageFooter)</span> <input type="checkbox" id="hc-footer"
+            /></label>
+            <label class="ctl check" title="Remounts the chat"
+              ><span>Own buttons (messageActions)</span> <input type="checkbox" id="hc-actions"
+            /></label>
+            <div class="ctl wide">
+              <span>ag-ui-message-action</span>
+              <output id="hc-actions-out">-</output>
+            </div>
+            <div class="ctl wide">
+              <span>ag-ui-link (same-origin cancelled)</span>
+              <output id="hc-link-out">-</output>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Subtitle.</strong> A line under the title, clipped with an ellipsis; narrow the
+              panel and no header control moves for it.
+            </li>
+            <li>
+              <strong>Avatars.</strong> A copy beside every message, the assistant's at the left and
+              yours at the right. Untick it and nothing moves.
+            </li>
+            <li>
+              <strong>Note and footer.</strong> Under every finished answer, after its action row,
+              and again after a reload. The footer counts the sources an answer cites (try
+              <em>An answer that cites</em>); a failed run gets neither.
+            </li>
+            <li>
+              <strong>Own buttons.</strong> A ticket icon and an <em>Insert</em> text button at the
+              end of every finished answer's action row, live and after a reload, never under your
+              messages. Hover or tab to the icon for its label; pressing either fills the
+              <em>ag-ui-message-action</em> line.
+            </li>
+            <li>
+              <strong>Own loader.</strong> Try <em>A slow first token</em>: for four seconds a
+              spinning ring and a line of text stand where the three dots were, with no bubble
+              around them, and go when the answer starts. Untick it and the dots are back.
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section data-scenario="strings" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="Remounts the chat: data-strings is read once, on connect"
+              ><span>Deutsch (data-strings)</span> <input type="checkbox" id="cfg-i18n"
+            /></label>
+            <div class="ctl wide">
+              <span>chat.uiStrings</span>
+              <output id="strings-out">-</output>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>German.</strong> Tick the box (the chat is mounted afresh): the title, the tool card's
+              labels and the confirmation buttons come from the table. <em>Fail a tool</em> shows
+              the error label.
+            </li>
+            <li>
+              <strong>Read back.</strong> <code>chat.uiStrings</code> (0.5.0) is the resolved table:
+              the English defaults, then <code>data-strings</code>, then <code>strings</code>. The
+              readout shows a few of its entries; a separate entry such as <code>./mcp-apps</code>
+              draws its text from it.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Conversation -->
+      <section data-scenario="composer" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check"
+              ><span>Fill slot="above-composer"</span> <input type="checkbox" id="cfg-above"
+            /></label>
+            <div class="ctl"><span>Slot</span><output id="cfg-above-out">empty</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Skills.</strong> Chips over the composer, and the same catalog behind
+              <code>/</code>. <em>Suggest a better title</em> is a template filled from the page
+              (here, empty, so it is blocked with a hint) and pre-fills rather than sends.
+            </li>
+            <li>
+              <strong>Server-resolved.</strong> <em>Triage this article</em> ships no prompt: it
+              sends <code>/triage</code> and the server answers. The wording never reaches the
+              page.
+            </li>
+            <li>
+              <strong>Attachments and voice.</strong> The paperclip uploads to the mock server (or
+              paste an image); the microphone records and transcribes to a fixed sentence.
+            </li>
+            <li>
+              <strong>Above the composer.</strong> Host markup directly above the composer, below
+              the chips. It takes no space while empty.
+            </li>
+            <li>
+              <strong>Quote a selection.</strong> Select a sentence on this page: an offer to quote
+              it into the composer appears. The same works inside an answer.
+            </li>
+            <li>
+              <strong>Queue.</strong> Send while a run is going: the turn waits under the composer
+              and goes when the run ends. ArrowUp recalls the last turn.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="mentions" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>sendMessage</span>
+              <span class="inline">
+                <button type="button" data-mention="one">Name a person and a conversation</button>
+                <button type="button" data-mention="twice">Name two people called the same</button>
+                <button type="button" data-mention="file">Name a person beside a file</button>
+                <button type="button" data-mention="html">Name a label that holds HTML</button>
+                <button type="button" data-mention="hebrew">Name a person in Hebrew text</button>
+                <button type="button" data-mention="gone">Mention nobody the text names</button>
+              </span>
+            </div>
+            <div class="ctl wide">
+              <span>draft</span>
+              <span class="inline">
+                <button type="button" id="mention-draft-set">Set it to "Tell @Ana Silva"</button>
+                <button type="button" id="mention-draft-add">Append " today"</button>
+              </span>
+            </div>
+            <label class="ctl check"
+              ><span>Style ::part(mention)</span> <input type="checkbox" id="mention-part"
+            /></label>
+            <label class="ctl check"
+              ><span>Right to left</span> <input type="checkbox" id="mention-rtl"
+            /></label>
+            <label class="ctl check"><span>Dark</span> <input type="checkbox" id="mention-dark" /></label>
+            <div class="ctl wide"><span>detail.mentions</span><output id="mention-out">nothing sent</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The mark.</strong> Each mention in the bubble is heavier than the text around
+              it. Reload the page: the same mentions are marked again.
+            </li>
+            <li>
+              <strong>A label is text.</strong> The label that holds HTML shows its tags as they
+              were written, and no image is asked for.
+            </li>
+            <li>
+              <strong>Only what the text names.</strong> The last button passes a mention whose text
+              is not in the message: nothing is marked and nothing is sent for it.
+            </li>
+            <li>
+              <strong>Direction.</strong> In Hebrew text the @ stays before the name it belongs to.
+            </li>
+            <li>
+              <strong>The menu.</strong> Type <code>Ask @an</code> in the composer, or
+              <code>#</code>: the arrows move, Enter or Tab chooses, Escape closes.
+              <code>@many</code> lists more than fit, <code>@slow</code> answers after two seconds
+              and <code>@fail</code> fails. <code>a@b.com</code> and <code># Heading</code> open
+              nothing, and <code>/</code> opens the skills in its place.
+            </li>
+            <li>
+              <strong>A chosen mention.</strong> Backspace after it takes out all of it. The two
+              draft buttons show that new text lets go of it, and appended text does not.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="threads" hidden>
+        <div class="panel">
+          <h2>The thread API</h2>
+          <div class="controls">
+            <div class="ctl"><span>threadId</span><output id="thr-id">-</output></div>
+            <div class="ctl"><span>running</span><output id="thr-running">-</output></div>
+            <div class="ctl"><span>New</span><button type="button" id="thr-new">newChat()</button></div>
+            <label class="ctl"
+              ><span>switchThread()</span>
+              <select id="thr-pick">
+                <option value="">(stored threads)</option>
+              </select></label
+            >
+            <div class="ctl"><span>Restore</span><button type="button" id="thr-reload">reload()</button></div>
+            <label class="ctl check" title="Every conversation load waits 3 seconds, as a slow data-threads-url would"
+              ><span>Slow store</span> <input type="checkbox" id="cfg-slow-store"
+            /></label>
+            <div class="ctl">
+              <span>reload() then send</span>
+              <span class="inline">
+                <button type="button" id="cfg-restore-send">Reload + send</button>
+                <output id="cfg-restore-out"></output>
+              </span>
+            </div>
+          </div>
+          <h3>ag-ui-thread events</h3>
+          <ol class="log" id="thr-log" aria-label="ag-ui-thread events"></ol>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Threads.</strong> <em>Start a thread</em>, press <em>newChat()</em>, then pick
+              the first thread back. Each change fires one <code>ag-ui-thread</code> with a reason.
+            </li>
+            <li>
+              <strong>History drawer.</strong> The header's clock lists the stored threads and slides
+              over the panel.
+            </li>
+            <li>
+              <strong>Reloads.</strong> Reload the browser tab: the conversation comes back. With
+              <em>Slow store</em> ticked, type and send while it loads: the turn queues as
+              <em>Waiting to send</em> and goes under the restored conversation.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="message-actions" hidden>
+        <div class="panel">
+          <h2>Readout</h2>
+          <div class="controls">
+            <div class="ctl wide"><span>ag-ui-feedback</span><output id="cfg-ratings-out">rate an answer</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The row.</strong> Under each answer: copy, retry and the rating pair
+              (<code>data-message-actions</code>).
+            </li>
+            <li>
+              <strong>What a rating names.</strong> Send <em>Echo hello</em>, type <em>echo hello</em> in the
+              composer, and rate both answers:
+              they read the same, and the readout names two different messages, each with the run
+              that streamed it. Reload the tab and rate the first again: same message, same thread,
+              and <em>no run</em>, since a stored message carries none.
+            </li>
+            <li>
+              <strong>Sources.</strong> <em>Cited answer</em> ends with a collapsed
+              <em>Sources (3)</em> list: open it for the quoted range, the marker, a linked web
+              source and a document named as text. Copy leaves the list out; a reload draws it again.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="failures" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="Read at the next failure, no remount"
+              ><span>Own words (formatRunError)</span> <input type="checkbox" id="fl-format"
+            /></label>
+            <div class="ctl wide">
+              <span>ag-ui-run-finished error</span>
+              <output id="fl-error-out">-</output>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>By code.</strong> <em>Time out</em>, <em>Interrupted</em> and <em>Crash</em>
+              each word the failed bubble by the <code>RUN_ERROR</code> code, not the server's
+              message.
+            </li>
+            <li>
+              <strong>Id too long.</strong> Shows the server's own message, which names the field
+              and limit, and an offer (part <code>run-error-offer</code>) to start a new
+              conversation.
+            </li>
+            <li>
+              <strong>Refused POST.</strong> The run POST is answered with a 400 before streaming:
+              the bubble shows <code>HTTP 400</code> and its body.
+            </li>
+            <li>
+              <strong>Signed out.</strong> The run POST is answered with a 403: the bubble (part
+              <code>message-failed</code>) draws its icon (part <code>message-failed-icon</code>)
+              apart from the words, so Copy takes the words alone, and the output above shows the
+              run-finished <code>error</code> with <code>status</code> 403. Tick
+              <em>Own words</em> and send it again: the host's <code>formatRunError</code> draws
+              a sign-in link instead, and the other failures keep their own words.
+            </li>
+            <li>
+              <strong>Server cancels.</strong> The server ends the run with a cancelled outcome: the
+              turn ends as a stop, with the Stopped note, no usage line, and the call it streamed
+              settled as not finished.
+            </li>
+            <li>
+              <strong>Goes quiet.</strong> The run starts and then only heartbeat comments arrive.
+              This chat sets <code>data-stall-seconds="5"</code>, so after five seconds the run
+              ends failed with the code <code>stalled</code>: the bubble reads &ldquo;The response
+              stopped arriving.&rdquo; with Retry, and the output above shows the code.
+            </li>
+            <li>
+              <strong>Usage.</strong> This chat sets <code>show-usage</code>, so a finished turn ends
+              with a muted token line; a failed or stopped one has none.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Tools and approvals -->
+      <section data-scenario="drive" hidden>
+        <div class="panel host-form" id="article-card">
+          <h2>Create Article</h2>
+          <p class="muted">The host's own form. The agent fills it through frontend tools.</p>
+          <form id="article-form">
+            <div class="field">
+              <label for="title">Title</label>
+              <input type="text" id="title" name="title" placeholder="Article title" />
+            </div>
+            <div class="field">
+              <label for="slug">Slug</label>
+              <input type="text" id="slug" name="slug" placeholder="article-slug" />
+            </div>
+            <div class="field">
+              <label for="status">Status</label>
+              <select id="status" name="status">
+                <option value="draft">Draft</option>
+                <option value="review">In review</option>
+                <option value="published">Published</option>
+              </select>
+            </div>
+            <div class="field checkbox">
+              <input type="checkbox" id="featured" name="featured" />
+              <label for="featured">Featured on homepage</label>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="primary" id="save">Save</button>
+              <span class="banner" id="banner">Article saved</span>
+              <button type="button" class="ghost" id="cfg-spotlight">Spotlight this form</button>
+            </div>
+          </form>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The fill.</strong> <em>Fill the article</em>: the reasoning folds, then the
+              fields fill with the animated primitives (<code>fillField</code>,
+              <code>selectControl</code>, <code>toggleCheckbox</code>), each call a row in one step
+              group.
+            </li>
+            <li>
+              <strong>Confirmation.</strong> The run ends on a destructive <em>Save article</em>
+              (<code>x-destructive</code>, <code>x-confirm</code>): the prompt appears inside the
+              turn, and the card keeps the decision.
+            </li>
+            <li>
+              <strong>Spotlight.</strong> <code>showHighlightOverlay</code> dims the page around the
+              form for four seconds; the form stays usable underneath.
+            </li>
+            <li>
+              <strong>Skills.</strong> <em>Summarize the form</em> and the other chips are this
+              page's skills.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="tool-cards" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>Tool cards</span>
+              <select id="cfg-tools">
+                <option value="grouped" selected>grouped</option>
+                <option value="full">full</option>
+                <option value="compact">compact</option>
+                <option value="minimal">minimal</option>
+                <option value="inline">inline</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Group cards</span>
+              <select id="cfg-group-tools">
+                <option value="full">full</option>
+                <option value="compact" selected>compact</option>
+                <option value="minimal">minimal</option>
+                <option value="inline">inline</option>
+              </select></label
+            >
+            <label class="ctl check"
+              ><span>Style the status parts</span> <input type="checkbox" id="cfg-status-parts"
+            /></label>
+            <div class="ctl wide"><span>Census</span><output id="status-census">no tool cards yet</output></div>
+          </div>
+          <div class="legend" id="status-legend"></div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Step group.</strong> A run's calls fold into one row, <em>Worked through N
+              steps</em>, with the cards one click down. <em>Group cards</em> picks how an opened
+              group draws them.
+            </li>
+            <li>
+              <strong>Card modes.</strong> Flip <em>Tool cards</em>: it applies to cards already on
+              screen. A settled card separates <em>Arguments</em> from <em>Result</em>.
+            </li>
+            <li>
+              <strong>Failure.</strong> <em>A failing tool</em> settles to an Error region rather
+              than losing the turn.
+            </li>
+            <li>
+              <strong>Nothing to open.</strong> <em>Nothing to open</em> is one call with no
+              arguments and no result: no chevron in any mode.
+            </li>
+            <li>
+              <strong>Status parts.</strong> Every card carries
+              <code>tool-card-status-&lt;status&gt;</code> and every group
+              <code>tool-group-&lt;state&gt;</code>; tick the box to colour each from this page.
+              Press Stop mid-run for <em>interrupted</em>.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="approvals" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Three approvals at once.</strong> The server defers three
+              <code>create_event</code> calls in one run; each is answered on its own, inside its own
+              card. Approve two and deny one: the cards settle differently, and while they wait they
+              read <em>waiting for you</em>.
+            </li>
+            <li>
+              <strong>Edit before approving.</strong> This page sets <code>approveWithEdits</code>, so
+              each card offers its arguments for editing; the answer echoes what was approved.
+            </li>
+            <li>
+              <strong>A question on several lines.</strong> The approval card and the confirmation
+              card draw each line of their question on a line of its own, and a word too long for
+              the card breaks inside it. Narrow the chat to see the long address wrap.
+            </li>
+            <li>
+              <strong>A question.</strong> <em>A question</em> reaches the built-in
+              <code>ask_user</code> card.
+            </li>
+            <li>
+              <strong>Approved without asking.</strong> Two calls nobody was asked about: one a
+              reviewer model approved, one a routine's grant approved. Each card's head reads who
+              approved it (<code>data-answered-by</code>, part <code>tool-card-answered-by</code>);
+              a third, stamped with a prefix the chat does not know, shows no mark. Reload the page:
+              the marks come back from the stored thread.
+            </li>
+            <li>
+              <strong>One pre-approved call.</strong> The call has no arguments and a blank result.
+              Its folded row reads <em>1 pre-approved</em> and still opens, onto the routine's note;
+              opened, the count is gone. <em>Approved without asking</em> folds three calls into
+              <em>2 pre-approved</em>. Set the tool group display to minimal: both still hold.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="nested-arguments" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>Nested results</span>
+              <select id="cfg-tool-nested">
+                <option value="expand" selected>expand</option>
+                <option value="count">count (the default)</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Approve a nested call.</strong> Every value of <code>register_group</code> shows
+              with its label: the address as a group, the companies numbered, their people inside them,
+              the tags as a plain list and the empty loan as <em>None</em>. Below the third level a
+              value is a count. The hidden <code>trace_id</code> shows only in <em>View raw</em>.
+            </li>
+            <li>
+              <strong>Edit before approving.</strong> This page sets <code>approveWithEdits</code>, so the
+              approval card repeats the list over <em>Edit as JSON</em>, which opens the JSON field in its
+              place. A page that leaves it unset has the tool card's list alone.
+            </li>
+            <li>
+              <strong>A nested result.</strong> Open the step to see the result. It opens its groups only
+              because this page sets <code>data-tool-result-nested="expand"</code>; pick
+              <em>count</em> and ask again to see the default.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="connectors" hidden>
+        <div class="panel">
+          <h2>Connectors</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Open it</span>
+              <button type="button" id="cn-open">chat.openConnectors()</button>
+            </div>
+            <label class="ctl check" title="data-connectors-button, read at connect: the chat remounts"
+              ><span>A header button instead of the More row</span> <input type="checkbox" id="cn-button"
+            /></label>
+            <label class="ctl check" title="The consent page sends Cross-Origin-Opener-Policy: same-origin"
+              ><span>The provider page sends COOP</span> <input type="checkbox" id="cn-coop"
+            /></label>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The entry.</strong> More holds a Connectors row, last; narrow the panel to 240px
+              and it stays there. With the header button ticked, the button sits in the row and moves
+              into More like the other optional controls.
+            </li>
+            <li>
+              <strong>Adding and signing in.</strong> Add a connector from the Linear preset; the
+              popup shows a stand-in consent page. Allow lands on the tools screen with every tool
+              off; Deny keeps the panel waiting with a retry line. <em>Wiki (token)</em> asks for a
+              token instead of a popup. A URL on <code>http://</code> or a private address is refused
+              on the URL field.
+            </li>
+            <li>
+              <strong>The tools.</strong> Turn all on, then set Always allow on a tool; delete_issue
+              and merge_pull_request are locked at <em>Asks every time</em>. GitHub reads
+              <em>Tools changed</em>: one tool changed and one was removed since they were approved.
+            </li>
+            <li>
+              <strong>Team connectors (0.22.0).</strong> Three rows: GitHub is yours to edit;
+              <em>Linear (team)</em> is read only, On, <em>Needs authorization</em> with Connect, then
+              <em>Connected</em> with Sign out; <em>Team wiki</em> says <em>Connected for the team</em>
+              with no button. Opening a read-only row lists its tool names and nothing to change. The
+              add form has <em>One credential for everyone</em>. Ask about a shared connector's call:
+              its card says <em>a shared connector</em> and, in the box's place, that every call asks.
+            </li>
+            <li>
+              <strong>A provider page that sends COOP.</strong> Tick it and connect: the popup is cut
+              off, so its callback cannot post. Allow, close the popup if it stays open, and come back: the panel
+              reads the list again and lands on the tools screen.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="capabilities-document" hidden>
+        <div class="panel">
+          <h2>A Routines element bound to this chat</h2>
+          <div class="controls">
+            <label class="ctl check" title="data-capabilities-url names another document, read at connect: the chat remounts"
+              ><span>The document declares routines</span> <input type="checkbox" id="cap-routines"
+            /></label>
+          </div>
+          <h3>&lt;ag-ui-routines for="chat-capabilities-document"&gt;</h3>
+          <div class="editor-frame">
+            <ag-ui-routines for="chat-capabilities-document"></ag-ui-routines>
+          </div>
+          <p class="muted">
+            It reads the chat's data-routines-url through the chat's document: empty while the
+            document leaves routines out, the routine list once it names it.
+          </p>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Gated.</strong> Unticked, the frame above is empty, the chat has no Routines
+              button, and the network log has no request to /routines/routines/.
+            </li>
+            <li>
+              <strong>Declared.</strong> Ticked, the chat remounts on a document naming routines:
+              the frame lists the demo's routines and the chat gains its Routines button, under More
+              when the header row is full.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="subagents" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Live rows.</strong> Each <code>delegate_task</code> card grows a row for the
+              child's work instead of sitting at <em>running</em> for the whole wait.
+            </li>
+            <li>
+              <strong>Inside.</strong> Open one for the child's own tool calls, including the one
+              that came back to it. The second delegation fails: the row says so and nothing more.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="task-control" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Background.</strong> Each <code>delegate_task</code> card settles on its
+              receipt while the task's row keeps running underneath.
+            </li>
+            <li>
+              <strong>Moments.</strong> The researcher is steered, asks a question (the row waits
+              until it is answered) and finishes. The auditor retries, is force-cancelled and
+              settles as cancelled, not failed.
+            </li>
+            <li>
+              <strong>The run ends first.</strong> The archivist is still open when the run ends,
+              so it settles as unfinished.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="task-controls" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Controls.</strong> The researcher's row offers Steer and Cancel (inside the
+              grouped row, one click down); when it asks a question the group opens itself, once,
+              and Answer appears beside the question's text. Fold the group: it stays folded.
+            </li>
+            <li>
+              <strong>The stream decides.</strong> Each press is answered 202 and the row changes
+              a moment later, when the server's step lands ("steered by you").
+            </li>
+            <li>
+              <strong>Cancel, then Stop now.</strong> Cancel asks the task to stop; once that is on
+              the stream the button reads Stop now, which stops it at once.
+            </li>
+            <li>
+              <strong>A refusal.</strong> Steer with a message containing "refuse" to see a refusal
+              worded under the controls.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="subagent-stop" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Two at once.</strong> The folded row names the researcher, and its Stop, a
+              square mark whose tooltip says "Stop researcher", stops the researcher. Open the row: each sub-agent has a Stop of its own, and the row's is
+              gone. Once the researcher closes as cancelled, the row and its Stop are the auditor's.
+            </li>
+            <li>
+              <strong>The stream decides.</strong> A press is answered 202 and Stop stays until the
+              server's step lands ("stop requested by you").
+            </li>
+            <li>
+              <strong>In the background.</strong> The delegating call settles at once, so the row
+              reads done, and Stop stays beside it: it force-cancels the task. Inside, the task
+              keeps Steer and Cancel.
+            </li>
+            <li>
+              <strong>No Stop offered.</strong> A server that never says it can stop the sub-agent
+              gets the row without one.
+            </li>
+            <li>
+              <strong>A refused stop.</strong> The refusal's words appear under the row, and Stop
+              stays.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Server-drawn content -->
+      <section data-scenario="charts" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Both routes.</strong> The agent asks the page to draw a chart through a tool,
+              then pushes one as an activity; this page calls
+              <code>enableCharts(["tool", "activity"])</code>.
+            </li>
+            <li>
+              <strong>Suggestions.</strong> The answer ends with follow-up suggestions, sent by the
+              server rather than the page's skill chips.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="guide-notices" hidden>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>One thread, two notices.</strong> <em>A guide and a skill</em> offers the
+              guide refund-policy, then loads it and the stored skill summarise: the first notice
+              reads Reading the guide refund-policy, the second Using skill summarise.
+            </li>
+            <li>
+              <strong>Kept for the thread.</strong> <em>The guide again, a later run</em> offers
+              nothing and loads refund-policy: it still reads as a guide, since an earlier run of
+              this thread offered it. After New chat it reads Using skill refund-policy.
+            </li>
+            <li>
+              <strong>An older server.</strong> <em>An older server</em> sends no guides event:
+              both loads read Using skill, as before.
+            </li>
+            <li>
+              <strong>After a reload.</strong> This demo keeps threads in the browser, which keeps no
+              guide names, so a reload reads both loads as Using skill. Against django-ag-ui
+              0.100.0 with <code>data-threads-url</code>, the thread history carries them and the
+              reload reads as it did live.
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section data-scenario="activities" hidden>
+        <div class="panel">
+          <h2>Readout</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>unhandledActivityTypes</span>
+              <output id="act-unhandled">[]</output>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Redrawn in place.</strong> <em>Release form</em> draws a host renderer's form,
+              then redraws it five seconds later. Type into it meanwhile: the field keeps its value
+              and focus, since the renderer updates the node it is handed.
+            </li>
+            <li>
+              <strong>A run from a button.</strong> Its Submit starts a run with
+              <code>chat.run</code>, forwarding the name as props with a user turn of its own. Name
+              the release <em>refuse</em>: refused once, its Retry sends the same action and run id.
+              Reload the tab and the form comes back inert, marked <em>from history</em>.
+            </li>
+            <li>
+              <strong>Built-in activity types.</strong> <em>Built-in activity types</em> sends the
+              activity types the element knows without a renderer: a notice for an app
+              view, a user bubble captioned <em>Added during the run</em> (the tags drawn as text),
+              and four more activities that draw nothing.
+            </li>
+            <li>
+              <strong>Nothing by design.</strong> <em>Nothing to draw</em> sends two activities: one
+              this page's renderer answers with an empty fragment, which stays out of the readout,
+              and one nobody registered, which lands in it.
+            </li>
+            <li>
+              <strong>A picture the model made.</strong> <em>The model's picture</em> draws an image
+              under the answer, with its name, size and a Download button. Reload the tab: it is
+              still there. A server sends these with django-ag-ui's
+              <code>PRESERVE_FILE_DATA</code> on.
+            </li>
+            <li>
+              <strong>Files that are not drawn.</strong> <em>The model's files</em> sends a web page
+              and an SVG, each with a script in it, a CSV, and a page that claims to be a PNG: four
+              downloads, none of them drawn or opened, and no alert. Download saves the file without
+              opening a tab. Three notices follow: a remote address, which is never fetched, a file
+              the provider keeps, and one that was cleaned out.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="a2ui" hidden>
+        <div class="panel">
+          <h2>onError</h2>
+          <ol class="log" id="a2ui-errors" aria-label="A2UI errors"></ol>
+          <p class="muted" id="a2ui-errors-empty">No A2UI error reported yet.</p>
+          <div class="controls">
+            <label class="ctl check" title="data-capabilities-url names a document with maxContextChars: the chat remounts"
+              ><span>The server caps context at 12,000 characters</span> <input type="checkbox" id="a2ui-cap"
+            /></label>
+            <label class="ctl check" title="registerA2ui's blockRemoteImages: the chat remounts"
+              ><span>Block remote images</span> <input type="checkbox" id="a2ui-block-images"
+            /></label>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>A form from data.</strong> <em>A2UI form</em> draws a Card of a Text field, a
+              ChoicePicker, a CheckBox and a Button through <code>registerA2ui</code>, loaded from
+              the second vendored file. The name is required: the button stays disabled with the
+              rule's message until you type one.
+            </li>
+            <li>
+              <strong>The action.</strong> The button sends
+              <code>forwardedProps.a2uiAction</code>, and the answer echoes what arrived. Reload and
+              the form comes back inert.
+            </li>
+            <li>
+              <strong>A component of this page's own.</strong> <em>Host component</em> draws a Gauge
+              from <code>demo/app/host-catalog.js</code>, given to <code>registerA2ui</code> as
+              <code>catalog</code>, beside a basic TextField bound to the same value: type a number
+              and the bar follows. Click the gauge and its action is echoed. <em>Basic catalog</em>
+              sends the form under the basic catalog's id, as one stored before this page added a
+              component: it draws the same.
+            </li>
+            <li>
+              <strong>A chart that can be saved.</strong> <em>Chart component</em> draws the package's
+              own Chart, which this page adds to its catalog with <code>chartComponent()</code>. Save
+              it as a widget that stays up to date and it is on the Saved widgets page, where its
+              last month changes at each refresh. The charts of the <em>Charts</em> scenario have no
+              such button.
+            </li>
+            <li>
+              <strong>An image from another server.</strong> <em>Remote image</em> draws two. The red
+              one is on another origin with a customer's balance in its address, and the browser
+              asked for it as soon as it was drawn: the image says what that server was told. Tick
+              <em>Block remote images</em>: the conversation comes back without the red one and
+              nothing is asked for it, and a new one draws without it too. The green one, from this
+              site, stays. At a LAN address the red one has no server behind it and shows as broken.
+            </li>
+            <li>
+              <strong>The server's cap.</strong> Tick <em>The server caps context</em> and send any prompt: the
+              document states <code>maxContextChars</code> 12,000, the catalog is longer, and the
+              console is warned once with both sizes.
+            </li>
+            <li>
+              <strong>Errors go to the host.</strong> <em>Broken surface</em> speaks protocol
+              version 0.9: the surface draws a notice, no run starts, and the error lands in the
+              list above.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="mcp-apps" hidden>
+        <div class="panel">
+          <h2>Readout</h2>
+          <div class="controls">
+            <div class="ctl wide"><span>Entry</span><output id="mcp-out">-</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>A live view.</strong> This page imports the third vendored file and calls
+              <code>registerMcpApps(chat, { url: "/agents-web-components/demo/mcp-apps/" })</code>. "A view with a server"
+              draws <code>ui://sales/week.html</code> in a sandboxed frame once it scrolls into
+              sight; the view says who initialised it and shows its tool input and result.
+            </li>
+            <li>
+              <strong>The bridge.</strong> "Refresh" sends <code>tools/call</code> through the
+              route and the result updates; "Ask the agent" sends <code>ui/message</code>, which
+              arrives as your next message. Toggle the theme: the view is told, and recolours
+              from the chat's tokens. The frame takes the view's height.
+            </li>
+            <li>
+              <strong>Consent.</strong> Neither runs unseen: each <code>tools/call</code> and
+              <code>ui/message</code> raises a confirmation card under the frame, naming the tool
+              and its arguments or showing the message's text. Cancel, and the view's log reads
+              "refused (-32000): Tool call denied" or "Message sending denied"; Confirm, and it
+              runs. "A view that calls on load" calls its tool before anyone clicks: the card is
+              there as the view appears, and the result waits for it. In full screen the card is
+              pinned under the frame. Two clicks of "Refresh" ask one card at a time.
+            </li>
+            <li>
+              <strong>Full screen.</strong> "Full screen" sends <code>ui/request-display-mode</code>:
+              the view covers the page in the same frame (its log and result stay, so it did not
+              reload), with an "Exit full screen" control. Escape, that control, or "Back inline"
+              returns it to the transcript at the height it had. A stored view stays inline.
+            </li>
+            <li>
+              <strong>Without a server.</strong> A view whose toolset has no id draws the notice,
+              whatever is registered.
+            </li>
+            <li>
+              <strong>Strings.</strong> The notice's words come from <code>chat.uiStrings</code>, so a
+              host localised through <code>data-strings</code> keeps them.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Host seams -->
+      <section data-scenario="place" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>getPlace()</span>
+              <select id="cfg-place">
+                <option value="article" selected>Create Article</option>
+                <option value="billing">Billing settings</option>
+                <option value="long">A long one</option>
+                <option value="none">None (null)</option>
+              </select></label
+            >
+            <div class="ctl"><span>Chip</span><output id="cfg-place-out">-</output></div>
+            <div class="ctl"><span>Ask</span><button type="button" id="cfg-place-ask">Where am I?</button></div>
+            <div class="ctl"
+              ><span>Router</span><button type="button" id="cfg-place-push">pushState to Billing</button></div
+            >
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The chip.</strong> It sits in the composer's tool row; the select stands in for
+              the host's router and calls <code>refreshPlace()</code>.
+            </li>
+            <li>
+              <strong>The route id.</strong> Ask on <em>Create Article</em>: its place sets no
+              <code>routeId</code>, so the <code>routeMap</code> route matching this page fills it and
+              the answer quotes <code>demo_page</code>. Pick <em>Billing settings</em> and ask: its own
+              <code>routeId</code> wins, and the answer quotes <code>billing_settings</code>.
+            </li>
+            <li>
+              <strong>A <code>pushState</code> move.</strong> <em>pushState to Billing</em> moves the URL
+              (<code>?place=billing</code>) and calls nothing else; where the browser has the Navigation
+              API the chip follows by itself.
+            </li>
+            <li>
+              <strong>What was sent.</strong> <em>Where am I?</em> quotes the <code>place</code>
+              entry the run carried, and says whether the page map came too.
+            </li>
+            <li>
+              <strong>Withholding.</strong> The eye on the chip withholds the place (dashed, struck
+              through) and the page map with it. <em>A long one</em> truncates before Send;
+              <em>None</em> takes no space.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="page-map" hidden>
+        <div class="panel">
+          <h2>A host page</h2>
+          <div id="pm-page">
+            <nav aria-label="Account sections">
+              <div role="tablist">
+                <button type="button" role="tab" aria-selected="true">Profile</button>
+                <button type="button" role="tab" aria-selected="false">Billing</button>
+              </div>
+            </nav>
+            <form aria-label="Profile form" onsubmit="return false">
+              <h3>Profile</h3>
+              <label class="ctl"><span>Display name</span><input name="display_name" value="Ada Lovelace" required></label>
+              <label class="ctl"><span>Password</span><input name="password" type="password" value="correct-horse"></label>
+              <label class="ctl"><span>Plan</span>
+                <select name="plan"><option>Free</option><option selected>Team</option></select></label>
+              <input type="hidden" name="csrf" value="not-for-the-model">
+              <button type="submit">Save</button>
+              <pm-shadow-actions></pm-shadow-actions>
+            </form>
+            <table>
+              <caption>Invoices</caption>
+              <thead><tr><th>Number</th><th>Amount</th></tr></thead>
+              <tbody><tr><td>INV-1</td><td>12.00</td></tr></tbody>
+            </table>
+            <div data-agent-ignore><button type="button">Never listed (data-agent-ignore)</button></div>
+            <div class="pm-board" aria-label="Tuesday">
+              <div id="pm-retro" draggable="true">Retro</div>
+              <div id="pm-slot-free" aria-label="Tue 09:00">09:00 free</div>
+              <div id="pm-slot-taken" aria-label="Tue 10:00">10:00 Standup</div>
+            </div>
+            <div id="pm-alert"></div>
+            <svg width="160" height="24"><a href="#pm-chart"><text y="17" fill="currentColor" text-decoration="underline">Revenue chart</text></a></svg>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <div class="ctl"><span>Read</span><button type="button" id="pm-read">pageMapFrom()</button></div>
+          </div>
+          <pre id="pm-out"></pre>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>No values.</strong> <em>pageMapFrom()</em> prints what the run sends (the walk
+              is rooted at the host page above): the filled name, the password, the selected plan and
+              the hidden input never appear, only labels and types. The ignored button is not listed.
+            </li>
+            <li>
+              <strong>Handles.</strong> Each entry carries a selector for the
+              <code>data-agent-handle</code> it stamped. <em>Point at Save</em> scrolls to it through
+              the default <code>resolvePageTarget</code>.
+            </li>
+            <li>
+              <strong>Shadow roots.</strong> The second button lives in an open shadow root: it is
+              listed, and <em>Point at the shadow button</em> scrolls to it through the same default
+              resolver, with no host override.
+            </li>
+            <li>
+              <strong>Alerts.</strong> <em>Move the retro</em> drags Retro onto the 10:00 slot; the
+              page refuses it with a <code>role="alert"</code> line, and the agent's
+              <code>read_page</code> returns it under <code>alerts</code>, so it quotes the refusal.
+              A drop on 09:00 clears the alert.
+            </li>
+            <li>
+              <strong>SVG links.</strong> <em>Revenue chart</em> is an <code>a</code> inside an
+              <code>svg</code>: it is listed under <code>links</code>.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="routines" hidden>
+        <div class="panel">
+          <h2>The routine form's fields</h2>
+          <div class="controls">
+            <label class="ctl check" title="slot=routine-time and slot=routine-timezone, each a plain select"
+              ><span>Plug host selects into the slots</span> <input type="checkbox" id="rt-plugged"
+            /></label>
+            <label class="ctl"
+              ><span>data-routine-minute-step</span>
+              <select id="rt-step">
+                <option value="">5 (default)</option>
+                <option value="15">15</option>
+                <option value="1">1</option>
+              </select></label
+            >
+            <label class="ctl check"><span>Dark</span> <input type="checkbox" id="rt-dark" /></label>
+          </div>
+        </div>
+      </section>
+      <section data-scenario="skill-editor" hidden>
+        <div class="panel">
+          <h2>The skill editor</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Open it</span>
+              <button type="button" id="skills-open">chat.openSkillEditor()</button>
+            </div>
+            <label class="ctl check"
+              ><span>Send the CSRF header</span> <input type="checkbox" id="skills-csrf" checked
+            /></label>
+          </div>
+        </div>
+      </section>
+      <section data-scenario="requests" hidden>
+        <div class="panel">
+          <h2>chat.request</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Fetch</span>
+              <button type="button" id="req-send">chat.request("/agents-web-components/demo/whoami/")</button>
+            </div>
+            <div class="ctl wide"><span>The server saw</span><output id="req-out">-</output></div>
+            <label class="ctl check"
+              ><span>data-retry-unauthorized</span> <input type="checkbox" id="req-retry"
+            /></label>
+            <div class="ctl wide">
+              <span>Expire the token</span>
+              <button type="button" id="req-expire">chat.request("/agents-web-components/demo/expiring/")</button>
+            </div>
+            <div class="ctl wide"><span>Answered</span><output id="req-expire-out">-</output></div>
+          </div>
+          <h2>chat.registerContext</h2>
+          <div class="controls">
+            <label class="ctl check"
+              ><span>Register an entry</span> <input type="checkbox" id="ctx-on" checked
+            /></label>
+            <div class="ctl wide"><span>Entry</span><output id="ctx-out">-</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The element's headers.</strong> This page sets <code>chat.headers</code> and
+              <code>chat.getHeaders</code>. <code>chat.request</code> is <code>fetch</code> as the
+              element authenticates, so the mock server's echo shows both on a request the host
+              made itself.
+            </li>
+            <li>
+              <strong>A 401 retried once.</strong> <em>Expire the token</em> makes the next
+              <code>getHeaders</code> read hand over a stale token, which the mock server refuses
+              with 401. Without <code>data-retry-unauthorized</code> the answer is that 401, after one
+              read. Tick the box and press it again: the request goes once more, <code>getHeaders</code>
+              is read a second time and hands over a fresh token, and the answer is 200.
+            </li>
+            <li>
+              <strong>Run context.</strong> <em>Show the context</em> lists what the run carried: the
+              place, the page map, and the entry registered here. Untick the box and press it again: the
+              function <code>registerContext</code> returned has removed it.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="resume-and-fork" hidden>
+        <div class="panel">
+          <h2>The stored conversation</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Open it</span>
+              <span class="inline">
+                <button type="button" id="fork-open">chat.switchThread("launch")</button>
+              </span>
+            </div>
+            <label class="ctl"
+              ><span>Placement</span>
+              <select id="fork-placement">
+                <option value="floating">floating</option>
+                <option value="embedded">embedded</option>
+              </select></label
+            >
+            <div class="ctl wide"><span>ag-ui-thread</span><output id="fork-state">-</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Fork an early run.</strong> Open the stored conversation, type a turn, open the
+              header's checkpoint control and press Fork on <em>Plan a launch for the spring</em>. A
+              new conversation opens (<code>ag-ui-thread</code> with reason <code>fork</code>); once
+              the answer ends, the first exchange is drawn above your turn.
+            </li>
+            <li>
+              <strong>The original is whole.</strong> History lists both conversations; the stored
+              one still holds its three turns, after a reload of the tab too.
+            </li>
+            <li>
+              <strong>Resume is on one row.</strong> Only the newest run of the conversation on
+              screen offers it. Resume it and the turn is added to that conversation; open the panel
+              again and the new run is the one that offers it.
+            </li>
+            <li>
+              <strong>A panel left open.</strong> Open the panel, add a turn to the same conversation
+              in another tab, then press Resume here: the composer says the run can't be resumed, and
+              keeps what you typed.
+            </li>
+            <li>
+              <strong>Both widths.</strong> At about 360px the buttons wrap under the label and stay
+              on one line, whether a row has one or two.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="detached-runs" hidden>
+        <div class="panel">
+          <h2>Two threads</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Switch</span>
+              <span class="inline">
+                <button type="button" id="det-a">chat.switchThread("detached-a")</button>
+                <button type="button" id="det-b">chat.switchThread("detached-b")</button>
+              </span>
+            </div>
+            <label class="ctl"
+              ><span>Placement</span>
+              <select id="det-placement">
+                <option value="floating">floating</option>
+                <option value="embedded">embedded</option>
+              </select></label
+            >
+            <div class="ctl wide"><span>On screen</span><output id="det-state">-</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Switch away mid-answer and back.</strong> Open thread A, send anything (the
+              answer takes about ten seconds), switch to B while it streams, then back to A. The
+              answer is complete, or still streaming and finishes; no cancel is posted. The mock
+              server prints each request it answers under <code>/detached/</code>.
+            </li>
+            <li>
+              <strong>Stop posts a cancel.</strong> Press Stop mid-answer: the server log shows
+              <code>POST /detached/threads/&lt;id&gt;/cancel/</code>, and the composer is back at
+              once.
+            </li>
+            <li>
+              <strong>Stop, then Send at once.</strong> The cancel lands about three seconds after
+              it is asked for, so a turn sent in that window is refused with a 409: the element joins
+              the run again, the turn waits as a chip above the composer, and it is sent when the
+              run ends.
+            </li>
+            <li>
+              <strong>Both placements at both widths.</strong> Floating and embedded, at about 360px
+              and at desktop width: the chip row, the Stop button and the replayed answer.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="child-sessions" hidden>
+        <div class="panel">
+          <h2>A parent and its children</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Open</span>
+              <span class="inline">
+                <button type="button" id="cs-parent">chat.switchThread("children-parent")</button>
+                <button type="button" id="cs-offsite">chat.switchThread("children-offsite")</button>
+                <button type="button" id="cs-reports">chat.switchThread("children-reports")</button>
+              </span>
+            </div>
+            <label class="ctl check" title="Call preventDefault() on ag-ui-open-thread, as a host routing threads across agents would"
+              ><input type="checkbox" id="cs-route" /><span>Host takes ag-ui-open-thread</span></label
+            >
+            <label class="ctl"
+              ><span>Placement</span>
+              <select id="cs-placement">
+                <option value="floating">floating</option>
+                <option value="embedded">embedded</option>
+              </select></label
+            >
+            <div class="ctl wide"><span>Last ag-ui-open-thread</span><output id="cs-last">-</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The links survive a reload.</strong> Open the parent: each of its two
+              start_session cards carries a link to its child, read from the receipt in the
+              result. Reload the page; the links are still there.
+            </li>
+            <li>
+              <strong>A child that needs you.</strong> The reconcile child is parked on an
+              approval, so its link reads "The researcher task needs you", in the danger colour,
+              and the parent shows no approve button. Follow it: the approval is in the child's
+              thread.
+            </li>
+            <li>
+              <strong>The breadcrumb.</strong> On a child, a line under the header reads "From
+              Research the March invoices" and opens the parent. Shorten the panel to about 240px:
+              it stays one line, ellipsised.
+            </li>
+            <li>
+              <strong>The drawer.</strong> Open the history: the two children sit indented under
+              the parent; the venue child, from today, sits under the ten-day-old offsite plan in
+              Older; the orphan stands at the top level. Type "suppliers" in the filter and the
+              child shows alone, without its parent.
+            </li>
+            <li>
+              <strong>Reports, long and short.</strong> Open "children-reports", or send the second
+              prompt for the same cards live. The two long reports are cut, with Show more under
+              them; the short one and the long question show whole. Headings, the table and the code
+              block look as they do in an answer, and the javascript: link does nothing. Tab
+              through the ledger report: reaching the credit note link opens it.
+            </li>
+            <li>
+              <strong>A live link.</strong> Send the first prompt: the start_session card gets its link
+              as the result streams in.
+            </li>
+            <li>
+              <strong>Grouped tool display.</strong> Set the tool display to grouped: the two
+              cards fold into one step row, and the links, the needs-you one included, show only
+              once the row is opened.
+            </li>
+            <li>
+              <strong>Host routing.</strong> Tick the box and follow a link: the event is logged and
+              the chat stays where it is.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="tabs" hidden>
+        <div class="panel">
+          <h2>The host's tab strip</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Tabs</span>
+              <span class="inline" id="tabs-strip"></span>
+            </div>
+            <div class="ctl wide">
+              <span>Open</span>
+              <span class="inline">
+                <button type="button" id="tabs-new">chat.newChat()</button>
+                <button type="button" id="tabs-history">chat.openTab(next from history)</button>
+              </span>
+            </div>
+            <div class="ctl wide"><span>Last ag-ui-tabs</span><output id="tabs-out">-</output></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The strip is the host's.</strong> This page calls <code>chat.openTab</code> on
+              load, which starts tracking; every button in the strip is drawn here from
+              <code>ag-ui-tabs</code>, and the active one is marked from <code>ag-ui-thread</code>.
+            </li>
+            <li>
+              <strong>Close is not delete.</strong> Send a turn, press New chat, send another, then
+              close a tab with its x: the thread is still in the history drawer, and
+              <em>openTab(next from history)</em> brings it back. Deleting it from the drawer closes
+              its tab too.
+            </li>
+            <li>
+              <strong>Closing the tab on screen</strong> shows the next tab, else the one before,
+              else a new chat. New chat on an untouched thread reuses its tab.
+            </li>
+            <li>
+              <strong>Reload.</strong> The tabs and their titles come back, reported as
+              <code>restore</code>. Check the strip at about 360px and at desktop width.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Where the widget renders under placement="embedded". -->
+      <div class="embed-slot">
+        <ag-ui-chat
+          id="chat"
+          endpoint="/agents-web-components/demo/agent/"
+          title-text="Admin Copilot"
+          user-name="Ada"
+          data-start-open
+          data-text-animation="fade"
+          data-tool-display="grouped"
+          data-slash-commands="true"
+          data-prompt-chips="true"
+          data-transcribe-url="/agents-web-components/demo/transcribe/"
+          data-attachments-url="/agents-web-components/demo/attachments/"
+          data-runs-url="/agents-web-components/demo/runs/"
+          data-theme-toggle=""
+          show-usage
+        ></ag-ui-chat>
+      </div>
+    </main>
+
+    <!-- A host's own toolbar for collapse-to="none". -->
+    <nav class="host-bar" id="host-bar" hidden aria-label="Host toolbar">
+      <span>Host toolbar</span>
+      <span class="spacer"></span>
+      <button type="button" id="host-agent" aria-pressed="false">Agent</button>
+    </nav>
+
+    <script type="module">import "/agents-web-components/demo/worker-ready.js"; await import("/agents-web-components/demo/app/app.js");</script>
+    <script type="module">import "/agents-web-components/demo/worker-ready.js"; await import("/agents-web-components/demo/viewport-readout.js");</script>
+  </body>
+</html>

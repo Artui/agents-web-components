@@ -657,6 +657,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mentions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../uploads/" class="md-nav__link">
         
   
@@ -2334,6 +2362,11 @@ badge.</p>
 <td>Missing-placeholder skill hint. Tokens: <code>{title}</code>, <code>{fields}</code>.</td>
 </tr>
 <tr>
+<td><code>mentionsFailed</code></td>
+<td><code>The search failed. Keep typing to try again.</code></td>
+<td>Said in the mentions menu when a search for what to mention failed.</td>
+</tr>
+<tr>
 <td><code>historyCompacted</code></td>
 <td><code>Earlier turns condensed to fit the context window ({count} removed)</code></td>
 <td>Notice shown when the agent condensed earlier turns. Token: <code>{count}</code>.</td>
@@ -3602,6 +3635,11 @@ badge.</p>
 <td><code>toolPayloadFields</code></td>
 <td><code>Fields ({count})</code></td>
 <td>A nested object in a tool card's readable list, drawn as its key count. Token: <code>{count}</code>.</td>
+</tr>
+<tr>
+<td><code>toolPayloadItemOf</code></td>
+<td><code>{index} of {count}</code></td>
+<td>Heads one element of an opened list of objects or lists. Tokens: <code>{index}</code>, <code>{count}</code>.</td>
 </tr>
 <tr>
 <td><code>connectorProvenance</code></td>

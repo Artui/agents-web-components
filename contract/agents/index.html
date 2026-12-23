@@ -657,6 +657,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mentions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../uploads/" class="md-nav__link">
         
   
@@ -2317,15 +2345,15 @@ first. Read by <code>AgUiAgents.refresh</code> in <code>src/agents/ag_ui_agents.
 </tbody>
 </table>
 <h3 id="route-urls">Route URLs<a class="headerlink" href="#route-urls" title="Permanent link">&para;</a></h3>
-<p>Each URL key fills one chat attribute when the chat is mounted on the entry (<code>CHAT_ATTRIBUTES</code>
-in <code>src/agents/ag_ui_agents.ts</code>). A URL is a string, or <code>null</code> for a route the mount does not
-serve; <code>null</code> and an absent key both leave the attribute unset, except <code>connectors_url</code> and
-<code>widgets_url</code>, which a server may be older than. <code>null</code> in either removes the attribute, and an
-entry without the key leaves the attribute as it is: the page's own value, where no entry has
-replaced it. A switch from an entry with the key to one without it therefore keeps the first
-entry's URL, and the page's own value does not come back. A server that sends either key should
-therefore send it in every entry, with <code>null</code> where the mount does not serve the route. The page's
-side is in <a href="../../agents/#urls-an-older-server-does-not-send">URLs an older server does not send</a>.</p>
+<p>Each URL key fills one chat attribute when the chat is mounted on the entry (<code>CHAT_ATTRIBUTES</code> in
+<code>src/agents/ag_ui_agents.ts</code>). A URL is a string, or <code>null</code> for a route the mount does not serve;
+<code>null</code> and an absent key both leave the attribute unset, except <code>connectors_url</code>, <code>widgets_url</code> and
+<code>mentions_url</code>, which a server may be older than. <code>null</code> in one removes the attribute, and an entry
+without the key leaves the attribute as it is: the page's own value, where no entry has replaced it.
+A switch from an entry with the key to one without it therefore keeps the first entry's URL, and the
+page's own value does not come back. A server that sends one of these keys should therefore send it
+in every entry, with <code>null</code> where the mount does not serve the route. The page's side is in <a href="../../agents/#urls-an-older-server-does-not-send">URLs an
+older server does not send</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2392,19 +2420,16 @@ side is in <a href="../../agents/#urls-an-older-server-does-not-send">URLs an ol
 </tr>
 <tr>
 <td><code>mentions_url</code></td>
-<td>nothing yet</td>
+<td><code>data-mentions-url</code></td>
 <td><a href="../mentions/"><code>mentions</code></a></td>
 </tr>
 </tbody>
 </table>
-<p>django-ag-ui sends every key but <code>mentions_url</code>, <code>null</code> for a route it does not mount
-(<code>capabilities_url</code> and <code>connectors_url</code> since 0.101.0, <code>widgets_url</code> since 0.113.0); go-services
-sends every key but <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code> and <code>mentions_url</code>. No URL
-key is required, and <code>widgets_url</code> is an optional addition, so the contract version does not change
-with it.</p>
-<p><code>mentions_url</code> names the mount's <a href="../mentions/">mentions</a> route, or <code>null</code> where it serves none, so
-that a provider's chat can find the route too. No element reads it yet, so it fills no attribute.
-It is optional, and the contract version does not change with it.</p>
+<p>django-ag-ui sends every key, <code>null</code> for a route it does not mount (<code>capabilities_url</code> and
+<code>connectors_url</code> since 0.101.0, <code>widgets_url</code> since 0.113.0, <code>mentions_url</code> since 0.114.0);
+go-services sends every key but <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code> and
+<code>mentions_url</code>. No URL key is required, and <code>widgets_url</code> and <code>mentions_url</code> are optional
+additions, so the contract version does not change with them.</p>
 <h3 id="capabilities"><code>capabilities</code><a class="headerlink" href="#capabilities" title="Permanent link">&para;</a></h3>
 <p>Optional. AG-UI's <code>AgentCapabilities</code> under its wire keys, as the mount declares them; an
 undeclared key is absent, never <code>false</code>. It is AgentCapabilities alone, not the

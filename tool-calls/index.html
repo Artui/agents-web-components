@@ -681,6 +681,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#nested-objects-and-lists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nested objects and lists
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-the-server-says-about-each-argument" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -881,6 +892,34 @@
     
   
     Skills and run notices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mentions
   
 
     
@@ -2249,6 +2288,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#nested-objects-and-lists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nested objects and lists
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-the-server-says-about-each-argument" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2551,7 +2601,7 @@ opened, each of those cards says so itself and the row drops the count. <code>da
 </code></pre></div>
 <h3 id="readable-arguments-and-results">Readable arguments and results<a class="headerlink" href="#readable-arguments-and-results" title="Permanent link">&para;</a></h3>
 <p>With no configuration, a card draws the arguments, and a result that parses to a JSON object,
-as a label/value list rather than as JSON. Only the top level is listed:</p>
+as a label/value list rather than as JSON:</p>
 <ul>
 <li>each key is labelled by the rule the card head uses for a tool name (<code>invoice_id</code> reads
   "Invoice id");</li>
@@ -2562,8 +2612,9 @@ as a label/value list rather than as JSON. Only the top level is listed:</p>
   host that wants another rule formats it in <code>formatToolPayload</code>;</li>
 <li><code>true</code> and <code>false</code> read as <code>toolPayloadYes</code> / <code>toolPayloadNo</code>, and <code>null</code> or an empty string
   as <code>toolPayloadEmpty</code>;</li>
-<li>a nested array is drawn as its length (<code>toolPayloadItems</code>, "Items ({count})") and a nested
-  object as its key count (<code>toolPayloadFields</code>, "Fields ({count})"), never as its contents.</li>
+<li>in a result, a nested array is drawn as its length (<code>toolPayloadItems</code>, "Items ({count})") and a
+  nested object as its key count (<code>toolPayloadFields</code>, "Fields ({count})"), unless the page asks for
+  <a href="#nested-objects-and-lists">their contents</a>. The arguments always show theirs.</li>
 </ul>
 <p>Any other result (an array, a scalar, an empty object, text that is not JSON) keeps the
 pretty-print. A region drawn as a list has a <strong>View raw</strong> control in its heading row
@@ -2573,7 +2624,29 @@ card used to show, and back. Every key and value is set as text, never as markup
 this list too. Parts: <code>tool-card-section-head</code> (the heading row), <code>tool-card-raw-toggle</code>,
 <code>tool-card-fields</code> (the list), <code>tool-card-field</code> (one row), <code>tool-card-field-label</code>,
 <code>tool-card-field-value</code>; a value the card worded itself carries <code>data-kind</code> (<code>boolean</code>,
-<code>empty</code> or <code>count</code>, else <code>text</code>).</p>
+<code>empty</code> or <code>count</code>, else <code>text</code>), and an opened one <code>group</code> or <code>list</code>.</p>
+<h4 id="nested-objects-and-lists">Nested objects and lists<a class="headerlink" href="#nested-objects-and-lists" title="Permanent link">&para;</a></h4>
+<p>The arguments list opens what is nested in it, so a person approves a call they can read:</p>
+<ul>
+<li>an object is a group of its own rows, under its label;</li>
+<li>a list of plain values is a bulleted list beside its label;</li>
+<li>a list with an object or a list in it is numbered, each element headed by its place
+  (<code>toolPayloadItemOf</code>, "{index} of {count}"), after the element's own <code>title</code> if the schema gives one;</li>
+<li>an empty object or list reads as <code>toolPayloadEmpty</code>.</li>
+</ul>
+<p>It opens three levels of fields, the arguments being the first, and three lists inside one another.
+Anything deeper is drawn as its count. A nested field marked <a href="#what-the-server-says-about-each-argument"><code>x-hidden</code></a>
+is left out of the list, as a top-level argument is. A nested value whose every field is hidden (and a
+list whose <code>items</code> are marked hidden) draws as its count, which says that something is there without
+showing it. View raw and Edit as JSON show everything, hidden fields included.</p>
+<p>A result keeps the counts, since it can hold far more than a call. A page that wants results opened
+the same way, in the readable list and in <a href="#a-list-result-drawn-as-titled-rows">titled rows</a>, says so:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-result-nested</span><span class="o">=</span><span class="s">"expand"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The attribute is read as each result is drawn, so a change reaches the results after it. Any other
+value, or none, keeps the counts. Parts: <code>tool-card-field-group</code> (an object's rows),
+<code>tool-card-field-items</code> (a list), <code>tool-card-field-item</code> (one element) and
+<code>tool-card-field-item-label</code> (a numbered element's heading). The rows inside keep the parts above.</p>
 <h4 id="what-the-server-says-about-each-argument">What the server says about each argument<a class="headerlink" href="#what-the-server-says-about-each-argument" title="Permanent link">&para;</a></h4>
 <p>The arguments list reads more of the tool's schema when it has it: a client tool's own
 <code>parameters.properties</code>, else the <code>arguments</code> projection on the <code>data-tools-url</code> catalog's
@@ -2585,7 +2658,10 @@ Per argument:</p>
   keeps the constant);</li>
 <li><code>format: "date"</code> and <code>"date-time"</code> draw a string through <code>Intl.DateTimeFormat</code> in the
   chat's locale (a date as its calendar day), and fall back to the text if it does not parse;</li>
-<li><code>x-hidden: true</code> leaves the argument out of the list; View raw still shows it.</li>
+<li><code>x-hidden: true</code> leaves the argument out of the list; View raw and Edit as JSON still show it;</li>
+<li><code>properties</code> says the same of an object's fields, and <code>items</code> of a list's elements (see
+  <a href="../contract/tools/#nested-arguments">the tools contract</a>). A nested key it does not describe reads
+  under its prettified name.</li>
 </ul>
 <p>A malformed <code>arguments</code> costs only itself: the entry keeps its label. The result region never
 reads them, since a result's keys are not arguments; it reads the entry's <code>result</code> instead.</p>
@@ -2616,14 +2692,14 @@ sentence. <code>formatToolPayload</code> is the seam: it is asked about each reg
 card and may return a <code>Node</code> to take it over, a <code>string</code> to replace its text, or
 <code>null</code> to leave the built-in rendering (the readable list, or the pretty-print)
 alone. A region the host draws gets no View raw control.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatToolPayload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">.</span><span class="nx">kind</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"result"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">toolName</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"list_orders"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w"> </span><span class="c1">// everything else keeps the default rendering</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">table</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s2">"table"</span><span class="p">);</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="c1">// ... build it from JSON.parse(payload.text)</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">table</span><span class="p">;</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">};</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatToolPayload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">.</span><span class="nx">kind</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"result"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">toolName</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"list_orders"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w"> </span><span class="c1">// everything else keeps the default rendering</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">table</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s2">"table"</span><span class="p">);</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="c1">// ... build it from JSON.parse(payload.text)</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">table</span><span class="p">;</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">};</span>
 </code></pre></div>
 <p>Both halves come through the same hook, told apart by <code>kind</code>: <code>arguments</code>
 carries the parsed record the call was made with, <code>result</code> the raw string the
@@ -2688,7 +2764,7 @@ Re-theme it via custom properties (or the <code>tool-card-icon</code> part): <co
 <code>--ag-ui-tool-icon-error</code>, <code>--ag-ui-tool-icon-declined</code>, <code>--ag-ui-tool-icon-interrupted</code>
 (quoted-string glyphs) and <code>--ag-ui-tool-spin-duration</code> (spinner
 speed; the spin respects <code>prefers-reduced-motion</code>).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-display</span><span class="o">=</span><span class="s">"compact"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-display</span><span class="o">=</span><span class="s">"compact"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="delegated-sub-agents">Delegated sub-agents<a class="headerlink" href="#delegated-sub-agents" title="Permanent link">&para;</a></h2>
 <p>A run that hands work to a sub-agent reads as a stall. The parent's
@@ -3036,10 +3112,10 @@ Both have <code>subAgentStop</code> as their accessible name and tooltip; for a 
 row's is named <code>stop</code>.</p>
 <p>To swap the row's mark for your own, style its part, <code>tool-group-stop-icon</code>: the drawn mark takes
 the holder's <code>color</code>, so make that transparent and paint yours as its background:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-group-stop-icon</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">transparent</span><span class="p">;</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/stop.svg"</span><span class="p">)</span><span class="w"> </span><span class="kc">center</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">contain</span><span class="w"> </span><span class="kc">no-repeat</span><span class="p">;</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-group-stop-icon</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">transparent</span><span class="p">;</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/stop.svg"</span><span class="p">)</span><span class="w"> </span><span class="kc">center</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">contain</span><span class="w"> </span><span class="kc">no-repeat</span><span class="p">;</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">}</span>
 </code></pre></div>
 <p>A slot cannot be used, since the row repeats and a named slot can only be filled once.</p>
 <h3 id="child-sessions">Child sessions<a class="headerlink" href="#child-sessions" title="Permanent link">&para;</a></h3>
@@ -3094,12 +3170,12 @@ chat cannot tell which agent it serves, so unless a listener calls
 letting go of a run in flight. A host whose child runs on another agent's mount
 takes the event, opens that thread where it lives, and prevents the default (under an
 <a href="../agents/#several-agents-under-one-provider"><code>&lt;ag-ui-agents&gt;</code> provider</a> that is done for a listed agent):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-open-thread"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nx">openAgentThread</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-open-thread"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nx">openAgentThread</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">});</span>
 </code></pre></div>
 <p>Nothing to opt into. The breadcrumb and the needs-you wording wait for a list:
 after a reload straight onto a child under a remote store, that is the first
@@ -3107,13 +3183,16 @@ drawer open, switch or <code>data-thread-status</code> tick.</p>
 <h2 id="editing-a-gated-call-before-approving-it">Editing a gated call before approving it<a class="headerlink" href="#editing-a-gated-call-before-approving-it" title="Permanent link">&para;</a></h2>
 <p>AG-UI's resume payload carries <code>editedArgs</code>, and the protocol gates it on the
 agent's own <code>approveWithEdits</code> capability. The approval card can offer it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approveWithEdits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// your server accepts editedArgs</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approveWithEdits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// your server accepts editedArgs</span>
 </code></pre></div>
 <p><strong>Off by default, and an assertion about your server rather than a
 negotiation</strong> — capabilities are not on the wire this component reads, so it
 cannot check. Turned on against a server that ignores <code>editedArgs</code>, a user would
 edit arguments it silently discards, which is worse than not offering.</p>
-<p>The card then offers the call's arguments for editing. <code>editedArgs</code> rides
+<p>The card then reads the call as the same labelled list the tool card draws,
+<a href="#nested-objects-and-lists">nested values</a> opened, and <strong>Edit as JSON</strong> opens a field with its
+arguments as JSON in the list's place. Approving from the list sends the call as proposed. A call
+with nothing to list, whose every argument is <code>x-hidden</code>, has the field at once. <code>editedArgs</code> rides
 the resume payload <strong>only when something actually changed</strong>, so a server can tell
 "approved as proposed" from "approved, but like this" without diffing what it
 already sent. Unparseable JSON, or JSON that is not an object, keeps the card
@@ -3124,8 +3203,7 @@ for — the card is where the arguments still are.</p>
 <h3 id="editing-in-fields-rather-than-json">Editing in fields rather than JSON<a class="headerlink" href="#editing-in-fields-rather-than-json" title="Permanent link">&para;</a></h3>
 <p>When the tool has an argument projection (the catalog's <code>arguments</code>, see
 <a href="#what-the-server-says-about-each-argument">What the server says about each argument</a>, or a
-client tool's own <code>parameters.properties</code>) and no argument is nested, the card reads the call
-as the same labelled list the tool card draws, with two buttons:</p>
+client tool's own <code>parameters.properties</code>) and no argument is nested, the list has two buttons:</p>
 <ul>
 <li><strong>Edit</strong> opens a field per argument, labelled by its <code>title</code>. The projection carries no
   type, so the field follows the value: a boolean is a checkbox, a number a number field, a
@@ -3137,9 +3215,8 @@ as the same labelled list the tool card draws, with two buttons:</p>
   does. A field left as it was is not an edit, so an untouched form approves as proposed.</li>
 <li><strong>Edit as JSON</strong> opens the JSON field described above, unchanged.</li>
 </ul>
-<p>Approving from the list sends the call as proposed. A call with a nested argument, a <code>null</code> for
-an argument described as an object or a list, or a tool with no projection, gets the JSON field
-at once. The list keeps the tool card's
+<p>A call with a nested argument, a <code>null</code> for an argument described as an object or a list, or a tool
+with no projection, has Edit as JSON alone. The list keeps the tool card's
 parts (<code>tool-card-fields</code>, <code>tool-card-field</code>), so a host's <code>::part</code> rule for them reaches it
 too; the form's own are listed under <a href="../theming/#parts-and-slots">Parts and slots</a>.</p>
 

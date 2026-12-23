@@ -657,6 +657,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mentions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../uploads/" class="md-nav__link">
         
   
@@ -2357,7 +2385,7 @@ paths.</p>
 <tr>
 <td><code>AgentEntry</code></td>
 <td>type</td>
-<td>One directory entry: <code>id</code>, <code>name</code>, <code>description</code>, <code>endpoint</code> and one URL per route, <code>null</code> where the mount serves none (<code>routines_url</code>, <code>capabilities_url</code>, <code>connectors_url</code> and <code>widgets_url</code> may be absent from an older server), and <code>capabilities</code>, optional: what the mount declares of AG-UI's <code>AgentCapabilities</code>.</td>
+<td>One directory entry: <code>id</code>, <code>name</code>, <code>description</code>, <code>endpoint</code> and one URL per route, <code>null</code> where the mount serves none (<code>routines_url</code>, <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code> and <code>mentions_url</code> may be absent from an older server), and <code>capabilities</code>, optional: what the mount declares of AG-UI's <code>AgentCapabilities</code>.</td>
 </tr>
 <tr>
 <td><code>CapabilitiesDocument</code></td>
@@ -2957,6 +2985,7 @@ paths.</p>
 </tbody>
 </table>
 <h2 id="mentions">Mentions<a class="headerlink" href="#mentions" title="Permanent link">&para;</a></h2>
+<p><a href="../mentions/">The menu</a> is <code>data-mentions-url</code> on the chat and needs no import.</p>
 <table>
 <thead>
 <tr>
@@ -3053,12 +3082,12 @@ paths.</p>
 <tr>
 <td><code>ToolCallCardOptions</code></td>
 <td>type</td>
-<td>Per-card wiring beyond name / args / label / strings: <code>formatPayload</code> and <code>display</code> (a <code>PayloadDisplay</code>, read by the arguments region only).</td>
+<td>Per-card wiring beyond name / args / label / strings: <code>formatPayload</code>, <code>display</code> (a <code>PayloadDisplay</code>, read by the arguments region only) and <code>nestedResult</code> (how the result draws nested values, <code>count</code> or <code>expand</code>, asked as it is drawn).</td>
 </tr>
 <tr>
 <td><code>PayloadDisplay</code></td>
 <td>type</td>
-<td>How a card's arguments read: <code>{ arguments?, locale? }</code>, an <code>ArgumentDisplays</code> map and the <code>Intl</code> locale dates draw in.</td>
+<td>How a card's arguments read: <code>{ arguments?, locale?, nested? }</code>, an <code>ArgumentDisplays</code> map, the <code>Intl</code> locale dates draw in, and whether nested values draw as a <code>count</code> or <code>expand</code> (a tool card's arguments and the approval card always expand).</td>
 </tr>
 <tr>
 <td><code>requestConfirmation(host, request, options?)</code></td>
@@ -3113,7 +3142,7 @@ paths.</p>
 <tr>
 <td><code>ApprovalOptions</code></td>
 <td>type</td>
-<td><code>{ signal?, strings?, onEdit?, display?, metadata?, alwaysAllow? }</code> — abort resolves the card as denied; <code>strings</code> localizes it; passing <code>onEdit</code> offers the call's arguments for editing and is called only when they actually changed; <code>display</code> is the call's argument projection, which with <code>onEdit</code> turns a flat call's editor into a labelled list with Edit (a field per argument) and Edit as JSON; <code>metadata</code> is the interrupt's, whose <code>connector</code> adds the line naming it; <code>alwaysAllow</code> (<code>{ tool, save }</code>) offers Always allow beside that line, <code>save(connectorId)</code> called on a ticked approval without the card waiting.</td>
+<td><code>{ signal?, strings?, onEdit?, display?, metadata?, alwaysAllow? }</code> — abort resolves the card as denied; <code>strings</code> localizes it; passing <code>onEdit</code> offers the call's arguments for editing and is called only when they actually changed; with <code>onEdit</code> the call reads as a labelled list with Edit as JSON, and <code>display</code>, its argument projection, labels it and gives a flat call Edit (a field per argument) too; <code>metadata</code> is the interrupt's, whose <code>connector</code> adds the line naming it; <code>alwaysAllow</code> (<code>{ tool, save }</code>) offers Always allow beside that line, <code>save(connectorId)</code> called on a ticked approval without the card waiting.</td>
 </tr>
 <tr>
 <td><code>ApprovalRenderer</code></td>

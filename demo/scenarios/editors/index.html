@@ -654,6 +654,13 @@
                 <button type="button" data-mention="gone">Mention nobody the text names</button>
               </span>
             </div>
+            <div class="ctl wide">
+              <span>draft</span>
+              <span class="inline">
+                <button type="button" id="mention-draft-set">Set it to "Tell @Ana Silva"</button>
+                <button type="button" id="mention-draft-add">Append " today"</button>
+              </span>
+            </div>
             <label class="ctl check"
               ><span>Style ::part(mention)</span> <input type="checkbox" id="mention-part"
             /></label>
@@ -683,8 +690,15 @@
               <strong>Direction.</strong> In Hebrew text the @ stays before the name it belongs to.
             </li>
             <li>
-              <strong>No menu.</strong> The composer does not offer mentions yet, so only a page's
-              own <code>sendMessage</code> adds one.
+              <strong>The menu.</strong> Type <code>Ask @an</code> in the composer, or
+              <code>#</code>: the arrows move, Enter or Tab chooses, Escape closes.
+              <code>@many</code> lists more than fit, <code>@slow</code> answers after two seconds
+              and <code>@fail</code> fails. <code>a@b.com</code> and <code># Heading</code> open
+              nothing, and <code>/</code> opens the skills in its place.
+            </li>
+            <li>
+              <strong>A chosen mention.</strong> Backspace after it takes out all of it. The two
+              draft buttons show that new text lets go of it, and appended text does not.
             </li>
           </ul>
         </div>
@@ -979,6 +993,42 @@
               Its folded row reads <em>1 pre-approved</em> and still opens, onto the routine's note;
               opened, the count is gone. <em>Approved without asking</em> folds three calls into
               <em>2 pre-approved</em>. Set the tool group display to minimal: both still hold.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="nested-arguments" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>Nested results</span>
+              <select id="cfg-tool-nested">
+                <option value="expand" selected>expand</option>
+                <option value="count">count (the default)</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Approve a nested call.</strong> Every value of <code>register_group</code> shows
+              with its label: the address as a group, the companies numbered, their people inside them,
+              the tags as a plain list and the empty loan as <em>None</em>. Below the third level a
+              value is a count. The hidden <code>trace_id</code> shows only in <em>View raw</em>.
+            </li>
+            <li>
+              <strong>Edit before approving.</strong> This page sets <code>approveWithEdits</code>, so the
+              approval card repeats the list over <em>Edit as JSON</em>, which opens the JSON field in its
+              place. A page that leaves it unset has the tool card's list alone.
+            </li>
+            <li>
+              <strong>A nested result.</strong> Open the step to see the result. It opens its groups only
+              because this page sets <code>data-tool-result-nested="expand"</code>; pick
+              <em>count</em> and ask again to see the default.
             </li>
           </ul>
         </div>

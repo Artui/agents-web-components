@@ -657,6 +657,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mentions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../uploads/" class="md-nav__link">
         
   
@@ -2187,7 +2215,7 @@ agent at a time.</p>
   <code>data-tools-url</code>, <code>data-threads-url</code>, <code>data-runs-url</code>, <code>data-skills-url</code>,
   <code>data-skill-editor-url</code>, <code>data-routines-url</code>, <code>data-attachments-url</code>,
   <code>data-transcribe-url</code> and <code>data-capabilities-url</code> (removed where the entry has <code>null</code> or no such
-  key), <code>data-connectors-url</code> and <code>data-widgets-url</code> (removed at <code>null</code>,
+  key), <code>data-connectors-url</code>, <code>data-widgets-url</code> and <code>data-mentions-url</code> (removed at <code>null</code>,
   <a href="#urls-an-older-server-does-not-send">left as they are</a> without the key), and put back where it
   was. That is how a chat applies its
   <a href="../quickstart/#when-each-attribute-is-read">connect-time attributes</a>, so no warning is raised, and like any
@@ -2244,9 +2272,10 @@ throws naming the tag when another class holds it. A lone <code>&lt;ag-ui-chat&g
 works as it always has. Runs and reattach stay in the chat. The element is an ordinary inline
 element, so give it <code>display: contents</code> when it should not affect layout.</p>
 <h3 id="urls-an-older-server-does-not-send">URLs an older server does not send<a class="headerlink" href="#urls-an-older-server-does-not-send" title="Permanent link">&para;</a></h3>
-<p>A server may be older than two keys of a directory entry: <code>connectors_url</code>, which fills the chat's
-<code>data-connectors-url</code>, and <code>widgets_url</code>, which fills <code>data-widgets-url</code>. An entry without one of
-them does not say the agent lacks the route, so the chat's attribute stays:</p>
+<p>A server may be older than three keys of a directory entry: <code>connectors_url</code>, which fills the chat's
+<code>data-connectors-url</code>, <code>widgets_url</code>, which fills <code>data-widgets-url</code>, and <code>mentions_url</code>, which
+fills <code>data-mentions-url</code>. An entry without one of them does not say the agent lacks the route, so
+the chat's attribute stays:</p>
 <table>
 <thead>
 <tr>
@@ -2275,8 +2304,8 @@ them does not say the agent lacks the route, so the chat's attribute stays:</p>
   one at <code>null</code> offers nothing. An entry with a <code>capabilities_url</code> too offers it only where that
   document names <code>widgets</code> in its <code>surfaces</code>.</li>
 <li><strong>On an older server, set the attribute yourself.</strong> No entry has the key, so a
-  <code>data-widgets-url</code> or <code>data-connectors-url</code> the page writes on the chat stays through every
-  switch.</li>
+  <code>data-widgets-url</code>, <code>data-connectors-url</code> or <code>data-mentions-url</code> the page writes on the chat
+  stays through every switch.</li>
 <li><strong>A directory that mixes the two carries a URL over.</strong> After a switch from an entry with the key
   to one without it, the chat keeps the first agent's URL, so Save there asks the first agent's
   server, and the page's own value does not come back. A server normally sends the key in every
@@ -2295,8 +2324,8 @@ object a directory entry carries as <code>capabilities</code> plus three keys of
 </code></pre></div>
 <ul>
 <li><strong><code>surfaces</code></strong> names the optional surfaces the server serves: <code>threads</code>, <code>thread-runs</code>, <code>runs</code>,
-  <code>tools</code>, <code>skills</code>, <code>skill-editor</code>, <code>routines</code>, <code>attachments</code>, <code>transcribe</code> and <code>connectors</code>.
-  Unknown names are ignored. A surface is used only when the document names it <strong>and</strong> its
+  <code>tools</code>, <code>skills</code>, <code>skill-editor</code>, <code>routines</code>, <code>attachments</code>, <code>transcribe</code>, <code>connectors</code>,
+  <code>mcp-apps</code>, <code>widgets</code> and <code>mentions</code>. Unknown names are ignored. A surface is used only when the document names it <strong>and</strong> its
   attribute is set: one left out sends no request and draws no control, whatever its attribute
   says. Above, routines are not named, so the chat shows no Routines button. Names only: each
   route still comes from its attribute.</li>
@@ -2328,8 +2357,8 @@ object a directory entry carries as <code>capabilities</code> plus three keys of
   <code>getCapabilities()</code> answers for a directory entry. Hide on a declaration, never on <code>undefined</code>.</li>
 <li><strong>Under a provider</strong> the entry's <code>capabilities_url</code> fills <code>data-capabilities-url</code>, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
-  The entry's <code>connectors_url</code> and <code>widgets_url</code> fill <code>data-connectors-url</code> and <code>data-widgets-url</code>
-  likewise; see <a href="#urls-an-older-server-does-not-send">URLs an older server does not send</a>.
+  The entry's <code>connectors_url</code>, <code>widgets_url</code> and <code>mentions_url</code> fill <code>data-connectors-url</code>,
+  <code>data-widgets-url</code> and <code>data-mentions-url</code> likewise; see <a href="#urls-an-older-server-does-not-send">URLs an older server does not send</a>.
   <code>registerMcpApps({ url })</code> is a host call, not an attribute, so <code>mcp-apps</code> gates nothing here.</li>
 </ul>
 <h2 id="an-agents-home">An agents home<a class="headerlink" href="#an-agents-home" title="Permanent link">&para;</a></h2>

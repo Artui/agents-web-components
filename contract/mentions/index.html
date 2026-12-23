@@ -657,6 +657,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../mentions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mentions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../uploads/" class="md-nav__link">
         
   
@@ -2191,10 +2219,9 @@
 agent is told what it names. <code>data-mentions-url</code> points at a server that offers mentions. This page
 is the contract that server answers, with the schema <a href="../mentions.schema.json"><code>mentions.schema.json</code></a>:
 the triggers it offers, the matches a search answers, and the reference a user message carries.</p>
-<p><strong>The chat does not use this surface yet.</strong> It has no menu, and no element reads
-<code>data-mentions-url</code>. The chat does send and draw <a href="#the-reference-on-a-message">the reference</a>: until
-the composer's menu ships, a message carries one only when the page itself passes it to
-<a href="../../quickstart/#mentions-in-a-message-you-send"><code>sendMessage</code></a>. A server can be checked with the
+<p>The chat reads it for <a href="../../mentions/">the composer's menu</a>, and sends and draws
+<a href="#the-reference-on-a-message">the reference</a>, which a page can also pass to
+<a href="../../quickstart/#mentions-in-a-message-you-send"><code>sendMessage</code></a> itself. A server can be checked with the
 <a href="#the-conformance-kit">conformance kit</a>.</p>
 <p>The surface sits beside the <a href="../#levels">levels</a>, as <a href="../widgets/">widgets</a> does: its level is
 <code>null</code>, so a server that serves it does not move the level it reaches, and a server that serves none
@@ -2203,7 +2230,7 @@ of it conforms as before. A server that serves it names it <code>mentions</code>
 point at it with <code>mentions_url</code>.</p>
 <h2 id="the-promise">The promise<a class="headerlink" href="#the-promise" title="Permanent link">&para;</a></h2>
 <p>Declaring <code>mentions</code> promises more than the two reads: <strong>the run reads <code>metadata.mentions</code></strong>. The
-chat will send each mention the person picked as <a href="#the-reference-on-a-message">a reference</a> on the
+chat sends each mention the person picked as <a href="#the-reference-on-a-message">a reference</a> on the
 user message, and a server that serves this surface resolves those references and tells its agent
 what they name. A server that offers the menu but never reads that key lets a person pick a mention
 the agent is never told about. In a <a href="../capabilities/">capabilities document</a>, naming <code>mentions</code> in
