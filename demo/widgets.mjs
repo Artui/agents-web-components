@@ -14,7 +14,8 @@
 // - PUT    /widgets/<id>/pin/      and DELETE, each a 204
 // - DELETE /widgets/<id>/          a 204, and it is gone; a 403 for "november", which this
 //                                  server lets only Ana Sousa delete. A list asked for with
-//                                  X-Demo-Restore has every first one again
+//                                  X-Demo-Restore has every first one again. A list asked for
+//                                  with X-Demo-Refuse-List is refused with the status it names
 // - PATCH  /widgets/<id>/          share it or take it back, where its row's "scopes" says so:
 //                                  "months" and "october" go either way, "images" taken back is
 //                                  Ana Sousa's alone and leaves the list, and "reminders" is a
@@ -24,7 +25,8 @@
 //
 // "months" is live and holds charts alone: its amounts change at each read, and /budget is refused.
 //
-// "reminders" is live, its one path bound: the invoices of "invoices" still waiting, and a button.
+// "reminders" is live, its two paths bound: the invoices of "invoices" still waiting, a button, and
+// the page's own Table of who owes what, with text that a file for a spreadsheet has to be careful of.
 //
 // "invoices" is live. Its /invoices and /collected are read again and change each time,
 // /delivery fails on every third read, /budget is refused, /note is held by the page, and
@@ -89,9 +91,27 @@ const PATHS = [
 const NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
 /** The small live widget with nothing frozen, whose share the server refuses for its button. */
 const REMINDER_COMPONENTS = [
-  { id: "root", component: "Column", children: ["waiting", "remind"] },
+  { id: "root", component: "Column", children: ["waiting", "owing", "remind"] },
   text("waiting", format("Invoices waiting to be paid: ${/waiting}")),
+  {
+    id: "owing",
+    component: "Table",
+    title: "Who owes what",
+    rows: { "@path": "/owing" },
+    columns: [
+      { key: "customer", label: "Customer" },
+      { key: "balance", label: "Balance" },
+      { key: "credit", label: "Credit, as text" },
+      { key: "note", label: "Note" },
+    ],
+  },
   ...button("remind", "Send reminders", "send_reminders", { message: "Your invoice is due." }),
+];
+/** The rows of its table: the ids are not among its columns, so no export has them. */
+const OWING = [
+  { id: "c-101", customer: "Almada, Livros e Papéis", balance: 120.5, credit: "-12.50", note: "São João closes early" },
+  { id: "c-102", customer: 'The "Brook" & Sons', balance: -75, credit: "-1,234.50", note: "Call first\nthen write" },
+  { id: "c-103", customer: "Corvo Travel", balance: 0, note: "=1+1" },
 ];
 const FROZEN = { currency: "EUR", message: "Your invoice is due." };
 const SAVED = {
@@ -289,15 +309,18 @@ function monthsWidget() {
   };
 }
 
-/** What a read of "reminders" finds: the invoices still open. */
+/** What a read of "reminders" finds: how many invoices are still open, and who owes what. */
 function waitingOutcomes() {
-  return [{ path: "/waiting", status: "ok", value: open.length }];
+  return [
+    { path: "/waiting", status: "ok", value: open.length },
+    { path: "/owing", status: "ok", value: OWING },
+  ];
 }
 
-/** A live widget with one bound path and one bound button. */
+/** A live widget with two bound paths and one bound button. */
 function remindersWidget() {
   const { catalogId } = HOST_CATALOG;
-  const dataModel = { waiting: open.length };
+  const dataModel = { waiting: open.length, owing: OWING };
   const createSurface = { surfaceId: "widget-reminders", catalogId, components: REMINDER_COMPONENTS, dataModel };
   return {
     id: "reminders",
@@ -307,7 +330,7 @@ function remindersWidget() {
     pinned: pinned.has("reminders"),
     catalogId,
     operations: [{ version: "1.0", createSurface }],
-    paths: [{ path: "/waiting", binding: "bound" }],
+    paths: ["/waiting", "/owing"].map((path) => ({ path, binding: "bound" })),
     actions: [{ name: "send_reminders", binding: "bound" }],
     minRefreshSeconds: 0,
   };
@@ -584,9 +607,19 @@ function readBody(req, then) {
   req.on("end", () => then(JSON.parse(raw || "{}")));
 }
 
+/** What the page asks a request to be refused with, to show what each status does. */
+function refusalOf(req, header) {
+  return { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers[header]];
+}
+
 export function widgetsRoute(req, res, path) {
   // The chat's page sends no CSRF token, so these two ask for none.
   if (path === "/widgets/" && req.method === "GET") {
+    const unlisted = refusalOf(req, "x-demo-refuse-list");
+    if (unlisted !== undefined) {
+      json(res, unlisted, { error: "refused, as the page asked" });
+      return true;
+    }
     if (req.headers["x-demo-restore"] !== undefined) {
       for (const id of PINNED_AT_START.filter((id) => deleted.has(id))) {
         pinned.add(id);
@@ -612,8 +645,7 @@ export function widgetsRoute(req, res, path) {
     return false;
   }
   const [, id, route] = match;
-  // What the page asks to be refused with, to show what each does to a card that is drawn.
-  const refusal = { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers["x-demo-refuse"]];
+  const refusal = refusalOf(req, "x-demo-refuse");
   if (refusal !== undefined) {
     json(res, refusal, { error: "refused, as the page asked" });
   } else if (req.method !== "GET" && req.headers["x-csrftoken"] === undefined) {

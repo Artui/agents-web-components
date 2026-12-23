@@ -108,14 +108,25 @@ describe("Chat about this, from a widget to a chat", () => {
   });
 });
 
-describe("the button in a widget's header", () => {
-  it.each(["240px", "320px", "600px"])(
-    "stays inside the card beside the others at %s",
-    async (width) => {
+describe("the button in a widget's rows", () => {
+  it.each(
+    ["240px", "320px", "600px"].flatMap((width) => [
+      { width, row: "footer", value: "pin", names: ["refresh", "chat-about"] },
+      {
+        width,
+        row: "header",
+        value: "pin refresh chat-about",
+        names: ["title", "pin", "refresh", "chat-about"],
+      },
+    ]),
+  )(
+    "stays inside the $row of the card beside the others at $width",
+    async ({ width, row, value, names }) => {
       const card = await mountList(width);
-      const header = part(card, "header").getBoundingClientRect();
-      expectInside(header, part(card, "widget").getBoundingClientRect(), "header");
-      const all = ["title", "pin", "refresh", "chat-about"].map((name) => part(card, name));
+      card.setAttribute("data-header-buttons", value);
+      const header = part(card, row).getBoundingClientRect();
+      expectInside(header, part(card, "widget").getBoundingClientRect(), row);
+      const all = names.map((name) => part(card, name));
       all.forEach((element, at) => {
         const rect = element.getBoundingClientRect();
         expectInside(rect, header, element.className);

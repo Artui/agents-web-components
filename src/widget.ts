@@ -6,6 +6,7 @@ export type { A2uiHostCatalog } from "./a2ui/a2ui_host_catalog.js";
 export type { A2uiComponent } from "./a2ui/core/a2ui_component.js";
 export type { CheckFailure } from "./a2ui/core/check_failure.js";
 export type { ComponentRenderer } from "./a2ui/core/component_renderer.js";
+export type { OfferedColumn, OfferedData } from "./a2ui/core/offered_data.js";
 export type { SurfaceScope } from "./a2ui/core/surface_scope.js";
 export type { ChartComponentStrings } from "./a2ui/display/chart_component.js";
 export { chartComponent } from "./a2ui/display/chart_component.js";
@@ -30,6 +31,8 @@ export { defineWidgets } from "./widget/define_widgets.js";
 export type {
   WidgetActedDetail,
   WidgetErrorDetail,
+  WidgetExport,
+  WidgetExporter,
   WidgetLoadedDetail,
   WidgetPinnedDetail,
   WidgetRefreshedDetail,

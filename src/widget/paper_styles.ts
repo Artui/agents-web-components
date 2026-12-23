@@ -40,6 +40,10 @@ export const PAPER_STYLES = `
   font-size: 14px !important;
   line-height: 1.45 !important;
 }
+/* One after another: a new page starts only where there is no room. */
+:host(:not(:first-of-type)) {
+  margin-top: 32px !important;
+}
 @media print {
   :host {
     position: static !important;
@@ -48,9 +52,13 @@ export const PAPER_STYLES = `
     visibility: visible !important;
   }
 }
+.report,
 .title {
   margin: 0 0 4px;
   font-size: 1.4em;
+}
+.report {
+  font-size: 1.9em;
 }
 .saved,
 .failed,
@@ -101,8 +109,14 @@ svg,
 [part~="a2ui-chart"] {
   break-inside: avoid;
 }
+/* What stands above a surface stays with it, and a report's heading with its first widget. */
+.report,
 .title,
-.saved {
+.saved,
+.failed:not(:last-child),
+.withheld:not(:last-child),
+.unread:not(:last-child),
+.frozen:not(:last-child) {
   break-after: avoid;
 }
 `;

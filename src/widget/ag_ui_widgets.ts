@@ -1,14 +1,27 @@
 import type { A2uiHostCatalog } from "../a2ui/a2ui_host_catalog.js";
 import { hostCatalog } from "../a2ui/host_catalog.js";
-import { WIDGET_PINNED_EVENT, WIDGET_TAG, WIDGETS_LOADED_EVENT } from "../constants.js";
+import {
+  WIDGET_ERROR_EVENT,
+  WIDGET_LOADED_EVENT,
+  WIDGET_PINNED_EVENT,
+  WIDGET_TAG,
+  WIDGETS_LOADED_EVENT,
+} from "../constants.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import type { ClientTool } from "../tools/client_tool_registry.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { DeleteControl } from "./delete_control.js";
+import { ON_PAPER } from "./on_paper.js";
+import { printOnPaper } from "./print_on_paper.js";
+import { ReadTries } from "./read_tries.js";
+import { RefreshClock } from "./refresh_clock.js";
 import { ShareControl } from "./share_control.js";
+import { timeInWords } from "./time_in_words.js";
 import type {
+  Printable,
   WidgetAnswer,
+  WidgetExporter,
   WidgetPinnedDetail,
   WidgetRow,
   WidgetScope,
@@ -28,12 +41,17 @@ const DELETE_BUTTON = "data-delete-button";
 /** `"false"` takes Share and Stop sharing off every card. */
 const SHARE_BUTTON = "data-share-button";
 
+/** `"false"` takes the list's own Print all button off; each card's Print is `data-print-button`. */
+const PRINT_ALL_BUTTON = "data-print-all-button";
+
 /** The attributes each card carries as the list does. */
 const PASSED: readonly string[] = [
   "refresh-seconds",
   "chat-about",
   "block-remote-images",
   "data-print-button",
+  "data-export-button",
+  "data-header-buttons",
   "data-csrf-token",
   "data-csrf-cookie",
   "data-csrf-header",
@@ -50,6 +68,7 @@ const CARD_PARTS = [
   "chat-about",
   "saved",
   "surface",
+  "footer",
   "messages",
   "withheld",
   "unread",
@@ -62,6 +81,16 @@ const CARD_PARTS = [
   "consent-arguments",
   "consent-decline",
   "consent-agree",
+  "export",
+  "export-question",
+  "export-prompt",
+  "export-incomplete",
+  "export-choice",
+  "export-item",
+  "export-formats",
+  "export-cancel",
+  "export-format",
+  "export-status",
   "delete",
   "delete-question",
   "delete-prompt",
@@ -85,9 +114,14 @@ const SAID = {
   unasked: null,
   loading: "listLoading",
   failed: "listFailed",
+  retrying: "listRetrying",
+  signedOut: "listSignInExpired",
   forbidden: "listForbidden",
   drawn: null,
 } as const satisfies Record<string, keyof WidgetStrings | null>;
+
+/** The state for the statuses that take the cards away; any other that is a failure keeps them. */
+const REFUSED: Readonly<Record<number, keyof typeof SAID>> = { 401: "signedOut", 403: "forbidden" };
 
 interface Card {
   readonly row: WidgetRow;
@@ -108,6 +142,9 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * is fetched once, and whenever it changes. Reading the list again keeps the
  * cards that stay, with what is typed in them and the focus on them.
  *
+ * A read of the list that got no answer, or a `502`, `503` or `504`, is sent again by
+ * itself a few times while the document is visible, as a card's own is.
+ *
  * The pinned list takes away a card its viewer unpins, and reads itself again
  * when a widget of the same URL is pinned or unpinned elsewhere on the page.
  *
@@ -115,7 +152,11 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * with `data-delete-button="false"`. A card goes once the server has no such widget.
  * Where the server says the viewer may share its widget, or take it back, a card
  * has a button for that too, which `data-share-button="false"` turns off.
- * `data-print-button="false"` takes each card's Print button off the same way.
+ * The Print all button above the cards prints every card the list shows as one report,
+ * and `data-print-all-button="false"` takes it off.
+ * `data-print-button="false"` and `data-export-button="false"` take each card's Print and
+ * Export buttons off the same way, and `data-header-buttons` names the buttons that
+ * stand beside a card's title.
  */
 export class AgUiWidgets extends HTMLElement {
   static readonly observedAttributes = [
@@ -123,10 +164,12 @@ export class AgUiWidgets extends HTMLElement {
     "pinned",
     DELETE_BUTTON,
     SHARE_BUTTON,
+    PRINT_ALL_BUTTON,
     ...PASSED,
   ];
 
   readonly #root: ShadowRoot;
+  readonly #print = button("widgets-print");
   readonly #grid = part("div", "widgets");
   readonly #messages = part("div", "widgets-messages");
   readonly #status = part("p", "widgets-status");
@@ -142,8 +185,11 @@ export class AgUiWidgets extends HTMLElement {
   #trustedOrigins: readonly string[] = [];
   #catalog: A2uiHostCatalog | null = null;
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
+  #exporters: readonly WidgetExporter[] = [];
   #connected = false;
   #scheduled = false;
+  readonly #clock = new RefreshClock(() => void this.#load(true));
+  readonly #tries = new ReadTries(this.#clock);
   /** The read of the list on its way; aborted is superseded. */
   #reading: AbortController | null = null;
   #state: keyof typeof SAID = "unasked";
@@ -173,9 +219,13 @@ export class AgUiWidgets extends HTMLElement {
     this.#messages.append(this.#status, this.#empty);
     const list = document.createElement("div");
     list.className = "list";
-    list.append(this.#grid, this.#messages, this.#retry, this.#heard);
+    list.append(this.#print, this.#grid, this.#messages, this.#retry, this.#heard);
     this.#root.append(list);
     this.#retry.addEventListener("click", () => void this.#load());
+    this.#print.addEventListener("click", () => void this.#printAll());
+    for (const type of [WIDGET_LOADED_EVENT, WIDGET_ERROR_EVENT]) {
+      this.#root.addEventListener(type, () => this.#offerPrint());
+    }
     this.#root.addEventListener(WIDGET_PINNED_EVENT, (event) =>
       this.#pinnedHere((event as CustomEvent<WidgetPinnedDetail>).detail),
     );
@@ -260,6 +310,18 @@ export class AgUiWidgets extends HTMLElement {
     this.#drawControls();
   }
 
+  /** The formats the host writes, on every card, as a single widget's `exporters`. */
+  get exporters(): readonly WidgetExporter[] {
+    return this.#exporters;
+  }
+
+  set exporters(exporters: readonly WidgetExporter[]) {
+    this.#exporters = exporters;
+    this.#each((card) => {
+      card.exporters = exporters;
+    });
+  }
+
   /** Hand every card a tool the page holds, now and later, as a single widget's `registerTool` does. */
   registerTool(tool: ClientTool): void {
     this.#tools.set(tool.name, tool);
@@ -269,9 +331,10 @@ export class AgUiWidgets extends HTMLElement {
   /**
    * Read the list again, and resolve once it is drawn, has failed, or was left
    * for a newer read. A card whose widget is still listed stays as it is.
+   * While a try at a failed read is planned it is left to come, and this resolves at once.
    */
   reload(): Promise<void> {
-    return this.#load();
+    return this.#clock.retrying ? Promise.resolve() : this.#load();
   }
 
   connectedCallback(): void {
@@ -280,6 +343,7 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#connected = true;
     document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    this.#clock.start();
     this.#schedule();
   }
 
@@ -290,6 +354,7 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#connected = false;
     document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    this.#clock.stop();
     this.#clear();
   }
 
@@ -303,6 +368,10 @@ export class AgUiWidgets extends HTMLElement {
     }
     if (name === DELETE_BUTTON || name === SHARE_BUTTON) {
       this.#drawControls();
+      return;
+    }
+    if (name === PRINT_ALL_BUTTON) {
+      this.#offerPrint();
       return;
     }
     if (name === "data-widgets-url") {
@@ -336,8 +405,9 @@ export class AgUiWidgets extends HTMLElement {
 
   /** Read once this task ends, so what is set or pinned together counts as one change. */
   #schedule(): void {
-    // Nothing read before the change is drawn after it.
+    // Nothing read before the change is drawn after it, and no try at it is left to come.
     this.#reading?.abort();
+    this.#clock.plan(null);
     if (this.#scheduled) {
       return;
     }
@@ -359,16 +429,22 @@ export class AgUiWidgets extends HTMLElement {
     this.#say();
   }
 
-  async #load(): Promise<void> {
+  /** `again`: a try made by itself, after one that failed. */
+  async #load(again = false): Promise<void> {
     this.#scheduled = false;
     this.#reading?.abort();
     this.#reading = null;
+    this.#clock.plan(null);
+    if (!again) {
+      this.#tries.startOver();
+    }
     if (!this.isConnected || this.#url === "") {
       return;
     }
     const reading = new AbortController();
     this.#reading = reading;
-    if (this.#cards.size === 0 || !this.#retry.hidden) {
+    // A try leaves the line and the button: the line is not said twice, nor focus lost.
+    if (!again && (this.#cards.size === 0 || !this.#retry.hidden)) {
       this.#state = "loading";
       this.#say();
     }
@@ -388,9 +464,9 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#reading = null;
     if (answer.body === null) {
-      const refused = answer.status === 401 || answer.status === 403;
-      this.#state = refused ? "forbidden" : "failed";
-      if (refused) {
+      const refused = REFUSED[answer.status ?? 0];
+      this.#state = refused ?? (this.#tries.plan(answer.status) ? "retrying" : "failed");
+      if (refused !== undefined) {
         // The server no longer serves this viewer, so nothing of the last answer stays.
         this.#draw([]);
       }
@@ -550,6 +626,7 @@ export class AgUiWidgets extends HTMLElement {
     card.trustedOrigins = this.#trustedOrigins;
     card.catalog = this.#catalog;
     card.strings = this.#strings;
+    card.exporters = this.#exporters;
     for (const tool of this.#tools.values()) {
       card.registerTool(tool);
     }
@@ -569,11 +646,55 @@ export class AgUiWidgets extends HTMLElement {
     return { element: card, deletion, sharing };
   }
 
-  /** The lines under the cards, the one that is only heard, and the button. */
+  /** Show Print all while some card has a widget, or one on its way, and the browser can print. */
+  #offerPrint(): void {
+    const some = [...this.#cards.values()].some(({ element }) => {
+      const card = element[ON_PAPER]("");
+      return card.surface() !== null || card.pending() !== null;
+    });
+    const none =
+      !some ||
+      this.getAttribute(PRINT_ALL_BUTTON) === "false" ||
+      typeof window.print !== "function";
+    if (none && this.#root.activeElement === this.#print) {
+      this.#messages.focus();
+    }
+    this.#print.hidden = none;
+  }
+
+  /** Print every card there is now, in the list's order, under a heading that says when. */
+  #printAll(): Promise<void> {
+    const strings = this.#strings;
+    const title = strings[this.#pinned ? "reportPinned" : "report"];
+    const now = new Date();
+    const heading: Printable = {
+      element: this,
+      pending: () => null,
+      surface: () => null,
+      lines: () => {
+        const report = part("h2", "report");
+        report.textContent = title;
+        const time = part("time", "saved");
+        time.dateTime = now.toISOString();
+        time.textContent = fillUiString(strings.printedAt, { time: timeInWords(time.dateTime) });
+        return [report, time];
+      },
+      signal: () => null,
+    };
+    // The day tells one report's file from the next one's.
+    return printOnPaper(`${title} ${dayOf(now)}`, [
+      heading,
+      ...[...this.#cards.values()].map(({ row, element }) => element[ON_PAPER](row.title)),
+    ]);
+  }
+
+  /** The lines under the cards, the one that is only heard, and the buttons. */
   #say(): void {
     const strings = this.#strings;
+    this.#print.textContent = strings.printAll;
+    this.#offerPrint();
     const key = SAID[this.#state];
-    const failed = this.#state === "failed" || this.#state === "forbidden";
+    const failed = key !== null && this.#state !== "loading";
     const none = this.#state === "drawn" && this.#cards.size === 0;
     write(this.#status, key === null ? "" : strings[key]);
     write(this.#empty, none ? strings[this.#pinned ? "noPinnedWidgets" : "noWidgets"] : "");
@@ -588,6 +709,12 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#retry.hidden = !failed;
   }
+}
+
+/** The viewer's own day, as a file name can hold it and sort by: 2026-12-23. */
+function dayOf(time: Date): string {
+  const two = (number: number): string => String(number).padStart(2, "0");
+  return `${time.getFullYear()}-${two(time.getMonth() + 1)}-${two(time.getDate())}`;
 }
 
 /** What of a card takes focus: not its Pin button, which a key still held down would press. */

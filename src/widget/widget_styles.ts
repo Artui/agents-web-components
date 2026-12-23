@@ -79,7 +79,8 @@ const HOST_STYLES = `
   outline: 2px solid var(--_ring);
   outline-offset: 2px;
 }
-.header {
+.header,
+.footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -107,7 +108,7 @@ const HOST_STYLES = `
 .frame-button:hover {
   background: var(--_hover);
 }
-.frame-button[aria-pressed="true"] {
+.frame-button:is([aria-pressed="true"], [aria-expanded="true"]) {
   border-color: var(--_accent);
   background: var(--_wash);
   color: var(--_fg);
@@ -213,13 +214,39 @@ const HOST_STYLES = `
   justify-content: flex-end;
   gap: 6px;
 }
-/* On a line of its own where the header wraps, away from the buttons that undo. */
+/* On a line of its own where its row wraps, away from the buttons that undo. */
 .delete {
   margin-inline-start: auto;
 }
 .frame-button.delete-agree {
   border-color: currentColor;
   color: var(--_danger);
+}
+.export-formats {
+  display: contents;
+}
+.export-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.export-item {
+  flex: 1 1 12em;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid var(--_line-strong);
+  border-radius: var(--_radius);
+  background: var(--_input-bg);
+  color: var(--_fg);
+  font: inherit;
+  font-size: var(--_text-sm);
+}
+.export-item:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: 2px;
 }
 .frame-button[aria-disabled="true"] {
   opacity: 0.6;
@@ -241,7 +268,8 @@ const HOST_STYLES = `
   display: none !important;
 }
 @media (pointer: coarse) {
-  .frame-button {
+  .frame-button,
+  .export-item {
     min-height: 44px;
   }
 }

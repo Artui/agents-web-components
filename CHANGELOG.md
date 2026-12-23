@@ -7,6 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.0] — 2026-12-23
+
+### Added
+
+- **A list of saved widgets prints as one report, or saves as one PDF.** `<ag-ui-widgets>` has a Print all
+  button above its cards. It prints every card the list shows, in its order, under a heading and the time:
+  with `pinned`, the pinned ones. Each widget has the title, time and lines it has when it is printed alone, and
+  no title is parted from what is under it. A widget that could not be loaded is named with why, and one that
+  is still loading is waited for, three seconds at most, and then named as not ready. A card that refreshes, is
+  deleted or loses access while the dialog is open leaves the others as they are. New attribute:
+  `data-print-all-button`. New part: `widgets-print`. New strings: `printAll`, `report`, `reportPinned`,
+  `notReady`. See [Printing the list](https://artui.github.io/agents-web-components/widget/#printing-the-list).
+  Host opt-in: none, **every list has the button on upgrade**. A page that does not want it sets
+  `data-print-all-button="false"`; `data-print-button="false"` still takes off each card's own Print and not this
+  one. A page with its own strings translates the new ones.
+- **A saved widget exports the data behind its charts and tables.** A card of `<ag-ui-widget>` or
+  `<ag-ui-widgets>` that has a chart, or a component of the host's that offers its rows, has an Export
+  button. It asks which one, where there are several, and in which format: CSV and TSV are built in, and
+  the new property `exporters`, on either element, adds the host's own, such as Excel. An exporter is a
+  function that gets the columns, the raw rows, the widget's id and title, when the data was read and whether
+  some of it is missing. What is exported is the rows the page holds. When data is withheld or was not read
+  the question says so, and the file's name does. Text that a spreadsheet would run as a formula gets an
+  apostrophe before it in both built-in formats, and so does such text after a semicolon or a line break inside
+  a longer one, since an Excel set to semicolons begins a cell there: a line that begins with a sign inside a
+  longer text gets one too, and so does the end of a text that ends in a semicolon or a line break. No event
+  carries the data. New attribute: `data-export-button`. New types: `WidgetExporter`, `WidgetExport`, `OfferedData`, `OfferedColumn`. New parts:
+  `export`, `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`,
+  `export-formats`, `export-format`, `export-cancel`, `export-status`. New strings: `export`, `exportPrompt`,
+  `exportWhich`, `exportIncomplete`, `exportIncompleteName`, `exportCsv`, `exportTsv`, `exportCancel`,
+  `exporting`, `exported`, `exportFailed`. See
+  [Exporting](https://artui.github.io/agents-web-components/widget/#exporting).
+  Host opt-in: none for a widget with a `chartComponent()` chart, where **the button is on by default**. A page
+  that does not want it sets `data-export-button="false"`, and one with its own strings translates the new
+  ones. For Excel, or the full data set from the server, set `exporters`. A host's own table joins in once its
+  renderer calls `scope.offer`. A page that sets `data-header-buttons` to have every button beside the title
+  adds `export` to it.
+- **`SurfaceScope` has a new method, `offer(read)`**, by which a component's renderer offers the data it
+  shows. `chartComponent()` calls it. Host opt-in: none to go on as before. A test of a host's renderer that
+  builds a `SurfaceScope` by hand needs the method too, or does not type-check, and throws where the renderer
+  is `chartComponent()`'s.
+
+### Changed
+
+- **A list of saved widgets that got no answer reads itself again.** After no answer, a `502`, `503` or `504`,
+  `<ag-ui-widgets>` tries again by itself, as each card has done since 0.48.0: up to four times, after about 2,
+  4, 8 and 16 seconds, and not while the page is hidden. So a page opened while the server restarts gets its
+  cards with no click. The list says once that it is trying, keeps its Try again button, and keeps the cards it
+  has. A `401` now has its own line, that the sign-in has expired; a `403` reads as before, and both still take the
+  cards away. `reload()` called while a try waits sends nothing and resolves at once. New strings:
+  `listRetrying`, `listSignInExpired`. See
+  [When the server does not answer](https://artui.github.io/agents-web-components/widget/#when-the-server-does-not-answer).
+  Host opt-in: none, **every list does this on upgrade**. A page with its own strings translates the new ones. One
+  that calls `reload()` on a timer to recover by itself no longer needs to.
+- **A saved widget keeps Pin beside its title and has its other buttons in a row under the surface.**
+  Refresh, Print and Chat about this move there, and so do Share and Delete on a card of
+  `<ag-ui-widgets>`, each with its question and what came of it beside it. A narrow card then begins with
+  what the agent drew and not with its controls. The new attribute `data-header-buttons`, on
+  `<ag-ui-widget>` and `<ag-ui-widgets>`, names the buttons that stand beside the title, by their part
+  names. New part: `footer`, the row under the surface. See
+  [Where the buttons are](https://artui.github.io/agents-web-components/widget/#where-the-buttons-are).
+  Host opt-in: none, **every card has the new layout on upgrade**. A page that wants the earlier one sets
+  `data-header-buttons="pin refresh print chat-about share delete"`. A `::part(header)` rule that styled
+  the row of buttons is needed on `::part(footer)` too.
+
 ## [0.50.0] — 2026-12-22
 
 ### Added
@@ -2871,7 +2935,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.50.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.51.0...HEAD
+[0.51.0]: https://github.com/Artui/agents-web-components/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/Artui/agents-web-components/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/Artui/agents-web-components/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Artui/agents-web-components/compare/v0.47.0...v0.48.0

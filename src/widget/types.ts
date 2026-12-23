@@ -1,3 +1,5 @@
+import type { OfferedData } from "../a2ui/core/offered_data.js";
+
 /** The element's text. A `{token}` is filled by the element. */
 export interface WidgetStrings {
   readonly loading: string;
@@ -30,6 +32,30 @@ export interface WidgetStrings {
   readonly pinFailed: string;
   /** The button that prints a widget. */
   readonly print: string;
+  /** The list's button that prints all its cards as one report. */
+  readonly printAll: string;
+  /** The heading of that report, and with the day the name its file is given. */
+  readonly report: string;
+  /** The same for a list of the pinned widgets. */
+  readonly reportPinned: string;
+  /** Under a widget of a report that was not loaded, or its data not read, in time. */
+  readonly notReady: string;
+  /** The button that exports a widget's data, on a card with some to export. */
+  readonly export: string;
+  /** Over the choice of a format, `{title}`, and the label of the choice between several tables or charts. */
+  readonly exportPrompt: string;
+  readonly exportWhich: string;
+  /** Before {@link withheld} or {@link unread}, and what a file is then called, `{title}`. */
+  readonly exportIncomplete: string;
+  readonly exportIncompleteName: string;
+  /** The formats the element writes itself. */
+  readonly exportCsv: string;
+  readonly exportTsv: string;
+  readonly exportCancel: string;
+  readonly exporting: string;
+  /** The exporter ended well; whether the browser kept the file is not known here. */
+  readonly exported: string;
+  readonly exportFailed: string;
   /** On paper, under a live widget's title: `{time}` is when its data was read. */
   readonly readAt: string;
   /** The same where its data was not read here: `{time}` is when it was printed. */
@@ -63,9 +89,13 @@ export interface WidgetStrings {
   readonly consentTool: string;
   readonly consentAgree: string;
   readonly consentDecline: string;
-  /** `<ag-ui-widgets>` alone reads these: its list is on its way, failed, or was a `401` or `403`. */
+  /** `<ag-ui-widgets>` alone reads these: its list is on its way, failed, or was a `403`. */
   readonly listLoading: string;
   readonly listFailed: string;
+  /** The same after no answer, a `502`, `503` or `504`, while the list still tries by itself. */
+  readonly listRetrying: string;
+  /** A `401` to the list. */
+  readonly listSignInExpired: string;
   readonly listForbidden: string;
   /** Its list has no widget, with the `pinned` attribute and without it. */
   readonly noPinnedWidgets: string;
@@ -158,6 +188,35 @@ export interface WidgetErrorDetail {
   readonly status: number | null;
 }
 
+/** What a person exports: the table or chart they chose, and the widget it is from. */
+export interface WidgetExport {
+  /** The widget's id and title. */
+  readonly id: string;
+  readonly title: string;
+  /** The one they chose: its columns and its rows, which hold those columns alone, as the page has them. */
+  readonly data: OfferedData;
+  /** When the data was read, or a snapshot's was saved; `null` when none of it was read on this page. */
+  readonly readAt: Date | null;
+  /** Whether the viewer may not read some of the widget's data, so that some may be missing here. */
+  readonly withheld: boolean;
+  /** Whether some of the widget's data could not be read, so that some may be missing here. */
+  readonly unread: boolean;
+}
+
+/** A format a host writes, offered beside the ones the element does. */
+export interface WidgetExporter {
+  /** `csv` and `tsv` are the element's own: an exporter of that id takes the place of it. */
+  readonly id: string;
+  /** What its button says. */
+  readonly label: string;
+  /**
+   * Called when the button is pressed. The card says that it failed when it throws or
+   * its promise rejects, and says nothing when that is with an `AbortError`: the person
+   * changed their mind.
+   */
+  readonly handler: (exported: WidgetExport) => void | Promise<void>;
+}
+
 /** One data path's outcome, as a refresh answers it. */
 export interface PathOutcome {
   readonly path: string;
@@ -173,14 +232,22 @@ export interface ClientCall {
   readonly args: Record<string, unknown>;
 }
 
-/** One widget, as a print takes it. */
+/**
+ * One widget, or the heading of several, as a print takes it. Each function is asked
+ * again as it is laid out, since a widget may load, change or go meanwhile. One with no
+ * surface and no line is left out.
+ */
 export interface Printable {
   /** The element on the page, whose tokens, font and direction the paper takes. */
   readonly element: HTMLElement;
-  /** What is moved onto the paper, and back. */
-  readonly surface: HTMLElement;
+  /** What is on its way to it, to be waited for a little; `null` when nothing is. */
+  readonly pending: () => Promise<unknown> | null;
+  /** What is moved onto the paper, and back; `null` where there is only something to say. */
+  readonly surface: () => HTMLElement | null;
   /** What is written above it, made anew each time. */
   readonly lines: () => readonly Node[];
+  /** Aborted once the widget drops what it shows; `null` for a heading, which is not printed by itself. */
+  readonly signal: () => AbortSignal | null;
 }
 
 /** What the server asks the viewer to agree to. */

@@ -419,7 +419,7 @@ describe("sharing a widget from the list", () => {
     expect(asked(LIST)).toBe(1);
   });
 
-  it("is on a card that could not be drawn, whose header holds nothing else", async () => {
+  it("is on a card that could not be drawn, whose row under the surface holds nothing else", async () => {
     routes[`GET ${BASE}5/`] = [{ status: 500, body: null }];
     routes[`GET ${BASE}6/`] = [{ status: 500, body: null }];
     const element = await mount({ "data-delete-button": "false" });
@@ -429,7 +429,8 @@ describe("sharing a widget from the list", () => {
       null,
       "Stop sharing",
     ]);
-    expect([find(five, "header").hidden, find(six, "header").hidden]).toEqual([false, true]);
+    expect([find(five, "footer").hidden, find(six, "footer").hidden]).toEqual([false, true]);
+    expect([find(five, "header").hidden, find(six, "header").hidden]).toEqual([true, true]);
   });
 
   it("says it all in the host's words, changed while the question is open too", async () => {

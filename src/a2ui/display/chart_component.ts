@@ -5,6 +5,7 @@ import type { A2uiHostCatalog } from "../a2ui_host_catalog.js";
 import type { ComponentRenderer } from "../core/component_renderer.js";
 import { isObject } from "../core/is_object.js";
 import { notice } from "../core/notice.js";
+import type { OfferedColumn, OfferedData } from "../core/offered_data.js";
 
 /** What the Chart component says where it draws no chart; `chartComponent` takes others. */
 export interface ChartComponentStrings {
@@ -56,23 +57,26 @@ const CHART: A2uiComponentSchema = {
  *
  * It draws with the same renderer as the chat's charts, from one bound list, so a
  * label and its value are read together. Values are never converted: rows that
- * hold anything but numbers are said to be undrawable, not drawn as 0.
+ * hold anything but numbers are said to be undrawable, not drawn as 0. It offers
+ * the category and the series it draws for export, and no other field of the records.
  */
 export function chartComponent(
   strings: Partial<ChartComponentStrings> = {},
 ): Omit<A2uiHostCatalog, "catalogId"> {
   const words = { ...DEFAULT_STRINGS, ...strings };
   const draw: ComponentRenderer = ({ kind, title, rows, category, series }, scope) => {
+    const properties = { kind, title, rows, category, series };
     const element = document.createElement("div");
     // An @accessibility label lands here, and a plain div takes none.
     element.setAttribute("role", "group");
-    scope.watch({ kind, title, rows, category, series }, (value) => {
+    scope.watch(properties, (value) => {
       const resolved = value as Readonly<Record<string, unknown>>;
       const drawn = drawnFrom(resolved);
       element.replaceChildren(
         ...(drawn instanceof Element ? [drawn] : [...heading(resolved), notice(words[drawn])]),
       );
     });
+    scope.offer(() => offeredBy(scope.resolve(properties) as Readonly<Record<string, unknown>>));
     return element;
   };
   return { components: { Chart: CHART }, renderers: { Chart: draw } };
@@ -108,6 +112,29 @@ function drawnFrom({
       : [],
   });
   return (spec && renderChart(spec)) ?? "undrawable";
+}
+
+/** The records under the fields the chart shows, those of rows it cannot draw too: a number sent as text is data. */
+function offeredBy({
+  kind,
+  title,
+  rows,
+  category,
+  series,
+}: Readonly<Record<string, unknown>>): OfferedData {
+  const all = Array.isArray(series) ? series : [];
+  const columns = [
+    { key: category, label: category },
+    ...(kind === "pie" ? all.slice(0, 1) : all).map((entry) => {
+      const key = fieldOf(entry, "field");
+      return { key, label: String(fieldOf(entry, "label") || key) };
+    }),
+  ];
+  return {
+    title: typeof title === "string" ? title : "",
+    columns: columns.filter((column): column is OfferedColumn => typeof column.key === "string"),
+    rows: Array.isArray(rows) ? rows.filter(isObject) : [],
+  };
 }
 
 /** The title over the line, as over a chart: a card of several has to say which one is missing. */

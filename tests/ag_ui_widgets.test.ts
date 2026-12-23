@@ -233,7 +233,7 @@ describe("<ag-ui-widgets>", () => {
     const element = mount();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(said(element)).toEqual({
-      status: "Could not load the widgets.",
+      status: "Could not load the widgets. Trying again...",
       empty: "",
       retry: true,
     });
@@ -243,7 +243,10 @@ describe("<ag-ui-widgets>", () => {
     expect(ids(element)).toEqual(["1", "2", "3"]);
   });
 
-  it.each([401, 403])("says a %d is refused, with none of the cards left", async (status) => {
+  it.each([
+    [401, "Your sign-in has expired. Sign in again to see these widgets."],
+    [403, "You may not see these widgets."],
+  ])("says a %d is refused, with none of the cards left", async (status, line) => {
     routes[PINNED] = [list(row("1")), failure(status), list(row("1"))];
     const element = mount();
     const loaded = vi.fn();
@@ -251,7 +254,7 @@ describe("<ag-ui-widgets>", () => {
     await settle();
     await element.reload();
     expect(said(element)).toEqual({
-      status: "You may not see these widgets.",
+      status: line,
       empty: "",
       retry: true,
     });
@@ -855,14 +858,14 @@ describe("deleting a widget", () => {
     const element = mount({ pinned: "", "data-delete-button": "false" });
     await settle();
     const all = () => cards(element).map((each) => seen(each, "delete"));
-    const header = () => find(card(element, "2"), "header").hidden;
-    expect([all(), header()]).toEqual([[null, null, null], true]);
+    const footer = () => find(card(element, "2"), "footer").hidden;
+    expect([all(), footer()]).toEqual([[null, null, null], true]);
     expect(seen(card(element, "1"), "pin")).toBe("Pin");
     element.removeAttribute("data-delete-button");
-    expect([all(), header()]).toEqual([["Delete", "Delete", "Delete"], false]);
+    expect([all(), footer()]).toEqual([["Delete", "Delete", "Delete"], false]);
     press(card(element, "1"), "delete");
     element.setAttribute("data-delete-button", "false");
-    expect([all(), header()]).toEqual([[null, null, null], true]);
+    expect([all(), footer()]).toEqual([[null, null, null], true]);
     expect(shown(card(element, "1")).question).toBeNull();
     expect(seen(card(element, "1"), "pin")).toBe("Pin");
     element.setAttribute("data-delete-button", "");
@@ -902,6 +905,36 @@ describe("deleting a widget", () => {
     await settle();
     expect(find(alone, "title").hidden).toBe(false);
     expect(find(alone, "delete")).toBeNull();
+  });
+});
+
+describe("printing the list", () => {
+  it("prints its cards in order under a heading, names one that is not there, and takes all back", async () => {
+    let printed: (string | undefined)[] = [];
+    vi.stubGlobal("print", () => {
+      const lines = [...document.querySelectorAll("ag-ui-print")].flatMap((paper) => [
+        ...(paper.shadowRoot?.querySelectorAll('[part="report"], [part="title"], .failed') ?? []),
+      ]);
+      printed = [document.title, ...lines.map((line) => line.textContent)];
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    vi.setSystemTime(new Date(2026, 2, 5, 23, 30));
+    routes[`GET ${BASE}1/`] = [failure(404)];
+    const { title } = recorded.detailSnapshot.body;
+    const element = mount({ pinned: "" });
+    await settle();
+    find(element, "widgets-print").click();
+    // The day is the viewer's own.
+    expect(printed).toEqual([
+      "Pinned widgets 2026-03-05",
+      "Pinned widgets",
+      "Open invoices",
+      "This widget could not be found.",
+      title,
+      title,
+    ]);
+    expect(document.querySelector("ag-ui-print")).toBeNull();
+    expect(cards(element).every((card) => find(card, "surface") !== null)).toBe(true);
   });
 });
 
