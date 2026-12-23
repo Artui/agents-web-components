@@ -239,7 +239,9 @@ animate in. A click on a link in it fires
 A thread the browser keeps stores the delivery as it was sent. On the server that
 needs django-ag-ui 0.120.0 or later: an earlier version stores the delivery as
 separate messages, so after a reload the text is an ordinary answer with its action
-row, and a tool call in the delivery is drawn. A thread stored that way stays so.
+row, and a tool call in the delivery is drawn. If another message is sent before that
+reload, the earlier version drops the delivery from the thread, and none of it is
+drawn. A thread stored either way stays so.
 
 ### Updating a surface in place, and drawing it inert on replay
 
