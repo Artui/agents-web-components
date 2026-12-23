@@ -77,6 +77,8 @@ export interface UiStrings extends ConnectorsStrings {
   announceAnswerReady: string;
   /** Announced when a card is waiting for the user's decision. Token: `{count}`. */
   announceAwaitingDecision: string;
+  /** Announced when an `ask_user` question is waiting for the user's answer. Screen-reader only. */
+  announceAwaitingAnswer: string;
   /** Announced when the user stopped the run. Screen-reader only. */
   announceStopped: string;
   /** Announced when the run failed. Screen-reader only. */
@@ -824,6 +826,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   announceResponding: "Assistant is responding",
   announceAnswerReady: "Assistant answered",
   announceAwaitingDecision: "{count} action is waiting for your approval",
+  announceAwaitingAnswer: "A question is waiting for your answer",
   announceStopped: "Response stopped",
   announceFailed: "The response failed",
   thinking: "Assistant is thinking…",

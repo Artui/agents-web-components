@@ -1,7 +1,7 @@
 // The confirmation card for a destructive client tool, and the editable
 // arguments an approval shares with it.
 export const CONFIRMATION_STYLES: string = `
-/* Inline confirmation card — lives in the transcript, no focus-stealing overlay. */
+/* Inline confirmation card — lives in the transcript, no overlay. */
 .confirm {
   align-self: stretch;
   box-sizing: border-box;
@@ -12,6 +12,12 @@ export const CONFIRMATION_STYLES: string = `
   background: var(--_bg);
   border: 1px solid var(--_accent);
   border-radius: 10px;
+}
+
+/* Focused itself when nothing on the page holds focus, as the approval card is. */
+.confirm:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: -2px;
 }
 
 .confirm[data-resolved] {

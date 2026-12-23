@@ -4,6 +4,7 @@ import { renderConnectorProvenance } from "../progress/connector_provenance.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { buildApprovalFields } from "./approval_fields.js";
+import { focusWhenFree } from "./focus_when_free.js";
 
 /** What the inline approval card displays for one server-side-tool interrupt. */
 export interface ApprovalRequest {
@@ -102,6 +103,11 @@ export type ApprovalRenderer = (
  * `resume[]`, and this is the browser half of that loop. Unlike the
  * confirmation card, this one stays in the transcript as a resolved record,
  * buttons disabled and `data-resolved` set.
+ *
+ * Focus stays with whatever on the page holds it. When nothing does, the card
+ * itself takes it, never a button, so no key pressed as it is drawn answers it.
+ * The card announces nothing and does not scroll into view unless it takes
+ * focus: `<ag-ui-chat>` does both, and a host calling this alone does its own.
  */
 export function requestApproval(
   host: Node & ParentNode,
@@ -118,6 +124,7 @@ export function requestApproval(
     }
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", strings.approveAction);
+    card.tabIndex = -1;
 
     const body = document.createElement("div");
     body.className = "approval-body";
@@ -173,7 +180,7 @@ export function requestApproval(
       close(false);
       return;
     }
-    approve.focus();
+    focusWhenFree(card);
   });
 }
 
