@@ -191,3 +191,87 @@ describe("the chip's states", () => {
     expect(getComputedStyle(part(el, ".place-detail")).display).toBe("none");
   });
 });
+
+describe("the eye toggle's icon", () => {
+  const ICON = '[part~="place-toggle-icon"]';
+
+  /** A rule of the page's own, removed after the test. */
+  let sheet: HTMLStyleElement | null = null;
+  function pageRules(css: string): void {
+    sheet = document.createElement("style");
+    sheet.textContent = css;
+    document.head.append(sheet);
+  }
+  afterEach(() => {
+    sheet?.remove();
+  });
+
+  it("takes a page's ::part() rule, which swaps it for a mask", async () => {
+    pageRules(`${ELEMENT_TAG}::part(place-toggle-icon) {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: none;
+      background-color: rgb(1, 2, 3);
+      mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>") center / contain no-repeat;
+    }`);
+    const el = mount({ placement: "floating" });
+    await frames();
+    for (const state of ["shared", "withheld"]) {
+      const holder = part(el, ICON);
+      expect(getComputedStyle(holder).backgroundColor, state).toBe("rgb(1, 2, 3)");
+      expect(holder.offsetWidth, state).toBe(18);
+      expect(getComputedStyle(holder).maskImage, state).toContain("data:image/svg");
+      const glyph = getComputedStyle(holder.querySelector("svg") as SVGElement);
+      expect([glyph.fill, glyph.stroke], state).toEqual(["none", "none"]);
+      part(el, ".place-toggle").click();
+    }
+  });
+
+  it("tells shared from withheld by its part name", async () => {
+    pageRules(`
+      ${ELEMENT_TAG}::part(place-toggle-icon-shared) { background-color: rgb(1, 2, 3); }
+      ${ELEMENT_TAG}::part(place-toggle-icon-withheld) { background-color: rgb(4, 5, 6); }
+    `);
+    const el = mount({ placement: "floating" });
+    await frames();
+    const paint = () => getComputedStyle(part(el, ICON)).backgroundColor;
+    expect(paint()).toBe("rgb(1, 2, 3)");
+    part(el, ".place-toggle").click();
+    expect(paint()).toBe("rgb(4, 5, 6)");
+    part(el, ".place-toggle").click();
+    expect(paint()).toBe("rgb(1, 2, 3)");
+  });
+
+  it("draws with no page rule at its own size and ink, centred in the toggle", async () => {
+    const el = mount({ placement: "floating" });
+    await frames();
+    for (const state of ["shared", "withheld"]) {
+      const toggle = part(el, ".place-toggle");
+      const glyph = toggle.querySelector("svg") as SVGElement;
+      const style = getComputedStyle(glyph);
+      expect([style.width, style.height, style.fill, style.stroke], state).toEqual([
+        "14px",
+        "14px",
+        "none",
+        getComputedStyle(toggle).color,
+      ]);
+      const outer = toggle.getBoundingClientRect();
+      const inner = glyph.getBoundingClientRect();
+      expect(inner.left - outer.left, state).toBeCloseTo(outer.right - inner.right, 1);
+      expect(inner.top - outer.top, state).toBeCloseTo(outer.bottom - inner.bottom, 1);
+      toggle.click();
+    }
+  });
+
+  it("is left out of the toggle's name, whatever a page draws in it", async () => {
+    pageRules(`${ELEMENT_TAG}::part(place-toggle-icon)::before { content: "star"; }`);
+    const el = mount({ placement: "floating" });
+    await frames();
+    for (const name of ["Stop sharing this page", "Share this page again"]) {
+      const toggle = page.getByRole("button", { name, exact: true });
+      expect(toggle.element()).toBe(part(el, ".place-toggle"));
+      part(el, ".place-toggle").click();
+    }
+  });
+});

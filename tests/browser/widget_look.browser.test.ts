@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { registerA2ui } from "../../src/a2ui.js";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
@@ -7,8 +8,8 @@ import { type AgUiWidget, defineWidgets, WIDGET_TAG } from "../../src/widget.js"
 import { type Emit, makeFakeAgent } from "../helpers/fake_agent.js";
 
 /**
- * The widget's card in a real engine: the Pin button's layout in both states, and what the card's
- * line-breaking does to a surface drawn inside it. Each width is the host element's.
+ * The widget's card in a real engine: the Pin button's layout in both states, its icon as a part, and
+ * what the card's line-breaking does to a surface drawn inside it. Each width is the host element's.
  */
 const BASE = "/agent/widgets/";
 const CATALOG_ID =
@@ -86,6 +87,15 @@ beforeEach(() => {
   defineChat();
 });
 
+const MASK = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><circle cx='1' cy='1' r='1'/></svg>")`;
+
+/** A rule of the page's own, gone with the body after each test. */
+function pageRules(css: string): void {
+  const sheet = document.createElement("style");
+  sheet.textContent = css;
+  document.body.append(sheet);
+}
+
 afterEach(() => {
   document.body.replaceChildren();
   document.documentElement.style.colorScheme = "";
@@ -116,7 +126,7 @@ function drawnBox(path: SVGGeometryElement): {
 /** Where the pin's drawn shape and its label sit, in the button's own frame. */
 function pinLook(element: AgUiWidget) {
   const pin = part(element, "pin");
-  const label = pin.querySelector("span") as HTMLElement;
+  const label = pin.querySelector("span:last-child") as HTMLElement;
   const shape = drawnBox(pin.querySelector("svg path") as SVGGeometryElement);
   const button = pin.getBoundingClientRect();
   const text = label.getBoundingClientRect();
@@ -332,5 +342,76 @@ describe("the card's line-breaking", () => {
       expect((found as HTMLElement).getBoundingClientRect().height, selector).toBeGreaterThan(20);
     }
     expect(surface.scrollWidth).toBeLessThanOrEqual(surface.clientWidth);
+  });
+});
+
+describe("the Pin button's icon", () => {
+  const holder = (element: AgUiWidget) =>
+    part(element, "pin").querySelector('[part~="pin-icon"]') as HTMLElement;
+  const paint = (element: AgUiWidget) => getComputedStyle(holder(element)).backgroundColor;
+
+  it.each([true, false])(
+    "takes a page's ::part() rule, which swaps it for a mask (pinned: %s)",
+    async (pinned) => {
+      pageRules(`${WIDGET_TAG}::part(pin-icon) {
+        width: 20px;
+        fill: none;
+        stroke: none;
+        background-color: rgb(1, 2, 3);
+        mask: ${MASK} center / contain no-repeat;
+      }`);
+      const element = await mount(body("Open invoices", PLAIN, { pinned }));
+      expect(holder(element)).not.toBeNull();
+      expect(paint(element)).toBe("rgb(1, 2, 3)");
+      expect(getComputedStyle(holder(element)).maskImage).toContain("data:image/svg");
+      expect(holder(element).getBoundingClientRect().width).toBe(20);
+      const { fill, stroke } = getComputedStyle(holder(element).querySelector("svg") as SVGElement);
+      expect([fill, stroke]).toEqual(["none", "none"]);
+    },
+  );
+
+  it("tells pinned from unpinned by its part name", async () => {
+    pageRules(`
+      ${WIDGET_TAG}::part(pin-icon) { background-color: rgb(1, 2, 3); }
+      ${WIDGET_TAG}::part(pin-icon-pinned) { background-color: rgb(4, 5, 6); }
+    `);
+    const element = await mount(body("Open invoices", PLAIN, { pinned: false }));
+    expect(holder(element)).not.toBeNull();
+    expect(paint(element)).toBe("rgb(1, 2, 3)");
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 204 }));
+    await userEvent.click(part(element, "pin"));
+    expect(paint(element)).toBe("rgb(4, 5, 6)");
+    await userEvent.click(part(element, "pin"));
+    expect(paint(element)).toBe("rgb(1, 2, 3)");
+  });
+
+  it.each([true, false])(
+    "draws with no page rule at its own size, shape and ink (pinned: %s)",
+    async (pinned) => {
+      const element = await mount(body("Open invoices", PLAIN, { pinned }));
+      const pin = part(element, "pin");
+      const icon = pin.querySelector("svg") as SVGElement;
+      const style = getComputedStyle(icon);
+      const em = Number.parseFloat(style.fontSize);
+      const ink = getComputedStyle(pin).color;
+      expect([style.fill, style.stroke, style.strokeWidth, style.overflow]).toEqual([
+        pinned ? ink : "none",
+        ink,
+        "2px",
+        "visible",
+      ]);
+      expect(style.rotate).toBe(pinned ? "none" : "45deg");
+      expect(style.translate === "none").toBe(pinned);
+      expect(Number.parseFloat(style.width)).toBeCloseTo(0.642 * em, 1);
+      expect(Number.parseFloat(style.height)).toBeCloseTo(1.1 * em, 1);
+    },
+  );
+
+  it("is left out of the button's name, whatever a page draws in it", async () => {
+    pageRules(`${WIDGET_TAG}::part(pin-icon)::before { content: "star"; }`);
+    const element = await mount(body("Open invoices", PLAIN));
+    expect(page.getByRole("button", { name: "Pin", exact: true }).element()).toBe(
+      part(element, "pin"),
+    );
   });
 });
