@@ -226,6 +226,24 @@ describe("a mention chosen in the composer", () => {
     expect(posted()[1]).toEqual({ mentions: [ANA] });
   });
 
+  it("goes with the text it was chosen in when the page sets draft", async () => {
+    const { el, input, choose, send } = await mount();
+    input.value = "Ask ";
+    choose(ANA);
+    el.draft = "Tell @Ana Silva";
+    await send();
+    expect(posted()).toEqual([undefined]);
+  });
+
+  it("stays when the page appends to draft", async () => {
+    const { el, input, choose, send } = await mount();
+    input.value = "Ask ";
+    choose(ANA);
+    el.draft += " about the plan";
+    await send();
+    expect(posted()).toEqual([{ mentions: [ANA] }]);
+  });
+
   it("does not outlive the principal who chose it", async () => {
     const { el, input, choose, send } = await mount({ "user-key": "ana" });
     choose(PLAN);

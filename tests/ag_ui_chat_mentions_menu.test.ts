@@ -9,7 +9,6 @@ import { MentionsServer, mentionsAnswer } from "./helpers/mentions_server.js";
 import { settleChunks } from "./helpers/settle_chunks.js";
 
 const MENTIONS = { "data-mentions-url": "/agent/mentions/" };
-const ANA = { id: "42", kind: "person", label: "Ana Silva", text: "@Ana Silva" };
 
 let server: MentionsServer;
 
@@ -411,30 +410,5 @@ describe("Enter while an input method is composing", () => {
     expect(press("Enter")).toBe(true);
     await settle();
     expect(server.runs).toHaveLength(1);
-  });
-});
-
-describe("the mentions chosen when the page sets draft", () => {
-  async function chosen() {
-    const chat = await mount();
-    chat.type("Ask @ana");
-    await vi.waitFor(() => expect(chat.labels()).toHaveLength(2));
-    chat.press("Enter");
-    expect(chat.input.value).toBe("Ask @Ana Silva");
-    return chat;
-  }
-
-  it("go with the text they were chosen in", async () => {
-    const { el, send } = await chosen();
-    el.draft = "Tell @Ana Silva";
-    await send();
-    expect(sent()).toEqual([undefined]);
-  });
-
-  it("stay when the page appends to it", async () => {
-    const { el, send } = await chosen();
-    el.draft += " about the plan";
-    await send();
-    expect(sent()).toEqual([[ANA]]);
   });
 });
