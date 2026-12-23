@@ -7,17 +7,9 @@ import { defineChat } from "../../src/core/define_chat.js";
  * Where a layout preference is written, and how it degrades when the durable
  * store is unavailable.
  *
- * These have to be in the Chromium project, and the reason is worth stating
- * because it is not the usual one: **happy-dom implements no `localStorage` at
- * all**. Not a partial implementation -- `getItem`, `setItem`, `removeItem` and
- * `clear` are all `undefined`, while `sessionStorage` beside it is complete. So
- * every assertion below would pass vacuously there, or fail against a component
- * that is behaving perfectly, and the write these tests exist to check would go
- * to a store that cannot record it.
- *
- * That also means happy-dom is a fair stand-in for the degraded case -- a
- * browser in a privacy mode that denies the durable store -- which is what the
- * last test here pins down deliberately rather than by accident.
+ * In the Chromium project, because what they check is that a browser keeps the
+ * write: happy-dom's `localStorage` is an object in memory. The last test takes
+ * the store away, as a privacy mode that denies it does.
  */
 
 const THEME_KEY = "agents-web-components:theme";

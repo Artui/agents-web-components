@@ -6,10 +6,9 @@
  * still has to answer "which widget is this ring speaking for", and that is a
  * question about the live elements rather than about any one of them.
  *
- * Module-level on purpose, and the second piece of shared mutable state the
- * repository's `CLAUDE.md` records, beside the claimed storage namespaces. See
- * the conditions it states, and how this one meets them, before adding a
- * third.
+ * Module-level on purpose, one of the two registries that
+ * `.claude/rules/module-state.md` allows, beside the claimed storage
+ * namespaces. See the conditions it states before adding a third.
  */
 const CONNECTED_CHATS = new Set<HTMLElement>();
 

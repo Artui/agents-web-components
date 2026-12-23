@@ -1,5 +1,5 @@
 // Sanitisation is verified only in the `chromium` project: DOMPurify silently
-// sanitises nothing under happy-dom, so CLAUDE.md has the root cause.
+// sanitises nothing under happy-dom, so .claude/rules/tests.md has the cause.
 import DOMPurify, { type Config, type DOMPurify as Purifier } from "dompurify";
 import { Marked } from "marked";
 

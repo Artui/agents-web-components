@@ -5,19 +5,9 @@ import { beforeEach } from "vitest";
  *
  * The widget persists layout preferences to `localStorage` on purpose, so a
  * test that collapses a panel or drags a size leaves it there for the next one.
- * Teardowns here cleared `sessionStorage` alone, which was enough for as long
- * as `localStorage` did not exist.
+ * Teardowns that clear `sessionStorage` alone do not reach it.
  *
- * **It exists on CI and not on this machine**, which is why the suite was green
- * locally and red there. happy-dom implements no `localStorage` at all -- every
- * method is `undefined` -- but Node's own web storage is a global on the
- * versions CI runs, so the widget's writes landed somewhere real and outlived
- * the test that made them. A stored size then came back in a test that had
- * seeded a different one, or seeded nothing.
- *
- * Guarded, because the whole API is missing rather than throwing under
- * happy-dom: the object is there and the methods are not, so this has to
- * tolerate the call not existing rather than the store being absent.
+ * Guarded, because a test may leave a store that refuses to be read or cleared.
  */
 beforeEach(() => {
   // The property *read* is inside the try as well as the call. A test that

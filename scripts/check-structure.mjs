@@ -110,7 +110,7 @@ function stateProblems(path, source) {
     .filter((name) => !MODULE_STATE[path]?.includes(name))
     .map(
       (name) =>
-        `${name} is mutable module state, shared by every element on the page: keep it on the instance, or type a constant ReadonlySet or ReadonlyMap`,
+        `${name} is mutable module state, shared by every element on the page: keep it on the instance, or type a constant ReadonlySet or ReadonlyMap (.claude/rules/module-state.md)`,
     );
 }
 
