@@ -1483,7 +1483,8 @@ export class AgUiChat extends HTMLElement {
     this.#mentionsMenu = new MentionsMenu({
       input: this.#input,
       held: this.#mentions,
-      url: () => this.#surfaceUrl("mentions"),
+      // An empty attribute names no route.
+      url: () => this.#surfaceUrl("mentions") || null,
       request: (url) => this.request(url),
       blocked: () => this.#skillsMenu.isOpen(),
       strings: () => this.#strings,

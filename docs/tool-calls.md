@@ -159,8 +159,10 @@ The arguments list opens what is nested in it, so a person approves a call they 
 - an empty object or list reads as `toolPayloadEmpty`.
 
 It opens three levels of fields, the arguments being the first, and three lists inside one another.
-Anything deeper is drawn as its count, and so is a value whose every field or element is `x-hidden`,
-which says that something is there without showing it. View raw has it all.
+Anything deeper is drawn as its count. A nested field marked [`x-hidden`](#what-the-server-says-about-each-argument)
+is left out of the list, as a top-level argument is. A nested value whose every field is hidden (and a
+list whose `items` are marked hidden) draws as its count, which says that something is there without
+showing it. View raw and Edit as JSON show everything, hidden fields included.
 
 A result keeps the counts, since it can hold far more than a call. A page that wants results opened
 the same way, in the readable list and in [titled rows](#a-list-result-drawn-as-titled-rows), says so:
@@ -186,7 +188,7 @@ Per argument:
   keeps the constant);
 - `format: "date"` and `"date-time"` draw a string through `Intl.DateTimeFormat` in the
   chat's locale (a date as its calendar day), and fall back to the text if it does not parse;
-- `x-hidden: true` leaves the argument out of the list; View raw still shows it;
+- `x-hidden: true` leaves the argument out of the list; View raw and Edit as JSON still show it;
 - `properties` says the same of an object's fields, and `items` of a list's elements (see
   [the tools contract](contract/tools.md#nested-arguments)). A nested key it does not describe reads
   under its prettified name.

@@ -9,7 +9,7 @@ export interface MentionsMenuHost {
   readonly input: HTMLTextAreaElement;
   /** The references chosen for the text in the composer, which a pick adds to. */
   readonly held: ComposerMentions;
-  /** The `data-mentions-url` route, or `null` when unset or undeclared. */
+  /** The `data-mentions-url` route, or `null` when unset, empty or undeclared. */
   readonly url: () => string | null;
   /** A GET as the element authenticates, through its `request()`. */
   readonly request: (url: string) => Promise<Response>;
@@ -73,6 +73,7 @@ export class MentionsMenu {
     this.#view.current?.forget();
   }
 
+  /** Whether Escape is this menu's: it shows something, or a first search is out. */
   isOpen(): boolean {
     return this.#view.current?.isOpen() ?? false;
   }

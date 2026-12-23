@@ -49,15 +49,15 @@ first. Read by `AgUiAgents.refresh` in `src/agents/ag_ui_agents.ts`.
 
 ### Route URLs
 
-Each URL key fills one chat attribute when the chat is mounted on the entry (`CHAT_ATTRIBUTES`
-in `src/agents/ag_ui_agents.ts`). A URL is a string, or `null` for a route the mount does not
-serve; `null` and an absent key both leave the attribute unset, except `connectors_url` and
-`widgets_url`, which a server may be older than. `null` in either removes the attribute, and an
-entry without the key leaves the attribute as it is: the page's own value, where no entry has
-replaced it. A switch from an entry with the key to one without it therefore keeps the first
-entry's URL, and the page's own value does not come back. A server that sends either key should
-therefore send it in every entry, with `null` where the mount does not serve the route. The page's
-side is in [URLs an older server does not send](../agents.md#urls-an-older-server-does-not-send).
+Each URL key fills one chat attribute when the chat is mounted on the entry (`CHAT_ATTRIBUTES` in
+`src/agents/ag_ui_agents.ts`). A URL is a string, or `null` for a route the mount does not serve;
+`null` and an absent key both leave the attribute unset, except `connectors_url`, `widgets_url` and
+`mentions_url`, which a server may be older than. `null` in one removes the attribute, and an entry
+without the key leaves the attribute as it is: the page's own value, where no entry has replaced it.
+A switch from an entry with the key to one without it therefore keeps the first entry's URL, and the
+page's own value does not come back. A server that sends one of these keys should therefore send it
+in every entry, with `null` where the mount does not serve the route. The page's side is in [URLs an
+older server does not send](../agents.md#urls-an-older-server-does-not-send).
 
 | Key | Fills | Surface |
 | --- | --- | --- |

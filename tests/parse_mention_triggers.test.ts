@@ -18,6 +18,7 @@ describe("parseMentionTriggers", () => {
     ["a digit", { ...PEOPLE, trigger: "7" }],
     ["a space", { ...PEOPLE, trigger: " " }],
     ["a trigger that is no string", { ...PEOPLE, trigger: 7 }],
+    ["a trigger that only reads as one", { ...PEOPLE, trigger: ["@"] }],
     ["an empty name", { ...PEOPLE, name: "" }],
     ["no name", { trigger: "@", label: "People" }],
     ["no label", { name: "people", trigger: "@" }],

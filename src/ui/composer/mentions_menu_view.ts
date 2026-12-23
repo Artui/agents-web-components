@@ -30,6 +30,12 @@ export class MentionsMenuView {
   #query: MentionQuery | null = null;
   /** Where a trigger is that was answered, by a pick or Escape: it opens nothing again. */
   #settled = -1;
+  /** The field's length when last looked at, which `#settled` moves against. */
+  #length = 0;
+  /** No search for this mention has been answered yet, and Escape is the menu's already. */
+  #awaited = false;
+  /** The route the triggers were last read from. */
+  #from = "";
   // Bumped by every read and every search: only the newest of each may land.
   #reads = 0;
   #searches = 0;
@@ -46,6 +52,8 @@ export class MentionsMenuView {
     // Moving the caret is no input event, and the mention it leaves is no longer being typed.
     input.addEventListener("keyup", () => this.recheck());
     input.addEventListener("click", () => this.recheck());
+    // Nobody is at the menu once focus left, and a late answer would open one over the page.
+    input.addEventListener("blur", () => this.close());
   }
 
   async fetch(): Promise<void> {
@@ -53,6 +61,11 @@ export class MentionsMenuView {
     // Loading the menu took a moment, in which the element may have left the page.
     if (url === null || !this.#host.input.isConnected) {
       return;
+    }
+    // Another route's triggers are another agent's, whether or not reading it succeeds.
+    if (url !== this.#from) {
+      this.forget();
+      this.#from = url;
     }
     this.#reads += 1;
     const read = this.#reads;
@@ -73,8 +86,9 @@ export class MentionsMenuView {
     this.close();
   }
 
+  /** Whether Escape is this menu's: something is drawn, or a first search is out. */
   isOpen(): boolean {
-    return this.#list.isOpen();
+    return this.#list.isOpen() || this.#awaited;
   }
 
   onInput(): void {
@@ -88,6 +102,7 @@ export class MentionsMenuView {
       this.#list.rest();
     } else {
       this.close();
+      this.#awaited = true;
     }
     this.#query = query;
     this.#searches += 1;
@@ -102,7 +117,7 @@ export class MentionsMenuView {
       return false;
     }
     const start = this.#query?.start ?? -1;
-    const consumed = this.#list.onKeydown(event);
+    const consumed = this.#list.onKeydown(event) || (this.#awaited && event.key === "Escape");
     if (consumed && event.key === "Escape") {
       this.close();
       this.#settled = start;
@@ -121,12 +136,19 @@ export class MentionsMenuView {
     clearTimeout(this.#pause);
     this.#searches += 1;
     this.#query = null;
+    this.#awaited = false;
     this.#list.close();
   }
 
   /** The mention being typed before the caret, unless it was answered already. */
   #find(): MentionQuery | null {
     const { value, selectionStart, selectionEnd } = this.#host.input;
+    // An edit ends where the selection now does: a trigger at or past its old end moved with it.
+    const grown = value.length - this.#length;
+    this.#length = value.length;
+    if (this.#settled >= Math.max(0, selectionEnd - grown)) {
+      this.#settled += grown;
+    }
     if (!this.#triggers.some(({ trigger }) => value.startsWith(trigger, this.#settled))) {
       this.#settled = -1;
     }
@@ -183,6 +205,7 @@ export class MentionsMenuView {
     if (search !== this.#searches) {
       return;
     }
+    this.#awaited = false;
     if (matches === null) {
       this.#showFailure();
     } else if (matches.length === 0) {
@@ -247,6 +270,10 @@ export class MentionsMenuView {
   #onBeforeInput(event: InputEvent): void {
     const { input, held, changed } = this.#host;
     const { value, selectionStart, selectionEnd } = input;
+    // A selection over the settled trigger takes it out, whatever is typed in its place.
+    if (selectionStart <= this.#settled && this.#settled < selectionEnd) {
+      this.#settled = -1;
+    }
     if (event.inputType !== "deleteContentBackward" || selectionStart !== selectionEnd) {
       return;
     }
