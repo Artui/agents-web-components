@@ -340,10 +340,9 @@ row that lacks a value has an empty cell; an object or a list is written as JSON
   a single column, split where a text holds a semicolon or a line break. So in CSV and TSV alike, a semicolon or
   a line break inside a text gets an apostrophe after it where what follows would start a formula. It shows in
   the cell wherever the file is opened: a line that begins with a sign inside a longer text, such as an item of a
-  list written with `-`, gets one too. This does not cover a row that begins with a negative number: there the
-  line is one cell that begins with `-`, with the text of the next column in it, which Excel may run. Those
-  viewers should use TSV or Excel's Data > From Text/CSV, or you can put an exporter of your own in the place of
-  the built-in one, with the id `csv`.
+  list written with `-`, gets one too. In a row that begins with a signed number the other values are quoted, so
+  that they cannot complete a formula there. Those viewers should use TSV or Excel's Data > From Text/CSV, or you
+  can put an exporter of your own in the place of the built-in one, with the id `csv`.
 - **Long numbers.** A spreadsheet rounds a number of more than 15 digits, one written as text in the file too.
 - **Downloads.** A sandboxed frame saves files only with `allow-downloads`. The page is not told that the
   browser blocked one, so the card says "Exported." all the same.

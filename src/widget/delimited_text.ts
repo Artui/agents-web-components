@@ -28,21 +28,30 @@ export function delimitedText({ columns, rows }: OfferedData, separator: string)
     columns.map(({ label }) => label),
     ...rows.map((row) => columns.map(({ key }) => row[key])),
   ];
-  return `\ufeff${lines.map((line) => `${line.map(cell).join(separator)}\r\n`).join("")}`;
+  return `\ufeff${lines.map((line) => `${written(line).join(separator)}\r\n`).join("")}`;
 }
 
-function cell(value: unknown): string {
+/**
+ * The cells of a line. An Excel set to semicolons has a line with none in one cell: where
+ * that begins with a signed number, what follows is quoted, or it could complete a formula.
+ */
+function written(line: readonly unknown[]): string[] {
+  const texts = line.map(textOf);
+  const signed = /^\s*[+-]/.test(texts[0] as string);
+  return texts.map((text, at) => quoted(text, signed && at > 0 && text !== ""));
+}
+
+/** A value as text that no spreadsheet runs. */
+function textOf(value: unknown): string {
   if (typeof value !== "string") {
-    return quoted(
-      guarded(
-        typeof value === "object" ? (value && JSON.stringify(value)) || "" : String(value ?? ""),
-      ),
+    return guarded(
+      typeof value === "object" ? (value && JSON.stringify(value)) || "" : String(value ?? ""),
     );
   }
   if (NUMBER.test(value.trim())) {
-    return quoted(value);
+    return value;
   }
-  return quoted(guarded(FORMULA.test(value) ? `'${value}` : value));
+  return guarded(FORMULA.test(value) ? `'${value}` : value);
 }
 
 /** With an apostrophe wherever a spreadsheet could begin a formula in the middle of the text. */
@@ -51,6 +60,6 @@ function guarded(text: string): string {
 }
 
 /** Quoted for a semicolon too: there an Excel that takes it for the separator could split a cell. */
-function quoted(text: string): string {
-  return /[",;\t\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+function quoted(text: string, always: boolean): string {
+  return always || /[",;\t\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }

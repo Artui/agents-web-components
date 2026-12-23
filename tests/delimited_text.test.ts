@@ -121,6 +121,19 @@ describe("delimitedText", () => {
     expect(formulas(cells)).toEqual([]);
   });
 
+  // Such a spreadsheet has the whole line in one cell, which begins with the sign.
+  it.each<[string, unknown, unknown, string]>([
+    ["text", -5, "0+SUM(A1:A9)", '-5,"0+SUM(A1:A9)"'],
+    ["text with quotes", "-5", '&A1&"', '-5,"&A1&"""'],
+    ["a number", " +5", 10, ' +5,"10"'],
+    ["nothing", -5, null, "-5,"],
+    ["text, but not after a number with no sign", 5, "0+A1", "5,0+A1"],
+  ])("quotes %s in a row that begins with a signed number", (_, first, then, written) => {
+    const columns = ["a", "b"].map((key) => ({ key, label: key }));
+    const rows = [{ a: first, b: then }];
+    expect(delimitedText({ title: "", columns, rows }, ",")).toBe(`\ufeffa,b\r\n${written}\r\n`);
+  });
+
   it.each([
     ["a CRLF, after its line feed alone", "x\r\n=1", '"x\r\n\'=1"'],
     ["a second CRLF, each line", "x\r\n\r\n=1", "\"x\r\n'\r\n'=1\""],
