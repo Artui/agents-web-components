@@ -135,9 +135,8 @@ object a directory entry carries as `capabilities` plus three keys of the server
 ```
 
 - **`surfaces`** names the optional surfaces the server serves: `threads`, `thread-runs`, `runs`,
-  `tools`, `skills`, `skill-editor`, `routines`, `attachments`, `transcribe`, `connectors` and
-  `mentions`.
-  Unknown names are ignored. A surface is used only when the document names it **and** its
+  `tools`, `skills`, `skill-editor`, `routines`, `attachments`, `transcribe`, `connectors`,
+  `mcp-apps`, `widgets` and `mentions`. Unknown names are ignored. A surface is used only when the document names it **and** its
   attribute is set: one left out sends no request and draws no control, whatever its attribute
   says. Above, routines are not named, so the chat shows no Routines button. Names only: each
   route still comes from its attribute.
