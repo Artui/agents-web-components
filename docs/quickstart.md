@@ -229,7 +229,8 @@ the attribute mirrors `endpoint` / `userKey` / `userName` / `toolDisplay` / `too
 run; `getHeaders` is the one to use for a credential that rotates. See
 [Authenticating requests](authentication.md#authenticating-requests).
 
-`allowImages` (default `false`) re-enables `<img>` in rendered assistant markdown, a child's report included.
+`allowImages` (default `false`) re-enables `<img>` in rendered assistant markdown, a child's report and
+a model's text in a delivery included.
 It is off by default because a model-controlled image URL is fetched by the browser
 with no user interaction — a zero-click exfiltration channel for prompt-injected
 page data. Enable only when the content source is trusted.

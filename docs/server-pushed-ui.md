@@ -168,7 +168,7 @@ in `unhandledActivityTypes`.
 
 | `activityType` | Drawn as |
 | --- | --- |
-| `pydantic_ai_enqueued_messages` | Each user message's text as a user bubble (`message-user`), as text and never as HTML, in an `enqueued-messages` column with an `enqueued-messages-note` caption (string `enqueuedMessages`). Messages the run took in while it was working, through `RunContext.enqueue`. A file the model made is drawn among them, in its place, as [below](#files-the-model-makes). Anything else in the list draws nothing. |
+| `pydantic_ai_enqueued_messages` | Each user message's text as a user bubble (`message-user`), as text and never as HTML, in an `enqueued-messages` column with an `enqueued-messages-note` caption (string `enqueuedMessages`). Messages the run took in while it was working, through `RunContext.enqueue`. The text and files of another model's answer are drawn among them, in their place, as [below](#an-answer-a-tool-hands-on). Anything else in the list draws nothing. |
 | `mcp-apps` | A run notice (`run-notice-mcp-app`) that the app view cannot be shown here, naming its `resourceUri` (string `mcpAppUnsupported`, token `{uri}`). |
 | `pydantic_ai_file` | A file the model made: the picture when it is a raster image, and a download for any file. See [Files the model makes](#files-the-model-makes). |
 | `pydantic_ai_uploaded_file` | A run notice (`run-notice-model-file`, string `modelFileUploaded`) that the model's provider keeps a file. The activity names it by the provider's id and has no bytes, so there is nothing to draw or save. |
@@ -207,16 +207,34 @@ picture; without it the download is still there. A thread kept in the browser is
 bound by the size of `sessionStorage`, which a few large images fill, so keep
 threads on the server (`data-threads-url`) when a model makes images.
 
-A tool can hand a file on to the run it is in, by passing another agent's answer
-to `RunContext.enqueue`. That file arrives inside the
-`pydantic_ai_enqueued_messages` activity and is drawn there by the same rules,
-live and from a stored thread. A picture enqueued as part of a user turn is not
-a model's file and is not drawn: the server takes its bytes out of the thread.
-
 To draw files your own way, register a renderer for `pydantic_ai_file`: it
 replaces the built-in one, and the URL is then yours to check. It is not asked
 about a file inside `pydantic_ai_enqueued_messages`: register a renderer for that
 type too, which then draws the whole delivery.
+
+### An answer a tool hands on
+
+A tool can run a second agent and hand its answer on to the run it is in, by
+passing the response to `RunContext.enqueue`. The answer arrives inside the
+`pydantic_ai_enqueued_messages` activity, and these are drawn in the order they
+were sent, live and from a stored thread:
+
+- **Its text**, as an answer's text is: sanitised markdown in a
+  `message-assistant` bubble, with a copy button on each code block. An image in
+  it is drawn only with `allowImages` on.
+- **Its files**, by the rules [above](#files-the-model-makes).
+- **The user's lines and a child session's report** sent with it. The
+  `enqueuedMessages` caption is for the user's lines, and shows only when there
+  is one.
+
+Citations, tool calls, tool results, reasoning and system prompts in a delivery
+are not drawn. A picture enqueued as part of a user turn is not a model's file
+and is not drawn either: the server takes its bytes out of the thread.
+
+The text is not the run's own answer, so it has no action row, no
+`renderMessageFooter` and no announcement to a screen reader, and it does not
+animate in. A click on a link in it fires
+[`ag-ui-link`](messages.md#links-in-an-answer) with a `messageId` of `null`.
 
 ### Updating a surface in place, and drawing it inert on replay
 
