@@ -341,7 +341,8 @@ row that lacks a value has an empty cell; an object or a list is written as JSON
   a line break inside a text gets an apostrophe after it where what follows would start a formula. It shows in
   the cell wherever the file is opened: a line that begins with a sign inside a longer text, such as an item of a
   list written with `-`, gets one too. In a row that begins with a signed number the other values are quoted, so
-  that they cannot complete a formula there. Those viewers should use TSV or Excel's Data > From Text/CSV, or you
+  that they cannot complete a formula there. A text that ends in a semicolon or a line break gets an apostrophe at
+  its end, a number sent as such a text too. Those viewers should use TSV or Excel's Data > From Text/CSV, or you
   can put an exporter of your own in the place of the built-in one, with the id `csv`.
 - **Long numbers.** A spreadsheet rounds a number of more than 15 digits, one written as text in the file too.
 - **Downloads.** A sandboxed frame saves files only with `allow-downloads`. The page is not told that the

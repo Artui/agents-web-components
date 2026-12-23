@@ -121,6 +121,20 @@ describe("delimitedText", () => {
     expect(formulas(cells)).toEqual([]);
   });
 
+  it.each(["note;", "note\n", "note\r\n", "-1\n"])(
+    "begins no cell with the quote that closes a text: %j",
+    (end) => {
+      const columns = ["a", "b"].map((key) => ({ key, label: key }));
+      const rows = [
+        { a: "x", b: end },
+        { a: -5, b: "0+SUM(A1:A9);" },
+      ];
+      const cells = splitAtSemicolons(delimitedText({ title: "", columns, rows }, ","));
+      // `-5,"` begins the whole line in one cell, whose quote ends any formula.
+      expect(formulas(cells).filter((each) => !each.startsWith('-5,"'))).toEqual([]);
+    },
+  );
+
   // Such a spreadsheet has the whole line in one cell, which begins with the sign.
   it.each<[string, unknown, unknown, string]>([
     ["text", -5, "0+SUM(A1:A9)", '-5,"0+SUM(A1:A9)"'],
@@ -169,7 +183,7 @@ describe("delimitedText", () => {
     ["-5 ", "-5 "],
     ["\u00a0+5\u00a0", "\u00a0+5\u00a0"],
     ["\t-5", '"\t-5"'],
-    ["\r\n-5\n", '"\r\n-5\n"'],
+    ["\r\n-5\n", '"\r\n-5\n\'"'],
     [" -1,234.50 ", '" -1,234.50 "'],
   ])("leaves a number alone, sent as one or as text: %j", (value, written) => {
     expect(cell(value)).toBe(written);

@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the question says so, and the file's name does. Text that a spreadsheet would run as a formula gets an
   apostrophe before it in both built-in formats, and so does such text after a semicolon or a line break inside
   a longer one, since an Excel set to semicolons begins a cell there: a line that begins with a sign inside a
-  longer text gets one too. No event carries the data. New attribute:
+  longer text gets one too, and so does the end of a text that ends in a semicolon or a line break. No event carries the data. New attribute:
   `data-export-button`. New types: `WidgetExporter`, `WidgetExport`, `OfferedData`, `OfferedColumn`. New parts:
   `export`, `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`,
   `export-formats`, `export-format`, `export-cancel`, `export-status`. New strings: `export`, `exportPrompt`,

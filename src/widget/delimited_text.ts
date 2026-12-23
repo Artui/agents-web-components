@@ -36,7 +36,8 @@ export function delimitedText({ columns, rows }: OfferedData, separator: string)
  * that begins with a signed number, what follows is quoted, or it could complete a formula.
  */
 function written(line: readonly unknown[]): string[] {
-  const texts = line.map(textOf);
+  // A split that ends a text would leave the quote that closes it to begin a cell.
+  const texts = line.map((value) => textOf(value).replace(/[;\r\n]$/, "$&'"));
   const signed = /^\s*[+-]/.test(texts[0] as string);
   return texts.map((text, at) => quoted(text, signed && at > 0 && text !== ""));
 }
