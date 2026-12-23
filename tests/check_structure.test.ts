@@ -24,6 +24,30 @@ describe("check-structure", () => {
     expect(run(`${one}export function other(): void {}\n`, "src/dom/utils.ts")).toEqual([]);
   });
 
+  it.each([
+    "export const fillAll = (): void => {};",
+    "export const fillAll = async <T>(a: T): Promise<void> => {};",
+    "export const fillAll: (fill: (a: string) => void) => void = (fill) => fill(LIMIT);",
+    "export const fillAll = function (): void {};",
+    "export const FillAll = class {};",
+  ])("counts a function or class held in a constant: %s", (source) => {
+    const one = "export function fillField(): void {}\n";
+    expect(run(`${one}${source}\n`)).toEqual([expect.stringContaining("2 exported classes")]);
+  });
+
+  it("does not count a constant that is worked out by a function", () => {
+    const one = "export function fillField(): void {}\n";
+    expect(run(`${one}export const ALL = (LIST as Row[]).map((row) => row.id);\n`)).toEqual([]);
+    expect(run(`${one}export const ALL = (1 + 2) * 3;\n`)).toEqual([]);
+  });
+
+  it("wants an export stated where the thing is declared, except in an entry", () => {
+    const listed =
+      "function fillField(): void {}\nfunction b(): void {}\nexport { fillField, b };\n";
+    expect(run(listed)).toEqual([expect.stringContaining("exports in a list")]);
+    expect(run('export { fillField } from "./dom/fill_field.js";\n', "src/index.ts")).toEqual([]);
+  });
+
   it("holds each listed file to its count, in both directions", () => {
     const [path, count] = Object.entries(SEVERAL_EXPORTS)[0] as [string, number];
     const source = (many: number): string =>
@@ -49,6 +73,15 @@ describe("check-structure", () => {
     "export const cache = new WeakMap<object, string>();",
     "const queue: string[] = [];",
     "const memo: Record<string, string> = {};",
+    "const handlers: Map<string, () => void> = new Map();",
+    "const handlers: Map<string, SomeVeryLongTypeName> =\n  new Map();",
+    "const state = { last: 0 };\nfunction next(): void {\n  state.last += 1;\n}",
+    "const state = { last: 0 };\nfunction next(): void {\n  state.last++;\n}",
+    "const table = { a: 1 };\nfunction put(key: string): void {\n  table[key] = 2;\n}",
+    "const queue = [first];\nfunction put(): void {\n  queue.push(1);\n}",
+    "export class FillField {\n  static cache = new Map<string, string>();\n}",
+    "export class FillField {\n  static #last: string | null = null;\n}",
+    "export class FillField {\n  private static readonly seen: Set<string> = new Set();\n}",
   ])("refuses mutable module state: %s", (source) => {
     expect(run(`${source}\n`)).toEqual([expect.stringContaining("is mutable module state")]);
   });
@@ -57,6 +90,12 @@ describe("check-structure", () => {
     expect(run('const TAGS: ReadonlySet<string> = new Set(["p"]);\n')).toEqual([]);
     expect(run("const NONE: readonly string[] = [];\n")).toEqual([]);
     expect(run("function count(): void {\n  let last = 0;\n}\n")).toEqual([]);
+    expect(run("const TABLE = { a: 1 };\nconst same = TABLE.a === 1;\n")).toEqual([]);
+    const fields =
+      '  static readonly observedAttributes: string[] = ["for"];\n' +
+      "  static readonly NONE: ReadonlySet<string> = new Set();\n" +
+      "  static async from(last = 0): Promise<void> {}\n  static get all(): number {}\n";
+    expect(run(`export class FillField {\n${fields}}\n`)).toEqual([]);
     const registry = "const CONNECTED_CHATS = new Set<HTMLElement>();\n";
     expect(run(registry, "src/core/chat_registry.ts")).toEqual([]);
     expect(run(registry, "src/core/mention.ts")).toHaveLength(1);
@@ -67,6 +106,9 @@ describe("check-structure", () => {
     expect(run(source)).toEqual([expect.stringContaining("import() is for a part")]);
     expect(run(source, "src/ui/composer/skills_menu.ts")).toEqual([]);
     expect(run("// import() would do.\n/* import(x) */\n")).toEqual([]);
+    expect(run('const a = 1; // not import("./x.js")\nconst b = "import(x)";\n')).toEqual([]);
+    expect(run('type X = import("./x.js").Y;\ntype Z = typeof import("./x.js");\n')).toEqual([]);
+    expect(run('const y = import("./x.js").then((x) => x.Y);\n')).toHaveLength(1);
   });
 
   it("finds a backtick or a hole in a CSS comment, and not in the module's own", () => {
@@ -107,5 +149,9 @@ describe("check-structure", () => {
     expect(unreadExports(files)).toEqual([expect.stringContaining("no other module uses")]);
     const read = { ...files, "src/index.ts": 'export { fillField } from "./dom/fill_field.js";\n' };
     expect(unreadExports(read)).toEqual([]);
+    const accept = 'const accept = "image/*";\nfillField();\n/* The end. */\n';
+    expect(unreadExports({ ...files, "src/dom/open.ts": accept })).toEqual([]);
+    const url = "const url = `https://x`; fillField();\n";
+    expect(unreadExports({ ...files, "src/dom/open.ts": url })).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@ tools; nothing about Django, an admin or any one server belongs here.
 
 - What CI checks, except Node 24, the scan of the history for secrets and the hosted demo:
   `make lint format-check check-contract build test docs && SKIP=gitleaks pre-commit run --all-files`
-- One test file: `pnpm exec vitest run --project happy-dom tests/fill_field.test.ts`, or
+- One test file: `pnpm exec vitest run --project happy-dom tests/focus_when_free.test.ts`, or
   `--project chromium` for one in `tests/browser/`. Without `--coverage` the 100% gate is off.
 - `make demo` serves the demo on port 5173 from a clean checkout. `make demo-pages-check` builds it as
   it is hosted and runs every scenario.
@@ -40,6 +40,9 @@ Style, imports, file layout and annotations are checks: `biome.json`, `scripts/c
 - **An attachment and a tool call's outcome travel in `metadata`**, because `@ag-ui/client` strips
   every key its schemas do not declare. Readers fall back to the top level for history stored before
   that.
+- **A preference that outlives the tab goes through `StorageScope`** in `core/storage_scope.ts`. A
+  browser can refuse `localStorage` while it allows `sessionStorage`, so each write goes to both and a
+  refusal is caught.
 - **`light-dark()` has no fallback.** It sets the browser floor: Chrome 123, Firefox 120, Safari 17.5.
   `docs/building.md` states it for hosts.
 - **A model's or a tool's output is hostile input.** Markdown goes through

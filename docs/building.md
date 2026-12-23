@@ -41,7 +41,7 @@ Other workflow targets (all identical in name to the sibling Python packages):
 | Target | What it does |
 | --- | --- |
 | `make test` | Vitest with a 100% line + branch + function + statement coverage gate. |
-| `make lint` | `biome check .` + `tsc --noEmit`. |
+| `make lint` | Biome, the file layout (`scripts/check-structure.mjs`), `tsc --noEmit`, the exported types (`scripts/check-annotations.mjs`) and the contract schemas. |
 | `make format` | `biome format --write .`. |
 | `make demo` | Install, build, then serve the demo (`demo/app/`, one page per feature) on port 5173 via `demo/mock-server.mjs`. |
 | `make demo-pages` | Build the demo as static files in `build/pages-demo`, as it is hosted. |
