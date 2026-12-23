@@ -19,8 +19,12 @@ export const CONFIRMATION_STYLES: string = `
   border-color: var(--_border);
 }
 
+/* A question keeps the lines it was written on, and a long word in one breaks
+   instead of leaving the card. */
 .confirm-body {
   font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .confirm-args {

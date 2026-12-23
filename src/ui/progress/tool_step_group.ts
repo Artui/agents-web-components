@@ -1,4 +1,5 @@
 import {
+  ICON_STOP,
   SUBAGENT_PHASE,
   TOOL_CALL_STATUS,
   TOOL_GROUP_DISPLAY,
@@ -28,6 +29,12 @@ const RUNNING_SUBAGENT = `.tool-call-subagent > .subagent:is(${[
   .map((phase) => `[data-phase="${phase}"]`)
   .join(", ")})`;
 
+/** How long after the row's Stop passes to another delegation a press on it is ignored. */
+const STOP_SWAP_GUARD_MS = 500;
+
+/** A sub-agent panel whose delegation can be stopped, or whose stop is being sent. */
+const STOPPABLE = '.subagent:is([data-stop="offered"], [data-stop="sending"])';
+
 /** One step of the group: its card, the label it was named by, and that label as the row names it. */
 interface Step {
   readonly element: HTMLElement;
@@ -40,8 +47,8 @@ interface Step {
  * `data-asking` while a question or a confirmation is open on it, its
  * `data-has-result` once a result with text arrived, `data-decision` or
  * `data-answered-by` once the card records who let the call through, and the
- * `data-phase`, `data-agent` and `data-answerable` a sub-agent panel stamps on
- * itself inside the card that delegated to it. Watched rather than told, so a step settled, asked about or
+ * `data-phase`, `data-agent`, `data-answerable`, `data-stop` and
+ * `data-stop-refusal` a sub-agent panel stamps on itself inside the card that delegated to it. Watched rather than told, so a step settled, asked about or
  * delegated by any path updates the row without the group being called.
  */
 const WATCHED_ATTRIBUTES: readonly string[] = [
@@ -53,6 +60,8 @@ const WATCHED_ATTRIBUTES: readonly string[] = [
   "data-phase",
   "data-agent",
   "data-answerable",
+  "data-stop",
+  "data-stop-refusal",
 ];
 
 /**
@@ -96,6 +105,13 @@ function hasDetails(card: HTMLElement, display: ToolGroupDisplayMode): boolean {
  * background, and Answer, Steer and Cancel would stay behind a folded row that
  * reads done. A question with no id, or one shown with no live controls, is
  * never answerable and opens nothing.
+ *
+ * Folded, the row has a Stop beside its head while a delegation in it can be
+ * stopped at once, as that delegation's panel says in `data-stop`. It presses
+ * the panel's own Stop, so the panel is the one sender, and shows the words of
+ * a refusal under the row. Not a child of the head, which is a button. Whenever
+ * the row's note does not already name the delegation that Stop acts on, a
+ * note naming it is added.
  */
 export class ToolStepGroup {
   readonly element: HTMLDivElement;
@@ -105,10 +121,16 @@ export class ToolStepGroup {
   readonly #head: HTMLButtonElement;
   readonly #label: HTMLSpanElement;
   readonly #meta: HTMLSpanElement;
+  readonly #stop: HTMLButtonElement;
+  readonly #stopError: HTMLParagraphElement;
   /** The steps, in order. Cards only ever join a group, so this is its list's children. */
   readonly #steps: Step[] = [];
   /** Whether the group has already opened itself for the current wait. */
   #openedForWait = false;
+  /** The last panel the row's Stop acted on, kept while the Stop is hidden. */
+  #stopPanel: Element | null = null;
+  /** When the row's Stop passed to that panel from another one. */
+  #stopPassedAt = Number.NEGATIVE_INFINITY;
   /** The task questions the group has already opened itself for, by task and question id. */
   #openedForQuestions: ReadonlySet<string> = new Set();
 
@@ -148,11 +170,39 @@ export class ToolStepGroup {
       this.setOpen(this.element.getAttribute("data-open") !== "true");
     });
 
+    this.#stop = document.createElement("button");
+    this.#stop.type = "button";
+    this.#stop.className = "tool-group-stop";
+    this.#stop.setAttribute("part", "tool-group-stop");
+    const mark = document.createElement("span");
+    mark.className = "tool-group-stop-icon";
+    mark.setAttribute("part", "tool-group-stop-icon");
+    mark.setAttribute("aria-hidden", "true");
+    // Author-written markup from constants, never message content.
+    mark.innerHTML = ICON_STOP;
+    this.#stop.append(mark);
+    this.#stop.addEventListener("click", () => {
+      // A press meant for the last delegation must not stop the one that took its place.
+      if (performance.now() - this.#stopPassedAt < STOP_SWAP_GUARD_MS) {
+        return;
+      }
+      this.#stopTarget()?.querySelector<HTMLButtonElement>(".subagent-stop")?.click();
+    });
+
+    this.#stopError = document.createElement("p");
+    this.#stopError.className = "tool-group-stop-error";
+    this.#stopError.setAttribute("part", "tool-group-stop-error");
+    this.#stopError.setAttribute("role", "alert");
+
+    const bar = document.createElement("div");
+    bar.className = "tool-group-bar";
+    bar.append(this.#head, this.#stop);
+
     this.#list = document.createElement("div");
     this.#list.className = "tool-group-list";
     this.#list.setAttribute("part", "tool-group-list");
 
-    this.element.append(this.#head, this.#list);
+    this.element.append(bar, this.#stopError, this.#list);
 
     new MutationObserver(() => {
       this.refresh();
@@ -220,6 +270,10 @@ export class ToolStepGroup {
 
   /** Show or hide the per-step cards. */
   setOpen(open: boolean): void {
+    // Opened, the row's Stop is not drawn, and focus it held would drop.
+    if (open && this.#stopFocused()) {
+      this.#head.focus({ preventScroll: true });
+    }
     this.element.setAttribute("data-open", String(open));
     this.#head.setAttribute("aria-expanded", String(open));
   }
@@ -258,23 +312,83 @@ export class ToolStepGroup {
   }
 
   /**
-   * The row's note for a running sub-agent, naming it, or `null` when no step
-   * is delegating right now. Only a step that is itself still running counts.
+   * The panel of the running sub-agent the row names, or `null` when no step is
+   * delegating right now. Only a step that is itself still running counts.
    */
-  #delegation(): string | null {
+  #delegating(): Element | null {
     for (const { element } of this.#steps) {
       const panel =
         element.getAttribute("data-status") === TOOL_CALL_STATUS.PENDING
           ? element.querySelector(RUNNING_SUBAGENT)
           : null;
       if (panel !== null) {
-        const agent = panel.getAttribute("data-agent");
-        return agent === null
-          ? this.#strings.subAgentWorking
-          : fillUiString(this.#strings.subAgentDelegatedTo, { agent });
+        return panel;
       }
     }
     return null;
+  }
+
+  /** The row's note naming a panel's sub-agent. */
+  #delegationNote(panel: Element): string {
+    const agent = panel.getAttribute("data-agent");
+    return agent === null
+      ? this.#strings.subAgentWorking
+      : fillUiString(this.#strings.subAgentDelegatedTo, { agent });
+  }
+
+  /**
+   * The panel the row's Stop acts on, or `null` for no Stop. The delegation the
+   * row names, and no other while it names one. Naming none, the first that can
+   * be stopped: a background task's own call settles while the task runs on. A
+   * call the run's end interrupted has nothing left to stop.
+   */
+  #stopTarget(): Element | null {
+    const named = this.#delegating();
+    if (named !== null) {
+      return named.matches(STOPPABLE) ? named : null;
+    }
+    for (const { element } of this.#steps) {
+      const panel = element.querySelector(`.tool-call-subagent > ${STOPPABLE}`);
+      if (panel !== null && element.getAttribute("data-status") !== TOOL_CALL_STATUS.INTERRUPTED) {
+        return panel;
+      }
+    }
+    return null;
+  }
+
+  /** Whether keyboard focus is on the row's Stop. */
+  #stopFocused(): boolean {
+    return (this.#stop.getRootNode() as Document | ShadowRoot).activeElement === this.#stop;
+  }
+
+  /** Draw the row's Stop, and a refused one's words, from the panel it acts on. */
+  #refreshStop(panel: Element | null): void {
+    if (panel !== null && panel !== this.#stopPanel) {
+      if (this.#stopPanel !== null) {
+        this.#stopPassedAt = performance.now();
+      }
+      this.#stopPanel = panel;
+    }
+    // A hidden button drops its focus to nothing; the row opening is `setOpen`'s.
+    if (panel === null && this.#stopFocused()) {
+      this.#head.focus({ preventScroll: true });
+    }
+    this.#stop.hidden = panel === null;
+    // Not `disabled` while sending, which would drop the focus the press left.
+    if (panel?.getAttribute("data-stop") === "sending") {
+      this.#stop.setAttribute("aria-disabled", "true");
+    } else {
+      this.#stop.removeAttribute("aria-disabled");
+    }
+    const agent = panel?.getAttribute("data-agent") ?? null;
+    // The button draws a mark alone, so it is always named.
+    const label =
+      agent === null ? this.#strings.stop : fillUiString(this.#strings.subAgentStop, { agent });
+    this.#stop.setAttribute("aria-label", label);
+    this.#stop.title = label;
+    const refusal = panel?.getAttribute("data-stop-refusal") ?? null;
+    this.#stopError.textContent = refusal;
+    this.#stopError.hidden = refusal === null;
   }
 
   /** The open questions a user can answer now, each keyed by its task and question id. */
@@ -360,14 +474,21 @@ export class ToolStepGroup {
     }
 
     const notes: string[] = [];
-    const delegation = this.#delegation();
+    const delegating = this.#delegating();
     const current = open[0];
+    // The delegation the row's note names, if it names one.
+    let named: Element | null = null;
     if (waiting > 0) {
       notes.push(fillUiString(strings.toolGroupWaiting, { count: waiting }));
-    } else if (delegation !== null) {
-      notes.push(delegation);
+    } else if (delegating !== null) {
+      named = delegating;
+      notes.push(this.#delegationNote(delegating));
     } else if (current !== undefined && total > 1) {
       notes.push(current.label);
+    }
+    const target = this.#stopTarget();
+    if (target !== null && target !== named) {
+      notes.push(this.#delegationNote(target));
     }
     if (failed > 0) {
       notes.push(fillUiString(strings.toolGroupFailed, { count: failed }));
@@ -388,5 +509,6 @@ export class ToolStepGroup {
     }
     this.#meta.replaceChildren(...elements);
     this.#meta.hidden = elements.length === 0;
+    this.#refreshStop(target);
   }
 }

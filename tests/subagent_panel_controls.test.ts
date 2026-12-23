@@ -56,6 +56,7 @@ function port(
       sent.push({ taskId, action });
       return result;
     }),
+    stop: async () => result,
   };
 }
 

@@ -47,6 +47,7 @@ function panelIn(el: AgUiChat): { panel: SubAgentPanel; card: ToolCallCard } {
   const panel = new SubAgentPanel(undefined, {
     available: () => true,
     send: async () => ({ ok: true }),
+    stop: async () => ({ ok: true }),
   });
   const card = new ToolCallCard("delegate_task", { agent_name: "researcher" });
   card.subagentSlot.appendChild(panel.element);

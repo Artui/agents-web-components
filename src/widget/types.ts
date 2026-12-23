@@ -84,6 +84,31 @@ export interface WidgetStrings {
   readonly deleteFailed: string;
   /** Said when a deleted widget leaves the list, `{title}`. */
   readonly deleted: string;
+  /** The button on a card the viewer may share, and the one that answers its question with yes. */
+  readonly share: string;
+  /** The question before it, `{title}`: who will see the widget, and what reaches them as written. */
+  readonly sharePrompt: string;
+  readonly shareWho: string;
+  readonly shareCheck: string;
+  /** What it adds for a snapshot, which holds its saver's data. */
+  readonly shareSnapshot: string;
+  /** The same on a shared widget the viewer may take back. */
+  readonly unshare: string;
+  readonly unsharePrompt: string;
+  readonly unshareWho: string;
+  readonly shareCancel: string;
+  readonly sharing: string;
+  readonly unsharing: string;
+  /** A `403` to either, then any other failure; a `400` says the server's own message. */
+  readonly shareForbidden: string;
+  readonly unshareForbidden: string;
+  readonly shareFailed: string;
+  readonly unshareFailed: string;
+  /** Said once the server kept it, `{title}`. */
+  readonly shared: string;
+  readonly unshared: string;
+  /** Said when the server has no such widget any more and its card leaves the list, `{title}`. */
+  readonly shareGone: string;
 }
 
 /** A host's replacements, merged over the English defaults. */
@@ -128,7 +153,7 @@ export interface WidgetsLoadedDetail {
 /** `detail` of {@link WIDGET_ERROR_EVENT}. */
 export interface WidgetErrorDetail {
   readonly id: string;
-  readonly during: "load" | "refresh" | "action" | "pin" | "delete";
+  readonly during: "load" | "refresh" | "action" | "pin" | "delete" | "share";
   /** The HTTP status, a `200` whose body is no such answer included; `null` when none came. */
   readonly status: number | null;
 }
@@ -172,6 +197,23 @@ export interface WidgetRow {
   readonly title: string;
   /** Whether others see it too, so that deleting it takes it from them. */
   readonly shared: boolean;
+  /** Whether it holds its saver's data, which everyone it is shared with sees. */
+  readonly snapshot: boolean;
+  /** The scopes this viewer may move it to; none from a server that does not say. */
+  readonly scopes: readonly unknown[];
+}
+
+/** Who sees a widget: the person who saved it, or everyone the server shows shared ones to. */
+export type WidgetScope = "personal" | "shared";
+
+/** The texts of a question a card of the list asks. */
+export interface CardQuestionText {
+  /** On the button in the header, and on the one that agrees. */
+  readonly button: string;
+  readonly cancel: string;
+  readonly prompt: string;
+  /** The lines under the prompt, in their order. */
+  readonly lines: readonly string[];
 }
 
 /** A fetched widget, its body read. */
@@ -213,4 +255,6 @@ export type WidgetAnswer<T> =
       readonly status: number | null;
       /** A `429`'s wait in seconds, when it named one the page may read. */
       readonly retryAfter: number | null;
+      /** What a `400` says in the server's own words, if it says anything. */
+      readonly refusal?: string;
     };

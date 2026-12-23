@@ -26,7 +26,7 @@ and `tests/fixtures/task_routes.json` (`scripts/record_task_routes_fixture.py`, 
 | `POST <url><id>/tasks/<task>/steer/` | `202`, or a refusal | `reason` of a refusal |
 | `POST <url><id>/tasks/<task>/answer/` | `202`, or a refusal | `reason` of a refusal |
 | `POST <url><id>/tasks/<task>/cancel/` | `202`, or a refusal | `reason` of a refusal |
-| `POST <url><id>/delegations/<delegation>/stop/`, [optional](#stopping-a-delegation) | `202`, or a refusal | not sent yet |
+| `POST <url><id>/delegations/<delegation>/stop/`, [optional](#stopping-a-delegation) | `202`, or a refusal | `reason` of a refusal |
 | `GET <url><id>/tasks/` | `200 {"thread_id", "run_id", "tasks": [...]}` | not read: a server may add it |
 
 ## The run log
@@ -181,9 +181,9 @@ request that lands on another one is `not_live_here`. A task a server runs on a 
 or not it runs under task control. `<delegation>` is the `delegationId` every
 [sub-agent step](../tool-calls.md#delegated-sub-agents) carries: the parent's own call id, never a
 task id. **The route is optional**: a server that does not serve it answers `404` or `405` and
-still conforms, and the contract version did not change when it was added. **The component does
-not send it yet**; a later release draws Stop on a delegation's row once the server says it can
-stop that row, with the [`stoppable` step](../tool-calls.md#stopping-a-delegation).
+still conforms, and the contract version did not change when it was added. **The component sends
+it** from Stop on a delegation's row, once the server says it can stop that row, with the
+[`stoppable` step](../tool-calls.md#stopping-a-delegation).
 
 The request has no body. A `202` accepts the stop; the delegation's end arrives on the run's
 stream, as for every control, closed with `SUBAGENT_ERROR` `code: "cancelled"`, and its parent

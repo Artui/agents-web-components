@@ -18,8 +18,12 @@ export const APPROVAL_STYLES: string = `
   border-color: var(--_border);
 }
 
+/* A question keeps the lines it was written on, and a long word in one breaks
+   instead of leaving the card. */
 .approval-body {
   font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Wraps so that in a narrow card, where the card sits inside a tool card,

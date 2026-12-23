@@ -28,14 +28,14 @@ describe("the stop of one delegation, in the contract", () => {
 
   it("names the route, its empty body, its 202 and its refusals, and says it is optional", () => {
     expect(PAGE).toContain(
-      "| `POST <url><id>/delegations/<delegation>/stop/`, [optional](#stopping-a-delegation) | `202`, or a refusal | not sent yet |",
+      "| `POST <url><id>/delegations/<delegation>/stop/`, [optional](#stopping-a-delegation) | `202`, or a refusal | `reason` of a refusal |",
     );
     expect(SECTION).toContain("**The route is optional**");
     expect(SECTION).toContain("The request has no body.");
     expect(SECTION).toContain(
       '{"thread_id": "t1", "delegation_id": "call-1", "stop_requested": true}',
     );
-    expect(SECTION).toContain("**The component does\nnot send it yet**");
+    expect(SECTION).toContain("**The component sends\nit** from Stop on a delegation's row");
     for (const [code, status] of [
       ["no_delegation", "404"],
       ["stopping", "409"],
@@ -48,7 +48,7 @@ describe("the stop of one delegation, in the contract", () => {
     }
   });
 
-  it("names the two stop phases in the step table, and the component drops both today", () => {
+  it("names the two stop steps in the step table, and the component draws both", () => {
     expect(STEPS).toContain(
       "| `stoppable` | after `started`, when the server can stop this delegation | nothing more |",
     );
@@ -57,10 +57,10 @@ describe("the stop of one delegation, in the contract", () => {
     );
     for (const phase of ["stoppable", "stop_requested"]) {
       const step = { delegationId: "call-1", agent: "researcher", phase, status: "s", tool: null };
-      expect(subAgentUpdate(step), phase).toBeNull();
+      expect(subAgentUpdate(step)?.phase, phase).toBe(phase);
     }
     expect(
-      subAgentUpdate({ delegationId: "call-1", agent: "r", phase: "started", status: "s" }),
-    ).not.toBeNull();
+      subAgentUpdate({ delegationId: "call-1", agent: "r", phase: "paused", status: "s" }),
+    ).toBeNull();
   });
 });

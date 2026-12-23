@@ -3,6 +3,7 @@ import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
+import { leaveSubagentStop } from "./leave_subagent_stop.js";
 import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
 import { renderResultRows } from "./result_rows.js";
 
@@ -571,6 +572,12 @@ export class ToolCallCard {
    * Setting the whole list replaces the previous modifier.
    */
   #setStatus(status: ToolCallStatus): void {
+    // The CSS hides a delegation's Stop on an interrupted card.
+    const panel =
+      status === TOOL_CALL_STATUS.INTERRUPTED ? this.subagentSlot.firstElementChild : null;
+    if (panel !== null) {
+      leaveSubagentStop(panel);
+    }
     this.element.setAttribute("data-status", status);
     this.element.setAttribute("part", `tool-card tool-card-${status}`);
     this.#status.setAttribute("part", `tool-card-status tool-card-status-${status}`);

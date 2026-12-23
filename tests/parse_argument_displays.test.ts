@@ -7,6 +7,28 @@ const LABELS = [
   { const: "done", title: "Closed" },
 ];
 
+/** A recorded catalog entry's `arguments`, by the tool's name. */
+function recorded(name: string): unknown {
+  return fixture.catalog.find((entry) => entry.name === name)?.arguments;
+}
+
+/** The parsed maps as plain objects, so a whole tree compares at once. */
+function plain(value: unknown): unknown {
+  if (value instanceof Map) {
+    return Object.fromEntries([...value].map(([key, one]) => [key, plain(one)]));
+  }
+  if (Array.isArray(value) || value === null || typeof value !== "object") {
+    return value;
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, plain(one)]));
+}
+
+const ADDRESS = {
+  city: { title: "Town" },
+  valid_from: { format: "date" },
+  geo_hash: { hidden: true },
+};
+
 describe("parseArgumentDisplays", () => {
   it("reads django-spec-agents' recorded arguments projection", () => {
     // Recorded by scripts/record_tool_arguments_fixture.py from build_tool_catalog.
@@ -56,5 +78,136 @@ describe("parseArgumentDisplays", () => {
 
   it("finds nothing an object inherits", () => {
     expect(parseArgumentDisplays({ a: { title: "A" } })?.get("constructor")).toBeUndefined();
+  });
+
+  it("reads the nested nodes django-spec-agents records for a pydantic schema", () => {
+    expect(plain(parseArgumentDisplays(recorded("place_order")))).toEqual({
+      billing: { properties: ADDRESS },
+      lines: {
+        items: {
+          properties: {
+            sku: { title: "Product code" },
+            ship_on: { format: "date" },
+            ship_to: { properties: ADDRESS },
+          },
+        },
+      },
+      shipping: { title: "Deliver to", properties: ADDRESS },
+      category: {
+        properties: {
+          name: { title: "Category name" },
+          parent: { properties: { name: { title: "Category name" } } },
+        },
+      },
+      reminders: { items: { format: "date" } },
+      slots: { items: { items: { format: "date-time" } } },
+    });
+  });
+
+  it("reads a service spec's nested choice labels", () => {
+    expect(plain(parseArgumentDisplays(recorded("book_visit")))).toEqual({
+      visit: {
+        properties: {
+          day: { format: "date" },
+          priority: {
+            choices: [
+              { const: "p1", title: "Same day" },
+              { const: "p2", title: "This week" },
+            ],
+          },
+          trace: { hidden: true },
+        },
+      },
+      guests: {
+        items: {
+          properties: {
+            role: {
+              choices: [
+                { const: "adult", title: "Adult" },
+                { const: "child", title: "Under 16" },
+              ],
+            },
+          },
+        },
+      },
+    });
+  });
+
+  it("reads the same nested keys off a client tool's own schema", () => {
+    const parsed = parseArgumentDisplays({
+      party: {
+        type: "object",
+        properties: { size: { type: "integer", title: "People" } },
+        required: ["size"],
+      },
+      days: { type: "array", items: { type: "string", format: "date" } },
+    });
+    expect(plain(parsed)).toEqual({
+      party: { properties: { size: { title: "People" } } },
+      days: { items: { format: "date" } },
+    });
+  });
+
+  it("costs a malformed nested key only that key", () => {
+    const parsed = parseArgumentDisplays({
+      listed: { title: "Listed", properties: ["city"], items: { format: "date" } },
+      tuple: { title: "Tuple", items: [{ title: "First" }] },
+      silent: { properties: { a: {}, b: 3 }, items: true },
+      partial: {
+        items: "string",
+        properties: { bad: 7, typed: { title: 5 }, city: { title: "Town", items: null } },
+      },
+    });
+    expect(plain(parsed)).toEqual({
+      listed: { title: "Listed", items: { format: "date" } },
+      tuple: { title: "Tuple" },
+      partial: { properties: { city: { title: "Town" } } },
+    });
+  });
+
+  it("reads a catalog from before nested nodes as it did", () => {
+    const parsed = parseArgumentDisplays(recorded("file_ticket"));
+    for (const display of parsed?.values() ?? []) {
+      expect(display).not.toHaveProperty("properties");
+      expect(display).not.toHaveProperty("items");
+    }
+    expect(parsed?.size).toBe(6);
+  });
+
+  it("stops at three levels of fields and three lists, so a schema that holds itself ends", () => {
+    const node: Record<string, unknown> = { title: "Node" };
+    node["properties"] = { child: node };
+    const nodes = plain(parseArgumentDisplays({ node }));
+    const third = { title: "Node" };
+    const second = { title: "Node", properties: { child: third } };
+    expect(nodes).toEqual({ node: { title: "Node", properties: { child: second } } });
+
+    const list: Record<string, unknown> = { title: "List" };
+    list["items"] = list;
+    const inner = { title: "List" };
+    expect(plain(parseArgumentDisplays({ list }))).toEqual({
+      list: {
+        title: "List",
+        items: { title: "List", items: { title: "List", items: inner } },
+      },
+    });
+  });
+
+  it("keeps a list at its level, and counts a field's own lists afresh", () => {
+    const deep = { title: "Leaf", properties: { gone: { title: "Too deep" } } };
+    const parsed = parseArgumentDisplays({
+      a: {
+        items: { items: { items: { properties: { b: { items: { properties: { c: deep } } } } } } },
+      },
+    });
+    expect(plain(parsed)).toEqual({
+      a: {
+        items: {
+          items: {
+            items: { properties: { b: { items: { properties: { c: { title: "Leaf" } } } } } },
+          },
+        },
+      },
+    });
   });
 });

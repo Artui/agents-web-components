@@ -7,6 +7,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.0] — 2026-12-22
+
+### Added
+
+- **Argument displays are read inside objects and lists.** A tool catalog's `arguments` node, and a
+  client tool's own schema, may hold `properties` (an object's fields) and `items` (a list's
+  elements), as django-spec-agents 0.54.0 and later serves them. `parseArgumentDisplays` keeps them,
+  and `ArgumentDisplay` has two new optional keys with the same names, to three levels of fields and
+  three lists deep. The [tools contract](https://artui.github.io/agents-web-components/contract/tools/#nested-arguments)
+  states both; its version does not change. Host opt-in: none. Cards look as they did: a nested value
+  is still drawn as a count, and a later release draws the groups. Two differences, only with
+  `approveWithEdits`: a call that sends `null` for an argument described as an object or a list
+  opens as JSON, since a field would send text in its place, and a call that leaves such an argument
+  out, from a tool that describes nothing else, opens as fields with Edit as JSON beside them.
+- **A widget can be shared from the list, and taken back.** Where the server names a scope in a row's
+  optional `scopes`, the card in `<ag-ui-widgets>` has a Share button, or Stop sharing on a shared
+  widget. It asks first: who will see the widget, that its title and labels reach them as written, and
+  of a snapshot that everyone sees its saver's data. A refusal keeps the card and says the server's own
+  message, and a widget its viewer can no longer see leaves the list. A shared widget is listed for the
+  others, not pinned, so a page that lists only pinned widgets does not show it to them.
+  `data-share-button="false"` turns the control off. `ag-ui-widget-error` has a new `during`, `share`.
+  New parts: `share`, `share-question`, `share-prompt`, `share-who`, `share-check`, `share-snapshot`,
+  `share-cancel`, `share-agree`, `share-status`. New strings: `share`, `sharePrompt`, `shareWho`,
+  `shareCheck`, `shareSnapshot`, `sharing`, `shareForbidden`, `shareFailed`, `shared`, `unshare`,
+  `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbidden`, `unshareFailed`, `unshared`,
+  `shareCancel`, `shareGone`. See
+  [Sharing](https://artui.github.io/agents-web-components/widget/#sharing).
+  Host opt-in: none in the page, where **the button is on by default** once the server is django-ag-ui
+  0.114.0 or later and lets the viewer move the widget; an older server's cards look as they did. A page
+  that does not want it sets `data-share-button="false"`, and one with its own strings translates the
+  new ones.
+- **Stop a running sub-agent from its folded row.** Under the default `grouped` tool display the row
+  has a Stop beside its head while a sub-agent in it runs, drawn as the composer's stop mark with no
+  word, and named "Stop {agent}" to a screen reader and in its tooltip. It stops the delegation the row names,
+  and where the row's note is something else (a waiting count, another step, or nothing, as after a
+  background task's call settled) the row also says "Delegated to {agent}" for the one it acts on.
+  With several running, each of the others has a Stop in its own panel, one click down. When the
+  row's Stop passes from one delegation to another, a press is ignored for half a second. Neither
+  Stop drops keyboard focus: while sending it is `aria-disabled` rather than `disabled`, and when it
+  goes, focus it held moves to the row's head or to the panel's row. It appears when
+  the server says it can stop the delegation (the `stoppable` step, django-ag-ui 0.114.0 or later) or
+  the delegation is a task, which it force-cancels through the task's existing route, and it goes when
+  the stream says a stop was requested. The panel's Steer, Answer and Cancel are unchanged. New
+  strings: `subAgentStop`, `subAgentControlStopping`; new parts: `tool-group-stop`,
+  `tool-group-stop-icon`, `tool-group-stop-error`, `subagent-stop`; new attributes on the `subagent` part: `data-stop`,
+  `data-stop-refusal`. See
+  [Stopping a delegation](https://artui.github.io/agents-web-components/tool-calls/#stopping-a-delegation).
+  Host opt-in: none beyond `data-threads-url`, which the task controls already need. A server without
+  the stop route sends no `stoppable` step, so a plain delegation there has no Stop; a page that sets
+  `strings` or `data-strings` in another language has two to translate.
+
+### Fixed
+
+- **A question written on several lines is drawn on several lines.** The approval card and the
+  confirmation card collapsed its newlines, so a routine's prompt and schedule read as one run-on
+  paragraph. A long unbroken word, such as an address, now breaks inside the card instead of running
+  past its edge. The consent card an MCP App view raises shares the confirmation card's question
+  style, and behaves the same. Host opt-in: none, a host has nothing to opt in to.
+- **The back and add buttons of a full-panel view are drawn in the panel's ink.** In the Skills,
+  Routines and Connectors panels they are header buttons by class, so a host's
+  `--ag-ui-header-fg`, picked for the header, coloured them too: a dark header ink on a light
+  header left them nearly invisible on a dark panel. In the chat they now take the panel's ink
+  (`--ag-ui-fg`) at full opacity and its hover shade (`--ag-ui-hover`) under every theme, and
+  neither `--ag-ui-header-fg` nor `--ag-ui-header-btn-hover` reaches them. The buttons in the
+  header follow both as before, and the editor elements are unchanged. It shows without either
+  token too: Quiet, Soft and Ledger drew these buttons in their third ink, and now draw them in
+  the full ink. Host opt-in: none needed. A host that wants another colour there sets it on
+  `::part(back-button)` or on the add button's part (`new-skill-button`, `new-routine-button`,
+  `new-connector-button`).
+
 ## [0.49.0] — 2026-12-22
 
 ### Added
@@ -2801,7 +2871,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.49.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.50.0...HEAD
+[0.50.0]: https://github.com/Artui/agents-web-components/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/Artui/agents-web-components/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Artui/agents-web-components/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/Artui/agents-web-components/compare/v0.46.0...v0.47.0

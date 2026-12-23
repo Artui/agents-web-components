@@ -26,6 +26,7 @@ import { detachedRoute } from "./detached-runs.mjs";
 import { imagesRoute, imageComponents } from "./remote-images.mjs";
 import { MODEL_FILES, MODEL_PICTURE } from "./model-files.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
+import { subagentStopRoute } from "./subagent-stop.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
 import { statusRoute } from "./thread-status.mjs";
 import { chartSurface } from "./months-chart.mjs";
@@ -1294,6 +1295,27 @@ async function handleAgent(res, body, host) {
       });
     }
     await streamText(res, id("msg"), ["You said: ", ...prompt.split(/\s+/).map((w) => `${w} `)]);
+  } else if (/\bweekly routine\b/i.test(prompt)) {
+    // A question written over several lines, one of them a word too long for the card.
+    const call = id("call");
+    const args = { prompt: "Summarise the week's open pull requests.", schedule: "0 9 * * 1" };
+    emitToolCall(res, call, "create_routine", args, id("msg"));
+    const message = [
+      "Create this routine?",
+      `Prompt: ${args.prompt}`,
+      "Schedule: Mondays at 09:00",
+      `Report: https://example.com/${"weekly-pull-request-summary-".repeat(4)}latest`,
+    ].join("\n");
+    const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message }];
+    emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+    res.end();
+    return;
+  } else if (/\bpublish the digest\b/i.test(prompt)) {
+    if (isFollowUp) {
+      await streamText(res, id("msg"), ["The digest question is answered."]);
+    } else {
+      emitToolCall(res, id("call"), "publish_digest", {}, id("msg"));
+    }
   } else if (/\bimport\b/i.test(prompt)) {
     // Three gated calls in one run: the case a single approval never shows. Each
     // interrupt is answered independently, and every prompt is the same sentence
@@ -2527,6 +2549,7 @@ const server = createServer((req, res) => {
     statusRoute(req, res, path) ||
     childSessionsRoute(req, res, path) ||
     taskControlsRoute(req, res, path) ||
+    subagentStopRoute(req, res, path) ||
     agentsHomeRoute(req, res, path) ||
     routinesRoute(req, res, path) ||
     answerRoute(req, res, path) ||

@@ -94,7 +94,8 @@ opened, each of those cards says so itself and the row drops the count. `data-co
   opens onto it with a chevron, under minimal and with no arguments or result too. A card display
   mode keeps the whole head. A run that grows to two calls brings both heads back.
 - **A running sub-agent does not open it.** The row keeps its spinner and names the delegation
-  instead, "Delegated to researcher" (the `subAgentDelegatedTo` string).
+  instead, "Delegated to researcher" (the `subAgentDelegatedTo` string). While the server can stop
+  it, the folded row has a [Stop](#stopping-a-delegation) beside its head.
 - **Repeated labels are told apart.** Two "Fill field" steps read "Fill field" and "Fill field
   (2)": the ordinal is an element of its own (part `tool-card-repeat`) beside the card's name, so
   `tool-card-name` is never rewritten, and a card mode hides the ordinal.
@@ -104,7 +105,9 @@ opened, each of those cards says so itself and the row drops the count. `data-co
 
 Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-group-running`,
 `tool-group-done` or `tool-group-error`), `tool-group-head` (the button), `tool-group-icon`, `tool-group-label`,
-`tool-group-meta` (holding one `.tool-group-note` per note), `tool-group-list` (the cards), and
+`tool-group-meta` (holding one `.tool-group-note` per note), `tool-group-stop`, its mark
+`tool-group-stop-icon` and
+`tool-group-stop-error` (see [Stopping a delegation](#stopping-a-delegation)), `tool-group-list` (the cards), and
 `tool-card-repeat` on a repeated step. The focus ring is `--ag-ui-ring` and the disclosure chevron
 `--ag-ui-ico-chevron`. Strings (`strings` / `data-strings`): `toolGroupSteps`,
 `toolGroupWorking`, `toolGroupWorked` (each with `{count}`, always 2 or more), `toolGroupWaiting`,
@@ -454,10 +457,68 @@ A server that can stop a delegation, any delegation and not only a task, says so
 The stop itself is [the contract's stop route](contract/thread-runs.md#stopping-a-delegation),
 keyed by `delegationId`, and the delegation then closes with `code: "cancelled"`, drawn as
 cancelled as above. Like every step, neither is stored, so a restored thread does not have them.
-**The component does not act on either yet**: it draws a step only for the phases above this
-section, and drops these two, as an older component does. A later release draws Stop on a
-delegation's row while it runs and a `stoppable` step was seen, and withdraws it on
-`stop_requested`.
+
+With `data-threads-url` set, Stop is drawn from the first of those steps, or once a step names
+the delegation's task, until the second, a forced cancel's `cancel_requested`, or the close. A
+server that sends neither a `stoppable` step nor a task gets no Stop.
+
+- **On the folded row**, beside its head, under the default `grouped` tool display. It stops the
+  delegation the row names. When the row's note names none, because it counts what is waiting for
+  you, names another step or says nothing (a background task's delegating call has settled), it
+  stops that delegation or else the first that can be stopped, and the row adds
+  `subAgentDelegatedTo` ("Delegated to researcher", or `subAgentWorking` for a sub-agent with no
+  name) for it. Its accessible name and tooltip say which too ("Stop researcher"). When it passes
+  from one delegation to another, a press is ignored for 500 ms, so one meant for the first does
+  not stop the second. Opening the group hides it, since each panel inside has a control of its
+  own.
+- **In the delegation's own panel**, for a delegation that names no task: every running one has
+  its own, so with several running the others are one click down. A task's panel keeps Steer,
+  Answer and Cancel as above, with no second Stop.
+
+| Delegation | Route | Body |
+| --- | --- | --- |
+| names no task | `<threads-url><thread>/delegations/<delegationId>/stop/` | none |
+| names a task | `<threads-url><thread>/tasks/<taskId>/cancel/` | `{"force": true}` |
+
+As for every control, the request is sent once and sets no state: Stop goes when the server's step
+lands. A refusal is worded under the row, or under the panel's controls when the group is open:
+`no_delegation` as `subAgentControlFinished`, `stopping` (a stop was already asked for) as
+`subAgentControlStopping`, and the rest as for the task controls.
+
+After the run's stream drops, Stop on a background task whose delegating call had returned stays,
+as the panel's Cancel does, because the task may still be running on the server; a press on one
+that has finished says so (`subAgentControlFinished`).
+
+While its request is in flight Stop is `aria-disabled`, not `disabled`, so it keeps keyboard focus,
+on a refusal too. When a focused Stop goes, focus moves to the folded row's head, or in an opened
+group to the panel's row (the panel itself while the child has called no tool and the row opens
+nothing). Focus elsewhere is left where it is.
+
+The two steps change no `data-phase`, since the delegation works on through both. Where a stop
+stands is on the `subagent` part:
+
+| Attribute | Set |
+| --- | --- |
+| `data-stop` | `offered` while Stop can be pressed, `sending` while its request is in flight, `requested` once `stop_requested` arrived |
+| `data-stop-refusal` | the words of a refused stop, until the next press or the end of the offer |
+
+The parts are `tool-group-stop`, `tool-group-stop-icon` and `tool-group-stop-error` on the row, and
+`subagent-stop` in the panel. The panel's button shows the word of the `stop` string. The row's
+shows no word, only the composer's stop mark, so what it stops is named by the row's own note.
+Both have `subAgentStop` as their accessible name and tooltip; for a sub-agent with no name the
+row's is named `stop`.
+
+To swap the row's mark for your own, style its part, `tool-group-stop-icon`: the drawn mark takes
+the holder's `color`, so make that transparent and paint yours as its background:
+
+```css
+ag-ui-chat::part(tool-group-stop-icon) {
+  color: transparent;
+  background: url("/static/stop.svg") center / contain no-repeat;
+}
+```
+
+A slot cannot be used, since the row repeats and a named slot can only be filled once.
 
 ### Child sessions
 
@@ -569,7 +630,8 @@ as the same labelled list the tool card draws, with two buttons:
   does. A field left as it was is not an edit, so an untouched form approves as proposed.
 - **Edit as JSON** opens the JSON field described above, unchanged.
 
-Approving from the list sends the call as proposed. A call with a nested argument, or a tool
-with no projection, gets the JSON field at once, as before. The list keeps the tool card's
+Approving from the list sends the call as proposed. A call with a nested argument, a `null` for
+an argument described as an object or a list, or a tool with no projection, gets the JSON field
+at once. The list keeps the tool card's
 parts (`tool-card-fields`, `tool-card-field`), so a host's `::part` rule for them reaches it
 too; the form's own are listed under [Parts and slots](theming.md#parts-and-slots).

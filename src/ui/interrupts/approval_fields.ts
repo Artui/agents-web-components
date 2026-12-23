@@ -120,7 +120,11 @@ function selectField(
   return { kind: "select", control, read: () => ({ value: consts[control.selectedIndex] }) };
 }
 
-/** The field one argument edits in, or null for a nested value, which no field holds. */
+/**
+ * The field one argument edits in, or null for one no field holds: a nested
+ * value, and a null where the display describes an object or a list, since a
+ * text field would send typed text in its place.
+ */
 function fieldFor(value: unknown, display: ArgumentDisplay, strings: UiStrings): Field | null {
   if (value !== null && typeof value === "object") {
     return null;
@@ -128,6 +132,9 @@ function fieldFor(value: unknown, display: ArgumentDisplay, strings: UiStrings):
   const { choices } = display;
   if (choices !== undefined && (value === null || choices.some((c) => c.const === value))) {
     return selectField(choices, value, strings);
+  }
+  if (value === null && (display.properties !== undefined || display.items !== undefined)) {
+    return null;
   }
   if (typeof value === "boolean") {
     return checkboxField(value);
@@ -143,8 +150,8 @@ function fieldFor(value: unknown, display: ArgumentDisplay, strings: UiStrings):
 
 /**
  * Build a form over a call's flat arguments from their projection, or return
- * null when a shown argument is nested or none is shown, so the caller keeps
- * the JSON field.
+ * null when a shown argument is nested, or null and described as nested, or
+ * none is shown, so the caller keeps the JSON field.
  *
  * The control follows the value, since the projection carries no type: a
  * boolean is a checkbox, a number a number field, a constant among the
