@@ -2301,7 +2301,7 @@ and <code>tests/fixtures/task_routes.json</code> (<code>scripts/record_task_rout
 <tr>
 <td><code>POST &lt;url&gt;&lt;id&gt;/delegations/&lt;delegation&gt;/stop/</code>, <a href="#stopping-a-delegation">optional</a></td>
 <td><code>202</code>, or a refusal</td>
-<td>not sent yet</td>
+<td><code>reason</code> of a refusal</td>
 </tr>
 <tr>
 <td><code>GET &lt;url&gt;&lt;id&gt;/tasks/</code></td>
@@ -2508,9 +2508,9 @@ request that lands on another one is <code>not_live_here</code>. A task a server
 or not it runs under task control. <code>&lt;delegation&gt;</code> is the <code>delegationId</code> every
 <a href="../../tool-calls/#delegated-sub-agents">sub-agent step</a> carries: the parent's own call id, never a
 task id. <strong>The route is optional</strong>: a server that does not serve it answers <code>404</code> or <code>405</code> and
-still conforms, and the contract version did not change when it was added. <strong>The component does
-not send it yet</strong>; a later release draws Stop on a delegation's row once the server says it can
-stop that row, with the <a href="../../tool-calls/#stopping-a-delegation"><code>stoppable</code> step</a>.</p>
+still conforms, and the contract version did not change when it was added. <strong>The component sends
+it</strong> from Stop on a delegation's row, once the server says it can stop that row, with the
+<a href="../../tool-calls/#stopping-a-delegation"><code>stoppable</code> step</a>.</p>
 <p>The request has no body. A <code>202</code> accepts the stop; the delegation's end arrives on the run's
 stream, as for every control, closed with <code>SUBAGENT_ERROR</code> <code>code: "cancelled"</code>, and its parent
 receives a result saying that a person stopped it and not to start it again unasked:</p>

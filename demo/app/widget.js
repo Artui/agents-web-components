@@ -31,7 +31,7 @@ window.fetch = async (url, init) => {
   return response;
 };
 
-// What was deleted here is back each time the page is loaded.
+// What was deleted or shared here is back each time the page is loaded.
 await send("/agents-web-components/demo/widgets/", { headers: { "X-Demo-Restore": "1" } });
 
 defineWidgets();
@@ -85,7 +85,7 @@ function setUp(widget) {
 document.querySelectorAll("ag-ui-widgets, ag-ui-widget").forEach(setUp);
 
 const list = document.querySelector("ag-ui-widgets");
-for (const name of ["delete", "print"]) {
+for (const name of ["delete", "share", "print"]) {
   const box = document.getElementById(`no-${name}`);
   const set = () => list.setAttribute(`data-${name}-button`, String(!box.checked));
   box.addEventListener("change", set);

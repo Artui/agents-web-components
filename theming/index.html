@@ -3097,6 +3097,12 @@ under every other theme:</p>
 </ul>
 <p><div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-header-btn-hover</span><span class="p">:</span><span class="w"> </span><span class="nf">color-mix</span><span class="p">(</span><span class="n">in</span><span class="w"> </span><span class="n">srgb</span><span class="p">,</span><span class="w"> </span><span class="mh">#ffffff</span><span class="w"> </span><span class="mi">18</span><span class="kt">%</span><span class="p">,</span><span class="w"> </span><span class="kc">transparent</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
+- <strong>A full-panel view's bar is on the panel, so its buttons do not follow the header.</strong> The back
+  and add buttons of the Skills, Routines and Connectors panels carry <code>header-button</code> too, but in
+  the chat they draw in <code>--ag-ui-fg</code> on a <code>--ag-ui-hover</code> square, whatever <code>--ag-ui-header-fg</code>
+  and <code>--ag-ui-header-btn-hover</code> say. A <code>::part(header-button)</code> rule reaches them as well; to
+  style them apart, use <code>back-button</code>, <code>new-skill-button</code>, <code>new-routine-button</code> or
+  <code>new-connector-button</code>.
 - <strong><code>--ag-ui-tool-fg</code> colours every tool call</strong>, in a step group as well as in the card displays.
   Unset, a grouped call is drawn in the second ink (<code>--ag-ui-ink-2</code>) under every theme.
 - Pick the pair yourself: <code>--ag-ui-header-fg</code> is not derived from the header colour the way
@@ -3599,11 +3605,11 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Tool-step group</td>
-<td><code>tool-group</code> (plus one state modifier: <code>tool-group-waiting</code>, <code>tool-group-running</code>, <code>tool-group-done</code>, <code>tool-group-error</code>), <code>tool-group-head</code>, <code>tool-group-icon</code>, <code>tool-group-label</code>, <code>tool-group-meta</code>, <code>tool-group-list</code></td>
+<td><code>tool-group</code> (plus one state modifier: <code>tool-group-waiting</code>, <code>tool-group-running</code>, <code>tool-group-done</code>, <code>tool-group-error</code>), <code>tool-group-head</code>, <code>tool-group-icon</code>, <code>tool-group-label</code>, <code>tool-group-meta</code>, <code>tool-group-list</code>, <code>tool-group-stop</code> (Stop beside the head while a sub-agent runs), <code>tool-group-stop-icon</code> (the mark it draws) and <code>tool-group-stop-error</code> (a refused one's words)</td>
 </tr>
 <tr>
 <td>Delegated sub-agents</td>
-<td><code>subagent</code>, <code>subagent-row</code>, <code>subagent-icon</code>, <code>subagent-status</code>, <code>subagent-steps</code>, <code>subagent-step</code>, <code>subagent-step-icon</code>, <code>subagent-step-name</code>, <code>subagent-controls</code>, <code>subagent-question</code>, <code>subagent-actions</code>, <code>subagent-steer</code>, <code>subagent-answer</code>, <code>subagent-cancel</code>, <code>subagent-reply</code>, <code>subagent-reply-input</code>, <code>subagent-reply-send</code>, <code>subagent-control-error</code></td>
+<td><code>subagent</code>, <code>subagent-row</code>, <code>subagent-icon</code>, <code>subagent-status</code>, <code>subagent-steps</code>, <code>subagent-step</code>, <code>subagent-step-icon</code>, <code>subagent-step-name</code>, <code>subagent-controls</code>, <code>subagent-question</code>, <code>subagent-actions</code>, <code>subagent-steer</code>, <code>subagent-answer</code>, <code>subagent-cancel</code>, <code>subagent-stop</code>, <code>subagent-reply</code>, <code>subagent-reply-input</code>, <code>subagent-reply-send</code>, <code>subagent-control-error</code></td>
 </tr>
 <tr>
 <td>Child sessions</td>
@@ -3675,7 +3681,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td><code>&lt;ag-ui-widgets&gt;</code></td>
-<td><code>widgets</code> (the grid of cards), <code>widgets-messages</code>, <code>widgets-status</code>, <code>widgets-empty</code>, <code>widgets-retry</code>, <code>delete</code>, <code>delete-question</code>, <code>delete-prompt</code>, <code>delete-shared</code>, <code>delete-cancel</code>, <code>delete-agree</code>, <code>delete-status</code> (the Delete button on each card, its question and what came of it), and each part of <code>&lt;ag-ui-widget&gt;</code> above, on every card, though not the A2UI parts inside its <code>surface</code></td>
+<td><code>widgets</code> (the grid of cards), <code>widgets-messages</code>, <code>widgets-status</code>, <code>widgets-empty</code>, <code>widgets-retry</code>, <code>delete</code>, <code>delete-question</code>, <code>delete-prompt</code>, <code>delete-shared</code>, <code>delete-cancel</code>, <code>delete-agree</code>, <code>delete-status</code> (the Delete button on each card, its question and what came of it), <code>share</code>, <code>share-question</code>, <code>share-prompt</code>, <code>share-who</code>, <code>share-check</code>, <code>share-snapshot</code>, <code>share-cancel</code>, <code>share-agree</code>, <code>share-status</code> (the same for Share and Stop sharing), and each part of <code>&lt;ag-ui-widget&gt;</code> above, on every card, though not the A2UI parts inside its <code>surface</code></td>
 </tr>
 <tr>
 <td>Charts</td>

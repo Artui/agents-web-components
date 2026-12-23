@@ -2476,7 +2476,7 @@ badge.</p>
 <tr>
 <td><code>stop</code></td>
 <td><code>Stop</code></td>
-<td>Stop button (composer while a run is in flight).</td>
+<td>The composer's Stop while a run is in flight, the word on a delegation panel's Stop, and the name of the folded row's for an unnamed sub-agent.</td>
 </tr>
 <tr>
 <td><code>composerCount</code></td>
@@ -2754,6 +2754,11 @@ badge.</p>
 <td>The same control once that request is on the stream: stop the task at once.</td>
 </tr>
 <tr>
+<td><code>subAgentStop</code></td>
+<td><code>Stop {agent}</code></td>
+<td>The accessible name and tooltip of a running delegation's Stop, on the folded row and in its panel. The panel's button shows the word <code>stop</code>; the row's draws a mark alone, and is named <code>stop</code> where the sub-agent has no name. Token: <code>{agent}</code>.</td>
+</tr>
+<tr>
 <td><code>subAgentSend</code></td>
 <td><code>Send</code></td>
 <td>The submit button of the steer or answer field.</td>
@@ -2782,6 +2787,11 @@ badge.</p>
 <td><code>subAgentControlNotWaiting</code></td>
 <td><code>The task is no longer waiting on that question.</code></td>
 <td>An answer refused because the task is no longer waiting on that question.</td>
+</tr>
+<tr>
+<td><code>subAgentControlStopping</code></td>
+<td><code>The task is already stopping.</code></td>
+<td>A stop refused because one was already asked for this delegation.</td>
 </tr>
 <tr>
 <td><code>subAgentControlUnavailable</code></td>

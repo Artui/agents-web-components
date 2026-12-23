@@ -1,0 +1,2 @@
+function r(e){let t=e.getRootNode().activeElement;if(t===null||t!==e.querySelector(".subagent-stop"))return;let o=e.querySelector(".subagent-row");if(o.disabled){e.setAttribute("tabindex","-1"),e.focus({preventScroll:!0});return}o.focus({preventScroll:!0})}export{r as a};
+//# sourceMappingURL=chunk-M3PT6CL2.js.map

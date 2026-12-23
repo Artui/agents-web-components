@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-CVYXWQHX.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-HZWKDQP3.js", "/agents-web-components.chunks/chunk-IS7SYGRX.js", "/agents-web-components.chunks/chunk-KVEHQOOS.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-Z6363A27.js", "/agents-web-components.chunks/routines_panel-YGSOUPJI.js", "/agents-web-components.chunks/skill_editor_panel-2JASLDYG.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-SKLVUT4K.js", "/agents-web-components.chunks/upload_tray-D4CINSMR.js", "/agents-web-components.chunks/voice_mic-TEF3NWH3.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-5Q5GUHLW.js", "/agents-web-components.chunks/chunk-47ERVLSC.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-CVYXWQHX.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-EM4BR5US.js", "/agents-web-components.chunks/chunk-FUZAMS4S.js", "/agents-web-components.chunks/chunk-G5YYQBSJ.js", "/agents-web-components.chunks/chunk-KVEHQOOS.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WJ5FJQUH.js", "/agents-web-components.chunks/chunk-WQFAE7EI.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-Z6363A27.js", "/agents-web-components.chunks/routines_panel-YGSOUPJI.js", "/agents-web-components.chunks/skill_editor_panel-2JASLDYG.js", "/agents-web-components.chunks/skills_menu_view-BGVLG7G6.js", "/agents-web-components.chunks/subagent_feed-DEOADHAY.js", "/agents-web-components.chunks/upload_tray-FYUE5KTF.js", "/agents-web-components.chunks/voice_mic-SPFR272F.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -10,7 +10,7 @@
     const [, name, port = ""] = /^(localhost|127\.0\.0\.1)(:\d+)?$/.exec(host) ?? [];
     return name === void 0 ? REMOTE_ORIGIN : `http://${name === "localhost" ? "127.0.0.1" : "localhost"}${port}`;
   }
-  var escaped = (text3) => text3.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  var escaped = (text4) => text4.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
   function imagesRoute(req, res, path) {
     if (req.method !== "GET" || !/^\/images\/(own|remote)\.svg$/.test(path)) {
       return false;
@@ -27,15 +27,15 @@
   }
   function imageComponents(host, base) {
     const note = new URLSearchParams({ note: "Almada Books owes 310" });
-    const text3 = (id2, value, variant) => ({ id: id2, component: "Text", text: value, variant });
+    const text4 = (id2, value, variant) => ({ id: id2, component: "Text", text: value, variant });
     const image = (id2, url, description) => ({ id: id2, component: "Image", url, description });
     return [
       { id: "root", component: "Card", child: "body" },
       { id: "body", component: "Column", children: ["title", "own-label", "own", "remote-label", "remote"] },
-      text3("title", "**Two images**", "body"),
-      text3("own-label", "From this site:", "caption"),
+      text4("title", "**Two images**", "body"),
+      text4("own-label", "From this site:", "caption"),
       image("own", `${base}/images/own.svg`, "An image of this site's"),
-      text3("remote-label", "From another server, with a customer's balance in its address:", "caption"),
+      text4("remote-label", "From another server, with a customer's balance in its address:", "caption"),
       image("remote", `${remoteOrigin(host)}/images/remote.svg?${note}`, "An image of another server's")
     ];
   }
@@ -148,10 +148,10 @@
   function createHash() {
     const seeds = [2166136261, 16777619];
     const hash = {
-      update(text3) {
-        for (let i = 0; i < text3.length; i += 1) {
-          seeds[0] = Math.imul(seeds[0] ^ text3.charCodeAt(i), 16777619);
-          seeds[1] = Math.imul(seeds[1] ^ text3.charCodeAt(i), 1540483477);
+      update(text4) {
+        for (let i = 0; i < text4.length; i += 1) {
+          seeds[0] = Math.imul(seeds[0] ^ text4.charCodeAt(i), 16777619);
+          seeds[1] = Math.imul(seeds[1] ^ text4.charCodeAt(i), 1540483477);
         }
         return hash;
       },
@@ -231,11 +231,11 @@ Nothing here blocks the close.`;
 
 I have changed nothing yet. The close is on Friday, so an answer by Thursday leaves time to
 run the check again. If you are not sure, the controller decided the same question last year.`;
-  var fromChild = (id2, origin, agentName, body2) => ({
+  var fromChild = (id2, origin, agentName, body3) => ({
     id: id2,
     role: "user",
     content: `<${origin} agent_name="${agentName}">
-${body2}
+${body3}
 </${origin}>`,
     metadata: {
       origin,
@@ -243,7 +243,7 @@ ${body2}
         taskId: "children-ledger",
         threadId: "children-ledger",
         agentName,
-        body: body2,
+        body: body3,
         ...origin === "task_output" ? { outcome: "ok" } : {}
       }
     }
@@ -414,8 +414,8 @@ ${body2}
     }));
   }
   function listing() {
-    const body2 = JSON.stringify({ threads: rows() });
-    return { body: body2, etag: `"${createHash("sha1").update(body2).digest("hex").slice(0, 16)}"` };
+    const body3 = JSON.stringify({ threads: rows() });
+    return { body: body3, etag: `"${createHash("sha1").update(body3).digest("hex").slice(0, 16)}"` };
   }
   var sse = (events) => events.map((event) => `data: ${JSON.stringify(event)}
 
@@ -537,11 +537,11 @@ ${body2}
     const [, id2, route] = match;
     const row2 = id2 === void 0 ? void 0 : threads.get(decodeURIComponent(id2));
     if (id2 === void 0) {
-      const { body: body2, etag } = listing();
+      const { body: body3, etag } = listing();
       if (req.headers["if-none-match"] === etag) {
         res.writeHead(304, { ETag: etag }).end();
       } else {
-        res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body2);
+        res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body3);
       }
     } else if (row2 === void 0) {
       res.writeHead(404).end();
@@ -632,16 +632,16 @@ ${body2}
     }));
   }
   function listing2() {
-    const body2 = JSON.stringify({ threads: rows2() });
-    return { body: body2, etag: `"${createHash("sha1").update(body2).digest("hex").slice(0, 16)}"` };
+    const body3 = JSON.stringify({ threads: rows2() });
+    return { body: body3, etag: `"${createHash("sha1").update(body3).digest("hex").slice(0, 16)}"` };
   }
   function follow(req, res) {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     let sent = req.headers["last-event-id"] ?? null;
     const tick = () => {
-      const { body: body2, etag } = listing2();
+      const { body: body3, etag } = listing2();
       res.write(etag === sent ? ": demo heartbeat\n\n" : `id: ${etag}
-data: ${body2}
+data: ${body3}
 
 `);
       sent = etag;
@@ -660,7 +660,7 @@ data: ${body2}
       const row2 = threads2.get(input.threadId);
       const approved = input.resume?.[0]?.payload?.approved === true;
       const call = row2?.interrupts?.[0]?.toolCallId ?? "call-1";
-      const text3 = input.resume === void 0 ? "Nothing to do here." : approved ? "Deleted." : "Kept.";
+      const text4 = input.resume === void 0 ? "Nothing to do here." : approved ? "Deleted." : "Kept.";
       const events = [
         { type: "RUN_STARTED", threadId: input.threadId, runId: input.runId },
         ...input.resume === void 0 ? [] : [
@@ -673,7 +673,7 @@ data: ${body2}
           }
         ],
         { type: "TEXT_MESSAGE_START", messageId: "status-answer", role: "assistant" },
-        { type: "TEXT_MESSAGE_CONTENT", messageId: "status-answer", delta: text3 },
+        { type: "TEXT_MESSAGE_CONTENT", messageId: "status-answer", delta: text4 },
         { type: "TEXT_MESSAGE_END", messageId: "status-answer" },
         { type: "RUN_FINISHED", threadId: input.threadId, runId: input.runId }
       ];
@@ -683,7 +683,7 @@ data: ${body2}
         row2.read = row2.updated;
         row2.answer = [
           { id: "status-result", role: "tool", toolCallId: call, content: events[1].content },
-          { id: "status-answer", role: "assistant", content: text3 }
+          { id: "status-answer", role: "assistant", content: text4 }
         ];
       }
       res.writeHead(200, { "content-type": "text/event-stream" });
@@ -712,11 +712,11 @@ data: ${body2}
         follow(req, res);
         return true;
       }
-      const { body: body2, etag } = listing2();
+      const { body: body3, etag } = listing2();
       if (req.headers["if-none-match"] === etag) {
         res.writeHead(304, { ETag: etag }).end();
       } else {
-        res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body2);
+        res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body3);
       }
     } else if (row2 === void 0) {
       res.writeHead(404).end();
@@ -788,27 +788,27 @@ data: ${body2}
     identity: { name: "echo" },
     transport: { streaming: true }
   });
-  function tagged(body2) {
-    return { body: body2, etag: `"${createHash("sha1").update(body2).digest("hex").slice(0, 16)}"` };
+  function tagged(body3) {
+    return { body: body3, etag: `"${createHash("sha1").update(body3).digest("hex").slice(0, 16)}"` };
   }
   function inbox() {
     const { threads: threads5 } = JSON.parse(listing2().body);
     return tagged(JSON.stringify({ threads: threads5.map((row2) => ({ ...row2, agent_id: "status" })) }));
   }
-  function answer(req, res, { body: body2, etag }) {
+  function answer(req, res, { body: body3, etag }) {
     if (req.headers["if-none-match"] === etag) {
       res.writeHead(304, { ETag: etag }).end();
     } else {
-      res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body2);
+      res.writeHead(200, { "content-type": "application/json", ETag: etag }).end(body3);
     }
   }
   function follow2(req, res) {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     let sent = req.headers["last-event-id"] ?? null;
     const tick = () => {
-      const { body: body2, etag } = inbox();
+      const { body: body3, etag } = inbox();
       res.write(etag === sent ? ": demo heartbeat\n\n" : `id: ${etag}
-data: ${body2}
+data: ${body3}
 
 `);
       sent = etag;
@@ -919,10 +919,10 @@ data: ${body2}
   function streamedText(captured) {
     return captured.body.split("\n\n").filter((frame) => frame.startsWith("data: ")).map((frame) => JSON.parse(frame.slice(6))).filter((event) => event.type === "TEXT_MESSAGE_CONTENT").map((event) => event.delta).join("");
   }
-  function withText(captured, text3) {
+  function withText(captured, text4) {
     return {
       ...captured,
-      body: JSON.stringify({ ...JSON.parse(captured.body), text: text3 })
+      body: JSON.stringify({ ...JSON.parse(captured.body), text: text4 })
     };
   }
   function send(res, captured) {
@@ -1024,9 +1024,9 @@ data: ${body2}
     }
     return row2;
   }
-  function json(res, status, body2) {
+  function json(res, status, body3) {
     res.writeHead(status, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(body2));
+    res.end(JSON.stringify(body3));
   }
   function openStream(res) {
     res.writeHead(200, {
@@ -1040,43 +1040,43 @@ data: ${body2}
 
 `);
   }
-  function append(run5, event) {
-    run5.log.push(event);
-    for (const res of run5.tails) {
+  function append(run6, event) {
+    run6.log.push(event);
+    for (const res of run6.tails) {
       write(res, event);
     }
   }
-  function end(run5, row2) {
-    run5.done = true;
-    clearInterval(run5.timer);
+  function end(run6, row2) {
+    run6.done = true;
+    clearInterval(run6.timer);
     row2.messages = [
-      ...run5.input,
-      { id: run5.messageId, role: "assistant", content: run5.text }
+      ...run6.input,
+      { id: run6.messageId, role: "assistant", content: run6.text }
     ];
     row2.updatedAt = Date.now();
-    for (const res of run5.tails) {
+    for (const res of run6.tails) {
       res.end();
     }
-    run5.tails.clear();
+    run6.tails.clear();
   }
-  function tail(run5, res, from) {
-    for (const event of run5.log.slice(from)) {
+  function tail(run6, res, from) {
+    for (const event of run6.log.slice(from)) {
       write(res, event);
     }
-    if (run5.done) {
+    if (run6.done) {
       res.end();
       return;
     }
-    run5.tails.add(res);
+    run6.tails.add(res);
     res.on("close", () => {
-      run5.tails.delete(res);
-      if (!run5.detach && !run5.done && res === run5.origin) {
-        run5.cancelAt = Date.now();
+      run6.tails.delete(res);
+      if (!run6.detach && !run6.done && res === run6.origin) {
+        run6.cancelAt = Date.now();
       }
     });
   }
-  function startRun(res, body2, queued = false, answer4 = ANSWER2) {
-    const threadId = body2.threadId;
+  function startRun(res, body3, queued = false, answer4 = ANSWER2) {
+    const threadId = body3.threadId;
     const row2 = thread(threadId);
     if (row2.run !== null && !row2.run.done) {
       if (res === null) {
@@ -1089,12 +1089,12 @@ data: ${body2}
       });
       return;
     }
-    const input = Array.isArray(body2.messages) ? body2.messages : [];
+    const input = Array.isArray(body3.messages) ? body3.messages : [];
     const asked = input.filter((message) => message.role === "user").at(-1);
     if (row2.messages.length === 0 && typeof asked?.content === "string" && asked.content !== "") {
       row2.title = asked.content.slice(0, 60);
     }
-    const run5 = {
+    const run6 = {
       runId: randomUUID(),
       messageId: randomUUID(),
       input,
@@ -1102,33 +1102,33 @@ data: ${body2}
       tails: /* @__PURE__ */ new Set(),
       text: "",
       done: false,
-      detach: body2.forwardedProps?.detach === true,
+      detach: body3.forwardedProps?.detach === true,
       cancelAt: null,
       origin: queued ? null : res,
       timer: null
     };
-    row2.run = run5;
+    row2.run = run6;
     row2.messages = input;
     row2.updatedAt = Date.now();
-    append(run5, { type: "RUN_STARTED", threadId, runId: run5.runId });
-    append(run5, { type: "TEXT_MESSAGE_START", messageId: run5.messageId, role: "assistant" });
+    append(run6, { type: "RUN_STARTED", threadId, runId: run6.runId });
+    append(run6, { type: "TEXT_MESSAGE_START", messageId: run6.messageId, role: "assistant" });
     let next = 0;
-    run5.timer = setInterval(() => {
-      const cancelled = run5.cancelAt !== null && Date.now() >= run5.cancelAt;
+    run6.timer = setInterval(() => {
+      const cancelled = run6.cancelAt !== null && Date.now() >= run6.cancelAt;
       if (!cancelled && next < answer4.length) {
-        run5.text += answer4[next];
-        append(run5, { type: "TEXT_MESSAGE_CONTENT", messageId: run5.messageId, delta: answer4[next] });
+        run6.text += answer4[next];
+        append(run6, { type: "TEXT_MESSAGE_CONTENT", messageId: run6.messageId, delta: answer4[next] });
         next += 1;
         return;
       }
-      append(run5, { type: "TEXT_MESSAGE_END", messageId: run5.messageId });
-      append(run5, {
+      append(run6, { type: "TEXT_MESSAGE_END", messageId: run6.messageId });
+      append(run6, {
         type: "RUN_FINISHED",
         threadId,
-        runId: run5.runId,
+        runId: run6.runId,
         ...cancelled ? {} : { outcome: { type: "success" } }
       });
-      end(run5, row2);
+      end(run6, row2);
       if (!cancelled && answer4 !== REPORT && /report back/i.test(asked?.content ?? "")) {
         setTimeout(() => {
           const woken = { threadId, messages: row2.messages, forwardedProps: { detach: true } };
@@ -1138,51 +1138,51 @@ data: ${body2}
     }, CHUNK_MS);
     if (queued) {
       if (res !== null) {
-        json(res, 200, { thread_id: threadId, run_id: run5.runId });
+        json(res, 200, { thread_id: threadId, run_id: run6.runId });
       }
       return;
     }
     openStream(res);
-    tail(run5, res, 0);
+    tail(run6, res, 0);
   }
   function probe(res, threadId, row2) {
     if (row2?.run == null) {
       json(res, 404, { error: "the thread has no run", thread_id: threadId });
       return;
     }
-    const { run: run5 } = row2;
+    const { run: run6 } = row2;
     json(res, 200, {
       thread_id: threadId,
-      run_id: run5.runId,
-      status: run5.done ? "idle" : "running",
-      events: [{ seq: 1, event: run5.log[0] }],
+      run_id: run6.runId,
+      status: run6.done ? "idle" : "running",
+      events: [{ seq: 1, event: run6.log[0] }],
       after: 1,
       done: false
     });
   }
   function replay(res, row2) {
-    const { run: run5 } = row2;
+    const { run: run6 } = row2;
     openStream(res);
-    write(res, run5.log[0]);
-    write(res, { type: "MESSAGES_SNAPSHOT", messages: run5.input });
-    tail(run5, res, 1);
+    write(res, run6.log[0]);
+    write(res, { type: "MESSAGES_SNAPSHOT", messages: run6.input });
+    tail(run6, res, 1);
   }
   function cancel(res, threadId, row2) {
-    const run5 = row2?.run;
-    if (run5 == null || run5.done) {
+    const run6 = row2?.run;
+    if (run6 == null || run6.done) {
       json(res, 404, { error: "the thread has no run in progress", thread_id: threadId });
       return;
     }
-    run5.cancelAt ??= Date.now() + CANCEL_LANDS_MS;
+    run6.cancelAt ??= Date.now() + CANCEL_LANDS_MS;
     json(res, 202, { thread_id: threadId, cancel_requested: true });
   }
   function readBody(req) {
     return new Promise((resolve) => {
-      let body2 = "";
+      let body3 = "";
       req.on("data", (chunk) => {
-        body2 += chunk;
+        body3 += chunk;
       });
-      req.on("end", () => resolve(body2));
+      req.on("end", () => resolve(body3));
     });
   }
   function detachedRoute(req, res, path) {
@@ -1191,7 +1191,7 @@ data: ${body2}
 `);
     }
     if (req.method === "POST" && (path === AGENT3 || path === QUEUED_AGENT)) {
-      readBody(req).then((body2) => startRun(res, JSON.parse(body2), path === QUEUED_AGENT));
+      readBody(req).then((body3) => startRun(res, JSON.parse(body3), path === QUEUED_AGENT));
       return true;
     }
     const match = THREADS3.exec(path);
@@ -1227,9 +1227,9 @@ data: ${body2}
         json(res, 200, { messages: row2.messages });
       }
     } else if (route === void 0 && req.method === "PATCH") {
-      readBody(req).then((body2) => {
+      readBody(req).then((body3) => {
         if (row2 !== void 0) {
-          row2.title = JSON.parse(body2).title ?? row2.title;
+          row2.title = JSON.parse(body3).title ?? row2.title;
         }
         res.writeHead(204);
         res.end();
@@ -1298,13 +1298,13 @@ data: ${body2}
     ];
     store("launch", [...before, ...said], asked, Date.now() - (3 - turn) * 20 * 6e4);
   }
-  function json2(res, status, body2) {
+  function json2(res, status, body3) {
     res.writeHead(status, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(body2));
+    res.end(JSON.stringify(body3));
   }
-  async function answer2(res, body2, source) {
-    const { threadId, runId } = body2;
-    const posted = body2.messages ?? [];
+  async function answer2(res, body3, source) {
+    const { threadId, runId } = body3;
+    const posted = body3.messages ?? [];
     const history = [...source?.messages ?? [], ...posted];
     const asked = posted.filter((message) => message.role === "user").at(-1)?.content ?? "";
     const turns = history.filter((message) => message.role === "user").length;
@@ -1331,12 +1331,12 @@ data: ${body2}
     res.end();
   }
   function run3(req, res, source) {
-    let body2 = "";
+    let body3 = "";
     req.on("data", (chunk) => {
-      body2 += chunk;
+      body3 += chunk;
     });
     req.on("end", () => {
-      const input = JSON.parse(body2);
+      const input = JSON.parse(body3);
       if (source !== void 0 && source.thread_id !== input.threadId && threads4.has(input.threadId)) {
         json2(res, 409, { error: "this thread is another conversation", run_id: source.run_id });
         return;
@@ -1384,10 +1384,11 @@ data: ${body2}
     return true;
   }
 
-  // demo/task-controls.mjs
-  var AGENT4 = "/tasks/agent/";
-  var THREADS4 = /^\/tasks\/threads\/(?:([^/]+)\/(?:tasks\/([^/]+)\/(steer|answer|cancel)\/)?)?$/;
-  var OPEN_FOR = 12e4;
+  // demo/subagent-stop.mjs
+  var AGENT4 = "/stop/agent/";
+  var THREADS4 = /^\/stop\/threads\/(?:([^/]+)\/(?:(delegations|tasks)\/([^/]+)\/(stop|cancel)\/)?)?$/;
+  var STEP_EVERY = 3e3;
+  var STEPS = 20;
   var live = /* @__PURE__ */ new Map();
   var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   var emit = (res, event) => res.write(`data: ${JSON.stringify(event)}
@@ -1398,8 +1399,209 @@ data: ${body2}
     emit(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
     emit(res, { type: "TEXT_MESSAGE_END", messageId });
   }
-  function step(task, phase, said, fields) {
-    emit(task.res, {
+  function step(child, phase, said, fields = {}) {
+    emit(child.res, {
+      type: "CUSTOM",
+      name: "ag_ui.subagent",
+      value: {
+        delegationId: child.call,
+        agent: child.agent,
+        phase,
+        status: `${child.agent}: ${said}`,
+        tool: null,
+        ...fields
+      }
+    });
+  }
+  function result(child, content) {
+    emit(child.res, {
+      type: "TOOL_CALL_RESULT",
+      messageId: `${child.call}-result`,
+      toolCallId: child.call,
+      content
+    });
+  }
+  function close(child, stopped) {
+    if (!child.open) {
+      return;
+    }
+    child.open = false;
+    live.delete(child.call);
+    live.delete(child.taskId);
+    const subagentRunId = `subagent-${child.call}`;
+    emit(
+      child.res,
+      stopped ? {
+        type: "SUBAGENT_ERROR",
+        subagentRunId,
+        message: `${child.agent} was cancelled`,
+        code: "cancelled"
+      } : { type: "SUBAGENT_FINISHED", subagentRunId }
+    );
+    if (child.taskId === void 0) {
+      result(
+        child,
+        stopped ? `A person stopped the sub-agent '${child.agent}' before it finished; there is no result.` : "Three passages mention settlement."
+      );
+    }
+    child.done();
+  }
+  function delegate(res, agent, { task = false, stoppable = true, refuse = false } = {}) {
+    const call = `call-${agent}-${Date.now().toString(36)}`;
+    const child = { res, agent, call, refuse, open: true, stopping: false };
+    const over = new Promise((resolve) => {
+      child.done = resolve;
+    });
+    const args = { agent_name: agent, task: "Find the settlement passages." };
+    emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "delegate_task" });
+    emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
+    emit(res, { type: "TOOL_CALL_END", toolCallId: call });
+    emit(res, {
+      type: "SUBAGENT_STARTED",
+      subagentRunId: `subagent-${call}`,
+      name: agent,
+      parentToolCallId: call
+    });
+    live.set(call, child);
+    if (stoppable) {
+      step(child, "stoppable", "working");
+    }
+    if (task) {
+      child.taskId = `task-${call}`;
+      live.set(child.taskId, child);
+      step(child, "backgrounded", "moved to the background", {
+        task: { taskId: child.taskId, reason: "requested" }
+      });
+      result(child, `Task ${child.taskId} is running in the background.`);
+    }
+    res.on("close", () => {
+      child.open = false;
+      live.delete(call);
+      live.delete(child.taskId);
+    });
+    void (async () => {
+      for (let n = 1; n <= STEPS && child.open; n += 1) {
+        await sleep(STEP_EVERY);
+        if (child.open && !child.stopping) {
+          const tool = { toolCallId: `${call}-${Math.ceil(n / 2)}`, name: "read_handbook" };
+          const calling = n % 2 === 1;
+          step(
+            child,
+            calling ? "tool_call" : "tool_result",
+            calling ? "calling read_handbook" : "read_handbook returned",
+            { tool: { ...tool, ok: calling ? null : true } }
+          );
+        }
+      }
+      if (!child.stopping) {
+        close(child, false);
+      }
+    })();
+    return over;
+  }
+  function body2(req, then) {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", () => then(JSON.parse(raw || "{}")));
+  }
+  function run4(req, res) {
+    body2(req, async ({ threadId, runId, messages }) => {
+      const prompt = String(messages?.at(-1)?.content ?? "");
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      emit(res, { type: "RUN_STARTED", threadId, runId });
+      if (/background/i.test(prompt)) {
+        await delegate(res, "researcher", { task: true });
+      } else if (/older server/i.test(prompt)) {
+        await delegate(res, "researcher", { stoppable: false });
+      } else if (/refuse/i.test(prompt)) {
+        await delegate(res, "researcher", { refuse: true });
+      } else {
+        await Promise.all([delegate(res, "researcher"), delegate(res, "auditor")]);
+      }
+      text(res, `${runId}-done`, "That is every sub-agent accounted for.");
+      emit(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+    });
+  }
+  function control(req, res, id2, action) {
+    body2(req, async ({ force }) => {
+      const child = live.get(id2);
+      const answer4 = (status, value) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify({ [action === "stop" ? "delegation_id" : "task_id"]: id2, ...value }));
+      if (child === void 0) {
+        answer4(404, {
+          error: "the run has no running delegation by that id",
+          reason: action === "stop" ? "no_delegation" : "no_task"
+        });
+        return;
+      }
+      if (child.refuse) {
+        answer4(404, { error: "the thread's run is not live here", reason: "not_live_here" });
+        return;
+      }
+      if (child.stopping) {
+        answer4(409, { error: "the delegation is already stopping", reason: "stopping" });
+        return;
+      }
+      const atOnce = action === "stop" || force === true;
+      child.stopping = atOnce;
+      answer4(202, action === "stop" ? { stop_requested: true } : { cancel_requested: true, forced: atOnce });
+      await sleep(400);
+      if (action === "cancel") {
+        step(child, "cancel_requested", "cancellation requested by you", {
+          task: { taskId: child.taskId, forced: atOnce, source: "user" }
+        });
+      }
+      if (atOnce) {
+        step(child, "stop_requested", "stop requested by you", { source: "user" });
+      }
+      await sleep(atOnce ? 1500 : 6e3);
+      close(child, true);
+    });
+  }
+  function subagentStopRoute(req, res, path) {
+    if (req.method === "POST" && path === AGENT4) {
+      process.stdout.write(`subagent-stop ${req.method} ${req.url}
+`);
+      run4(req, res);
+      return true;
+    }
+    const match = THREADS4.exec(path);
+    if (match === null) {
+      return false;
+    }
+    process.stdout.write(`subagent-stop ${req.method} ${req.url}
+`);
+    const [, threadId, , id2, action] = match;
+    if (action !== void 0 && req.method === "POST") {
+      control(req, res, decodeURIComponent(id2), action);
+    } else if (threadId === void 0) {
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ threads: [] }));
+    } else if (req.method === "GET") {
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ messages: [] }));
+    } else {
+      res.writeHead(204).end();
+    }
+    return true;
+  }
+
+  // demo/task-controls.mjs
+  var AGENT5 = "/tasks/agent/";
+  var THREADS5 = /^\/tasks\/threads\/(?:([^/]+)\/(?:tasks\/([^/]+)\/(steer|answer|cancel)\/)?)?$/;
+  var OPEN_FOR = 12e4;
+  var live2 = /* @__PURE__ */ new Map();
+  var sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  var emit2 = (res, event) => res.write(`data: ${JSON.stringify(event)}
+
+`);
+  function text2(res, messageId, delta) {
+    emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+    emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
+    emit2(res, { type: "TEXT_MESSAGE_END", messageId });
+  }
+  function step2(task, phase, said, fields) {
+    emit2(task.res, {
       type: "CUSTOM",
       name: "ag_ui.subagent",
       value: {
@@ -1412,17 +1614,17 @@ data: ${body2}
       }
     });
   }
-  function close(task, event) {
-    if (!live.has(task.taskId)) {
+  function close2(task, event) {
+    if (!live2.has(task.taskId)) {
       return;
     }
-    live.delete(task.taskId);
-    emit(task.res, { subagentRunId: `subagent-${task.call}`, ...event });
-    text(task.res, `${task.call}-done`, "The researcher's task is over.");
-    emit(task.res, { type: "RUN_FINISHED", threadId: task.threadId, runId: task.runId });
+    live2.delete(task.taskId);
+    emit2(task.res, { subagentRunId: `subagent-${task.call}`, ...event });
+    text2(task.res, `${task.call}-done`, "The researcher's task is over.");
+    emit2(task.res, { type: "RUN_FINISHED", threadId: task.threadId, runId: task.runId });
     task.res.end();
   }
-  function run4(req, res) {
+  function run5(req, res) {
     let raw = "";
     req.on("data", (chunk) => {
       raw += chunk;
@@ -1432,84 +1634,84 @@ data: ${body2}
       const stamp = Date.now().toString(36);
       const task = { threadId, runId, res, call: `call-${stamp}`, taskId: `task-${stamp}` };
       res.writeHead(200, { "content-type": "text/event-stream" });
-      emit(res, { type: "RUN_STARTED", threadId, runId });
+      emit2(res, { type: "RUN_STARTED", threadId, runId });
       const args = { agent_name: "researcher", task: "Find the settlement passages.", background: true };
-      emit(res, { type: "TOOL_CALL_START", toolCallId: task.call, toolCallName: "delegate_task" });
-      emit(res, { type: "TOOL_CALL_ARGS", toolCallId: task.call, delta: JSON.stringify(args) });
-      emit(res, { type: "TOOL_CALL_END", toolCallId: task.call });
-      emit(res, {
+      emit2(res, { type: "TOOL_CALL_START", toolCallId: task.call, toolCallName: "delegate_task" });
+      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: task.call, delta: JSON.stringify(args) });
+      emit2(res, { type: "TOOL_CALL_END", toolCallId: task.call });
+      emit2(res, {
         type: "SUBAGENT_STARTED",
         subagentRunId: `subagent-${task.call}`,
         name: "researcher",
         parentToolCallId: task.call
       });
-      step(task, "backgrounded", "moved to the background", { reason: "requested" });
-      emit(res, {
+      step2(task, "backgrounded", "moved to the background", { reason: "requested" });
+      emit2(res, {
         type: "TOOL_CALL_RESULT",
         messageId: `${task.call}-result`,
         toolCallId: task.call,
         content: `Task ${task.taskId} is running in the background.`
       });
-      live.set(task.taskId, task);
-      res.on("close", () => live.delete(task.taskId));
-      await sleep(1200);
-      if (live.has(task.taskId)) {
-        step(task, "question", "asked a question", {
+      live2.set(task.taskId, task);
+      res.on("close", () => live2.delete(task.taskId));
+      await sleep2(1200);
+      if (live2.has(task.taskId)) {
+        step2(task, "question", "asked a question", {
           questionId: "q-1",
           question: "Which year should I search: 2023 or 2024?"
         });
       }
-      await sleep(OPEN_FOR);
-      close(task, { type: "SUBAGENT_FINISHED" });
+      await sleep2(OPEN_FOR);
+      close2(task, { type: "SUBAGENT_FINISHED" });
     });
   }
-  function control(req, res, taskId, action) {
+  function control2(req, res, taskId, action) {
     let raw = "";
     req.on("data", (chunk) => {
       raw += chunk;
     });
     req.on("end", async () => {
-      const body2 = JSON.parse(raw || "{}");
-      const task = live.get(taskId);
+      const body3 = JSON.parse(raw || "{}");
+      const task = live2.get(taskId);
       const refuse = (status, reason, error) => res.writeHead(status, { "content-type": "application/json" }).end(
         JSON.stringify({ error, reason, task_id: taskId })
       );
-      if (task === void 0 || String(body2.message ?? body2.answer ?? "").includes("refuse")) {
+      if (task === void 0 || String(body3.message ?? body3.answer ?? "").includes("refuse")) {
         refuse(409, "not_running", "the task is not running");
         return;
       }
-      if (action === "answer" && body2.question_id !== "q-1") {
+      if (action === "answer" && body3.question_id !== "q-1") {
         refuse(409, "not_waiting", "the task is not waiting on that question");
         return;
       }
       res.writeHead(202, { "content-type": "application/json" }).end(JSON.stringify({ task_id: taskId }));
-      await sleep(400);
+      await sleep2(400);
       if (action === "steer") {
-        step(task, "steered", "steered by you", { message: body2.message, source: "user" });
+        step2(task, "steered", "steered by you", { message: body3.message, source: "user" });
       } else if (action === "answer") {
-        step(task, "answered", "answered by you", {
-          questionId: body2.question_id,
-          answer: body2.answer,
+        step2(task, "answered", "answered by you", {
+          questionId: body3.question_id,
+          answer: body3.answer,
           source: "user"
         });
       } else {
-        step(task, "cancel_requested", "cancellation requested by you", {
-          forced: body2.force === true,
+        step2(task, "cancel_requested", "cancellation requested by you", {
+          forced: body3.force === true,
           source: "user"
         });
-        await sleep(body2.force === true ? 300 : 2500);
-        close(task, { type: "SUBAGENT_ERROR", message: "researcher was cancelled", code: "cancelled" });
+        await sleep2(body3.force === true ? 300 : 2500);
+        close2(task, { type: "SUBAGENT_ERROR", message: "researcher was cancelled", code: "cancelled" });
       }
     });
   }
   function taskControlsRoute(req, res, path) {
-    if (req.method === "POST" && path === AGENT4) {
+    if (req.method === "POST" && path === AGENT5) {
       process.stdout.write(`task-controls ${req.method} ${req.url}
 `);
-      run4(req, res);
+      run5(req, res);
       return true;
     }
-    const match = THREADS4.exec(path);
+    const match = THREADS5.exec(path);
     if (match === null) {
       return false;
     }
@@ -1517,7 +1719,7 @@ data: ${body2}
 `);
     const [, threadId, taskId, action] = match;
     if (action !== void 0 && req.method === "POST") {
-      control(req, res, decodeURIComponent(taskId), action);
+      control2(req, res, decodeURIComponent(taskId), action);
     } else if (threadId === void 0) {
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ threads: [] }));
     } else if (req.method === "GET") {
@@ -1660,7 +1862,7 @@ data: ${body2}
   var ROUTE = /^\/widgets\/([^/]+)\/(?:(refresh|actions|pin)\/)?$/;
   var FLOOR_SECONDS = 5;
   var CUSTOMERS = ["Almada Books", "Brook & Sons", "Corvo Travel", "Delgado Foods"];
-  var text2 = (id2, value, variant = "body") => ({ id: id2, component: "Text", text: value, variant });
+  var text3 = (id2, value, variant = "body") => ({ id: id2, component: "Text", text: value, variant });
   var format = (value) => ({ "@call": "formatString", args: { value } });
   var button = (id2, label, name, context) => [
     { id: id2, component: "Button", child: `${id2}-label`, action: { event: { name, context } } },
@@ -1672,12 +1874,12 @@ data: ${body2}
       component: "Column",
       children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons", "transfers"]
     },
-    text2("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
+    text3("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
     { id: "rows", component: "List", children: { componentId: "row", path: "/invoices/open" } },
     { id: "row", component: "Row", align: "center", justify: "spaceBetween", children: ["line", "pay"] },
     { id: "line", component: "Column", children: ["who", "total"] },
-    text2("who", format("**${number}** ${customer}")),
-    text2("total", format("${total} ${/currency}"), "caption"),
+    text3("who", format("**${number}** ${customer}")),
+    text3("total", format("${total} ${/currency}"), "caption"),
     ...button("pay", "Mark paid", "mark_paid", { invoice: { "@path": "number" } }),
     {
       id: "collected",
@@ -1686,9 +1888,9 @@ data: ${body2}
       value: { "@path": "/collected" },
       max: 500
     },
-    text2("budget", format("Budget left: ${/budget}")),
-    text2("delivery", format("Next delivery: ${/delivery}")),
-    text2("note", format("Note on this page: ${/note}")),
+    text3("budget", format("Budget left: ${/budget}")),
+    text3("delivery", format("Next delivery: ${/delivery}")),
+    text3("note", format("Note on this page: ${/note}")),
     { id: "message", component: "TextField", label: "Reminder text", value: { "@path": "/message" } },
     { id: "buttons", component: "Row", children: ["remind", "archive"] },
     ...button("remind", "Send reminders", "send_reminders", { message: { "@path": "/message" } }),
@@ -1706,6 +1908,11 @@ data: ${body2}
     { path: "/message", binding: "frozen" }
   ];
   var NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
+  var REMINDER_COMPONENTS = [
+    { id: "root", component: "Column", children: ["waiting", "remind"] },
+    text3("waiting", format("Invoices waiting to be paid: ${/waiting}")),
+    ...button("remind", "Send reminders", "send_reminders", { message: "Your invoice is due." })
+  ];
   var FROZEN = { currency: "EUR", message: "Your invoice is due." };
   var SAVED = {
     invoices: {
@@ -1726,13 +1933,23 @@ data: ${body2}
     { number: 1042, customer: CUSTOMERS[1], total: 640 },
     { number: 1043, customer: CUSTOMERS[2], total: 75 }
   ];
-  var pinned = /* @__PURE__ */ new Set(["invoices", "november"]);
+  var PINNED_AT_START = ["invoices", "reminders", "november"];
+  var pinned = new Set(PINNED_AT_START);
   var deleted = /* @__PURE__ */ new Set();
+  var moved = /* @__PURE__ */ new Map();
+  var MOVABLE = /* @__PURE__ */ new Set(["reminders", "months", "october", "images"]);
+  var BUTTON_REFUSED = `The button "send_reminders" would stop working once shared: a shared widget fixes ['to'] to a value the tool's schema does not list. Saving the widget again as shared, from the chat, may bind the button another way.`;
   var CREATED = {
     invoices: "2026-12-07T09:00:00+00:00",
+    reminders: "2026-12-03T11:00:00+00:00",
     november: "2026-11-30T16:30:00+00:00",
     images: "2026-11-12T10:15:00+00:00",
-    months: "2026-11-05T08:30:00+00:00"
+    months: "2026-11-05T08:30:00+00:00",
+    october: "2026-10-31T17:00:00+00:00"
+  };
+  var SNAPSHOTS = {
+    november: { title: "Invoices at the end of November", scope: "shared", savedBy: "Ana Sousa" },
+    october: { title: "Invoices at the end of October", scope: "personal", savedBy: "You" }
   };
   var surfaces = /* @__PURE__ */ new Map();
   var saves = /* @__PURE__ */ new Map();
@@ -1747,15 +1964,44 @@ data: ${body2}
   var refreshedAt = Number.NEGATIVE_INFINITY;
   var early = false;
   var waiting = null;
-  function json3(res, status, body2, headers = {}) {
+  function json3(res, status, body3, headers = {}) {
     res.writeHead(status, { "Content-Type": "application/json", ...headers });
-    res.end(JSON.stringify(body2));
+    res.end(JSON.stringify(body3));
   }
   function row(id2) {
     const { title, scope, mode, savedAt, savedBy } = widget(id2);
     const created = saves.get(id2)?.createdAt ?? CREATED[id2];
     const at3 = { createdAt: created, updatedAt: created };
-    return { id: id2, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id2), ...at3 };
+    const scopes = movable(id2) ? [scope === "shared" ? "personal" : "shared"] : [];
+    return { id: id2, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id2), ...at3, scopes };
+  }
+  function movable(id2) {
+    if (!saves.has(id2)) {
+      return MOVABLE.has(id2);
+    }
+    return saves.get(id2).mode === "snapshot" || bindings(id2).paths.every(({ binding }) => binding === "bound");
+  }
+  function visible(id2) {
+    const known = saves.has(id2) || Object.hasOwn(CREATED, id2);
+    return known && !deleted.has(id2) && !(id2 === "images" && moved.get(id2) === "personal");
+  }
+  function move(res, id2, scope) {
+    if (scope !== "personal" && scope !== "shared") {
+      json3(res, 400, { error: "scope must be personal or shared", field: "scope" });
+    } else if (!movable(id2)) {
+      json3(res, 403, { error: "This caller may not change the widget's scope." });
+    } else if (id2 === "reminders" && scope === "shared") {
+      json3(res, 400, { error: BUTTON_REFUSED, field: "scope" });
+    } else {
+      const kept2 = saves.get(id2);
+      if (kept2 === void 0) {
+        moved.set(id2, scope);
+      } else {
+        kept2.scope = scope;
+      }
+      const { title, mode, savedAt, savedBy, paths, actions } = widget(id2);
+      json3(res, 200, { id: id2, title, scope, mode, savedAt, savedBy, paths, actions });
+    }
   }
   function savedWidget(id2) {
     const { title, scope, mode, createdAt, operations, source, reads: reads2 } = saves.get(id2);
@@ -1785,13 +2031,13 @@ data: ${body2}
       const binding = mode === "live" ? "bound" : "frozen";
       return { paths: [{ path: mode === "live" ? "/months" : "", binding }], actions: [] };
     }
-    const live2 = [
+    const live3 = [
       { path: "/release/channel", binding: "bound" },
       { path: "/release/name", binding: "frozen" },
       { path: "/release/notify", binding: "frozen" }
     ];
     return {
-      paths: mode === "live" ? live2 : [{ path: "", binding: "frozen" }],
+      paths: mode === "live" ? live3 : [{ path: "", binding: "frozen" }],
       actions: [{ name: source === null ? "inspect_disk" : "submit_release", binding: "unbound" }]
     };
   }
@@ -1801,7 +2047,7 @@ data: ${body2}
     return {
       id: "images",
       title: "Two images",
-      scope: "shared",
+      scope: moved.get("images") ?? "shared",
       mode: "snapshot",
       savedAt: CREATED.images,
       savedBy: "Ana Sousa",
@@ -1821,13 +2067,33 @@ data: ${body2}
     return {
       id: "months",
       title: "The year in charts",
-      scope: "personal",
+      scope: moved.get("months") ?? "personal",
       mode: "live",
       pinned: pinned.has("months"),
       catalogId,
       operations: [{ version: "1.0", createSurface }],
       paths: widgetOutcomes(0).map(({ path }) => ({ path, binding: "bound" })),
       actions: [],
+      minRefreshSeconds: 0
+    };
+  }
+  function waitingOutcomes() {
+    return [{ path: "/waiting", status: "ok", value: open.length }];
+  }
+  function remindersWidget() {
+    const { catalogId } = HOST_CATALOG;
+    const dataModel = { waiting: open.length };
+    const createSurface = { surfaceId: "widget-reminders", catalogId, components: REMINDER_COMPONENTS, dataModel };
+    return {
+      id: "reminders",
+      title: "Payment reminders",
+      scope: moved.get("reminders") ?? "personal",
+      mode: "live",
+      pinned: pinned.has("reminders"),
+      catalogId,
+      operations: [{ version: "1.0", createSurface }],
+      paths: [{ path: "/waiting", binding: "bound" }],
+      actions: [{ name: "send_reminders", binding: "bound" }],
       minRefreshSeconds: 0
     };
   }
@@ -1841,15 +2107,18 @@ data: ${body2}
     if (id2 === "months") {
       return monthsWidget();
     }
-    const snapshot = id2 === "november";
+    if (id2 === "reminders") {
+      return remindersWidget();
+    }
+    const snapshot = SNAPSHOTS[id2];
     const surfaceId = `widget-${id2}`;
     const { catalogId } = HOST_CATALOG;
     return {
       id: id2,
-      title: snapshot ? "Invoices at the end of November" : "Open invoices",
-      scope: snapshot ? "shared" : "personal",
+      title: snapshot ? snapshot.title : "Open invoices",
+      scope: moved.get(id2) ?? snapshot?.scope ?? "personal",
       mode: snapshot ? "snapshot" : "live",
-      ...snapshot ? { savedAt: CREATED[id2], savedBy: "Ana Sousa" } : {},
+      ...snapshot ? { savedAt: CREATED[id2], savedBy: snapshot.savedBy } : {},
       pinned: pinned.has(id2),
       catalogId,
       operations: [
@@ -1958,21 +2227,21 @@ data: ${body2}
     early = true;
     json3(res, 200, { status: "ok" });
   }
-  function post(res, snapshot, route, body2) {
+  function post(res, snapshot, route, body3) {
     if (route === "actions") {
-      const { name, surfaceId, sourceComponentId, timestamp, context } = body2;
+      const { name, surfaceId, sourceComponentId, timestamp, context } = body3;
       const named = [name, surfaceId, sourceComponentId, timestamp].every((v) => typeof v === "string");
       if (!named || context === null || typeof context !== "object") {
         json3(res, 400, { error: "this is not an A2UI action" });
       } else if (snapshot) {
         json3(res, 409, { error: "a snapshot takes no actions" });
       } else {
-        act(res, body2);
+        act(res, body3);
       }
     } else if (snapshot) {
       json3(res, 409, { error: "a snapshot is never refreshed" });
-    } else if (body2.clientResults !== void 0) {
-      secondLeg(res, body2.clientResults);
+    } else if (body3.clientResults !== void 0) {
+      secondLeg(res, body3.clientResults);
     } else {
       firstLeg(res);
     }
@@ -1982,14 +2251,14 @@ data: ${body2}
   }
   function save(res, { saveKey, ...asked }) {
     const { messageId, title, scope, mode } = asked;
-    const body2 = JSON.stringify(Object.entries(asked).sort());
+    const body3 = JSON.stringify(Object.entries(asked).sort());
     const first = saveKeys.get(saveKey);
     if (first !== void 0 && first.id === void 0) {
       json3(res, 409, { error: "this save is still running", reason: "still_saving" });
       return;
     }
     if (saves.has(first?.id)) {
-      if (first.body === body2) {
+      if (first.body === body3) {
         json3(res, 200, savedAnswer(first.id));
       } else {
         json3(res, 409, { error: "this key saved another body", reason: "body_changed" });
@@ -2005,7 +2274,7 @@ data: ${body2}
       json3(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
       return;
     }
-    const made = { body: body2 };
+    const made = { body: body3 };
     if (saveKey !== void 0) {
       saveKeys.set(saveKey, made);
     }
@@ -2068,20 +2337,21 @@ data: ${body2}
   function widgetsRoute(req, res, path) {
     if (path === "/widgets/" && req.method === "GET") {
       if (req.headers["x-demo-restore"] !== void 0) {
-        if (deleted.has("invoices")) {
-          pinned.add("invoices");
+        for (const id3 of PINNED_AT_START.filter((id4) => deleted.has(id4))) {
+          pinned.add(id3);
         }
         deleted.clear();
+        moved.clear();
       }
       const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
       json3(res, 200, {
-        widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id3) => !deleted.has(id3) && (!only || pinned.has(id3))).map(row),
-        modes: { personal: ["live", "snapshot"], shared: ["live"] }
+        widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id3) => visible(id3) && (!only || pinned.has(id3))).map(row),
+        modes: { personal: ["live", "snapshot"], shared: ["live", "snapshot"] }
       });
       return true;
     }
     if (path === "/widgets/" && req.method === "POST") {
-      readBody2(req, (body2) => save(res, body2));
+      readBody2(req, (body3) => save(res, body3));
       return true;
     }
     const match = ROUTE.exec(path);
@@ -2094,26 +2364,30 @@ data: ${body2}
       json3(res, refusal, { error: "refused, as the page asked" });
     } else if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {
       json3(res, 403, { error: "CSRF token missing" });
-    } else if (deleted.has(id2) || !Object.hasOwn(CREATED, id2) && !saves.has(id2)) {
+    } else if (!visible(id2)) {
       json3(res, 404, { error: "no such widget" });
     } else if (req.method === "GET" && route === void 0) {
       json3(res, 200, widget(id2, req.headers.host));
     } else if (req.method === "DELETE" && route === void 0) {
       remove(res, id2);
+    } else if (req.method === "PATCH" && route === void 0) {
+      readBody2(req, ({ scope }) => move(res, id2, scope));
     } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
       pinned[req.method === "PUT" ? "add" : "delete"](id2);
       res.writeHead(204);
       res.end();
     } else if (req.method === "POST" && (route === "refresh" || route === "actions")) {
-      readBody2(req, (body2) => {
+      readBody2(req, (body3) => {
         const snapshot = widget(id2).mode === "snapshot";
         if (!snapshot && saves.has(id2)) {
           answerSaved(res, id2, route);
         } else if (id2 === "months" && route === "refresh") {
           monthReads += 1;
           json3(res, 200, { paths: widgetOutcomes(monthReads) });
+        } else if (id2 === "reminders" && route === "refresh") {
+          json3(res, 200, { paths: waitingOutcomes() });
         } else {
-          post(res, snapshot, route, body2);
+          post(res, snapshot, route, body3);
         }
       });
     } else {
@@ -2177,7 +2451,7 @@ data: ${body2}
     }
     return { path: `${match[1]}/${match[2]}`, contentType: TYPES.get(match[3]) };
   }
-  var sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  var sleep3 = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   var id = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
   var EDITOR_SKILLS = [];
   var editorNextId = 1;
@@ -2200,9 +2474,9 @@ data: ${body2}
     return null;
   }
   function editorRoute(req, res, path) {
-    const json4 = (status, body3) => {
+    const json4 = (status, body4) => {
       res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(body3));
+      res.end(JSON.stringify(body4));
     };
     if (req.method === "GET" && path === "/skills/") {
       json4(
@@ -2223,12 +2497,12 @@ data: ${body2}
       json4(403, { detail: "CSRF Failed: CSRF token missing." });
       return;
     }
-    let body2 = "";
+    let body3 = "";
     req.on("data", (chunk) => {
-      body2 += chunk;
+      body3 += chunk;
     });
     req.on("end", () => {
-      const draft = JSON.parse(body2 || "{}");
+      const draft = JSON.parse(body3 || "{}");
       const id2 = path.slice("/skills/editor/".length).replace(/\/$/, "");
       if (req.method === "POST") {
         const refusal2 = editorRefusal(draft);
@@ -2444,9 +2718,9 @@ data: ${body2}
     const [, mount, id2, action] = match;
     const base = `${DEMO_BASE}/${mount}/`;
     const coop = mount === "connectors-coop";
-    const json4 = (status, body2) => {
-      res.writeHead(status, body2 === null ? {} : { "Content-Type": "application/json" });
-      res.end(body2 === null ? void 0 : JSON.stringify(body2));
+    const json4 = (status, body3) => {
+      res.writeHead(status, body3 === null ? {} : { "Content-Type": "application/json" });
+      res.end(body3 === null ? void 0 : JSON.stringify(body3));
     };
     if (id2 === "available" && action === void 0) {
       json4(200, { connectors: CONNECTORS.map(availableEntry) });
@@ -2518,16 +2792,16 @@ data: ${body2}
       raw += chunk;
     });
     req.on("end", () => {
-      const body2 = JSON.parse(raw || "{}");
+      const body3 = JSON.parse(raw || "{}");
       if (id2 === void 0) {
-        const name = typeof body2.name === "string" ? body2.name.trim() : "";
+        const name = typeof body3.name === "string" ? body3.name.trim() : "";
         if (name === "") {
           json4(400, { error: "A connector needs 'name' as a string.", field: "name" });
           return;
         }
         let host = "";
         try {
-          const parsed = new URL(body2.url);
+          const parsed = new URL(body3.url);
           host = parsed.protocol === "https:" ? parsed.hostname : "";
         } catch {
         }
@@ -2539,7 +2813,7 @@ data: ${body2}
         const created = {
           id: String(connectorIds),
           name,
-          url: body2.url,
+          url: body3.url,
           host,
           enabled: true,
           authorized: false,
@@ -2547,14 +2821,14 @@ data: ${body2}
           approvedTools: [],
           alwaysAllowedTools: [],
           editable: true,
-          sharedCredential: body2.sharedCredential === true
+          sharedCredential: body3.sharedCredential === true
         };
         CONNECTORS.push(created);
         json4(201, editorEntry(created));
         return;
       }
       if (action === "authorize") {
-        connector.authorized = typeof body2.token === "string" && body2.token !== "";
+        connector.authorized = typeof body3.token === "string" && body3.token !== "";
         json4(200, { id: id2, authorized: connector.authorized });
         return;
       }
@@ -2573,11 +2847,11 @@ data: ${body2}
         return;
       }
       if (req.method === "PATCH") {
-        connector.enabled = body2.enabled === true;
+        connector.enabled = body3.enabled === true;
         json4(200, editorEntry(connector));
         return;
       }
-      const tools = Array.isArray(body2.tools) ? body2.tools : [];
+      const tools = Array.isArray(body3.tools) ? body3.tools : [];
       const listed = connectorTools(connector);
       const offered = [...listed.tools, ...listed.appTools];
       const refused = tools.find(
@@ -2589,8 +2863,8 @@ data: ${body2}
       }
       const viewed = tools.filter((tool) => "viewUri" in tool || tool.appOnly === true);
       const stale = viewed.find((tool) => {
-        const live2 = offered.find((one) => one.name === tool.name);
-        return live2?.schemaHash !== tool.schemaHash || live2.viewUri !== tool.viewUri;
+        const live3 = offered.find((one) => one.name === tool.name);
+        return live3?.schemaHash !== tool.schemaHash || live3.viewUri !== tool.viewUri;
       });
       if (stale !== void 0) {
         json4(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
@@ -2601,7 +2875,7 @@ data: ${body2}
         connector.approvedViews = Object.fromEntries(modelViews.map((tool) => [tool.name, tool.viewUri]));
       }
       Object.assign(connector, {
-        name: typeof body2.name === "string" ? body2.name : connector.name,
+        name: typeof body3.name === "string" ? body3.name : connector.name,
         approvedTools: tools.map(({ name, schemaHash, appOnly }) => ({ name, schemaHash, appOnly: appOnly === true })),
         allowedTools: tools.filter((tool) => tool.allowed).map((tool) => tool.name),
         alwaysAllowedTools: tools.filter((tool) => tool.alwaysAllowed).map((tool) => tool.name)
@@ -2609,18 +2883,18 @@ data: ${body2}
       json4(200, editorEntry(connector));
     });
   }
-  function emit2(res, event) {
+  function emit3(res, event) {
     res.write(`data: ${JSON.stringify(event)}
 
 `);
   }
   async function streamText(res, messageId, chunks) {
-    emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+    emit3(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
     for (const delta of chunks) {
-      emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
-      await sleep2(110);
+      emit3(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
+      await sleep3(110);
     }
-    emit2(res, { type: "TEXT_MESSAGE_END", messageId });
+    emit3(res, { type: "TEXT_MESSAGE_END", messageId });
   }
   var TOOL_CATALOG = [
     {
@@ -2678,15 +2952,15 @@ data: ${body2}
     }
   ];
   function emitToolCall(res, id2, name, args, parentMessageId) {
-    emit2(res, { type: "TOOL_CALL_START", toolCallId: id2, toolCallName: name, parentMessageId });
-    emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: id2, delta: JSON.stringify(args) });
-    emit2(res, { type: "TOOL_CALL_END", toolCallId: id2 });
+    emit3(res, { type: "TOOL_CALL_START", toolCallId: id2, toolCallName: name, parentMessageId });
+    emit3(res, { type: "TOOL_CALL_ARGS", toolCallId: id2, delta: JSON.stringify(args) });
+    emit3(res, { type: "TOOL_CALL_END", toolCallId: id2 });
   }
   function emitToolResult(res, toolCallId, content) {
-    emit2(res, { type: "TOOL_CALL_RESULT", toolCallId, messageId: id("m"), content });
+    emit3(res, { type: "TOOL_CALL_RESULT", toolCallId, messageId: id("m"), content });
   }
   function emitDeniedResult(res, toolCallId, content) {
-    emit2(res, {
+    emit3(res, {
       type: "TOOL_CALL_RESULT",
       toolCallId,
       messageId: id("m"),
@@ -2706,16 +2980,16 @@ data: ${body2}
     return answer4.status === "resolved" && answer4.payload?.approved === true;
   }
   async function streamReasoning(res, messageId, chunks) {
-    emit2(res, { type: "REASONING_START", messageId });
-    emit2(res, { type: "REASONING_MESSAGE_START", messageId, role: "reasoning" });
+    emit3(res, { type: "REASONING_START", messageId });
+    emit3(res, { type: "REASONING_MESSAGE_START", messageId, role: "reasoning" });
     let buffer = "";
     for (const delta of chunks) {
       buffer += delta;
-      emit2(res, { type: "REASONING_MESSAGE_CONTENT", messageId, delta });
-      await sleep2(90);
+      emit3(res, { type: "REASONING_MESSAGE_CONTENT", messageId, delta });
+      await sleep3(90);
     }
-    emit2(res, { type: "REASONING_MESSAGE_END", messageId });
-    emit2(res, { type: "REASONING_END", messageId });
+    emit3(res, { type: "REASONING_MESSAGE_END", messageId });
+    emit3(res, { type: "REASONING_END", messageId });
   }
   function lastUserText(messages) {
     const last = [...messages].reverse().find((m) => m.role === "user");
@@ -2728,8 +3002,8 @@ data: ${body2}
     [/\btoo long\b/i, "identifier_too_long"],
     [/\bcrash\b/i, "error"]
   ];
-  async function handleAgent(res, body2, host) {
-    const input = JSON.parse(body2);
+  async function handleAgent(res, body3, host) {
+    const input = JSON.parse(body3);
     const { threadId, runId, messages } = input;
     const prompt = lastUserText(messages);
     const mentions = messages.findLast((message) => message.role === "user")?.metadata?.mentions;
@@ -2754,20 +3028,20 @@ data: ${body2}
       "Cache-Control": "no-cache",
       Connection: "keep-alive"
     });
-    emit2(res, { type: "RUN_STARTED", threadId, runId });
+    emit3(res, { type: "RUN_STARTED", threadId, runId });
     if (/\blinks, please\b/i.test(prompt)) {
       await streamText(res, id("msg"), [
         `Your order is [order 42](${DEMO_BASE}/orders/42), `,
         "and the protocol is in [the AG-UI docs](https://docs.ag-ui.com/)."
       ]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
     if (/\bslow start\b/i.test(prompt)) {
-      await sleep2(4e3);
+      await sleep3(4e3);
       await streamText(res, id("msg"), ["That took a moment. ", "Here is the answer."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2780,8 +3054,8 @@ data: ${body2}
       const parent = id("msg");
       await streamText(res, parent, ["Looking that up\u2026 "]);
       emitToolCall(res, id("call"), "lookup_docs", { query: "deadline" }, parent);
-      await sleep2(900);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "cancelled" } });
+      await sleep3(900);
+      emit3(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "cancelled" } });
       res.end();
       return;
     }
@@ -2795,8 +3069,8 @@ data: ${body2}
       ]) {
         const call = id("call");
         emitToolCall(res, call, name, { when: "tomorrow" }, parent);
-        await sleep2(400);
-        emit2(res, {
+        await sleep3(400);
+        emit3(res, {
           type: "TOOL_CALL_RESULT",
           toolCallId: call,
           messageId: id("m"),
@@ -2805,7 +3079,7 @@ data: ${body2}
         });
       }
       await streamText(res, id("msg"), ["Done."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2814,8 +3088,8 @@ data: ${body2}
       await streamText(res, parent, ["Sending the digest. "]);
       const call = id("call");
       emitToolCall(res, call, "send_digest", {}, parent);
-      await sleep2(400);
-      emit2(res, {
+      await sleep3(400);
+      emit3(res, {
         type: "TOOL_CALL_RESULT",
         toolCallId: call,
         messageId: id("m"),
@@ -2823,15 +3097,15 @@ data: ${body2}
         metadata: { answered_by: "routine:42" }
       });
       await streamText(res, id("msg"), ["Done."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
     if (/\bnothing to draw\b/i.test(prompt)) {
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "host_marker", content: { at: "nothing-to-draw" } });
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mystery_widget", content: { shape: "unknown" } });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "host_marker", content: { at: "nothing-to-draw" } });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mystery_widget", content: { shape: "unknown" } });
       await streamText(res, id("msg"), ["Two activities arrived before this line, and neither drew anything."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2839,9 +3113,9 @@ data: ${body2}
       const signIn = /\bsign-in\b/i.test(prompt);
       const connector = signIn ? { id: "5", name: "Notion", host: "mcp.notion.example", editable: true } : { id: "1", name: "GitHub", host: "api.github.example", editable: true };
       const call = id("call");
-      emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: id("msg"), metadata: { connector: { ...connector, sharedCredential: false } } });
-      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
-      emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
+      emit3(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: id("msg"), metadata: { connector: { ...connector, sharedCredential: false } } });
+      emit3(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
+      emit3(res, { type: "TOOL_CALL_END", toolCallId: call });
       emitToolResult(res, call, "2 open pull requests");
       const content = {
         resourceUri: `ui://${signIn ? "notion" : "github"}/pulls.html`,
@@ -2852,9 +3126,9 @@ data: ${body2}
         connector,
         connectDomains: ["https://api.github.example"]
       };
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content });
       await streamText(res, id("msg"), ["Two pull requests are open."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2862,21 +3136,21 @@ data: ${body2}
       const parent = id("msg");
       const call = id("call");
       const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
-      emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: parent, metadata: { connector } });
-      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
-      emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
-      await sleep2(400);
+      emit3(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "list_pull_requests", parentMessageId: parent, metadata: { connector } });
+      emit3(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ state: "open" }) });
+      emit3(res, { type: "TOOL_CALL_END", toolCallId: call });
+      await sleep3(400);
       emitToolResult(res, call, "2 open pull requests");
-      const result = (text3) => ({ content: [{ type: "text", text: text3 }] });
+      const result2 = (text4) => ({ content: [{ type: "text", text: text4 }] });
       if (/\bapp view\b/i.test(prompt)) {
-        emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://github/pulls.html", toolInput: { state: "open" }, result: result("2 open pull requests"), serverId: "connector-1", serverHash: "connector-1" } });
+        emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://github/pulls.html", toolInput: { state: "open" }, result: result2("2 open pull requests"), serverId: "connector-1", serverHash: "connector-1" } });
         const sales = id("call");
         emitToolCall(res, sales, "show_sales_app", { week: "current" }, parent);
         emitToolResult(res, sales, "12 orders this week");
-        emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://sales/week.html", toolInput: { week: "current" }, result: result("12 orders this week"), serverId: "sales", serverHash: "sales" } });
+        emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://sales/week.html", toolInput: { week: "current" }, result: result2("12 orders this week"), serverId: "sales", serverHash: "sales" } });
       }
       await streamText(res, id("msg"), ["Two pull requests are open on GitHub."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2890,8 +3164,8 @@ data: ${body2}
         ...named ? { serverId: "sales", serverHash: "sales" } : {}
       };
       await streamText(res, id("msg"), [named ? "The sales app's weekly view:" : "A view from a toolset with no id:"]);
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content });
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2899,13 +3173,13 @@ data: ${body2}
     if (code !== void 0) {
       await streamText(res, id("msg"), ["Working on it\u2026"]);
       const message = code === "identifier_too_long" ? "thread_id is 300 characters long; at most 255 are allowed." : "The run failed. The failure has been recorded.";
-      emit2(res, { type: "RUN_ERROR", message, code });
+      emit3(res, { type: "RUN_ERROR", message, code });
       res.end();
       return;
     }
     if (input.forwardedProps?.action === "submit_release") {
       await streamText(res, id("msg"), [`Release "${input.forwardedProps.name}" noted. `, "No user message came with it: the props carried it."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2913,20 +3187,20 @@ data: ${body2}
     if (a2uiAction !== void 0) {
       const { name, context } = a2uiAction;
       await streamText(res, id("msg"), [`Action "${name}" arrived with `, `${JSON.stringify(context)}.`]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
     if (/\ba2ui\b/i.test(prompt) && /\bbroken\b/i.test(prompt)) {
       await streamText(res, id("msg"), ["This surface speaks the wrong protocol version."]);
-      emit2(res, {
+      emit3(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId: id("a2ui-surface"),
         activityType: "a2ui-surface",
         replace: true,
         content: { a2ui_operations: [{ version: "0.9", createSurface: { surfaceId: id("broken"), catalogId: "x" } }] }
       });
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2939,24 +3213,24 @@ data: ${body2}
       const messageId = id("a2ui-surface");
       const operations = chart ? chartSurface(id("year"), postedCatalogId(input.context)) : images ? a2uiImages(postedCatalogId(input.context), host) : gauge ? a2uiGauge(input.context) : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
       drew(messageId, operations, chart ? "months" : gauge || images ? null : "release");
-      emit2(res, {
+      emit3(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId,
         activityType: "a2ui-surface",
         replace: true,
         content: { a2ui_operations: operations }
       });
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
     if (/\brelease form\b/i.test(prompt)) {
       const surface = id("m");
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: surface, activityType: "release_form", content: { step: "Step 1 of 2: name the release" } });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: surface, activityType: "release_form", content: { step: "Step 1 of 2: name the release" } });
       await streamText(res, id("msg"), ["Type a name; the form is redrawn in five seconds."]);
-      await sleep2(5e3);
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: surface, activityType: "release_form", replace: true, content: { step: "Step 2 of 2: submit it" } });
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      await sleep3(5e3);
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: surface, activityType: "release_form", replace: true, content: { step: "Step 2 of 2: submit it" } });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -2965,23 +3239,23 @@ data: ${body2}
     const guideTurn = resume.length === 0 ? /\bread a guide and use a skill\b/i.test(prompt) ? { offered: ["refund-policy"], loads: ["refund-policy", "summarise"] } : /\bload the refund guide again\b/i.test(prompt) ? { offered: null, loads: ["refund-policy"] } : /\buse a skill from an older server\b/i.test(prompt) ? { offered: null, loads: ["refund-policy", "summarise"] } : null : null;
     if (guideTurn !== null) {
       if (guideTurn.offered !== null) {
-        emit2(res, { type: "CUSTOM", name: "ag_ui.guides_offered", value: { names: guideTurn.offered } });
+        emit3(res, { type: "CUSTOM", name: "ag_ui.guides_offered", value: { names: guideTurn.offered } });
       }
       const parent = id("msg");
       for (const name of guideTurn.loads) {
         const call = id("call");
-        emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "load_capability", parentMessageId: parent });
-        emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ id: name }) });
-        emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
-        emit2(res, { type: "TOOL_CALL_RESULT", messageId: id("msg"), toolCallId: call, content: `Loaded ${name}.`, role: "tool" });
+        emit3(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "load_capability", parentMessageId: parent });
+        emit3(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify({ id: name }) });
+        emit3(res, { type: "TOOL_CALL_END", toolCallId: call });
+        emit3(res, { type: "TOOL_CALL_RESULT", messageId: id("msg"), toolCallId: call, content: `Loaded ${name}.`, role: "tool" });
       }
       await streamText(res, id("msg"), ["Refunds ", "take ", "five ", "working ", "days."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
     if (resume.length === 0 && /\bwork with an unconnected connector\b/i.test(prompt)) {
-      emit2(res, {
+      emit3(res, {
         type: "CUSTOM",
         name: "ag_ui.connectors_need_connect",
         value: {
@@ -2992,7 +3266,7 @@ data: ${body2}
         }
       });
       await streamText(res, id("msg"), ["I answered ", "without ", "Linear ", "or ", "the ", "team ", "drive."]);
-      emit2(res, { type: "RUN_FINISHED", threadId, runId });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
     }
@@ -3001,12 +3275,12 @@ data: ${body2}
       const parent = id("msg");
       const call = id("call");
       const args = { title: "Flaky login test" };
-      emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "linear_team__create_issue", parentMessageId: parent, metadata: { connector } });
-      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
-      emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
+      emit3(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: "linear_team__create_issue", parentMessageId: parent, metadata: { connector } });
+      emit3(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
+      emit3(res, { type: "TOOL_CALL_END", toolCallId: call });
       const message = `Approve linear_team__create_issue(${JSON.stringify(args)})?`;
       const interrupts = [{ id: `int-${call}`, reason: "tool_approval", toolCallId: call, message, metadata: { kind: "approval", connector } }];
-      emit2(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+      emit3(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
       res.end();
       return;
     }
@@ -3017,17 +3291,17 @@ data: ${body2}
       const parent = id("msg");
       const call = id("call");
       const args = tool === "merge_pull_request" ? { number: 42 } : { state: "open" };
-      emit2(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: `github__${tool}`, parentMessageId: parent, metadata: { connector } });
-      emit2(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
-      emit2(res, { type: "TOOL_CALL_END", toolCallId: call });
+      emit3(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: `github__${tool}`, parentMessageId: parent, metadata: { connector } });
+      emit3(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
+      emit3(res, { type: "TOOL_CALL_END", toolCallId: call });
       if (github?.alwaysAllowedTools.includes(tool)) {
         emitToolResult(res, call, "2 open pull requests");
         await streamText(res, id("msg"), ["Listed without asking: you always allow it."]);
-        emit2(res, { type: "RUN_FINISHED", threadId, runId });
+        emit3(res, { type: "RUN_FINISHED", threadId, runId });
       } else {
         const message = `Approve github__${tool}(${JSON.stringify(args)})?`;
         const interrupts = [{ id: `int-${call}`, reason: "tool_approval", toolCallId: call, message, metadata: { kind: "approval", connector } }];
-        emit2(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+        emit3(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
       }
       res.end();
       return;
@@ -3113,7 +3387,7 @@ data: ${body2}
       ]);
     } else if (/\bshow context\b/i.test(prompt)) {
       const context = Array.isArray(input.context) ? input.context : [];
-      const clip = (text3) => text3.length > 48 ? `${text3.slice(0, 48)}\u2026` : text3;
+      const clip = (text4) => text4.length > 48 ? `${text4.slice(0, 48)}\u2026` : text4;
       const lines = context.map((item) => `- **${clip(item.description)}**: \`${clip(String(item.value))}\``);
       await streamText(res, id("msg"), [
         `This run carried ${context.length} context entries:
@@ -3136,9 +3410,9 @@ data: ${body2}
         "```bash\nmake release-bump VERSION=0.6.0\n```\n"
       ]);
     } else if (/\becho\b/i.test(prompt)) {
-      await sleep2(1200);
+      await sleep3(1200);
       if (/\bnote\b/i.test(prompt)) {
-        emit2(res, {
+        emit3(res, {
           type: "ACTIVITY_SNAPSHOT",
           messageId: id("note"),
           activityType: "note",
@@ -3146,6 +3420,26 @@ data: ${body2}
         });
       }
       await streamText(res, id("msg"), ["You said: ", ...prompt.split(/\s+/).map((w) => `${w} `)]);
+    } else if (/\bweekly routine\b/i.test(prompt)) {
+      const call = id("call");
+      const args = { prompt: "Summarise the week's open pull requests.", schedule: "0 9 * * 1" };
+      emitToolCall(res, call, "create_routine", args, id("msg"));
+      const message = [
+        "Create this routine?",
+        `Prompt: ${args.prompt}`,
+        "Schedule: Mondays at 09:00",
+        `Report: https://example.com/${"weekly-pull-request-summary-".repeat(4)}latest`
+      ].join("\n");
+      const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message }];
+      emit3(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+      res.end();
+      return;
+    } else if (/\bpublish the digest\b/i.test(prompt)) {
+      if (isFollowUp) {
+        await streamText(res, id("msg"), ["The digest question is answered."]);
+      } else {
+        emitToolCall(res, id("call"), "publish_digest", {}, id("msg"));
+      }
     } else if (/\bimport\b/i.test(prompt)) {
       const parent = id("msg");
       await streamText(res, parent, ["Three rows \u2014 ", "each needs your approval."]);
@@ -3165,7 +3459,7 @@ data: ${body2}
           metadata: { "x-confirm": "Add this event to the board?" }
         };
       });
-      emit2(res, {
+      emit3(res, {
         type: "RUN_FINISHED",
         threadId,
         runId,
@@ -3176,44 +3470,44 @@ data: ${body2}
     } else if (/\bdelegate\b/i.test(prompt) || /\bsub-?agent\b/i.test(prompt)) {
       const parent = id("msg");
       await streamText(res, parent, ["Handing this to two sub-agents."]);
-      const progress = (value) => emit2(res, { type: "CUSTOM", name: "ag_ui.subagent", value });
-      const opened = (call, name) => emit2(res, {
+      const progress = (value) => emit3(res, { type: "CUSTOM", name: "ag_ui.subagent", value });
+      const opened = (call, name) => emit3(res, {
         type: "SUBAGENT_STARTED",
         subagentRunId: `subagent-${call}`,
         name,
         parentToolCallId: call
       });
-      const closed = (call) => emit2(res, { type: "SUBAGENT_FINISHED", subagentRunId: `subagent-${call}` });
-      const errored = (call, message) => emit2(res, { type: "SUBAGENT_ERROR", subagentRunId: `subagent-${call}`, message });
+      const closed = (call) => emit3(res, { type: "SUBAGENT_FINISHED", subagentRunId: `subagent-${call}` });
+      const errored = (call, message) => emit3(res, { type: "SUBAGENT_ERROR", subagentRunId: `subagent-${call}`, message });
       const first = id("call");
       emitToolCall(res, first, "delegate_task", {
         agent_name: "researcher",
         task: "Find settlement passages."
       });
       opened(first, "researcher");
-      for (const [step2, outcome] of [
+      for (const [step3, outcome] of [
         ["sub-1", true],
         ["sub-2", false],
         ["sub-3", true]
       ]) {
-        await sleep2(700);
+        await sleep3(700);
         progress({
           delegationId: first,
           agent: "researcher",
           phase: "tool_call",
           status: "researcher: calling lookup_docs",
-          tool: { toolCallId: step2, name: "lookup_docs", ok: null }
+          tool: { toolCallId: step3, name: "lookup_docs", ok: null }
         });
-        await sleep2(900);
+        await sleep3(900);
         progress({
           delegationId: first,
           agent: "researcher",
           phase: "tool_result",
           status: `researcher: lookup_docs ${outcome ? "returned" : "failed"}`,
-          tool: { toolCallId: step2, name: "lookup_docs", ok: outcome }
+          tool: { toolCallId: step3, name: "lookup_docs", ok: outcome }
         });
       }
-      await sleep2(600);
+      await sleep3(600);
       closed(first);
       emitToolResult(res, first, "Three passages mention settlement.");
       const second = id("call");
@@ -3222,7 +3516,7 @@ data: ${body2}
         task: "Check them against the ledger."
       });
       opened(second, "auditor");
-      await sleep2(900);
+      await sleep3(900);
       errored(second, "auditor failed");
       emitToolResult(
         res,
@@ -3235,7 +3529,7 @@ data: ${body2}
       ]);
     } else if (/\bmanage a task\b/i.test(prompt)) {
       await streamText(res, id("msg"), ["Running three tasks in the background."]);
-      const step2 = (call, agent, phase, status, task2, tool = null) => emit2(res, {
+      const step3 = (call, agent, phase, status, task2, tool = null) => emit3(res, {
         type: "CUSTOM",
         name: "ag_ui.subagent",
         value: { delegationId: call, agent, phase, status, tool, task: task2 }
@@ -3244,19 +3538,19 @@ data: ${body2}
         const call = id("call");
         const taskId = id("task");
         emitToolCall(res, call, "delegate_task", { agent_name: agent, task: work, background: true });
-        emit2(res, {
+        emit3(res, {
           type: "SUBAGENT_STARTED",
           subagentRunId: `subagent-${call}`,
           name: agent,
           parentToolCallId: call
         });
-        step2(call, agent, "backgrounded", `${agent}: moved to the background`, {
+        step3(call, agent, "backgrounded", `${agent}: moved to the background`, {
           taskId,
           reason: "requested"
         });
         emitToolResult(res, call, `Task ${taskId} is running in the background.`);
-        await sleep2(500);
-        step2(call, agent, "tool_call", `${agent}: calling read_handbook`, null, {
+        await sleep3(500);
+        step3(call, agent, "tool_call", `${agent}: calling read_handbook`, null, {
           toolCallId: `${call}-sub-1`,
           name: "read_handbook",
           ok: null
@@ -3266,43 +3560,43 @@ data: ${body2}
       const researcher = await task("researcher", "Find the settlement passages.");
       const auditor = await task("auditor", "Check them against the ledger.");
       const archivist = await task("archivist", "Index every passage.");
-      await sleep2(900);
-      step2(researcher.call, "researcher", "steered", "researcher: steered", {
+      await sleep3(900);
+      step3(researcher.call, "researcher", "steered", "researcher: steered", {
         taskId: researcher.taskId
       });
-      step2(auditor.call, "auditor", "retried", "auditor: retrying, attempt 2", {
+      step3(auditor.call, "auditor", "retried", "auditor: retrying, attempt 2", {
         taskId: auditor.taskId,
         attempt: 2
       });
-      await sleep2(900);
-      step2(researcher.call, "researcher", "question", "researcher: asked a question", {
+      await sleep3(900);
+      step3(researcher.call, "researcher", "question", "researcher: asked a question", {
         taskId: researcher.taskId,
         questionId: "q-1"
       });
-      step2(auditor.call, "auditor", "cancel_requested", "auditor: cancellation requested", {
+      step3(auditor.call, "auditor", "cancel_requested", "auditor: cancellation requested", {
         taskId: auditor.taskId,
         forced: true
       });
-      await sleep2(1800);
-      emit2(res, {
+      await sleep3(1800);
+      emit3(res, {
         type: "SUBAGENT_ERROR",
         subagentRunId: `subagent-${auditor.call}`,
         message: "auditor was cancelled",
         code: "cancelled"
       });
-      step2(researcher.call, "researcher", "answered", "researcher: question answered", {
+      step3(researcher.call, "researcher", "answered", "researcher: question answered", {
         taskId: researcher.taskId,
         questionId: "q-1"
       });
-      await sleep2(900);
-      step2(researcher.call, "researcher", "tool_result", "researcher: read_handbook returned", null, {
+      await sleep3(900);
+      step3(researcher.call, "researcher", "tool_result", "researcher: read_handbook returned", null, {
         toolCallId: `${researcher.call}-sub-1`,
         name: "read_handbook",
         ok: true
       });
-      emit2(res, { type: "SUBAGENT_FINISHED", subagentRunId: `subagent-${researcher.call}` });
+      emit3(res, { type: "SUBAGENT_FINISHED", subagentRunId: `subagent-${researcher.call}` });
       await streamText(res, id("msg"), ["The researcher is done; the archivist is still indexing."]);
-      emit2(res, {
+      emit3(res, {
         type: "SUBAGENT_ERROR",
         subagentRunId: `subagent-${archivist.call}`,
         message: "the sub-agent was still running when the run ended",
@@ -3318,28 +3612,28 @@ data: ${body2}
       await streamText(res, parent, ["The agent asks the page to draw it:"]);
       const callId = id("call");
       emitToolCall(res, callId, "render_chart", { kind: "bar", title: "Weekly signups", labels, series }, parent);
-      await sleep2(500);
+      await sleep3(500);
       emitToolResult(res, callId, "chart rendered");
       await streamText(res, id("msg"), ["And the server pushes one, then revises it live:"]);
-      const live2 = id("m");
-      emit2(res, {
+      const live3 = id("m");
+      emit3(res, {
         type: "ACTIVITY_SNAPSHOT",
-        messageId: live2,
+        messageId: live3,
         activityType: "chart",
         content: { kind: "line", title: "Signups (live)", labels, series }
       });
       for (const kind of ["scatter", "stacked"]) {
-        await sleep2(900);
-        emit2(res, {
+        await sleep3(900);
+        emit3(res, {
           type: "ACTIVITY_SNAPSHOT",
-          messageId: live2,
+          messageId: live3,
           activityType: "chart",
           replace: true,
           content: { kind, title: `Signups (live, ${kind})`, labels, series }
         });
       }
-      await sleep2(700);
-      emit2(res, {
+      await sleep3(700);
+      emit3(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId: id("m"),
         activityType: "chart",
@@ -3353,7 +3647,7 @@ data: ${body2}
       await streamText(res, id("msg"), ["It failed, so I stopped there."]);
     } else if (isFollowUp) {
       await streamText(res, id("msg"), ["Done \u2014 ", "the article ", "is filled in ", "and saved. \u2705"]);
-      emit2(res, {
+      emit3(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId: id("suggestions"),
         activityType: "suggestions",
@@ -3383,7 +3677,7 @@ data: ${body2}
         "Saved a skill, **/standup-notes**. ",
         "Type / to find it, or open Manage skills to change it."
       ]);
-      emit2(res, { type: "CUSTOM", name: "ag_ui.skills_changed", value: { name: "standup-notes" } });
+      emit3(res, { type: "CUSTOM", name: "ag_ui.skills_changed", value: { name: "standup-notes" } });
     } else if (prompt.startsWith("/")) {
       await streamText(res, id("msg"), [
         `Resolved **${prompt}** server-side. `,
@@ -3392,9 +3686,9 @@ data: ${body2}
       ]);
     } else if (/\bcite\b/i.test(prompt)) {
       const messageId = id("msg");
-      const text3 = "The sky is blue [1], and grass is green.";
-      emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
-      emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text3 });
+      const text4 = "The sky is blue [1], and grass is green.";
+      emit3(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+      emit3(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text4 });
       const sky = { kind: "web", url: "https://example.com/sky", title: "Why the sky is blue", excerpts: ["Shorter wavelengths scatter more."] };
       const notes = { kind: "document", document_id: "field-notes", title: "Field notes", excerpts: [] };
       const citations = [
@@ -3402,43 +3696,43 @@ data: ${body2}
         { sources: [notes], anchor: { kind: "marker", start: 16, end: 19 } },
         { sources: [sky, notes], anchor: null }
       ];
-      emit2(res, { type: "TEXT_MESSAGE_END", messageId, metadata: { citations } });
+      emit3(res, { type: "TEXT_MESSAGE_END", messageId, metadata: { citations } });
     } else if (/\bfallback model\b/i.test(prompt)) {
       const messageId = id("msg");
-      emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
-      emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: "The primary model was down, so the spare answered." });
-      emit2(res, { type: "TEXT_MESSAGE_END", messageId, metadata: { model_id: "anthropic:claude-sonnet-4-5", model_fallback: true } });
+      emit3(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+      emit3(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: "The primary model was down, so the spare answered." });
+      emit3(res, { type: "TEXT_MESSAGE_END", messageId, metadata: { model_id: "anthropic:claude-sonnet-4-5", model_fallback: true } });
     } else if (/\bbuilt-in activit/i.test(prompt)) {
       const parent = id("msg");
       const callId = id("call");
       emitToolCall(res, callId, "show_sales_app", { week: "current" }, parent);
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_capability_load_delta", content: { loaded: ["sales_reports"], tool_call_id: null } });
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_tool_availability_delta", content: { added: ["compare_weeks"], tool_call_id: null } });
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_model_settings_delta", content: { settings: { thinking: "high" }, top_level: false } });
-      await sleep2(500);
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_capability_load_delta", content: { loaded: ["sales_reports"], tool_call_id: null } });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_tool_availability_delta", content: { added: ["compare_weeks"], tool_call_id: null } });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_model_settings_delta", content: { settings: { thinking: "high" }, top_level: false } });
+      await sleep3(500);
       emitToolResult(res, callId, "12 orders this week");
-      emit2(res, {
+      emit3(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId: id("m"),
         activityType: "mcp-apps",
         content: { resourceUri: "ui://sales/week.html", toolInput: { week: "current" }, result: { content: [{ type: "text", text: "12 orders this week" }] }, serverId: "sales", serverHash: "sales" }
       });
-      await sleep2(500);
-      emit2(res, {
+      await sleep3(500);
+      emit3(res, {
         type: "ACTIVITY_SNAPSHOT",
         messageId: id("m"),
         activityType: "pydantic_ai_enqueued_messages",
         content: { messages: [{ id: id("u"), role: "user", content: "Compare with <b>last</b> week, and keep it short" }] }
       });
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_compaction", content: { content: "Earlier turns, summarised." } });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "pydantic_ai_compaction", content: { content: "Earlier turns, summarised." } });
       await streamText(res, id("msg"), ["Twelve orders this week, ", "the same as last week."]);
     } else if (/\bmodel's picture\b/i.test(prompt)) {
       await streamText(res, id("msg"), ["Here is the lake at ", "sunset."]);
-      emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...MODEL_PICTURE });
+      emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...MODEL_PICTURE });
     } else if (/\bmodel's files\b/i.test(prompt)) {
       await streamText(res, id("msg"), ["Here is everything ", "I made."]);
       for (const made of MODEL_FILES) {
-        emit2(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...made });
+        emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...made });
       }
     } else if (/\bask\b/i.test(prompt)) {
       const parent = id("msg");
@@ -3469,7 +3763,7 @@ data: ${body2}
       for (const [name, args] of calls) {
         const call = id("call");
         emitToolCall(res, call, name, args, parent);
-        await sleep2(400);
+        await sleep3(400);
         emitToolResult(res, call, JSON.stringify({ ok: true }));
       }
       await streamText(res, id("msg"), ["Done."]);
@@ -3478,7 +3772,7 @@ data: ${body2}
       await streamText(res, parent, ["Fetching the open invoices\u2026"]);
       const call = id("call");
       emitToolCall(res, call, "list_invoices", {}, parent);
-      await sleep2(400);
+      await sleep3(400);
       emitToolResult(
         res,
         call,
@@ -3496,9 +3790,9 @@ data: ${body2}
       await streamText(res, id("msg"), ["Three are open."]);
     } else if (/\bthink silently\b/i.test(prompt)) {
       const reasoning = id("reasoning");
-      emit2(res, { type: "REASONING_START", messageId: reasoning });
-      await sleep2(2300);
-      emit2(res, { type: "REASONING_END", messageId: reasoning });
+      emit3(res, { type: "REASONING_START", messageId: reasoning });
+      await sleep3(2300);
+      emit3(res, { type: "REASONING_END", messageId: reasoning });
       await streamText(res, id("msg"), ["Thought it over ", "without a word."]);
     } else if (/\blook up an invoice\b/i.test(prompt)) {
       const parent = id("msg");
@@ -3506,7 +3800,7 @@ data: ${body2}
       const tags = id("call");
       emitToolCall(res, lookup, "find_invoice", { invoice_id: "INV-2041", include_lines: true, note: null }, parent);
       emitToolCall(res, tags, "list_invoice_tags", { invoice_id: "INV-2041" }, parent);
-      await sleep2(500);
+      await sleep3(500);
       emitToolResult(
         res,
         lookup,
@@ -3529,7 +3823,7 @@ data: ${body2}
       const parent = id("msg");
       const call = id("call");
       emitToolCall(res, call, "ping", {}, parent);
-      await sleep2(600);
+      await sleep3(600);
       emitToolResult(res, call, "");
       await streamText(res, id("msg"), ["Pinged."]);
     } else if (!/\b(article|form|fill|save|summari[sz]e)/i.test(prompt)) {
@@ -3552,7 +3846,7 @@ data: ${body2}
       emitToolCall(res, id("call"), "toggle_checkbox", { field: "featured", value: true }, parent);
       emitToolCall(res, id("call"), "click_save", {}, parent);
     }
-    emit2(res, {
+    emit3(res, {
       type: "RUN_FINISHED",
       threadId,
       runId,
@@ -3842,8 +4136,8 @@ data: ${body2}
     });
 <\/script></body></html>`;
   var salesCalls = 0;
-  function handleMcpApps(res, body2) {
-    const { serverId, method, params } = JSON.parse(body2 || "{}");
+  function handleMcpApps(res, body3) {
+    const { serverId, method, params } = JSON.parse(body3 || "{}");
     const json4 = (payload) => {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(payload));
@@ -3963,13 +4257,13 @@ data: ${body2}
       Connection: "keep-alive"
     });
     const runIdOut = id("run");
-    emit2(res, { type: "RUN_STARTED", threadId, runId: runIdOut });
+    emit3(res, { type: "RUN_STARTED", threadId, runId: runIdOut });
     await streamText(res, id("m"), [
       verb === "fork" ? "Forked " : "Continued ",
       `from run ${runId.slice(0, 8)}`,
       ", seeded from its snapshot."
     ]);
-    emit2(res, { type: "RUN_FINISHED", threadId, runId: runIdOut });
+    emit3(res, { type: "RUN_FINISHED", threadId, runId: runIdOut });
     res.end();
   }
   var ROUTINES = /^\/routines\/routines\/(?:([^/]+)\/(run\/|runs\/)?)?$/;
@@ -4160,9 +4454,9 @@ data: ${body2}
     });
   }
   function routinesRoute(req, res, path) {
-    const json4 = (status, body2) => {
+    const json4 = (status, body3) => {
       res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(body2));
+      res.end(JSON.stringify(body3));
     };
     const threads5 = ROUTINE_THREADS.exec(path);
     if (threads5 !== null) {
@@ -4229,16 +4523,16 @@ data: ${body2}
   }
   var server = createServer((req, res) => {
     const path = req.url.split("?")[0];
-    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path) || widgetsRoute(req, res, path) || imagesRoute(req, res, path)) {
+    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || subagentStopRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path) || widgetsRoute(req, res, path) || imagesRoute(req, res, path)) {
       return;
     }
     if (req.method === "POST" && req.url === "/viewport-readout/") {
-      let body2 = "";
+      let body3 = "";
       req.on("data", (chunk2) => {
-        body2 += chunk2;
+        body3 += chunk2;
       });
       req.on("end", () => {
-        process.stdout.write(`viewport-readout ${body2}
+        process.stdout.write(`viewport-readout ${body3}
 `);
         res.writeHead(204);
         res.end();
@@ -4246,12 +4540,12 @@ data: ${body2}
       return;
     }
     if (req.method === "POST" && req.url === "/agent/") {
-      let body2 = "";
+      let body3 = "";
       req.on("data", (chunk2) => {
-        body2 += chunk2;
+        body3 += chunk2;
       });
       req.on("end", () => {
-        handleAgent(res, body2, req.headers.host).catch((error) => {
+        handleAgent(res, body3, req.headers.host).catch((error) => {
           res.writeHead(500);
           res.end(String(error));
         });
@@ -4259,19 +4553,19 @@ data: ${body2}
       return;
     }
     if (req.method === "POST" && req.url === "/mcp-apps/") {
-      let body2 = "";
+      let body3 = "";
       req.on("data", (chunk2) => {
-        body2 += chunk2;
+        body3 += chunk2;
       });
-      req.on("end", () => handleMcpApps(res, body2));
+      req.on("end", () => handleMcpApps(res, body3));
       return;
     }
     if (req.method === "POST" && req.url === "/attachments/") {
       const chunks = [];
       req.on("data", (chunk2) => chunks.push(chunk2));
       req.on("end", async () => {
-        const body2 = new Uint8Array(await new Blob(chunks).arrayBuffer());
-        const headers = new TextDecoder("latin1").decode(body2.subarray(0, 1024));
+        const body3 = new Uint8Array(await new Blob(chunks).arrayBuffer());
+        const headers = new TextDecoder("latin1").decode(body3.subarray(0, 1024));
         const name = /filename="([^"]*)"/.exec(headers)?.[1] || "upload.bin";
         const mime = /Content-Type:\s*([^\r\n]+)/i.exec(headers)?.[1]?.trim() || "";
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -4281,7 +4575,7 @@ data: ${body2}
             url: `${DEMO_BASE}/uploads/${id("f")}`,
             name,
             mime,
-            size: body2.length
+            size: body3.length
           })
         );
       });

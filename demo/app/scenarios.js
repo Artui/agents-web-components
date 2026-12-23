@@ -63,6 +63,13 @@ export const SCENARIOS = [
     summary:
       "The five themes in light, dark and auto, density, the brand-accent recipe and the tokens a host sets on the element.",
     prompts: [["A turn with tools", "delegate this"]],
+    attrs: {
+      // The full-panel views, to see their bar beside the header's buttons.
+      "data-skill-editor-url": "/agents-web-components/demo/skills/editor/",
+      "data-skill-editor-button": "",
+      "data-routines-url": "/agents-web-components/demo/routines/routines/",
+      "data-connectors-url": "/agents-web-components/demo/connectors/",
+    },
   },
   {
     slug: "text",
@@ -290,6 +297,8 @@ export const SCENARIOS = [
       "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, and calls a reviewer model or a routine approved with no one asked (0.7.0).",
     prompts: [
       ["Three approvals, edited in fields", "import three rows"],
+      ["An approval asked on several lines", "create a weekly routine"],
+      ["A confirmation asked on several lines", "publish the digest"],
       ["A question", "ask me something"],
       ["Approved without asking", "approved without asking"],
       ["One pre-approved call", "one pre-approved call"],
@@ -354,6 +363,24 @@ export const SCENARIOS = [
       "data-threads-url": "/agents-web-components/demo/tasks/threads/",
     },
   },
+  {
+    slug: "subagent-stop",
+    group: "Tools and approvals",
+    title: "Stop a sub-agent",
+    since: "0.50.0",
+    summary:
+      "Stop beside the folded row while a sub-agent runs: two at once, one in the background, one the server cannot stop, and a stop it refuses.",
+    prompts: [
+      ["Two at once", "delegate to two"],
+      ["In the background", "run one in the background"],
+      ["No Stop offered", "delegate on an older server"],
+      ["A refused stop", "refuse a stop"],
+    ],
+    attrs: {
+      endpoint: "/agents-web-components/demo/stop/agent/",
+      "data-threads-url": "/agents-web-components/demo/stop/threads/",
+    },
+  },
   // Server-drawn content
   {
     slug: "charts",
@@ -402,7 +429,7 @@ export const SCENARIOS = [
     title: "Saved widgets",
     since: "0.43.0",
     summary:
-      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0).",
+      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0), and shared or taken back where the server allows it, after one that says who will see it (0.50.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0).",
     prompts: [],
     link: ["Open the widgets page", "/agents-web-components/demo/app/widget.html"],
   },

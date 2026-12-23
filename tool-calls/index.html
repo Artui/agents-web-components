@@ -2527,7 +2527,8 @@ opened, each of those cards says so itself and the row drops the count. <code>da
   opens onto it with a chevron, under minimal and with no arguments or result too. A card display
   mode keeps the whole head. A run that grows to two calls brings both heads back.</li>
 <li><strong>A running sub-agent does not open it.</strong> The row keeps its spinner and names the delegation
-  instead, "Delegated to researcher" (the <code>subAgentDelegatedTo</code> string).</li>
+  instead, "Delegated to researcher" (the <code>subAgentDelegatedTo</code> string). While the server can stop
+  it, the folded row has a <a href="#stopping-a-delegation">Stop</a> beside its head.</li>
 <li><strong>Repeated labels are told apart.</strong> Two "Fill field" steps read "Fill field" and "Fill field
   (2)": the ordinal is an element of its own (part <code>tool-card-repeat</code>) beside the card's name, so
   <code>tool-card-name</code> is never rewritten, and a card mode hides the ordinal.</li>
@@ -2537,7 +2538,9 @@ opened, each of those cards says so itself and the row drops the count. <code>da
 </ul>
 <p>Parts: <code>tool-group</code> (with the state beside it as <code>tool-group-waiting</code>, <code>tool-group-running</code>,
 <code>tool-group-done</code> or <code>tool-group-error</code>), <code>tool-group-head</code> (the button), <code>tool-group-icon</code>, <code>tool-group-label</code>,
-<code>tool-group-meta</code> (holding one <code>.tool-group-note</code> per note), <code>tool-group-list</code> (the cards), and
+<code>tool-group-meta</code> (holding one <code>.tool-group-note</code> per note), <code>tool-group-stop</code>, its mark
+<code>tool-group-stop-icon</code> and
+<code>tool-group-stop-error</code> (see <a href="#stopping-a-delegation">Stopping a delegation</a>), <code>tool-group-list</code> (the cards), and
 <code>tool-card-repeat</code> on a repeated step. The focus ring is <code>--ag-ui-ring</code> and the disclosure chevron
 <code>--ag-ui-ico-chevron</code>. Strings (<code>strings</code> / <code>data-strings</code>): <code>toolGroupSteps</code>,
 <code>toolGroupWorking</code>, <code>toolGroupWorked</code> (each with <code>{count}</code>, always 2 or more), <code>toolGroupWaiting</code>,
@@ -2956,11 +2959,89 @@ worded as above.</p>
 </table>
 <p>The stop itself is <a href="../contract/thread-runs/#stopping-a-delegation">the contract's stop route</a>,
 keyed by <code>delegationId</code>, and the delegation then closes with <code>code: "cancelled"</code>, drawn as
-cancelled as above. Like every step, neither is stored, so a restored thread does not have them.
-<strong>The component does not act on either yet</strong>: it draws a step only for the phases above this
-section, and drops these two, as an older component does. A later release draws Stop on a
-delegation's row while it runs and a <code>stoppable</code> step was seen, and withdraws it on
-<code>stop_requested</code>.</p>
+cancelled as above. Like every step, neither is stored, so a restored thread does not have them.</p>
+<p>With <code>data-threads-url</code> set, Stop is drawn from the first of those steps, or once a step names
+the delegation's task, until the second, a forced cancel's <code>cancel_requested</code>, or the close. A
+server that sends neither a <code>stoppable</code> step nor a task gets no Stop.</p>
+<ul>
+<li><strong>On the folded row</strong>, beside its head, under the default <code>grouped</code> tool display. It stops the
+  delegation the row names. When the row's note names none, because it counts what is waiting for
+  you, names another step or says nothing (a background task's delegating call has settled), it
+  stops that delegation or else the first that can be stopped, and the row adds
+  <code>subAgentDelegatedTo</code> ("Delegated to researcher", or <code>subAgentWorking</code> for a sub-agent with no
+  name) for it. Its accessible name and tooltip say which too ("Stop researcher"). When it passes
+  from one delegation to another, a press is ignored for 500 ms, so one meant for the first does
+  not stop the second. Opening the group hides it, since each panel inside has a control of its
+  own.</li>
+<li><strong>In the delegation's own panel</strong>, for a delegation that names no task: every running one has
+  its own, so with several running the others are one click down. A task's panel keeps Steer,
+  Answer and Cancel as above, with no second Stop.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Delegation</th>
+<th>Route</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>names no task</td>
+<td><code>&lt;threads-url&gt;&lt;thread&gt;/delegations/&lt;delegationId&gt;/stop/</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>names a task</td>
+<td><code>&lt;threads-url&gt;&lt;thread&gt;/tasks/&lt;taskId&gt;/cancel/</code></td>
+<td><code>{"force": true}</code></td>
+</tr>
+</tbody>
+</table>
+<p>As for every control, the request is sent once and sets no state: Stop goes when the server's step
+lands. A refusal is worded under the row, or under the panel's controls when the group is open:
+<code>no_delegation</code> as <code>subAgentControlFinished</code>, <code>stopping</code> (a stop was already asked for) as
+<code>subAgentControlStopping</code>, and the rest as for the task controls.</p>
+<p>After the run's stream drops, Stop on a background task whose delegating call had returned stays,
+as the panel's Cancel does, because the task may still be running on the server; a press on one
+that has finished says so (<code>subAgentControlFinished</code>).</p>
+<p>While its request is in flight Stop is <code>aria-disabled</code>, not <code>disabled</code>, so it keeps keyboard focus,
+on a refusal too. When a focused Stop goes, focus moves to the folded row's head, or in an opened
+group to the panel's row (the panel itself while the child has called no tool and the row opens
+nothing). Focus elsewhere is left where it is.</p>
+<p>The two steps change no <code>data-phase</code>, since the delegation works on through both. Where a stop
+stands is on the <code>subagent</code> part:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Set</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data-stop</code></td>
+<td><code>offered</code> while Stop can be pressed, <code>sending</code> while its request is in flight, <code>requested</code> once <code>stop_requested</code> arrived</td>
+</tr>
+<tr>
+<td><code>data-stop-refusal</code></td>
+<td>the words of a refused stop, until the next press or the end of the offer</td>
+</tr>
+</tbody>
+</table>
+<p>The parts are <code>tool-group-stop</code>, <code>tool-group-stop-icon</code> and <code>tool-group-stop-error</code> on the row, and
+<code>subagent-stop</code> in the panel. The panel's button shows the word of the <code>stop</code> string. The row's
+shows no word, only the composer's stop mark, so what it stops is named by the row's own note.
+Both have <code>subAgentStop</code> as their accessible name and tooltip; for a sub-agent with no name the
+row's is named <code>stop</code>.</p>
+<p>To swap the row's mark for your own, style its part, <code>tool-group-stop-icon</code>: the drawn mark takes
+the holder's <code>color</code>, so make that transparent and paint yours as its background:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-group-stop-icon</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">transparent</span><span class="p">;</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/stop.svg"</span><span class="p">)</span><span class="w"> </span><span class="kc">center</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">contain</span><span class="w"> </span><span class="kc">no-repeat</span><span class="p">;</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
+</code></pre></div>
+<p>A slot cannot be used, since the row repeats and a named slot can only be filled once.</p>
 <h3 id="child-sessions">Child sessions<a class="headerlink" href="#child-sessions" title="Permanent link">&para;</a></h3>
 <p>A child session (the agent runtime's <code>start_session</code>) runs headless in a thread
 of its own and sends nothing into the parent's stream. What persists is its
@@ -3013,12 +3094,12 @@ chat cannot tell which agent it serves, so unless a listener calls
 letting go of a run in flight. A host whose child runs on another agent's mount
 takes the event, opens that thread where it lives, and prevents the default (under an
 <a href="../agents/#several-agents-under-one-provider"><code>&lt;ag-ui-agents&gt;</code> provider</a> that is done for a listed agent):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-open-thread"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">openAgentThread</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-open-thread"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nx">openAgentThread</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">});</span>
 </code></pre></div>
 <p>Nothing to opt into. The breadcrumb and the needs-you wording wait for a list:
 after a reload straight onto a child under a remote store, that is the first
@@ -3026,7 +3107,7 @@ drawer open, switch or <code>data-thread-status</code> tick.</p>
 <h2 id="editing-a-gated-call-before-approving-it">Editing a gated call before approving it<a class="headerlink" href="#editing-a-gated-call-before-approving-it" title="Permanent link">&para;</a></h2>
 <p>AG-UI's resume payload carries <code>editedArgs</code>, and the protocol gates it on the
 agent's own <code>approveWithEdits</code> capability. The approval card can offer it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approveWithEdits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// your server accepts editedArgs</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approveWithEdits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// your server accepts editedArgs</span>
 </code></pre></div>
 <p><strong>Off by default, and an assertion about your server rather than a
 negotiation</strong> — capabilities are not on the wire this component reads, so it
@@ -3056,8 +3137,9 @@ as the same labelled list the tool card draws, with two buttons:</p>
   does. A field left as it was is not an edit, so an untouched form approves as proposed.</li>
 <li><strong>Edit as JSON</strong> opens the JSON field described above, unchanged.</li>
 </ul>
-<p>Approving from the list sends the call as proposed. A call with a nested argument, or a tool
-with no projection, gets the JSON field at once, as before. The list keeps the tool card's
+<p>Approving from the list sends the call as proposed. A call with a nested argument, a <code>null</code> for
+an argument described as an object or a list, or a tool with no projection, gets the JSON field
+at once. The list keeps the tool card's
 parts (<code>tool-card-fields</code>, <code>tool-card-field</code>), so a host's <code>::part</code> rule for them reaches it
 too; the form's own are listed under <a href="../theming/#parts-and-slots">Parts and slots</a>.</p>
 

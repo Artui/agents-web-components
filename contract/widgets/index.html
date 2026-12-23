@@ -2486,7 +2486,7 @@ validates each against its <code>$defs</code> entry. <code>&lt;ag-ui-widget&gt;<
 one widget by its id, refreshes it, sends its actions and pins it. <code>&lt;ag-ui-widgets&gt;</code> reads the list,
 whole or the viewer's pinned ones, and draws one of those for each row. A chat with <code>registerA2ui</code>
 reads it to <a href="../../server-pushed-ui/#saving-a-surface-as-a-widget">save a surface</a>, and reads the
-list for the modes to offer. <code>&lt;ag-ui-widgets&gt;</code> also sends <a href="#deleting">the delete</a>. No element sends the list of one scope yet, nor <a href="#sharing">the move to another scope</a>. A server can be checked with the <a href="../conformance/">conformance kit</a>.</p>
+list for the modes to offer. <code>&lt;ag-ui-widgets&gt;</code> also sends <a href="#deleting">the delete</a> and <a href="#sharing">the move to another scope</a>. No element sends the list of one scope yet. A server can be checked with the <a href="../conformance/">conformance kit</a>.</p>
 <p>The surface sits beside the <a href="../#levels">levels</a>, as <a href="../answers/">answers</a> and the
 <a href="../agents/">agents directory and inbox</a> do: its level is <code>null</code>, so a server that serves it does
 not move the level it reaches, and a server that serves none of it conforms as before. A server
@@ -2979,7 +2979,8 @@ and <code>pinned</code> in a row or a fetch is the caller's. <code>404</code> fo
 <p><code>PATCH &lt;url&gt;&lt;id&gt;/</code> with <code>{"scope": "shared"}</code> shares a widget the caller saved as personal, and
 <code>{"scope": "personal"}</code> takes a shared one back. <strong>The route is optional</strong>: a server that does not
 serve it answers <code>404</code> or <code>405</code> and still conforms, and the contract version did not change when it
-was added. No element sends it yet.</p>
+was added. <code>&lt;ag-ui-widgets&gt;</code> sends it from <a href="../../widget/#sharing">each card's Share button</a>, only for a
+scope the row's <code>scopes</code> names.</p>
 <p>The widget is moved in place, not copied: its id, its content and every viewer's pin stay. Who sees
 a shared widget is the server's rule, as for <a href="#saving">the save</a>: the same people it would show a
 widget saved as shared. Taken back, it is shown only to those the server shows a personal widget

@@ -51,7 +51,7 @@
       "additionalProperties": true
     },
     "argument": {
-      "description": "How one top-level argument reads to a person; every key is optional.",
+      "description": "How one argument, or a field or list element inside one, reads to a person; every key is optional.",
       "type": "object",
       "properties": {
         "title": { "type": "string" },
@@ -65,7 +65,16 @@
             "additionalProperties": true
           }
         },
-        "x-hidden": { "type": "boolean" }
+        "x-hidden": { "type": "boolean" },
+        "properties": {
+          "description": "An object's fields, field name to how it reads.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/argument" }
+        },
+        "items": {
+          "description": "How each element of a list reads.",
+          "$ref": "#/$defs/argument"
+        }
       },
       "additionalProperties": true
     },
