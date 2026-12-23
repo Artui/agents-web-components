@@ -334,8 +334,8 @@ row that lacks a value has an empty cell; an object or a list is written as JSON
 - **Formulas.** A spreadsheet runs text that begins with `=`, `+`, `-` or `@` as a formula, and an agent, or
   whoever wrote the data, may have put one there to send the sheet's other cells away. Such text, and text that
   begins with a tab or a line break, gets an apostrophe before it, which shows in the cell. Numbers do not, sent as
-  text or not, with blanks around them or without: `-5` and `"-12.50"` stay as they are. A signed number with a
-  unit after it (`-5 EUR`) counts as text.
+  text or not, with blanks around them or without: `-5` and `"-12.50"` stay as they are. So do `-5 €` and
+  `-5%`. A signed number with a unit spelled in letters (`-5 EUR`) counts as text.
 - **Semicolons.** Where the comma is the decimal sign, Excel expects semicolons in a CSV and opens this one in
   a single column, split where a text holds a semicolon or a line break. So in CSV and TSV alike, a semicolon or
   a line break inside a text gets an apostrophe after it where what follows would start a formula. It shows in
