@@ -162,6 +162,27 @@ it("names the active row from the field, and scrolls it into view", async () => 
   expect(root.activeElement).toBe(input);
 });
 
+it("shows which row is active, as the / palette does", async () => {
+  const { el, root, input, rows, opened } = await mount();
+  const backgrounds = (items: HTMLElement[]) =>
+    items.map((item) => getComputedStyle(item).backgroundColor);
+  await userEvent.keyboard("@an");
+  await opened();
+  const [active, resting] = backgrounds(rows());
+  expect(active).not.toBe(resting);
+
+  el.setAttribute("data-slash-commands", "");
+  el.setAttribute("data-skills", JSON.stringify(["a", "b"].map((name) => ({ name, title: name }))));
+  el.remove();
+  document.body.appendChild(el);
+  input.value = "";
+  input.focus();
+  await userEvent.keyboard("/");
+  const skills = () => [...root.querySelectorAll<HTMLElement>("[part~=skill-item]")];
+  await vi.waitFor(() => expect(skills()).toHaveLength(2));
+  expect(backgrounds(skills())).toEqual([active, resting]);
+});
+
 it("closes when the caret leaves the mention, and opens nothing when it comes back", async () => {
   const { input, palette, opened } = await mount();
   await userEvent.keyboard("Ask @an");

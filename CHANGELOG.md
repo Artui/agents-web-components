@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `/` palette shows which row Enter takes. In the default look the active row had no background of its own.
+  It is drawn with `--ag-ui-hover` in every theme, where it was `--ag-ui-assistant-bg`. Host opt-in: none; a page that
+  set the row's colour through `--ag-ui-assistant-bg` sets `--ag-ui-hover`.
 - Enter no longer sends the message while an input method is composing, when it takes the candidate in the
   input method's own list. Host opt-in: none.
 
