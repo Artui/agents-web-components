@@ -123,6 +123,29 @@
             "No Print button" for a list without it (<code>data-print-button="false"</code>).
           </li>
           <li>
+            <strong>Print all.</strong> The button above the list prints its cards as one report, in their
+            order, under a heading with the time. With "Only the pinned ones" ticked those are the pinned
+            ones; clear it for the rest. Under "The server answers" pick 404, press Refresh on one card and
+            then Print all: the report names that card and says why it is not there. Each card's own Print
+            still prints that card alone. Tick "No Print all button" for a list without it
+            (<code>data-print-all-button="false"</code>).
+          </li>
+          <li>
+            <strong>Export.</strong> Payment reminders has a table of this page's own, which offers its rows,
+            so its card has an Export button. CSV and TSV are the element's: open one in a spreadsheet, where
+            <code>=1+1</code> stays text and -75 a number. JSON is this page's, set as <code>exporters</code>, and the
+            log says what it was given; the last one always fails, and the card says so. The year in charts has
+            three charts with data, so it asks which. Nobody here may read its budget, so it says that the export is not complete,
+            and the file's name does too. Open invoices has nothing that offers its data, and no button. Tick
+            "No Export button" for a list without it (<code>data-export-button="false"</code>).
+          </li>
+          <li>
+            <strong>Where the buttons are.</strong> Pin is beside a card's title and the other buttons are under
+            what it draws. "Beside the title" moves them, in the list and in every card below it
+            (<code>data-header-buttons</code>): no card is fetched again, and a question that is open
+            goes with its button.
+          </li>
+          <li>
             <strong>Yours.</strong> Save a surface in
             <a href="/agents-web-components/demo/scenarios/a2ui/">A2UI surfaces</a> and it is here, pinned and first in the list. Its
             channel is read again at each refresh. The server keeps the last five until it stops.
@@ -164,6 +187,15 @@
             failed. Another tab in front holds the tries back. Mark paid is never sent twice.
           </li>
           <li>
+            <strong>A list that was not answered.</strong> Beside the list, set "The list is answered" to
+            503 and press Start the list anew, as if this page was opened while the server restarts. It says it
+            is trying again, and the log shows it do so after about 2, 4, 8 and 16 seconds. Set "as usual"
+            before the last one and the cards come with no click. Read the list again sends nothing while a
+            try waits, and Try again asks at once. With the cards there, press Read the list again at 503:
+            they stay under the same line. A 401 says that the sign-in expired, and a 403 that you may not
+            see them; either takes the cards away.
+          </li>
+          <li>
             <strong>Charts.</strong> The year in charts is made of the Chart component, which this page adds
             to its catalog with <code>chartComponent()</code>. Press Refresh: the last month and both
             charts of what is open change. Nobody here may read the budget, so its chart is a line of
@@ -190,9 +222,30 @@
         <div class="controls">
           <label class="check"><input type="checkbox" id="pinned" checked /> Only the pinned ones</label>
           <button type="button" id="reload">Read the list again</button>
+          <button type="button" id="anew">Start the list anew</button>
+          <label
+            >The list is answered
+            <select id="refuse-list">
+              <option value="">as usual</option>
+              <option>401</option>
+              <option>403</option>
+              <option>503</option>
+            </select>
+          </label>
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
           <label class="check"><input type="checkbox" id="no-share" /> No Share button</label>
           <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>
+          <label class="check"><input type="checkbox" id="no-print-all" /> No Print all button</label>
+          <label class="check"><input type="checkbox" id="no-export" /> No Export button</label>
+          <label
+            >Beside the title
+            <select id="header-buttons">
+              <option value="pin">Pin</option>
+              <option value="pin refresh">Pin and Refresh</option>
+              <option value="pin refresh print export chat-about share delete">All of them</option>
+              <option value="">None</option>
+            </select>
+          </label>
           <label class="check"
             ><input type="checkbox" id="new-chat" /> Chat about this starts a new chat</label
           >

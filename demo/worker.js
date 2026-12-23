@@ -1825,9 +1825,26 @@ data: ${body3}
           action: { $ref: "Action", description: "Run when the gauge is clicked." }
         },
         required: ["label", "value"]
+      },
+      Table: {
+        description: "A table of a list of records, for figures worth reading one by one.",
+        properties: {
+          title: { $ref: "DynamicString", description: "What the table shows." },
+          rows: { $ref: "DataBinding", description: "The records: a list of objects in the data." },
+          columns: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { key: { type: "string" }, label: { type: "string" } },
+              required: ["key", "label"]
+            },
+            description: "The field each column shows, and its heading."
+          }
+        },
+        required: ["rows", "columns"]
       }
     },
-    renderers: { Gauge: renderGauge }
+    renderers: { Gauge: renderGauge, Table: renderTable }
   };
   function renderGauge(component, scope) {
     const max = typeof component.max === "number" && component.max > 0 ? component.max : 100;
@@ -1856,6 +1873,41 @@ data: ${body3}
     });
     button2.addEventListener("click", () => scope.act(component.action, component));
     return button2;
+  }
+  function renderTable({ title, rows: rows3, columns }, scope) {
+    const shown = Array.isArray(columns) ? columns : [];
+    const box = document.createElement("div");
+    box.style.cssText = "max-width: 100%; overflow-x: auto;";
+    const table = document.createElement("table");
+    table.style.cssText = "border-collapse: collapse; font-size: 0.9em;";
+    box.append(table);
+    const line = (tag, texts) => {
+      const row2 = document.createElement("tr");
+      for (const text4 of texts) {
+        const cell = document.createElement(tag);
+        cell.textContent = String(text4 ?? "");
+        cell.style.cssText = "padding: 4px 8px; border: 1px solid #8884; text-align: start; white-space: pre-line;";
+        row2.append(cell);
+      }
+      return row2;
+    };
+    const records = (value) => Array.isArray(value) ? value.filter((row2) => row2 !== null) : [];
+    scope.watch({ title, rows: rows3 }, (value) => {
+      const caption = document.createElement("caption");
+      caption.textContent = String(value.title ?? "");
+      caption.style.cssText = "padding-bottom: 4px; text-align: start; font-weight: 600;";
+      table.replaceChildren(
+        caption,
+        line("th", shown.map(({ label }) => label)),
+        ...records(value.rows).map((row2) => line("td", shown.map(({ key }) => row2[key])))
+      );
+    });
+    scope.offer(() => ({
+      title: String(scope.resolve(title) ?? ""),
+      columns: shown,
+      rows: records(scope.resolve(rows3))
+    }));
+    return box;
   }
 
   // demo/widgets.mjs
@@ -1909,9 +1961,26 @@ data: ${body3}
   ];
   var NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
   var REMINDER_COMPONENTS = [
-    { id: "root", component: "Column", children: ["waiting", "remind"] },
+    { id: "root", component: "Column", children: ["waiting", "owing", "remind"] },
     text3("waiting", format("Invoices waiting to be paid: ${/waiting}")),
+    {
+      id: "owing",
+      component: "Table",
+      title: "Who owes what",
+      rows: { "@path": "/owing" },
+      columns: [
+        { key: "customer", label: "Customer" },
+        { key: "balance", label: "Balance" },
+        { key: "credit", label: "Credit, as text" },
+        { key: "note", label: "Note" }
+      ]
+    },
     ...button("remind", "Send reminders", "send_reminders", { message: "Your invoice is due." })
+  ];
+  var OWING = [
+    { id: "c-101", customer: "Almada, Livros e Pap\xE9is", balance: 120.5, credit: "-12.50", note: "S\xE3o Jo\xE3o closes early" },
+    { id: "c-102", customer: 'The "Brook" & Sons', balance: -75, credit: "-1,234.50", note: "Call first\nthen write" },
+    { id: "c-103", customer: "Corvo Travel", balance: 0, note: "=1+1" }
   ];
   var FROZEN = { currency: "EUR", message: "Your invoice is due." };
   var SAVED = {
@@ -2078,11 +2147,14 @@ data: ${body3}
     };
   }
   function waitingOutcomes() {
-    return [{ path: "/waiting", status: "ok", value: open.length }];
+    return [
+      { path: "/waiting", status: "ok", value: open.length },
+      { path: "/owing", status: "ok", value: OWING }
+    ];
   }
   function remindersWidget() {
     const { catalogId } = HOST_CATALOG;
-    const dataModel = { waiting: open.length };
+    const dataModel = { waiting: open.length, owing: OWING };
     const createSurface = { surfaceId: "widget-reminders", catalogId, components: REMINDER_COMPONENTS, dataModel };
     return {
       id: "reminders",
@@ -2092,7 +2164,7 @@ data: ${body3}
       pinned: pinned.has("reminders"),
       catalogId,
       operations: [{ version: "1.0", createSurface }],
-      paths: [{ path: "/waiting", binding: "bound" }],
+      paths: ["/waiting", "/owing"].map((path) => ({ path, binding: "bound" })),
       actions: [{ name: "send_reminders", binding: "bound" }],
       minRefreshSeconds: 0
     };
@@ -2334,8 +2406,16 @@ data: ${body3}
     });
     req.on("end", () => then(JSON.parse(raw || "{}")));
   }
+  function refusalOf(req, header) {
+    return { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers[header]];
+  }
   function widgetsRoute(req, res, path) {
     if (path === "/widgets/" && req.method === "GET") {
+      const unlisted = refusalOf(req, "x-demo-refuse-list");
+      if (unlisted !== void 0) {
+        json3(res, unlisted, { error: "refused, as the page asked" });
+        return true;
+      }
       if (req.headers["x-demo-restore"] !== void 0) {
         for (const id3 of PINNED_AT_START.filter((id4) => deleted.has(id4))) {
           pinned.add(id3);
@@ -2359,7 +2439,7 @@ data: ${body3}
       return false;
     }
     const [, id2, route] = match;
-    const refusal = { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers["x-demo-refuse"]];
+    const refusal = refusalOf(req, "x-demo-refuse");
     if (refusal !== void 0) {
       json3(res, refusal, { error: "refused, as the page asked" });
     } else if (req.method !== "GET" && req.headers["x-csrftoken"] === void 0) {

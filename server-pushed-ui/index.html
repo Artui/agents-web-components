@@ -2867,7 +2867,7 @@ server pushes, never from markup, and sends what the user does back as a run.</p
 <p>It returns the function that stops posting the catalog.</p>
 <p>The entry also exports the types a host writes against: <code>A2uiOptions</code>,
 <code>A2uiHostCatalog</code>, <code>A2uiComponentSchema</code>, <code>ComponentRenderer</code>, <code>SurfaceScope</code>,
-<code>A2uiComponent</code>, <code>CheckFailure</code>, <code>A2uiErrorMessage</code>, <code>A2uiHost</code>, <code>A2uiStrings</code>,
+<code>OfferedData</code>, <code>OfferedColumn</code>, <code>A2uiComponent</code>, <code>CheckFailure</code>, <code>A2uiErrorMessage</code>, <code>A2uiHost</code>, <code>A2uiStrings</code>,
 <code>ChartComponentStrings</code> and <code>WidgetSavedDetail</code>.</p>
 <p>The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
@@ -2972,6 +2972,8 @@ children with <code>scope.child</code> or <code>scope.children</code>; send an a
 Draw the control that sends it disabled while <code>scope.gate(component.action, apply)</code>
 passes <code>false</code>: a saved widget takes no action it binds to nothing, and one at a
 time. In a chat it always passes <code>true</code>.
+A component that shows rows can offer them with <code>scope.offer</code>, so that a saved widget can
+<a href="../widget/#data-to-export">export them</a>; a chat does nothing with it yet.
 Set text as <code>textContent</code>: the values come from the agent, and nothing sanitises
 markup a host writes itself. Check a URL before you load it, since
 <a href="#images-from-other-servers"><code>blockRemoteImages</code></a> does not reach your renderer. A conforming server checks that the required
