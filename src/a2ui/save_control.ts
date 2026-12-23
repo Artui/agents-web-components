@@ -828,7 +828,7 @@ const SAVE_STYLES: string = `
 }
 [part~="a2ui-save-option"] {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 6px;
   min-width: 0;
   cursor: pointer;
@@ -836,6 +836,9 @@ const SAVE_STYLES: string = `
 [part~="a2ui-save-option"] input {
   flex: none;
   margin: 0;
+  /* Centred on the first line of the words: 1lh reads the inherited line, 13px is the radio. */
+  margin-block-start: calc((1lh - 13px) / 2);
+  font: inherit;
   accent-color: var(--_accent);
 }
 [part~="a2ui-save-option"] span {

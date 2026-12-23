@@ -58,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   set the row's colour through `--ag-ui-assistant-bg` sets `--ag-ui-hover`.
 - Enter no longer sends the message while an input method is composing, when it takes the candidate in the
   input method's own list. Host opt-in: none.
+- The choices in the chat's Save as a widget form are level with their radio buttons, which sat 2 px too high. Host
+  opt-in: none.
 
 ## [0.51.0] — 2026-12-23
 
