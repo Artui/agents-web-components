@@ -323,6 +323,7 @@ function buildEditor(
   };
 
   const list = renderReadablePayload(args, strings, { ...display, nested: "expand" });
+  const form = buildApprovalFields(args, display?.arguments, strings);
   if (list === null || list.childElementCount === 0) {
     root.append(field, error);
     return { root, commit: commitJson };
@@ -348,7 +349,6 @@ function buildEditor(
   editJson.addEventListener("click", () => open(field, () => field.focus(), commitJson));
   root.append(list, modes, field, error);
 
-  const form = buildApprovalFields(args, display?.arguments, strings);
   if (form !== null) {
     const editFields = modeButton("fields", strings.approvalEditFields);
     editFields.setAttribute("part", "approval-mode approval-mode-fields");

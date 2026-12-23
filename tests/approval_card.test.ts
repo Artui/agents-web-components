@@ -153,6 +153,17 @@ describe("editing the arguments before approving", () => {
     expect(seen).toEqual([]);
   });
 
+  it("reports nothing when the JSON was opened and left alone", async () => {
+    const seen: unknown[] = [];
+    const { node, decision } = open((a) => seen.push(a));
+
+    expect(field(node).hidden).toBe(false);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+
+    expect(await decision).toBe(true);
+    expect(seen).toEqual([]);
+  });
+
   it("refuses to approve unparseable JSON, and says so on the card", () => {
     let resolved = false;
     const { node, decision } = open(() => {});
