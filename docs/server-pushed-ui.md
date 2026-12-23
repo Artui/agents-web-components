@@ -217,7 +217,7 @@ type too, which then draws the whole delivery.
 A tool can run a second agent and hand its answer on to the run it is in, by
 passing the response to `RunContext.enqueue`. The answer arrives inside the
 `pydantic_ai_enqueued_messages` activity, and these are drawn in the order they
-were sent, live and from a stored thread:
+were sent, live and from a thread that stored the delivery as it was sent:
 
 - **Its text**, as an answer's text is: sanitised markdown in a
   `message-assistant` bubble, with a copy button on each code block. An image in
@@ -235,6 +235,11 @@ The text is not the run's own answer, so it has no action row, no
 `renderMessageFooter` and no announcement to a screen reader, and it does not
 animate in. A click on a link in it fires
 [`ag-ui-link`](messages.md#links-in-an-answer) with a `messageId` of `null`.
+
+A thread the browser keeps stores the delivery as it was sent. On the server that
+needs django-ag-ui 0.120.0 or later: an earlier version stores the delivery as
+separate messages, so after a reload the text is an ordinary answer with its action
+row, and a tool call in the delivery is drawn. A thread stored that way stays so.
 
 ### Updating a surface in place, and drawing it inert on replay
 

@@ -5,6 +5,7 @@ import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { defineRoutines } from "../../src/routines/define_routines.js";
 import { defineSkills } from "../../src/skills/define_skills.js";
+import views from "../fixtures/connector_views.json";
 import connectors from "../fixtures/connectors.json";
 import routines from "../fixtures/routines.json";
 import skills from "../fixtures/skill_editor.json";
@@ -19,7 +20,10 @@ const REFUSED = { error: "the server's words", field: null };
 const [STANDUP, CLEANUP] = routines.answers.list.body.routines;
 const [LINEAR] = connectors.answers.list.body.connectors;
 
+let stored: unknown[] = [];
 let refuse: Record<string, unknown> | null = null;
+/** What a connector's sign-in is: held, never made, or ended on its server. */
+let signIn: "held" | "none" | "ended" = "held";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -32,7 +36,7 @@ async function answer(url: string, init: RequestInit = {}): Promise<Response> {
   const method = init.method ?? "GET";
   if (url.startsWith("/skills/")) {
     if (method === "GET") {
-      return json({ skills: [REPORT, { ...REPORT, id: "2", name: "retired", enabled: false }] });
+      return json({ skills: stored });
     }
     return refuse === null ? json({ ...REPORT, enabled: false }) : json(refuse, 400);
   }
@@ -49,9 +53,12 @@ async function answer(url: string, init: RequestInit = {}): Promise<Response> {
     }
     return refuse === null ? json({ ...STANDUP, enabled: false }) : json(refuse, 400);
   }
-  return url.endsWith("/test/")
-    ? json(connectors.answers.firstTest.body)
-    : json({ connectors: [LINEAR] });
+  if (url.endsWith("/test/")) {
+    return signIn === "ended"
+      ? json(views.needsSignInTest.body, views.needsSignInTest.status)
+      : json(connectors.answers.firstTest.body);
+  }
+  return json({ connectors: [{ ...LINEAR, authorized: signIn !== "none" }] });
 }
 
 const EDITORS = {
@@ -62,7 +69,11 @@ const EDITORS = {
 type Editor = keyof typeof EDITORS;
 
 /** The editor's list, drawn by the chat or by the editor's own element. */
-async function mount(editor: Editor, where: "chat" | "standalone"): Promise<HTMLElement> {
+async function mount(
+  editor: Editor,
+  where: "chat" | "standalone",
+  drawn = ".skill-row",
+): Promise<HTMLElement> {
   const { tag, attribute, url } = EDITORS[editor];
   const el = document.createElement(where === "chat" ? ELEMENT_TAG : tag);
   el.setAttribute(attribute, url);
@@ -79,7 +90,7 @@ async function mount(editor: Editor, where: "chat" | "standalone"): Promise<HTML
       connectors: () => chat.openConnectors(),
     })[editor]();
   }
-  await expect.poll(() => all(el, ".skill-row").length).toBeGreaterThan(0);
+  await expect.poll(() => all(el, drawn).length).toBeGreaterThan(0);
   return el;
 }
 
@@ -107,6 +118,13 @@ function reached(el: HTMLElement, part: string): string[] {
   return found.map((node) => node.id || (node.textContent as string));
 }
 
+/** Whether the shared button part is on every button drawn as one, and on nothing else. */
+function sharesEveryButton(el: HTMLElement): void {
+  const drawn = all(el, ".skill-editor-btn").map((button) => button.id || button.textContent);
+  expect(drawn.length).toBeGreaterThan(0);
+  expect(reached(el, "editor-button")).toEqual(drawn);
+}
+
 describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (where) => {
   beforeAll(() => {
     defineChat();
@@ -116,12 +134,15 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
   });
 
   beforeEach(() => {
+    stored = [REPORT, { ...REPORT, id: "2", name: "retired", enabled: false }];
     refuse = null;
+    signIn = "held";
     vi.stubGlobal("fetch", vi.fn(answer));
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     document.body.replaceChildren();
   });
 
@@ -132,6 +153,9 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     expect(reached(el, "skill-meta")).toHaveLength(2);
     expect(reached(el, "skill-row-button")).toHaveLength(2);
     expect(reached(el, "skill-turn-on")).toEqual(["Turn on"]);
+    // Only a chat can be asked for a draft.
+    expect(reached(el, "skill-draft")).toHaveLength(where === "chat" ? 1 : 0);
+    sharesEveryButton(el);
     expect(reached(el, "panel-view-sub")).toEqual(["2"]);
     expect(reached(el, "panel-view-actions")).toHaveLength(1);
     expect(reached(el, "skill-row-off")).toEqual([expect.stringContaining("/retired")]);
@@ -141,6 +165,14 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     press(el, "Turn off");
     await expect.poll(() => reached(el, "skill-row-off")).toHaveLength(2);
     expect(reached(el, "panel-view-status")).toEqual([expect.stringContaining("weekly-report")]);
+  });
+
+  it("reaches the buttons shown while there is no skill", async () => {
+    stored = [];
+    const el = await mount("skills", where, ".skill-empty");
+    expect(reached(el, "skill-write")).toHaveLength(1);
+    expect(reached(el, "skill-draft")).toHaveLength(where === "chat" ? 1 : 0);
+    sharesEveryButton(el);
   });
 
   it("reaches a button, a label, a hint, a switch and an error in the skill form", async () => {
@@ -156,10 +188,10 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     // The two switches' second lines are hints too.
     expect(reached(el, "editor-hint")).toHaveLength(5);
     expect(reached(el, "skill-switch-hint")).toHaveLength(2);
-    for (const name of ["editor-switch", "skill-switch", "editor-switch-label"]) {
-      expect(reached(el, name)).toHaveLength(2);
+    for (const name of ["switch", "switch-label", "switch-input"]) {
+      expect(reached(el, `editor-${name}`), name).toHaveLength(2);
+      expect(reached(el, `skill-${name}`), name).toHaveLength(2);
     }
-    expect(reached(el, "skill-switch-input")).toHaveLength(2);
     expect(reached(el, "skill-form-notice")).toHaveLength(1);
     for (const name of ["name", "description", "body"]) {
       expect(reached(el, `skill-${name}-input`)).toEqual([`skill-field-${name}`]);
@@ -180,7 +212,7 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     const el = await mount("routines", where);
     all(el, ".skill-row-open")[0]?.click();
     expect(reached(el, "routine-save")).toEqual(["Save"]);
-    expect(reached(el, "editor-button")).toEqual(expect.arrayContaining(["Cancel", "Save"]));
+    sharesEveryButton(el);
     // Name, prompt, schedule, time, hours, timezone and tools.
     for (const name of ["editor-label", "routine-field-label"]) {
       expect(reached(el, name)).toHaveLength(7);
@@ -189,8 +221,9 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
       expect(reached(el, name)).toHaveLength(2);
     }
     expect(reached(el, "routine-kind")).toHaveLength(2);
-    for (const name of ["editor-switch", "routine-switch", "routine-switch-input"]) {
-      expect(reached(el, name)).toHaveLength(2);
+    for (const name of ["switch", "switch-input"]) {
+      expect(reached(el, `editor-${name}`), name).toHaveLength(2);
+      expect(reached(el, `routine-${name}`), name).toHaveLength(2);
     }
     expect(reached(el, "routine-tool-name")).toEqual(reached(el, "editor-switch-label"));
 
@@ -232,7 +265,7 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
   it("reaches a routine row's buttons, and says when the routine is paused", async () => {
     const el = await mount("routines", where);
     expect(reached(el, "routine-toggle")).toEqual(["Pause", "Resume"]);
-    expect(reached(el, "editor-button").filter((text) => text === "Delete")).toHaveLength(2);
+    sharesEveryButton(el);
     expect(reached(el, "routine-meta")).toHaveLength(2);
     expect(reached(el, "routine-row-paused")).toEqual([expect.stringContaining("cleanup")]);
     press(el, "Pause");
@@ -243,9 +276,11 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     const el = await mount("connectors", where);
     expect(reached(el, "connector-row-button")).toHaveLength(1);
     expect(reached(el, "connector-add")).toHaveLength(1);
+    sharesEveryButton(el);
     press(el, "Add a connector");
     expect(reached(el, "connector-cancel")).toEqual(["Cancel"]);
     expect(reached(el, "connector-save")).toEqual(["Save and connect"]);
+    sharesEveryButton(el);
     press(el, "Cancel");
     await expect.poll(() => reached(el, "connector-row-button")).toHaveLength(1);
 
@@ -255,7 +290,7 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
       expect(reached(el, name)).toHaveLength(1);
     }
     expect(reached(el, "connector-save")).toHaveLength(1);
-    expect(reached(el, "editor-button")).toHaveLength(all(el, ".skill-editor-btn").length);
+    sharesEveryButton(el);
 
     press(el, reached(el, "connector-turn-all-on")[0] as string);
     const pressed = () => all(el, ".connector-seg-btn[aria-pressed='true']");
@@ -268,5 +303,29 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
         pressed().map((button) => button.textContent),
       );
     }
+  });
+
+  it("reaches a connector's connect button, and the buttons while it waits", async () => {
+    signIn = "none";
+    vi.spyOn(window, "open").mockReturnValue(null);
+    const el = await mount("connectors", where);
+    expect(reached(el, "connector-action")).toEqual(["Connect"]);
+    sharesEveryButton(el);
+    all(el, ".skill-row-open")[0]?.click();
+    expect(reached(el, "connector-action")).toEqual(["Connect"]);
+    sharesEveryButton(el);
+
+    press(el, "Connect");
+    expect(reached(el, "connector-open-again")).toHaveLength(1);
+    expect(reached(el, "connector-cancel")).toEqual(["Cancel"]);
+    sharesEveryButton(el);
+  });
+
+  it("reaches the connect button of a connector whose sign-in ended", async () => {
+    signIn = "ended";
+    const el = await mount("connectors", where);
+    all(el, ".skill-row-open")[0]?.click();
+    await expect.poll(() => reached(el, "connector-action")).toEqual(["Connect"]);
+    sharesEveryButton(el);
   });
 });

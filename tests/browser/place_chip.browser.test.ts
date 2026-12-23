@@ -228,6 +228,17 @@ describe("the eye toggle's icon", () => {
     }
   });
 
+  it("takes the colours a page's ::part() rule gives its drawing", async () => {
+    pageRules(`${ELEMENT_TAG}::part(place-toggle-icon) {
+      fill: rgb(1, 2, 3);
+      stroke: rgb(4, 5, 6);
+    }`);
+    const el = mount({ placement: "floating" });
+    await frames();
+    const glyph = getComputedStyle(part(el, ICON).querySelector("svg") as SVGElement);
+    expect([glyph.fill, glyph.stroke]).toEqual(["rgb(1, 2, 3)", "rgb(4, 5, 6)"]);
+  });
+
   it("tells shared from withheld by its part name", async () => {
     pageRules(`
       ${ELEMENT_TAG}::part(place-toggle-icon-shared) { background-color: rgb(1, 2, 3); }

@@ -48,7 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   text is: sanitised markdown, a copy button on each code block, and images only with `allowImages` on. It has
   no action row, footer or announcement of its own, and a link in it fires `ag-ui-link` with a `messageId` of
   `null`. User lines, a child's report and a model's file are drawn as before. Citations, tool calls, tool
-  results, reasoning and system prompts in a delivery are not drawn. See
+  results, reasoning and system prompts in a delivery are not drawn. A thread stored by a django-ag-ui before
+  0.120.0 holds the delivery as separate messages, so a reload still draws its text as an ordinary answer. See
   [An answer a tool hands on](https://artui.github.io/agents-web-components/server-pushed-ui/#an-answer-a-tool-hands-on).
   Host opt-in: **none; it shows on upgrade**. A page with its own renderer for `pydantic_ai_enqueued_messages`
   keeps it, and draws the text itself.
