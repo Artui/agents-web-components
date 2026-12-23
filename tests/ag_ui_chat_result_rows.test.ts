@@ -312,3 +312,39 @@ describe("a linked spec's rows", () => {
     }
   });
 });
+
+describe("data-tool-result-nested", () => {
+  const NESTED = '{"items":[{"number":"INV-1","customer":{"city":"Lyon"}}],"filter":{"year":2026}}';
+
+  async function labels(value: string | null, name: string): Promise<(string | null)[]> {
+    const root = await run(
+      (emit) => {
+        emit.toolCall("tc1", name, {});
+        emit.toolResult("tc1", NESTED);
+      },
+      (el) => {
+        if (value !== null) {
+          el.setAttribute("data-tool-result-nested", value);
+        }
+      },
+    );
+    return [...root.querySelectorAll(".tool-call-result dt")].map((label) => label.textContent);
+  }
+
+  it("expands a result's nested values, in titled rows and in the readable list", async () => {
+    expect(await labels("expand", "list_invoices")).toEqual(["Customer", "City", "Filter", "Year"]);
+    expect(await labels("expand", "list_open_orders")).toEqual([
+      "Items",
+      "Number",
+      "Customer",
+      "City",
+      "Filter",
+      "Year",
+    ]);
+  });
+
+  it.each([null, "", "count", "EXPAND"])("keeps the counts for %j", async (value) => {
+    expect(await labels(value, "list_invoices")).toEqual(["Customer", "Filter"]);
+    expect(await labels(value, "list_open_orders")).toEqual(["Items", "Filter"]);
+  });
+});

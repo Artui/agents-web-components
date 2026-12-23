@@ -726,6 +726,8 @@ export interface UiStrings extends ConnectorsStrings {
   toolPayloadItems: string;
   /** A nested object in a tool card's readable list, drawn as its key count. Token: `{count}`. */
   toolPayloadFields: string;
+  /** Heads one element of an opened list of objects or lists. Tokens: `{index}`, `{count}`. */
+  toolPayloadItemOf: string;
   // ── Connectors on the transcript ────────────────────────────────────────────
   /** The line on a connector's tool-call card naming whose tool it is. Tokens: `{name}`, `{host}`. */
   connectorProvenance: string;
@@ -1118,6 +1120,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolPayloadEmpty: "None",
   toolPayloadItems: "Items ({count})",
   toolPayloadFields: "Fields ({count})",
+  toolPayloadItemOf: "{index} of {count}",
   "skillScope:personal": "Personal",
   "skillScope:shared": "Company",
 };

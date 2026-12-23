@@ -11,11 +11,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** The readable list's display for `locale`, empty when there is none. */
-function inLocale(locale: string | undefined): PayloadDisplay {
-  return locale === undefined ? {} : { locale };
-}
-
 /** One field's role and kind, read only off the map's own keys. */
 function fieldOf(display: ResultDisplay, key: string): { role: string; kind?: string } | undefined {
   return Object.hasOwn(display.fields, key) ? display.fields[key] : undefined;
@@ -26,7 +21,7 @@ function renderRow(
   row: Record<string, unknown>,
   display: ResultDisplay,
   strings: UiStrings,
-  locale: string | undefined,
+  payload: PayloadDisplay,
 ): HTMLDivElement {
   const element = document.createElement("div");
   element.className = "tool-call-row";
@@ -53,7 +48,7 @@ function renderRow(
     element.append(heading);
   }
   const ordered = [...kinded, ...plain];
-  const list = renderReadablePayload(Object.fromEntries(ordered), strings, inLocale(locale));
+  const list = renderReadablePayload(Object.fromEntries(ordered), strings, payload);
   if (list !== null) {
     // The list draws one child per entry, in order: no display means no key is skipped.
     ordered.forEach(([key], index) => {
@@ -77,12 +72,14 @@ function renderRow(
  * is a label/value pair as the readable list draws it, kinded ones first and
  * stamped `data-kind`. Roles drive layout only: a value is shown as sent. The
  * payload's other keys (a page's `page`, `hasNext`) follow as the readable list.
+ * `nested` is how both draw a value that is itself an object or a list.
  */
 export function renderResultRows(
   value: unknown,
   display: ResultDisplay,
   strings: UiStrings,
   locale?: string,
+  nested: NonNullable<PayloadDisplay["nested"]> = "count",
 ): HTMLElement | null {
   if (!isRecord(value)) {
     return null;
@@ -100,13 +97,14 @@ export function renderResultRows(
   if (rows.length === 0 || !rows.every(isRecord)) {
     return null;
   }
+  const payload = { nested, ...(locale === undefined ? {} : { locale }) };
   const region = document.createElement("div");
   region.className = "tool-call-rows";
   region.setAttribute("part", "tool-card-rows");
   for (const row of rows) {
-    region.append(renderRow(row, display, strings, locale));
+    region.append(renderRow(row, display, strings, payload));
   }
-  const rest = renderReadablePayload(envelope, strings, inLocale(locale));
+  const rest = renderReadablePayload(envelope, strings, payload);
   if (rest !== null) {
     region.append(rest);
   }

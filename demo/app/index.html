@@ -998,6 +998,44 @@
         </div>
       </section>
 
+      <section data-scenario="nested-arguments" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>Nested results</span>
+              <select
+                onchange="document.getElementById('chat').setAttribute('data-tool-result-nested', this.value)"
+              >
+                <option value="expand" selected>expand</option>
+                <option value="count">count (the default)</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Approve a nested call.</strong> Every value of <code>register_group</code> shows
+              with its label: the address as a group, the companies numbered, their people inside them,
+              the tags as a plain list and the empty loan as <em>None</em>. Below the third level a
+              value is a count. The hidden <code>trace_id</code> shows only in <em>View raw</em>.
+            </li>
+            <li>
+              <strong>Edit before approving.</strong> This page sets <code>approveWithEdits</code>, so the
+              approval card repeats the list over <em>Edit as JSON</em>, which opens the JSON field in its
+              place. A page that leaves it unset has the tool card's list alone.
+            </li>
+            <li>
+              <strong>A nested result.</strong> Open the step to see the result. It opens its groups only
+              because this page sets <code>data-tool-result-nested="expand"</code>; pick
+              <em>count</em> and ask again to see the default.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="connectors" hidden>
         <div class="panel">
           <h2>Connectors</h2>

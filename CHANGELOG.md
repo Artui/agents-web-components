@@ -22,9 +22,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AGUIServer(mentions=[...])`). A chat without it sends nothing new. A chat inside `<ag-ui-agents>` needs
   nothing: **it has the menu on upgrade** where the directory sends `mentions_url`. A page with its own strings
   translates the new one.
+- **A tool card's result can show what is nested in it.** With `data-tool-result-nested="expand"` on
+  `<ag-ui-chat>`, a result's objects and lists are opened as the arguments' are (below), in the
+  readable list and in titled rows. `ToolCallCardOptions` has a new `nestedResult`, and
+  `PayloadDisplay` a new `nested`, for a host that builds cards itself. Host opt-in: **set the
+  attribute**. Without it every result draws as it did, nested values as counts.
 
 ### Changed
 
+- **A call's nested arguments are shown, not counted.** A tool card's arguments, which are what a person
+  approves from, drew an object as "Fields (2)" and a list as "Items (1)". Now an object is a labelled
+  group, a list of objects is numbered ("1 of 3"), a list of plain values is a bulleted list, and an empty
+  one reads "None", to three levels of fields, with the count below them. A nested title, date format,
+  choice label or `x-hidden` from the tool catalog or a client tool's schema is used, as
+  django-spec-agents 0.54.0 and later serves them; without one a key reads under its prettified name. New parts:
+  `tool-card-field-group`, `tool-card-field-items`, `tool-card-field-item`, `tool-card-field-item-label`. New
+  string: `toolPayloadItemOf`. See
+  [Nested objects and lists](https://artui.github.io/agents-web-components/tool-calls/#nested-objects-and-lists).
+  Host opt-in: none, **every card's arguments do this on upgrade**. A page with its own strings translates the
+  new one. Arguments with nothing nested draw as they did.
+- **Under `approveWithEdits` every call reads as a list before it is edited.** A call with a nested
+  argument, or a tool with no argument projection, showed its JSON in an open field. It now shows the
+  labelled list with an Edit as JSON button, which opens that field. Host opt-in: none, **every page that sets
+  `approveWithEdits` has this on upgrade**; one that leaves it unset sees no change here. A script or test that
+  writes to `.approval-args` presses Edit as JSON first.
 - **Setting `draft` lets go of the mentions chosen in the old text**, unless the new text begins with the old, as
   `chat.draft += " today"` does. Host opt-in: none.
 - The `/` palette scrolls its active row into view, and its rows start at the right in a right-to-left page. Host

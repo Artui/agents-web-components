@@ -111,8 +111,8 @@ optional keys, and a node may hold nothing else. A malformed nested key costs on
 
 The component follows three levels of fields, the arguments being the first, and three lists inside
 one another; a list stays at the level of the argument or field it belongs to. It reads no `$ref`,
-so a server resolves them first. Both keys are parsed and not drawn yet: a card still shows a nested
-value as a count.
+so a server resolves them first. A tool card's arguments are drawn from both
+keys, and so is [a result that opens its nested values](../tool-calls.md#nested-objects-and-lists).
 
 From `tests/fixtures/tool_arguments.json`, recorded by `scripts/record_tool_arguments_fixture.py`
 against django-spec-agents, a list of objects with an object in each:
