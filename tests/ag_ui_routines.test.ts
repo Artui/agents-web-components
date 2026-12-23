@@ -175,7 +175,7 @@ describe("<ag-ui-routines>", () => {
     expect(title(el)).toBe("Routines");
     expect(q(el, ".panel-view").hidden).toBe(false);
     expect(q(el, ".header-btn--back").hidden).toBe(true);
-    expect((el.shadowRoot as ShadowRoot).querySelector("[part='make-routine']")).toBeNull();
+    expect((el.shadowRoot as ShadowRoot).querySelector("[part~='make-routine']")).toBeNull();
     expect(el.chat).toBeNull();
     expect(el.provider).toBeNull();
     expect(listed(URL_A)).toEqual([URL_A]);
@@ -382,11 +382,11 @@ describe("<ag-ui-routines>", () => {
       el.makeRoutine();
       await flush();
       expect(title(el)).toBe("Routines");
-      expect((el.shadowRoot as ShadowRoot).querySelector("[part='make-routine']")).toBeNull();
+      expect((el.shadowRoot as ShadowRoot).querySelector("[part~='make-routine']")).toBeNull();
 
       await host.sendMessage("Summarise yesterday's tickets");
       await flush();
-      q<HTMLButtonElement>(el, "[part='make-routine']").click();
+      q<HTMLButtonElement>(el, "[part~='make-routine']").click();
       expect(title(el)).toBe("New routine");
       expect(q<HTMLTextAreaElement>(el, "#routine-field-prompt").value).toBe(
         "Summarise yesterday's tickets",

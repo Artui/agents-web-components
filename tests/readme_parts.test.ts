@@ -128,6 +128,19 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "tool-card-args-label",
     "tool-card-result-label",
   ],
+  // The editors and render_citations: a part that takes a second name with its state.
+  "parts with a state": [
+    "skill-row",
+    "skill-row-off",
+    "skill-input-invalid",
+    "routine-row",
+    "routine-row-paused",
+    "connector-seg-button",
+    "connector-seg-button-pressed",
+    "citation-quote",
+    "citation-quote-content",
+    "citation-quote-marker",
+  ],
   // ag_ui_threads #row: mark mark-<status>, one per row the store marks.
   "#row mark": ["mark", "mark-running", "mark-waiting", "mark-failed", "mark-unread"],
   // widget/utils part(): the frame of the widget and of the list of them, one name per call.

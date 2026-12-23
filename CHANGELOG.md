@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Parts for the editors, the sources list, an MCP App view and the full-panel view**, where a page
+  could only set colour and size tokens. The skill editor, the routines and the connectors share
+  `editor-button`, each button with a name of its own beside it (`skill-save`, `routine-toggle`,
+  `connector-remove`); the skill and routine forms share `editor-label`, `editor-hint`, `editor-error`
+  and `editor-switch`. A row's main button is `skill-row-button`, `routine-row-button` or
+  `connector-row-button`, and `routine-actions` with `routine-buttons` lets a page restack a routine's
+  row. States have parts of their own: `skill-row-off`, `skill-input-invalid`, `routine-row-paused`
+  and `connector-seg-button-pressed`. Inside `citations`: `citations-summary`, `citations-list`,
+  `citation`, `citation-quote`, `citation-source`, `citation-title` and `citation-excerpt`. Around an
+  MCP App's view: `mcp-app-stage` and `mcp-app-exit`. In the full-panel view: `panel-view-sub`,
+  `panel-view-actions` and `panel-view-status`. They work the same on `<ag-ui-skills>`,
+  `<ag-ui-routines>` and `<ag-ui-connectors>`. Every name is in the
+  [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots).
+  Host opt-in: none, and nothing looks different until a page styles one. A test that finds a button in
+  the shadow root by its exact attribute (`[part="routine-save"]`) needs `[part~="routine-save"]`, since
+  the attribute now holds two names; a `::part()` rule needs no change.
+
 ## [0.53.0] — 2026-12-23
 
 ### Changed

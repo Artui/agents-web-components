@@ -68,9 +68,11 @@ export class PanelView {
     }
     this.#sub = document.createElement("span");
     this.#sub.className = "panel-view-sub";
+    this.#sub.setAttribute("part", "panel-view-sub");
     heading.append(this.#title, this.#sub);
     this.#actions = document.createElement("div");
     this.#actions.className = "panel-view-actions";
+    this.#actions.setAttribute("part", "panel-view-actions");
     bar.append(this.#back, heading, this.#actions);
 
     this.#body = document.createElement("div");
@@ -81,6 +83,7 @@ export class PanelView {
     this.#footer.setAttribute("part", "panel-view-footer");
     this.#status = document.createElement("div");
     this.#status.className = "panel-view-status";
+    this.#status.setAttribute("part", "panel-view-status");
     this.#status.setAttribute("role", "status");
     this.element.append(bar, this.#body, this.#footer, this.#status);
 

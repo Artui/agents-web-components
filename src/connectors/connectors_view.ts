@@ -248,6 +248,7 @@ export class ConnectorsView {
 
   #addButton(className: string): HTMLButtonElement {
     const add = button(className, this.#strings.connectorAdd);
+    add.setAttribute("part", "editor-button connector-add");
     add.addEventListener("click", () => this.#showAdd());
     return add;
   }
@@ -308,6 +309,7 @@ export class ConnectorsView {
     row.setAttribute("part", "connector-row");
     row.dataset["status"] = status;
     const open = button("skill-row-open", "");
+    open.setAttribute("part", "connector-row-button");
     const line = element("span", "skill-row-line");
     line.append(element("span", "skill-row-name", entry.name));
     const meta = element("span", "skill-row-meta");
@@ -330,7 +332,7 @@ export class ConnectorsView {
     const action = actions[status];
     if (action !== undefined) {
       const act = button("skill-editor-btn skill-editor-btn--ghost", action[0]);
-      act.setAttribute("part", "connector-action");
+      act.setAttribute("part", "editor-button connector-action");
       act.addEventListener("click", action[1]);
       row.append(act);
     }
@@ -346,6 +348,7 @@ export class ConnectorsView {
     row.dataset["readOnly"] = "";
     row.dataset["enabled"] = String(entry.enabled);
     const open = button("skill-row-open", "");
+    open.setAttribute("part", "connector-row-button");
     const line = element("span", "skill-row-line");
     line.append(element("span", "skill-row-name", entry.name));
     const meta = this.#stateLine("span", "skill-row-meta", entry, text);
@@ -354,7 +357,7 @@ export class ConnectorsView {
     row.append(open);
     if (action !== undefined) {
       const act = button("skill-editor-btn skill-editor-btn--ghost", action[0]);
-      act.setAttribute("part", "connector-action");
+      act.setAttribute("part", "editor-button connector-action");
       act.addEventListener("click", action[1]);
       row.append(act);
     }
@@ -468,7 +471,7 @@ export class ConnectorsView {
     const footer: Node[] = [];
     if (action !== undefined) {
       const act = button("skill-editor-btn skill-editor-btn--primary", action[0]);
-      act.setAttribute("part", "connector-action");
+      act.setAttribute("part", "editor-button connector-action");
       act.addEventListener("click", action[1]);
       footer.push(element("span", "skill-editor-grow"), act);
     }
@@ -521,6 +524,7 @@ export class ConnectorsView {
     formError.setAttribute("role", "alert");
     formError.hidden = true;
     const save = button("skill-editor-btn skill-editor-btn--primary", strings.connectorSaveConnect);
+    save.setAttribute("part", "editor-button connector-save");
     save.addEventListener("click", () => form.requestSubmit());
     let preset: ConnectorPreset | undefined;
     if (presets.length > 0) {
@@ -592,6 +596,7 @@ export class ConnectorsView {
       );
     });
     const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
+    cancel.setAttribute("part", "editor-button connector-cancel");
     cancel.addEventListener("click", () => this.#showList());
     this.#host.view.show({
       title: strings.connectorAdd,
@@ -636,6 +641,7 @@ export class ConnectorsView {
     line.setAttribute("role", "alert");
     line.hidden = popup !== null;
     const again = button("skill-editor-btn", strings.connectorOpenAgain);
+    again.setAttribute("part", "editor-button connector-open-again");
     again.addEventListener("click", () => {
       const waiting = this.#waiting as Waiting;
       waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
@@ -644,6 +650,7 @@ export class ConnectorsView {
       this.#watch();
     });
     const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
+    cancel.setAttribute("part", "editor-button connector-cancel");
     cancel.addEventListener("click", () => this.#showList());
     const buttons = element("div", "connector-wait-actions");
     buttons.append(again, cancel);
@@ -775,6 +782,7 @@ export class ConnectorsView {
     const body: Node[] = [element("p", "connector-url", entry.url)];
     const footer: Node[] = [];
     const remove = button("skill-editor-btn skill-editor-btn--danger", strings.connectorRemove);
+    remove.setAttribute("part", "editor-button connector-remove");
     remove.addEventListener("click", () => {
       this.#then(this.#api.remove(entry.id), (answer) => {
         if (answer.ok) {
@@ -789,6 +797,7 @@ export class ConnectorsView {
       "skill-editor-btn skill-editor-btn--ghost",
       entry.enabled ? strings.connectorTurnOff : strings.connectorTurnOn,
     );
+    toggle.setAttribute("part", "editor-button connector-toggle");
     toggle.addEventListener("click", () => this.#setEnabled(entry, !entry.enabled));
     footer.push(remove, toggle);
     if (!entry.authorized) {
@@ -796,11 +805,13 @@ export class ConnectorsView {
         "skill-editor-btn skill-editor-btn--primary",
         strings.connectorConnect,
       );
+      connect.setAttribute("part", "editor-button connector-action");
       connect.addEventListener("click", () => this.#connect(entry));
       body.push(notice(fill(strings.connectorNeedsAuthBody, entry)));
       footer.push(element("span", "skill-editor-grow"), connect);
     } else if (entry.enabled) {
       const again = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorTestAgain);
+      again.setAttribute("part", "editor-button connector-test");
       again.addEventListener("click", () => {
         this.#tests.delete(entry.id);
         this.#showDetail(entry);
@@ -817,6 +828,7 @@ export class ConnectorsView {
           "skill-editor-btn skill-editor-btn--primary",
           strings.connectorConnect,
         );
+        connect.setAttribute("part", "editor-button connector-action");
         connect.addEventListener("click", () => this.#connect(entry));
         body.push(notice(fill(strings.connectorSignInAgainBody, entry)));
         footer.push(connect);
@@ -877,6 +889,7 @@ export class ConnectorsView {
     const head = element("div", "connector-tools-head");
     if (test.tools.length > 0) {
       const all = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorTurnAllOn);
+      all.setAttribute("part", "editor-button connector-turn-all-on");
       all.addEventListener("click", () => {
         for (const turnOn of switches) {
           turnOn();
@@ -899,6 +912,7 @@ export class ConnectorsView {
       "skill-editor-btn skill-editor-btn--primary",
       isChanged || isViewChanged ? strings.connectorApproveChanges : strings.connectorSave,
     );
+    save.setAttribute("part", "editor-button connector-save");
     save.addEventListener("click", () => {
       const tools: object[] = test.tools.map((tool) => {
         const choice = choices.get(tool.name) as Choice;
@@ -978,8 +992,16 @@ export class ConnectorsView {
       const askButton = button("connector-seg-btn", strings.connectorAsk);
       const always = button("connector-seg-btn", strings.connectorAlwaysAllow);
       const paint = (): void => {
-        askButton.setAttribute("aria-pressed", String(!choice.always));
-        always.setAttribute("aria-pressed", String(choice.always));
+        for (const [control, pressed] of [
+          [askButton, !choice.always],
+          [always, choice.always],
+        ] as const) {
+          control.setAttribute("aria-pressed", String(pressed));
+          control.setAttribute(
+            "part",
+            pressed ? "connector-seg-button connector-seg-button-pressed" : "connector-seg-button",
+          );
+        }
       };
       for (const [control, value] of [
         [askButton, false],
