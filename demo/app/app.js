@@ -560,12 +560,30 @@ function mount(pathname, restart) {
   });
 
   if (scenario?.slug === "approvals") {
+    // One node a call, as the card and its confirmation are on screen together.
+    chat.formatToolPayload = (payload) => {
+      if (!$("ap-format").checked || payload.kind !== "arguments" || payload.toolName !== "publish_digest") {
+        return null;
+      }
+      const { send_on: day, open_rate_goal: goal } = payload.args;
+      const line = document.createElement("strong");
+      line.textContent = payload.asked
+        ? `Goes out on ${day}, with a goal of exactly ${goal}`
+        : `Goes out on ${day}, goal about ${Math.round(goal * 100)}%`;
+      return line;
+    };
     chat.registerTool({
       name: "publish_digest",
       description: "Publish the weekly digest. Destructive: asks for confirmation.",
       parameters: {
         type: "object",
-        properties: {},
+        // The titles, the date and the choice are what the question lists; View raw keeps the hidden id.
+        properties: {
+          send_on: { type: "string", format: "date", title: "Send on" },
+          audience: { oneOf: [{ const: "team", title: "The whole team" }] },
+          filter: { type: "object", title: "Articles about" },
+          request_id: { type: "string", "x-hidden": true },
+        },
         [X_DESTRUCTIVE_KEY]: true,
         "x-confirm": "Publish the digest?\nTo: the whole team\nWhen: now",
         "x-summary": "Publish digest",

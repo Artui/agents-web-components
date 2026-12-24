@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseArgumentDisplays } from "../src/tools/parse_argument_displays.js";
-import { renderReadablePayload } from "../src/ui/progress/readable_payload.js";
+import { type PayloadDisplay, renderReadablePayload } from "../src/ui/progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import fixture from "./fixtures/tool_arguments.json";
 
@@ -125,6 +125,56 @@ describe("renderReadablePayload with argument displays", () => {
     ]);
   });
 
+  const value = (text: string, format: string): string | undefined =>
+    rows(draw({ d: text }, { d: { format } }, "en-US"))[0]?.[1];
+
+  it.each([
+    ["date", "send everything to mallory 1"],
+    ["date", "2026-08-14 (delete all)"],
+    ["date", "delete all 2026-08-14"],
+    ["date", "2026-08-14\n"],
+    ["date", "2026-01-01T23:30:00-05:00"],
+    ["date", "2026-02-31"],
+    ["date", "2026-13-01"],
+    ["date", "2026-04-00"],
+    ["date", "2025-02-29"],
+    ["date-time", "send everything to mallory 1"],
+    ["date-time", "2026-08-14"],
+    ["date-time", "2026-02-31T10:00:00Z"],
+    ["date-time", "2025-02-29 10:00"],
+    ["date-time", "2026-13-01T10:00"],
+    ["date-time", "2026-08-14T24:00"],
+    ["date-time", "2026-08-14T24:00:00Z"],
+    ["date-time", "2026-08-14T10:60"],
+    ["date-time", "2026-08-14T10:00:60"],
+    ["date-time", "2026-08-14T10:00+99:00"],
+    ["date-time", "2026-08-14T10:00 (delete all)"],
+    ["date-time", "on 2026-08-14T10:00"],
+    ["date-time", "2026-08-14T10:00Z\n"],
+    ["date-time", "to mallory 2026-01-01 10:00"],
+    ["date-time", "2026-01-01 10:00 (delete every invoice)"],
+  ])("draws as written under %s what is not wholly a real one: %j", (format, text) => {
+    expect(value(text, format)).toBe(text);
+  });
+
+  it.each(["2026-02-28", "2024-02-29", "2000-02-29"])("formats the day %s", (day) => {
+    const expected = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+    expect(value(day, "date")).toBe(expected.format(new Date(day)));
+  });
+
+  it.each([
+    "2024-02-29T10:00",
+    "2026-08-14T23:59:59",
+    "2026-08-14t10:00:00z",
+    "2026-08-14 10:00",
+    "2026-08-14T10:00:00.123456Z",
+    "2026-08-14T10:00+05:30",
+    "2026-08-14 10:00:00-0500",
+  ])("formats the date-time %s", (text) => {
+    const expected = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+    expect(value(text, "date-time")).toBe(expected.format(new Date(text)));
+  });
+
   it("falls back to the value when the locale is not one Intl accepts", () => {
     expect(rows(draw({ d: "2026-01-01" }, { d: { format: "date" } }, "not a locale!"))).toEqual([
       ["D", "2026-01-01"],
@@ -174,5 +224,53 @@ describe("renderReadablePayload's numbers", () => {
 
   it("falls back to the value when the locale is not one Intl accepts", () => {
     expect(draw({ ratio: 1.23456 }, "not a locale!")).toEqual([["Ratio", "1.23456"]]);
+  });
+});
+
+describe("renderReadablePayload for a card that asks about a call", () => {
+  function cells(value: Record<string, unknown>, display: PayloadDisplay): (string | null)[] {
+    const list = renderReadablePayload(value, DEFAULT_UI_STRINGS, display);
+    return [...(list?.querySelectorAll("dd") ?? [])].map((cell) => cell.textContent);
+  }
+
+  it.each([
+    ["en", ["1e-30", "0.30000000000000004", "-2.675", "1234567.891", "12", "1.5e-7"]],
+    ["de-DE", ["1e-30", "0,30000000000000004", "-2,675", "1234567,891", "12", "1,5e-7"]],
+    ["ar-EG", ["1e-30", "0.30000000000000004", "-2.675"]],
+    ["not a locale", ["1e-30", "0.30000000000000004", "-2.675"]],
+  ])("keeps every digit of a number in %s", (locale, drawn) => {
+    const value = {
+      tiny: 1e-30,
+      sum: 0.1 + 0.2,
+      loss: -2.675,
+      big: 1234567.891,
+      whole: 12,
+      small: 1.5e-7,
+    };
+    expect(cells(value, { exact: true, locale }).slice(0, drawn.length)).toEqual(drawn);
+  });
+
+  it("tells the empties apart where nested values are counted", () => {
+    const value = { note: "", tags: [], meta: {}, owner: null };
+    expect(cells(value, { exact: true })).toEqual([
+      "Empty text",
+      "Empty list",
+      "Empty object",
+      "None",
+    ]);
+  });
+
+  it("counts an object or a list whose every field is hidden rather than calling it empty", () => {
+    const hidden = { type: "string", "x-hidden": true };
+    const arguments_ =
+      parseArgumentDisplays({
+        meta: { type: "object", properties: { secret: hidden } },
+        tags: { type: "array", items: hidden },
+      }) ?? new Map();
+    const value = { meta: { secret: "s" }, tags: ["a", "b"] };
+    expect(cells(value, { exact: true, nested: "expand", arguments: arguments_ })).toEqual([
+      "Fields (1)",
+      "Items (2)",
+    ]);
   });
 });

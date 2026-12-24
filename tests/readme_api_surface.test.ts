@@ -171,6 +171,8 @@ const LIFECYCLE_CALLBACKS = new Set([
  * here, which makes a new internal read a decision rather than a silence.
  */
 const INTERNAL_ATTRIBUTES = new Set([
+  // A drawn payload's own part, read to add its state beside it.
+  "part",
   // The element's own stamp for its stylesheet, read to skip a frame that changes nothing.
   "data-fills-window",
   // Stamped on a tool-call card by the card itself, read back to find it again.

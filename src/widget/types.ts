@@ -1,7 +1,8 @@
 import type { OfferedData } from "../a2ui/core/offered_data.js";
+import type { PayloadStrings } from "../ui/progress/payload_strings.js";
 
 /** The element's text. A `{token}` is filled by the element. */
-export interface WidgetStrings {
+export interface WidgetStrings extends PayloadStrings {
   readonly loading: string;
   /** The widget could not be fetched or drawn. */
   readonly failed: string;

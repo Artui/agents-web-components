@@ -78,6 +78,8 @@ server nothing and keeps the focus.
 | `catalog` | Your own A2UI components, or `null`. See [Your own components](#your-own-components). |
 | `strings` | Your text in place of the English. See [Text and styling](#text-and-styling). |
 | `exporters` | The formats you write, beside CSV and TSV. See [A format of your own](#a-format-of-your-own). |
+| `formatToolPayload` | Draws the arguments on the question before an action that writes; `null` keeps the list. The chat's [property of this name](tool-calls.md#on-a-card-that-asks), with `source: {kind: "widget", id}`. |
+| `argumentDisplays` | How those arguments read, a `Map` of tool name to `ArgumentDisplays`. See [Consent](#consent). |
 
 ## Methods
 
@@ -230,7 +232,27 @@ worked, the widget refreshes.
 
 For an action that writes, a server by default first answers with the call it would make, and the
 element asks. It shows the server's question (or "Run this action?"), the name of the tool and every
-argument, with Agree and Decline. Nothing runs until the viewer agrees, and Decline sends nothing.
+argument, with Agree and Decline. The arguments are a labelled list with nested values opened, and
+**View raw** shows the exact JSON, never cut short. The list does not round a fraction, writes it with the
+decimal sign of the nearest `lang` attribute, else of the browser's language, and tells apart "None", "Empty text", "Empty list" and
+"Empty object". It counts what is nested past its depth instead of opening it: it opens three levels of fields, the
+call's own being the first (an object below them reads "Fields (2)"), and three lists inside one
+another (a fourth reads "Items (1)"). Control, invisible and direction-changing characters are
+written out as escapes in both, a tab and a line break aside.
+Set `argumentDisplays` to give the arguments titles, formats and choice labels, or to leave one out of the list, and
+`formatToolPayload` to draw them yourself. Under either, View raw still shows every argument.
+
+```js
+const widget = document.querySelector("ag-ui-widget"); // or "ag-ui-widgets", for every card
+widget.argumentDisplays = new Map([
+  ["set_invoice_status", new Map([
+    ["status", { title: "Status", choices: [{ const: "paid", title: "Paid" }] }],
+    ["trace_id", { hidden: true }],
+  ])],
+]);
+```
+
+Nothing runs until the viewer agrees, and Decline sends nothing.
 If the call has changed by then, the server answers with the new one and the viewer is asked again.
 
 JavaScript rounds an integer past 2<sup>53</sup>: `9007199254740993` would be shown as
@@ -544,7 +566,7 @@ and in one where it is narrow.
 | `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-print-page-header`, `data-export-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
-`catalog`, `strings` and `exporters`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
+`catalog`, `strings`, `exporters`, `formatToolPayload` and `argumentDisplays`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
 and those that come later, so give them to the list and never to a card. Set them in the task that
 inserts the list, or each card is fetched again for a late `catalog`.
 
@@ -946,6 +968,12 @@ See [Authenticating requests](authentication.md) for another origin.
 widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" };
 ```
 
+The list of arguments in [the question before an action](#consent) has the chat's own words, under the
+same keys: `toolPayloadViewRaw`, `toolPayloadHideRaw`, `toolPayloadYes`, `toolPayloadNo`,
+`toolPayloadEmpty`, `toolPayloadEmptyText`, `toolPayloadEmptyList`, `toolPayloadEmptyObject`,
+`toolPayloadItems`, `toolPayloadFields` and `toolPayloadItemOf`, whose `{index}` is an element's place
+in its list.
+
 The lines about a request that failed are `failed`, `retrying`, `signInExpired`, `forbidden` and
 `notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.
 
@@ -975,6 +1003,7 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`, `export-formats`, `export-format`, `export-cancel` | What Export asks: its heading, the line that data is missing, the label and the list of what to export, the formats and the button of each, and Cancel |
 | `export-status` | The line that says what came of it |
 | `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question the server asks before it takes an action |
+| `tool-card-raw-toggle`, `tool-card-fields`, `tool-card-field`, `tool-card-field-label`, `tool-card-field-value`, `tool-card-field-group`, `tool-card-field-items`, `tool-card-field-item`, `tool-card-field-item-label` | The arguments in that question and their View raw control, under [the names a chat's tool card gives them](tool-calls.md#readable-arguments-and-results) |
 
 The list has the parts below of its own, and passes on each card's parts above, so
 `ag-ui-widgets::part(title)` styles the title of every card. The A2UI parts inside `surface` are not

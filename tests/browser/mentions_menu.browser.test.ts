@@ -699,3 +699,68 @@ it("keeps the reference of a name an undo leaves of a longer recalled one", asyn
   await userEvent.keyboard("{Escape}");
   expect(await sentOnEnter()).toEqual(["@Ana", ["7"]]);
 });
+
+/** An emoji of two UTF-16 units, offered for people beside the recorded `#`. */
+const EMOJI = "\u{1F44D}";
+
+function offerEmoji(): void {
+  vi.stubGlobal("fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    const response = await server.fetch(url, init);
+    if (!String(url).endsWith("/agent/mentions/")) {
+      return response;
+    }
+    return Response.json([
+      { name: "people", trigger: EMOJI, label: "People" },
+      { name: "threads", trigger: "#", label: "Conversations" },
+    ]);
+  });
+}
+
+/** As an emoji picker writes it: `userEvent.keyboard` sends the two units as two broken characters. */
+const typeEmoji = () => document.execCommand("insertText", false, EMOJI);
+
+it("opens at an emoji trigger, and searches for what follows it alone", async () => {
+  offerEmoji();
+  const { input, opened } = await mount();
+  await userEvent.keyboard("Hi ");
+  typeEmoji();
+  await userEvent.keyboard("a");
+  expect(input.value).toBe(`Hi ${EMOJI}a`);
+  await opened();
+  await vi.waitFor(() => expect(server.searches.at(-1)?.get("q")).toBe("a"));
+  expect(server.searches.at(-1)?.get("trigger")).toBe("people");
+});
+
+it("replaces an emoji trigger and its query at a pick, and gives them back at Undo", async () => {
+  offerEmoji();
+  const { input, opened } = await mount();
+  await userEvent.keyboard("Ask  about the plan");
+  input.setSelectionRange(4, 4);
+  typeEmoji();
+  await userEvent.keyboard("ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  const chosen = `Ask ${EMOJI}Ana Silva about the plan`;
+  const after = `Ask ${EMOJI}Ana Silva`.length;
+  expect(field(input)).toEqual([chosen, after, after]);
+
+  await undo();
+  const typed = `Ask ${EMOJI}ana`.length;
+  expect(field(input)).toEqual([`Ask ${EMOJI}ana about the plan`, typed, typed]);
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  expect(await sentOnEnter()).toEqual([chosen, ["42"]]);
+});
+
+it("takes out all of a mention picked from an emoji trigger at one Backspace", async () => {
+  offerEmoji();
+  const { input, opened } = await mount();
+  await userEvent.keyboard("Hi ");
+  typeEmoji();
+  await userEvent.keyboard("ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  expect(input.value).toBe(`Hi ${EMOJI}Ana Silva`);
+  await userEvent.keyboard("{Backspace}");
+  expect(input.value).toBe("Hi ");
+});

@@ -1,5 +1,8 @@
 import { fillUiString } from "../fill_ui_string.js";
+import type { PayloadDisplay } from "../progress/readable_payload.js";
+import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { fillAskedArguments } from "./fill_asked_arguments.js";
 import { focusWhenFree } from "./focus_when_free.js";
 
 /** What the inline confirmation card displays. */
@@ -33,6 +36,18 @@ export interface ConfirmationOptions {
   signal?: AbortSignal;
   /** Localized strings; defaults to the English {@link DEFAULT_UI_STRINGS}. */
   strings?: UiStrings;
+  /**
+   * How the call's arguments read to a person: their titles, formats and choice
+   * labels, and the locale. Without it a key is labelled by its own name. Nested
+   * values are opened whatever `nested` says, and View raw shows the exact call.
+   */
+  display?: PayloadDisplay;
+  /**
+   * Draws the arguments in place of the built-in list, `null` to decline, as the
+   * element's `formatToolPayload` does. It is told `asked: true`, and one that throws
+   * is logged and counts as declining. View raw stays above what it draws.
+   */
+  formatPayload?: ToolPayloadFormatter;
   /**
    * Offer a third button — "always allow, this session" — and call this when
    * the user picks it. The card still resolves `true`: the extra decision is
@@ -87,10 +102,16 @@ export function requestConfirmation(
     body.textContent =
       request.message ?? fillUiString(strings.confirmRun, { tool: request.toolName });
 
-    const args = document.createElement("pre");
+    const args = document.createElement("div");
     args.className = "confirm-args";
     args.setAttribute("part", "confirm-args");
-    args.textContent = JSON.stringify(request.args, null, 2);
+    const raw = fillAskedArguments(args, strings, {
+      toolName: request.toolName,
+      args: request.args,
+      rawPart: "confirm-raw-toggle",
+      display: options.display,
+      format: options.formatPayload,
+    });
     // A call with no arguments rendered the string "{}" in a box of its own.
     args.hidden = Object.keys(request.args).length === 0;
 
@@ -132,7 +153,7 @@ export function requestConfirmation(
     // Confirm stays last, and rightmost: the waiver is the wider decision, and
     // putting it where the eye lands for "yes" is how it gets taken by accident.
     actions.append(cancel, ...(always === null ? [] : [always]), confirm);
-    card.append(body, args, actions);
+    card.append(body, ...(raw === null ? [] : [raw]), args, actions);
     host.appendChild(card);
     if (options.signal?.aborted === true) {
       // The run was cancelled before the card could ask; record the decline.

@@ -18,6 +18,7 @@ import {
   MESSAGE_ROLE,
   OPEN_EDITOR_EVENT,
   PAGE_MAP_CONTEXT,
+  RUN_FINISHED_EVENT,
   STATE_EVENT,
   STORAGE_ROOT,
   SUBMIT_EVENT,
@@ -75,6 +76,7 @@ import { type ApprovalRenderer } from "../ui/interrupts/approval_card.js";
 import { PendingDecision } from "../ui/interrupts/pending_decision.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type QuestionRenderer } from "../ui/interrupts/question_card.js";
+import { nearestLocale } from "../ui/nearest_locale.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type Place } from "../ui/place/place.js";
 import { PlaceChip } from "../ui/place/place_chip.js";
@@ -147,6 +149,7 @@ import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { DockWidthDetail } from "./events/dock_width_detail.js";
 import type { MaximizeDetail } from "./events/maximize_detail.js";
 import type { OpenEditorDetail } from "./events/open_editor_detail.js";
+import type { RunFinishedDetail } from "./events/run_finished_detail.js";
 import type { StateDetail } from "./events/state_detail.js";
 import type { SubmitDetail } from "./events/submit_detail.js";
 import type { TabsDetail } from "./events/tabs_detail.js";
@@ -590,8 +593,12 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * Optional presentation hook for the two payload regions of a tool-call card
-   * -- the arguments and the result. Unset (the default) leaves both
-   * pretty-printed as JSON.
+   * -- the arguments and the result -- and for the arguments on the cards that
+   * ask before a client tool, an MCP App or a connector's view runs one. Unset
+   * (the default) leaves each to its built-in list.
+   *
+   * On a card that asks, the payload says `asked: true`, and `source` when the
+   * call is not the agent's own.
    *
    * The seam exists because a wide result has no good rendering as JSON: a
    * thirty-field row is a wall of text where the host wanted a table, or a
@@ -679,17 +686,7 @@ export class AgUiChat extends HTMLElement {
    * past every shadow root it is drawn in, else the browser's.
    */
   get locale(): string {
-    let node: Element | null = this;
-    while (node !== null) {
-      const lang = node.closest<HTMLElement>("[lang]");
-      if (lang !== null) {
-        return lang.lang || navigator.language;
-      }
-      // closest() stops at a shadow root, so the walk goes on from its host.
-      const root = node.getRootNode();
-      node = root instanceof ShadowRoot ? root.host : null;
-    }
-    return navigator.language;
+    return nearestLocale(this);
   }
 
   /**
@@ -1042,7 +1039,7 @@ export class AgUiChat extends HTMLElement {
     threadId: () => this.#sentThread(),
     runs: () => this.#detachedRuns(),
     idle: () => !this.#busy() && this.#joined === null,
-    join: (status) => this.#joinServerRun(status),
+    join: (status, forget, news) => this.#joinServerRun(status, forget, news),
   });
   /** A {@link newChat} asked for before the element connected, to start at connect. */
   #newChatOnConnect = false;
@@ -1090,6 +1087,8 @@ export class AgUiChat extends HTMLElement {
    * returns its result.
    */
   #conversation: object = {};
+  /** How many times the chat has started running, so a restore in place can tell one since. */
+  #runsStarted = 0;
   /**
    * The remote store `data-threads-url` wrapped around the conversation store,
    * and the store inside it, so connecting again can wrap that store rather
@@ -1329,6 +1328,7 @@ export class AgUiChat extends HTMLElement {
       navigate: () => this.navigate,
       approveWithEdits: () => this.approveWithEdits,
       locale: () => this.locale,
+      formatToolPayload: (payload) => this.formatToolPayload?.(payload) ?? null,
       approvalRenderer: () => this.approvalRenderer,
       alwaysAllow: () => {
         const url = this.#connectorsUrl();
@@ -1571,6 +1571,9 @@ export class AgUiChat extends HTMLElement {
         console.warn("<ag-ui-chat>: continuing a run failed", error);
       });
     });
+    for (const list of [this.#drawer, this.#checkpoints]) {
+      list.readRelativeTimeFormatter(() => this.formatRelativeTime);
+    }
     this.#history = new ConversationHistory({
       element: this,
       surfaceUrl: () => this.#surfaceUrl("runs"),
@@ -1586,7 +1589,6 @@ export class AgUiChat extends HTMLElement {
       strings: () => this.#strings,
       allowImages: () => this.allowImages,
       conversationStore: () => this.conversationStore,
-      formatRelativeTime: () => this.formatRelativeTime,
       navigationResult: () => this.navigationResult,
       headersFor: (url) => this.#headersFor(url),
       requestCredentials: () => this.#requestCredentials(),
@@ -1655,15 +1657,11 @@ export class AgUiChat extends HTMLElement {
       cancelRun: () => this.#cancelRun(),
       stopRun: () => this.#stopRun(),
       runningOnServer: (threadId) => {
+        this.#follower.restoring();
         const probe = this.#detachedRuns()?.probe(threadId);
-        // A run the restore finds parked is drawn and offered by it, so it is this chat's own.
         return (
           probe?.then((page) => {
-            if (page?.status === "waiting") {
-              this.#follower.ran(threadId, page.runId);
-            } else if (page !== null && page.status !== "running") {
-              this.#follower.drew(threadId, page.runId);
-            }
+            this.#follower.restored(threadId, page);
             return page?.status === "running";
           }) ?? null
         );
@@ -1676,6 +1674,7 @@ export class AgUiChat extends HTMLElement {
           // A host's send waiting on the restore has taken its hold over.
           const waited = this.#sending !== this.#restoreHold?.hold;
           this.#setRunning(true);
+          this.#follower.connecting();
           const run = client.reattach();
           this.#joined = waited ? run : null;
         }
@@ -2877,33 +2876,66 @@ export class AgUiChat extends HTMLElement {
    * any run. A run parked or over has no stream left to follow, so the thread
    * is restored instead, which draws what the run stored and offers the
    * approvals it waits on, as opening the thread would.
+   *
+   * One over that is `news` is reported as the end of any run is, once it is drawn.
    */
-  #joinServerRun(status: FollowedStatus): void {
+  #joinServerRun(status: FollowedStatus, forget: (ranSince: boolean) => void, news: boolean): void {
     if (status !== "running") {
-      void this.#restoreInPlace();
+      const { threadId } = this.#history;
+      this.#restoreInPlace(forget, (called) => {
+        this.#follower.joined(threadId);
+        if (news && status !== "waiting") {
+          this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
+            threadId,
+            // This page's own tools ran in a page like it, which is not the server.
+            tools: called.map((name) => ({
+              name,
+              side: this.#tools.has(name) ? "client" : "server",
+            })),
+            invalidated: [],
+            outcome: status === "failed" ? "failed" : "completed",
+          });
+        }
+      });
       return;
     }
     const client = this.#ensureClient();
     if (client.canReattach) {
       this.#setRunning(true);
+      this.#follower.connecting();
       void client.reattach();
     }
   }
 
   /**
-   * Restore the thread on screen under a person who asked for nothing: what the
-   * composer holds stays, attachments included, and so do the reader's place
-   * and focus, unless they left the conversation while it loaded.
+   * Restore the thread on screen under a person who asked for nothing. It stays
+   * until the new one has loaded, and for good when nothing comes, which `forget`
+   * tells the follower. What the composer holds stays, attachments included, and
+   * so do the reader's place and focus. `drew` hears the tools whose calls it added.
    */
-  async #restoreInPlace(): Promise<void> {
-    const putBack = holdPlace(this.#messages);
-    this.#dropConversation();
-    const conversation = this.#conversation;
-    await this.#history.rehydrate(null);
-    if (this.#conversation === conversation && putBack()) {
-      // A frame on, once the scroll has been heard: the jump button then says what came in below.
-      requestAnimationFrame(() => this.#transcript.follow());
-    }
+  #restoreInPlace(
+    forget: (ranSince: boolean) => void,
+    drew: (called: readonly string[]) => void,
+  ): void {
+    const started = this.#runsStarted;
+    void this.#history.rehydrate(null, {
+      clear: () => {
+        // A run sent once a Stop let go of the restore's hold is not to be dropped under it.
+        if (this.#runsStarted !== started) {
+          return null;
+        }
+        const putBack = holdPlace(this.#messages);
+        this.#detachConversation();
+        return () => {
+          if (putBack()) {
+            // A frame on, once the scroll has been heard: the jump button then says what is below.
+            requestAnimationFrame(() => this.#transcript.follow());
+          }
+        };
+      },
+      failed: () => forget(this.#runsStarted !== started),
+      drew,
+    });
   }
 
   /**
@@ -4559,6 +4591,14 @@ export class AgUiChat extends HTMLElement {
 
   /** {@link #resetConversation} short of the attachment tray, which a fork keeps. */
   #dropConversation(): void {
+    this.#detachConversation();
+    // Every change of thread comes through here, and the rows offered were for the one left.
+    this.#mentionsMenu.close();
+    this.#history.forgetRestored();
+  }
+
+  /** {@link #dropConversation} short of what the history forgets, which a restore in place does. */
+  #detachConversation(): void {
     this.#client = null;
     this.#lastRun = null;
     // Every path here has just cancelled the run, but a cancelled run ends
@@ -4571,7 +4611,6 @@ export class AgUiChat extends HTMLElement {
     // reason, and must not draw into this one either: see #conversation.
     this.#conversation = {};
     this.#eraseTranscript();
-    this.#history.forgetRestored();
   }
 
   /**
@@ -5551,6 +5590,7 @@ export class AgUiChat extends HTMLElement {
     // so its hold ends now, and a host's follow-up from run-finished is heard.
     if (running) {
       this.#sending = null;
+      this.#runsStarted += 1;
     }
     const label = running ? this.#strings.stop : this.#strings.send;
     this.#send.title = label;

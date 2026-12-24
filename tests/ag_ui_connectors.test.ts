@@ -1709,7 +1709,7 @@ describe("<ag-ui-connectors>", () => {
       byText(el, "Add a connector").click();
       const box = q<HTMLInputElement>(el, "#connector-field-shared");
       const label = q(el, ".connector-shared");
-      expect(label.getAttribute("part")).toBe("connector-shared");
+      expect(label.getAttribute("part")).toBe("editor-switch connector-shared");
       expect(label.querySelector("b")?.textContent).toBe("One credential for everyone");
       expect(box.checked).toBe(false);
       box.checked = true;

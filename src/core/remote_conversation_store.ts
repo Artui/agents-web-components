@@ -51,6 +51,12 @@ type HeadersProvider = () => MaybeAsync<Record<string, string>>;
 type CredentialsProvider = () => RequestCredentials | undefined;
 
 /**
+ * The method by which a restore in place reads the server's copy alone, never this tab's. A symbol
+ * no entry exports, so that it is no part of what a host may call.
+ */
+export const SERVER_MESSAGES: unique symbol = Symbol("ag-ui-chat server messages");
+
+/**
  * A {@link ClientConversationStore} backed by a server thread-index endpoint —
  * django-ag-ui's owner-scoped `ThreadsView`, the URL passed to `<ag-ui-chat>`
  * as `data-threads-url`:
@@ -342,25 +348,33 @@ export class RemoteConversationStore implements ClientConversationStore {
   }
 
   async loadMessages(threadId: string): Promise<readonly Message[] | null> {
+    const read = await this[SERVER_MESSAGES](threadId);
+    return read === null ? this.#local.loadMessages(threadId) : read.messages;
+  }
+
+  /** What the server holds of `threadId`; `null` when it refused, was out of reach or sent no JSON. */
+  async [SERVER_MESSAGES](
+    threadId: string,
+  ): Promise<{ readonly messages: readonly Message[] | null } | null> {
     this.#guides.delete(threadId);
     // Don't ask the server for a thread it cannot have, which would answer
     // `404` on every first visit; see `ClientConversationStore.isUnsent`.
     if (this.#local.isUnsent?.(threadId) === true) {
-      return null;
+      return { messages: null };
     }
     const response = await this.#get(`${this.#url}${encodeURIComponent(threadId)}/`);
     if (response === null || !response.ok) {
-      return this.#local.loadMessages(threadId);
+      return null;
     }
     // A 200 whose body isn't JSON (a proxy's HTML error page, a truncated
     // stream) must not throw an unhandled rejection that the caller's
-    // `void rehydrate()` swallows; fall back to the local cache.
+    // `void rehydrate()` swallows; it counts as nothing read.
     const body = await this.#readJson<{
       messages?: readonly Message[];
       guides_offered?: unknown;
     }>(response);
     if (body === null) {
-      return this.#local.loadMessages(threadId);
+      return null;
     }
     // django-ag-ui 0.100.0 sends the union of the guides its runs offered; an older one, no key.
     if (Array.isArray(body.guides_offered)) {
@@ -369,7 +383,7 @@ export class RemoteConversationStore implements ClientConversationStore {
         body.guides_offered.filter((name): name is string => typeof name === "string"),
       );
     }
-    return body.messages ?? null;
+    return { messages: body.messages ?? null };
   }
 
   guidesOffered(threadId: string): readonly string[] | null {

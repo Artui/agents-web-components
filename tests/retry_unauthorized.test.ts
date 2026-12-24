@@ -205,7 +205,9 @@ describe("RunIndex retrying a 401", () => {
 describe("DetachedRuns retrying a 401", () => {
   it("probes once without the opt-in", async () => {
     fetchMock.mockResolvedValue(unauthorized());
-    expect(await new DetachedRuns(THREADS, rotating(), () => undefined).probe("t1")).toBeNull();
+    expect(
+      await new DetachedRuns(THREADS, rotating(), () => undefined).probe("t1"),
+    ).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

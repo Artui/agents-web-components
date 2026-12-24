@@ -1,11 +1,14 @@
 import type { ThreadMeta } from "./conversation_store.js";
-import type { DetachedRuns } from "./detached_runs.js";
+import type { DetachedRuns, RunProbe } from "./detached_runs.js";
 
 /** How often `data-poll-runs` asks the open thread's run log again. */
 const INTERVAL_MS = 5000;
 
-/** What a chat follows of a run: one going, one the server parked on a person, and one that is over. */
-export type FollowedStatus = "running" | "waiting" | "ended";
+/**
+ * What a chat follows of a run: one going, one the server parked on a person, and one that is
+ * over, `failed` when the server says so. Its log says `idle` of one cancelled or timed out too.
+ */
+export type FollowedStatus = "running" | "waiting" | "ended" | "failed";
 
 /** What a {@link RunFollower} needs from the element it follows runs for. */
 export interface RunFollowerHost {
@@ -15,8 +18,17 @@ export interface RunFollowerHost {
   readonly runs: () => DetachedRuns | null;
   /** Whether the chat is free to join a run: nothing of its own in flight. */
   readonly idle: () => boolean;
-  /** Join the run on the thread on screen: follow one going, offer one parked, or draw one over. */
-  readonly join: (status: FollowedStatus) => void;
+  /**
+   * Join the run on the thread on screen: follow one going, offer one parked, or draw one over.
+   * `forget` is for a join that drew nothing: see {@link RunFollower}. `ranSince` says the
+   * chat started a run of its own meanwhile, whose marks stay. `news` is whether the run is
+   * known to have ended after the thread was opened, with no stream of the chat's to report it.
+   */
+  readonly join: (
+    status: FollowedStatus,
+    forget: (ranSince?: boolean) => void,
+    news: boolean,
+  ) => void;
 }
 
 /**
@@ -34,6 +46,9 @@ export interface RunFollowerHost {
  * that arrives while the chat is busy is asked again once it is idle
  * ({@link idled}), since a watch hands on a list only when it changes. Every
  * probe goes through one chain, so a list never outruns that record.
+ *
+ * A join that drew nothing forgets what was marked for it, so the next poll, or
+ * the next list the watch hands on, asks and draws.
  */
 export class RunFollower {
   readonly #host: RunFollowerHost;
@@ -44,6 +59,11 @@ export class RunFollower {
   readonly #drawn = new Set<string>();
   /** The idle row last asked about: a list changed by another thread asks nothing more. */
   #asked: { readonly threadId: string; readonly updatedAt: number } | null = null;
+  /** The thread on screen, once its last run is known: any other found on it is a later one. */
+  #known: string | null = null;
+  /** The run last found going, and the one the chat connected to, whose end that stream reports. */
+  #going: string | null = null;
+  #connected: string | null = null;
   #chain: Promise<void> = Promise.resolve();
   /** The thread whose list rows may still echo a run this chat drove, until a list drops them. */
   #echo: string | null = null;
@@ -67,7 +87,7 @@ export class RunFollower {
       return;
     }
     const { updatedAt } = row;
-    if (status === "ended") {
+    if (over(status)) {
       this.#echo = null;
       const asked = this.#asked;
       if (
@@ -86,10 +106,45 @@ export class RunFollower {
     }
   }
 
+  /** A restore is asking the run log: until it answers, a run found over may have ended before. */
+  restoring(): void {
+    this.#known = null;
+  }
+
+  /**
+   * A restore of `threadId` asked its run log, which answered `page`: `null` for no run, or
+   * `undefined` for no answer. One found parked is drawn and offered by the restore, so it is
+   * the chat's own.
+   */
+  restored(threadId: string, page: RunProbe | null | undefined): void {
+    if (this.#host.threadId() !== threadId) {
+      return;
+    }
+    if (page?.status === "waiting") {
+      this.ran(threadId, page.runId);
+    } else if (page?.status === "running") {
+      this.#going = page.runId;
+    } else if (page) {
+      this.drew(threadId, page.runId);
+    }
+    this.#known = page === undefined ? null : threadId;
+  }
+
+  /** The chat is connecting to the run last found going, and says itself how that came out. */
+  connecting(): void {
+    this.#connected = this.#going;
+  }
+
+  /** What a join drew of `threadId` is on screen, up to the run it was for. */
+  joined(threadId: string): void {
+    this.#known = threadId;
+  }
+
   /** `runId` on `threadId` is the chat's own (its stream declared it, or a restore drew it): never joined. */
   ran(threadId: string, runId: string): void {
     this.#own = { threadId, runId };
     this.#echo = threadId;
+    this.#known = threadId;
     this.drew(threadId, runId);
   }
 
@@ -157,18 +212,19 @@ export class RunFollower {
     }
     const page = await runs.probe(threadId);
     const status = followed(page?.status);
-    if (page === null || status === null) {
+    if (!page || status === null) {
       return;
     }
-    if (status === "ended" && updatedAt !== undefined) {
+    const news = this.#known === threadId && this.#connected !== page.runId;
+    const forget = this.#remember(threadId, page.runId);
+    if (over(status) && updatedAt !== undefined) {
       this.#asked = { threadId, updatedAt };
     }
     const { runId } = page;
     const own = this.#own;
-    const known =
-      status === "ended"
-        ? this.#drawn.has(JSON.stringify([threadId, runId]))
-        : own?.threadId === threadId && own.runId === runId;
+    const known = over(status)
+      ? this.#drawn.has(JSON.stringify([threadId, runId]))
+      : own?.threadId === threadId && own.runId === runId;
     // The thread is asked again after the probe: the person may have moved on, or sent.
     if (known || this.#host.threadId() !== threadId) {
       return;
@@ -179,11 +235,43 @@ export class RunFollower {
     }
     this.#own = { threadId, runId };
     // One going is drawn once its stream declares it, which an agent that cannot connect never sees.
-    if (status !== "running") {
+    if (status === "running") {
+      this.#going = runId;
+    } else {
       this.drew(threadId, runId);
     }
-    this.#host.join(status);
+    this.#host.join(status, forget, news);
   }
+
+  /**
+   * What puts the marks back as they are before the join of `runId`, keeping none added since, a
+   * restore's own included. After a run of the chat's own, only the joined run's marks go.
+   */
+  #remember(threadId: string, runId: string): (ranSince?: boolean) => void {
+    const joined = JSON.stringify([threadId, runId]);
+    const own = this.#own;
+    const asked = this.#asked;
+    const known = this.#known;
+    const drawn = new Set(this.#drawn);
+    return (ranSince = false) => {
+      if (!ranSince || this.#own?.runId === runId) {
+        this.#own = own;
+      }
+      if (!ranSince) {
+        this.#known = known;
+      }
+      this.#asked = asked;
+      for (const run of this.#drawn) {
+        if (!drawn.has(run) && (!ranSince || run === joined)) {
+          this.#drawn.delete(run);
+        }
+      }
+    };
+  }
+}
+
+function over(status: FollowedStatus): boolean {
+  return status === "ended" || status === "failed";
 }
 
 /** What to do about a run status; `null` for one this version does not know. */
@@ -191,9 +279,9 @@ function followed(status: string | undefined): FollowedStatus | null {
   switch (status) {
     case "running":
     case "waiting":
+    case "failed":
       return status;
     case "idle":
-    case "failed":
       return "ended";
     default:
       return null;

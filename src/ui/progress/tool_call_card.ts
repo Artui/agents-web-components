@@ -3,7 +3,10 @@ import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
+import { drawHostPayload } from "./draw_host_payload.js";
 import { leaveSubagentStop } from "./leave_subagent_stop.js";
+import { markPayload } from "./mark_payload.js";
+import { rawPayloadToggle } from "./raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
 import { renderResultRows } from "./result_rows.js";
 
@@ -110,6 +113,15 @@ export type ToolPayload =
       readonly kind: "arguments";
       readonly toolName: string;
       readonly args: Record<string, unknown>;
+      /**
+       * Set where a person is asked to approve this call: on each card that asks, and on the
+       * tool card an approval sits on, which asks the formatter again then. What is rounded
+       * or left out here, they may approve without having read it. View raw stays beside
+       * what the host draws, with the exact call.
+       */
+      readonly asked?: true;
+      /** Who makes the call. Absent, the agent does; set, `toolName` is not one of the host's own. */
+      readonly source?: ToolPayloadSource;
     }
   | {
       readonly kind: "result";
@@ -119,7 +131,17 @@ export type ToolPayload =
     };
 
 /**
- * Renders one region of a tool card's body, for a host that would rather show a
+ * What makes a call that the agent does not, on the card that asks about it: an MCP App's
+ * view, a connector's view under its name and the host it is reached at, or the saved
+ * widget with this id. Its tool may have the name of one of the host's own.
+ */
+export type ToolPayloadSource =
+  | { readonly kind: "mcp-app" }
+  | { readonly kind: "connector"; readonly name: string; readonly host: string }
+  | { readonly kind: "widget"; readonly id: string };
+
+/**
+ * Renders one region of a tool card's body, or the arguments on a card that asks about a call, for a host that would rather show a
  * table or a summary line than a wall of pretty-printed JSON.
  *
  * Return a `Node` to take the region over, a `string` to replace its text, or
@@ -136,7 +158,8 @@ export type ToolPayload =
  *
  * A returned string is set as text, never parsed as markup: this is not a
  * second HTML channel into the transcript, and a host that wants elements
- * builds them itself and returns the node.
+ * builds them itself and returns the node: a new one each time, since a call can be
+ * drawn on two cards at once.
  */
 export type ToolPayloadFormatter = (payload: ToolPayload) => Node | string | null;
 
@@ -194,8 +217,8 @@ export interface ToolCallCardOptions {
  * Either region may be drawn by the host instead: `options.formatPayload` is
  * asked about each one and the built-in rendering runs whenever it declines. The
  * arguments are offered from the constructor and the result from {@link settle},
- * because that is when each exists -- so a formatter is asked twice per card,
- * potentially long apart.
+ * because that is when each exists -- so a formatter is asked at least twice per
+ * card, potentially long apart, and again when a region it declined is redrawn.
  *
  * Pure DOM. The host appends {@link element} into its shadow root; all visible
  * text comes from {@link UiStrings}.
@@ -261,6 +284,9 @@ export class ToolCallCard {
   #settled = false;
   /** The argument displays the region was last drawn with, as a key; null once the host's formatter drew it. */
   #argumentsKey: unknown;
+  /** The argument displays last asked for, so {@link showExactArguments} can redraw under them. */
+  #argumentDisplays: ArgumentDisplays | undefined;
+  #exactArguments = false;
   /**
    * The settled result as last drawn, kept so a late catalog can redraw it:
    * null until a non-blank result settles, and once the host's formatter drew it.
@@ -318,6 +344,7 @@ export class ToolCallCard {
 
     const argsSection = this.#section("args", strings.argumentsLabel);
     this.#argsSection = argsSection;
+    this.#argumentDisplays = options.display?.arguments;
     const argsHostDrawn = this.#renderPayload(
       argsSection,
       { kind: "arguments", toolName: name, args },
@@ -325,7 +352,7 @@ export class ToolCallCard {
       JSON.stringify(args, null, 2),
       { ...options.display, ...this.#locale, nested: "expand" },
     );
-    this.#argumentsKey = argsHostDrawn ? null : displaysKey(options.display?.arguments);
+    this.#argumentsKey = argsHostDrawn ? null : displaysKey(this.#argumentDisplays);
     // Drop the region rather than frame an empty object. The marker is what
     // the shadow CSS reads to tell whether the toggle has anything to open:
     // in compact the arguments are behind it too.
@@ -515,28 +542,50 @@ export class ToolCallCard {
    * region the host's formatter drew. Never throws, as {@link refreshResult}.
    */
   refreshArguments(displays: ArgumentDisplays | undefined): void {
-    const key = displaysKey(displays);
-    if (
-      this.#argumentsKey === null ||
-      key === this.#argumentsKey ||
-      this.#argsSection.root.hidden
-    ) {
+    this.#argumentDisplays = displays;
+    if (this.#argumentsKey !== null && displaysKey(displays) !== this.#argumentsKey) {
+      this.#redrawArguments();
+    }
+  }
+
+  /**
+   * Draw the arguments unrounded, each empty value in its own words, from now on: a person is
+   * asked to approve this call, and this list may be all they read. The host's formatter is
+   * asked again, told so, even over a region it drew. Never throws, as {@link refreshArguments}.
+   */
+  showExactArguments(): void {
+    if (!this.#exactArguments) {
+      this.#exactArguments = true;
+      this.#redrawArguments();
+    }
+  }
+
+  /** Redraw the arguments, unless there are none. */
+  #redrawArguments(): void {
+    if (this.#argsSection.root.hidden) {
       return;
     }
+    const displays = this.#argumentDisplays;
     try {
       this.#redraw(this.#argsSection, () => {
         const hostDrawn = this.#renderPayload(
           this.#argsSection,
-          { kind: "arguments", toolName: this.#name, args: this.args },
+          {
+            kind: "arguments",
+            toolName: this.#name,
+            args: this.args,
+            ...(this.#exactArguments ? { asked: true } : {}),
+          },
           this.args,
           JSON.stringify(this.args, null, 2),
           {
             ...(displays === undefined ? {} : { arguments: displays }),
             ...this.#locale,
             nested: "expand",
+            exact: this.#exactArguments,
           },
         );
-        this.#argumentsKey = hostDrawn ? null : key;
+        this.#argumentsKey = hostDrawn ? null : displaysKey(displays);
       });
     } catch (error) {
       console.error("ag-ui-chat: a tool card's arguments could not be redrawn", error);
@@ -548,18 +597,27 @@ export class ToolCallCard {
     this.#redraw(this.#resultSection, () => this.#drawResult(status, text));
   }
 
-  /** Redraw one region through ``draw``, pressing View raw again when the reader was viewing it. */
+  /**
+   * Redraw one region through ``draw``, with View raw as the reader left it: pressed, focused or neither.
+   * Focus inside what a host drew stays there if that node is drawn again, else goes to View raw.
+   */
   #redraw(section: Section, draw: () => void): void {
     const { head, body } = section;
     const toggle = head.querySelector(".tool-call-raw-toggle");
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
+    const focused = toggle?.matches(":focus") === true;
+    const held = body.querySelector<HTMLElement>(":focus");
     toggle?.remove();
     // A redraw that falls back to raw text sets no marker, so the old one goes first.
-    body.removeAttribute("data-formatted");
+    markPayload(body, false);
     draw();
+    // A formatter that has started drawing leaves no toggle to press.
+    const redrawn = head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle");
     if (viewingRaw) {
-      // A formatter that has started drawing leaves no toggle to press.
-      head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+      redrawn?.click();
+    }
+    if (focused || held !== null) {
+      (held !== null && body.contains(held) ? held : redrawn)?.focus({ preventScroll: true });
     }
   }
 
@@ -613,9 +671,9 @@ export class ToolCallCard {
    * typed. Marked for a returned string too: one rule, and a summary line wants
    * ordinary wrapping as much as a table does.
    *
-   * Only the readable list gets the View raw control. A region a host owns is
-   * the host's to draw, and a region already showing raw text has nothing else
-   * to show.
+   * The readable list gets the View raw control. A region a host owns is the
+   * host's to draw, so it has none until a person is asked about the call. A
+   * region already showing raw text has nothing else to show.
    */
   #renderPayload(
     section: Section,
@@ -626,13 +684,10 @@ export class ToolCallCard {
     rows?: ResultDisplay,
   ): boolean {
     const { body } = section;
-    const rendered = this.#formatPayload === null ? null : this.#formatPayload(payload);
-    if (rendered !== null) {
-      body.setAttribute("data-formatted", "true");
-      if (typeof rendered === "string") {
-        body.textContent = rendered;
-      } else {
-        body.replaceChildren(rendered);
+    if (this.#formatPayload !== null && drawHostPayload(body, this.#formatPayload, payload)) {
+      markPayload(body, true);
+      if (payload.kind === "arguments" && payload.asked === true) {
+        section.head.append(rawPayloadToggle(body, raw, this.#strings));
       }
       return true;
     }
@@ -643,33 +698,11 @@ export class ToolCallCard {
       renderReadablePayload(value, this.#strings, display);
     if (list === null) {
       body.textContent = raw;
+      markPayload(body, false);
       return false;
     }
-    const showList = (): void => {
-      body.setAttribute("data-formatted", "true");
-      body.replaceChildren(list);
-    };
-    showList();
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "tool-call-raw-toggle";
-    toggle.setAttribute("part", "tool-card-raw-toggle");
-    toggle.setAttribute("aria-pressed", "false");
-    toggle.textContent = this.#strings.toolPayloadViewRaw;
-    toggle.addEventListener("click", () => {
-      const showRaw = toggle.getAttribute("aria-pressed") !== "true";
-      toggle.setAttribute("aria-pressed", String(showRaw));
-      toggle.textContent = showRaw
-        ? this.#strings.toolPayloadHideRaw
-        : this.#strings.toolPayloadViewRaw;
-      if (showRaw) {
-        body.removeAttribute("data-formatted");
-        body.textContent = raw;
-        return;
-      }
-      showList();
-    });
-    section.head.append(toggle);
+    body.replaceChildren(list);
+    section.head.append(rawPayloadToggle(body, raw, this.#strings));
     return false;
   }
 

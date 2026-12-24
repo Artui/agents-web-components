@@ -280,10 +280,11 @@ function refuse(error: HTMLElement, message: string, control: HTMLElement): fals
 /**
  * The editable-arguments region, or `null` when this card does not offer one.
  *
- * The arguments read as a labelled list, nested values opened, and Edit as JSON
- * opens the JSON field. With an argument projection (`options.display.arguments`)
- * and a flat call, Edit opens a field per argument too. With nothing to list (no
- * argument, or every one hidden) the JSON field shows at once.
+ * The arguments read as a labelled list, nested values opened and numbers and
+ * empty values exact, and Edit as JSON opens the JSON field. With an argument
+ * projection (`options.display.arguments`) and a flat call, Edit opens a field per
+ * argument too. With nothing to list (no argument, or every one hidden) the JSON
+ * field shows at once.
  */
 function buildEditor(
   request: ApprovalRequest,
@@ -334,7 +335,8 @@ function buildEditor(
     return true;
   };
 
-  const list = renderReadablePayload(args, strings, { ...display, nested: "expand" });
+  const asked: PayloadDisplay = { ...display, nested: "expand", exact: true };
+  const list = renderReadablePayload(args, strings, asked);
   const form = buildApprovalFields(args, display?.arguments, strings);
   if (list === null || list.childElementCount === 0) {
     root.append(field, error);

@@ -1,7 +1,7 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { fillUiString } from "../fill_ui_string.js";
-import type { UiStrings } from "../ui_strings.js";
 import { argumentChoiceTitle } from "./argument_choice_title.js";
+import type { PayloadStrings } from "./payload_strings.js";
 import { prettifyToolName } from "./prettify_tool_name.js";
 
 /** What a value drew as, stamped on its cell so the shadow CSS can mute the words it chose. */
@@ -27,14 +27,49 @@ function formatNumber(value: number, locale: string | undefined): string {
   }
 }
 
+/** The decimal point `locale` writes between Western digits, or a full stop for one `Intl` refuses. */
+function decimalSign(locale: string | undefined): string {
+  try {
+    return new Intl.NumberFormat(locale, { numberingSystem: "latn" })
+      .formatToParts(1.5)
+      .reduce((sign, part) => (part.type === "decimal" ? part.value : sign), ".");
+  } catch {
+    return ".";
+  }
+}
+
+/** A number unrounded, as JavaScript writes it: any `Intl` digit limit would round some value. */
+function writeExactNumber(value: number, locale: string | undefined): string {
+  const digits = String(value);
+  return Number.isInteger(value) ? digits : digits.replace(".", decimalSign(locale));
+}
+
+/**
+ * The words for a value with nothing in it, or null for one that holds something; `exact` tells them
+ * apart. Where nested values are counted and not `exact`, an empty list or object is a count too.
+ */
+function describeEmpty(value: unknown, { strings, exact, expand }: Drawing): string | null {
+  if (value === null || value === undefined) {
+    return strings.toolPayloadEmpty;
+  }
+  if (value === "") {
+    return exact ? strings.toolPayloadEmptyText : strings.toolPayloadEmpty;
+  }
+  if (!isNested(value) || Object.keys(value).length > 0 || !(exact || expand)) {
+    return null;
+  }
+  if (!exact) {
+    return strings.toolPayloadEmpty;
+  }
+  return Array.isArray(value) ? strings.toolPayloadEmptyList : strings.toolPayloadEmptyObject;
+}
+
 /** The words and kind one value draws as: a scalar as itself, anything nested as a count of what it holds. */
-function describeValue(
-  value: unknown,
-  strings: UiStrings,
-  locale: string | undefined,
-): { text: string; kind: ValueKind } {
-  if (value === null || value === undefined || value === "") {
-    return { text: strings.toolPayloadEmpty, kind: "empty" };
+function describeValue(value: unknown, drawing: Drawing): { text: string; kind: ValueKind } {
+  const { strings, locale, written } = drawing;
+  const empty = describeEmpty(value, drawing);
+  if (empty !== null) {
+    return { text: empty, kind: "empty" };
   }
   if (typeof value === "boolean") {
     return { text: value ? strings.toolPayloadYes : strings.toolPayloadNo, kind: "boolean" };
@@ -45,14 +80,15 @@ function describeValue(
       kind: "count",
     };
   }
-  if (typeof value === "object") {
+  if (isNested(value)) {
     const fields = Object.keys(value).length;
     return { text: strings.toolPayloadFields.replace("{count}", String(fields)), kind: "count" };
   }
   if (typeof value === "number") {
-    return { text: formatNumber(value, locale), kind: "text" };
+    const format = drawing.exact ? writeExactNumber : formatNumber;
+    return { text: format(value, locale), kind: "text" };
   }
-  return { text: String(value), kind: "text" };
+  return { text: written(String(value)), kind: "text" };
 }
 
 /** What a caller knows about the payload's keys beyond the payload itself. */
@@ -66,13 +102,21 @@ export interface PayloadDisplay {
    * `expand` as the labelled group or list itself.
    */
   readonly nested?: "count" | "expand";
+  /**
+   * For a card that asks about a call: a number is not rounded, and an empty
+   * string, list and object each read as their own words rather than as null does.
+   */
+  readonly exact?: boolean;
 }
 
 /** What every value of one payload is drawn with. */
 interface Drawing {
-  readonly strings: UiStrings;
+  readonly strings: PayloadStrings;
   readonly locale: string | undefined;
   readonly expand: boolean;
+  readonly exact: boolean;
+  /** How a key or a string of the payload is written out. */
+  readonly written: (text: string) => string;
 }
 
 /** Where a value sits: the level of the row it belongs to, and the lists around it in that row. */
@@ -98,24 +142,44 @@ function piece<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-/** The `Intl` options a JSON Schema `format` draws with; a date-only value is a UTC calendar day. */
-const DATE_FORMATS: ReadonlyMap<string, Intl.DateTimeFormatOptions> = new Map([
-  ["date", { dateStyle: "medium", timeZone: "UTC" }],
-  ["date-time", { dateStyle: "medium", timeStyle: "short" }],
+/**
+ * For each date `format` of JSON Schema, the whole string it formats, the day
+ * captured, and its `Intl` options. A date-only value is a UTC calendar day.
+ */
+const DATE_FORMATS: ReadonlyMap<
+  string,
+  { readonly shape: RegExp; readonly options: Intl.DateTimeFormatOptions }
+> = new Map([
+  ["date", { shape: /^(\d{4}-\d{2}-\d{2})$/, options: { dateStyle: "medium", timeZone: "UTC" } }],
+  [
+    "date-time",
+    {
+      // Hours stop at 23, and the offset may be absent, as some servers send it.
+      shape:
+        /^(\d{4}-\d{2}-\d{2})[Tt ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/,
+      options: { dateStyle: "medium", timeStyle: "short" },
+    },
+  ],
 ]);
+
+/** True for a `YYYY-MM-DD` day the calendar has; `Date` reads 31 February as a day in March. */
+function isRealDay(day: string): boolean {
+  const start = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(start.getTime()) && start.toISOString().startsWith(day);
+}
 
 /** A string in a date `format` drawn through `Intl`, or null for any value that is not one. */
 function formatDate(value: unknown, format: string, locale: string | undefined): string | null {
-  const options = DATE_FORMATS.get(format);
-  if (options === undefined || typeof value !== "string") {
+  const date = DATE_FORMATS.get(format);
+  if (date === undefined || typeof value !== "string") {
     return null;
   }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
+  const day = date.shape.exec(value)?.[1];
+  if (day === undefined || !isRealDay(day)) {
     return null;
   }
   try {
-    return new Intl.DateTimeFormat(locale, options).format(date);
+    return new Intl.DateTimeFormat(locale, date.options).format(new Date(value));
   } catch {
     return null;
   }
@@ -205,12 +269,7 @@ function fillCell(
   place: Place,
   drawing: Drawing,
 ): boolean {
-  if (drawing.expand && isNested(value)) {
-    if (Object.keys(value).length === 0) {
-      cell.setAttribute("data-kind", "empty" satisfies ValueKind);
-      cell.textContent = drawing.strings.toolPayloadEmpty;
-      return false;
-    }
+  if (drawing.expand && isNested(value) && Object.keys(value).length > 0) {
     const isList = Array.isArray(value);
     const block = isList
       ? drawItems(value, display.items ?? {}, place, drawing)
@@ -223,10 +282,13 @@ function fillCell(
   }
   const drawn = describeArgument(value, display, drawing.locale);
   const { text, kind } =
-    drawn === null
-      ? describeValue(value, drawing.strings, drawing.locale)
-      : { text: drawn, kind: "text" as const };
+    drawn === null ? describeValue(value, drawing) : { text: drawn, kind: "text" as const };
   cell.setAttribute("data-kind", kind);
+  if (kind !== "text") {
+    // The kind as a part too: `::part()` takes no attribute selector.
+    const own = cell.getAttribute("part");
+    cell.setAttribute("part", `${own} ${own}-${kind}`);
+  }
   cell.textContent = text;
   return false;
 }
@@ -250,7 +312,7 @@ function drawRows(
 
     const label = piece("dt", "tool-call-field-label");
     label.setAttribute("part", "tool-card-field-label");
-    label.textContent = argument.title ?? prettifyToolName(key);
+    label.textContent = argument.title ?? prettifyToolName(drawing.written(key));
 
     const cell = piece("dd", "tool-call-field-value");
     cell.setAttribute("part", "tool-card-field-value");
@@ -269,26 +331,31 @@ function drawRows(
  * when it is not a record with at least one key, so the caller keeps its text.
  *
  * A non-integer number draws through `Intl` in `display.locale`, at most two
- * fraction digits; an integer draws as sent. Keys are labelled by the rule
- * {@link prettifyToolName} applies to a tool's name. Every word lands as a text
- * node, so a key or value that looks like markup is shown as written and never
- * parsed.
+ * fraction digits, unless `display.exact` leaves it unrounded; an integer draws as
+ * sent. Keys are labelled by the rule {@link prettifyToolName} applies to a tool's
+ * name. Every word lands as a text node, so a key or value that looks like markup
+ * is shown as written and never parsed.
  *
  * A nested object or array draws as a count, unless `display.nested` is
  * `expand`: then an object is a labelled group, a list of plain values a list,
- * a list of anything else numbered, and an empty one the empty marker, to three
- * levels of fields and three lists deep, with the count below them.
+ * a list of anything else numbered, and an empty one the empty marker (under
+ * `display.exact`, its own words), to three levels of fields and three lists
+ * deep, with the count below them.
  *
  * With `display.arguments`, a key's title replaces its prettified label, an
- * enum constant draws as its label, a `date` or `date-time` string draws
- * through `Intl`, and a hidden key is left out (the raw view keeps it), so a
+ * enum constant draws as its label, a string that is wholly a real `date` or
+ * `date-time` draws through `Intl`, and a hidden key is left out (the raw view keeps it), so a
  * payload whose every key is hidden draws as an empty list, not as raw text. A
  * nested value with nothing left to show draws as its count.
+ *
+ * `written` rewrites each key before it is labelled, and each string value, for
+ * a caller that spells out characters a person cannot see.
  */
 export function renderReadablePayload(
   value: unknown,
-  strings: UiStrings,
+  strings: PayloadStrings,
   display: PayloadDisplay = {},
+  written: (text: string) => string = (text) => text,
 ): HTMLElement | null {
   if (!isNested(value) || Array.isArray(value) || Object.keys(value).length === 0) {
     return null;
@@ -300,6 +367,8 @@ export function renderReadablePayload(
       strings,
       locale: display.locale,
       expand: display.nested === "expand",
+      exact: display.exact === true,
+      written,
     }),
   );
   return list;

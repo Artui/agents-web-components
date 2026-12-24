@@ -74,6 +74,70 @@ describe("RunFollower", () => {
     expect(join).not.toHaveBeenCalled();
   });
 
+  it("asks again about a run a restore failed to draw, and not about one drawn before", async () => {
+    let runId = "r1";
+    const forgets: (() => void)[] = [];
+    const join = vi.fn((_status: string, forget: () => void) => {
+      forgets.push(forget);
+    });
+    const { follow } = follower({
+      runs: () =>
+        ({
+          probe: () => Promise.resolve({ runId, status: "idle" }),
+        }) as unknown as DetachedRuns,
+      join,
+    });
+    const listedAt = async (updatedAt: number): Promise<void> => {
+      follow.listed([{ ...row("idle"), updatedAt }]);
+      await flush();
+    };
+    follow.drew("t1", "r0");
+    await listedAt(0);
+    // As the restore's own probe does, of a run that ended since the check's.
+    follow.drew("t1", "r2");
+    forgets[0]?.();
+
+    await listedAt(0);
+    expect(join).toHaveBeenCalledTimes(2);
+    runId = "r2";
+    await listedAt(1);
+    expect(join).toHaveBeenCalledTimes(3);
+    runId = "r0";
+    await listedAt(2);
+    expect(join).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["had not declared yet", undefined],
+    ["declared", "r9"],
+  ])("offers a parked run again after a run of the chat's own it %s", async (_, ran) => {
+    const page = { runId: "r3", status: "waiting" };
+    const { follow, join } = follower({
+      runs: () => ({ probe: () => Promise.resolve({ ...page }) }) as unknown as DetachedRuns,
+    });
+    const listed = async (): Promise<void> => {
+      follow.listed([row(page.status)]);
+      await flush();
+    };
+    await listed();
+    if (ran !== undefined) {
+      follow.ran("t1", ran);
+    }
+    join.mock.lastCall?.[1](true);
+
+    if (ran !== undefined) {
+      page.runId = ran;
+      for (const status of ["running", "idle"]) {
+        page.status = status;
+        await listed();
+      }
+      expect(join).toHaveBeenCalledTimes(1);
+    }
+    Object.assign(page, { runId: "r3", status: "waiting" });
+    await listed();
+    expect(join).toHaveBeenCalledTimes(2);
+  });
+
   it("offers a parked run, but not the one a restore found", async () => {
     const page = { runId: "r3", status: "waiting" };
     const { follow, join } = follower({
@@ -87,7 +151,7 @@ describe("RunFollower", () => {
     page.runId = "r5";
     follow.listed([row("waiting")]);
     await flush();
-    expect(join).toHaveBeenCalledWith("waiting");
+    expect(join).toHaveBeenCalledWith("waiting", expect.any(Function), true);
   });
 
   describe("a run that is over", () => {
@@ -113,13 +177,87 @@ describe("RunFollower", () => {
     it.each(["idle", "failed"])("is drawn once when it is %s and not on screen", async (status) => {
       const { follow, join, page } = over();
       page.status = status;
-      follow.drew("t1", "r6");
+      follow.restored("t1", { runId: "r6", status: "idle" });
       follow.listed([row(status)]);
       await flush();
       follow.listed([{ ...row(status), updatedAt: 1 }]);
       await flush();
 
-      expect(join.mock.calls).toEqual([["ended"]]);
+      const followed = status === "idle" ? "ended" : status;
+      expect(join.mock.calls).toEqual([[followed, expect.any(Function), true]]);
+    });
+
+    it.each([
+      ["the log had no run as the thread opened", null, true],
+      ["the log named a run going as the thread opened", { runId: "r6", status: "running" }, true],
+      ["the log did not answer as the thread opened", undefined, false],
+    ])("is news or not: %s", async (_, page, news) => {
+      const { follow, join } = over();
+      follow.restored("t1", page);
+      follow.listed([row("idle")]);
+      await flush();
+
+      expect(join.mock.lastCall?.[2]).toBe(news);
+    });
+
+    it.each([
+      ["no run of the chat's own came meanwhile", false, false],
+      ["one did", true, true],
+    ])("is as much news as before a join that drew nothing, when %s", async (_, ranSince, news) => {
+      const { follow, join, page } = over();
+      follow.listed([row("idle")]);
+      await flush();
+      follow.restored("t1", null);
+      if (ranSince) {
+        follow.ran("t1", "r8");
+      }
+      join.mock.lastCall?.[1](ranSince);
+      page.runId = "r9";
+      follow.listed([{ ...row("idle"), updatedAt: 1 }]);
+      await flush();
+
+      expect(join.mock.calls.map(([, , was]) => was)).toEqual([false, news]);
+    });
+
+    it("is still news when a late answer is for a thread left since", async () => {
+      const { follow, join } = over();
+      follow.restored("t1", null);
+      follow.restored("t9", null);
+      follow.listed([row("idle")]);
+      await flush();
+
+      expect(join.mock.lastCall?.[2]).toBe(true);
+    });
+
+    it.each([
+      ["did not connect to it", false, true],
+      ["connected to it", true, false],
+    ])("found going first is news when the chat %s", async (_, connects, news) => {
+      const { follow, join, page } = over();
+      follow.restored("t1", null);
+      page.status = "running";
+      follow.listed([row("running")]);
+      await flush();
+      if (connects) {
+        follow.connecting();
+      }
+      page.status = "idle";
+      follow.listed([row("idle")]);
+      await flush();
+
+      expect(join.mock.lastCall).toEqual(["ended", expect.any(Function), news]);
+    });
+
+    it("is news once a join drew the thread", async () => {
+      const { follow, join, page } = over();
+      follow.listed([row("idle")]);
+      await flush();
+      follow.joined("t1");
+      page.runId = "r8";
+      follow.listed([{ ...row("idle"), updatedAt: 1 }]);
+      await flush();
+
+      expect(join.mock.calls.map(([, , news]) => news)).toEqual([false, true]);
     });
 
     it("is not drawn when the chat's stream declared it, a restore drew it or the chat asked for it", async () => {
@@ -164,7 +302,7 @@ describe("RunFollower", () => {
       follow.listed([row("idle")]);
       await flush();
 
-      expect(join.mock.calls).toEqual([["running"], ["ended"]]);
+      expect(join.mock.calls.map(([status]) => status)).toEqual(["running", "ended"]);
     });
 
     it("is not looked for again until the open thread's row moves, or where a row has no date", async () => {

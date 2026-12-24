@@ -23,7 +23,13 @@ export {
   WIDGETS_TAG,
 } from "./constants.js";
 export type { ClientTool } from "./tools/client_tool_registry.js";
+export type { ArgumentDisplay, ArgumentDisplays } from "./tools/parse_argument_displays.js";
 export type { WidgetInclude, WidgetReference } from "./ui/place/widget_reference.js";
+export type {
+  ToolPayload,
+  ToolPayloadFormatter,
+  ToolPayloadSource,
+} from "./ui/progress/tool_call_card.js";
 export { AgUiWidget } from "./widget/ag_ui_widget.js";
 export { AgUiWidgets } from "./widget/ag_ui_widgets.js";
 export { defineWidget } from "./widget/define_widget.js";

@@ -59,7 +59,7 @@ function mount(
 }
 
 function find(element: HTMLElement, part: string): HTMLElement {
-  return element.shadowRoot?.querySelector(`[part="${part}"]`) as HTMLElement;
+  return element.shadowRoot?.querySelector(`[part~="${part}"]`) as HTMLElement;
 }
 
 const cards = (element: AgUiWidgets) => [...find(element, "widgets").children] as AgUiWidget[];

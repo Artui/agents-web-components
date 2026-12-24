@@ -42,6 +42,18 @@ describe("DetachedRuns", () => {
     expect(await running(runs())).toBe(false);
   });
 
+  it.each([
+    ["no run", 404, null],
+    ["nothing it could learn", 503, undefined],
+  ])("tells a thread with %s apart, by a %i", async (_, status, page) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(status, {})),
+    );
+
+    expect(await runs().probe("t1")).toBe(page);
+  });
+
   it("reads a running run from one JSON page of its log", async () => {
     const fetch = vi.fn(async () => json(200, recorded.probeRunning.body));
     vi.stubGlobal("fetch", fetch);

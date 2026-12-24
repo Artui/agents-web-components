@@ -18,6 +18,10 @@ The menu opens when a trigger character starts a word: at the start of the messa
 break, or after an opening bracket. It searches as the person types, after a pause of 150 milliseconds, and a space
 ends the search. So `a@b.com` and `# Heading` open nothing.
 
+A trigger is one character that is no letter, digit, space or `/`, and an emoji can be one. It has to be a single
+code point: an emoji with a skin tone or a variation selector, or one joined from several, is more than one, and
+its entry is dropped.
+
 | Key | With a row active |
 | --- | --- |
 | Up, Down | Move, going round at either end |
@@ -26,7 +30,8 @@ ends the search. So `a@b.com` and `# Heading` open nothing.
 | Escape | Close the menu, for this mention, until its trigger is deleted |
 
 Each search also says which conversation is open, as [`thread`](contract/mentions.md#searching), once something has
-been sent in it. A server can then leave that conversation out of what `#` offers.
+been sent in it. A server can then leave that conversation out of what `#` offers. A `conversationStore` of your
+own without `isUnsent` names a new conversation too, so a server must accept an id it does not know.
 
 A click or a tap on a row chooses it. Focus stays in the message field throughout, which names the active row
 to a screen reader (`aria-activedescendant`), and a key an input method is composing with is left to it.

@@ -80,9 +80,10 @@ limited to what this caller may see:
 - A `name` the list does not hold answers `404`.
 - `thread` is the id of the conversation the person is in, the `threadId` its [runs](run.md) carry, sent under every
   trigger. It is there so that a server can leave that conversation out of what it offers. It is **optional both ways**:
-  a client sends no such key while nothing has been sent in the conversation, and a server may ignore it. It is a
-  **claim from the browser**: a hint for what to leave out, never a reason to offer something, or to say whether a
-  conversation exists.
+  a client leaves the key out while it knows that nothing has been sent in the conversation, and a server may ignore
+  it. A chat whose own conversation store has no `isUnsent` cannot know that, and names a new conversation too, so a
+  server must accept an id it does not know. It is a **claim from the browser**: a hint for what to leave out, never a
+  reason to offer something, or to say whether a conversation exists.
 - `kind` is the server's own word, and one trigger may answer several kinds (people and teams under
   `@`). `id` is a string, unique within its kind. `description` is optional.
 
