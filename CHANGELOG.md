@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   log is asked once more each time the open thread's row changes.
   Host opt-in: none for a chat that already sets those attributes. One that does not follow behaves as before and
   sends nothing new.
+- **`ag-ui-run-finished` fires for a run that started and ended between two checks.** The chat drew such a run and
+  told the host nothing, so a page showing data the agent had changed stayed stale. It now fires once the run is on
+  screen, once per run, with the added calls in `tools`, `invalidated` empty, and `outcome` `"failed"` or
+  `"completed"`. A run the server cancelled reads `"completed"`, since its run log does not tell the two apart. A run
+  that ended before the thread was opened is not reported.
+  Host opt-in: none. An existing listener on a chat that follows its server's runs now also hears these.
 - **A `delegate_to` card links to the agent's thread.** Mentioning an agent hands the work to a thread of its own,
   where it may wait for the person's approval, and the card that handed it over had no link. It now draws the link a
   `start_session` card draws, live and after a reload, with the same needs-you wording once the list holds the thread

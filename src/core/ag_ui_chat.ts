@@ -18,6 +18,7 @@ import {
   MESSAGE_ROLE,
   OPEN_EDITOR_EVENT,
   PAGE_MAP_CONTEXT,
+  RUN_FINISHED_EVENT,
   STATE_EVENT,
   STORAGE_ROOT,
   SUBMIT_EVENT,
@@ -147,6 +148,7 @@ import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { DockWidthDetail } from "./events/dock_width_detail.js";
 import type { MaximizeDetail } from "./events/maximize_detail.js";
 import type { OpenEditorDetail } from "./events/open_editor_detail.js";
+import type { RunFinishedDetail } from "./events/run_finished_detail.js";
 import type { StateDetail } from "./events/state_detail.js";
 import type { SubmitDetail } from "./events/submit_detail.js";
 import type { TabsDetail } from "./events/tabs_detail.js";
@@ -1042,7 +1044,7 @@ export class AgUiChat extends HTMLElement {
     threadId: () => this.#sentThread(),
     runs: () => this.#detachedRuns(),
     idle: () => !this.#busy() && this.#joined === null,
-    join: (status, forget) => this.#joinServerRun(status, forget),
+    join: (status, forget, news) => this.#joinServerRun(status, forget, news),
   });
   /** A {@link newChat} asked for before the element connected, to start at connect. */
   #newChatOnConnect = false;
@@ -1660,14 +1662,9 @@ export class AgUiChat extends HTMLElement {
       stopRun: () => this.#stopRun(),
       runningOnServer: (threadId) => {
         const probe = this.#detachedRuns()?.probe(threadId);
-        // A run the restore finds parked is drawn and offered by it, so it is this chat's own.
         return (
           probe?.then((page) => {
-            if (page?.status === "waiting") {
-              this.#follower.ran(threadId, page.runId);
-            } else if (page !== null && page.status !== "running") {
-              this.#follower.drew(threadId, page.runId);
-            }
+            this.#follower.restored(threadId, page);
             return page?.status === "running";
           }) ?? null
         );
@@ -1680,6 +1677,7 @@ export class AgUiChat extends HTMLElement {
           // A host's send waiting on the restore has taken its hold over.
           const waited = this.#sending !== this.#restoreHold?.hold;
           this.#setRunning(true);
+          this.#follower.connecting();
           const run = client.reattach();
           this.#joined = waited ? run : null;
         }
@@ -2881,15 +2879,33 @@ export class AgUiChat extends HTMLElement {
    * any run. A run parked or over has no stream left to follow, so the thread
    * is restored instead, which draws what the run stored and offers the
    * approvals it waits on, as opening the thread would.
+   *
+   * One over that is `news` is reported as the end of any run is, once it is drawn.
    */
-  #joinServerRun(status: FollowedStatus, forget: (ranSince: boolean) => void): void {
+  #joinServerRun(status: FollowedStatus, forget: (ranSince: boolean) => void, news: boolean): void {
     if (status !== "running") {
-      this.#restoreInPlace(forget);
+      const { threadId } = this.#history;
+      this.#restoreInPlace(forget, (called) => {
+        this.#follower.joined(threadId);
+        if (news && status !== "waiting") {
+          this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
+            threadId,
+            // This page's own tools ran in a page like it, which is not the server.
+            tools: called.map((name) => ({
+              name,
+              side: this.#tools.has(name) ? "client" : "server",
+            })),
+            invalidated: [],
+            outcome: status === "failed" ? "failed" : "completed",
+          });
+        }
+      });
       return;
     }
     const client = this.#ensureClient();
     if (client.canReattach) {
       this.#setRunning(true);
+      this.#follower.connecting();
       void client.reattach();
     }
   }
@@ -2898,9 +2914,12 @@ export class AgUiChat extends HTMLElement {
    * Restore the thread on screen under a person who asked for nothing. It stays
    * until the new one has loaded, and for good when nothing comes, which `forget`
    * tells the follower. What the composer holds stays, attachments included, and
-   * so do the reader's place and focus.
+   * so do the reader's place and focus. `drew` hears the tools whose calls it added.
    */
-  #restoreInPlace(forget: (ranSince: boolean) => void): void {
+  #restoreInPlace(
+    forget: (ranSince: boolean) => void,
+    drew: (called: readonly string[]) => void,
+  ): void {
     const started = this.#runsStarted;
     void this.#history.rehydrate(null, {
       clear: () => {
@@ -2918,6 +2937,7 @@ export class AgUiChat extends HTMLElement {
         };
       },
       failed: () => forget(this.#runsStarted !== started),
+      drew,
     });
   }
 

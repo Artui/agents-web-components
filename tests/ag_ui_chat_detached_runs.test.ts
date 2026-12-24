@@ -11,7 +11,7 @@
 
 import { HttpAgent, type Message } from "@ag-ui/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_TAG, THREAD_EVENT } from "../src/constants.js";
+import { ELEMENT_TAG, RUN_FINISHED_EVENT, THREAD_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type {
   ClientConversationStore,
@@ -19,6 +19,7 @@ import type {
 } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { DetachedHttpAgent } from "../src/core/detached_http_agent.js";
+import type { RunFinishedDetail } from "../src/core/events/run_finished_detail.js";
 import type { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import recorded from "./fixtures/detached_runs.json";
 import queued from "./fixtures/queued_start.json";
@@ -118,6 +119,8 @@ class Server {
   readonly replays: ((init: RequestInit | undefined) => Response)[] = [];
   /** How the next loads of a thread are answered, in place of what it stores. */
   readonly loadAnswers: (() => Response | Promise<Response>)[] = [];
+  /** What the next probes are answered with, one each, before the thread's page. */
+  readonly probeAnswers: (() => Response)[] = [];
   probeHold: Promise<void> | null = null;
   /** What the next probes wait for, one each, before {@link probeHold}. */
   readonly probeHolds: Promise<void>[] = [];
@@ -158,6 +161,10 @@ class Server {
     }
     if (route === "events/" && query.includes("limit=1")) {
       await (this.probeHolds.shift() ?? this.probeHold);
+      const probed = this.probeAnswers.shift();
+      if (probed !== undefined) {
+        return probed();
+      }
       if (!this.running.has(thread)) {
         return json(404, recorded.probeNeverRan.body);
       }
@@ -1555,6 +1562,30 @@ const FOLLOWING = [
   },
 ];
 
+/** Every end of a run the chat reports from now on. */
+function finishes(el: AgUiChat): RunFinishedDetail[] {
+  const heard: RunFinishedDetail[] = [];
+  el.addEventListener(RUN_FINISHED_EVENT, (event) =>
+    heard.push((event as CustomEvent<RunFinishedDetail>).detail),
+  );
+  return heard;
+}
+
+/** A call a run made on `t4` and its answer, in the shape the recorded history holds one. */
+function storeCall(server: Server, id: string, name: string, args = "{}"): void {
+  const [, turn] = listedRows.approvalHistory;
+  const [call] = turn?.toolCalls ?? [];
+  server.stored.set("t4", [
+    ...(server.stored.get("t4") ?? []),
+    {
+      ...turn,
+      id: `m-${id}`,
+      toolCalls: [{ ...call, id, function: { name, arguments: args } }],
+    },
+    { id: `t-${id}`, role: "tool", toolCallId: id, content: "done" },
+  ]);
+}
+
 describe.each(FOLLOWING)(
   "a run the server starts and ends between two checks, under $by",
   (way) => {
@@ -1601,6 +1632,180 @@ describe.each(FOLLOWING)(
       await way.look(server, 4);
       expect(loads(server)).toBe(2);
       expect(replays(server)).toEqual([]);
+    });
+
+    it("is reported as finished once it is drawn, once, with the calls it made", async () => {
+      const { el, server } = await opened();
+      storeCall(server, "call-early", "early_tool");
+      endServerRun(server, "r7", "the second answer");
+      await way.look(server, 1);
+      el.registerTool({
+        name: "open_page",
+        description: "",
+        parameters: { type: "object", properties: {} },
+        handler: () => undefined,
+      });
+      const heard = finishes(el);
+      const drawn: boolean[] = [];
+      el.addEventListener(RUN_FINISHED_EVENT, () =>
+        drawn.push(transcriptText(el).includes("The report is in")),
+      );
+      storeCall(server, "call-1", "delete_invoice");
+      storeCall(server, "call-2", "open_page");
+      storeCall(server, "call-3", "load_capability", '{"id":"billing"}');
+      endServerRun(server, "r8");
+      await way.look(server, 2);
+      await way.look(server, 3);
+      await way.look(server, 4);
+
+      expect(heard).toEqual([
+        {
+          threadId: "t4",
+          tools: [
+            { name: "delete_invoice", side: "server" },
+            { name: "open_page", side: "client" },
+          ],
+          invalidated: [],
+          outcome: "completed",
+        },
+      ]);
+      expect(drawn).toEqual([true]);
+    });
+
+    it("is reported as failed when its log says so", async () => {
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      endServerRun(server);
+      server.pages.set("t4", { ...recorded.probeIdle.body, run_id: "r7", status: "failed" });
+      await way.look(server, 1);
+
+      expect(heard).toEqual([{ threadId: "t4", tools: [], invalidated: [], outcome: "failed" }]);
+    });
+
+    it("is reported on a thread that had no run when it was opened", async () => {
+      const { el, server } = mount(way.attrs);
+      server.stored.set("t4", [{ id: "u-r6", role: "user", content: "First question" }]);
+      await el.switchThread("t4");
+      await settle();
+      const heard = finishes(el);
+      endServerRun(server);
+      await way.look(server, 1);
+
+      expect(heard).toHaveLength(1);
+    });
+
+    it("is not reported when it ended before the thread was opened", async () => {
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      await way.look(server, 1);
+      await way.look(server, 2);
+
+      expect(heard).toEqual([]);
+    });
+
+    it("is not reported when it may have ended before, since the log did not answer then", async () => {
+      const { el, server } = mount(way.attrs);
+      const heard = finishes(el);
+      server.stored.set("t4", [{ id: "u-r6", role: "user", content: "First question" }]);
+      endServerRun(server, "r6", "the first answer");
+      server.probeAnswers.push(() => json(503, {}));
+      await el.switchThread("t4");
+      await settle();
+      server.loadAnswers.push(() => json(503, {}));
+      await way.look(server, 1);
+      await way.lookAgain(server, 1);
+      await way.look(server, 2);
+      expect(loads(server)).toBe(3);
+      expect(heard).toEqual([]);
+
+      endServerRun(server);
+      await way.look(server, 3);
+      expect(heard).toHaveLength(1);
+    });
+
+    it("is reported after a redraw whose own look at the log went unanswered", async () => {
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      endServerRun(server);
+      const page = server.pages.get("t4");
+      server.probeAnswers.push(
+        () => json(200, page),
+        () => json(503, {}),
+      );
+      await way.look(server, 1);
+      endServerRun(server, "r8", "a later answer");
+      await way.look(server, 2);
+
+      expect(transcriptText(el)).toContain("a later answer");
+      expect(heard).toHaveLength(2);
+    });
+
+    it("is reported by the load that draws it, not by one that is refused", async () => {
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      endServerRun(server);
+      server.loadAnswers.push(() => json(503, {}));
+      await way.look(server, 1);
+      expect(heard).toEqual([]);
+
+      await way.lookAgain(server, 1);
+      await way.look(server, 2);
+      await way.look(server, 3);
+      expect(heard).toHaveLength(1);
+    });
+
+    it("is not reported while it is parked on a person", async () => {
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      parkOnApproval(server);
+      await way.lookParked(server, 1);
+
+      expect(approveButton(el)).not.toBeNull();
+      expect(heard).toEqual([]);
+    });
+
+    it("is reported once when it is the chat's own", async () => {
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      server.starts.push(() => sse(finishedRun("r8", "the next answer", "t4")));
+      composerSend(el, "And another");
+      await settle();
+      endServerRun(server, "r8", "the next answer");
+      await way.look(server, 1);
+      await way.look(server, 2);
+
+      expect(heard).toHaveLength(1);
+    });
+
+    it("is reported once when the chat joined it going, and a later look finds it over", async () => {
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      server.pages.set("t4", SERVER_RUN_PAGE);
+      server.replays.push(() => sse(finishedRun("r7", "The report is in", "t4")));
+      await way.lookRunning(server, 1);
+      endServerRun(server);
+      await way.look(server, 2);
+      await way.look(server, 3);
+
+      expect(transcriptText(el)).toContain("The report is in");
+      expect(heard).toHaveLength(1);
+    });
+
+    it("is reported once when the chat lost it going and draws it once it is over", async () => {
+      quietAgentErrors();
+      const { el, server } = mount(way.attrs);
+      const heard = finishes(el);
+      server.stored.set("t4", [{ id: "u-r6", role: "user", content: "First question" }]);
+      server.running.add("t4");
+      server.pages.set("t4", SERVER_RUN_PAGE);
+      server.replays.push(() => json(503, {}));
+      await el.switchThread("t4");
+      await settle();
+      endServerRun(server);
+      await way.look(server, 1);
+      await way.look(server, 2);
+      expect(transcriptText(el)).toContain("The report is in");
+      expect(heard.map(({ outcome }) => outcome)).toEqual(["failed"]);
     });
 
     it("is drawn on a thread no run was known on when it was opened", async () => {

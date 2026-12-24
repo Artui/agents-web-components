@@ -94,7 +94,8 @@ export const ATTACHMENT_EVENT = "ag-ui-attachments";
  * state; this needs nothing of the agent at all.
  *
  * Fires once per interaction rather than once per tool round, on completion,
- * error and cancellation alike, since a partial write is still a write.
+ * error and cancellation alike, since a partial write is still a write. A chat
+ * that follows its server's runs fires it too for one it only found over, once drawn.
  */
 export const RUN_FINISHED_EVENT = "ag-ui-run-finished";
 

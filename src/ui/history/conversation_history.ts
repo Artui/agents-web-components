@@ -23,6 +23,7 @@ import { toolStatusFromOutcome } from "../../core/tool_outcome.js";
 import { turnsBefore } from "../../core/turns_before.js";
 import { answerUnansweredCalls, metadataOrTopLevel, toolCallIds } from "../../core/utils.js";
 import type { MaybeAsync } from "../../core/when_ready.js";
+import { skillNameFrom } from "../../skills/skill_name_from.js";
 import type { ToolCatalog } from "../../tools/tool_catalog.js";
 import { childSessionMessage } from "../progress/child_session_message.js";
 import { renderChildSessionMessage } from "../progress/child_session_report.js";
@@ -49,6 +50,8 @@ export interface InPlaceRestore {
   readonly clear: () => (() => void) | null;
   /** The restore drew nothing: no messages came, or `clear` returned `null`. */
   readonly failed: () => void;
+  /** The restore is on screen: the names of the tools whose calls it added, in order. */
+  readonly drew: (called: readonly string[]) => void;
 }
 
 /** What conversation history needs from the element that owns it. */
@@ -1175,7 +1178,10 @@ export class ConversationHistory {
         return;
       }
       let drawn: (() => void) | null = null;
+      let called: readonly string[] = [];
       if (inPlace !== undefined) {
+        // Before the clear, which lets go of the conversation this is told against.
+        called = this.#calledSince(messages ?? []);
         drawn = messages === null ? null : inPlace.clear();
         if (drawn === null) {
           inPlace.failed();
@@ -1239,6 +1245,7 @@ export class ConversationHistory {
       if (reason !== null) {
         this.#host.threadChanged(threadId, reason);
       }
+      inPlace?.drew(called);
       if (checkpoint !== null) {
         // A listener is host code, and can stop the restore as a replayed
         // renderer can. Resuming then answered the call into the conversation
@@ -1296,6 +1303,25 @@ export class ConversationHistory {
       return read?.messages ?? null;
     }
     return store.loadMessages(threadId).catch(() => null);
+  }
+
+  /**
+   * The names of the tools `messages` calls and the conversation on screen does not. A
+   * capability load is left out, as it is of a live run's: it moves nothing a host renders.
+   */
+  #calledSince(messages: readonly Message[]): readonly string[] {
+    const onScreen = this.#host.client()?.messages ?? this.#restored;
+    const seen = new Set(onScreen.flatMap(callsOf).map(({ id }) => id));
+    return messages
+      .flatMap(callsOf)
+      .filter(({ id }) => !seen.has(id))
+      .map((call) => ({
+        id: call.id,
+        name: call.function.name,
+        args: this.#parseArgs(call.function.arguments),
+      }))
+      .filter((call) => skillNameFrom(call) === null)
+      .map(({ name }) => name);
   }
 
   /** Hand the transcript the guides the stored thread says its runs offered; `null` is unknown. */
@@ -1691,6 +1717,11 @@ interface RestoredToolCall {
  */
 function restoredToolCalls(value: unknown): readonly RestoredToolCall[] {
   return Array.isArray(value) ? value.filter(isRestoredToolCall) : [];
+}
+
+/** The tool calls a message makes: an assistant's, and none for any other. */
+function callsOf(message: Message): readonly RestoredToolCall[] {
+  return restoredToolCalls((message as { toolCalls?: unknown }).toolCalls);
 }
 
 /** Whether an unknown history entry has enough shape to render a tool card. */

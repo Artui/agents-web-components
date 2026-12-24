@@ -53,12 +53,13 @@ export class DetachedRuns {
 
   /**
    * The thread's current or last run, from one JSON page of its log: its
-   * `run_id` and `status`, or `null` for a `404`, any other failure or fault.
+   * `run_id` and `status`, `null` for a `404`, which is a thread with no run, or
+   * `undefined` when nothing could be learned: any other failure or fault.
    *
    * Asked of the server rather than remembered, so it holds across an element
    * a tab host unmounted while the run went on.
    */
-  async probe(threadId: string): Promise<RunProbe | null> {
+  async probe(threadId: string): Promise<RunProbe | null | undefined> {
     const url = `${this.eventsUrl(threadId)}?after=0&limit=1`;
     try {
       const response = await retryUnauthorized(
@@ -75,12 +76,12 @@ export class DetachedRuns {
         this.#retryUnauthorized(),
       );
       if (!response.ok) {
-        return null;
+        return response.status === 404 ? null : undefined;
       }
       const page = (await response.json()) as { run_id?: unknown; status?: unknown };
       return { runId: String(page.run_id), status: String(page.status) };
     } catch {
-      return null;
+      return undefined;
     }
   }
 
