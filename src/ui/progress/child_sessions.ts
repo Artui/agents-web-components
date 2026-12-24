@@ -3,17 +3,24 @@ import type { ThreadMeta, ThreadStatus } from "../../core/conversation_store.js"
 import type { OpenThreadDetail } from "../../core/events/open_thread_detail.js";
 import { ParentBreadcrumb } from "../history/parent_breadcrumb.js";
 import type { UiStrings } from "../ui_strings.js";
+import { type AgentNameFormatter, agentDisplayName } from "./agent_display_name.js";
 import { ChildSessionLink } from "./child_session_link.js";
+import type { ChildSessionMessage } from "./child_session_message.js";
 import { childSessionReceipt } from "./child_session_receipt.js";
+import { renderChildSessionMessage } from "./child_session_report.js";
+import { mentionedHandle } from "./mentioned_handle.js";
 import type { ToolCallCard } from "./tool_call_card.js";
+import { wordChildReport } from "./word_child_report.js";
 
 /** What {@link ChildSessions} needs from the chat it serves. */
 export interface ChildSessionsHost {
   /** The chat element: {@link OPEN_THREAD_EVENT} is dispatched on it. */
   readonly element: HTMLElement;
   /** The transcript's container: a link no longer inside it was drawn over. */
-  readonly transcript: () => Node;
+  readonly transcript: () => HTMLElement;
   readonly strings: () => UiStrings;
+  /** The element's `formatAgentName`, read each time an agent is named; `null` shows the id. */
+  readonly formatAgentName: () => AgentNameFormatter | null;
   /** The thread on screen. */
   readonly activeThread: () => string;
   /** Open `threadId` in this chat, the way a row picked in the drawer does. */
@@ -21,8 +28,8 @@ export interface ChildSessionsHost {
 }
 
 /**
- * The chat's side of child sessions: the link in each card that started one,
- * and the breadcrumb back from a child to its parent.
+ * The chat's side of child sessions: the link in each card that started one, the
+ * card of what a child sent back, and the breadcrumb from a child to its parent.
  *
  * Both read the thread list the chat already holds, from whichever of its two
  * sources last delivered one (the drawer's listing or the status watch), and
@@ -38,6 +45,8 @@ export class ChildSessions {
   readonly #host: ChildSessionsHost;
   readonly #breadcrumb: ParentBreadcrumb;
   readonly #links = new Set<ChildSessionLink>();
+  /** What each report and question card draws, for as long as the card is held elsewhere. */
+  readonly #reports = new WeakMap<Element, ChildSessionMessage>();
   #threads: readonly ThreadMeta[] = [];
   readonly #gone = new Set<string>();
 
@@ -57,16 +66,30 @@ export class ChildSessions {
    * or `delegate_to` receipt. Anything else, a refusal included, leaves the card alone.
    */
   attach(card: ToolCallCard, content: string): void {
-    const receipt = childSessionReceipt(card.element.getAttribute("data-tool-name"), content);
+    const toolName = card.element.getAttribute("data-tool-name");
+    const receipt = childSessionReceipt(toolName, content);
     if (receipt === null) {
       return;
     }
-    const link = new ChildSessionLink(receipt, (target) =>
+    // The result ends a call, so its arguments are whole here, live as after a reload.
+    const link = new ChildSessionLink(receipt, mentionedHandle(toolName, card.args), (target) =>
       this.#open(target.agentId, target.threadId),
     );
     this.#word(link);
     card.subagentSlot.appendChild(link.element);
     this.#links.add(link);
+  }
+
+  /** The card for what a child sent its parent, renamed from here on when a name changes. */
+  report(message: ChildSessionMessage, allowImages: boolean): HTMLElement {
+    const card = renderChildSessionMessage(
+      message,
+      this.#host.strings(),
+      allowImages,
+      this.#reporter(message),
+    );
+    this.#reports.set(card, message);
+    return card;
   }
 
   /** Take a thread list the chat received, rewording every link and the breadcrumb. */
@@ -76,7 +99,8 @@ export class ChildSessions {
         ? withoutParent(meta)
         : meta,
     );
-    this.relocalize();
+    this.#wordLinks();
+    this.shown();
   }
 
   /** The status the held list gives `threadId`, or `null` when it lists none. */
@@ -95,8 +119,25 @@ export class ChildSessions {
     this.#breadcrumb.show(this.#threads, this.#host.activeThread(), this.#host.strings());
   }
 
-  /** Word everything again, after the strings or the list changed. */
+  /** Name every agent again, after the host's formatter changed. */
+  renamed(): void {
+    this.#wordLinks();
+    for (const card of this.#host.transcript().querySelectorAll(".child-report")) {
+      // A host's activity renderer can use the class too, and its card is its own.
+      const message = this.#reports.get(card);
+      if (message !== undefined) {
+        wordChildReport(card, message, this.#host.strings(), this.#reporter(message));
+      }
+    }
+  }
+
+  /** Word everything again, after the strings changed. */
   relocalize(): void {
+    this.renamed();
+    this.shown();
+  }
+
+  #wordLinks(): void {
     const transcript = this.#host.transcript();
     for (const link of this.#links) {
       if (transcript.contains(link.element)) {
@@ -105,12 +146,33 @@ export class ChildSessions {
         this.#links.delete(link);
       }
     }
-    this.shown();
   }
 
   #word(link: ChildSessionLink): void {
     const row = this.#threads.find((meta) => meta.threadId === link.receipt.threadId);
-    link.update(this.#host.strings(), row?.status ?? null);
+    link.update(
+      this.#host.strings(),
+      row?.status ?? null,
+      link.handle ?? this.#named(link.receipt.agentId),
+    );
+  }
+
+  /**
+   * Who a report or a question is from. The server names the configuration there too, so
+   * one from a thread a card here handed to a mentioned agent takes the handle of that
+   * card's link: the agent has one name in one conversation.
+   */
+  #reporter(message: ChildSessionMessage): string {
+    for (const { handle, receipt } of this.#links) {
+      if (handle !== null && receipt.threadId === message.threadId) {
+        return handle;
+      }
+    }
+    return this.#named(message.agentName);
+  }
+
+  #named(agentId: string): string {
+    return agentDisplayName(agentId, this.#host.formatAgentName());
   }
 
   /** A click on a child's report card's link, delegated: the card is drawn by a renderer. */

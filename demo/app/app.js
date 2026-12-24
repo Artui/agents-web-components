@@ -1537,6 +1537,15 @@ function mount(pathname, restart) {
   $("cs-parent").addEventListener("click", () => void chat.switchThread("children-parent"), { signal });
   $("cs-offsite").addEventListener("click", () => void chat.switchThread("children-offsite"), { signal });
   $("cs-reports").addEventListener("click", () => void chat.switchThread("children-reports"), { signal });
+  const agentNames = {
+    researcher: "Invoice research",
+    "supplier-check": "Supplier desk",
+    "ledger-check": "Ledger desk",
+    "risk-review": "Risk <b>review</b>",
+  };
+  $("cs-names").addEventListener("change", () => {
+    chat.formatAgentName = $("cs-names").checked ? (agentId) => agentNames[agentId] ?? agentId : null;
+  }, { signal });
   $("cs-placement").addEventListener("change", (event) => {
     chat.setAttribute("placement", event.target.value);
   }, { signal });

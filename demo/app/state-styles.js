@@ -6,6 +6,7 @@ const MARK = {
   "child-session-link-waiting": "#d97706",
   "child-report-question": "#2563eb",
   "child-report-failed": "#dc2626",
+  "tool-card-field-kind-moment": "#7c3aed",
   "place-withheld": "#7c3aed",
   "bar-place-withheld": "#7c3aed",
   "skill-item-active": "#2563eb",

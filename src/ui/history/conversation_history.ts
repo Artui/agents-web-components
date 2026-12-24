@@ -26,7 +26,6 @@ import type { MaybeAsync } from "../../core/when_ready.js";
 import { skillNameFrom } from "../../skills/skill_name_from.js";
 import type { ToolCatalog } from "../../tools/tool_catalog.js";
 import { childSessionMessage } from "../progress/child_session_message.js";
-import { renderChildSessionMessage } from "../progress/child_session_report.js";
 import type { ChildSessions } from "../progress/child_sessions.js";
 import { messageOrigin, WAKE_ORIGIN } from "../progress/message_origin.js";
 import type { AnswerActions } from "../transcript/answer_actions.js";
@@ -1486,9 +1485,7 @@ export class ConversationHistory {
       const child = childSessionMessage(metadata);
       if (child !== null) {
         const group = this.#host.transcript.ensureGroup();
-        group.append(
-          renderChildSessionMessage(child, this.#host.strings(), this.#host.allowImages()),
-        );
+        group.append(this.#host.childSessions.report(child, this.#host.allowImages()));
         this.#host.transcript.afterGrew();
         return;
       }

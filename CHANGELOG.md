@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `place-withheld` and `bar-place-withheld` while the user withholds the place;
   - `skill-item-active` on the row the keys are on, in the `/` menu and the mentions menu;
   - `skill-scope-personal` and `skill-scope-shared`, or `skill-scope-<value>` for a scope of the server's own;
+  - `tool-card-field-kind-moment` and `tool-card-field-kind-duration`, or `tool-card-field-kind-<kind>` for a kind of the
+    server's own, on a field of a list result's titled row;
   - `connector-status-connected`, `connector-status-unreachable` and `connector-status-team-missing`, with
     `connector-tag-new` and `connector-tag-view-changed`;
   - on a line that says what failed: `status-failed`, `export-status-failed`, `delete-status-failed`,
@@ -26,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none, and nothing looks different until a page styles one. Your rule on the plain name also beats the
   component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
   its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
+- **`formatAgentName`: a host's own name for an agent**, where the chat showed the id its server sent: on the link of a
+  card that started a child session, and in the title and the link of a child's report or question. It is a function
+  from the agent id to a name, set as text, typed `AgentNameFormatter`. Setting it renames what is on screen, and `null`
+  puts the ids back. `data-agent-id` and the detail of `ag-ui-open-thread` keep the id. See
+  [What an agent is called](https://artui.github.io/agents-web-components/tool-calls/#what-an-agent-is-called).
+  Host opt-in: yes, `chat.formatAgentName = (agentId) => names[agentId] ?? agentId`. A host that sets none sees the ids,
+  as before.
+
 - **`<ag-ui-inbox>` takes a `formatRelativeTime` property**, the `RelativeTimeFormatter` the chat takes, which words
   the times its built-in rows draw under `data-row-detail`: plural forms or an absolute date, which the `{n}` strings
   cannot hold. It is read at each write, so one set on drawn rows applies by the next minute's update.
@@ -42,6 +52,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The link to an agent a person mentioned names that agent.** After a mention of @researcher, the `delegate_to` card
+  could read "Open the assistant task": it showed the configuration the agent runs on. It now shows the handle from the
+  call's own arguments, live and after a reload, and so do the title and the link of a report or a question that comes
+  back from that thread while the card is in the transcript. A call with no handle to read shows the id, as before.
+  Host opt-in: none. A test that reads the text of these finds the handle where it found the id.
 - **A card that asks before the tool catalog arrives takes its titles once it does, and hides what it should.** The
   approval card under `approveWithEdits` kept the raw argument names, with no Edit for a flat call, and showed an
   argument marked `x-hidden` until it was answered; the confirmation card did the same for a client tool whose own

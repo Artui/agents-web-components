@@ -7,11 +7,14 @@ export interface ChildSessionReceipt {
   readonly threadId: string;
 }
 
+/** The tool that hands a task to an agent the person mentioned, by its `handle`. */
+export const DELEGATE_TOOL = "delegate_to";
+
 /**
  * The tools whose result is a receipt. `delegate_to`'s work is still queued, so
  * its `run_id` is null and its thread may hold nothing yet.
  */
-const RECEIPT_TOOLS: ReadonlySet<string> = new Set(["start_session", "delegate_to"]);
+const RECEIPT_TOOLS: ReadonlySet<string> = new Set(["start_session", DELEGATE_TOOL]);
 
 /**
  * The receipt in a tool result, or `null` for anything else.
