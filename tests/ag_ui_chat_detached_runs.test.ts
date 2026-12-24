@@ -1167,6 +1167,27 @@ function listRow(server: Server, row: unknown, etag: string): void {
   server.threadList?.push(`id: "${etag}"\ndata: ${JSON.stringify({ threads: [row] })}\n\n`);
 }
 
+/** A run the server started on `t4` and ended before anyone looked: its page, and what it stored. */
+function endServerRun(server: Server, runId = "r7", text = "The report is in"): void {
+  server.running.add("t4");
+  server.pages.set("t4", { ...recorded.probeIdle.body, thread_id: "t4", run_id: runId });
+  server.stored.set("t4", [
+    ...(server.stored.get("t4") ?? []),
+    { id: `m-${runId}`, role: "assistant", content: text },
+  ]);
+}
+
+/** The recorded row of a thread at rest, as `t4`, last written at second `at`. */
+function idleRow(at: number): Record<string, unknown> {
+  const row = listedRows.listed.body.threads.find((listed) => listed.thread_id === "t-read");
+  return { ...row, thread_id: "t4", updated_at: `2026-01-01T00:00:0${at}.000000+00:00` };
+}
+
+/** How many times `t4` was loaded from the store. */
+function loads(server: Server): number {
+  return server.calls.filter((call) => call.url === `${THREADS}t4/`).length;
+}
+
 function approveButton(el: AgUiChat): HTMLButtonElement | null {
   return shadow(el).querySelector<HTMLButtonElement>(
     '[data-tool-name="delete_invoice"] .approval-btn--approve',
@@ -1409,19 +1430,19 @@ describe("a run the server starts on the thread on screen, under data-thread-sta
     stream?.end();
   });
 
-  it("is not looked for when another thread lists running, or the log says it has ended", async () => {
+  it("is not looked for when another thread lists running, and is drawn if over by the time it is", async () => {
     const { el, server } = mount({ "data-detach-runs": "", "data-thread-status": "stream" });
     await openThenWake(el, server);
     listRunning(server, "t9", "e1");
     await settle();
     expect(server.to("events/").length).toBe(1);
 
-    server.pages.set("t4", recorded.probeIdle.body);
+    endServerRun(server);
     listRunning(server, "t4", "e2");
     await settle();
 
-    expect(server.to("events/").length).toBe(2);
     expect(replays(server)).toEqual([]);
+    expect(transcriptText(el)).toContain("The report is in");
   });
 
   it("is not looked for without data-detach-runs", async () => {
@@ -1447,6 +1468,184 @@ describe("a run the server starts on the thread on screen, under data-thread-sta
 
     expect(replays(server)).toEqual([]);
     expect(el.running).toBe(false);
+  });
+});
+
+/** The two ways a chat follows, each with a check of the open thread that a test asks for. */
+const FOLLOWING = [
+  {
+    by: "data-thread-status",
+    attrs: { "data-detach-runs": "", "data-thread-status": "stream" },
+    look: async (server: Server, at: number): Promise<void> => {
+      listRow(server, idleRow(at), `e${at}`);
+      await settle();
+    },
+  },
+  {
+    by: "data-poll-runs",
+    attrs: { "data-detach-runs": "", "data-poll-runs": "" },
+    look: async (): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(5000);
+      await settle();
+    },
+  },
+];
+
+describe.each(FOLLOWING)(
+  "a run the server starts and ends between two checks, under $by",
+  (way) => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** A chat showing `t4` on the run it was opened on, `r6`, over. */
+    async function opened(): Promise<{ el: AgUiChat; server: Server }> {
+      const { el, server } = mount(way.attrs);
+      server.stored.set("t4", [{ id: "u-r6", role: "user", content: "First question" }]);
+      endServerRun(server, "r6", "the first answer");
+      await el.switchThread("t4");
+      await settle();
+      return { el, server };
+    }
+
+    it("is drawn in the open chat, once", async () => {
+      const { el, server } = await opened();
+      await way.look(server, 1);
+      expect(loads(server)).toBe(1);
+
+      endServerRun(server);
+      await way.look(server, 2);
+      expect(transcriptText(el)).toContain("the first answer");
+      expect(transcriptText(el)).toContain("The report is in");
+      expect(el.running).toBe(false);
+
+      await way.look(server, 3);
+      await way.look(server, 4);
+      expect(loads(server)).toBe(2);
+      expect(replays(server)).toEqual([]);
+    });
+
+    it("is drawn on a thread no run was known on when it was opened", async () => {
+      const { el, server } = mount(way.attrs);
+      server.stored.set("t4", [{ id: "u-r6", role: "user", content: "First question" }]);
+      await el.switchThread("t4");
+      await settle();
+      endServerRun(server);
+      await way.look(server, 1);
+
+      expect(transcriptText(el)).toContain("The report is in");
+    });
+
+    it("is not the chat's own finished run, which restores nothing", async () => {
+      const { el, server } = await opened();
+      server.starts.push(() => sse(finishedRun("r8", "the next answer", "t4")));
+      composerSend(el, "And another");
+      await settle();
+      endServerRun(server, "r8", "the next answer");
+      await way.look(server, 1);
+      await way.look(server, 2);
+
+      expect(transcriptText(el)).toContain("the next answer");
+      expect(loads(server)).toBe(1);
+    });
+
+    it("is not the chat's own run that failed before it said it started, whose notice stays", async () => {
+      quietAgentErrors();
+      const { el, server } = await opened();
+      server.starts.push(() => json(500, { error: "no model" }));
+      composerSend(el, "And another");
+      await settle();
+      const sent = String(server.starts_()[0]?.["runId"]);
+      server.pages.set("t4", {
+        ...recorded.probeIdle.body,
+        thread_id: "t4",
+        run_id: sent,
+        status: "failed",
+      });
+      expect(failedText(el)).not.toBe("");
+      await way.look(server, 1);
+
+      expect(failedText(el)).not.toBe("");
+      expect(loads(server)).toBe(1);
+    });
+
+    it("is left alone once the person moved on while the server was asked", async () => {
+      const { el, server } = await opened();
+      endServerRun(server);
+      let answer!: () => void;
+      server.probeHold = new Promise((resolve) => {
+        answer = resolve;
+      });
+      await way.look(server, 1);
+      el.newChat();
+      answer();
+      await settle();
+
+      expect(loads(server)).toBe(1);
+      expect(transcriptText(el)).not.toContain("The report is in");
+    });
+
+    it("gives way to a run going by the time it is restored, which is joined", async () => {
+      const { el, server } = await opened();
+      endServerRun(server);
+      const pages = [server.pages.get("t4"), { ...SERVER_RUN_PAGE, run_id: "r9" }];
+      vi.spyOn(server.pages, "get").mockImplementation(() => pages.shift());
+      server.replays.push(() => sse(finishedRun("r9", "a later answer", "t4")));
+      await way.look(server, 1);
+
+      expect(transcriptText(el)).toContain("a later answer");
+      expect(el.running).toBe(false);
+      expect(replays(server).length).toBe(1);
+    });
+
+    it("restores nothing on every check when the server names no run", async () => {
+      const { server } = await opened();
+      server.pages.set("t4", { status: "idle" });
+      await way.look(server, 1);
+      const loaded = loads(server);
+      await way.look(server, 2);
+      await way.look(server, 3);
+
+      expect(loaded).toBe(2);
+      expect(loads(server)).toBe(loaded);
+    });
+  },
+);
+
+describe("a thread the server renamed", () => {
+  it("is not restored, though its row moved", async () => {
+    const { el, server } = mount({ "data-detach-runs": "", "data-thread-status": "stream" });
+    endServerRun(server, "r6", "the first answer");
+    await el.switchThread("t4");
+    await settle();
+    listRow(server, idleRow(1), "e1");
+    await settle();
+    listRow(server, { ...idleRow(2), title: "Renamed" }, "e2");
+    await settle();
+
+    expect(loads(server)).toBe(1);
+  });
+});
+
+describe("a chat that does not follow", () => {
+  it("asks nothing more of a thread once it is open, with data-detach-runs alone", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { el, server } = mount();
+    endServerRun(server, "r6", "the first answer");
+    await el.switchThread("t4");
+    await settle();
+    const asked = server.calls.length;
+    endServerRun(server);
+    await vi.advanceTimersByTimeAsync(20000);
+    await settle();
+    vi.useRealTimers();
+
+    expect(server.calls.length).toBe(asked);
+    expect(transcriptText(el)).not.toContain("The report is in");
   });
 });
 

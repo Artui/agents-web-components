@@ -15,6 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
 
+### Fixed
+
+- **A chat that follows its server's runs draws one that started and ended between two checks.** With
+  `data-detach-runs` and either `data-thread-status` or `data-poll-runs`, a chat joined only a run it found going or
+  waiting, so an answer that took less than the five seconds between checks was missing until the thread was opened
+  again. The open thread is now restored for it, once per run, and never for the chat's own run or while the chat is
+  busy. The composer keeps its text and files, and the reader their place and focus. A run parked on an approval is
+  restored the same way, which used to empty the composer's file tray. Under `data-thread-status` the run log is asked
+  once more each time the open thread's row changes.
+  Host opt-in: none for a chat that already sets those attributes. One that does not follow behaves as before and
+  sends nothing new.
+
 ## [0.58.0] — 2026-12-24
 
 ### Changed
