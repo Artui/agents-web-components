@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Each file of `src/` exports at most one class or function.** 17 files held several; each export now has a file
+  named for it, and the check that listed those files has no exceptions left. No name, type or behaviour of the
+  package changed, and every entry exports what it did.
+  Host opt-in: none. A host imports nothing differently.
+
 ## [0.57.0] — 2026-12-24
 
 ### Added
