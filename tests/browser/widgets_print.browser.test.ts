@@ -458,6 +458,18 @@ describe("the text beside the widgets in Print all", () => {
       return each.length === 0 ? [] : [each.join(" ")];
     });
 
+  /** The space above each thing on paper that begins a widget or the report, from the one before it. */
+  const gaps = () => {
+    const laid = papers().filter((paper) => paper.shadowRoot?.childElementCount);
+    let foot = 0;
+    return laid.map(({ shadowRoot }) => {
+      const all = [...(shadowRoot?.children ?? [])].map((each) => each.getBoundingClientRect());
+      const above = Math.round((all[0] as DOMRect).top - foot);
+      foot = (all.at(-1) as DOMRect).bottom;
+      return above;
+    });
+  };
+
   /** A card with old data and one path kept as saved, one that is gone, one whose data is withheld, a snapshot. */
   async function mixed(attributes: Record<string, string>): Promise<AgUiWidgets> {
     ids = ["1", "2", "3", "4"];
@@ -530,17 +542,6 @@ describe("the text beside the widgets in Print all", () => {
   it("leaves no space for what it leaves out, and what is between the widgets as it was", async () => {
     const list = await mixed({ [TEXT]: "false" });
     await cdp().send("Emulation.setEmulatedMedia", { media: "print" });
-    /** The space above each thing on paper that begins a widget or the report, from the one before it. */
-    const gaps = () => {
-      const laid = papers().filter((paper) => paper.shadowRoot?.childElementCount);
-      let foot = 0;
-      return laid.map(({ shadowRoot }) => {
-        const all = [...(shadowRoot?.children ?? [])].map((each) => each.getBoundingClientRect());
-        const above = Math.round((all[0] as DOMRect).top - foot);
-        foot = (all.at(-1) as DOMRect).bottom;
-        return above;
-      });
-    };
     button(list).click();
     expect(gaps()).toEqual([0, 32, 32]);
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(
@@ -580,6 +581,30 @@ describe("the text beside the widgets in Print all", () => {
     await card(list, "2").refresh();
     await settled();
     expect(isBack(list)).toBe(true);
+  });
+
+  it("leaves no space before what follows a widget that is lost while on paper", async () => {
+    ids = ["1", "2"];
+    const list = await mount({ [TEXT]: "false" });
+    await cdp().send("Emulation.setEmulatedMedia", { media: "print" });
+    button(list).click();
+    routes["POST 1/refresh/"] = () => refused(403);
+    await card(list, "1").refresh();
+    await settled();
+    expect(gaps()).toEqual([0]);
+  });
+
+  it("says nothing of data that is late where the notes are not kept", async () => {
+    ids = ["1"];
+    routes["GET 1/"] = () => detail("1", {}, COMPONENTS, null);
+    routes["POST 1/refresh/"] = () => new Promise(() => {});
+    const list = place({ [TEXT]: "title" });
+    await vi.waitFor(() => expect(field(card(list, "1"))).not.toBeNull());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    button(list).click();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(dialogs).toBe(1);
+    expect(onPaper()).toEqual([["Report 1", "drawn "]]);
   });
 });
 

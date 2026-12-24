@@ -338,9 +338,9 @@ export class MentionsMenuView {
     if (limit !== null) {
       input.setAttribute("maxlength", limit);
     }
-    // Moving the selection keeps what is typed next out of this step, so Undo takes it back alone.
+    // Chromium adds what is typed next to this step unless the selection is set, even to where the
+    // caret already is, and Undo would then take both back at once.
     const caret = start + text.length;
-    input.setSelectionRange(start, caret);
     input.setSelectionRange(caret, caret);
   }
 
