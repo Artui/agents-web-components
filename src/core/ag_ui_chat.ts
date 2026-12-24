@@ -1329,6 +1329,7 @@ export class AgUiChat extends HTMLElement {
       confirmPredicate: () => this.confirmPredicate,
       navigate: () => this.navigate,
       approveWithEdits: () => this.approveWithEdits,
+      locale: () => this.locale,
       approvalRenderer: () => this.approvalRenderer,
       alwaysAllow: () => {
         const url = this.#connectorsUrl();
