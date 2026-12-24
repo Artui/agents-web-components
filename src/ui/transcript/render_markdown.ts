@@ -160,6 +160,24 @@ export interface RenderMarkdownOptions {
   readonly allowImages?: boolean;
 }
 
+/** `text` as one paragraph of characters, its line breaks kept. */
+function asTyped(text: string): string {
+  const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  return `<p>${escaped.replace(/\r\n?|\n/g, "<br>")}</p>`;
+}
+
+/**
+ * marked recurses once per nesting level, so a deeply nested text overflows the stack. It is
+ * then drawn as typed: a throw here would also take the messages drawn with it.
+ */
+function parsed(text: string): string {
+  try {
+    return parser.parse(text, { async: false });
+  } catch {
+    return asTyped(text);
+  }
+}
+
 /**
  * Render markdown (and any embedded raw HTML) to a sanitised HTML string.
  *
@@ -167,15 +185,15 @@ export interface RenderMarkdownOptions {
  * DOMPurify strips everything outside {@link SANITIZE_CONFIG} — scripts, event
  * handlers, `javascript:` URLs, `data-*`/`aria-*`, and every class but a code
  * fence's `language-*` hint. Links come out with `target="_blank"` and
- * `rel="noopener noreferrer"`.
+ * `rel="noopener noreferrer"`. A text the parser cannot take comes out escaped instead,
+ * through the same sanitiser.
  *
  * The returned string is the sanitiser's own output, trimmed. Nothing edits it
  * afterwards, so what a caller inserts is what DOMPurify approved.
  */
 export function renderMarkdown(text: string, options?: RenderMarkdownOptions): string {
   const allowImages = options?.allowImages === true;
-  const rendered = parser.parse(text, { async: false });
   return sanitizer()
-    .sanitize(rendered, allowImages ? SANITIZE_CONFIG_WITH_IMAGES : SANITIZE_CONFIG)
+    .sanitize(parsed(text), allowImages ? SANITIZE_CONFIG_WITH_IMAGES : SANITIZE_CONFIG)
     .trim();
 }

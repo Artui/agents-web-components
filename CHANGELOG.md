@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or behaviour of the package changed, and every entry exports what it did.
   Host opt-in: none. A host imports nothing differently.
 
+### Fixed
+
+- **A text nested too deeply for the markdown parser is drawn as typed.** A few thousand `>` or `- ` in a row
+  overflowed the parser's stack, and the throw left the text undrawn: a delivery holding one lost all of itself,
+  the person's own line included. `renderMarkdown` now returns such a text as characters, with its line breaks, so
+  an answer, a delivery, a child's report, `<ag-ui-answer>` and A2UI text all draw it. Markup in it makes no element.
+  Host opt-in: none.
+
 ## [0.57.0] — 2026-12-24
 
 ### Added
