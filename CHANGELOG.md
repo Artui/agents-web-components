@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A message of very many nested HTML tags no longer hangs the browser tab.** Browsers take time quadratic in how
+  deep HTML nests, so 100,000 `<div>` or `<b>` in one message held the page for over 10 seconds, and 40,000
+  `<template>` crashed the tab. `renderMarkdown` now returns a text that would hold more than 1,000 elements open at
+  once as characters, with its line breaks, as it does one nested too deeply for the markdown parser. An answer holds a few dozen, and tags beside each other do not add up, except `<template>`,
+  which counts closed or not. An unfenced tag that is never closed, such as `<name>`, does count.
+  Host opt-in: none.
+
 ## [0.62.0] — 2026-12-24
 
 ### Added
