@@ -1050,7 +1050,7 @@ list.addEventListener("ag-ui-widgets-loaded", ({ detail }) => {
 - It stays in your page, so your own CSS styles it, and `::part(shared-mark)` does not. Reading the list again
   neither builds nor moves it, and keeps the focus in it. Change it or take it away whenever you like.
 - A link in it comes after the title and before the card's buttons in the Tab order. A long text wraps in a
-  narrow card; give an image a width of its own.
+  narrow card; give an image a width of its own, and let a row of avatars wrap or cap how many you show.
 - It is not printed, as the word is not.
 - The element puts nothing of the server's there. A title you write into it is text a person typed: set it with
   `textContent`, never as markup.
