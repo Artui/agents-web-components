@@ -46,8 +46,10 @@ export const CONFIRMATION_STYLES: string = `
   word-break: break-word;
 }
 
-/* The labelled list, in the card's own face: only the exact text is code. */
+/* The labelled list, in the card's own face: only the exact text is code. Taller
+   than that text, since it is what the person reads before they answer. */
 .confirm-args[data-formatted] {
+  max-height: 260px;
   font-family: inherit;
   white-space: normal;
 }
