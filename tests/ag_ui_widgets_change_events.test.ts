@@ -360,6 +360,25 @@ describe("the other lists of the page", () => {
     expect(sent.slice(before)).toEqual([remove("1")]);
   });
 
+  it.each([
+    ["204", GONE],
+    ["404", refusal(404)],
+  ])("tell nothing of a delete they heard of first, their own answered %s", async (_name, late) => {
+    routes[remove("1")] = [GONE, late];
+    const [one, other] = [await mountList(), await mountList()];
+    const events = [document, other].map((each) => heard(each));
+    holding = remove("1");
+    agree(one, "1", "delete");
+    agree(other, "1", "delete");
+    await settle();
+    held.shift()?.();
+    await settle();
+    expect(ids(other)).not.toContain("1");
+    await release();
+    expect(asked(remove("1"))).toBe(2);
+    expect(events).toEqual([[deleted("1")], []]);
+  });
+
   it("read again where a read on its way may be from before the change", async () => {
     const element = await mountList();
     for (const [type, detail] of [
@@ -483,10 +502,43 @@ describe("a widget that stands by itself", () => {
     expect(late.shared).toBe(false);
   });
 
+  it("forgets a share heard during a fetch that failed, once a retry reads it", async () => {
+    const personal = { ...widgets.detailSnapshot.body, id: "1" };
+    routes[get("1")] = [refusal(503), { status: 200, body: personal }];
+    holding = get("1");
+    const element = await mountWidget("1");
+    tell(SHARED, { id: "1", shared: true });
+    await release();
+    expect(element.shared).toBeNull();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(asked(get("1"))).toBe(2);
+    expect(element.shared).toBe(false);
+  });
+
   it("hears nothing once off the page", async () => {
     const element = await mountWidget("1");
     element.remove();
     tell(DELETED, { id: "1" });
     expect(status(element)).toBe("");
+  });
+});
+
+describe("an element taken off the page", () => {
+  it("takes back every listener it put on the document", async () => {
+    const adds = vi.spyOn(document, "addEventListener");
+    const removes = vi.spyOn(document, "removeEventListener");
+    const elements = [await mountList(), await mountWidget("1")];
+    for (const element of elements) {
+      element.remove();
+    }
+    await settle();
+    const kept = adds.mock.calls.filter(
+      ([type, listener]) =>
+        !removes.mock.calls.some(([gone, from]) => gone === type && from === listener),
+    );
+    expect(adds.mock.calls.map(([type]) => type)).toEqual(
+      expect.arrayContaining([DELETED, SHARED]),
+    );
+    expect(kept.map(([type]) => type)).toEqual([]);
   });
 });

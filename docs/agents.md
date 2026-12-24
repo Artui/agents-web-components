@@ -300,8 +300,11 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   `RelativeTimeFormatter` type (epoch milliseconds in, the text out): for plural forms or an
   absolute date, which a `{n}` string cannot hold. The inbox does not read the chat's, so give both
   the same function to word a time alike. Setting it redraws nothing: rows already drawn pick it up
-  by the next minute's update, and `null` (the default) returns to the strings. A row the server
-  sent with no `updated_at` passes `NaN`, which `Intl` refuses with a `RangeError`, so check for it:
+  by the next minute's update, and `null` (the default) returns to the strings, as `undefined` does.
+  A row whose time the function throws for says it in the strings, as every row does under any other
+  value that is not a function, and the console warns once for each such formatter. A row the server
+  sent with no `updated_at` passes `NaN`, which `Intl` refuses with a `RangeError`, so check for it to
+  say something of your own there:
 
   ```js
   const date = new Intl.DateTimeFormat("pl", { dateStyle: "medium" });

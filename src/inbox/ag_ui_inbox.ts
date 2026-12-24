@@ -75,7 +75,7 @@ export class AgUiInbox extends HTMLElement {
   /**
    * The host's words for the built-in rows' times, `null` (the default) for the
    * {@link strings}. Read at each write, so one set on drawn rows applies by the
-   * next minute's update.
+   * next minute's update. A time it throws for is said by the {@link strings}.
    */
   formatRelativeTime: RelativeTimeFormatter | null = null;
 
@@ -100,11 +100,10 @@ export class AgUiInbox extends HTMLElement {
   readonly #answering = new Set<string>();
   /** Threads whose last in-place answer failed. */
   readonly #failed = new Set<string>();
+  /** The formatter last warned about, so that one set is warned about once. */
+  #warnedFormat: unknown;
   /** The built-in rows' times, which move on with no change in the provider. */
-  readonly #times = new RowTimes((timestamp) => {
-    const format = this.formatRelativeTime;
-    return format === null ? inboxRelativeTime(timestamp, this.#strings) : format(timestamp);
-  });
+  readonly #times = new RowTimes((timestamp) => this.#timeInWords(timestamp));
 
   constructor() {
     super();
@@ -397,6 +396,26 @@ export class AgUiInbox extends HTMLElement {
       next.focus();
     }
   };
+
+  /** A formatter words the time only: one that fails must not cost the rows that wait. */
+  #timeInWords(timestamp: number): string {
+    const format = this.formatRelativeTime;
+    // A host that is not typed may set `undefined`, which is none set, as `null` is.
+    if (format !== null && format !== undefined) {
+      try {
+        return format(timestamp);
+      } catch (error) {
+        if (!Object.is(format, this.#warnedFormat)) {
+          this.#warnedFormat = format;
+          console.warn(
+            "ag-ui-inbox: formatRelativeTime failed, so the inbox's own words say the time",
+            error,
+          );
+        }
+      }
+    }
+    return inboxRelativeTime(timestamp, this.#strings);
+  }
 
   #render(): void {
     const strings = this.#strings;

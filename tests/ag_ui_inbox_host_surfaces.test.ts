@@ -312,4 +312,74 @@ describe("<ag-ui-inbox> formatRelativeTime", () => {
     vi.advanceTimersByTime(MINUTE);
     expect(times(inbox)).toEqual(["6m ago"]);
   });
+
+  /** An inbox that has its formatter before it draws a row. */
+  function formatted(format: unknown, listed: readonly InboxRow[]): AgUiInbox {
+    const inbox = mount([], detail);
+    inbox.formatRelativeTime = format as AgUiInbox["formatRelativeTime"];
+    inbox.provider = fakeProvider(listed);
+    return inbox;
+  }
+
+  const two = (): readonly InboxRow[] => [waiting("a", NOW - 4 * MINUTE), waiting("b", Number.NaN)];
+
+  it("keeps every row, in its own words where the formatter throws", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const format = vi.fn((ts: number) =>
+      new Intl.DateTimeFormat("en-US", { timeZone: "UTC" }).format(ts),
+    );
+    const inbox = formatted(format, two());
+    expect(times(inbox)).toEqual(["12/10/2026", "just now"]);
+    expect(format).toHaveBeenCalledWith(Number.NaN);
+    vi.advanceTimersByTime(MINUTE);
+    expect(times(inbox)).toEqual(["12/10/2026", "just now"]);
+    expect(warn.mock.calls).toEqual([
+      [
+        "ag-ui-inbox: formatRelativeTime failed, so the inbox's own words say the time",
+        expect.any(RangeError),
+      ],
+    ]);
+    warn.mockRestore();
+  });
+
+  it("falls back at a minute's update too, warning once for each formatter set", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let broken = false;
+    const failing = (): string => {
+      if (broken) {
+        throw new Error("no locale");
+      }
+      return "then";
+    };
+    const inbox = formatted(failing, two());
+    expect(times(inbox)).toEqual(["then", "then"]);
+    broken = true;
+    vi.advanceTimersByTime(MINUTE);
+    expect(times(inbox)).toEqual(["5m ago", "just now"]);
+    vi.advanceTimersByTime(MINUTE);
+    expect(warn).toHaveBeenCalledTimes(1);
+    inbox.formatRelativeTime = () => {
+      throw new Error("another");
+    };
+    vi.advanceTimersByTime(MINUTE);
+    vi.advanceTimersByTime(MINUTE);
+    expect(times(inbox)).toEqual(["8m ago", "just now"]);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  it.each([
+    ["undefined", undefined, 0],
+    ["null", null, 0],
+    ["a string", "short", 1],
+    ["an object", {}, 1],
+    ["NaN", Number.NaN, 1],
+  ])("reads in its own words with %s for a formatter", (_name, value, warnings) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const inbox = formatted(value, two());
+    vi.advanceTimersByTime(MINUTE);
+    expect(times(inbox)).toEqual(["5m ago", "just now"]);
+    expect(warn).toHaveBeenCalledTimes(warnings);
+    warn.mockRestore();
+  });
 });
