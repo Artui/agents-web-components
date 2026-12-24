@@ -490,6 +490,18 @@ describe("a confirmation card drawn before the catalog lands", () => {
     expect(find(root, ".confirm-args .tool-call-fields")).toBe(list);
   });
 
+  it("is not redrawn once answered, when the catalog lands later", async () => {
+    const { root, land } = await confirm();
+    const card = find(root, ".confirm");
+    find(card, ".confirm-btn--confirm").click();
+    await flush();
+    const record = card.innerHTML;
+
+    await land();
+
+    expect(card.innerHTML).toBe(record);
+  });
+
   it("leaves what the host's formatter drew", async () => {
     const formatToolPayload = vi.fn(() => "drawn by the host");
     const { root, land } = await confirm(ARGS, { formatToolPayload });

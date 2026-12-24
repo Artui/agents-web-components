@@ -1,6 +1,7 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { prettifyToolName } from "../progress/prettify_tool_name.js";
 import type { UiStrings } from "../ui_strings.js";
+import { escapeControls } from "./escape_controls.js";
 
 /** What a field now holds, or null when it holds nothing its argument can take. */
 type FieldRead = { readonly value: unknown } | null;
@@ -194,7 +195,7 @@ export function buildApprovalFields(
     if (field === null) {
       return null;
     }
-    const label = display.title ?? prettifyToolName(key);
+    const label = display.title ?? prettifyToolName(escapeControls(key));
     const row = document.createElement("label");
     row.className = "approval-field";
     row.setAttribute("part", "approval-field");

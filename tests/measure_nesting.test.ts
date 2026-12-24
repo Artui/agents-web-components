@@ -49,7 +49,7 @@ describe("measureNesting, what a browser could reopen", () => {
     ["tags that differ in an attribute", "<b><b><b><b id=1><p>", 1 + 4 + 9 + 16 + 16],
     [
       "each tag whose end is in doubt",
-      '<b title="><b title="><b title="><b title=">',
+      `<b title='><b title="><b title="><b title=">`,
       1 + 4 + 9 + 16,
     ],
   ])("adds up %s", (_name, html, reopening) => {
@@ -62,12 +62,31 @@ describe("measureNesting, what a browser could reopen", () => {
   });
 
   it("takes a tag whose end is in doubt to run to the end of the text", () => {
-    expect(measureNesting(`<a title=">${"y".repeat(2_000)}"><p>`).reopening).toBe(3 ** 2 * 2);
+    expect(measureNesting(`<a title=">${"y".repeat(2_000)}<p>`).reopening).toBe(3 ** 2 * 2);
   });
 
   it("adds up the text after such tags once, however many there are", () => {
-    const html = `<a title=">"><a title=">${"y".repeat(2_000)}">`;
+    const html = `<a title='><a title=">${"y".repeat(2_000)}">`;
 
     expect(measureNesting(html).reopening).toBe(3 ** 2 + 4 ** 2);
+  });
+});
+
+describe("measureNesting, a > inside a quoted attribute value", () => {
+  it.each([
+    ["an opening tag", '<a title="File > Save">the menu</a><p></p><p></p>', 1, 1],
+    ["a closing tag", '<div></div title=">"><p></p>', 1, 0],
+    ["single quotes", "<b title='>'></b>", 1, 1],
+  ])("ends %s at the > after its quotes", (_name, html, open, reopening) => {
+    expect(measureNesting(html)).toEqual({ open, reopening });
+  });
+
+  it.each([
+    ["in a comment", '<!-- <a x=" --><div><div> ">'],
+    ["after CDATA's opening", '<![CDATA[ <a x="><div><div> ">'],
+    ["in an element read as text", '<style><a x="</style><div><div> ">'],
+    ["after a tag in doubt", '<x y=a"b c="><a t=" ><div><div> ">'],
+  ])("is followed by no quote %s, so no tag is passed over", (_name, html) => {
+    expect(measureNesting(html).open).toBe(4);
   });
 });

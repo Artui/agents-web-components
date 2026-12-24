@@ -72,8 +72,10 @@ export class ChildSessions {
       return;
     }
     // The result ends a call, so its arguments are whole here, live as after a reload.
-    const link = new ChildSessionLink(receipt, mentionedHandle(toolName, card.args), (target) =>
-      this.#open(target.agentId, target.threadId),
+    const link = new ChildSessionLink(
+      receipt,
+      mentionedHandle(toolName, card.approvedArgs ?? card.args),
+      (target) => this.#open(target.agentId, target.threadId),
     );
     this.#word(link);
     card.subagentSlot.appendChild(link.element);
@@ -163,8 +165,10 @@ export class ChildSessions {
    * card's link: the agent has one name in one conversation.
    */
   #reporter(message: ChildSessionMessage): string {
-    for (const { handle, receipt } of this.#links) {
-      if (handle !== null && receipt.threadId === message.threadId) {
+    for (const { element, handle, receipt } of this.#links) {
+      // A link drawn over, as by another thread, is held until the links are worded again.
+      const shown = this.#host.transcript().contains(element);
+      if (shown && handle !== null && receipt.threadId === message.threadId) {
         return handle;
       }
     }

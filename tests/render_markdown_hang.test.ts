@@ -88,6 +88,9 @@ describe("a message of very many nested tags", () => {
     ],
     ["divs", `"<div>".repeat(${DEPTH})`],
     ["bold", `"<b>".repeat(${DEPTH})`],
+    // Each tag reads on to the end if its quotes are followed: once per tag would be quadratic.
+    ["tags whose quotes reach the end", `"<div>" + '<b a=">" '.repeat(11000) + '"'`],
+    ["four times as many of those", `"<div>" + '<b a=">" '.repeat(44000) + '"'`],
   ])(
     "draws %s as characters, and the page still answers",
     async (_name, text) => {
