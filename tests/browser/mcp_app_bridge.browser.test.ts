@@ -304,6 +304,26 @@ describe("the host bridge, against django-spec-mcp's view bridge", () => {
     expect(((await report("done")) as Record<string, unknown>)["result"]).toEqual(CALL_RESULT);
   });
 
+  it("lets the chat's formatter draw what a view asks about, told a view asks", async () => {
+    const { el, act } = await drawn();
+    const format = vi.fn(() => "Monday's forecast");
+    el.formatToolPayload = format;
+
+    act("callTool", "forecast", { day: "monday" });
+    const card = await consentCard(el);
+
+    expect(card.querySelector(".confirm-args")?.textContent).toBe("Monday's forecast");
+    expect(format).toHaveBeenCalledWith({
+      kind: "arguments",
+      toolName: "forecast",
+      args: { day: "monday" },
+      asked: true,
+      source: { kind: "mcp-app" },
+    });
+    await answer(el);
+    expect(((await report("done")) as Record<string, unknown>)["result"]).toEqual(CALL_RESULT);
+  });
+
   it("opens an http(s) link in a noopener tab and refuses any other", async () => {
     const { act } = await drawn();
     const open = vi.spyOn(window, "open").mockReturnValue(null);

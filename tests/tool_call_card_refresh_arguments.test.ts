@@ -153,8 +153,130 @@ describe("ToolCallCard.refreshArguments", () => {
     fail = true;
     expect(() => drawn.refreshArguments(CATALOG)).not.toThrow();
     expect(error).toHaveBeenCalledWith(
+      "ag-ui-chat: formatToolPayload failed on the arguments of a call",
+      expect.any(Error),
+    );
+  });
+
+  it("logs a redraw that fails for a reason other than the formatter", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const drawn = card();
+    vi.spyOn(
+      drawn.element.querySelector(".tool-call-args") as Element,
+      "querySelector",
+    ).mockImplementation(() => {
+      throw new Error("boom");
+    });
+    expect(() => drawn.refreshArguments(CATALOG)).not.toThrow();
+    expect(error).toHaveBeenCalledWith(
       "ag-ui-chat: a tool card's arguments could not be redrawn",
       expect.any(Error),
     );
+  });
+
+  it("names its View raw control and its regions by their own parts alone", () => {
+    const drawn = card();
+    expect(argsToggle(drawn)?.getAttribute("part")).toBe("tool-card-raw-toggle");
+    drawn.settle("done", "plain text");
+    expect(drawn.element.querySelector(".tool-call-result")?.getAttribute("part")).toBe(
+      "tool-card-result tool-card-result-raw",
+    );
+  });
+});
+
+describe("ToolCallCard.showExactArguments", () => {
+  const rate = (card: ToolCallCard) =>
+    card.element.querySelector(".tool-call-args [data-kind]")?.textContent;
+
+  it("redraws the arguments exactly, once, under the displays they had", () => {
+    const displays: ArgumentDisplays = new Map([["rate", { title: "Late fee" }]]);
+    const drawn = card(undefined, { rate: 0.004 });
+    drawn.refreshArguments(displays);
+    expect(rate(drawn)).toBe("0");
+    drawn.showExactArguments();
+    expect(rate(drawn)).toBe("0.004");
+    expect(labels(drawn)).toEqual(["Late fee"]);
+    const list = drawn.element.querySelector(".tool-call-args > *");
+    drawn.showExactArguments();
+    expect(drawn.element.querySelector(".tool-call-args > *")).toBe(list);
+  });
+
+  it("stays exact when a catalog lands afterwards", () => {
+    const drawn = card(undefined, { rate: 0.004 });
+    drawn.showExactArguments();
+    drawn.refreshArguments(new Map([["rate", { title: "Late fee" }]]));
+    expect(labels(drawn)).toEqual(["Late fee"]);
+    expect(rate(drawn)).toBe("0.004");
+  });
+
+  it("uses the displays the card was made with", () => {
+    const drawn = new ToolCallCard("t", ARGS, "T", DEFAULT_UI_STRINGS, {
+      display: { arguments: CATALOG },
+    });
+    drawn.showExactArguments();
+    expect(labels(drawn)).toEqual(["Customer"]);
+  });
+
+  it("asks the host's formatter again over a region it drew, once, and says a person is asked", () => {
+    const format = vi.fn<ToolPayloadFormatter>((payload) =>
+      payload.kind === "arguments" && payload.asked ? "rate 0.004" : "rate 0",
+    );
+    const drawn = card(format, { rate: 0.004 });
+    const region = drawn.element.querySelector(".tool-call-args");
+    expect([region?.textContent, argsToggle(drawn)]).toEqual(["rate 0", null]);
+
+    drawn.showExactArguments();
+    drawn.showExactArguments();
+    drawn.refreshArguments(CATALOG);
+    expect(format.mock.calls).toEqual([
+      [{ kind: "arguments", toolName: "file_ticket", args: { rate: 0.004 } }],
+      [{ kind: "arguments", toolName: "file_ticket", args: { rate: 0.004 }, asked: true }],
+    ]);
+    expect(region?.textContent).toBe("rate 0.004");
+    argsToggle(drawn)?.click();
+    expect(region?.textContent).toBe('{\n  "rate": 0.004\n}');
+  });
+
+  it("draws the exact list when a formatter declines, or throws, once a person is asked", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const fail of [false, true]) {
+      const drawn = card(
+        (payload) => {
+          if (payload.kind !== "arguments" || !payload.asked) {
+            return "host";
+          }
+          if (fail) {
+            throw new Error("boom");
+          }
+          return null;
+        },
+        { rate: 0.004 },
+      );
+      drawn.showExactArguments();
+      expect(drawn.element.querySelector(".tool-call-args dd")?.textContent).toBe("0.004");
+      expect(argsToggle(drawn)).not.toBeNull();
+      expect(error).toHaveBeenCalledTimes(fail ? 1 : 0);
+    }
+    error.mockRestore();
+  });
+
+  it("leaves an empty region alone", () => {
+    const none = vi.fn<ToolPayloadFormatter>(() => null);
+    card(none, {}).showExactArguments();
+    expect(none).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the focus on View raw when the redraw replaces it, and takes it from nothing else", () => {
+    const drawn = card(undefined, { rate: 0.004 });
+    const other = document.createElement("button");
+    document.body.append(drawn.element, other);
+    argsToggle(drawn)?.focus();
+    drawn.showExactArguments();
+    expect(document.activeElement).toBe(argsToggle(drawn));
+    other.focus();
+    drawn.refreshArguments(CATALOG);
+    expect(document.activeElement).toBe(other);
+    drawn.element.remove();
+    other.remove();
   });
 });

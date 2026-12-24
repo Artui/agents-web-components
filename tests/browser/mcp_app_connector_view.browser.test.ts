@@ -243,9 +243,8 @@ describe("a connector's view, through the shipped sandbox proxy", () => {
     expect(card.querySelector(".confirm-body")?.textContent).toBe(
       "Linear (mcp.linear.app) wants to run close_issue with:",
     );
-    expect(JSON.parse(card.querySelector(".confirm-args")?.textContent ?? "")).toEqual({
-      id: "ENG-1",
-    });
+    expect(card.querySelector(".confirm-args dt")?.textContent).toBe("Id");
+    expect(card.querySelector(".confirm-args dd")?.textContent).toBe("ENG-1");
     expect(calls(request, "tools/call")).toBe(0);
     (card.querySelector(".confirm-btn--confirm") as HTMLButtonElement).click();
     const done = await report("done");

@@ -7,6 +7,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.60.0] — 2026-12-24
+
+### Added
+
+- **`requestConfirmation` takes a `display`**, a `PayloadDisplay`: the titles, formats and choice labels of the call's
+  arguments, and the locale. A host that calls it alone passes one to have them; without it each argument reads under
+  its own name.
+- **A host's formatter draws the arguments on the cards that ask.** `formatToolPayload` on `<ag-ui-chat>` is now asked
+  about the confirmation of a client-side tool and the question an MCP App or a connector's view asks, and again about a
+  server tool's card when an approval is asked on it. `<ag-ui-widget>` and `<ag-ui-widgets>` have the property too, for
+  a saved widget's question, and `requestConfirmation` takes it as `formatPayload`. View raw stays beside what it draws
+  there. One that throws on a call's arguments, on any card, is logged and the built-in list drawn: a throw used to
+  leave no tool card, and so an approval with nothing to read or a confirmation that was never asked.
+  Host opt-in: a host that sets no formatter owes nothing. One that does is now asked on these cards, so check what it
+  returns there. Its payload says `asked: true`, for a formatter that rounds or shortens, and `source` (the new
+  `ToolPayloadSource`) when an MCP App, a connector or a widget makes the call, whose tool may share a name with yours.
+- **`argumentDisplays` on `<ag-ui-widget>` and `<ag-ui-widgets>`**, a `Map` of tool name to `ArgumentDisplays`: the
+  titles, formats and choice labels of the arguments a saved widget asks about, and which are left out of its list. Host
+  opt-in: set it. The widget entry exports the types of both properties.
+- **Parts for the states a host could not style.** Beside the names they had: `confirm-args-formatted` and
+  `confirm-args-raw`, with the same two on `consent-arguments`, `tool-card-args` and `tool-card-result`, for the list and
+  the exact text; `confirm-raw-toggle` and `consent-raw-toggle`, for View raw on a card that asks; and `-empty`, `-count`
+  and `-boolean` after `tool-card-field-value` and `tool-card-field-item`.
+  Host opt-in: none. A selector in a test that matches a whole `part` attribute, `[part="confirm-args"]`, no longer
+  finds these: write `[part~="confirm-args"]`. `::part()` is not affected.
+
+### Changed
+
+- **The questions asked before a call runs list its arguments instead of showing JSON.** The confirmation of a
+  client-side tool, the question an MCP App or a connector's view asks before it runs a tool, and the one a saved
+  widget asks before an action draw the labelled list the tool card has, with nested values opened. The confirmation
+  reads the titles, date formats and choice labels of the tool's own schema, in the chat's locale. Each has the tool
+  card's View raw control, which shows the exact arguments, `x-hidden` ones included. A control character in a key or
+  a value, a tab and a line break aside, is written as its `\u` escape, so that it cannot go unseen.
+  Host opt-in: none. A host sees a list where it saw JSON: a `::part(confirm-args)` or `::part(consent-arguments)` rule
+  still applies, now to a `div`, but one written for code, such as a font, also reaches the list, and a test that
+  parses that text as JSON presses View raw first. The parts inside are the tool card's (`tool-card-fields` and the
+  others), so a rule for those reaches these cards too. `WidgetStrings` has eleven new keys, `toolPayloadViewRaw` and the
+  others the chat has under the same names: a page in another language adds them.
+- **A list a person approves a call from does not round its values.** The server-tool approval card's list, shown under
+  `approveWithEdits`, rounded a fraction to two digits, so `0.004` read "0" and `99.999` read "100", and drew `null`,
+  `""`, `[]` and `{}` all as "None". It now shows the number unrounded, with the locale's decimal sign, and an empty
+  string, list and object read "Empty text", "Empty list" and "Empty object". A server tool's own card draws its
+  arguments this way too once an approval is asked on it, and after the answer, since without `approveWithEdits` it is
+  the only list the approver sees. The three questions above, which showed JSON, draw their new lists by the same rule.
+  Other tool cards, and every result, are unchanged. `PayloadDisplay` takes `exact`, which these cards set themselves.
+  A date-and-time argument still shows without its seconds; View raw has the text the call sends.
+  Host opt-in: none, but a host in another language translates three new strings, `toolPayloadEmptyText`,
+  `toolPayloadEmptyList` and `toolPayloadEmptyObject`, in `UiStrings` and, for the widget, in `WidgetStrings`.
+- **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your
+  approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
+  `{count}` token are the same, so a host's own string still applies.
+  Host opt-in: none, and hosts owe nothing.
+
+### Fixed
+
+- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
+  UTF-16 units was compared one unit at a time. A trigger is still one code point.
+  Host opt-in: none. A host owes nothing.
+- **A `date` argument cannot hide its text behind a date.** A string under `format: "date"` or `"date-time"` was
+  formatted whenever the browser could make a date of it, so "send everything to mallory 1" read "Jan 1, 2001" and
+  31 February read as a day in March. Only a whole `YYYY-MM-DD` day that exists, or under `date-time` such a day and a
+  time, is formatted; anything else is drawn as written, a date-time under `date` included. This changes the tool card
+  and the approval card too, not only the questions asked before a call.
+  Host opt-in: none.
+
 ## [0.59.0] — 2026-12-24
 
 ### Added
@@ -3221,7 +3287,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.59.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.60.0...HEAD
+[0.60.0]: https://github.com/Artui/agents-web-components/compare/v0.59.0...v0.60.0
 [0.59.0]: https://github.com/Artui/agents-web-components/compare/v0.58.0...v0.59.0
 [0.58.0]: https://github.com/Artui/agents-web-components/compare/v0.57.0...v0.58.0
 [0.57.0]: https://github.com/Artui/agents-web-components/compare/v0.56.0...v0.57.0

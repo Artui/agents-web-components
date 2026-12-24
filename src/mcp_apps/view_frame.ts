@@ -203,7 +203,12 @@ async function openView(
   }
   stage.append(iframe);
   const display = displayMode(node, stage, exit, services.overlay);
-  const consent = viewConsent(stage, () => services.host.uiStrings);
+  const consent = viewConsent(
+    stage,
+    () => services.host.uiStrings,
+    () => services.host.locale,
+    (payload) => services.host.formatToolPayload?.(payload) ?? null,
+  );
   let post: (message: unknown) => void;
   let origin = "null";
   let dispose: () => void = noop;

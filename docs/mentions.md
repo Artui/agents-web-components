@@ -18,6 +18,10 @@ The menu opens when a trigger character starts a word: at the start of the messa
 break, or after an opening bracket. It searches as the person types, after a pause of 150 milliseconds, and a space
 ends the search. So `a@b.com` and `# Heading` open nothing.
 
+A trigger is one character that is no letter, digit, space or `/`, and an emoji can be one. It has to be a single
+code point: an emoji with a skin tone or a variation selector, or one joined from several, is more than one, and
+its entry is dropped.
+
 | Key | With a row active |
 | --- | --- |
 | Up, Down | Move, going round at either end |

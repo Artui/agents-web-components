@@ -75,6 +75,7 @@ import { type ApprovalRenderer } from "../ui/interrupts/approval_card.js";
 import { PendingDecision } from "../ui/interrupts/pending_decision.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type QuestionRenderer } from "../ui/interrupts/question_card.js";
+import { nearestLocale } from "../ui/nearest_locale.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type Place } from "../ui/place/place.js";
 import { PlaceChip } from "../ui/place/place_chip.js";
@@ -589,8 +590,12 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * Optional presentation hook for the two payload regions of a tool-call card
-   * -- the arguments and the result. Unset (the default) leaves both
-   * pretty-printed as JSON.
+   * -- the arguments and the result -- and for the arguments on the cards that
+   * ask before a client tool, an MCP App or a connector's view runs one. Unset
+   * (the default) leaves each to its built-in list.
+   *
+   * On a card that asks, the payload says `asked: true`, and `source` when the
+   * call is not the agent's own.
    *
    * The seam exists because a wide result has no good rendering as JSON: a
    * thirty-field row is a wall of text where the host wanted a table, or a
@@ -678,17 +683,7 @@ export class AgUiChat extends HTMLElement {
    * past every shadow root it is drawn in, else the browser's.
    */
   get locale(): string {
-    let node: Element | null = this;
-    while (node !== null) {
-      const lang = node.closest<HTMLElement>("[lang]");
-      if (lang !== null) {
-        return lang.lang || navigator.language;
-      }
-      // closest() stops at a shadow root, so the walk goes on from its host.
-      const root = node.getRootNode();
-      node = root instanceof ShadowRoot ? root.host : null;
-    }
-    return navigator.language;
+    return nearestLocale(this);
   }
 
   /**
@@ -1328,6 +1323,7 @@ export class AgUiChat extends HTMLElement {
       navigate: () => this.navigate,
       approveWithEdits: () => this.approveWithEdits,
       locale: () => this.locale,
+      formatToolPayload: (payload) => this.formatToolPayload?.(payload) ?? null,
       approvalRenderer: () => this.approvalRenderer,
       alwaysAllow: () => {
         const url = this.#connectorsUrl();

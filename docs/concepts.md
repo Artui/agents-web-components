@@ -347,6 +347,14 @@ the `x-destructive` flag (or `confirmPredicate`). The registry forwards the flag
 If the schema carries an `x-confirm` string (use `X_CONFIRM_KEY`), the card shows it as the prompt;
 otherwise it falls back to a generic `Run "<tool>"?`.
 
+Under the question the card lists the call's arguments as
+[the tool card does](tool-calls.md#what-the-server-says-about-each-argument): labelled by the titles,
+date formats and choices of the tool's own schema, in the chat's locale, with nested values opened. It
+does so in every `data-tool-display` mode, those that hide the tool card's own arguments included.
+**View raw** shows the exact call, `x-hidden` arguments among it; a call whose every argument is hidden
+shows that text at once, and a call with none shows neither. The question an MCP App or a connector's
+view asks before it runs a tool lists its arguments the same way, under their own names.
+
 **This gate covers frontend tools only.** A server-side tool's schema never reaches the browser —
 tool definitions travel client-to-server on `RunAgentInput.tools`, and the only channel coming back
 is the label catalog (`data-tools-url`), which carries `{ name, summary, description? }` and no

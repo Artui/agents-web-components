@@ -106,7 +106,9 @@ describe("renderReadablePayload expanding nested values", () => {
     expect(parts("li")).toEqual(["tool-card-field-item", "tool-card-field-item"]);
     expect(new Set(parts("dl > div"))).toEqual(new Set(["tool-card-field"]));
     expect(new Set(parts("dt"))).toEqual(new Set(["tool-card-field-label"]));
-    expect(new Set(parts("dd"))).toEqual(new Set(["tool-card-field-value"]));
+    expect(new Set(parts("dd").map((part) => part?.split(" ")[0]))).toEqual(
+      new Set(["tool-card-field-value"]),
+    );
     expect(list?.querySelector('[data-key="address"] > dd')?.getAttribute("data-kind")).toBe(
       "group",
     );
@@ -312,16 +314,17 @@ describe("renderReadablePayload expanding nested values", () => {
 });
 
 describe("renderReadablePayload leaving what it drew before alone", () => {
-  // The markup 0.46.0 drew, written out, so a change to it is seen here.
+  // The markup 0.46.0 drew, written out, so a change to it is seen here. Since then a value
+  // that is not plain text names its kind as a second part.
   const row = (key: string, label: string, kind: string, text: string) =>
     `<div class="tool-call-field" part="tool-card-field" data-key="${key}">` +
     `<dt class="tool-call-field-label" part="tool-card-field-label">${label}</dt>` +
-    `<dd class="tool-call-field-value" part="tool-card-field-value" data-kind="${kind}">${text}</dd></div>`;
+    `<dd class="tool-call-field-value" part="tool-card-field-value${kind === "text" ? "" : ` tool-card-field-value-${kind}`}" data-kind="${kind}">${text}</dd></div>`;
   const listOf = (...drawn: string[]) =>
     `<dl class="tool-call-fields" part="tool-card-fields">${drawn.join("")}</dl>`;
 
   it.each(["count", "expand", undefined] as const)(
-    "draws a payload of plain values byte for byte as in 0.46.0 under %s",
+    "draws a payload of plain values as in 0.46.0 under %s",
     (nested) => {
       const value = {
         invoice_id: "INV-7",

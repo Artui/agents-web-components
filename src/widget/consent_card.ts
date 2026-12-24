@@ -1,4 +1,8 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
+import { escapeControls } from "../ui/interrupts/escape_controls.js";
+import { escapeUnits } from "../ui/interrupts/escape_units.js";
+import type { AskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
+import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import type { WidgetConsent, WidgetStrings } from "./types.js";
 
 /**
@@ -6,15 +10,17 @@ import type { WidgetConsent, WidgetStrings } from "./types.js";
  * one, then the tool and every argument it would be called with.
  *
  * The prompt and the arguments may hold a value the person who saved the widget
- * chose, so each invisible or direction-changing character is spelled out in
- * them, and the arguments are drawn as JSON text, never cut short. The card
- * takes focus itself, not its Agree button: a key still held down from the
- * click must not answer it.
+ * chose, so each control, invisible or direction-changing character is spelled
+ * out in them. The arguments are a labelled list, which counts what is nested
+ * past its depth limits, unless the host's formatter draws them; only the exact JSON under View raw is never cut short.
+ * The card takes focus itself, not its Agree button: a key still held down from
+ * the click must not answer it.
  */
 export function consentCard(
   consent: WidgetConsent,
   strings: WidgetStrings,
   answer: (agreed: boolean) => void,
+  drawn: Pick<AskedArguments, "source" | "display" | "format"> = {},
 ): HTMLElement {
   const card = document.createElement("div");
   card.className = "consent";
@@ -36,11 +42,17 @@ export function consentCard(
   tool.setAttribute("part", "consent-tool");
   tool.textContent = fillUiString(strings.consentTool, { tool: visible(consent.tool) });
 
-  const args = document.createElement("pre");
+  const args = document.createElement("div");
   args.id = "consent-arguments";
   args.className = "consent-arguments";
   args.setAttribute("part", "consent-arguments");
-  args.textContent = visible(JSON.stringify(consent.arguments, null, 2));
+  const raw = fillAskedArguments(args, strings, {
+    ...drawn,
+    toolName: consent.tool,
+    args: consent.arguments,
+    rawPart: "consent-raw-toggle",
+    written: visible,
+  });
 
   const buttons = document.createElement("div");
   buttons.className = "consent-buttons";
@@ -58,17 +70,14 @@ export function consentCard(
   agree.addEventListener("click", () => answer(true));
   buttons.append(decline, agree);
 
-  card.append(prompt, tool, args, buttons);
+  card.append(prompt, tool, ...(raw === null ? [] : [raw]), args, buttons);
   return card;
 }
 
-/** `text` with each invisible character and line separator as its JSON escape. */
+/** `text` with each control, invisible character and line separator as its JSON escape. */
 function visible(text: string): string {
-  return text.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu, (found) =>
-    [...Array(found.length).keys()].map((i) => escaped(found.charCodeAt(i))).join(""),
+  return escapeControls(text).replace(
+    /[\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu,
+    escapeUnits,
   );
-}
-
-function escaped(unit: number): string {
-  return String.raw`\u`.concat(unit.toString(16).padStart(4, "0"));
 }

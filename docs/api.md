@@ -188,13 +188,14 @@ paths.
 | `ToolCallStatus` / `SettledStatus` / `ToolDisplayMode` | type | Card lifecycle states + display mode. |
 | `ToolGroupDisplayMode` | type | How an opened step group draws its calls (`TOOL_GROUP_DISPLAY`'s values). |
 | `RunErrorFormatter` | type | Words for a failed run's bubble (`AgUiChat.formatRunError`); a string is sanitised markdown, a node is inserted, `null` keeps the default. |
-| `ToolPayloadFormatter` | type | Draws one region of a card's body (`AgUiChat.formatToolPayload`); `null` falls through to the built-in pretty-print. |
-| `ToolPayload` | type | The region being drawn: `arguments` (the parsed record) or `result` (the raw string and its outcome). |
+| `ToolPayloadFormatter` | type | Draws one region of a card's body, or the arguments on a card that asks about a call (`formatToolPayload` on `AgUiChat`, `AgUiWidget` and `AgUiWidgets`); `null` falls through to the built-in rendering. |
+| `ToolPayload` | type | The region being drawn: `arguments` (the parsed record) or `result` (the raw string and its outcome). Arguments also say `asked: true` where a person is asked to approve the call, and `source` when the agent does not make it. |
+| `ToolPayloadSource` | type | Who makes a call the agent does not: an MCP App's view, a connector's view with its `name` and `host`, or a saved widget with its `id`. |
 | `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings: `formatPayload`, `display` (a `PayloadDisplay`, read by the arguments region only) and `nestedResult` (how the result draws nested values, `count` or `expand`, asked as it is drawn). |
-| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale?, nested? }`, an `ArgumentDisplays` map, the `Intl` locale dates draw in, and whether nested values draw as a `count` or `expand` (a tool card's arguments and the approval card always expand). |
+| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale?, nested?, exact? }`, an `ArgumentDisplays` map, the `Intl` locale dates and non-integers draw in, whether nested values draw as a `count` or `expand` (a tool card's arguments, the approval card and the confirmation always expand), and whether numbers keep every digit and each empty value reads as its own words (the approval card and the confirmation always do). |
 | `requestConfirmation(host, request, options?)` | function | Append the inline confirmation card to the transcript. |
 | `ConfirmationRequest` | type | What the card displays. |
-| `ConfirmationOptions` | type | `{ signal?, strings?, onAlwaysAllow? }` — abort resolves the card as declined; `strings` localizes it; passing `onAlwaysAllow` is what adds the third button. |
+| `ConfirmationOptions` | type | `{ signal?, strings?, display?, formatPayload?, onAlwaysAllow? }` — abort resolves the card as declined; `strings` localizes it; `display` (a `PayloadDisplay`) titles and formats the arguments, without which each reads under its own name; `formatPayload` (a `ToolPayloadFormatter`) draws them itself; passing `onAlwaysAllow` is what adds the third button. |
 | `UiStrings` | type | The flat table of every user-facing string. |
 | `DEFAULT_UI_STRINGS` | const | The English defaults (the override floor). |
 | `mergeUiStrings(overrides)` | function | Merge a partial override over the defaults. |
