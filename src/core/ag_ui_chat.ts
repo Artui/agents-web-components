@@ -4550,6 +4550,8 @@ export class AgUiChat extends HTMLElement {
     // A frontend tool call of that run can resume later still, for the same
     // reason, and must not draw into this one either: see #conversation.
     this.#conversation = {};
+    // Every change of thread comes through here, and the rows offered were for the one left.
+    this.#mentionsMenu.close();
     this.#eraseTranscript();
     this.#history.forgetRestored();
   }

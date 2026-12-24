@@ -11,8 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A mention search says which conversation is open.** Beside `trigger` and `q` it sends `thread`, the open thread's
   id, so that a server can leave out of `#` the conversation the person is already in. A new conversation in which
-  nothing was sent has no such key. The mentions contract lists it as optional: a server may ignore it, and treats it
-  as a claim from the browser, never as a grant. `contractVersion` stays 1.
+  nothing was sent has no such key, except with a `conversationStore` of the page's own that has no `isUnsent`, so a
+  server must accept an id it does not know. A menu left open closes when another conversation comes on screen. The
+  mentions contract lists the key as optional: a server may ignore it, and treats it as a claim from the browser,
+  never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
 - **Parts for the rest of the connectors view, and for a chosen day of a routine**, where a page could only set
   colour and size tokens. The add form and the tool switches share `editor-label`, `editor-hint`, `editor-error`,
