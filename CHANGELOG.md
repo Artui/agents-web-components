@@ -55,6 +55,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A text nested too deeply for the markdown parser is drawn as typed.** A few thousand `>` or `- ` in a row
+  overflowed the parser's stack, and the throw left the text undrawn: a delivery holding one lost all of itself,
+  the person's own line included. `renderMarkdown` now returns such a text as characters, with its line breaks, so
+  an answer, a delivery, a child's report, `<ag-ui-answer>` and A2UI text all draw it. Markup in it makes no element.
+  The thread list reads such a text as typed too, so a live run that ends in one no longer says that it failed.
+  Host opt-in: none.
+- **The link to a child session is as readable as a link in an answer.** The link on a tool card was drawn in the
+  raw accent in every theme, so a light `--ag-ui-accent` left it hard to read: 2.41:1 for `#79aec8` on the default
+  light panel. It now takes the text and underline colour each theme gives a link in an answer, so classic and code
+  still draw it in the accent. It stays underlined, and a child that waits on a person keeps the danger colour.
+  Host opt-in: none. A host that overrode this colour on `::part(child-session-link)` can drop the override.
+- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
+  UTF-16 units was compared one unit at a time. A trigger is still one code point.
+  Host opt-in: none. A host owes nothing.
 - **The times in the thread drawer and the checkpoint menu move on while they are open.** Each was written when its
   row was drawn, so a list left open kept saying "4m ago". Once a minute their text is written again, through
   `formatRelativeTime` where a host sets it. It asks the server nothing and keeps the focus and an open rename. It
@@ -74,23 +88,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start_session` card draws, live and after a reload, with the same needs-you wording once the list holds the thread
   waiting. A refusal draws none. Before a worker starts the work, the link opens an empty thread with no error.
   Host opt-in: none. A host that routes `ag-ui-open-thread` across agents now receives it from these cards too.
-
-### Fixed
-
-- **A text nested too deeply for the markdown parser is drawn as typed.** A few thousand `>` or `- ` in a row
-  overflowed the parser's stack, and the throw left the text undrawn: a delivery holding one lost all of itself,
-  the person's own line included. `renderMarkdown` now returns such a text as characters, with its line breaks, so
-  an answer, a delivery, a child's report, `<ag-ui-answer>` and A2UI text all draw it. Markup in it makes no element.
-  The thread list reads such a text as typed too, so a live run that ends in one no longer says that it failed.
-  Host opt-in: none.
-- **The link to a child session is as readable as a link in an answer.** The link on a tool card was drawn in the
-  raw accent in every theme, so a light `--ag-ui-accent` left it hard to read: 2.41:1 for `#79aec8` on the default
-  light panel. It now takes the text and underline colour each theme gives a link in an answer, so classic and code
-  still draw it in the accent. It stays underlined, and a child that waits on a person keeps the danger colour.
-  Host opt-in: none. A host that overrode this colour on `::part(child-session-link)` can drop the override.
-- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
-  UTF-16 units was compared one unit at a time. A trigger is still one code point.
-  Host opt-in: none. A host owes nothing.
 
 ## [0.58.0] — 2026-12-24
 
