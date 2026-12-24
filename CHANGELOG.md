@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `formatRelativeTime` of its chat, else the element's `strings`). Only the text changes: nothing is read or
   requested, and focus and an open rename stay. Rows drawn by `renderRow` are the host's to keep current.
   Host opt-in: none.
+- **Pressing Save under a drawn surface shows that the save is under way.** With the form at the foot of the
+  chat, the line that says so was drawn below what was visible, and only the greyed-out fields showed until the
+  answer came. The chat now scrolls as far as it takes to show the line, for a live save and a snapshot, and
+  stays where it is when the line is already in view.
+  Host opt-in: none.
 
 ## [0.55.0] — 2026-12-24
 
