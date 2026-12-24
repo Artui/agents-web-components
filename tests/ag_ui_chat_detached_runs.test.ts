@@ -1540,6 +1540,10 @@ const FOLLOWING = [
       listRow(server, parkedRow("t4"), `p${at}`);
       await settle();
     },
+    lookRunning: async (server: Server, at: number): Promise<void> => {
+      listRow(server, { ...idleRow(at), status: "running" }, `r${at}`);
+      await settle();
+    },
   },
   {
     by: "data-poll-runs",
@@ -1547,6 +1551,7 @@ const FOLLOWING = [
     look: poll,
     lookAgain: poll,
     lookParked: poll,
+    lookRunning: poll,
   },
 ];
 
@@ -1739,6 +1744,51 @@ describe.each(FOLLOWING)(
       await way.lookParked(server, 3);
       expect(approveButton(el)).not.toBeNull();
       expect(loads(server)).toBe(3);
+    });
+
+    it("neither joins nor draws again the chat's own run, sent once a Stop let go of the load", async () => {
+      const { el, server } = await opened();
+      endServerRun(server);
+      const release = server.holdLoad("t4");
+      await way.look(server, 1);
+      const waiting = el.sendMessage("Never mind");
+      await el.stop();
+      server.starts.push(() => sse(finishedRun("r9", "the reply", "t4")));
+      await el.sendMessage("Instead");
+      release();
+      await settle();
+      expect(await waiting).toBe(false);
+
+      // The server lets go of a run a moment after its stream ends, and lists it running until then.
+      const page = { thread_id: "t4", run_id: "r9" };
+      server.pages.set("t4", { ...recorded.probeRunning.body, ...page });
+      server.replays.push(() => sse(finishedRun("r9", "the reply", "t4")));
+      await way.lookRunning(server, 2);
+      server.pages.set("t4", { ...recorded.probeIdle.body, ...page });
+      await way.look(server, 3);
+
+      expect(server.to("events/").filter(({ url }) => !url.includes("limit=1"))).toEqual([]);
+      expect(count(el, "the reply")).toBe(1);
+      expect(loads(server)).toBe(2);
+    });
+
+    it("settles a send still waiting on the restore a Stop let go of", async () => {
+      const { el, server } = await opened();
+      await el.switchThread("t1");
+      await settle();
+      const release = server.holdLoad("t4");
+      const switched = el.switchThread("t4");
+      await settle();
+      const waiting = el.sendMessage("Never mind");
+      await el.stop();
+      endServerRun(server);
+      await way.look(server, 1);
+      release();
+      await switched;
+      await settle();
+
+      expect(await Promise.race([waiting, settle().then(() => "pending")])).toBe(false);
+      expect(count(el, "The report is in")).toBe(1);
     });
 
     it("leaves an open mentions menu open, and the text it completes", async () => {

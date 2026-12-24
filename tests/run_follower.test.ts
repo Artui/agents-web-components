@@ -107,6 +107,37 @@ describe("RunFollower", () => {
     expect(join).toHaveBeenCalledTimes(3);
   });
 
+  it.each([
+    ["had not declared yet", undefined],
+    ["declared", "r9"],
+  ])("offers a parked run again after a run of the chat's own it %s", async (_, ran) => {
+    const page = { runId: "r3", status: "waiting" };
+    const { follow, join } = follower({
+      runs: () => ({ probe: () => Promise.resolve({ ...page }) }) as unknown as DetachedRuns,
+    });
+    const listed = async (): Promise<void> => {
+      follow.listed([row(page.status)]);
+      await flush();
+    };
+    await listed();
+    if (ran !== undefined) {
+      follow.ran("t1", ran);
+    }
+    join.mock.lastCall?.[1](true);
+
+    if (ran !== undefined) {
+      page.runId = ran;
+      for (const status of ["running", "idle"]) {
+        page.status = status;
+        await listed();
+      }
+      expect(join).toHaveBeenCalledTimes(1);
+    }
+    Object.assign(page, { runId: "r3", status: "waiting" });
+    await listed();
+    expect(join).toHaveBeenCalledTimes(2);
+  });
+
   it("offers a parked run, but not the one a restore found", async () => {
     const page = { runId: "r3", status: "waiting" };
     const { follow, join } = follower({

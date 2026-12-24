@@ -17,9 +17,10 @@ export interface RunFollowerHost {
   readonly idle: () => boolean;
   /**
    * Join the run on the thread on screen: follow one going, offer one parked, or draw one over.
-   * `forget` is for a join that drew nothing: see {@link RunFollower}.
+   * `forget` is for a join that drew nothing: see {@link RunFollower}. `ranSince` says the
+   * chat started a run of its own meanwhile, whose marks stay.
    */
-  readonly join: (status: FollowedStatus, forget: () => void) => void;
+  readonly join: (status: FollowedStatus, forget: (ranSince?: boolean) => void) => void;
 }
 
 /**
@@ -166,7 +167,7 @@ export class RunFollower {
     if (page === null || status === null) {
       return;
     }
-    const forget = this.#remember();
+    const forget = this.#remember(threadId, page.runId);
     if (status === "ended" && updatedAt !== undefined) {
       this.#asked = { threadId, updatedAt };
     }
@@ -192,16 +193,22 @@ export class RunFollower {
     this.#host.join(status, forget);
   }
 
-  /** What puts the marks back as they are now, keeping none added since, a restore's own included. */
-  #remember(): () => void {
+  /**
+   * What puts the marks back as they are before the join of `runId`, keeping none added since, a
+   * restore's own included. After a run of the chat's own, only the joined run's marks go.
+   */
+  #remember(threadId: string, runId: string): (ranSince?: boolean) => void {
+    const joined = JSON.stringify([threadId, runId]);
     const own = this.#own;
     const asked = this.#asked;
     const drawn = new Set(this.#drawn);
-    return () => {
-      this.#own = own;
+    return (ranSince = false) => {
+      if (!ranSince || this.#own?.runId === runId) {
+        this.#own = own;
+      }
       this.#asked = asked;
       for (const run of this.#drawn) {
-        if (!drawn.has(run)) {
+        if (!drawn.has(run) && (!ranSince || run === joined)) {
           this.#drawn.delete(run);
         }
       }

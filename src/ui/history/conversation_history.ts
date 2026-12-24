@@ -1132,10 +1132,11 @@ export class ConversationHistory {
     // the hold either kind takes. Taken before the load for the same reason
     // the checkpoint is read before it: the load is the window.
     //
-    // No earlier wait is left to settle here: every restore but the first
-    // follows a clear of the conversation on screen -- a reload, a thread
-    // switch, a handover, the element coming back -- and `forgetRestored`
-    // settled and forgot it then. So a restore that will resume finds none.
+    // A restore in place can find an earlier wait here, since it follows no
+    // clear: a Stop lets go of the hold of a restore still loading, which leaves
+    // the chat free to start this one. Every other restore but the first follows
+    // a clear, and `forgetRestored` settled and forgot the wait then.
+    this.#endWait();
     const restored =
       checkpoint === null
         ? new Promise<void>((resolve) => {

@@ -2880,7 +2880,7 @@ export class AgUiChat extends HTMLElement {
    * is restored instead, which draws what the run stored and offers the
    * approvals it waits on, as opening the thread would.
    */
-  #joinServerRun(status: FollowedStatus, forget: () => void): void {
+  #joinServerRun(status: FollowedStatus, forget: (ranSince: boolean) => void): void {
     if (status !== "running") {
       this.#restoreInPlace(forget);
       return;
@@ -2898,7 +2898,7 @@ export class AgUiChat extends HTMLElement {
    * tells the follower. What the composer holds stays, attachments included, and
    * so do the reader's place and focus.
    */
-  #restoreInPlace(forget: () => void): void {
+  #restoreInPlace(forget: (ranSince: boolean) => void): void {
     const started = this.#runsStarted;
     void this.#history.rehydrate(null, {
       clear: () => {
@@ -2915,7 +2915,7 @@ export class AgUiChat extends HTMLElement {
           }
         };
       },
-      failed: forget,
+      failed: () => forget(this.#runsStarted !== started),
     });
   }
 
