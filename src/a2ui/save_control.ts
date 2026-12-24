@@ -444,6 +444,7 @@ export class SaveControl {
     fault(form.title, form.titleError, "");
     this.#working(form, true);
     this.#say(mode === "live" ? strings.saveWorkingLive : strings.saveWorkingSnapshot);
+    this.#status.scrollIntoView({ block: "nearest" });
     const attempt = this.#attempt();
     const answer = await this.#post({
       threadId,

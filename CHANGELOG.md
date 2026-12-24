@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Pressing Save under a drawn surface shows that the save is under way.** With the form at the foot of the
+  chat, the line that says so was drawn below what was visible, and only the greyed-out fields showed until the
+  answer came. The chat now scrolls as far as it takes to show the line, for a live save and a snapshot, and
+  stays where it is when the line is already in view.
+  Host opt-in: none.
 - **The approval card draws dates and numbers in the chat's language.** With `approveWithEdits` on, a call's
   dates and fractions were drawn in the browser's language there and in the chat's (its nearest `lang`
   attribute) in the tool card, so one date could read two ways. Both now follow the chat's, for a tool with
