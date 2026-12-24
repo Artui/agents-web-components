@@ -13,6 +13,7 @@ import { runClientCalls } from "../src/widget/run_client_calls.js";
 import { WidgetClient } from "../src/widget/widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "../src/widget/widget_strings.js";
 import recorded from "./fixtures/widgets.json";
+import { ASKED_VALUES } from "./helpers/asked_values.js";
 
 interface Recorded {
   readonly status: number;
@@ -1940,6 +1941,10 @@ describe("consentCard", () => {
     expect(card.querySelector(".tool-call-raw-toggle")).toBeNull();
   });
 
+  it("writes every digit and tells the empties apart", () => {
+    expect(ASKED_VALUES.drawn(ask(ASKED_VALUES.args))).toEqual(ASKED_VALUES.english);
+  });
+
   it("words the list as the chat does", () => {
     expect(DEFAULT_UI_STRINGS).toMatchObject(
       Object.fromEntries(
@@ -1966,6 +1971,27 @@ describe("consentCard", () => {
     const shown = region?.textContent ?? "";
     expect(shown).toContain(String.raw`"a\u202eb\u2028"`);
     expect(JSON.parse(shown)).toEqual(consent.arguments);
+  });
+
+  it("spells out a control character in a key and a value, in the list and under View raw", () => {
+    const card = ask({ "to\u0008": "ab\u0008cd\u009b" });
+    const region = card.querySelector("#consent-arguments");
+    expect(card.querySelector("dt")?.textContent).toBe(String.raw`To\u0008`);
+    expect(card.querySelector("dd")?.textContent).toBe(String.raw`ab\u0008cd\u009b`);
+    expect(region?.textContent).not.toMatch(/\p{Cc}/u);
+    card.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+    expect(region?.textContent).toContain(String.raw`"to\b": "ab\bcd\u009b"`);
+    expect(region?.textContent).not.toMatch(/[^\P{Cc}\n]/u);
+  });
+
+  it("spells out a control character in the tool and the prompt, line breaks aside", () => {
+    const prompt = "Pay\u0008\r\n\t1\rEUR?\u007f\n";
+    const consent = { token: "t", tool: "pay\u0085", arguments: {}, prompt };
+    const card = consentCard(consent, DEFAULT_WIDGET_STRINGS, () => {});
+    expect(card.querySelector("#consent-prompt")?.textContent).toBe(
+      "Pay\\u0008\r\n\t1\\u000dEUR?\\u007f\n",
+    );
+    expect(card.querySelector("#consent-tool")?.textContent).toBe("It runs pay\\u0085 with:");
   });
 
   it("spells out what cannot be seen in the server's prompt, and shows the default as it is", () => {

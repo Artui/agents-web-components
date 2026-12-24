@@ -33,7 +33,7 @@ the prettified name, and the run is unaffected.
 | `summary` | string | The card's label, unless the host's `toolSummaries` names the tool. |
 | `summary_template` | string, optional | A label with `{name}` placeholders filled from the call's top-level arguments; the card shows `summary` when one cannot be filled. |
 | `description` | string, optional | A longer line about the tool. |
-| `arguments` | object, optional | Argument name to how it reads to a person: `title`, `format` (`date` and `date-time` are drawn through `Intl`), `oneOf: [{"const", "title"?}]` choices, `x-hidden: true` to leave it out of the readable list, `properties` for an object's fields and `items` for a list's elements ([nested arguments](#nested-arguments)). |
+| `arguments` | object, optional | Argument name to how it reads to a person: `title`, `format` (a string that is wholly a real `date` or `date-time` is drawn through `Intl`, any other as written), `oneOf: [{"const", "title"?}]` choices, `x-hidden: true` to leave it out of the readable list, `properties` for an object's fields and `items` for a list's elements ([nested arguments](#nested-arguments)). |
 | `result` | object, optional | How the result's records read: `fields`, field name to `{"role", "kind"?}` (`role` is `label`, `handle` or `content`; `kind` names a value such as `moment`), and `rows`, the payload key the records sit under when the result is a list or a page. The card [titles each record by its label and leaves handles out](../tool-calls.md#a-list-result-drawn-as-titled-rows). |
 
 An entry without a string `name` and `summary` is dropped. An optional key of the wrong type costs

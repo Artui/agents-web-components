@@ -463,7 +463,17 @@ function callOf({ name, context }) {
   if (name === "send_reminders") {
     // No question of its own: the element asks its plain one.
     return typeof context.message === "string"
-      ? { tool: "send_reminders", arguments: { message: context.message, to: "every open invoice" } }
+      ? {
+          tool: "send_reminders",
+          arguments: {
+            message: context.message,
+            to: "every open invoice",
+            late_fee_rate: 0.004,
+            subject: "",
+            cc: [],
+            options: {},
+          },
+        }
       : "failed";
   }
   return "unavailable";

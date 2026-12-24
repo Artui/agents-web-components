@@ -5,6 +5,7 @@ import {
   requestConfirmation,
 } from "../src/ui/interrupts/confirmation_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import { ASKED_VALUES } from "./helpers/asked_values.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -40,12 +41,30 @@ describe("requestConfirmation's arguments", () => {
     ]);
   });
 
+  it.each([
+    ["en", ASKED_VALUES.english],
+    ["de-DE", ASKED_VALUES.comma],
+  ])("writes every digit and tells the empties apart in %s", (locale, drawn) => {
+    const card = ask(ASKED_VALUES.args, { display: { locale } });
+    expect(ASKED_VALUES.drawn(card)).toEqual(drawn);
+  });
+
   it("opens a nested value as a group or a list", () => {
     const card = ask({ filter: { name: "Ana" }, ids: [1, 2] });
     expect(card.querySelector(".tool-call-field-group dt")?.textContent).toBe("Name");
     expect(card.querySelector(".tool-call-field-group dd")?.textContent).toBe("Ana");
     const items = card.querySelectorAll("ul.tool-call-field-items > li");
     expect([...items].map((item) => item.textContent)).toEqual(["1", "2"]);
+  });
+
+  it("spells out a control character in a key and a value, in the list and under View raw", () => {
+    const card = ask({ "to\u0008": "ab\u0008cd\u009b" });
+    const region = card.querySelector(".confirm-args");
+    expect(rows(card)).toEqual([[String.raw`To\u0008`, String.raw`ab\u0008cd\u009b`]]);
+    expect(region?.textContent).not.toMatch(/\p{Cc}/u);
+    card.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+    expect(region?.textContent).toContain(String.raw`"to\b": "ab\bcd\u009b"`);
+    expect(region?.textContent).not.toMatch(/[^\P{Cc}\n]/u);
   });
 
   it("reads titles, choices and dates from the display, in its locale", () => {
@@ -60,7 +79,7 @@ describe("requestConfirmation's arguments", () => {
     expect(rows(card)).toEqual([
       ["Tag", "14.08.2026"],
       ["State", "Paid"],
-      ["Rate", "1,24"],
+      ["Rate", "1,239"],
     ]);
   });
 

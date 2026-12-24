@@ -4573,6 +4573,8 @@ export class AgUiChat extends HTMLElement {
   /** {@link #resetConversation} short of the attachment tray, which a fork keeps. */
   #dropConversation(): void {
     this.#detachConversation();
+    // Every change of thread comes through here, and the rows offered were for the one left.
+    this.#mentionsMenu.close();
     this.#history.forgetRestored();
   }
 

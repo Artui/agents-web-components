@@ -4,6 +4,7 @@ import type { ArgumentDisplay, ArgumentDisplays } from "../src/tools/parse_argum
 import { requestApproval } from "../src/ui/interrupts/approval_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import recorded from "./fixtures/connectors.json";
+import { ASKED_VALUES } from "./helpers/asked_values.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -89,6 +90,21 @@ describe("requestApproval (inline card)", () => {
     );
     expect(await decision).toBe(false);
     expect(node.querySelector(".approval")?.getAttribute("data-resolved")).toBe("denied");
+  });
+});
+
+describe("the values an approval card lists", () => {
+  it.each([
+    ["en", ASKED_VALUES.english],
+    ["de-DE", ASKED_VALUES.comma],
+  ])("writes every digit and tells the empties apart in %s", (locale, drawn) => {
+    const node = host();
+    void requestApproval(
+      node,
+      { toolName: "x", args: ASKED_VALUES.args },
+      { onEdit: () => {}, display: { locale } },
+    );
+    expect(ASKED_VALUES.drawn(node)).toEqual(drawn);
   });
 });
 
@@ -538,7 +554,7 @@ describe("editing through the argument projection", () => {
       "Name|Address|Address 1|City|State|Zip code|Loan|Companies|Role|Name|Members|Email|First name|Last name",
     );
     expect(text("dd:not(:has(dl))")).toBe(
-      "Acme|1 Main St|Lyon|ARA|69001|None|Owner|Acme Holding|a@acme.test|Ana|Roy",
+      "Acme|1 Main St|Lyon|ARA|69001|Empty object|Owner|Acme Holding|a@acme.test|Ana|Roy",
     );
 
     button(node, ".approval-mode--json").click();

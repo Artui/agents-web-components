@@ -231,8 +231,12 @@ worked, the widget refreshes.
 For an action that writes, a server by default first answers with the call it would make, and the
 element asks. It shows the server's question (or "Run this action?"), the name of the tool and every
 argument, with Agree and Decline. The arguments are a labelled list with nested values opened, and
-**View raw** shows the exact JSON: the list draws a fraction with two digits, and an object more than
-three levels down as a count. Invisible and direction-changing characters are written out in both.
+**View raw** shows the exact JSON, never cut short. The list keeps every digit of a fraction, with the
+decimal sign of the browser's language, and tells apart "None", "Empty text", "Empty list" and
+"Empty object". It counts what is nested past its depth instead of opening it: it opens three levels of fields, the
+call's own being the first (an object below them reads "Fields (2)"), and three lists inside one
+another (a fourth reads "Items (1)"). Control, invisible and direction-changing characters are
+written out as escapes in both, a tab and a line break aside.
 Nothing runs until the viewer agrees, and Decline sends nothing.
 If the call has changed by then, the server answers with the new one and the viewer is asked again.
 
@@ -934,8 +938,9 @@ widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" }
 
 The list of arguments in [the question before an action](#consent) has the chat's own words, under the
 same keys: `toolPayloadViewRaw`, `toolPayloadHideRaw`, `toolPayloadYes`, `toolPayloadNo`,
-`toolPayloadEmpty`, `toolPayloadItems`, `toolPayloadFields` and `toolPayloadItemOf`, whose `{index}` is
-an element's place in its list.
+`toolPayloadEmpty`, `toolPayloadEmptyText`, `toolPayloadEmptyList`, `toolPayloadEmptyObject`,
+`toolPayloadItems`, `toolPayloadFields` and `toolPayloadItemOf`, whose `{index}` is an element's place
+in its list.
 
 The lines about a request that failed are `failed`, `retrying`, `signInExpired`, `forbidden` and
 `notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.

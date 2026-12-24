@@ -23,6 +23,7 @@ import type { RemoteConversationStore } from "../src/core/remote_conversation_st
 import recorded from "./fixtures/detached_runs.json";
 import queued from "./fixtures/queued_start.json";
 import listedRows from "./fixtures/thread_status.json";
+import { MentionsServer } from "./helpers/mentions_server.js";
 
 const THREADS = "/agent/threads/";
 
@@ -1561,8 +1562,18 @@ describe.each(FOLLOWING)(
     });
 
     /** A chat showing `t4` on the run it was opened on, `r6`, over. */
-    async function opened(): Promise<{ el: AgUiChat; server: Server }> {
-      const { el, server } = mount(way.attrs);
+    async function opened(
+      attrs: Record<string, string> = {},
+      mentions?: MentionsServer,
+    ): Promise<{ el: AgUiChat; server: Server }> {
+      const { el, server } = mount({ ...way.attrs, ...attrs });
+      if (mentions !== undefined) {
+        vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+          String(url).startsWith("/agent/mentions/")
+            ? mentions.fetch(url, init)
+            : server.handle(url, init),
+        );
+      }
       server.stored.set("t4", [{ id: "u-r6", role: "user", content: "First question" }]);
       endServerRun(server, "r6", "the first answer");
       await el.switchThread("t4");
@@ -1728,6 +1739,24 @@ describe.each(FOLLOWING)(
       await way.lookParked(server, 3);
       expect(approveButton(el)).not.toBeNull();
       expect(loads(server)).toBe(3);
+    });
+
+    it("leaves an open mentions menu open, and the text it completes", async () => {
+      const mentions = new MentionsServer();
+      const { el, server } = await opened({ "data-mentions-url": "/agent/mentions/" }, mentions);
+      const input = shadow(el).querySelector("textarea") as HTMLTextAreaElement;
+      const menu = shadow(el).querySelector("#mention-palette") as HTMLElement;
+      input.value = "#";
+      input.setSelectionRange(1, 1);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await vi.waitFor(() => expect(menu.hidden).toBe(false));
+
+      endServerRun(server);
+      await way.look(server, 1);
+
+      expect(transcriptText(el)).toContain("The report is in");
+      expect(menu.hidden).toBe(false);
+      expect(input.value).toBe("#");
     });
 
     it("sends a turn typed while it loads once, below the new answer", async () => {
