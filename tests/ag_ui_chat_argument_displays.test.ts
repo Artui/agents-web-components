@@ -218,6 +218,78 @@ describe("a gated call's tool card", () => {
   });
 });
 
+describe("a gated call holding control characters", () => {
+  const ARGS = { "no\u0085te": "pay\u007fee", typed: "\\u200b", amount: 1 };
+  const ESCAPED = [String.raw`pay\u007fee`, String.raw`\u200b`, "1"];
+
+  async function gate(approveWithEdits: boolean) {
+    const handle = makeFakeAgent({
+      script: (emit, params) => {
+        emit.runStart();
+        if (params.resume === undefined) {
+          emit.toolCall("tc1", "pay", ARGS);
+          emit.interrupt([{ id: "int-tc1", reason: "tool_call", toolCallId: "tc1" } as never]);
+          return;
+        }
+        emit.runEnd();
+      },
+    });
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-start-open", "");
+    el.approveWithEdits = approveWithEdits;
+    el.agentFactory = () => handle.agent;
+    document.body.appendChild(el);
+    await flush();
+    const root = el.shadowRoot as ShadowRoot;
+    const input = root.querySelector<HTMLTextAreaElement>(".input") as HTMLTextAreaElement;
+    input.value = "go";
+    root.querySelector<HTMLButtonElement>(".send")?.click();
+    await flush();
+    const drawn = (region: string) =>
+      [...root.querySelectorAll(`${region} [data-kind]`)].map((each) => each.textContent);
+    const approve = async () => {
+      root.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+      await flush();
+    };
+    const sent = () => handle.runParams[1]?.resume;
+    return { root, drawn, approve, sent };
+  }
+
+  it("spells them on the tool card, which is all that is read without approveWithEdits", async () => {
+    const { drawn, approve, sent } = await gate(false);
+    expect(drawn(".tool-call-args")).toEqual(ESCAPED);
+
+    await approve();
+
+    expect(sent()).toStrictEqual([
+      { interruptId: "int-tc1", status: "resolved", payload: { approved: true } },
+    ]);
+  });
+
+  it("spells them on both lists and sends the originals beside an edit", async () => {
+    const { root, drawn, approve, sent } = await gate(true);
+    expect(drawn(".tool-call-args")).toEqual(ESCAPED);
+    expect(drawn(".approval-edit")).toEqual(ESCAPED);
+
+    root.querySelector<HTMLButtonElement>(".approval-mode--json")?.click();
+    const field = root.querySelector(".approval-args") as HTMLTextAreaElement;
+    field.value = field.value.replace('"amount": 1', '"amount": 2');
+    await approve();
+
+    expect(sent()).toStrictEqual([
+      {
+        interruptId: "int-tc1",
+        status: "resolved",
+        payload: {
+          approved: true,
+          editedArgs: { "no\u0085te": "pay\u007fee", typed: "\\u200b", amount: 2 },
+        },
+      },
+    ]);
+  });
+});
+
 describe("a client tool's confirmation", () => {
   it("reads titles, choices, dates and fractions from the tool's own schema, in the chat's locale", async () => {
     const el = document.createElement(ELEMENT_TAG) as AgUiChat;
