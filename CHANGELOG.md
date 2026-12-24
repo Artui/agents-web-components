@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A card that asks before the tool catalog arrives takes its titles once it does, and hides what it should.** The
+  approval card under `approveWithEdits` kept the raw argument names, with no Edit for a flat call, and showed an
+  argument marked `x-hidden` until it was answered; the confirmation card did the same for a client tool whose own
+  schema describes no argument. What was typed in the JSON field stays, as do focus and the caret. A field the person
+  changed keeps its value under the new label; one whose argument turns out hidden is dropped, and that argument is
+  sent as it was proposed. An answered card is left as it was answered.
+  Host opt-in: none.
 - **A control character in a server tool's arguments shows on the approval card and on the tool card it sits on**, as
   its `\u` escape. It drew as nothing, so a person could approve text that was not what they read. A tool card spells
   them out from the moment an approval is asked on it, in its list, under View raw and in a string `formatToolPayload`
