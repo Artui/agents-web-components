@@ -2,9 +2,10 @@
 """Record django-ag-ui's routines editor answers into ``tests/fixtures/routines.json``.
 
 Every body is written by the released ``RoutineEditorView``, mounted by ``AGUIServer`` over
-a real routine model. Run it from the repository root::
+a real routine model. The clock and the thread ids are fixed, so a second run writes the same
+file. Run it from the repository root::
 
-    uv run --no-project --with 'django-ag-ui==0.88.1' --with django-service-specs \
+    uv run --no-project --with 'django-ag-ui==0.123.0' --with django-service-specs \
         python scripts/record_routines_fixture.py
 """
 
@@ -12,10 +13,13 @@ from __future__ import annotations
 
 import json
 import tempfile
+import uuid
 from collections.abc import Iterable, Mapping
+from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import django
 from django.conf import settings
@@ -32,12 +36,15 @@ django.setup()
 from asgiref.sync import async_to_sync  # noqa: E402
 from django.contrib.auth.models import User  # noqa: E402
 from django.core.management import call_command  # noqa: E402
-from django.db import connection  # noqa: E402
+from django.db import connection, models  # noqa: E402
 from django.test import RequestFactory  # noqa: E402
 from django_spec_agents.persistence.types.conversation_meta import (  # noqa: E402
     ConversationMeta,
 )
 from django_spec_agents.headless.types.firing_state import FiringState  # noqa: E402
+from django_spec_agents.named_agents.abstract_named_agent import (  # noqa: E402
+    AbstractNamedAgent,
+)
 from django_spec_agents.registry.decorator import tool  # noqa: E402
 from django_spec_agents.registry.tool_registry import ToolRegistry  # noqa: E402
 from django_spec_agents.routines import (  # noqa: E402
@@ -51,6 +58,13 @@ from django_ag_ui import AGUIServer  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "routines.json"
 WEEKDAYS_AT_8 = {"kind": "weekly", "weekdays": [0, 1, 2, 3, 4], "at": "08:00"}
+NOW = datetime(2026, 11, 24, 6, 50, 39, 361882, tzinfo=UTC)
+# One per run now, the refused one included.
+THREADS = [
+    uuid.UUID("b410a72b0f63455b988d1b30af25b8e0"),
+    uuid.UUID("5d0c7e1a9b3f4c62a8e4f17d2b6a90c3"),
+    uuid.UUID("9e2f4a86c1d74b35bf08a6e3d5c1724b"),
+]
 
 
 class Queue:
@@ -82,11 +96,17 @@ class Routine(AbstractRoutine):
         return RoutineSweep(queue=QUEUE, spec_name="fire")
 
     @classmethod
+    def named_agent_model(cls) -> type[AbstractNamedAgent]:
+        return NamedAgent
+
+    @classmethod
     def thread_waits(cls, thread_id: str | None, principal: Any) -> bool:
         return False
 
 
 class Policy(RoutinePolicy[Routine]):
+    decides_standing_duties = True
+
     def visible(self, request: Any) -> Iterable[Routine]:
         return Routine.objects.order_by("pk")
 
@@ -98,6 +118,31 @@ class Policy(RoutinePolicy[Routine]):
 
     def new_routine(self, request: Any) -> Routine:
         return Routine()
+
+
+class NamedAgent(AbstractNamedAgent):
+    sponsor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        app_label = "auth"
+
+    @classmethod
+    def agent_policy(cls) -> AgentPolicy:
+        return AgentPolicy()
+
+    @classmethod
+    def identity_resolver(cls) -> Identities:
+        return Identities()
+
+
+class AgentPolicy:
+    def sponsor_valid(self, agent: NamedAgent) -> bool:
+        return True
+
+
+class Identities:
+    def principal_for(self, agent: NamedAgent) -> User:
+        return User.objects.get(username=agent.identity_key)
 
 
 class Store:
@@ -126,9 +171,16 @@ def registry() -> ToolRegistry:
 
 
 def main() -> None:
+    with patch("django.utils.timezone.now", return_value=NOW):
+        with patch("uuid.uuid4", side_effect=THREADS):
+            record()
+
+
+def record() -> None:
     call_command("migrate", verbosity=0)
     with connection.schema_editor() as editor:
         editor.create_model(Routine)
+        editor.create_model(NamedAgent)
     user = User.objects.create(username="recorder")
     server = AGUIServer(
         registry(),
@@ -202,12 +254,36 @@ def main() -> None:
         ConversationMeta(thread_id="typed", title="hello"),
     ]
     answers["threads"] = answer("threads")
-    record = {
+    # A standing duty of an agent someone else sponsors: the recorder may write and run it, and
+    # its firings' threads are the sponsor's.
+    User.objects.create(username="triage")
+    NamedAgent.objects.create(
+        handle="triage",
+        agent_id="helper",
+        identity_key="triage",
+        sponsor=User.objects.create(username="sponsor"),
+        charter_tools=["look"],
+    )
+    duty = Routine.objects.create(
+        name="triage inbox",
+        agent_id="helper",
+        actor="triage",
+        prompt="Triage the inbox.",
+        schedule=WEEKDAYS_AT_8,
+        timezone="Europe/Paris",
+    )
+    duty_id = str(duty.pk)
+    answer("routine", "patch", {"enabled": True}, routine_id=duty_id)
+    answer("routine_run", "post", {}, routine_id=duty_id)
+    QUEUE.states[f"run-{len(QUEUE.states)}"] = FiringState.FINISHED
+    answers["dutyRuns"] = answer("routine_runs", routine_id=duty_id)
+    answers["dutyList"] = answer("routines")
+    recording = {
         "recordedBy": "record_routines_fixture.py",
         "djangoAgUi": version("django-ag-ui"),
         "answers": answers,
     }
-    OUT.write_text(json.dumps(record, indent=2) + "\n")
+    OUT.write_text(json.dumps(recording, indent=2) + "\n")
 
 
 if __name__ == "__main__":

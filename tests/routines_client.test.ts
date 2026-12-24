@@ -240,7 +240,8 @@ describe("RoutinesClient", () => {
 
   it("reads a thread as not the caller's only from a false canOpenThread", async () => {
     const [sent] = answers.list.body.routines;
-    const listed = [{}, { canOpenThread: true }, { canOpenThread: false }].map((extra, index) => ({
+    const sends = [{ canOpenThread: undefined }, { canOpenThread: true }, { canOpenThread: false }];
+    const listed = sends.map((extra, index) => ({
       ...sent,
       ...extra,
       id: String(index),

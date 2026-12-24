@@ -48,7 +48,7 @@ export interface RunHandlersHost {
   readonly activities: ActivityRegistry;
   /** A delegated sub-agent's progress, on the card that delegated. */
   readonly subagents: DeferredSubAgents;
-  /** Links a settled `start_session` card to the child session it started. */
+  /** Links a settled `start_session` or `delegate_to` card to its child session. */
   readonly childSessions: ChildSessions;
   /** The screen-reader status region. */
   readonly announcer: RunAnnouncer;

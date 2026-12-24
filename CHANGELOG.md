@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.61.0] — 2026-12-24
+
+### Changed
+
+- **The routines contract quotes django-ag-ui 0.123.0.** Its recorded answers carry each routine's `actor`,
+  `standingDuty` and `canOpenThread`, a list's `canDelete`, and a firing's `startedAt` and `finishedAt`, and the page
+  adds a standing duty whose threads are not the caller's. The component is unchanged.
+  Host opt-in: none.
+
+### Fixed
+
+- **The times in the thread drawer and the checkpoint menu move on while they are open.** Each was written when its
+  row was drawn, so a list left open kept saying "4m ago". Once a minute their text is written again, through
+  `formatRelativeTime` where a host sets it, read each time, so one set while the list is open is used from the next
+  minute. It asks the server nothing and keeps the focus and an open rename. It stops when the list closes, the chat
+  leaves the page or the page is hidden.
+  Host opt-in: none. A host's formatter is now called every minute while a list is open.
+- **A chat that follows its server's runs draws one that started and ended between two checks.** With
+  `data-detach-runs` and either `data-thread-status` or `data-poll-runs`, a chat joined only a run it found going or
+  waiting, so an answer that took less than the five seconds between checks was missing until the thread was opened
+  again. The open thread is now restored for it, once per run, and never for the chat's own run or while the chat is
+  busy. The composer keeps its text and files, and the reader their place and focus. The conversation stays on screen
+  until the new one has loaded, and a load that fails changes nothing and is tried at the next check. A run parked on an
+  approval is restored the same way, which used to empty the composer's file tray. Under `data-thread-status` the run
+  log is asked once more each time the open thread's row changes.
+  Host opt-in: none for a chat that already sets those attributes. One that does not follow behaves as before and
+  sends nothing new.
+- **`ag-ui-run-finished` fires for a run that started and ended between two checks.** The chat drew such a run and
+  told the host nothing, so a page showing data the agent had changed stayed stale. It now fires once the run is on
+  screen, once per run, with the added calls in `tools`, `invalidated` empty, and `outcome` `"failed"` or
+  `"completed"`. A run the server cancelled reads `"completed"`, since the server gives both the same status. A run
+  that ended before the thread was opened is not reported.
+  Host opt-in: none. An existing listener on a chat that follows its server's runs now also hears these.
+- **A `delegate_to` card links to the agent's thread.** Mentioning an agent hands the work to a thread of its own,
+  where it may wait for the person's approval, and the card that handed it over had no link. It now draws the link a
+  `start_session` card draws, live and after a reload, with the same needs-you wording once the list holds the thread
+  waiting. A refusal draws none. Before a worker starts the work, the link opens an empty thread with no error.
+  Host opt-in: none. A host that routes `ag-ui-open-thread` across agents now receives it from these cards too.
+
 ## [0.60.0] — 2026-12-24
 
 ### Added
@@ -3287,7 +3326,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.60.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.61.0...HEAD
+[0.61.0]: https://github.com/Artui/agents-web-components/compare/v0.60.0...v0.61.0
 [0.60.0]: https://github.com/Artui/agents-web-components/compare/v0.59.0...v0.60.0
 [0.59.0]: https://github.com/Artui/agents-web-components/compare/v0.58.0...v0.59.0
 [0.58.0]: https://github.com/Artui/agents-web-components/compare/v0.57.0...v0.58.0

@@ -63,7 +63,7 @@ describe("the formatter seam", () => {
     // What a host actually reaches for, and the reason the built-in is not it:
     // there is no `Intl` anywhere in this component, so it never disagrees with
     // the page it is embedded in by guessing a locale.
-    drawer.setRelativeTimeFormatter(() => "vor 5 Minuten");
+    drawer.readRelativeTimeFormatter(() => () => "vor 5 Minuten");
     drawer.setThreads(
       [{ threadId: "t1", title: "One", updatedAt: Date.now() - 300_000, preview: "" }],
       "t1",
@@ -83,8 +83,8 @@ describe("the formatter seam", () => {
       onDelete: () => {},
     });
     document.body.append(drawer.element);
-    drawer.setRelativeTimeFormatter(() => "custom");
-    drawer.setRelativeTimeFormatter(null);
+    drawer.readRelativeTimeFormatter(() => () => "custom");
+    drawer.readRelativeTimeFormatter(() => null);
     drawer.setThreads(
       [{ threadId: "t1", title: "One", updatedAt: Date.now() - 300_000, preview: "" }],
       "t1",

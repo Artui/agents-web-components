@@ -1,3 +1,4 @@
+import { RowTimes } from "../../core/row_times.js";
 import type { RunRow } from "../../core/run_index.js";
 import { FocusTrap } from "../shell/focus_trap.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
@@ -46,9 +47,10 @@ export class CheckpointMenu {
   readonly #onPick: (runId: string, verb: CheckpointVerb) => void;
   readonly #list: HTMLDivElement;
   readonly #heading: HTMLSpanElement;
+  readonly #times = new RowTimes((timestamp) => this.#formatTime(timestamp));
   /** Keeps Tab in the panel, and restores focus on close. */
   readonly #focusTrap: FocusTrap;
-  #formatRelativeTime: RelativeTimeFormatter | null = null;
+  #formatRelativeTime: () => RelativeTimeFormatter | null = () => null;
   #strings: UiStrings;
   #runs: readonly RunRow[] = [];
   #resumable: string | null = null;
@@ -102,22 +104,22 @@ export class CheckpointMenu {
 
   /** Re-localize a panel built before the host's strings resolved. */
   /**
-   * Replace the timestamp formatter, or restore the built-in with `null`.
+   * Where to read the host's timestamp formatter, `null` for the built-in. Read
+   * at every write, since a host may set the property at any time.
    *
    * The built-in is deliberately locale-neutral -- there is no `Intl` anywhere
    * in this component, so it never disagrees with a host's own formatting by
    * guessing a locale. That is a defensible default and a poor requirement, so
    * this is the way out.
    */
-  setRelativeTimeFormatter(format: RelativeTimeFormatter | null): void {
-    this.#formatRelativeTime = format;
+  readRelativeTimeFormatter(read: () => RelativeTimeFormatter | null): void {
+    this.#formatRelativeTime = read;
   }
 
   /** This row's timestamp, through the host's formatter when it set one. */
   #formatTime(timestamp: number): string {
-    return this.#formatRelativeTime !== null
-      ? this.#formatRelativeTime(timestamp)
-      : relativeTime(timestamp, Date.now(), this.#strings);
+    const format = this.#formatRelativeTime();
+    return format !== null ? format(timestamp) : relativeTime(timestamp, Date.now(), this.#strings);
   }
 
   setStrings(strings: UiStrings): void {
@@ -138,6 +140,7 @@ export class CheckpointMenu {
     // announce, however correct its role and label.
     this.#focusTrap.capture();
     this.element.hidden = false;
+    this.#followTimes();
     (this.#focusTrap.focusables()[0] ?? this.element).focus();
   }
 
@@ -146,7 +149,18 @@ export class CheckpointMenu {
       return;
     }
     this.element.hidden = true;
+    this.#followTimes();
     this.#focusTrap.restore();
+  }
+
+  /** Stop the clock of the rows' times: the chat left the page. Its next draw starts it again. */
+  stopTimes(): void {
+    this.#times.follow(false);
+  }
+
+  /** Keep the rows' times current while they are open and on the page. */
+  #followTimes(): void {
+    this.#times.follow(this.open_ && this.element.isConnected);
   }
 
   /** Escape closes; Tab is trapped so focus cannot wander behind the dialog. */
@@ -164,6 +178,12 @@ export class CheckpointMenu {
   }
 
   #render(): void {
+    this.#times.clear();
+    this.#drawList();
+    this.#followTimes();
+  }
+
+  #drawList(): void {
     this.#list.replaceChildren();
     if (this.#runs.length === 0) {
       const empty = document.createElement("div");
@@ -210,7 +230,7 @@ export class CheckpointMenu {
     row.setAttribute("part", "checkpoint-row");
 
     const preview = previewOf(run);
-    const time = run.started_at === null ? null : this.#formatTime(Date.parse(run.started_at));
+    const started = run.started_at === null ? null : Date.parse(run.started_at);
 
     const label = document.createElement("span");
     label.className = "checkpoint-label";
@@ -218,16 +238,19 @@ export class CheckpointMenu {
     // What the run was about, if the server says. Otherwise the time, and only
     // then the id — a person recognises the first, reads the second, and
     // recognises nothing at all in the third.
-    label.textContent = preview ?? time ?? run.run_id;
+    label.textContent = preview ?? run.run_id;
+    if (preview === null && started !== null) {
+      this.#times.write(label, started);
+    }
     row.append(label);
 
-    if (preview !== null && time !== null) {
+    if (preview !== null && started !== null) {
       // Demoted to a chip: with words in the label the time is no longer what
       // identifies the run, but it still orders it.
       const when = document.createElement("span");
       when.className = "checkpoint-time";
       when.setAttribute("part", "checkpoint-time");
-      when.textContent = time;
+      this.#times.write(when, started);
       row.append(when);
     }
 
@@ -238,7 +261,7 @@ export class CheckpointMenu {
     // identity either — and eight characters beats a full id on the row. A
     // label that already is the id needs no second copy, and a run that arrived
     // without one has nothing better to offer than the words it shares.
-    const ambiguous = preview === null ? time !== null : repeated.has(asShown(preview));
+    const ambiguous = preview === null ? started !== null : repeated.has(asShown(preview));
     if (ambiguous && run.run_id !== "") {
       const short = document.createElement("span");
       short.className = "checkpoint-id";
