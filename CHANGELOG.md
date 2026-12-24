@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The radios in the question card and in a routine's "When it runs" sit level with their words.** In
+  Chromium they were about 2 px low, and an answer that wrapped had its radio in the middle of the
+  block instead of on its first line. The space between a radio and its words is now even: 8 px in the
+  question card and 6 px in the routine form. The day pills look as before. Host opt-in: none.
+
 ## [0.54.0] — 2026-12-23
 
 ### Added
