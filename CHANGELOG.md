@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returns for that question; other tool cards and every result draw as before. What is sent is unchanged: the edit
   fields and the JSON field hold the real text.
   Host opt-in: none. A host that compares the text of these cards sees the escapes.
+- **A mention opened with an emoji is found when the emoji picker adds a skin tone or a variation selector.** The
+  extra character was searched for as the first character of the name, so nothing matched. It is now left out of the
+  search, and a pick replaces it with the trigger and the name. A server still offers one code point as a trigger.
+  Host opt-in: none, and hosts owe nothing.
 - **A message of very many nested HTML tags no longer hangs the browser tab.** Browsers take time quadratic in how
   deep HTML nests, so 100,000 `<div>` or `<b>` in one message held the page for over 10 seconds, and 40,000
   `<template>` crashed the tab. `renderMarkdown` now returns a text that would hold more than 1,000 elements open at

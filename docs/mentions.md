@@ -22,6 +22,10 @@ A trigger is one character that is no letter, digit, space or `/`, and an emoji 
 code point: an emoji with a skin tone or a variation selector, or one joined from several, is more than one, and
 its entry is dropped.
 
+An emoji picker may add a variation selector or a skin tone after the emoji it inserts. Right after a trigger,
+that character is no part of the search, so the server is not sent it. A pick replaces it with the rest, and
+the message holds the trigger as the server offers it.
+
 | Key | With a row active |
 | --- | --- |
 | Up, Down | Move, going round at either end |
