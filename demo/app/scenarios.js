@@ -535,7 +535,10 @@ export const SCENARIOS = [
     since: "0.16.0",
     summary:
       "With data-detach-runs and data-thread-status, a chat already showing a thread joins a run the server starts on it, such as a parent a child's report woke, once the list says the thread is running. Ask to be reported back to, then wait: about four seconds after the answer the server starts a second run, which streams in here.",
-    prompts: [["Ask to be reported back to", "Answer, then report back"]],
+    prompts: [
+      ["Ask to be reported back to", "Answer, then report back"],
+      ["Ask for a report too short to see start", "Answer, then report in brief"],
+    ],
     attrs: {
       endpoint: "/detached/agent/",
       "data-threads-url": "/detached/threads/",
@@ -550,7 +553,10 @@ export const SCENARIOS = [
     since: "0.16.0",
     summary:
       "The same server run, with no thread watch: data-poll-runs asks the open thread's run log every five seconds and joins a run it did not start.",
-    prompts: [["Ask to be reported back to", "Answer, then report back"]],
+    prompts: [
+      ["Ask to be reported back to", "Answer, then report back"],
+      ["Ask for a report too short to see start", "Answer, then report in brief"],
+    ],
     attrs: {
       endpoint: "/detached/agent/",
       "data-threads-url": "/detached/threads/",
