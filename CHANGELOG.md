@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
   its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
 
+- **A page can ask for a client tool's confirmation in its own dialog**, by setting `confirmationRenderer`. It is called
+  in place of the confirmation card with the request (`toolName`, `args`, and `message` from `x-confirm`) and
+  `{ signal, onAlwaysAllow }`. Only `true` runs the call. `onAlwaysAllow` is there only where the card would offer
+  *Always allow*, and counts only with a `true`. A Stop declines the call at once, whatever the renderer then answers,
+  and a renderer that throws or rejects hands the question to the built-in card. The type `ConfirmationRenderer` is
+  exported from the package root.
+  Host opt-in: set `chat.confirmationRenderer`. Without it nothing changes.
+
 ### Fixed
 
 - **A card that asks before the tool catalog arrives takes its titles once it does, and hides what it should.** The

@@ -299,7 +299,7 @@ export const SCENARIOS = [
     title: "Approvals and questions",
     since: "0.1.0",
     summary:
-      "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, and calls a reviewer model or a routine approved with no one asked (0.7.0).",
+      "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, a confirmation this page can ask in its own dialog (0.64.0), and calls a reviewer model or a routine approved with no one asked (0.7.0).",
     prompts: [
       ["Three approvals, edited in fields", "import three rows"],
       ["An approval asked on several lines", "create a weekly routine"],

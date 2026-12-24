@@ -495,3 +495,36 @@ describe.each(Object.entries(DRAWS))("a bare %s card drawn in a frame", (_kind, 
     expect(host.contains(doc.activeElement)).toBe(true);
   });
 });
+
+describe("a confirmation a host's renderer asks", () => {
+  it("moves no focus while the renderer asks, and none to the card that follows its failure", async () => {
+    const { el, land } = mount(askConfirmation);
+    let fail: () => void = () => {};
+    const renderer = vi.fn(
+      () =>
+        new Promise<boolean>((_resolve, reject) => {
+          fail = () => reject(new Error("no dialog"));
+        }),
+    );
+    el.confirmationRenderer = renderer;
+    await sendFromComposer(el);
+    land();
+    await vi.waitFor(() => expect(renderer).toHaveBeenCalledOnce());
+    expect(root(el).activeElement).toBe(composer(el));
+
+    fail();
+    await vi.waitFor(() => expect(root(el).querySelector(".confirm")).not.toBeNull());
+    expect(root(el).activeElement).toBe(composer(el));
+  });
+
+  it("focuses that card, not a button in it, when nothing holds focus", async () => {
+    const { el, land } = mount(askConfirmation);
+    const renderer = vi.fn(() => Promise.reject(new Error("no dialog")));
+    el.confirmationRenderer = renderer;
+    await sendFromComposer(el);
+    dropFocus();
+    land();
+    await vi.waitFor(() => expect(renderer).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(root(el).activeElement?.className).toBe("confirm"));
+  });
+});

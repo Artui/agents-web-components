@@ -30,9 +30,8 @@ function actionButton(modifier: string, label: string): HTMLButtonElement {
 /** Options for {@link requestConfirmation}. */
 export interface ConfirmationOptions {
   /**
-   * Aborting this signal resolves the card as declined, with buttons disabled
-   * and `data-resolved="declined"` — how a Stop control dismisses a pending
-   * confirmation.
+   * Aborting this signal resolves the card as declined and removes it, as
+   * Cancel does — how a Stop control dismisses a pending confirmation.
    */
   signal?: AbortSignal;
   /** Localized strings; defaults to the English {@link DEFAULT_UI_STRINGS}. */
@@ -60,6 +59,22 @@ export interface ConfirmationOptions {
    */
   onAlwaysAllow?: () => void;
 }
+
+/**
+ * A fully custom renderer for the confirmation of a client tool call, set via
+ * `AgUiChat.confirmationRenderer`. Receives the {@link ConfirmationRequest} and
+ * an `AbortSignal` that fires when the run is stopped, and resolves `true` to run
+ * the call; any other value declines it. Replaces the built-in
+ * {@link requestConfirmation} card entirely, the host owning the DOM.
+ *
+ * `onAlwaysAllow` is there only where the built-in card would offer "always
+ * allow, this session". Call it before resolving `true`: with any other answer
+ * it does nothing.
+ */
+export type ConfirmationRenderer = (
+  request: ConfirmationRequest,
+  options: { signal: AbortSignal; onAlwaysAllow?: () => void },
+) => Promise<boolean>;
 
 /**
  * Append an inline confirmation card to `host` (the chat message list) and
