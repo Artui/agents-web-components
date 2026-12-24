@@ -180,7 +180,8 @@ export {
   type HighlightOverlayOptions,
   showHighlightOverlay,
 } from "./dom/highlight_overlay.js";
-export { setNativeChecked, setNativeValue } from "./dom/native_setter.js";
+export { setNativeChecked } from "./dom/set_native_checked.js";
+export { setNativeValue } from "./dom/set_native_value.js";
 export type { EditorSkill, EditorSkillDraft } from "./skills/editor_skill.js";
 export type { Skill } from "./skills/skill.js";
 export {

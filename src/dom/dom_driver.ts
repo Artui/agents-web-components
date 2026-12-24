@@ -14,7 +14,8 @@ import {
   toggleControl,
   typeInto,
 } from "./animations.js";
-import { setNativeChecked, setNativeValue } from "./native_setter.js";
+import { setNativeChecked } from "./set_native_checked.js";
+import { setNativeValue } from "./set_native_value.js";
 import { dispatchInputAndChange } from "./utils.js";
 
 /**

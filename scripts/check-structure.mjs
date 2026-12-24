@@ -12,7 +12,6 @@ export const SEVERAL_EXPORTS = {
   "src/core/watch_stall.ts": 2,
   "src/dom/animations.ts": 9,
   "src/dom/dom_driver.ts": 6,
-  "src/dom/native_setter.ts": 2,
   "src/mcp_apps/view_csp.ts": 2,
   "src/tools/chat_surface_tools.ts": 2,
   "src/tools/page_map_from.ts": 2,

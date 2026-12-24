@@ -7,8 +7,9 @@
  */
 
 import { showHighlightOverlay } from "./highlight_overlay.js";
-import { setNativeChecked, setNativeValue } from "./native_setter.js";
 import { ringColor } from "./ring_color.js";
+import { setNativeChecked } from "./set_native_checked.js";
+import { setNativeValue } from "./set_native_value.js";
 import { dispatchInputAndChange } from "./utils.js";
 
 function delay(ms: number): Promise<void> {
