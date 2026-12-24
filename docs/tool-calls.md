@@ -221,7 +221,12 @@ Per argument:
 - `oneOf: [{const, title}]` draws a value equal to a `const` as its `title` (the View raw JSON
   keeps the constant);
 - `format: "date"` and `"date-time"` draw a string through `Intl.DateTimeFormat` in the
-  chat's locale (a date as its calendar day), and fall back to the text if it does not parse;
+  chat's locale, when the whole string is a date the calendar has. Under `date` that is
+  `YYYY-MM-DD`, drawn as its calendar day. Under `date-time` it is `YYYY-MM-DD`, then `T`, `t`
+  or a space, then `HH:MM`, with optional `:SS` and fraction, and an optional `Z`, `z`,
+  `+HH:MM` or `+HHMM` offset (or `-`); without an offset the time is read in the browser's
+  zone. Anything else is drawn as written: a date-time under `date`, 31 February, hour 24, a
+  date with words around it;
 - `x-hidden: true` leaves the argument out of the list; View raw and Edit as JSON still show it;
 - `properties` says the same of an object's fields, and `items` of a list's elements (see
   [the tools contract](contract/tools.md#nested-arguments)). A nested key it does not describe reads

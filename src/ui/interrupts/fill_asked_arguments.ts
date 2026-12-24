@@ -1,6 +1,7 @@
 import type { PayloadStrings } from "../progress/payload_strings.js";
 import { rawPayloadToggle } from "../progress/raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
+import { escapeControls } from "./escape_controls.js";
 
 /**
  * Draw in `body` the arguments a card asks about, nested values opened, and
@@ -9,14 +10,15 @@ import { type PayloadDisplay, renderReadablePayload } from "../progress/readable
  * The list leaves out hidden arguments and rounds fractions, so the control
  * shows the exact call. Null when no list was drawn: with no arguments, or with
  * every one hidden, `body` holds the exact text itself. `written` is applied to
- * each key and string of the call, and to the exact text.
+ * each key and string of the call, and to the exact text; by default it spells out
+ * control characters.
  */
 export function fillAskedArguments(
   body: HTMLElement,
   args: Readonly<Record<string, unknown>>,
   strings: PayloadStrings,
   display: PayloadDisplay = {},
-  written: (text: string) => string = (text) => text,
+  written: (text: string) => string = escapeControls,
 ): HTMLButtonElement | null {
   const raw = written(JSON.stringify(args, null, 2));
   const list = renderReadablePayload(args, strings, { ...display, nested: "expand" }, written);
