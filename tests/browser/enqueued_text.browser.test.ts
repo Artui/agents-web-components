@@ -2,9 +2,9 @@
  * The text of another agent's answer, inside the messages a run took in while it worked.
  *
  * In a browser because the text is a model's: under happy-dom DOMPurify removes
- * nothing. The bytes are a real django-ag-ui server's. That server stores such a
- * delivery as messages of its own, so the reload that keeps it whole is made from
- * the activity it streamed.
+ * nothing. The bytes are a real django-ag-ui server's, both what it streamed and
+ * the thread it gave back. A server before 0.120.0 stored a delivery as separate
+ * messages, so a thread of that age is recorded apart.
  */
 
 import type { Message } from "@ag-ui/core";
@@ -15,6 +15,7 @@ import type { ClientConversationStore } from "../../src/core/conversation_store.
 import { defineChat } from "../../src/core/define_chat.js";
 import type { LinkDetail } from "../../src/core/events/link_detail.js";
 import fixture from "../fixtures/enqueued_text.json";
+import split from "../fixtures/enqueued_text_split.json";
 import { ENDPOINT, payloadOf, replay, shadow } from "../helpers/recorded_wire.js";
 
 interface Recorded {
@@ -89,12 +90,9 @@ async function live(run: Recorded, setup = nothing): Promise<AgUiChat> {
   return el;
 }
 
-/** A chat put back from a thread that holds the delivery `run` streamed. */
+/** A chat put back from the thread the server stored for `run`. */
 function reloaded(run: Recorded, setup = nothing): Promise<AgUiChat> {
-  const { messageId, content } = deliveryOf(run);
-  const activityType = PYDANTIC_AI_ACTIVITY_TYPE.ENQUEUED_MESSAGES;
-  const delivery = { id: messageId, role: "activity", activityType, content };
-  return mount([run.stored[0], delivery, run.stored.at(-1)], setup);
+  return mount(run.stored, setup);
 }
 
 const WAYS: readonly [string, typeof live][] = [
@@ -147,11 +145,23 @@ describe("a model's text in the messages a run took in", () => {
     expect(texts(el, ".enqueued-messages-note")).toEqual(["Added during the run"]);
   });
 
-  it("shows once from a thread whose server keeps the delivery as messages", async () => {
-    const el = await mount(fixture.mixed.stored, nothing);
+  it.each(["mixed", "hostile", "exchange"] as const)(
+    "is drawn from the stored thread as it was live: %s",
+    async (name) => {
+      const order = (el: AgUiChat): (string | null)[] =>
+        all(el, ".answer > *").map((node) => node.classList.item(0));
+      const before = await live(fixture[name]);
+      const drawn = one(before, ".enqueued-messages").outerHTML;
+      const placed = order(before);
+      before.remove();
 
-    expect(texts(el, ".messages .message--assistant strong")).toEqual(["Orders are up 4%"]);
-  });
+      const el = await reloaded(fixture[name]);
+
+      expect(one(el, ".enqueued-messages").outerHTML).toBe(drawn);
+      expect(order(el)).toEqual(placed);
+      expect(all(el, ".enqueued-messages .message-actions")).toEqual([]);
+    },
+  );
 
   it.each(WAYS)("leaves a tool call and its result out, %s", async (_, open) => {
     const el = await open(fixture.exchange);
@@ -287,5 +297,34 @@ describe("beside the run's own answer, a model's text in a delivery", () => {
     const answer = all(el, ".answer > .message--assistant").at(-1) as HTMLElement;
     expect(text.left).toBeCloseTo(answer.getBoundingClientRect().left, 0);
     expect(text.right).toBeLessThanOrEqual(column.right + 0.5);
+  });
+});
+
+describe("a thread stored before django-ag-ui 0.120.0, with a delivery as separate messages", () => {
+  it("draws the model's text once, as an ordinary answer with its action row", async () => {
+    const footers: string[] = [];
+    const el = await mount(split.mixed.stored, (chat) => {
+      chat.renderMessageFooter = ({ content }) => {
+        footers.push(content);
+        return null;
+      };
+    });
+
+    expect(all(el, ".enqueued-messages")).toEqual([]);
+    expect(texts(el, ".messages .message--assistant strong")).toEqual(["Orders are up 4%"]);
+    const answer = all(el, ".answer > .message--assistant")[0] as HTMLElement;
+    expect(answer.nextElementSibling?.className).toBe("message-actions");
+    expect(footers).toEqual([expect.stringContaining("Orders are up 4%"), "Done."]);
+    expect(texts(el, ".child-report-body")).toEqual(["all done"]);
+    expect(texts(el, ".model-file-name")).toEqual(["image.png"]);
+    expect(texts(el, ".message--user")).toEqual(["hi", "Use that in the summary"]);
+  });
+
+  it("draws the tool call a delivery held, and its prompt as a user's line", async () => {
+    const el = await mount(split.exchange.stored, nothing);
+
+    expect(texts(el, ".message--user")).toEqual(["hi", "Count the orders", "Use that count"]);
+    expect(all(el, ".tool-call")).toHaveLength(2);
+    expect(texts(el, ".tool-call")[1]).toContain("21 rows");
   });
 });
