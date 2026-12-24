@@ -449,6 +449,261 @@ describe("a widget that is not there when the list is printed", () => {
   });
 });
 
+describe("the text beside the widgets in Print all", () => {
+  const TEXT = "data-print-all-text";
+  /** The class of each thing on each paper that has something on it. */
+  const kinds = () =>
+    papers().flatMap(({ shadowRoot }) => {
+      const each = [...(shadowRoot?.children ?? [])].map(({ classList }) => classList[0]);
+      return each.length === 0 ? [] : [each.join(" ")];
+    });
+
+  /** The space above each thing on paper that begins a widget or the report, from the one before it. */
+  const gaps = () => {
+    const laid = papers().filter((paper) => paper.shadowRoot?.childElementCount);
+    let foot = 0;
+    return laid.map(({ shadowRoot }) => {
+      const all = [...(shadowRoot?.children ?? [])].map((each) => each.getBoundingClientRect());
+      const above = Math.round((all[0] as DOMRect).top - foot);
+      foot = (all.at(-1) as DOMRect).bottom;
+      return above;
+    });
+  };
+
+  /** A card with old data and one path kept as saved, one that is gone, one whose data is withheld, a snapshot. */
+  async function mixed(attributes: Record<string, string>): Promise<AgUiWidgets> {
+    ids = ["1", "2", "3", "4"];
+    const paths = [
+      { path: "/count", binding: "bound" },
+      { path: "/remark", binding: "frozen" },
+    ];
+    routes["GET 1/"] = () => refused(404);
+    routes["GET 2/"] = () => detail("2", { paths }, COMPONENTS, 8);
+    routes["GET 3/"] = () => detail("3", {}, COMPONENTS, 8);
+    routes["POST 3/refresh/"] = () => ({ paths: [{ path: "/count", status: "refused" }] });
+    routes["GET 4/"] = () =>
+      detail("4", { mode: "snapshot", savedAt: "2026-11-30T16:30:00Z", savedBy: "Ana", paths: [] });
+    const list = place(attributes);
+    await vi.waitFor(() => {
+      expect(cards(list)).toHaveLength(4);
+      expect(part(card(list, "1"), "retry").hidden).toBe(false);
+      expect(part(card(list, "3"), "withheld").hidden).toBe(false);
+      expect(field(card(list, "4"))).not.toBeNull();
+    });
+    routes["POST 2/refresh/"] = () => refused(500);
+    await card(list, "2").refresh();
+    await settled();
+    return list;
+  }
+
+  const ALL = [
+    "report saved",
+    "title failed",
+    "title saved failed frozen surface",
+    "title saved withheld surface",
+    "title saved surface",
+  ];
+
+  it.each([
+    ["false", ["surface", "surface", "surface"]],
+    ["heading", ["report saved", "surface", "surface", "surface"]],
+    ["false title", ["title surface", "title surface", "title surface"]],
+    ["time", ["saved frozen surface", "saved surface", "saved surface"]],
+    ["notes", ["title failed", "failed surface", "withheld surface", "surface"]],
+    ["time  title", ["title saved frozen surface", "title saved surface", "title saved surface"]],
+    [
+      "heading more notes",
+      ["report saved", "title failed", "failed surface", "withheld surface", "surface"],
+    ],
+    ["notes time title heading", ALL],
+  ])("is what %j keeps, and the cards are back after it", async (value, wanted) => {
+    const list = await mixed({ [TEXT]: value });
+    button(list).click();
+    expect(dialogs).toBe(1);
+    expect(kinds()).toEqual(wanted);
+    expect(document.title).toMatch(/^Widgets \d{4}-\d\d-\d\d$/);
+    say("afterprint");
+    await settled();
+    expect(isBack(list)).toBe(true);
+  });
+
+  it.each([null, "", "true", "titles"])("is all there for %j", async (value) => {
+    const list = await mixed(value === null ? {} : { [TEXT]: value });
+    button(list).click();
+    expect(kinds()).toEqual(ALL);
+  });
+
+  it("is no part of a card's own Print, which keeps its title, time and notes", async () => {
+    const list = await mixed({ [TEXT]: "false" });
+    part(card(list, "2"), "print").click();
+    expect(kinds()).toEqual(["title saved failed frozen surface"]);
+  });
+
+  it("leaves no space for what it leaves out, and what is between the widgets as it was", async () => {
+    const list = await mixed({ [TEXT]: "false" });
+    await cdp().send("Emulation.setEmulatedMedia", { media: "print" });
+    button(list).click();
+    expect(gaps()).toEqual([0, 32, 32]);
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(
+      Math.max(innerHeight, Math.ceil(papers().at(-1)?.getBoundingClientRect().bottom ?? 0)),
+    );
+    say("afterprint");
+    await settled();
+    list.removeAttribute(TEXT);
+    button(list).click();
+    expect(gaps()).toEqual([0, 32, 32, 32, 32]);
+  });
+
+  it("opens no dialog where no card has a widget by then and the notes are not kept", async () => {
+    const late = later(() => refused(404));
+    for (const id of ids) {
+      routes[`GET ${id}/`] = late.route;
+    }
+    const list = place({ [TEXT]: "heading title time", "data-print-page-header": "false" });
+    await vi.waitFor(() => expect(cards(list)).toHaveLength(3));
+    button(list).click();
+    late.come();
+    await vi.waitFor(() => expect(part(card(list, "3"), "retry").hidden).toBe(false));
+    await vi.waitFor(() => expect(papers()).toEqual([]));
+    expect(dialogs).toBe(0);
+    expect(isBack(list)).toBe(true);
+  });
+
+  it("is over once the last widget on paper is lost, and leaves out one that is lost before", async () => {
+    ids = ["1", "2"];
+    const list = await mount({ [TEXT]: "heading" });
+    button(list).click();
+    routes["POST 1/refresh/"] = () => refused(403);
+    await card(list, "1").refresh();
+    await settled();
+    expect(kinds()).toEqual(["report saved", "surface"]);
+    routes["POST 2/refresh/"] = () => refused(403);
+    await card(list, "2").refresh();
+    await settled();
+    expect(isBack(list)).toBe(true);
+  });
+
+  it("leaves no space before what follows a widget that is lost while on paper", async () => {
+    ids = ["1", "2"];
+    const list = await mount({ [TEXT]: "false" });
+    await cdp().send("Emulation.setEmulatedMedia", { media: "print" });
+    button(list).click();
+    routes["POST 1/refresh/"] = () => refused(403);
+    await card(list, "1").refresh();
+    await settled();
+    expect(gaps()).toEqual([0]);
+  });
+
+  it("says nothing of data that is late where the notes are not kept", async () => {
+    ids = ["1"];
+    routes["GET 1/"] = () => detail("1", {}, COMPONENTS, null);
+    routes["POST 1/refresh/"] = () => new Promise(() => {});
+    const list = place({ [TEXT]: "title" });
+    await vi.waitFor(() => expect(field(card(list, "1"))).not.toBeNull());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    button(list).click();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(dialogs).toBe(1);
+    expect(onPaper()).toEqual([["Report 1", "drawn "]]);
+  });
+});
+
+describe("data-print-page-header on a list", () => {
+  const HEADER = "data-print-page-header";
+  /** The rules for the page's margins there are now, as the browser reads them. */
+  const pageRules = () => {
+    const found: string[] = [];
+    const look = (rules: CSSRuleList): void => {
+      for (const rule of rules) {
+        if (rule instanceof CSSPageRule) {
+          found.push(rule.cssText);
+        } else if (rule instanceof CSSGroupingRule) {
+          look(rule.cssRules);
+        }
+      }
+    };
+    for (const sheet of document.adoptedStyleSheets) {
+      look(sheet.cssRules);
+    }
+    return found;
+  };
+
+  it("is handed to its cards, those there and those to come, and taken back", async () => {
+    const list = await mount({ [HEADER]: "date" });
+    const held = () => cards(list).map((each) => each.getAttribute(HEADER));
+    expect(held()).toEqual(["date", "date", "date"]);
+    list.setAttribute(HEADER, "false");
+    expect(held()).toEqual(["false", "false", "false"]);
+    list.removeAttribute(HEADER);
+    expect(held()).toEqual([null, null, null]);
+  });
+
+  it("holds for as long as a print does, of a card and of all of them, and only then", async () => {
+    const list = await mount({ [HEADER]: "false" });
+    for (const press of [button(list), part(card(list, "2"), "print")]) {
+      press.click();
+      expect(pageRules()).toEqual(["@page { margin: 0px !important; }"]);
+      say("afterprint");
+      await settled();
+      expect(pageRules()).toEqual([]);
+      expect(isBack(list)).toBe(true);
+    }
+  });
+
+  it("is off the page while a refused dialog may still come, and after a key that ends the wait", async () => {
+    const list = await mount({ [HEADER]: "page-number" });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    button(list).click();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(pageRules()).toEqual([]);
+    say("beforeprint");
+    expect(pageRules()).toHaveLength(1);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(pageRules()).toEqual([]);
+    expect(isBack(list)).toBe(true);
+  });
+
+  it("adds nothing where it says neither false nor a name, whatever the text is", async () => {
+    const list = await mount({ [HEADER]: "none url" });
+    button(list).click();
+    expect(document.adoptedStyleSheets).toHaveLength(1);
+    expect(pageRules()).toEqual([]);
+  });
+
+  it("does all of it only where the browser repeats the space on each page", async () => {
+    const list = await mount({ [HEADER]: "date" });
+    button(list).click();
+    const [ever, added, ...more] = [...(document.adoptedStyleSheets[0]?.cssRules ?? [])];
+    expect(more).toEqual([]);
+    expect(ever?.cssText).not.toMatch(/@page|decoration-break: clone/);
+    const [guard, ...beside] = (added as CSSLayerBlockRule).cssRules;
+    expect(beside).toEqual([]);
+    expect((guard as CSSSupportsRule).conditionText).toBe("(box-decoration-break: clone)");
+  });
+
+  it("writes the day as a string that no locale's words can end", async () => {
+    const day = 'le "24" \\ d\u00e9c.\n} } body { display: none';
+    const list = await mount({ [HEADER]: "date" });
+    vi.stubGlobal("Intl", {
+      DateTimeFormat: class {
+        readonly format = () => day;
+      },
+    });
+    button(list).click();
+    const [rule, ...more] = pageRules();
+    expect(more).toEqual([]);
+    const content = /@bottom-left \{ content: ("(?:[^"\\]|\\.)*");/.exec(rule ?? "")?.[1] ?? "";
+    const probe = document.createElement("div");
+    probe.style.setProperty("content", content);
+    expect(probe.style.content).toBe(content);
+    expect(
+      content.replace(/\\([0-9a-f]+) |\\(.)/g, (_, hex, same) =>
+        hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : same,
+      ),
+    ).toBe(`"${day}"`);
+  });
+});
+
 describe("the Print all button", () => {
   it("is there as soon as the cards are, before any of them is loaded", async () => {
     for (const id of ids) {

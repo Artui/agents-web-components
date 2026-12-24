@@ -40,16 +40,14 @@ export const PAPER_STYLES = `
   font-size: 14px !important;
   line-height: 1.45 !important;
 }
-/* One after another: a new page starts only where there is no room. */
-:host(:not(:first-of-type)) {
-  margin-top: 32px !important;
-}
 @media print {
   :host {
     position: static !important;
     width: auto !important;
     opacity: 1 !important;
     visibility: visible !important;
+    /* Set by the page's own sheet on what comes after another on the paper. */
+    margin-top: var(--_gap, 0) !important;
   }
 }
 .report,
@@ -76,6 +74,9 @@ export const PAPER_STYLES = `
 .surface {
   margin-top: 14px;
   overflow: visible;
+}
+.surface:first-child {
+  margin-top: 0;
 }
 .surface [part~="a2ui-list"] {
   overflow: visible;

@@ -45,8 +45,19 @@ On send, the message carries
 [a reference](contract/mentions.md#the-reference-on-a-message) for each mention still in the text, and its
 name is marked in the bubble.
 
+Undo and redo (Cmd+Z, Ctrl+Z) work on both edits, as on typing:
+
+- **Undoing a choice** gives back what was typed, `@ana`, with the caret after it, and the menu offers its rows again.
+  The message carries no reference for it. Redoing the choice makes it a mention again.
+- **Undoing a Backspace** brings the mention back whole: it is sent with its reference, and Backspace takes out all of
+  it again. The exception is two people or things of the same name chosen in one message. The text does not say
+  which of them came back, so it is plain text, to be chosen again.
+
 A page that sets [`draft`](header-and-panel.md#driving-the-conversation-from-your-own-chrome) replaces the text, and the mentions chosen in the old text go with it.
-Appending (`chat.draft += " today"`) keeps them. A page that sends a message itself passes its mentions to
+Appending (`chat.draft += " today"`) keeps them. Either way, what was typed before can no longer be undone.
+A mention dismissed with Escape follows the same rule: an append leaves it dismissed, and after other text the menu
+can open for a trigger again as the person types. Text put in front of the dismissed mention counts as other text.
+A page that sends a message itself passes its mentions to
 [`sendMessage`](quickstart.md#mentions-in-a-message-you-send).
 
 ## When the triggers are read

@@ -266,6 +266,28 @@ it("keeps an escaped mention closed when text goes in or out before it", async (
   expect([input.value, palette.hidden]).toEqual(["H@anal", true]);
 });
 
+it("opens again once the page replaced the draft that held an escaped mention", async () => {
+  const { el, input, palette, opened } = await mount();
+  await userEvent.keyboard("@an");
+  await opened();
+  await userEvent.keyboard("{Escape}");
+  el.draft = "@be";
+  await userEvent.keyboard("r");
+  await vi.waitFor(() => expect([input.value, palette.hidden]).toEqual(["@ber", false]));
+});
+
+it("keeps an escaped mention closed when the page appends to the draft", async () => {
+  const { el, input, palette, opened } = await mount();
+  await userEvent.keyboard("@an");
+  await opened();
+  await userEvent.keyboard("{Escape}");
+  el.draft += " today";
+  input.setSelectionRange(3, 3);
+  await userEvent.keyboard("a");
+  await quiet();
+  expect([input.value, palette.hidden, server.searches.length]).toEqual(["@ana today", true, 1]);
+});
+
 it("keeps an escaped mention closed when a selection after its trigger is typed over", async () => {
   const { input, palette, opened } = await mount();
   await userEvent.keyboard("@analyt");
@@ -413,4 +435,267 @@ it("leaves Escape to the run once the first search found nothing", async () => {
   await userEvent.keyboard("{Escape}");
   expect(stop).toHaveBeenCalledTimes(1);
   release();
+});
+
+const undo = () => userEvent.keyboard("{ControlOrMeta>}z{/ControlOrMeta}");
+const redo = () => userEvent.keyboard("{ControlOrMeta>}{Shift>}z{/Shift}{/ControlOrMeta}");
+const field = ({ value, selectionStart, selectionEnd }: HTMLTextAreaElement) => [
+  value,
+  selectionStart,
+  selectionEnd,
+];
+
+/** What the message that Enter sends carries: its text, and the ids of its mentions. */
+async function sentOnEnter(): Promise<[unknown, string[] | undefined]> {
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(server.runs).toHaveLength(1));
+  const message = server.runs[0]?.messages.at(-1);
+  const mentions = message?.metadata?.["mentions"] as { id: string }[] | undefined;
+  return [message?.content, mentions?.map(({ id }) => id)];
+}
+
+const ana = (id: string) => () => Response.json([{ id, kind: "person", label: "Ana Silva" }]);
+
+it("gives back what was typed when a pick is undone, and the mention when it is redone", async () => {
+  const { input, opened } = await mount();
+  await userEvent.keyboard("Ask @ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  expect(field(input)).toEqual(["Ask @Ana Silva", 14, 14]);
+  await undo();
+  expect(field(input)).toEqual(["Ask @ana", 8, 8]);
+  await redo();
+  expect(field(input)).toEqual(["Ask @Ana Silva", 14, 14]);
+  expect(await sentOnEnter()).toEqual(["Ask @Ana Silva", ["42"]]);
+});
+
+it("sends no reference for a pick that was undone", async () => {
+  const { palette, opened } = await mount();
+  await userEvent.keyboard("Ask @ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  await undo();
+  await userEvent.keyboard("{Escape}");
+  expect(palette.hidden).toBe(true);
+  expect(await sentOnEnter()).toEqual(["Ask @ana", undefined]);
+});
+
+it("undoes the text typed after a pick before the pick", async () => {
+  const { input, opened } = await mount();
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter} and more");
+  await undo();
+  expect(field(input)).toEqual(["@Ana Silva", 10, 10]);
+});
+
+it("searches nothing for its own edit, and offers the names again once a pick is undone", async () => {
+  const { input, palette, opened } = await mount();
+  await userEvent.keyboard("@analy");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  await quiet();
+  expect([input.value, palette.hidden]).toEqual(["@Analytics", true]);
+  expect(server.searches).toHaveLength(1);
+
+  await undo();
+  await opened();
+  expect(server.searches.map((each) => each.get("q"))).toEqual(["analy", "analy"]);
+});
+
+it("brings a mention back whole when the Backspace that took it out is undone", async () => {
+  const { input, palette, opened } = await mount();
+  await userEvent.keyboard("Ask @analy");
+  await opened();
+  await userEvent.keyboard("{Enter}{Backspace}");
+  expect(input.value).toBe("Ask ");
+  await undo();
+  expect(field(input)).toEqual(["Ask @Analytics", 14, 14]);
+  // It is a chosen one again: typing after it searches for nothing.
+  await userEvent.keyboard(",");
+  await quiet();
+  expect([server.searches.length, palette.hidden]).toEqual([1, true]);
+  await userEvent.keyboard("{Backspace}{Backspace}");
+  expect(input.value).toBe("Ask ");
+  await undo();
+  expect(await sentOnEnter()).toEqual(["Ask @Analytics", [expect.any(String)]]);
+});
+
+it("leaves the caret after one of two alike that is brought back", async () => {
+  const { input, opened } = await mount();
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter} @ana");
+  await opened();
+  await userEvent.keyboard("{Enter}{Backspace}");
+  await undo();
+  expect(field(input)).toEqual(["@Ana Silva @Ana Silva", 21, 21]);
+});
+
+it("keeps a name typed by hand plain text when text after it is undone", async () => {
+  const { input, opened } = await mount();
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}{Backspace}@Ana Silva");
+  input.setSelectionRange(0, 0);
+  await userEvent.keyboard("x");
+  await undo();
+  expect(await sentOnEnter()).toEqual(["@Ana Silva", undefined]);
+});
+
+it("brings a name back as plain text when two people of that name were chosen", async () => {
+  const { input, opened } = await mount();
+  server.next.push(ana("42"), ana("43"));
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}{Backspace}@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  await undo();
+  await undo();
+  await undo();
+  expect(input.value).toBe("@Ana Silva");
+  await userEvent.keyboard("{Escape}");
+  expect(await sentOnEnter()).toEqual(["@Ana Silva", undefined]);
+});
+
+it("forgets the first of two people of one name once the page wrote the text", async () => {
+  const { el, input, opened } = await mount();
+  server.next.push(ana("42"), ana("43"));
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  el.draft = "";
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}{Backspace}");
+  await undo();
+  expect(input.value).toBe("@Ana Silva");
+  expect(await sentOnEnter()).toEqual(["@Ana Silva", ["43"]]);
+});
+
+it("puts in all of a name that passes the field's limit, and keeps the limit", async () => {
+  const { el, input, opened } = await mount();
+  el.maxLength = 6;
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  expect([input.value, input.maxLength]).toEqual(["@Ana Silva", 6]);
+  await undo();
+  expect(input.value).toBe("@ana");
+});
+
+it("knows the first of two people of one name no more for the next user", async () => {
+  const { el, input, opened } = await mount();
+  el.setAttribute("user-key", "ana");
+  await quiet();
+  input.focus();
+  server.next.push(ana("42"), ana("43"));
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  el.setAttribute("user-key", "bo");
+  await quiet();
+  input.focus();
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}{Backspace}");
+  await undo();
+  expect(await sentOnEnter()).toEqual(["@Ana Silva", ["43"]]);
+});
+
+it("keeps an escaped mention closed when text after it is undone", async () => {
+  const { input, palette, opened } = await mount();
+  await userEvent.keyboard("@an");
+  await opened();
+  await userEvent.keyboard("{Escape}");
+  input.setSelectionRange(0, 0);
+  end(input);
+  await userEvent.keyboard("a");
+  await undo();
+  await quiet();
+  expect([input.value, palette.hidden, server.searches.length]).toEqual(["@an", true, 1]);
+});
+
+it("searches nothing after a chosen mention once text put before it is undone", async () => {
+  const { input, opened } = await mount();
+  await userEvent.keyboard("@analy");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  input.setSelectionRange(0, 0);
+  await userEvent.keyboard("Hi ");
+  await undo();
+  expect(input.value).toBe("@Analytics");
+  end(input);
+  await userEvent.keyboard(",");
+  await quiet();
+  expect(server.searches).toHaveLength(1);
+});
+
+it("keeps the reference of one chosen a second time when other text is undone", async () => {
+  const { input, opened } = await mount();
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}{Backspace}@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  input.setSelectionRange(0, 0);
+  await userEvent.keyboard("x");
+  await undo();
+  expect(await sentOnEnter()).toEqual(["@Ana Silva", ["42"]]);
+});
+
+it.each([
+  ["Backspace", false],
+  ["a deleted selection", true],
+])("brings back a mention of a recalled message whole after %s", async (_what, selected) => {
+  const { input, opened } = await mount();
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  await sentOnEnter();
+  await quiet();
+  server.runs.length = 0;
+  await userEvent.keyboard("{ArrowUp}");
+  expect(input.value).toBe("@Ana Silva");
+  if (selected) {
+    input.select();
+  }
+  await userEvent.keyboard("{Backspace}");
+  expect(input.value).toBe("");
+  await undo();
+  expect(await sentOnEnter()).toEqual(["@Ana Silva", ["42"]]);
+});
+
+it("leaves selected what an undo brings back that is no mention", async () => {
+  const { input } = await mount();
+  await userEvent.keyboard("Ask about the plan");
+  input.setSelectionRange(4, 9);
+  await userEvent.keyboard("{Backspace}");
+  await undo();
+  expect(field(input)).toEqual(["Ask about the plan", 4, 9]);
+});
+
+it("keeps the reference of a name an undo leaves of a longer recalled one", async () => {
+  const { input, opened } = await mount();
+  server.next.push(ana("42"), () => Response.json([{ id: "7", kind: "person", label: "Ana" }]));
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter} @ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  await sentOnEnter();
+  await quiet();
+  server.runs.length = 0;
+  await userEvent.keyboard("{ArrowUp}");
+  expect(input.value).toBe("@Ana Silva @Ana");
+  // Cut to the short name, then write the long one over it in one step.
+  input.setSelectionRange(0, 11);
+  await userEvent.keyboard("{Backspace}");
+  input.select();
+  document.execCommand("insertText", false, "@Ana Silva");
+  await undo();
+  expect(input.value).toBe("@Ana");
+  await userEvent.keyboard("{Escape}");
+  expect(await sentOnEnter()).toEqual(["@Ana", ["7"]]);
 });

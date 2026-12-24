@@ -76,6 +76,19 @@ button.routine-last {
   cursor: pointer;
 }
 
+/* Centred on the first line of the words: 1lh reads the inherited line, 13px is the radio. */
+.routine-kinds label {
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.routine-kinds input {
+  flex: none;
+  margin: 0;
+  margin-block-start: calc((1lh - 13px) / 2);
+  font: inherit;
+}
+
 /* A day is a toggle pill: its checkbox stays in the tab order and the
    accessibility tree, out of sight, and the pill shows its state. */
 .routine-day {

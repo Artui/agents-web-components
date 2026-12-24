@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0] — 2026-12-24
+
+### Added
+
+- **A page can choose what prints beside a saved widget.** `data-print-page-header`, on `<ag-ui-widget>` and
+  `<ag-ui-widgets>`, names what stays of the lines the browser prints around each page: `page-number`, `date` or
+  both, and `"false"` for none. The title and the address with its host go with any of these. It works in Chrome
+  and Edge from 131 and in Firefox, which keeps its page number and date together; Safari prints as before. This
+  holds for the print dialog's default margins: a viewer who picks others can get the browser's lines back, so do
+  not rely on it to keep an address secret.
+  `data-print-all-text`, on `<ag-ui-widgets>`, names what stays of the text beside the widgets in Print all:
+  `heading`, `title`, `time` and `notes`, and `"false"` for none. Without `notes` a report with missing data
+  does not say so, and a widget that could not be loaded is left out. See
+  [The browser's own lines](https://artui.github.io/agents-web-components/widget/#the-browsers-own-lines) and
+  [Only the widgets](https://artui.github.io/agents-web-components/widget/#only-the-widgets).
+  Host opt-in: **set either attribute**. A page that sets neither prints as before.
+
+### Fixed
+
+- **The approval card draws dates and numbers in the chat's language.** With `approveWithEdits` on, a call's
+  dates and fractions were drawn in the browser's language there and in the chat's (its nearest `lang`
+  attribute) in the tool card, so one date could read two ways. Both now follow the chat's, for a tool with
+  or without argument displays. A host's own `approvalRenderer` is given what it was before.
+  Host opt-in: none.
+- **The radios in the question card and in a routine's "When it runs" sit level with their words.** In
+  Chromium they were about 2 px low, and an answer that wrapped had its radio in the middle of the
+  block instead of on its first line. The space between a radio and its words is now even: 8 px in the
+  question card and 6 px in the routine form. The day pills look as before. Host opt-in: none.
+- **Undo works after a mention is chosen or taken out.** Choosing one from the menu, or removing it with Backspace,
+  ended the browser's undo: Cmd+Z or Ctrl+Z did nothing, for the text typed before it too. Undoing a choice now gives
+  back what was typed and offers the menu's rows again, and undoing a Backspace brings the mention back with its
+  reference. The message carries a reference only for a mention that stands in its text. If two of the same name
+  were chosen in one message, one that comes back is plain text. Both edits now fire an `input` event as
+  typing does, which a page that listens for `input` on the chat will hear. See
+  [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
+  Host opt-in: none.
+- **The mentions menu opens again after a page replaces the draft.** After Escape on a mention, setting `draft` to
+  other text left the menu shut for a trigger at the same position: Escape on `@an`, `el.draft = "@bo"`, then
+  typing opened nothing. It now opens. An append (`el.draft += " today"`) leaves a dismissed mention dismissed.
+  Text put in front of a dismissed mention counts as other text, so the menu can open for it again as the person
+  types. Host opt-in: none.
+
 ## [0.54.0] — 2026-12-23
 
 ### Added
@@ -3074,7 +3116,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.54.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.55.0...HEAD
+[0.55.0]: https://github.com/Artui/agents-web-components/compare/v0.54.0...v0.55.0
 [0.54.0]: https://github.com/Artui/agents-web-components/compare/v0.53.0...v0.54.0
 [0.53.0]: https://github.com/Artui/agents-web-components/compare/v0.52.0...v0.53.0
 [0.52.0]: https://github.com/Artui/agents-web-components/compare/v0.51.0...v0.52.0

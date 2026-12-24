@@ -1,9 +1,11 @@
 import { findMentionQuery } from "../../core/find_mention_query.js";
+import type { MentionRef } from "../../core/mention.js";
 import type { MentionMatch } from "../../core/mention_match.js";
 import type { MentionQuery } from "../../core/mention_query.js";
 import type { MentionTrigger } from "../../core/mention_trigger.js";
 import { parseMentionMatches } from "../../core/parse_mention_matches.js";
 import { parseMentionTriggers } from "../../core/parse_mention_triggers.js";
+import { standingMentions } from "../../core/standing_mentions.js";
 import type { LazyStyles } from "../styles.js";
 import type { MentionsMenuHost } from "./mentions_menu.js";
 import { PaletteList, type PaletteRow } from "./palette_list.js";
@@ -14,6 +16,14 @@ const SEARCH_PAUSE_MS = 150;
 
 /** What the composer says of itself while the menu has an active row. */
 const OPEN_ATTRIBUTES = ["aria-autocomplete", "aria-controls", "aria-activedescendant"];
+
+/** `mentions` with each one once: the last of those that name the same thing by the same text. */
+function distinct(mentions: readonly MentionRef[]): readonly MentionRef[] {
+  const byName = mentions.map(
+    (mention) => [JSON.stringify([mention.kind, mention.id, mention.text]), mention] as const,
+  );
+  return [...new Map(byName).values()];
+}
 
 /**
  * What {@link MentionsMenu} loads: the triggers, the search and the drawing.
@@ -30,8 +40,10 @@ export class MentionsMenuView {
   #query: MentionQuery | null = null;
   /** Where a trigger is that was answered, by a pick or Escape: it opens nothing again. */
   #settled = -1;
-  /** The field's length when last looked at, which `#settled` moves against. */
-  #length = 0;
+  /** The field's text when last looked at: `#settled` moves against it, and an undo is read from it. */
+  #value = "";
+  /** The mentions this menu put in or took out, whose text an undo or a redo may bring back. */
+  #known: readonly MentionRef[] = [];
   /** No search for this mention has been answered yet, and Escape is the menu's already. */
   #awaited = false;
   /** The route the triggers were last read from. */
@@ -49,6 +61,8 @@ export class MentionsMenuView {
     palette.addEventListener("mousedown", (event) => event.preventDefault());
     const { input } = host;
     input.addEventListener("beforeinput", (event) => this.#onBeforeInput(event));
+    // Capturing, so that the references are right before the element looks at the text.
+    input.addEventListener("input", (event) => this.#onHistory(event as InputEvent), true);
     // Moving the caret is no input event, and the mention it leaves is no longer being typed.
     input.addEventListener("keyup", () => this.recheck());
     input.addEventListener("click", () => this.recheck());
@@ -83,6 +97,7 @@ export class MentionsMenuView {
   forget(): void {
     this.#reads += 1;
     this.#triggers = [];
+    this.#known = [];
     this.close();
   }
 
@@ -126,6 +141,15 @@ export class MentionsMenuView {
   }
 
   recheck(): void {
+    // Text the page wrote ends the browser's undo, so nothing from before it comes back.
+    const { value } = this.#host.input;
+    if (value !== this.#value) {
+      this.#known = [];
+      // As with the held mentions: an append keeps the answered trigger, other text replaces it.
+      if (!value.startsWith(this.#value)) {
+        this.#settled = -1;
+      }
+    }
     const query = this.#find();
     if (query?.start !== this.#query?.start || query?.text !== this.#query?.text) {
       this.close();
@@ -140,18 +164,24 @@ export class MentionsMenuView {
     this.#list.close();
   }
 
-  /** The mention being typed before the caret, unless it was answered already. */
-  #find(): MentionQuery | null {
-    const { value, selectionStart, selectionEnd } = this.#host.input;
+  /** Look at the text as it is now, and keep `#settled` at its trigger, or drop it with that. */
+  #follow(): void {
+    const { value, selectionEnd } = this.#host.input;
     // An edit ends where the selection now does: a trigger at or past its old end moved with it.
-    const grown = value.length - this.#length;
-    this.#length = value.length;
+    const grown = value.length - this.#value.length;
+    this.#value = value;
     if (this.#settled >= Math.max(0, selectionEnd - grown)) {
       this.#settled += grown;
     }
     if (!this.#triggers.some(({ trigger }) => value.startsWith(trigger, this.#settled))) {
       this.#settled = -1;
     }
+  }
+
+  /** The mention being typed before the caret, unless it was answered already. */
+  #find(): MentionQuery | null {
+    this.#follow();
+    const { value, selectionStart, selectionEnd } = this.#host.input;
     if (selectionStart !== selectionEnd || this.#host.blocked()) {
       return null;
     }
@@ -254,26 +284,27 @@ export class MentionsMenuView {
 
   /** Put `match` where the mention was being typed, with the caret after it. */
   #pick({ id, kind, label }: MentionMatch): void {
-    const { input, held, changed } = this.#host;
+    const { input, held } = this.#host;
     const { start, trigger } = this.#query as MentionQuery;
     const { value, selectionStart } = input;
     // One line: the field rewrites a line break its own way, and the text would not be found again.
     const text = `${trigger.trigger}${label.replace(/\s+/g, " ").trim()}`;
-    held.add({ id, kind, label, text }, `${value.slice(0, start)}\n${value.slice(selectionStart)}`);
-    input.setRangeText(text, start, selectionStart, "end");
+    const mention = { id, kind, label, text };
+    this.#known = distinct([...this.#known, mention]);
+    held.add(mention, `${value.slice(0, start)}\n${value.slice(selectionStart)}`);
+    this.#write(text, start, selectionStart);
     this.#settled = start;
-    input.focus();
-    changed();
   }
 
   /** Backspace at the end of a chosen mention takes all of it out, and its reference. */
   #onBeforeInput(event: InputEvent): void {
-    const { input, held, changed } = this.#host;
+    const { input, held } = this.#host;
     const { value, selectionStart, selectionEnd } = input;
     // A selection over the settled trigger takes it out, whatever is typed in its place.
     if (selectionStart <= this.#settled && this.#settled < selectionEnd) {
       this.#settled = -1;
     }
+    // The menu's own deletion comes here too in WebKit, over the selection it made.
     if (event.inputType !== "deleteContentBackward" || selectionStart !== selectionEnd) {
       return;
     }
@@ -282,9 +313,75 @@ export class MentionsMenuView {
       return;
     }
     event.preventDefault();
-    input.setRangeText("", selectionStart - length, selectionStart, "end");
+    this.#known = distinct([...this.#known, ...held.standing(value)]);
+    this.#write("", selectionStart - length, selectionStart);
     held.replace(held.standing(input.value));
-    changed();
+  }
+
+  /**
+   * Put `text` in place of `start` to `end`, as typing does. `execCommand` is deprecated, and is
+   * the only way for a script to edit a field that Undo takes back: `setRangeText` ends the undo
+   * of all that was typed before it.
+   */
+  #write(text: string, start: number, end: number): void {
+    const { input, changed } = this.#host;
+    const limit = input.getAttribute("maxlength");
+    input.focus();
+    input.setSelectionRange(start, end);
+    // The limit would cut a name short, and what is left of it is no mention.
+    input.removeAttribute("maxlength");
+    // Its input event does what `changed` does. A document without the command has no undo either.
+    if (!document.execCommand?.(text === "" ? "delete" : "insertText", false, text)) {
+      input.setRangeText(text, start, end, "end");
+      changed();
+    }
+    if (limit !== null) {
+      input.setAttribute("maxlength", limit);
+    }
+    // Chromium adds what is typed next to this step unless the selection is set, even to where the
+    // caret already is, and Undo would then take both back at once.
+    const caret = start + text.length;
+    input.setSelectionRange(caret, caret);
+  }
+
+  /** After an undo or a redo, hold the references of the text that is there now. */
+  #onHistory({ inputType }: InputEvent): void {
+    if (inputType !== "historyUndo" && inputType !== "historyRedo") {
+      return;
+    }
+    const { input, held } = this.#host;
+    const { value, selectionStart, selectionEnd } = input;
+    const before = this.#value;
+    const kept = held.standing(before);
+    const known = distinct([...this.#known, ...held.standing(value), ...kept]);
+    const stood = standingMentions(before, known);
+    // A text that came back is whole again, unless two were chosen by it: either could be meant.
+    const standing = standingMentions(value, known).filter((mention) =>
+      stood.includes(mention)
+        ? kept.includes(mention)
+        : known.every((other) => other === mention || other.text !== mention.text),
+    );
+    held.replace(standing);
+
+    const typed = value.slice(0, selectionEnd);
+    const { length } = this.#chosenBefore(value, typed);
+    const start =
+      length > 0 ? selectionEnd - length : findMentionQuery(typed, this.#triggers)?.start;
+    // The browser selects what the edit replaced, and the person had the caret after it.
+    if (start === selectionStart) {
+      input.setSelectionRange(selectionEnd, selectionEnd);
+    }
+
+    const isSettled = (mentions: readonly MentionRef[]) =>
+      mentions.some(({ text }) => this.#value.startsWith(text, this.#settled));
+    const wasSettled = isSettled(kept);
+    this.#follow();
+    if (length > 0) {
+      this.#settled = selectionEnd - length;
+    } else if (wasSettled && !isSettled(standing)) {
+      // The pick was taken back: its mention is being typed again.
+      this.#settled = -1;
+    }
   }
 
   /** Name the active row from the composer, where a screen reader's focus stays. */

@@ -30,9 +30,17 @@ export const QUESTION_STYLES: string = `
 
 .question-choice {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   cursor: pointer;
+}
+
+/* Centred on the first line of the words: 1lh reads the inherited line, 13px is the radio. */
+.question-choice input {
+  flex: none;
+  margin: 0;
+  margin-block-start: calc((1lh - 13px) / 2);
+  font: inherit;
 }
 
 .question-input {
