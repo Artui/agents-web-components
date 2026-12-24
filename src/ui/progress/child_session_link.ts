@@ -18,9 +18,16 @@ import type { ChildSessionReceipt } from "./child_session_receipt.js";
 export class ChildSessionLink {
   readonly element: HTMLButtonElement;
   readonly receipt: ChildSessionReceipt;
+  /** The handle the person mentioned the agent by, `null` where the call named none. */
+  readonly handle: string | null;
 
-  constructor(receipt: ChildSessionReceipt, onOpen: (receipt: ChildSessionReceipt) => void) {
+  constructor(
+    receipt: ChildSessionReceipt,
+    handle: string | null,
+    onOpen: (receipt: ChildSessionReceipt) => void,
+  ) {
     this.receipt = receipt;
+    this.handle = handle;
     this.element = document.createElement("button");
     this.element.type = "button";
     this.element.className = "child-session-link";
@@ -32,9 +39,10 @@ export class ChildSessionLink {
 
   /**
    * Word the link for the child's run as the listed row reports it, `null`
-   * when the list holds no row for it. Server text is set as text, never markup.
+   * when the list holds no row for it, and with `agentName` for its agent. The
+   * name is set as text, never markup.
    */
-  update(strings: UiStrings, status: ThreadStatus | null): void {
+  update(strings: UiStrings, status: ThreadStatus | null, agentName: string): void {
     const waiting = status === "waiting";
     // ::part() takes no attribute selector, so the state a page styles is a part name.
     if (waiting) {
@@ -49,7 +57,7 @@ export class ChildSessionLink {
     }
     this.element.textContent = fillUiString(
       waiting ? strings.childSessionNeedsYou : strings.childSessionOpen,
-      { agent: this.receipt.agentId },
+      { agent: agentName },
     );
   }
 }

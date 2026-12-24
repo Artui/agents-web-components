@@ -1,5 +1,6 @@
 import { PYDANTIC_AI_ACTIVITY_TYPE } from "../constants.js";
 import { renderModelFile } from "../ui/model_files/model_file.js";
+import type { ChildSessionMessage } from "../ui/progress/child_session_message.js";
 import { renderMcpAppNotice } from "../ui/progress/mcp_app_notice.js";
 import { renderRunNotice } from "../ui/progress/run_notice.js";
 import { renderEnqueuedMessages } from "../ui/transcript/enqueued_messages.js";
@@ -18,13 +19,20 @@ import type { ActivityRegistration } from "./activity_registration.js";
 export function adapterActivities(
   strings: () => UiStrings,
   allowImages: () => boolean,
+  drawChild: (message: ChildSessionMessage, allowImages: boolean) => Node,
 ): readonly ActivityRegistration[] {
   const nothing = (): Node => document.createDocumentFragment();
   return [
     {
       type: PYDANTIC_AI_ACTIVITY_TYPE.ENQUEUED_MESSAGES,
       render: (content) =>
-        renderEnqueuedMessages(content, strings().enqueuedMessages, strings(), allowImages()),
+        renderEnqueuedMessages(
+          content,
+          strings().enqueuedMessages,
+          strings(),
+          allowImages(),
+          drawChild,
+        ),
     },
     {
       type: PYDANTIC_AI_ACTIVITY_TYPE.MCP_APPS,

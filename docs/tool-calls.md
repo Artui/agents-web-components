@@ -180,8 +180,9 @@ card used to show, and back. Every key and value is set as text, never as markup
 A call waiting on an approval shows its arguments in every display mode, so the approver reads
 this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw-toggle`,
 `tool-card-fields` (the list), `tool-card-field` (one row), `tool-card-field-label`,
-`tool-card-field-value`; a value the card worded itself carries `data-kind` (`boolean`,
-`empty` or `count`, else `text`), and an opened one `group` or `list`.
+`tool-card-field-value`; a value the card worded itself is also the part `tool-card-field-value-boolean`,
+`tool-card-field-value-empty` or `tool-card-field-value-count`. For a script or a test, `data-kind` holds the
+same word, `text` for any other value, and `group` or `list` for an opened one.
 
 #### Nested objects and lists
 
@@ -276,7 +277,8 @@ the result region draws one row per record:
 - a field whose role is `label` titles the row (a row without one is untitled);
 - a field whose role is `handle` is left out: it is an identifier for other tools, never read out;
 - every other field is a label/value pair as the readable list draws it, those with a `kind`
-  (`moment`, `duration`, `amount`, ...) first, their row stamped `data-kind`;
+  (`moment`, `duration`, `amount`, ...) first, their row also the part
+  `tool-card-field-kind-<kind>`, such as `tool-card-field-kind-moment`;
 - the payload's other keys (a page's `page`, `hasNext`) follow as the readable list.
 
 Roles drive layout only: a value is shown as the server sent it, so an ISO timestamp stays one,
@@ -310,7 +312,8 @@ chat.formatToolPayload = (payload) => {
 Both halves come through the same hook, told apart by `kind`: `arguments`
 carries the parsed record the call was made with, `result` the raw string the
 tool returned plus the outcome it settled on. A region a formatter took over is
-marked `data-formatted`, which relaxes the preformatted whitespace the default
+marked `data-formatted`, and is the part `tool-card-args-formatted` or `tool-card-result-formatted`
+beside its own. The mark relaxes the preformatted whitespace the default
 JSON block relies on — a table would otherwise inherit it as mangled cell
 spacing. Whitespace only: the card's face, frame and scroll cap stay, so one long
 payload still cannot stretch the transcript, and a host wanting different
@@ -510,7 +513,9 @@ A server may make the steps carry what was said, cut at 8000 characters with
 `truncated` beside it, and `source` says who acted: `user` for the controls below, `model` for
 the run itself. The row shows the server's `status` line ("researcher: steered by you"); the
 open question's text is drawn beside the Answer control, so only where the controls are. The panel's `data-phase` is the latest moment. What
-outlasts a moment is stamped on the `subagent` part for a host to style:
+outlasts a moment is an attribute on the `subagent` part, for a script or a test to read. A page's CSS cannot
+select a part by its attribute, so there is no rule of its own for one of these states: a page styles the
+panel in every state, through `subagent` and the parts in it.
 
 | Attribute | Set |
 | --- | --- |
@@ -629,7 +634,7 @@ group to the panel's row (the panel itself while the child has called no tool an
 nothing). Focus elsewhere is left where it is.
 
 The two steps change no `data-phase`, since the delegation works on through both. Where a stop
-stands is on the `subagent` part:
+stands is on the `subagent` part too, for a script or a test:
 
 | Attribute | Set |
 | --- | --- |
@@ -709,6 +714,29 @@ reads `childReportMore` ("Show more") or `childReportLess` ("Show less") and car
 no button. The cut follows the panel's width, an opened report stays open until it is closed or
 the transcript is drawn again, and a link past the cut opens the report when focus reaches it.
 
+#### What an agent is called
+
+A receipt's `agent_id` and a report's `agentName` name the configuration an agent runs on, which is
+often a slug, and which several named agents may share. So the links and the titles above say:
+
+- **the handle the person mentioned**, on the link of a `delegate_to` card, read from the call's
+  `handle` argument, live and after a reload. A report or a question from the thread that card
+  started says it too, while the card is in the transcript. A call with no `handle` to read falls
+  back to the next line;
+- **`formatAgentName`** for any other agent, given its id, where you set it;
+- **the id** otherwise.
+
+```js
+const names = { "invoice-research-v2": "Invoice research" };
+chat.formatAgentName = (agentId) => names[agentId] ?? agentId;
+```
+
+It is not asked for a mentioned handle, which is already the name the person typed. Setting the property
+renames the links and the titles on screen, and `null` puts the ids back; when your names arrive late, set
+it again. What it returns is set as text, never as markup. If it throws, the console says so and the id
+stands; the id stands too for a blank name or anything but a string, a promise included.
+`data-agent-id` and the event below keep the id.
+
 **Opening a thread asks first.** A link, a report's link or the breadcrumb dispatches
 **`ag-ui-open-thread`** (`OPEN_THREAD_EVENT`, detail `{ agentId, threadId }`,
 typed `OpenThreadDetail`), bubbling, composed and cancelable. `agentId` is the
@@ -728,7 +756,7 @@ chat.addEventListener("ag-ui-open-thread", (event) => {
 });
 ```
 
-Nothing to opt into. The breadcrumb and the needs-you wording wait for a list:
+None of this but `formatAgentName` needs an opt-in. The breadcrumb and the needs-you wording wait for a list:
 after a reload straight onto a child under a remote store, that is the first
 drawer open, switch or `data-thread-status` tick.
 

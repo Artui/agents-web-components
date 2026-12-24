@@ -54,7 +54,12 @@ function renderRow(
     ordered.forEach(([key], index) => {
       const kind = fieldOf(display, key)?.kind;
       if (kind !== undefined) {
-        (list.children[index] as Element).setAttribute("data-kind", kind);
+        const field = list.children[index] as Element;
+        field.setAttribute("data-kind", kind);
+        // As a part too, which a page can style. The kind is the server's own word, so it stands
+        // behind `kind-`, clear of the names beside it, and a space in it would end the name.
+        const named = kind.replace(/\s+/g, "-");
+        field.setAttribute("part", `tool-card-field tool-card-field-kind-${named}`);
       }
     });
     element.append(list);
@@ -69,8 +74,8 @@ function renderRow(
  *
  * Each object under `display.rows` (or the payload itself, when `rows` is absent)
  * is one row, titled by its label field; handles are left out; every other field
- * is a label/value pair as the readable list draws it, kinded ones first and
- * stamped `data-kind`. Roles drive layout only: a value is shown as sent. The
+ * is a label/value pair as the readable list draws it, kinded ones first, their kind
+ * in `data-kind` and in a part. Roles drive layout only: a value is shown as sent. The
  * payload's other keys (a page's `page`, `hasNext`) follow as the readable list.
  * `nested` is how both draw a value that is itself an object or a list.
  */

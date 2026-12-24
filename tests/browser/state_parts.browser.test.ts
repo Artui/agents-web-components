@@ -7,6 +7,7 @@ import { PlaceChip } from "../../src/ui/place/place_chip.js";
 import { ChildSessionLink } from "../../src/ui/progress/child_session_link.js";
 import type { ChildSessionMessage } from "../../src/ui/progress/child_session_message.js";
 import { renderChildSessionMessage } from "../../src/ui/progress/child_session_report.js";
+import { renderResultRows } from "../../src/ui/progress/result_rows.js";
 import { DEFAULT_UI_STRINGS } from "../../src/ui/ui_strings.js";
 import {
   type AgUiWidget,
@@ -62,18 +63,18 @@ function hosted(...nodes: readonly Node[]): HTMLElement {
 
 it("names a child session's link while the child waits on a person, and only then", () => {
   const receipt = { agentId: "helper", threadId: "c1", runId: null };
-  const link = new ChildSessionLink(receipt, () => {});
+  const link = new ChildSessionLink(receipt, null, () => {});
   const host = hosted(link.element);
   const waiting = () => reached(host, "div::part(child-session-link-waiting)");
-  link.update(DEFAULT_UI_STRINGS, "running");
+  link.update(DEFAULT_UI_STRINGS, "running", "helper");
   expect(waiting()).toEqual([]);
-  link.update(DEFAULT_UI_STRINGS, "waiting");
+  link.update(DEFAULT_UI_STRINGS, "waiting", "helper");
   expect(waiting()).toEqual([link.element]);
   expect(reached(host, "div::part(child-session-link)")).toEqual([link.element]);
-  link.update(DEFAULT_UI_STRINGS, "failed");
+  link.update(DEFAULT_UI_STRINGS, "failed", "helper");
   expect(waiting()).toEqual([]);
-  link.update(DEFAULT_UI_STRINGS, "waiting");
-  link.update(DEFAULT_UI_STRINGS, null);
+  link.update(DEFAULT_UI_STRINGS, "waiting", "helper");
+  link.update(DEFAULT_UI_STRINGS, null, "helper");
   expect(waiting()).toEqual([]);
   expect(reached(host, "div::part(child-session-link)")).toEqual([link.element]);
 });
@@ -91,6 +92,7 @@ it("tells a child's question, and the report of a child that failed, from other 
       },
       DEFAULT_UI_STRINGS,
       false,
+      "helper",
     );
   const plain = draw({});
   const done = draw({ outcome: "completed" });
@@ -123,6 +125,56 @@ it("names the place, in the chip and in the bar, while the user withholds it", (
   toggle.click();
   chip.update({ label: "Order 2", href: "/orders/2/" });
   expect(withheld()).toEqual([]);
+});
+
+it("leaves a withheld place's label and detail their own colour, which their parts reach", async () => {
+  const chip = new PlaceChip();
+  const el = chat();
+  document.body.append(el);
+  chip.mount(new AbortController().signal, DEFAULT_UI_STRINGS);
+  chip.update({ label: "Order 1", detail: "Shop", href: "/orders/1/" });
+  el.shadowRoot?.append(chip.element);
+  const page = document.createElement("style");
+  page.textContent = "ag-ui-chat::part(place-withheld) { color: rgb(1, 2, 3); }";
+  document.head.append(page);
+  try {
+    (chip.element.querySelector("button") as HTMLButtonElement).click();
+    const colours = () =>
+      [".place-label", ".place-detail"].map(
+        (name) => getComputedStyle(chip.element.querySelector(name) as Element).color,
+      );
+    expect(getComputedStyle(chip.element).color).toBe("rgb(1, 2, 3)");
+    expect(colours()).not.toContain("rgb(1, 2, 3)");
+    page.textContent +=
+      "ag-ui-chat::part(place-label), ag-ui-chat::part(place-detail) { color: rgb(4, 5, 6); }";
+    expect(colours()).toEqual(["rgb(4, 5, 6)", "rgb(4, 5, 6)"]);
+  } finally {
+    page.remove();
+  }
+});
+
+it("names what the catalog says a result row's value is", () => {
+  const region = renderResultRows(
+    { items: [{ note: "paid", due_at: "1 March", total: "12.00" }], page: 1 },
+    {
+      rows: "items",
+      fields: {
+        due_at: { role: "content", kind: "moment" },
+        total: { role: "content", kind: "net amount" },
+      },
+    },
+    DEFAULT_UI_STRINGS,
+  ) as HTMLElement;
+  const host = hosted(region);
+  const row = (key: string) => region.querySelector(`[data-key="${key}"]`);
+  expect(reached(host, "div::part(tool-card-field-kind-moment)")).toEqual([row("due_at")]);
+  // The kind is the server's own word, and a space in it would end the part's name.
+  expect(reached(host, "div::part(tool-card-field-kind-net-amount)")).toEqual([row("total")]);
+  expect(reached(host, "div::part(tool-card-field)")).toEqual(
+    ["due_at", "total", "note", "page"].map(row),
+  );
+  expect(row("total")?.getAttribute("data-kind")).toBe("net amount");
+  expect(row("note")?.getAttribute("part")).toBe("tool-card-field");
 });
 
 function chat(): AgUiChat {

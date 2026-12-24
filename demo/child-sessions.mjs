@@ -10,7 +10,9 @@
 //
 // The parent thread's two start_session calls returned receipts, and so did its
 // delegate_to call, whose work no worker has started: this server holds nothing for
-// that thread, lists no row for it and answers 404, as django-ag-ui does. One child is
+// that thread, lists no row for it and answers 404, as django-ag-ui does. The person
+// mentioned `archivist`, which runs on the `assistant` configuration, so the receipt
+// names that and the call the handle. One child is
 // parked on an approval and reads "needs you" in the parent. The offsite plan
 // is ten days old and its child is from today, which is what keeps the child in
 // the parent's date group. The orphan's parent is not listed at all.
@@ -167,7 +169,7 @@ const threads = new Map([
       parent: null,
       status: "idle",
       messages: [
-        { id: "p-u1", role: "user", content: "Research the March invoices and the suppliers behind them." },
+        { id: "p-u1", role: "user", content: "Research the March invoices and the suppliers behind them, then have @archivist file them." },
         {
           id: "p-a1",
           role: "assistant",
@@ -180,7 +182,7 @@ const threads = new Map([
         },
         { id: "p-r1", role: "tool", toolCallId: "p-call-1", content: receipt("researcher", "children-invoices") },
         { id: "p-r2", role: "tool", toolCallId: "p-call-2", content: receipt("supplier-check", "children-suppliers") },
-        { id: "p-r3", role: "tool", toolCallId: "p-call-3", content: queued("archivist", "children-queued") },
+        { id: "p-r3", role: "tool", toolCallId: "p-call-3", content: queued("assistant", "children-queued") },
         { id: "p-a2", role: "assistant", content: "Two child sessions are on it, and filing waits its turn; each has its own thread." },
         // A child's report woke this thread: the wake line and the framed report are marked
         // by origin, as django-ag-ui 0.91.0 replays them, and draw as no bubble and a card.
