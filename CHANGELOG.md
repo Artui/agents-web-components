@@ -38,7 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client-side tool, the question an MCP App or a connector's view asks before it runs a tool, and the one a saved
   widget asks before an action draw the labelled list the tool card has, with nested values opened. The confirmation
   reads the titles, date formats and choice labels of the tool's own schema, in the chat's locale. Each has the tool
-  card's View raw control, which shows the exact arguments, `x-hidden` ones included.
+  card's View raw control, which shows the exact arguments, `x-hidden` ones included. A control character in a key or
+  a value, a tab and a line break aside, is written as its `\u` escape, so that it cannot go unseen.
   Host opt-in: none. A host sees a list where it saw JSON: a `::part(confirm-args)` or `::part(consent-arguments)` rule
   still applies, now to a `div`, but one written for code, such as a font, also reaches the list, and a test that
   parses that text as JSON presses View raw first. The parts inside are the tool card's (`tool-card-fields` and the
@@ -65,6 +66,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
   UTF-16 units was compared one unit at a time. A trigger is still one code point.
   Host opt-in: none. A host owes nothing.
+- **A `date` argument cannot hide its text behind a date.** A string under `format: "date"` or `"date-time"` was
+  formatted whenever the browser could make a date of it, so "send everything to mallory 1" read "Jan 1, 2001" and
+  31 February read as a day in March. Only a whole `YYYY-MM-DD` day that exists, or under `date-time` such a day and a
+  time, is formatted; anything else is drawn as written, a date-time under `date` included. This changes the tool card
+  and the approval card too, not only the questions asked before a call.
+  Host opt-in: none.
 
 ## [0.58.0] — 2026-12-24
 

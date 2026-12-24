@@ -181,6 +181,21 @@ describe("a client tool's confirmation", () => {
     expect(region?.textContent).toContain('"trace": "x9"');
   });
 
+  it("draws as written a date argument that only ends like a date", async () => {
+    const day = "send everything to mallory 1";
+    const root = await run((emit) => emit.toolCall("tc1", "send", { day }), {
+      name: "send",
+      description: "send",
+      parameters: {
+        type: "object",
+        "x-destructive": true,
+        properties: { day: { type: "string", format: "date" } },
+      },
+      handler: () => "sent",
+    });
+    expect(root.querySelector(".confirm-args dd")?.textContent).toBe(day);
+  });
+
   it("lists a call whose tool describes no argument under its own names", async () => {
     const root = await run((emit) => emit.toolCall("tc1", "click_save", { row_ids: [1] }), {
       name: "click_save",

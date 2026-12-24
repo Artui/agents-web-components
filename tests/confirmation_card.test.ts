@@ -48,6 +48,16 @@ describe("requestConfirmation's arguments", () => {
     expect([...items].map((item) => item.textContent)).toEqual(["1", "2"]);
   });
 
+  it("spells out a control character in a key and a value, in the list and under View raw", () => {
+    const card = ask({ "to\u0008": "ab\u0008cd\u009b" });
+    const region = card.querySelector(".confirm-args");
+    expect(rows(card)).toEqual([[String.raw`To\u0008`, String.raw`ab\u0008cd\u009b`]]);
+    expect(region?.textContent).not.toMatch(/\p{Cc}/u);
+    card.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+    expect(region?.textContent).toContain(String.raw`"to\b": "ab\bcd\u009b"`);
+    expect(region?.textContent).not.toMatch(/[^\P{Cc}\n]/u);
+  });
+
   it("reads titles, choices and dates from the display, in its locale", () => {
     const displays = parseArgumentDisplays({
       day: { title: "Tag", format: "date" },

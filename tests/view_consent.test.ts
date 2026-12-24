@@ -182,6 +182,23 @@ describe("viewConsent for a connector view's tool call", () => {
     },
   );
 
+  it.each([
+    ["an app's", {}],
+    ["a connector's", { connector }],
+  ])("spells out a control character in a key and a value of %s tool call", (_, from) => {
+    const { stage, consent } = staged();
+    const args = { "to\u0008": "ab\u0008cd\u009b" };
+    void consent.ask({ method: "tools/call", name: "search", arguments: args, ...from });
+
+    const detail = stage.querySelector<HTMLElement>(".confirm-args");
+    expect(detail?.querySelector("dt")?.textContent).toBe(String.raw`To\u0008`);
+    expect(detail?.querySelector("dd")?.textContent).toBe(String.raw`ab\u0008cd\u009b`);
+    expect(detail?.textContent).not.toMatch(/\p{Cc}/u);
+    stage.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+    expect(detail?.textContent).toContain(String.raw`"to\b": "ab\bcd\u009b"`);
+    expect(detail?.textContent).not.toMatch(/[^\P{Cc}\n]/u);
+  });
+
   it("shows empty arguments too, so the card always names what the call carries", () => {
     const { stage, consent } = staged();
     void consent.ask({ method: "tools/call", name: "refresh", arguments: {}, connector });

@@ -751,3 +751,16 @@ it("replaces an emoji trigger and its query at a pick, and gives them back at Un
   await userEvent.keyboard("{Enter}");
   expect(await sentOnEnter()).toEqual([chosen, ["42"]]);
 });
+
+it("takes out all of a mention picked from an emoji trigger at one Backspace", async () => {
+  offerEmoji();
+  const { input, opened } = await mount();
+  await userEvent.keyboard("Hi ");
+  typeEmoji();
+  await userEvent.keyboard("ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  expect(input.value).toBe(`Hi ${EMOJI}Ana Silva`);
+  await userEvent.keyboard("{Backspace}");
+  expect(input.value).toBe("Hi ");
+});

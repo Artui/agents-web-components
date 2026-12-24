@@ -99,24 +99,44 @@ function piece<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-/** The `Intl` options a JSON Schema `format` draws with; a date-only value is a UTC calendar day. */
-const DATE_FORMATS: ReadonlyMap<string, Intl.DateTimeFormatOptions> = new Map([
-  ["date", { dateStyle: "medium", timeZone: "UTC" }],
-  ["date-time", { dateStyle: "medium", timeStyle: "short" }],
+/**
+ * For each date `format` of JSON Schema, the whole string it formats, the day
+ * captured, and its `Intl` options. A date-only value is a UTC calendar day.
+ */
+const DATE_FORMATS: ReadonlyMap<
+  string,
+  { readonly shape: RegExp; readonly options: Intl.DateTimeFormatOptions }
+> = new Map([
+  ["date", { shape: /^(\d{4}-\d{2}-\d{2})$/, options: { dateStyle: "medium", timeZone: "UTC" } }],
+  [
+    "date-time",
+    {
+      // Hours stop at 23, and the offset may be absent, as some servers send it.
+      shape:
+        /^(\d{4}-\d{2}-\d{2})[Tt ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/,
+      options: { dateStyle: "medium", timeStyle: "short" },
+    },
+  ],
 ]);
+
+/** True for a `YYYY-MM-DD` day the calendar has; `Date` reads 31 February as a day in March. */
+function isRealDay(day: string): boolean {
+  const start = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(start.getTime()) && start.toISOString().startsWith(day);
+}
 
 /** A string in a date `format` drawn through `Intl`, or null for any value that is not one. */
 function formatDate(value: unknown, format: string, locale: string | undefined): string | null {
-  const options = DATE_FORMATS.get(format);
-  if (options === undefined || typeof value !== "string") {
+  const date = DATE_FORMATS.get(format);
+  if (date === undefined || typeof value !== "string") {
     return null;
   }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
+  const day = date.shape.exec(value)?.[1];
+  if (day === undefined || !isRealDay(day)) {
     return null;
   }
   try {
-    return new Intl.DateTimeFormat(locale, options).format(date);
+    return new Intl.DateTimeFormat(locale, date.options).format(new Date(value));
   } catch {
     return null;
   }
@@ -279,8 +299,8 @@ function drawRows(
  * levels of fields and three lists deep, with the count below them.
  *
  * With `display.arguments`, a key's title replaces its prettified label, an
- * enum constant draws as its label, a `date` or `date-time` string draws
- * through `Intl`, and a hidden key is left out (the raw view keeps it), so a
+ * enum constant draws as its label, a string that is wholly a real `date` or
+ * `date-time` draws through `Intl`, and a hidden key is left out (the raw view keeps it), so a
  * payload whose every key is hidden draws as an empty list, not as raw text. A
  * nested value with nothing left to show draws as its count.
  *

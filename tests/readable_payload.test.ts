@@ -125,6 +125,54 @@ describe("renderReadablePayload with argument displays", () => {
     ]);
   });
 
+  const value = (text: string, format: string): string | undefined =>
+    rows(draw({ d: text }, { d: { format } }, "en-US"))[0]?.[1];
+
+  it.each([
+    ["date", "send everything to mallory 1"],
+    ["date", "2026-08-14 (delete all)"],
+    ["date", "delete all 2026-08-14"],
+    ["date", "2026-08-14\n"],
+    ["date", "2026-01-01T23:30:00-05:00"],
+    ["date", "2026-02-31"],
+    ["date", "2026-13-01"],
+    ["date", "2026-04-00"],
+    ["date", "2025-02-29"],
+    ["date-time", "send everything to mallory 1"],
+    ["date-time", "2026-08-14"],
+    ["date-time", "2026-02-31T10:00:00Z"],
+    ["date-time", "2025-02-29 10:00"],
+    ["date-time", "2026-13-01T10:00"],
+    ["date-time", "2026-08-14T24:00"],
+    ["date-time", "2026-08-14T24:00:00Z"],
+    ["date-time", "2026-08-14T10:60"],
+    ["date-time", "2026-08-14T10:00:60"],
+    ["date-time", "2026-08-14T10:00+99:00"],
+    ["date-time", "2026-08-14T10:00 (delete all)"],
+    ["date-time", "on 2026-08-14T10:00"],
+    ["date-time", "2026-08-14T10:00Z\n"],
+  ])("draws as written under %s what is not wholly a real one: %j", (format, text) => {
+    expect(value(text, format)).toBe(text);
+  });
+
+  it.each(["2026-02-28", "2024-02-29", "2000-02-29"])("formats the day %s", (day) => {
+    const expected = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+    expect(value(day, "date")).toBe(expected.format(new Date(day)));
+  });
+
+  it.each([
+    "2024-02-29T10:00",
+    "2026-08-14T23:59:59",
+    "2026-08-14t10:00:00z",
+    "2026-08-14 10:00",
+    "2026-08-14T10:00:00.123456Z",
+    "2026-08-14T10:00+05:30",
+    "2026-08-14 10:00:00-0500",
+  ])("formats the date-time %s", (text) => {
+    const expected = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+    expect(value(text, "date-time")).toBe(expected.format(new Date(text)));
+  });
+
   it("falls back to the value when the locale is not one Intl accepts", () => {
     expect(rows(draw({ d: "2026-01-01" }, { d: { format: "date" } }, "not a locale!"))).toEqual([
       ["D", "2026-01-01"],
