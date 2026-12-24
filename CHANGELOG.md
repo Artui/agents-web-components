@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Each file of `src/` exports at most one class or function, a `utils.ts` of shared helpers aside.** 17 files held
-  several; they are split, and the check that listed them has no exceptions left. No name, type or behaviour of the
-  package changed, and every entry exports what it did.
+- **Each file of `src/` exports at most one class or function, a `utils.ts` of shared helpers and the two build stubs
+  aside.** 17 files held several; they are split, and the check that listed them has no exceptions left. No name, type
+  or behaviour of the package changed, and every entry exports what it did.
   Host opt-in: none. A host imports nothing differently.
 
 ## [0.57.0] — 2026-12-24
