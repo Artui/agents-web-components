@@ -203,6 +203,7 @@ function readDetail(body: unknown): WidgetDetail | null {
   const floor = body["minRefreshSeconds"];
   return {
     title: text(body["title"]) ?? "",
+    shared: body["scope"] === "shared",
     // Only a widget that says it is live refreshes and acts.
     live: body["mode"] === "live",
     savedAt: text(body["savedAt"]),

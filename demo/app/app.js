@@ -1191,6 +1191,66 @@ function mount(pathname, restart) {
     census();
   }
 
+  // ── Deleting and sharing widgets ─────────────────────────────────────────────
+
+  if (on("widget-changes")) {
+    void (async () => {
+      const { chartComponent: widgetChart, defineWidgets } = await import("/widget.bundle.js");
+      // What was deleted or shared here is back each time the scenario opens.
+      await fetch("/widgets/", { headers: { "X-Demo-Restore": "1" } });
+      if (signal.aborted) {
+        return;
+      }
+      defineWidgets();
+      const catalog = withChart(widgetChart());
+      const add = (tag, into, attrs) => {
+        const element = document.createElement(tag);
+        for (const [name, value] of Object.entries({ "data-widgets-url": "/widgets/", ...attrs })) {
+          element.setAttribute(name, value);
+        }
+        element.catalog = catalog;
+        element.headers = { "X-CSRFToken": "demo-token" };
+        $(into).append(element);
+        return element;
+      };
+      const list = add("ag-ui-widgets", "wx-list", {});
+      const alone = add("ag-ui-widget", "wx-widget", { "widget-id": "months" });
+      add("ag-ui-widgets", "wx-other", {});
+
+      // The page's own copy: filled once from the list, then kept by the two events alone.
+      const menu = new Map();
+      const draw = () => {
+        const entries = [...menu.values()].map(({ title, shared }) => (shared ? `${title} (shared)` : title));
+        $("wx-menu").textContent = `${menu.size}: ${entries.join(", ")}`;
+        $("wx-alone").textContent = String(alone.shared);
+      };
+      list.addEventListener(
+        "ag-ui-widgets-loaded",
+        ({ detail }) => {
+          for (const widget of detail.widgets) {
+            menu.set(widget.id, widget);
+          }
+          draw();
+        },
+        { signal, once: true },
+      );
+      alone.addEventListener("ag-ui-widget-loaded", draw, { signal });
+      const hear = (type, change) =>
+        document.addEventListener(
+          type,
+          ({ detail }) => {
+            $("wx-log").prepend(el("li", {}, `${type} ${JSON.stringify(detail)}`));
+            change(detail);
+            draw();
+          },
+          { signal },
+        );
+      hear("ag-ui-widget-deleted", ({ id }) => menu.delete(id));
+      hear("ag-ui-widget-shared", ({ id, shared }) => menu.set(id, { ...menu.get(id), shared }));
+      hear("ag-ui-widget-error", () => {});
+    })();
+  }
+
   // ── MCP Apps ─────────────────────────────────────────────────────────────────
 
   // Registered on its own scenario, and on Connectors, which draws a stamped

@@ -26,6 +26,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none, and nothing looks different until a page styles one. Your rule on the plain name also beats the
   component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
   its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
+- **A page hears when a viewer deletes, shares or takes back a widget.** `<ag-ui-widgets>` fires `ag-ui-widget-deleted`
+  with `{id}` and `ag-ui-widget-shared` with `{id, shared}`, once for each change the server kept, bubbling and composed
+  as `ag-ui-widget-pinned` is. Until now only a failure was told, so a page could not drop its own copy, log the action
+  or show a message. The names are exported from `./widget` as `WIDGET_DELETED_EVENT` and `WIDGET_SHARED_EVENT`, with the
+  types `WidgetDeletedDetail` and `WidgetSharedDetail`.
+  The rest of the page follows them, for elements of the same `data-widgets-url`: another list drops the deleted card, or
+  reads itself again after a move, and an `<ag-ui-widget>` of a deleted widget empties and says "This widget could not be
+  found." It used to stay until its next refresh, and a snapshot until the page was loaded again.
+  `<ag-ui-widget>` also has `shared`, only read: whether others see its widget too, `null` while none is shown.
+  Host opt-in: none to have the elements follow; listen for the events to act on them. A page that called `reload()` on
+  its other lists after a delete or a share no longer needs to, and one that removes the `<ag-ui-widget>` itself still can.
 
 ### Fixed
 

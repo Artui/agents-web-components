@@ -454,6 +454,15 @@ export const SCENARIOS = [
     link: ["Open the widgets page", "/app/widget.html"],
   },
   {
+    slug: "widget-changes",
+    group: "Server-drawn content",
+    title: "Deleting and sharing widgets",
+    since: "0.64.0",
+    summary:
+      "A page hears what a viewer does in a list of widgets: ag-ui-widget-deleted once a widget is deleted and ag-ui-widget-shared once it is shared or taken back, each once and only when the server kept it. Here the page keeps a menu of its own in step with the list. A second list and a widget that stands by itself follow with nothing from the page.",
+    prompts: [],
+  },
+  {
     slug: "mcp-apps",
     group: "Server-drawn content",
     title: "MCP Apps",
