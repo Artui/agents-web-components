@@ -22,8 +22,10 @@ from record_enqueued_files_fixture import (
 )
 
 # Run from the repository root:
-#   uv run --no-project --with 'django-ag-ui==0.119.0' \
+#   uv run --no-project --with 'django-ag-ui==0.123.0' \
 #       python scripts/record_enqueued_text_fixture.py
+# enqueued_text_split.json is this script's output under 0.119.0, which stored a delivery as
+# separate messages. Threads saved then stay so: keep that file as it is.
 OUT = FIXTURES / "enqueued_text.json"
 
 ANSWER = """**Orders are up 4%** on last week. See [the report](https://example.com/orders).
