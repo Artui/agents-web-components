@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0] — 2026-12-24
+
 ### Added
 
 - **A page can choose what prints beside a saved widget.** `data-print-page-header`, on `<ag-ui-widget>` and
@@ -3117,7 +3119,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.54.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.55.0...HEAD
+[0.55.0]: https://github.com/Artui/agents-web-components/compare/v0.54.0...v0.55.0
 [0.54.0]: https://github.com/Artui/agents-web-components/compare/v0.53.0...v0.54.0
 [0.53.0]: https://github.com/Artui/agents-web-components/compare/v0.52.0...v0.53.0
 [0.52.0]: https://github.com/Artui/agents-web-components/compare/v0.51.0...v0.52.0
