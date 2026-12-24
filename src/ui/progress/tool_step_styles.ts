@@ -1,6 +1,8 @@
 // Tool steps: the per-call card in each display mode, its status glyphs, and
 // the sub-agent progress a delegating card holds. The skill palette's token
 // mark sits among them only because no rule moved in the split.
+import { THEME_HOST } from "../themes/theme_hosts.js";
+
 export const TOOL_STEP_STYLES: string = `
 .tool-call {
   align-self: flex-start;
@@ -472,10 +474,21 @@ ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
   display: none;
 }
 
-/* Underlined at rest, because the default accent is close to the body colour
+/* Underlined at rest, because the default theme draws it in the body colour
    and the line is what says it is a link; hover thickens the line. */
 .child-session-link:hover {
   text-decoration-thickness: 2px;
+}
+
+/* The colours a theme gives a link in an answer. Classic and code give one the
+   accent, as above. The waiting state is left out, so these cannot outweigh it. */
+${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
+  color: var(--_fg);
+  text-decoration-color: var(--_line-strong);
+}
+
+:host(:is([theme~="soft"], [theme~="ledger"])) .child-session-link:not([data-status="waiting"]) {
+  color: var(--_accent-ink);
 }
 
 /* A child parked on a person: worded so, and drawn in the danger colour so it
