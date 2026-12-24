@@ -551,8 +551,8 @@ export class ToolCallCard {
 
   /**
    * Draw the arguments unrounded, each empty value in its own words and each control character
-   * as its escape, from now on: a person is asked to approve this call, and may read only this. The host's formatter is
-   * asked again, told so, even over a region it drew. Never throws, as {@link refreshArguments}.
+   * as its escape, from now on: a person is asked to approve this call, and may read only this.
+   * The host's formatter is asked again, told so, even over a region it drew. Never throws, as {@link refreshArguments}.
    */
   showExactArguments(): void {
     if (!this.#exactArguments) {

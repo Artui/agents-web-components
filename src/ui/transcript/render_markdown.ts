@@ -2,6 +2,7 @@
 // sanitises nothing under happy-dom, so .claude/rules/tests.md has the cause.
 import DOMPurify, { type Config, type DOMPurify as Purifier } from "dompurify";
 import { Marked } from "marked";
+import { nestsDeeperThan } from "./nests_deeper_than.js";
 
 // A local instance, so configuration never leaks into a host's deduped `marked`.
 // Never mutated; per-call construction would re-pay setup on every streaming render.
@@ -167,12 +168,24 @@ function asTyped(text: string): string {
 }
 
 /**
+ * The most elements a message may hold open at once. Of 252 packages' and docs' markdown files,
+ * the deepest held 31.
+ *
+ * Reading and sanitising take time quadratic in it, measured in Chromium on `<template>`, the
+ * slowest: 18 ms at 1,000, 0.8 s at 10,000, 3 s at 20,000, and a crashed tab at 40,000. Other
+ * tags crash nothing, but 100,000 `<div>` or `<b>` hold the page for 12 s in the parser alone.
+ */
+const MAX_OPEN_ELEMENTS = 1_000;
+
+/**
  * marked recurses once per nesting level, so a deeply nested text overflows the stack. It is
- * then drawn as typed: a throw here would also take the messages drawn with it.
+ * then drawn as typed: a throw here would also take the messages drawn with it. So is one whose
+ * HTML nests too deeply for the browser, which hangs or crashes on it and throws nothing.
  */
 function parsed(text: string): string {
   try {
-    return parser.parse(text, { async: false });
+    const html = parser.parse(text, { async: false });
+    return nestsDeeperThan(html, MAX_OPEN_ELEMENTS) ? asTyped(text) : html;
   } catch {
     return asTyped(text);
   }
@@ -185,8 +198,8 @@ function parsed(text: string): string {
  * DOMPurify strips everything outside {@link SANITIZE_CONFIG} — scripts, event
  * handlers, `javascript:` URLs, `data-*`/`aria-*`, and every class but a code
  * fence's `language-*` hint. Links come out with `target="_blank"` and
- * `rel="noopener noreferrer"`. A text the parser cannot take comes out escaped instead,
- * through the same sanitiser.
+ * `rel="noopener noreferrer"`. A text nested too deeply for the parser or the browser
+ * comes out escaped instead, through the same sanitiser.
  *
  * The returned string is the sanitiser's own output, trimmed. Nothing edits it
  * afterwards, so what a caller inserts is what DOMPurify approved.

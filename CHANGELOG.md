@@ -13,8 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its `\u` escape. It drew as nothing, so a person could approve text that was not what they read. A tool card spells
   them out from the moment an approval is asked on it, in its list, under View raw and in a string `formatToolPayload`
   returns for that question; other tool cards and every result draw as before. What is sent is unchanged: the edit
-  fields and the JSON field hold the real text. No opt-in. A host that compares the text of these cards sees the
-  escapes.
+  fields and the JSON field hold the real text.
+  Host opt-in: none. A host that compares the text of these cards sees the escapes.
+- **A message of very many nested HTML tags no longer hangs the browser tab.** Browsers take time quadratic in how
+  deep HTML nests, so 100,000 `<div>` or `<b>` in one message held the page for over 10 seconds, and 40,000
+  `<template>` crashed the tab. `renderMarkdown` now returns a text that would hold more than 1,000 elements open at
+  once as characters, with its line breaks, as it does one nested too deeply for the markdown parser. An answer holds
+  a few dozen, and tags beside each other do not add up, except `<template>`, which counts closed or not. An unfenced
+  tag that is never closed, such as `<name>`, does count.
+  Host opt-in: none.
 
 ## [0.62.0] — 2026-12-24
 

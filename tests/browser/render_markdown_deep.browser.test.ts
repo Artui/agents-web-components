@@ -74,3 +74,100 @@ describe("renderMarkdown, a text nested past the parser's limit", () => {
     expect("deepTextRan" in globalThis).toBe(false);
   });
 });
+
+/** How many elements deep the browser itself nests `html`. Chromium stops at about 512. */
+function depthOf(html: string): number {
+  let depth = 0;
+  let level: Element[] = [new DOMParser().parseFromString(html, "text/html").body];
+  while (level.length > 0) {
+    level = level.flatMap((element) => [...element.children]);
+    depth += 1;
+  }
+  return depth;
+}
+
+// The browser reads each of these as one more open element, where a plain count of tags does not.
+const DODGES = [
+  ["a closing tag of another element", "<div></span>"],
+  ["a closing tag for nothing", "<div></nothing>"],
+  ["a closing tag in a comment", "<div><!-- </div> -->"],
+  ["a closing tag after an empty comment", "<div><!--><b></b><!-- --></b><!-- </div> -->"],
+  ["a closing tag in a declaration", "<div><!x </div>"],
+  ["a closing tag in an attribute", '<div title="></div>">'],
+  ["a closing tag in a void element's attribute", '<div><br title="></div>">'],
+  ["a closing tag in a closing tag's attribute", '<div></b title="></div>">'],
+  ["a closing tag behind a stray quote", `<div ="='"></div><div ="='">`],
+  ["a closing tag in a style", "<div><style></div></style>"],
+  ["a comment opened in a style", "<div><style><!-- </style>"],
+  ["a closing tag in a CDATA section", "<svg><g><![CDATA[></g></svg>]]>"],
+  ["a closing tag after what only looks like CDATA", "<div><![cdata[</div>"],
+  ["a closing tag that differs by a Kelvin sign", "<x-k></x-\u212a>"],
+  ["mixed names", "<div><span><section>"],
+  ["mixed case", "<DIV><dIv>"],
+  ["a self-closed tag", "<div/>"],
+] as const;
+
+describe("renderMarkdown, HTML nested past the cap", () => {
+  it.each(DODGES)("counts %s", (_name, unit) => {
+    // A line that starts with a `<div>` is an HTML block, which the parser passes on as it is.
+    const text = `<div>${unit.repeat(1_500)}`;
+
+    expect(depthOf(text)).toBeGreaterThan(400);
+    expect(drawn(renderMarkdown(text)).textContent).toBe(text);
+  });
+
+  it.each(["svg", "math"])("counts the empty elements that nest inside one %s", (root) => {
+    const text = `<div><${root}>${"<link>".repeat(1_500)}`;
+
+    expect(depthOf(text)).toBeGreaterThan(400);
+    expect(drawn(renderMarkdown(text)).textContent).toBe(text);
+  });
+
+  it("draws HTML nested well past what an answer holds", () => {
+    const host = drawn(renderMarkdown(`${"<div>".repeat(400)}**needle**${"</div>".repeat(400)}`));
+
+    expect(host.textContent).toBe("**needle**");
+  });
+});
+
+describe("renderMarkdown, a long ordinary answer", () => {
+  const COUNT = 1_500;
+  const each = (line: (index: number) => string): string =>
+    Array.from({ length: COUNT }, (_, index) => line(index)).join("\n");
+
+  it("draws its lists, quotes and tables", () => {
+    const text = [
+      each((index) => `- item ${index}\n  - **inner** ${index}`),
+      each((index) => `- [x] task ${index}`),
+      each((index) => `> quote ${index}\n> > reply\n`),
+      `| a | b |\n|---|---|\n${each((index) => `| ${index} | one<br>two |`)}`,
+      each((index) => `Paragraph ${index} with \`<div>\` and <kbd>Ctrl</kbd>.\n`),
+      `\`\`\`html\n${each(() => "<template><div>")}\n\`\`\``,
+    ].join("\n\n");
+
+    const host = drawn(renderMarkdown(text));
+
+    const counts = Object.fromEntries(
+      ["ul ul > li > strong", "blockquote blockquote", "tbody > tr", "td > br", "p > code"].map(
+        (selector) => [selector, host.querySelectorAll(selector).length],
+      ),
+    );
+    expect(counts).toEqual({
+      "ul ul > li > strong": COUNT,
+      "blockquote blockquote": COUNT,
+      "tbody > tr": COUNT,
+      "td > br": COUNT,
+      "p > code": COUNT,
+    });
+    expect(host.querySelector("pre > code.language-html")?.textContent).toContain("<template>");
+  });
+
+  it("draws raw HTML whose items are left open, as HTML allows", () => {
+    const list = `<ul>${each((index) => `<li>item ${index}`)}</ul>`;
+
+    const host = drawn(renderMarkdown(`${list}\n\n**after**`));
+
+    expect(host.querySelectorAll("ul > li")).toHaveLength(COUNT);
+    expect(host.querySelector("strong")?.textContent).toBe("after");
+  });
+});
