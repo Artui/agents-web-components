@@ -257,10 +257,10 @@ export {
   type ToolPayload,
   type ToolPayloadFormatter,
 } from "./ui/progress/tool_call_card.js";
+export { messageActionBar } from "./ui/transcript/message_action_bar.js";
 export {
   attachMessageActions,
   type MessageActionsOptions,
-  messageActionBar,
 } from "./ui/transcript/message_actions.js";
 export { type RenderMarkdownOptions, renderMarkdown } from "./ui/transcript/render_markdown.js";
 export { renderSuggestionChips } from "./ui/transcript/suggestion_chips.js";

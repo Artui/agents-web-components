@@ -1,7 +1,8 @@
-import DOMPurify from "dompurify";
 import { ICON_COPY, ICON_THUMB_DOWN, ICON_THUMB_UP } from "../../constants.js";
-import type { MessageAction } from "../../core/message_action.js";
 import type { UiStrings } from "../ui_strings.js";
+import { messageActionBar } from "./message_action_bar.js";
+import { messageActionButton } from "./message_action_button.js";
+import { existingBar, setLabel } from "./utils.js";
 
 /** How long a button shows its confirmation before reverting. */
 const CONFIRM_MS = 1500;
@@ -67,142 +68,6 @@ export function attachMessageActions(bubble: HTMLElement, options: MessageAction
       feedbackButton("down", options.strings.feedbackDown, options.onFeedback),
     );
   }
-}
-
-/**
- * The empty action row on `bubble`, created if it has none yet.
- *
- * Shared so a bubble that wants *only* Retry -- a failed run, which has nothing
- * worth copying and nothing to rate -- gets the same row, the same part name
- * and the same accessible grouping as every other message, rather than a
- * second thing that looks like one.
- */
-export function messageActionBar(bubble: HTMLElement, strings: UiStrings): HTMLElement {
-  const existing = existingBar(bubble);
-  if (existing !== null) {
-    return existing;
-  }
-  const bar = document.createElement("div");
-  bar.className = "message-actions";
-  bar.setAttribute("part", "message-actions");
-  // A group rather than a toolbar: these are independent actions on the message
-  // above, not a set the user arrows between.
-  bar.setAttribute("role", "group");
-  bar.setAttribute("aria-label", strings.messageActions);
-  // A **sibling**, never a child. Inside the bubble the buttons join its
-  // `textContent`, which is what Copy reads, what history persists and what
-  // every existing assertion about a message's text compares against -- so an
-  // answer would be copied back with the glyphs of the buttons that copied it.
-  // The bubble must therefore already be in the tree when this is called.
-  bubble.after(bar);
-  return bar;
-}
-
-/** The action row belonging to `bubble`, if it has one. */
-function existingBar(bubble: HTMLElement): HTMLElement | null {
-  const next = bubble.nextElementSibling;
-  return next?.classList.contains("message-actions") === true ? (next as HTMLElement) : null;
-}
-
-/**
- * Build one action button, labelled for screen readers rather than by glyph.
- *
- * `icon` is icon markup rather than a text glyph: the copy mark in particular
- * has no font behind it on most systems.
- *
- * The label is carried three ways, and each has a reader the others miss:
- * `aria-label` for assistive technology, `title` for the browser's own
- * tooltip, and `data-tooltip` for the one this component draws. The last is
- * not redundant with the second -- a `title` never appears on keyboard focus,
- * so without it a keyboard user has no way to see what the control does.
- *
- * The icon sits in its own part, so a host can restyle or replace it. A slot
- * would be the better channel and cannot be used here: these repeat once per
- * message, and a named slot can only be filled once.
- */
-export function messageActionButton(
-  modifier: string,
-  label: string,
-  icon: string,
-): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `message-action message-action--${modifier}`;
-  button.setAttribute("part", `message-action message-action-${modifier}`);
-  setLabel(button, label);
-  const holder = document.createElement("span");
-  holder.className = "message-action-icon";
-  holder.setAttribute("part", `message-action-icon message-action-icon-${modifier}`);
-  holder.setAttribute("aria-hidden", "true");
-  // Author-written markup from constants, never message content.
-  holder.innerHTML = icon;
-  button.appendChild(holder);
-  return button;
-}
-
-/**
- * Build the button for one of the host's own actions.
- *
- * With an icon that survives sanitising it is drawn like a built-in action:
- * icon-only, named by `label` on every channel. Without one the label is also
- * the button's visible text.
- *
- * `host` on the class marks it as the host's, so the element can tell its own
- * controls from these without reading ids a host chose.
- */
-export function hostActionButton(action: MessageAction): HTMLButtonElement {
-  const icon = action.icon === undefined ? null : sanitisedIcon(action.icon);
-  if (icon !== null) {
-    const button = messageActionButton(action.id, action.label, "");
-    button.classList.add("message-action--host");
-    button.querySelector(".message-action-icon")?.append(icon);
-    return button;
-  }
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `message-action message-action--${action.id} message-action--host`;
-  button.setAttribute("part", `message-action message-action-${action.id}`);
-  // Every channel, the drawn tooltip included: without its text it draws an empty pill on hover.
-  setLabel(button, action.label);
-  const text = document.createElement("span");
-  text.className = "message-action-label";
-  text.setAttribute("part", `message-action-label message-action-label-${action.id}`);
-  text.textContent = action.label;
-  button.appendChild(text);
-  return button;
-}
-
-/**
- * The host's SVG icon, sanitised, or `null` when nothing of it is an `<svg>`.
- *
- * A fresh DOMPurify instance per icon rather than the markdown sanitiser: that
- * one's allow-list has no SVG tags and would strip every icon, and the package's
- * default export is a singleton a host page may have hooked. The SVG profile
- * keeps shapes and drops scripts, event handlers and foreign content.
- *
- * A fragment rather than a string, so what is inserted is the tree DOMPurify
- * approved, never a re-parse of its output.
- */
-function sanitisedIcon(markup: string): SVGSVGElement | null {
-  const fragment = DOMPurify().sanitize(markup, {
-    USE_PROFILES: { svg: true },
-    RETURN_DOM_FRAGMENT: true,
-  });
-  const svg = fragment?.querySelector("svg") ?? null;
-  if (svg === null) {
-    return null;
-  }
-  // The built-in glyphs' class, which sizes the icon to its holder.
-  svg.setAttribute("class", "glyph");
-  svg.setAttribute("aria-hidden", "true");
-  return svg;
-}
-
-/** Put `label` on every channel that names this button. */
-function setLabel(button: HTMLButtonElement, label: string): void {
-  button.title = label;
-  button.setAttribute("aria-label", label);
-  button.dataset["tooltip"] = label;
 }
 
 function copyButton(

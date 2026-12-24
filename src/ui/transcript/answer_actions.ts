@@ -12,12 +12,10 @@ import type { MessageActionsProvider } from "../../core/message_actions_provider
 import { commaTokens } from "../../core/utils.js";
 import { copyPayload } from "../excerpts/copy_payload.js";
 import type { UiStrings } from "../ui_strings.js";
-import {
-  attachMessageActions,
-  hostActionButton,
-  messageActionBar,
-  messageActionButton,
-} from "./message_actions.js";
+import { hostActionButton } from "./host_action_button.js";
+import { messageActionBar } from "./message_action_bar.js";
+import { messageActionButton } from "./message_action_button.js";
+import { attachMessageActions } from "./message_actions.js";
 
 /** What a host action id may be: it becomes a class and a part name. */
 const ACTION_ID = /^[A-Za-z0-9_-]+$/;
