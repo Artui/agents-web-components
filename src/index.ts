@@ -147,15 +147,8 @@ export {
   type UploadOptions,
   uploadAttachment,
 } from "./core/upload_attachment.js";
-export {
-  clickElement,
-  type FillFieldOptions,
-  fillField,
-  pressButton,
-  selectControl,
-  setControlValue,
-  toggleCheckbox,
-} from "./dom/dom_driver.js";
+export { clickElement } from "./dom/click_element.js";
+export { type FillFieldOptions, fillField } from "./dom/fill_field.js";
 export { flash } from "./dom/flash.js";
 export type { FlashOptions } from "./dom/flash_ring.js";
 export { focusWithFlash } from "./dom/focus_with_flash.js";
@@ -165,12 +158,16 @@ export {
 } from "./dom/highlight_overlay.js";
 export { type HighlightClickOptions, highlightThenClick } from "./dom/highlight_then_click.js";
 export { prefersReducedMotion } from "./dom/prefers_reduced_motion.js";
+export { pressButton } from "./dom/press_button.js";
 export { type PressOptions, pressThenClick } from "./dom/press_then_click.js";
 export type { RingOwnerOptions } from "./dom/ring_color.js";
 export { type ScrollOptions, scrollIntoCenterView } from "./dom/scroll_into_center_view.js";
+export { selectControl } from "./dom/select_control.js";
 export { type SelectOptions, selectOption } from "./dom/select_option.js";
+export { setControlValue } from "./dom/set_control_value.js";
 export { setNativeChecked } from "./dom/set_native_checked.js";
 export { setNativeValue } from "./dom/set_native_value.js";
+export { toggleCheckbox } from "./dom/toggle_checkbox.js";
 export { type ToggleOptions, toggleControl } from "./dom/toggle_control.js";
 export { type TextLikeElement, type TypeOptions, typeInto } from "./dom/type_into.js";
 export type { EditorSkill, EditorSkillDraft } from "./skills/editor_skill.js";

@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  clickElement,
-  fillField,
-  pressButton,
-  selectControl,
-  setControlValue,
-  toggleCheckbox,
-} from "../src/dom/dom_driver.js";
+import { clickElement } from "../src/dom/click_element.js";
+import { fillField } from "../src/dom/fill_field.js";
+import { pressButton } from "../src/dom/press_button.js";
+import { selectControl } from "../src/dom/select_control.js";
+import { setControlValue } from "../src/dom/set_control_value.js";
+import { toggleCheckbox } from "../src/dom/toggle_checkbox.js";
 
 afterEach(() => {
   vi.useRealTimers();
