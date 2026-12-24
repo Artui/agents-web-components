@@ -13,4 +13,8 @@ describe("pageMapFrom at the root", () => {
     }
     expect((document.createElement("ag-ui-chat") as AgUiChat).getPageMap).toBeNull();
   });
+
+  it("answers an empty map for a root with no elements", () => {
+    expect(root.pageMapFrom(document.createDocumentFragment())).toEqual({});
+  });
 });
