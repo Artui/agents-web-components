@@ -186,14 +186,10 @@ export {
   PAGE_ACTIONS,
   type ResolvePageTarget,
 } from "./tools/page_action_tools.js";
+export { type PageAlert, pageAlertsFrom } from "./tools/page_alerts_from.js";
+export type { PageMapKind } from "./tools/page_map.js";
 export { createPageMapContext, type PageMap } from "./tools/page_map.js";
-export {
-  type PageAlert,
-  type PageMapFromOptions,
-  type PageMapKind,
-  pageAlertsFrom,
-  pageMapFrom,
-} from "./tools/page_map_from.js";
+export { type PageMapFromOptions, pageMapFrom } from "./tools/page_map_from.js";
 export { createPageStateTools, type PageState } from "./tools/page_state.js";
 export type {
   ArgumentChoice,

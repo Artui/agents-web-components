@@ -2,7 +2,8 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
-import { pageAlertsFrom, pageMapFrom } from "../../src/tools/page_map_from.js";
+import { pageAlertsFrom } from "../../src/tools/page_alerts_from.js";
+import { pageMapFrom } from "../../src/tools/page_map_from.js";
 import { type Emit, makeFakeAgent } from "../helpers/fake_agent.js";
 
 const REFUSAL = "Granite is already booked at 10:00 by Standup; pick another hour or room.";
