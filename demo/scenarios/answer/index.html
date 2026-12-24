@@ -976,6 +976,14 @@
       </section>
 
       <section data-scenario="approvals" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="Read at the next call, no remount"
+              ><span>Own arguments (formatToolPayload)</span> <input type="checkbox" id="ap-format"
+            /></label>
+          </div>
+        </div>
         <div class="notes">
           <h2>What to look at</h2>
           <ul>
@@ -996,9 +1004,16 @@
               its buttons and no key answers it by accident.
             </li>
             <li>
+              <strong>The host's own arguments (0.60.0).</strong> Tick
+              <em>Own arguments</em> and publish the digest: the host draws them on the card and on
+              the confirmation, where it is told a person is asked, and View raw still has the call.
+            </li>
+            <li>
               <strong>A question on several lines.</strong> The approval card and the confirmation
               card draw each line of their question on a line of its own, and a word too long for
               the card breaks inside it. Narrow the chat to see the long address wrap.
+              The confirmation lists the call's arguments under its question, and View raw shows the
+              exact call, with an id the list leaves out.
             </li>
             <li>
               <strong>A question.</strong> <em>A question</em> reaches the built-in

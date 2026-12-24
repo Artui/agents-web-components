@@ -2248,7 +2248,7 @@ badge.</p>
 </tr>
 <tr>
 <td><code>announceAwaitingDecision</code></td>
-<td><code>{count} action is waiting for your approval</code></td>
+<td><code>Waiting for your approval: {count}</code></td>
 <td>Announced when a card is waiting for the user's decision. Token: <code>{count}</code>.</td>
 </tr>
 <tr>
@@ -3629,7 +3629,22 @@ badge.</p>
 <tr>
 <td><code>toolPayloadEmpty</code></td>
 <td><code>None</code></td>
-<td>A null or empty-string value in a tool card's readable list.</td>
+<td>A null value in a readable list; in a tool card's, an empty string, list or object too.</td>
+</tr>
+<tr>
+<td><code>toolPayloadEmptyText</code></td>
+<td><code>Empty text</code></td>
+<td>An empty string among the arguments a card asks about before a call runs.</td>
+</tr>
+<tr>
+<td><code>toolPayloadEmptyList</code></td>
+<td><code>Empty list</code></td>
+<td>An empty list among the arguments a card asks about.</td>
+</tr>
+<tr>
+<td><code>toolPayloadEmptyObject</code></td>
+<td><code>Empty object</code></td>
+<td>An empty object among the arguments a card asks about.</td>
 </tr>
 <tr>
 <td><code>toolPayloadItems</code></td>

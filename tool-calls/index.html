@@ -703,6 +703,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#exact-values-on-the-cards-that-ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact values on the cards that ask
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-the-server-says-about-each-argument" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -737,6 +748,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Drawing a card&#39;s body yourself">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#on-a-card-that-asks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On a card that asks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2321,6 +2349,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#exact-values-on-the-cards-that-ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact values on the cards that ask
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-the-server-says-about-each-argument" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2355,6 +2394,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Drawing a card&#39;s body yourself">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#on-a-card-that-asks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On a card that asks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2677,8 +2733,9 @@ as a label/value list rather than as JSON:</p>
 <li>a string or an integer is shown as written, keeping its line breaks;</li>
 <li>a number with a fraction draws through <code>Intl.NumberFormat</code> in the chat's locale (its nearest
   <code>lang</code> attribute, else the browser's) with at most two fraction digits and no grouping, so
-  <code>1234.5678901</code> reads <code>1234.57</code> and <code>0.004</code> reads <code>0</code>; View raw keeps the exact value, and a
-  host that wants another rule formats it in <code>formatToolPayload</code>;</li>
+  <code>1234.5678901</code> reads <code>1234.57</code> and <code>0.004</code> reads <code>0</code>; View raw keeps the exact value, a
+  host that wants another rule formats it in <code>formatToolPayload</code>, and the
+  <a href="#exact-values-on-the-cards-that-ask">lists a person approves a call from</a> do not round;</li>
 <li><code>true</code> and <code>false</code> read as <code>toolPayloadYes</code> / <code>toolPayloadNo</code>, and <code>null</code> or an empty string
   as <code>toolPayloadEmpty</code>;</li>
 <li>in a result, a nested array is drawn as its length (<code>toolPayloadItems</code>, "Items ({count})") and a
@@ -2701,7 +2758,8 @@ this list too. Parts: <code>tool-card-section-head</code> (the heading row), <co
 <li>a list of plain values is a bulleted list beside its label;</li>
 <li>a list with an object or a list in it is numbered, each element headed by its place
   (<code>toolPayloadItemOf</code>, "{index} of {count}"), after the element's own <code>title</code> if the schema gives one;</li>
-<li>an empty object or list reads as <code>toolPayloadEmpty</code>.</li>
+<li>an empty object or list reads as <code>toolPayloadEmpty</code>, except
+  <a href="#exact-values-on-the-cards-that-ask">on a card that asks</a>.</li>
 </ul>
 <p>It opens three levels of fields, the arguments being the first, and three lists inside one another.
 Anything deeper is drawn as its count. A nested field marked <a href="#what-the-server-says-about-each-argument"><code>x-hidden</code></a>
@@ -2716,6 +2774,25 @@ the same way, in the readable list and in <a href="#a-list-result-drawn-as-title
 value, or none, keeps the counts. Parts: <code>tool-card-field-group</code> (an object's rows),
 <code>tool-card-field-items</code> (a list), <code>tool-card-field-item</code> (one element) and
 <code>tool-card-field-item-label</code> (a numbered element's heading). The rows inside keep the parts above.</p>
+<h4 id="exact-values-on-the-cards-that-ask">Exact values on the cards that ask<a class="headerlink" href="#exact-values-on-the-cards-that-ask" title="Permanent link">&para;</a></h4>
+<p>The list on an approval card that <a href="#editing-a-gated-call-before-approving-it">offers editing</a>, the
+<a href="../concepts/">confirmation</a> of a
+client-side tool, the question an MCP App or a connector's view asks before it runs a tool, and a
+saved widget's <a href="../widget/#consent">consent question</a> ask a person to agree to a call, so their values
+are not blurred:</p>
+<ul>
+<li>a number is not rounded, and a fraction has the locale's decimal sign and no grouping: <code>0.004</code> reads
+  <code>0.004</code>, or <code>0,004</code> in German. It is the number the browser read, which holds about 16 significant
+  digits: a server that needs more sends the value as a string;</li>
+<li><code>null</code> reads as <code>toolPayloadEmpty</code> ("None"), an empty string as <code>toolPayloadEmptyText</code>
+  ("Empty text"), an empty list as <code>toolPayloadEmptyList</code> ("Empty list") and an empty object as
+  <code>toolPayloadEmptyObject</code> ("Empty object"), at every depth.</li>
+</ul>
+<p>A server tool's own card draws its arguments the same way from the moment an approval is asked on it,
+and keeps doing so after the answer: without <code>approveWithEdits</code> the approval card lists nothing, and
+the approver reads that list. Every other tool card, and every result, draws as described above.</p>
+<p>A <code>date-time</code> argument is still shown in the reader's own time zone and without its seconds; View raw
+has the text the call sends.</p>
 <h4 id="what-the-server-says-about-each-argument">What the server says about each argument<a class="headerlink" href="#what-the-server-says-about-each-argument" title="Permanent link">&para;</a></h4>
 <p>The arguments list reads more of the tool's schema when it has it: a client tool's own
 <code>parameters.properties</code>, else the <code>arguments</code> projection on the <code>data-tools-url</code> catalog's
@@ -2726,7 +2803,12 @@ Per argument:</p>
 <li><code>oneOf: [{const, title}]</code> draws a value equal to a <code>const</code> as its <code>title</code> (the View raw JSON
   keeps the constant);</li>
 <li><code>format: "date"</code> and <code>"date-time"</code> draw a string through <code>Intl.DateTimeFormat</code> in the
-  chat's locale (a date as its calendar day), and fall back to the text if it does not parse;</li>
+  chat's locale, when the whole string is a date the calendar has. Under <code>date</code> that is
+  <code>YYYY-MM-DD</code>, drawn as its calendar day. Under <code>date-time</code> it is <code>YYYY-MM-DD</code>, then <code>T</code>, <code>t</code>
+  or a space, then <code>HH:MM</code>, with optional <code>:SS</code> and fraction, and an optional <code>Z</code>, <code>z</code>,
+  <code>+HH:MM</code> or <code>+HHMM</code> offset (or <code>-</code>); without an offset the time is read in the browser's
+  zone. Anything else is drawn as written: a date-time under <code>date</code>, 31 February, hour 24, a
+  date with words around it;</li>
 <li><code>x-hidden: true</code> leaves the argument out of the list; View raw and Edit as JSON still show it;</li>
 <li><code>properties</code> says the same of an object's fields, and <code>items</code> of a list's elements (see
   <a href="../contract/tools/#nested-arguments">the tools contract</a>). A nested key it does not describe reads
@@ -2760,7 +2842,8 @@ a restored thread, redraws that card's result as rows when it lands. Parts: <cod
 sentence. <code>formatToolPayload</code> is the seam: it is asked about each region of each
 card and may return a <code>Node</code> to take it over, a <code>string</code> to replace its text, or
 <code>null</code> to leave the built-in rendering (the readable list, or the pretty-print)
-alone. A region the host draws gets no View raw control.</p>
+alone. A region the host draws gets no View raw control, except where a
+<a href="#on-a-card-that-asks">person is asked about the call</a>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatToolPayload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">.</span><span class="nx">kind</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"result"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">toolName</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"list_orders"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w"> </span><span class="c1">// everything else keeps the default rendering</span>
@@ -2786,6 +2869,51 @@ the agent reads. That is what makes restyling safe here, and it is also why
 model's prose too, instead of leaving the card disagreeing with the answer beside
 it. A returned string is set as text, never parsed as markup — this is not a
 second HTML channel into the transcript.</p>
+<h4 id="on-a-card-that-asks">On a card that asks<a class="headerlink" href="#on-a-card-that-asks" title="Permanent link">&para;</a></h4>
+<p>The arguments go through <code>formatToolPayload</code> on these cards too: the confirmation of a client-side tool, the question
+an MCP App or a connector's view asks, and, through <a href="../widget/#properties">its own property</a>, a saved widget's question.
+A server tool's card is asked about its arguments a second time when an approval is asked on it. <code>null</code> leaves the exact
+list. The payload has two more fields there:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>When</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asked</code></td>
+<td>a person is asked to approve the call</td>
+<td><code>true</code>; absent otherwise</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>the call is not the agent's own</td>
+<td><code>{kind: "mcp-app"}</code>, <code>{kind: "connector", name, host}</code> or <code>{kind: "widget", id}</code></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatToolPayload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">payload</span><span class="p">.</span><span class="nx">kind</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"arguments"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">toolName</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"pay"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">source</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w"> </span><span class="c1">// a view's tool may be called "pay" too: only the agent's is ours</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">amount</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">args</span><span class="p">;</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">asked</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sb">`Pay exactly </span><span class="si">${</span><span class="nx">amount</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sb">`Pay about </span><span class="si">${</span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">(</span><span class="nx">amount</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">};</span>
+</code></pre></div>
+<ul>
+<li><strong>View raw stays</strong> beside what you draw, with the exact call. What you round or leave out is approved all the same.</li>
+<li><strong>A formatter that throws</strong> on a call's arguments is logged and the built-in list is drawn, on every card, so the
+  person can still read the call and answer.</li>
+<li>A returned string has its control characters spelled out on the three questions; a node is placed as it is.</li>
+<li><code>args</code> is a copy on those questions, so changing it changes nothing that is sent.</li>
+<li>Return a new node each time: a client tool's card and its confirmation are on screen together.</li>
+<li>When an approval is asked, what you return replaces what you drew before, so text typed into a field there is lost
+  unless you return the same node. Focus in a node that is replaced goes to View raw.</li>
+<li>The approval card's own list, shown under <code>approveWithEdits</code>, is not offered. <code>approvalRenderer</code> replaces that card.</li>
+</ul>
 <p>A gated call carries the decision (<code>approved by you</code> / <code>declined by you</code>, part
 <code>tool-card-decision</code>, attribute <code>data-decision</code>) — from the client-side confirmation card and
 from the server-side approval interrupt alike. The prompt itself disappears once answered: a
@@ -2833,7 +2961,7 @@ Re-theme it via custom properties (or the <code>tool-card-icon</code> part): <co
 <code>--ag-ui-tool-icon-error</code>, <code>--ag-ui-tool-icon-declined</code>, <code>--ag-ui-tool-icon-interrupted</code>
 (quoted-string glyphs) and <code>--ag-ui-tool-spin-duration</code> (spinner
 speed; the spin respects <code>prefers-reduced-motion</code>).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-display</span><span class="o">=</span><span class="s">"compact"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-display</span><span class="o">=</span><span class="s">"compact"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="delegated-sub-agents">Delegated sub-agents<a class="headerlink" href="#delegated-sub-agents" title="Permanent link">&para;</a></h2>
 <p>A run that hands work to a sub-agent reads as a stall. The parent's
@@ -3181,10 +3309,10 @@ Both have <code>subAgentStop</code> as their accessible name and tooltip; for a 
 row's is named <code>stop</code>.</p>
 <p>To swap the row's mark for your own, style its part, <code>tool-group-stop-icon</code>: the drawn mark takes
 the holder's <code>color</code>, so make that transparent and paint yours as its background:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-group-stop-icon</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">transparent</span><span class="p">;</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/stop.svg"</span><span class="p">)</span><span class="w"> </span><span class="kc">center</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">contain</span><span class="w"> </span><span class="kc">no-repeat</span><span class="p">;</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-group-stop-icon</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">transparent</span><span class="p">;</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/stop.svg"</span><span class="p">)</span><span class="w"> </span><span class="kc">center</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">contain</span><span class="w"> </span><span class="kc">no-repeat</span><span class="p">;</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">}</span>
 </code></pre></div>
 <p>A slot cannot be used, since the row repeats and a named slot can only be filled once.</p>
 <h3 id="child-sessions">Child sessions<a class="headerlink" href="#child-sessions" title="Permanent link">&para;</a></h3>
@@ -3239,12 +3367,12 @@ chat cannot tell which agent it serves, so unless a listener calls
 letting go of a run in flight. A host whose child runs on another agent's mount
 takes the event, opens that thread where it lives, and prevents the default (under an
 <a href="../agents/#several-agents-under-one-provider"><code>&lt;ag-ui-agents&gt;</code> provider</a> that is done for a listed agent):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-open-thread"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nx">openAgentThread</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-open-thread"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="nx">openAgentThread</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="p">});</span>
 </code></pre></div>
 <p>Nothing to opt into. The breadcrumb and the needs-you wording wait for a list:
 after a reload straight onto a child under a remote store, that is the first
@@ -3252,14 +3380,15 @@ drawer open, switch or <code>data-thread-status</code> tick.</p>
 <h2 id="editing-a-gated-call-before-approving-it">Editing a gated call before approving it<a class="headerlink" href="#editing-a-gated-call-before-approving-it" title="Permanent link">&para;</a></h2>
 <p>AG-UI's resume payload carries <code>editedArgs</code>, and the protocol gates it on the
 agent's own <code>approveWithEdits</code> capability. The approval card can offer it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approveWithEdits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// your server accepts editedArgs</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approveWithEdits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// your server accepts editedArgs</span>
 </code></pre></div>
 <p><strong>Off by default, and an assertion about your server rather than a
 negotiation</strong> — capabilities are not on the wire this component reads, so it
 cannot check. Turned on against a server that ignores <code>editedArgs</code>, a user would
 edit arguments it silently discards, which is worse than not offering.</p>
 <p>The card then reads the call as the same labelled list the tool card draws,
-<a href="#nested-objects-and-lists">nested values</a> opened, and <strong>Edit as JSON</strong> opens a field with its
+<a href="#nested-objects-and-lists">nested values</a> opened and
+<a href="#exact-values-on-the-cards-that-ask">numbers and empty values exact</a>, and <strong>Edit as JSON</strong> opens a field with its
 arguments as JSON in the list's place. Approving from the list sends the call as proposed. A call
 with nothing to list, whose every argument is <code>x-hidden</code>, has the field at once. <code>editedArgs</code> rides
 the resume payload <strong>only when something actually changed</strong>, so a server can tell

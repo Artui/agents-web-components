@@ -124,7 +124,7 @@ export const SCENARIOS = [
     title: "Mentions",
     since: "0.49.0",
     summary:
-      "Type @ or # in the composer to name a person or a conversation the server finds (0.52.0), or have the page send a message that names things, chat.sendMessage(text, { mentions }). Each is marked in the bubble, live and after a reload, and posted in the message's metadata.",
+      "Type @ or # in the composer to name a person or a conversation the server finds (0.52.0), or the pushpin emoji to name a pinned page (0.60.0), or have the page send a message that names things, chat.sendMessage(text, { mentions }). Each is marked in the bubble, live and after a reload, and posted in the message's metadata.",
     prompts: [],
     attrs: {
       "data-mentions-url": "/agents-web-components/demo/mentions/",
@@ -303,7 +303,7 @@ export const SCENARIOS = [
     prompts: [
       ["Three approvals, edited in fields", "import three rows"],
       ["An approval asked on several lines", "create a weekly routine"],
-      ["A confirmation asked on several lines", "publish the digest"],
+      ["A confirmation on several lines, its arguments listed", "publish the digest"],
       ["A question", "ask me something"],
       ["Approved without asking", "approved without asking"],
       ["One pre-approved call", "one pre-approved call"],

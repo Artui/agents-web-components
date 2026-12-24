@@ -123,6 +123,29 @@ for (const name of ["print-page-header", "print-all-text"]) {
   choice.addEventListener("change", set);
   set(); // A reload keeps the choice as it was.
 }
+// How the arguments read on the question: titles and a choice for one tool, this page's own drawing for another.
+const DISPLAYS = new Map([
+  [
+    "set_invoice_status",
+    new Map([
+      ["invoice", { title: "Invoice number" }],
+      ["status", { title: "New status", choices: [{ const: "paid", title: "Paid in full" }] }],
+    ]),
+  ],
+]);
+const drawReminder = (payload) =>
+  payload.kind === "arguments" && payload.toolName === "send_reminders"
+    ? `“${payload.args.message}” goes to ${payload.args.to}`
+    : null;
+const ownArguments = document.getElementById("own-arguments");
+const wordArguments = () => {
+  for (const element of document.querySelectorAll("ag-ui-widgets, ag-ui-widget")) {
+    element.argumentDisplays = ownArguments.checked ? DISPLAYS : null;
+    element.formatToolPayload = ownArguments.checked ? drawReminder : null;
+  }
+};
+ownArguments.addEventListener("change", wordArguments);
+wordArguments(); // A reload keeps the box as it was.
 const headerButtons = document.getElementById("header-buttons");
 const placeButtons = () => {
   for (const element of document.querySelectorAll("ag-ui-widgets, ag-ui-widget")) {

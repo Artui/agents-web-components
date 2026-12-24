@@ -2161,6 +2161,9 @@ and the message then tells the agent the id of what was chosen, not only its nam
 <p>The menu opens when a trigger character starts a word: at the start of the message, after a space or a line
 break, or after an opening bracket. It searches as the person types, after a pause of 150 milliseconds, and a space
 ends the search. So <code>a@b.com</code> and <code># Heading</code> open nothing.</p>
+<p>A trigger is one character that is no letter, digit, space or <code>/</code>, and an emoji can be one. It has to be a single
+code point: an emoji with a skin tone or a variation selector, or one joined from several, is more than one, and
+its entry is dropped.</p>
 <table>
 <thead>
 <tr>

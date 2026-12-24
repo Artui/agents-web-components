@@ -3072,12 +3072,17 @@ paths.</p>
 <tr>
 <td><code>ToolPayloadFormatter</code></td>
 <td>type</td>
-<td>Draws one region of a card's body (<code>AgUiChat.formatToolPayload</code>); <code>null</code> falls through to the built-in pretty-print.</td>
+<td>Draws one region of a card's body, or the arguments on a card that asks about a call (<code>formatToolPayload</code> on <code>AgUiChat</code>, <code>AgUiWidget</code> and <code>AgUiWidgets</code>); <code>null</code> falls through to the built-in rendering.</td>
 </tr>
 <tr>
 <td><code>ToolPayload</code></td>
 <td>type</td>
-<td>The region being drawn: <code>arguments</code> (the parsed record) or <code>result</code> (the raw string and its outcome).</td>
+<td>The region being drawn: <code>arguments</code> (the parsed record) or <code>result</code> (the raw string and its outcome). Arguments also say <code>asked: true</code> where a person is asked to approve the call, and <code>source</code> when the agent does not make it.</td>
+</tr>
+<tr>
+<td><code>ToolPayloadSource</code></td>
+<td>type</td>
+<td>Who makes a call the agent does not: an MCP App's view, a connector's view with its <code>name</code> and <code>host</code>, or a saved widget with its <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>ToolCallCardOptions</code></td>
@@ -3087,7 +3092,7 @@ paths.</p>
 <tr>
 <td><code>PayloadDisplay</code></td>
 <td>type</td>
-<td>How a card's arguments read: <code>{ arguments?, locale?, nested? }</code>, an <code>ArgumentDisplays</code> map, the <code>Intl</code> locale dates draw in, and whether nested values draw as a <code>count</code> or <code>expand</code> (a tool card's arguments and the approval card always expand).</td>
+<td>How a card's arguments read: <code>{ arguments?, locale?, nested?, exact? }</code>, an <code>ArgumentDisplays</code> map, the <code>Intl</code> locale dates and non-integers draw in, whether nested values draw as a <code>count</code> or <code>expand</code> (a tool card's arguments, the approval card and the confirmation always expand), and whether numbers keep every digit and each empty value reads as its own words (the approval card and the confirmation always do).</td>
 </tr>
 <tr>
 <td><code>requestConfirmation(host, request, options?)</code></td>
@@ -3102,7 +3107,7 @@ paths.</p>
 <tr>
 <td><code>ConfirmationOptions</code></td>
 <td>type</td>
-<td><code>{ signal?, strings?, onAlwaysAllow? }</code> — abort resolves the card as declined; <code>strings</code> localizes it; passing <code>onAlwaysAllow</code> is what adds the third button.</td>
+<td><code>{ signal?, strings?, display?, formatPayload?, onAlwaysAllow? }</code> — abort resolves the card as declined; <code>strings</code> localizes it; <code>display</code> (a <code>PayloadDisplay</code>) titles and formats the arguments, without which each reads under its own name; <code>formatPayload</code> (a <code>ToolPayloadFormatter</code>) draws them itself; passing <code>onAlwaysAllow</code> is what adds the third button.</td>
 </tr>
 <tr>
 <td><code>UiStrings</code></td>
