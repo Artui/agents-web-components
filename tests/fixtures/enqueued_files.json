@@ -1,7 +1,7 @@
 {
   "generator": "scripts/record_enqueued_files_fixture.py",
-  "djangoAgUi": "0.118.0",
-  "djangoSpecAgents": "0.60.0",
+  "djangoAgUi": "0.124.0",
+  "djangoSpecAgents": "0.66.0",
   "pydanticAi": "2.84.0",
   "canonicalized": [
     "messageId",
@@ -9,7 +9,7 @@
     "timestamp"
   ],
   "image": {
-    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"image\",\"runId\":\"r-image\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"user\",\"content\":\"<task_output task_id=\\\"child-1\\\" agent_name=\\\"helper\\\">\\nall done\\n</task_output>\",\"metadata\":{\"origin\":\"task_output\",\"task\":{\"taskId\":\"child-1\",\"threadId\":\"child-1\",\"agentName\":\"helper\",\"outcome\":\"ok\",\"body\":\"all done\"}}},{\"id\":\"m4\",\"role\":\"activity\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=\",\"media_type\":\"image/png\"}},{\"id\":\"m5\",\"role\":\"user\",\"content\":\"Use that picture in the summary\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m6\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m6\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m6\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"image\",\"runId\":\"r-image\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"image\",\"runId\":\"r-image\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"user\",\"metadata\":{\"origin\":\"task_output\",\"task\":{\"taskId\":\"child-1\",\"threadId\":\"child-1\",\"agentName\":\"helper\",\"outcome\":\"ok\",\"body\":\"all done\"}},\"content\":\"<task_output task_id=\\\"child-1\\\" agent_name=\\\"helper\\\">\\nall done\\n</task_output>\"},{\"id\":\"m4\",\"role\":\"activity\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=\",\"media_type\":\"image/png\"}},{\"id\":\"m5\",\"role\":\"user\",\"content\":\"Use that picture in the summary\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m6\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m6\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m6\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"image\",\"runId\":\"r-image\",\"outcome\":{\"type\":\"success\"}}\n\n",
     "stored": [
       {
         "id": "u1",
@@ -45,7 +45,6 @@
             {
               "id": "m3",
               "role": "user",
-              "content": "<task_output task_id=\"child-1\" agent_name=\"helper\">\nall done\n</task_output>",
               "metadata": {
                 "origin": "task_output",
                 "task": {
@@ -55,7 +54,8 @@
                   "outcome": "ok",
                   "body": "all done"
                 }
-              }
+              },
+              "content": "<task_output task_id=\"child-1\" agent_name=\"helper\">\nall done\n</task_output>"
             },
             {
               "id": "m4",
@@ -85,7 +85,7 @@
     ]
   },
   "worded": {
-    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"worded\",\"runId\":\"r-worded\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"assistant\",\"content\":\"Here you are.\"},{\"id\":\"m4\",\"role\":\"activity\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=\",\"media_type\":\"image/png\"}},{\"id\":\"m5\",\"role\":\"user\",\"content\":\"Use that picture in the summary\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m6\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m6\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m6\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"worded\",\"runId\":\"r-worded\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"worded\",\"runId\":\"r-worded\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function:answer:\"},\"content\":\"Here you are.\"},{\"id\":\"m4\",\"role\":\"activity\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=\",\"media_type\":\"image/png\"}},{\"id\":\"m5\",\"role\":\"user\",\"content\":\"Use that picture in the summary\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m6\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m6\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m6\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"worded\",\"runId\":\"r-worded\",\"outcome\":{\"type\":\"success\"}}\n\n",
     "stored": [
       {
         "id": "u1",
@@ -113,29 +113,38 @@
         "toolCallId": "c1"
       },
       {
-        "id": "m7",
-        "role": "assistant",
-        "metadata": {
-          "model_id": "function:function:answer:"
-        },
-        "content": "Here you are."
-      },
-      {
-        "id": "m8",
+        "id": "m2",
         "role": "activity",
-        "activityType": "pydantic_ai_file",
+        "activityType": "pydantic_ai_enqueued_messages",
         "content": {
-          "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=",
-          "media_type": "image/png"
+          "messages": [
+            {
+              "id": "m3",
+              "role": "assistant",
+              "metadata": {
+                "model_id": "function:function:answer:"
+              },
+              "content": "Here you are."
+            },
+            {
+              "id": "m4",
+              "role": "activity",
+              "activityType": "pydantic_ai_file",
+              "content": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=",
+                "media_type": "image/png"
+              }
+            },
+            {
+              "id": "m5",
+              "role": "user",
+              "content": "Use that picture in the summary"
+            }
+          ]
         }
       },
       {
-        "id": "m9",
-        "role": "user",
-        "content": "Use that picture in the summary"
-      },
-      {
-        "id": "m10",
+        "id": "m6",
         "role": "assistant",
         "metadata": {
           "model_id": "function:function::_drive"
@@ -306,7 +315,6 @@
           {
             "id": "m3",
             "role": "user",
-            "content": "<task_output task_id=\"child-1\" agent_name=\"helper\">\nall done\n</task_output>",
             "metadata": {
               "origin": "task_output",
               "task": {
@@ -316,7 +324,8 @@
                 "outcome": "ok",
                 "body": "all done"
               }
-            }
+            },
+            "content": "<task_output task_id=\"child-1\" agent_name=\"helper\">\nall done\n</task_output>"
           },
           {
             "id": "m4",
