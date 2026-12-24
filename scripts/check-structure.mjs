@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 /** Files with several exported classes or functions, at the count they may not pass. Splitting one takes it off. */
 export const SEVERAL_EXPORTS = {
   "src/core/conversation_store.ts": 5,
-  "src/ui/placement/small_viewport.ts": 2,
   "src/ui/progress/child_session_report.ts": 3,
   "src/ui/transcript/attachment_chips.ts": 3,
   "src/ui/transcript/message_actions.ts": 4,
@@ -35,8 +34,8 @@ const DEFERRED_IMPORTS = [
   "src/ui/progress/deferred_subagents.ts",
 ];
 
-/** Exports with no reader in src/: the MCP Apps proxy page's script, and one that only tests read. */
-const READ_ELSEWHERE = ["runSandboxProxy", "readBreakpoint"];
+/** Exports with no reader in src/: the MCP Apps proxy page's script. */
+const READ_ELSEWHERE = ["runSandboxProxy"];
 
 /** Directory names that say what shape the exports have, not what the code does. */
 const KINDS = ["cards", "common", "helpers", "misc", "shared", "types", "widgets"];
