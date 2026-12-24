@@ -1,13 +1,7 @@
+import { StalledStreamError } from "./stalled_stream_error.js";
+
 const LF = 10;
 const DATA = new TextEncoder().encode("data:");
-
-/** The error a run's stream ends with when it sent no event for its limit. */
-export class StalledStreamError extends Error {
-  constructor(readonly ms: number) {
-    super(`the run's stream sent no event for ${ms} ms`);
-    this.name = "StalledStreamError";
-  }
-}
 
 /**
  * An LF-only SSE body that errors with {@link StalledStreamError}, and cancels

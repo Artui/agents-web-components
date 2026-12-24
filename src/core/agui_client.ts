@@ -19,10 +19,10 @@ import type { AttachmentRef } from "./attachment.js";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
 import type { MentionRef } from "./mention.js";
 import type { SendMessageOptions } from "./send_message_options.js";
+import { StalledStreamError } from "./stalled_stream_error.js";
 import type { ToolOutcome } from "./tool_outcome.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
 import { answerUnansweredCalls } from "./utils.js";
-import { StalledStreamError } from "./watch_stall.js";
 
 /**
  * How long a turn refused by the run it just joined waits before it is sent
