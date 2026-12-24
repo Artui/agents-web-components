@@ -137,6 +137,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "routine-row-paused",
     "connector-seg-button",
     "connector-seg-button-pressed",
+    "connector-input-invalid",
     "citation-quote",
     "citation-quote-content",
     "citation-quote-marker",
