@@ -99,10 +99,11 @@ AG-UI has no server-side cancel route: cancelling **aborts the streaming request
   doesn't trigger a re-run, and the calls after it in the same round do not start. Each call that
   did not run settles as **not finished**, and the next request answers
   it in those words rather than sending it without a result.
-- An **open confirmation card is declined** (`data-resolved="declined"`) — cancelling the run
-  answers the pending question. Likewise an open **approval card** is denied, and the next request
-  carries that decline as the call's result; a call already approved when Stop lands was declined
-  by nobody, so it is answered as not finished instead. An open **question card** (`ask_user`)
+- An **open confirmation card is declined** and removed — cancelling the run answers the pending
+  question, and the call's tool card keeps the answer (`data-decision="declined"`). Likewise an open
+  **approval card** is denied, and the next request carries that decline as the call's result; a
+  call already approved when Stop lands was declined by nobody, so it is answered as not finished
+  instead. An open **question card** (`ask_user`)
   resolves with an empty answer. Reloading the page while a card is open does not decline it,
   because nobody answered: the call comes back not finished; see
   [MPA durability](durability.md#mpa-durability-surviving-full-page-reloads).
@@ -340,6 +341,46 @@ decision that outlived the tab would be a permanent grant made by one click — 
 when [`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key) changes hands: one person's
 *Always allow* is not the next person's, and a sign-out in the same tab does not remount anything.
 The first key to arrive keeps it, for the same reason it keeps the conversation.
+
+### Your own confirmation: `confirmationRenderer`
+
+Set `chat.confirmationRenderer` to ask in your own UI, such as the modal the rest of your page uses,
+in place of the card. It is the client-tool counterpart of
+[`approvalRenderer`](#server-side-tool-approval-interrupts):
+
+```js
+chat.confirmationRenderer = async (request, { signal, onAlwaysAllow }) => {
+  const answer = await myConfirmDialog({
+    text: request.message ?? `Run ${request.toolName}?`,
+    details: request.args,
+    offerAlways: onAlwaysAllow !== undefined,
+    signal, // fires on Stop: close the dialog
+  });
+  if (answer === "always") {
+    onAlwaysAllow();
+  }
+  return answer === "yes" || answer === "always";
+};
+```
+
+- **It is asked where the card would be**, by the same rules above, and called on the element with a
+  `ConfirmationRequest`: `toolName`, `args`, and `message` where the schema has an `x-confirm`. `args`
+  is a copy, so changing it changes nothing that runs.
+- **Only `true` runs the call.** Any other value declines it, as Cancel does. `approvalRenderer`
+  takes any truthy value as an approval, so return a real boolean from both.
+- **`onAlwaysAllow` is there only where the card would offer *Always allow***, so not for a call
+  `confirmPredicate` gated. Call it before you resolve `true`; with any other answer, or after a
+  Stop, it does nothing.
+- **A Stop declines the call at once** and fires `signal`, and so do New chat, a switch of
+  conversation and a change of `user-key`. An answer that arrives later runs nothing, so close your
+  UI on the signal.
+- **A renderer that throws or rejects falls back to the built-in card**, with a `console.warn` naming
+  the tool. After the signal fired, a rejection is only the call declined, with no card and no warning.
+
+While it asks, the call's row reads "waiting for you" and a screen reader hears
+`announceAwaitingDecision`, as with the card. Where focus goes is yours: a button that takes it as your
+UI opens is pressed by a key meant for the composer, so focus the question instead. The questions an
+MCP App, a connector's view or a saved widget asks keep their own card.
 
 AG-UI has no built-in risk flag, so destructiveness is carried as a JSON-Schema extension at the
 **schema root**: `parameters["x-destructive"] = true` (use the exported `X_DESTRUCTIVE_KEY`

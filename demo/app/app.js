@@ -592,6 +592,43 @@ function mount(pathname, restart) {
       },
       handler: async () => "published",
     });
+    // This page's dialog in place of the confirmation card. Anything but `true` declines.
+    const askInDialog = (request, { signal: stopped, onAlwaysAllow }) =>
+      new Promise((resolve) => {
+        const dialog = $("ap-dialog");
+        const answered = new AbortController();
+        const answer = (value) => {
+          answered.abort();
+          dialog.close();
+          resolve(value);
+        };
+        $("ap-dialog-question").textContent = request.message ?? `Run ${request.toolName}?`;
+        // Absent where the chat cannot honour it, as when confirmPredicate gated the call.
+        dialog.querySelector("[value=always]").hidden = onAlwaysAllow === undefined;
+        const press = ({ target }) => {
+          if (target.value === "stop") {
+            chat.stop();
+          } else if (target.value === "always") {
+            onAlwaysAllow();
+            answer(true);
+          } else if (target.value !== undefined) {
+            answer(target.value === "yes");
+          }
+        };
+        dialog.addEventListener("click", press, { signal: answered.signal });
+        dialog.addEventListener("cancel", () => answer(false), { signal: answered.signal });
+        stopped.addEventListener("abort", () => answer(false), { signal: answered.signal });
+        dialog.showModal();
+      });
+    const chooseConfirmation = () => {
+      chat.confirmationRenderer = {
+        card: null,
+        dialog: askInDialog,
+        broken: () => Promise.reject(new Error("the dialog did not open")),
+      }[$("ap-confirm").value];
+    };
+    $("ap-confirm").addEventListener("change", chooseConfirmation, { signal });
+    chooseConfirmation();
   }
 
   $("save").addEventListener("click", () => {

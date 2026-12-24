@@ -73,6 +73,8 @@ import type { RelativeTimeFormatter } from "../ui/history/relative_time.js";
 import { ThreadDrawer } from "../ui/history/thread_drawer.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ApprovalRenderer } from "../ui/interrupts/approval_card.js";
+// biome-ignore lint/style/useImportType: the emitted declaration file copies this form
+import { type ConfirmationRenderer } from "../ui/interrupts/confirmation_card.js";
 import { PendingDecision } from "../ui/interrupts/pending_decision.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type QuestionRenderer } from "../ui/interrupts/question_card.js";
@@ -406,10 +408,10 @@ export class AgUiChat extends HTMLElement {
    * Replace the relative timestamps in the thread drawer and the checkpoint
    * panel -- `"5m ago"`, `"2d ago"` -- with the host's own formatting.
    *
-   * The built-in is locale-neutral on purpose: there is no `Intl` anywhere in
-   * this component, so it never disagrees with the page it is embedded in by
-   * guessing a locale. That is a good default and a bad requirement, which is
-   * what this is for.
+   * The built-in is locale-neutral on purpose: it fills whole numbers into the
+   * string table and asks no `Intl` formatter, so it never disagrees with the
+   * page it is embedded in by guessing a locale. That is a good default and a
+   * bad requirement, which is what this is for.
    *
    * ```js
    * const rtf = new Intl.RelativeTimeFormat("de", { numeric: "auto" });
@@ -447,6 +449,15 @@ export class AgUiChat extends HTMLElement {
    * is enabled server-side; this only changes how the decision is collected.
    */
   approvalRenderer: ApprovalRenderer | null = null;
+
+  /**
+   * Optional full replacement for the confirmation of a client tool call: a call
+   * that `x-destructive` or {@link confirmPredicate} gates invokes this instead of
+   * the built-in {@link requestConfirmation} card, and runs only if it resolves
+   * `true`. It decides how the question looks, not whether it is asked, so one that
+   * throws or rejects hands it to the built-in card, unless Stop already fired.
+   */
+  confirmationRenderer: ConfirmationRenderer | null = null;
 
   /**
    * Let the user edit a gated call's arguments before approving it.
@@ -1335,6 +1346,7 @@ export class AgUiChat extends HTMLElement {
       locale: () => this.locale,
       formatToolPayload: (payload) => this.formatToolPayload?.(payload) ?? null,
       approvalRenderer: () => this.approvalRenderer,
+      confirmationRenderer: () => this.confirmationRenderer,
       alwaysAllow: () => {
         const url = this.#connectorsUrl();
         return url === null

@@ -216,7 +216,7 @@ progress is cancelled, and the conversation is redrawn from its stored history â
 element after the fact.
 
 **Properties** (JS only, not attributes): `headers`, `getHeaders`, `trustedOrigins`, `allowImages`,
-`autoConfirm`, `confirmPredicate`, `askUser`, `askUserRenderer`, `approvalRenderer`,
+`autoConfirm`, `confirmPredicate`, `confirmationRenderer`, `askUser`, `askUserRenderer`, `approvalRenderer`,
 `approveWithEdits`, `agentFactory`, `getTools`, `getContext`, `routeMap`, `navigate`, `getPageMap`,
 `autoInjectPageMap`, `getPlace`, `conversationStore`, `uploadHandler`, `transcribeHandler`, `navigationResult`,
 `skillContext`, `toolSummaries`, `formatToolPayload`, `formatRunError`, `renderMessageFooter`, `disposeMessageFooter`, `messageActions`,

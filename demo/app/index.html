@@ -985,8 +985,26 @@
             <label class="ctl check" title="Read at the next call, no remount"
               ><span>Own arguments (formatToolPayload)</span> <input type="checkbox" id="ap-format"
             /></label>
+            <label class="ctl" title="Sets confirmationRenderer; read at the next call, no remount"
+              ><span>Confirmation asked by</span>
+              <select id="ap-confirm">
+                <option value="card" selected>the chat's card</option>
+                <option value="dialog">this page's dialog</option>
+                <option value="broken">a dialog that fails to open</option>
+              </select></label
+            >
           </div>
         </div>
+        <dialog class="panel" id="ap-dialog" aria-labelledby="ap-dialog-question" style="margin: auto">
+          <h2>This page's own dialog</h2>
+          <p id="ap-dialog-question" style="white-space: pre-line" tabindex="-1" autofocus></p>
+          <div class="controls">
+            <button type="button" value="yes">Publish</button>
+            <button type="button" value="always">Publish, and stop asking</button>
+            <button type="button" value="no">Not now</button>
+            <button type="button" value="stop">Stop the run</button>
+          </div>
+        </dialog>
         <div class="notes">
           <h2>What to look at</h2>
           <ul>
@@ -1010,6 +1028,15 @@
               <strong>The host's own arguments (0.60.0).</strong> Tick
               <em>Own arguments</em> and publish the digest: the host draws them on the card and on
               the confirmation, where it is told a person is asked, and View raw still has the call.
+            </li>
+            <li>
+              <strong>The host's own confirmation (0.64.0).</strong> Set <em>Confirmation asked by</em> to
+              this page's dialog and publish the digest: the chat draws no card, its row reads
+              <em>waiting for you</em>, and the dialog's answer runs or declines the call. Escape is
+              Not now, and no key answers it as it opens. <em>Stop the run</em> closes the dialog and
+              declines the call. After <em>Publish, and stop asking</em>, type <em>publish the
+              digest</em> again: it runs unasked. With a dialog that fails to open, the chat's own
+              card asks.
             </li>
             <li>
               <strong>A question on several lines.</strong> The approval card and the confirmation
