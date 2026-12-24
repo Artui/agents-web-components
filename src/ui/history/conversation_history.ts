@@ -37,7 +37,6 @@ import type { Transcript } from "../transcript/transcript.js";
 import type { UiStrings } from "../ui_strings.js";
 import type { CheckpointMenu, CheckpointVerb } from "./checkpoint_menu.js";
 import { postToFork } from "./post_to_fork.js";
-import type { RelativeTimeFormatter } from "./relative_time.js";
 import { resumableRun } from "./resumable_run.js";
 import type { ThreadDrawer } from "./thread_drawer.js";
 
@@ -85,8 +84,6 @@ export interface ConversationHistoryHost {
   readonly allowImages: () => boolean;
   /** The element's `conversationStore`, read per use. */
   readonly conversationStore: () => ClientConversationStore;
-  /** The element's `formatRelativeTime`. */
-  readonly formatRelativeTime: () => RelativeTimeFormatter | null;
   /** The element's `navigationResult`. */
   readonly navigationResult: () => (checkpoint: NavigationCheckpoint) => unknown;
   /** The request headers, having first reported the destination if it is foreign. */
@@ -515,7 +512,6 @@ export class ConversationHistory {
 
   /** Reload the drawer's thread list, marking the active thread. */
   async refreshDrawer(): Promise<void> {
-    this.#host.drawer.setRelativeTimeFormatter(this.#host.formatRelativeTime());
     const threads = await this.#host.conversationStore().listThreads();
     this.#host.drawer.setThreads(threads, this.#threadId);
     this.#host.threadsListed(threads);
@@ -524,9 +520,6 @@ export class ConversationHistory {
   /** Load the checkpoint panel with the runs that can actually be continued. */
   async #refreshCheckpoints(): Promise<void> {
     const index = this.runs();
-    // Pushed at render rather than at connect: `formatRelativeTime` is a
-    // property, so a host may set it long after the element mounted.
-    this.#host.checkpoints.setRelativeTimeFormatter(this.#host.formatRelativeTime());
     const runs = (await index?.list()) ?? [];
     // Found among all of them, before the rows without a snapshot are dropped:
     // a newest run that cannot be resumed must not hand its place to an older one.

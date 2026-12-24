@@ -60,7 +60,7 @@ export class ThreadDrawer {
   readonly #newButton: HTMLButtonElement;
   readonly #list: HTMLDivElement;
   readonly #times = new RowTimes((timestamp) => this.#formatTime(timestamp));
-  #formatRelativeTime: RelativeTimeFormatter | null = null;
+  #formatRelativeTime: () => RelativeTimeFormatter | null = () => null;
   #strings: UiStrings;
   #threads: readonly ThreadMeta[] = [];
   #activeId = "";
@@ -155,22 +155,22 @@ export class ThreadDrawer {
 
   /** Re-localize the drawer's chrome and rows (the host calls this on connect). */
   /**
-   * Replace the timestamp formatter, or restore the built-in with `null`.
+   * Where to read the host's timestamp formatter, `null` for the built-in. Read
+   * at every write, since a host may set the property at any time.
    *
    * The built-in is deliberately locale-neutral -- there is no `Intl` anywhere
    * in this component, so it never disagrees with a host's own formatting by
    * guessing a locale. That is a defensible default and a poor requirement, so
    * this is the way out.
    */
-  setRelativeTimeFormatter(format: RelativeTimeFormatter | null): void {
-    this.#formatRelativeTime = format;
+  readRelativeTimeFormatter(read: () => RelativeTimeFormatter | null): void {
+    this.#formatRelativeTime = read;
   }
 
   /** This row's timestamp, through the host's formatter when it set one. */
   #formatTime(timestamp: number): string {
-    return this.#formatRelativeTime !== null
-      ? this.#formatRelativeTime(timestamp)
-      : relativeTime(timestamp, undefined, this.#strings);
+    const format = this.#formatRelativeTime();
+    return format !== null ? format(timestamp) : relativeTime(timestamp, undefined, this.#strings);
   }
 
   setStrings(strings: UiStrings): void {

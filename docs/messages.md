@@ -98,6 +98,10 @@ chat.formatRelativeTime = (ts) =>
   rtf.format(Math.round((ts - Date.now()) / 60000), "minute");
 ```
 
+It is called for each row when the list is drawn, and again **every minute while the list is open** and
+the page is visible, so keep it cheap. The property is read at each call: one set while a list is open
+is used from the next minute.
+
 `relativeTime` is exported too, for a host that wants to build on the built-in
 rather than replace it.
 

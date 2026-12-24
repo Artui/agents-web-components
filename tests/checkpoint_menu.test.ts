@@ -316,7 +316,7 @@ describe("the relative-time seam", () => {
     // locale-neutral because this component carries no `Intl` at all, which is
     // a good default and a bad requirement.
     const menu = new CheckpointMenu(() => {});
-    menu.setRelativeTimeFormatter(() => "il y a 5 minutes");
+    menu.readRelativeTimeFormatter(() => () => "il y a 5 minutes");
     menu.setRuns([row()]);
 
     const label = menu.element.querySelector(".checkpoint-label")?.textContent;
@@ -325,8 +325,8 @@ describe("the relative-time seam", () => {
 
   it("puts the built-in back when the host clears it", () => {
     const menu = new CheckpointMenu(() => {});
-    menu.setRelativeTimeFormatter(() => "custom");
-    menu.setRelativeTimeFormatter(null);
+    menu.readRelativeTimeFormatter(() => () => "custom");
+    menu.readRelativeTimeFormatter(() => null);
     menu.setRuns([row()]);
 
     expect(menu.element.querySelector(".checkpoint-label")?.textContent).toBe(

@@ -1573,6 +1573,9 @@ export class AgUiChat extends HTMLElement {
         console.warn("<ag-ui-chat>: continuing a run failed", error);
       });
     });
+    for (const list of [this.#drawer, this.#checkpoints]) {
+      list.readRelativeTimeFormatter(() => this.formatRelativeTime);
+    }
     this.#history = new ConversationHistory({
       element: this,
       surfaceUrl: () => this.#surfaceUrl("runs"),
@@ -1588,7 +1591,6 @@ export class AgUiChat extends HTMLElement {
       strings: () => this.#strings,
       allowImages: () => this.allowImages,
       conversationStore: () => this.conversationStore,
-      formatRelativeTime: () => this.formatRelativeTime,
       navigationResult: () => this.navigationResult,
       headersFor: (url) => this.#headersFor(url),
       requestCredentials: () => this.#requestCredentials(),

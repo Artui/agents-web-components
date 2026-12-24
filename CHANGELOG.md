@@ -20,9 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The times in the thread drawer and the checkpoint menu move on while they are open.** Each was written when its
   row was drawn, so a list left open kept saying "4m ago". Once a minute their text is written again, through
-  `formatRelativeTime` where a host sets it. It asks the server nothing and keeps the focus and an open rename. It
-  stops when the list closes, the chat leaves the page or the page is hidden.
-  Host opt-in: none.
+  `formatRelativeTime` where a host sets it, read each time, so one set while the list is open is used from the next
+  minute. It asks the server nothing and keeps the focus and an open rename. It stops when the list closes, the chat
+  leaves the page or the page is hidden.
+  Host opt-in: none. A host's formatter is now called every minute while a list is open.
 - **A chat that follows its server's runs draws one that started and ended between two checks.** With
   `data-detach-runs` and either `data-thread-status` or `data-poll-runs`, a chat joined only a run it found going or
   waiting, so an answer that took less than the five seconds between checks was missing until the thread was opened

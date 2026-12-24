@@ -127,6 +127,18 @@ describe.each(surfaces)("the times in $name", ({ open, close, time }) => {
     expect(time(el)).toBe("5 minutes");
   });
 
+  it("read the host's formatter each time, so one set while it is open is used a minute later", async () => {
+    const { el } = await mount();
+    open(el);
+    await flush();
+    el.formatRelativeTime = (at) => `vor ${(Date.now() - at) / MINUTE} Minuten`;
+    vi.advanceTimersByTime(MINUTE);
+    expect(time(el)).toBe("vor 5 Minuten");
+    el.formatRelativeTime = null;
+    vi.advanceTimersByTime(MINUTE);
+    expect(time(el)).toBe("6m ago");
+  });
+
   it("leave no timer once it is closed, and are written at once when it opens again", async () => {
     const { el } = await mount();
     expect(vi.getTimerCount()).toBe(0);
