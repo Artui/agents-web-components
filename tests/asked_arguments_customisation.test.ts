@@ -211,9 +211,12 @@ describe.each(CARDS)("the host's formatter on $name", ({ draw, source, toolName 
       document.body.replaceChildren();
     }
 
-    // On every payload, so on the tool card drawn before the question too.
-    const thrown = await draw(() => {
-      throw new Error("boom");
+    // On all arguments, so on the tool card drawn before the question too.
+    const thrown = await draw((payload) => {
+      if (payload.kind === "arguments") {
+        throw new Error("boom");
+      }
+      return null;
     });
     expect(labels(thrown)).toEqual(["Rate", "0.004", "Note", "Empty text"]);
     expect(viewRaw(thrown)).not.toBeNull();

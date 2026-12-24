@@ -190,8 +190,11 @@ describe("a gated call's tool card", () => {
 
   it.each(HOLDS)("still lists the call when the host's formatter throws, with %o", async (hold) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const root = await gate(hold.approveWithEdits, () => {
-      throw new Error("boom");
+    const root = await gate(hold.approveWithEdits, (payload) => {
+      if (payload.kind === "arguments") {
+        throw new Error("boom");
+      }
+      return null;
     });
     const list = root.querySelector('[data-tool-name="gated"] .tool-call-args');
     expect(list?.textContent).toContain("0.004");
