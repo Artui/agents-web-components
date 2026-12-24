@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A control character in a server tool's arguments shows on the approval card and on the tool card it sits on**, as
+  its `\u` escape. It drew as nothing, so a person could approve text that was not what they read. A tool card spells
+  them out from the moment an approval is asked on it, in its list, under View raw and in a string `formatToolPayload`
+  returns for that question; other tool cards and every result draw as before. What is sent is unchanged: the edit
+  fields and the JSON field hold the real text. No opt-in. A host that compares the text of these cards sees the
+  escapes.
+
 ## [0.62.0] — 2026-12-24
 
 ### Added

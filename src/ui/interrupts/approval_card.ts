@@ -4,6 +4,7 @@ import { renderConnectorProvenance } from "../progress/connector_provenance.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { buildApprovalFields } from "./approval_fields.js";
+import { escapeControls } from "./escape_controls.js";
 import { focusWhenFree } from "./focus_when_free.js";
 
 /** What the inline approval card displays for one server-side-tool interrupt. */
@@ -284,7 +285,8 @@ function refuse(error: HTMLElement, message: string, control: HTMLElement): fals
  * empty values exact, and Edit as JSON opens the JSON field. With an argument
  * projection (`options.display.arguments`) and a flat call, Edit opens a field per
  * argument too. With nothing to list (no argument, or every one hidden) the JSON
- * field shows at once.
+ * field shows at once. The list spells out control characters; the fields and the
+ * JSON field hold the real text, which is what an edit sends.
  */
 function buildEditor(
   request: ApprovalRequest,
@@ -336,7 +338,7 @@ function buildEditor(
   };
 
   const asked: PayloadDisplay = { ...display, nested: "expand", exact: true };
-  const list = renderReadablePayload(args, strings, asked);
+  const list = renderReadablePayload(args, strings, asked, escapeControls);
   const form = buildApprovalFields(args, display?.arguments, strings);
   if (list === null || list.childElementCount === 0) {
     root.append(field, error);

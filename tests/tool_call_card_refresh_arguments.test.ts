@@ -280,3 +280,69 @@ describe("ToolCallCard.showExactArguments", () => {
     other.remove();
   });
 });
+
+describe("ToolCallCard.showExactArguments, over control characters", () => {
+  const ARGS = { "no\u0085te": "pay\u007fee", deep: { tags: ["a\u009f"] }, typed: "\\u0085" };
+  const region = (drawn: ToolCallCard) =>
+    drawn.element.querySelector(".tool-call-args") as HTMLElement;
+  const drawnValues = (drawn: ToolCallCard) =>
+    [...region(drawn).querySelectorAll("[data-kind='text']")].map((each) => each.textContent);
+  const ESCAPED = [String.raw`pay\u007fee`, String.raw`a\u009f`, String.raw`\u0085`];
+  const SENT = ["pay\u007fee", "a\u009f", "\\u0085"];
+
+  it("writes them as escapes once an approval is asked, and not before", () => {
+    const drawn = card(undefined, ARGS);
+    expect(drawnValues(drawn)).toEqual(SENT);
+    expect(labels(drawn)[0]).toBe("No\u0085te");
+
+    drawn.showExactArguments();
+
+    expect(drawnValues(drawn)).toEqual(ESCAPED);
+    expect(labels(drawn)[0]).toBe(String.raw`No\u0085te`);
+    expect(drawn.args).toStrictEqual(ARGS);
+  });
+
+  it("writes them as escapes under View raw, which JSON alone does not", () => {
+    const drawn = card(undefined, ARGS);
+    drawn.showExactArguments();
+
+    argsToggle(drawn)?.click();
+
+    expect(region(drawn).textContent).not.toMatch(/(?!\n)\p{Cc}/u);
+    expect(region(drawn).textContent).toContain(String.raw`"no\u0085te": "pay\u007fee"`);
+    // Text that already read as an escape has its backslash doubled here, as JSON writes it.
+    expect(region(drawn).textContent).toContain(String.raw`"typed": "\\u0085"`);
+  });
+
+  it("keeps them through a redraw, with View raw left open", () => {
+    const drawn = card(undefined, ARGS);
+    drawn.showExactArguments();
+    argsToggle(drawn)?.click();
+
+    drawn.refreshArguments(new Map([["deep", { title: "Below" }]]));
+
+    expect(region(drawn).textContent).toContain(String.raw`pay\u007fee`);
+    argsToggle(drawn)?.click();
+    expect(drawnValues(drawn)).toEqual(ESCAPED);
+  });
+
+  it("writes them in a string the host returns for the question", () => {
+    const drawn = card(() => "pay\u007fee", ARGS);
+    expect(region(drawn).textContent).toBe("pay\u007fee");
+
+    drawn.showExactArguments();
+
+    expect(region(drawn).textContent).toBe(String.raw`pay\u007fee`);
+  });
+
+  it("leaves the result of an asked call as it came", () => {
+    const drawn = card(undefined, ARGS);
+    drawn.showExactArguments();
+
+    drawn.settle("done", JSON.stringify({ note: "pay\u007fee" }));
+
+    expect(drawn.element.querySelector(".tool-call-result [data-kind]")?.textContent).toBe(
+      "pay\u007fee",
+    );
+  });
+});

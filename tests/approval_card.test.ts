@@ -108,6 +108,109 @@ describe("the values an approval card lists", () => {
   });
 });
 
+describe("control characters in a call the card lists", () => {
+  // None of these draws as anything, and JSON leaves the DEL and the C1 ones as they are.
+  const ARGS = {
+    "no\u0085te": "pay\u007fee\u001b",
+    typed: "\\u200b \\u0085",
+    amount: 1,
+  };
+  const NESTED = {
+    meta: { "k\u009f": "v\u0085" },
+    tags: ["a\u007f", ["b\r"]],
+    rows: [{ "c\u0000": "d\u0090" }],
+  };
+
+  function open(args: Record<string, unknown>): {
+    node: HTMLElement;
+    seen: Record<string, unknown>[];
+    approve: () => void;
+  } {
+    const node = host();
+    const seen: Record<string, unknown>[] = [];
+    void requestApproval(
+      node,
+      { toolName: "pay", args },
+      { onEdit: (edited) => seen.push(edited), display: { arguments: new Map() } },
+    );
+    const approve = () => node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    return { node, seen, approve };
+  }
+
+  const texts = (node: HTMLElement, selector: string) =>
+    [...node.querySelectorAll(`.approval-edit > .tool-call-fields ${selector}`)].map(
+      (each) => each.textContent,
+    );
+
+  it("lists each one in a key and in a value as its escape", () => {
+    const { node } = open(ARGS);
+
+    expect(texts(node, ".tool-call-field-label")).toEqual([
+      String.raw`No\u0085te`,
+      "Typed",
+      "Amount",
+    ]);
+    // Text that already reads as an escape lists as it is, so the list alone does not tell them apart.
+    expect(texts(node, "[data-kind]")).toEqual([
+      String.raw`pay\u007fee\u001b`,
+      String.raw`\u200b \u0085`,
+      "1",
+    ]);
+  });
+
+  it("does so in nested values and in the items of lists", () => {
+    const list = open(NESTED).node.querySelector(".approval-edit > .tool-call-fields");
+
+    for (const escaped of [
+      String.raw`K\u009f`,
+      String.raw`v\u0085`,
+      String.raw`a\u007f`,
+      String.raw`b\u000d`,
+      String.raw`C\u0000`,
+      String.raw`d\u0090`,
+    ]) {
+      expect(list?.textContent).toContain(escaped);
+    }
+    expect(list?.textContent).not.toMatch(/\p{Cc}/u);
+  });
+
+  it("approves a call left alone as it was proposed", () => {
+    const { seen, approve } = open(ARGS);
+
+    approve();
+
+    expect(seen).toEqual([]);
+  });
+
+  it("sends the original characters beside a field that was edited", () => {
+    const { node, seen, approve } = open(ARGS);
+    node.querySelector<HTMLButtonElement>(".approval-mode--fields")?.click();
+    const [note, typed, amount] = [
+      ...node.querySelectorAll<HTMLInputElement>(".approval-field-input"),
+    ];
+    expect([note?.value, typed?.value]).toEqual(["pay\u007fee\u001b", "\\u200b \\u0085"]);
+
+    (amount as HTMLInputElement).value = "2";
+    approve();
+
+    expect(seen).toStrictEqual([
+      { "no\u0085te": "pay\u007fee\u001b", typed: "\\u200b \\u0085", amount: 2 },
+    ]);
+  });
+
+  it("sends the original characters from the JSON field", () => {
+    const { node, seen, approve } = open({ ...ARGS, ...NESTED });
+    node.querySelector<HTMLButtonElement>(".approval-mode--json")?.click();
+    const field = node.querySelector(".approval-args") as HTMLTextAreaElement;
+    expect(field.value).toBe(JSON.stringify({ ...ARGS, ...NESTED }, null, 2));
+
+    field.value = field.value.replace('"amount": 1', '"amount": 2');
+    approve();
+
+    expect(seen).toStrictEqual([{ ...ARGS, ...NESTED, amount: 2 }]);
+  });
+});
+
 describe("editing the arguments before approving", () => {
   const ARGS = { id: 7, note: "before" };
 
