@@ -770,6 +770,9 @@ document.addEventListener("ag-ui-widget-shared", ({ detail }) => {
 
 - Each is fired once for a change, however many elements show the widget, and cannot be prevented. To have no
   such change, take [the button](#deleting) off or have the server refuse it.
+- One case can tell a delete twice: the same widget is being deleted from two lists at the same time, and the
+  second list reads itself again without the widget before the first one's answer comes. Write a handler that a second
+  event for the same `id` does no harm.
 - A delete is told on a `204`, and on a `404`, where the widget was gone already. A share is told on its `200`.
   One that is refused or not answered fires `ag-ui-widget-error` alone. A share answered with a `404` fires none of
   these: the card goes, and nobody deleted the widget here.

@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the times its built-in rows draw under `data-row-detail`: plural forms or an absolute date, which the `{n}` strings
   cannot hold. It is read at each write, so one set on drawn rows applies by the next minute's update. A time it
   throws for is said by the `strings`, as every time is under a value that is neither a function, `null` nor
-  `undefined`; the console warns once for each such formatter.
+  `undefined`; the console warns once, and not again while that value stays set.
   Host opt-in: set the property; with none set the inbox reads as before. It does not follow the chat's, so a host that
   sets `chat.formatRelativeTime` sets this one too.
 
@@ -29,7 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `{id}` and `ag-ui-widget-shared` with `{id, shared}`, once for each change the server kept, bubbling and composed
   as `ag-ui-widget-pinned` is. Until now only a failure was told, so a page could not drop its own copy, log the action
   or show a message. The names are exported from `./widget` as `WIDGET_DELETED_EVENT` and `WIDGET_SHARED_EVENT`, with the
-  types `WidgetDeletedDetail` and `WidgetSharedDetail`.
+  types `WidgetDeletedDetail` and `WidgetSharedDetail`. A delete of one widget from two lists at the same time can, rarely,
+  be told twice.
   The rest of the page follows them, for elements of the same `data-widgets-url`: another list drops the deleted card, or
   reads itself again after a move, and an `<ag-ui-widget>` of a deleted widget empties and says "This widget could not be
   found." It used to stay until its next refresh, and a snapshot until the page was loaded again.
