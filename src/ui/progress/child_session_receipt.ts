@@ -1,14 +1,17 @@
 /**
- * What a `start_session` call returns when it started a child: the child's
- * agent and thread, the two things a link to it needs.
+ * What a `start_session` or `delegate_to` call returns when it handed work to a
+ * child: the child's agent and thread, the two things a link to it needs.
  */
 export interface ChildSessionReceipt {
   readonly agentId: string;
   readonly threadId: string;
 }
 
-/** The child-session tool whose result is a receipt. */
-const START_SESSION = "start_session";
+/**
+ * The tools whose result is a receipt. `delegate_to`'s work is still queued, so
+ * its `run_id` is null and its thread may hold nothing yet.
+ */
+const RECEIPT_TOOLS: ReadonlySet<string> = new Set(["start_session", "delegate_to"]);
 
 /**
  * The receipt in a tool result, or `null` for anything else.
@@ -23,7 +26,7 @@ export function childSessionReceipt(
   toolName: string | null,
   content: string,
 ): ChildSessionReceipt | null {
-  if (toolName !== START_SESSION) {
+  if (toolName === null || !RECEIPT_TOOLS.has(toolName)) {
     return null;
   }
   let parsed: unknown;

@@ -38,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   once more each time the open thread's row changes.
   Host opt-in: none for a chat that already sets those attributes. One that does not follow behaves as before and
   sends nothing new.
+- **A `delegate_to` card links to the agent's thread.** Mentioning an agent hands the work to a thread of its own,
+  where it may wait for the person's approval, and the card that handed it over had no link. It now draws the link a
+  `start_session` card draws, live and after a reload, with the same needs-you wording once the list holds the thread
+  waiting. A refusal draws none. Before a worker starts the work, the link opens an empty thread with no error.
+  Host opt-in: none. A host that routes `ag-ui-open-thread` across agents now receives it from these cards too.
 
 ## [0.58.0] — 2026-12-24
 
