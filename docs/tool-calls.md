@@ -150,7 +150,7 @@ approval or a confirmation, `announceAwaitingAnswer` for a question ([strings](i
 
 A host that calls `requestApproval`, `requestConfirmation` or `requestQuestion` itself gets the same
 focus rule and nothing more. The card announces nothing and never scrolls itself into view, so
-scroll to it and announce it yourself. A host's own `approvalRenderer` or
+scroll to it and announce it yourself. A host's own `approvalRenderer`, `confirmationRenderer` or
 `askUserRenderer` decides where focus goes in what it draws.
 
 ### Readable arguments and results
@@ -360,6 +360,8 @@ chat.formatToolPayload = (payload) => {
 - When an approval is asked, what you return replaces what you drew before, so text typed into a field there is lost
   unless you return the same node. Focus in a node that is replaced goes to View raw.
 - The approval card's own list, shown under `approveWithEdits`, is not offered. `approvalRenderer` replaces that card.
+- `confirmationRenderer` replaces the confirmation card, so what you return is not drawn there; the call's own tool
+  card still draws it.
 
 A gated call carries the decision (`approved by you` / `declined by you`, part
 `tool-card-decision`, attribute `data-decision`) — from the client-side confirmation card and

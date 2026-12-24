@@ -20,11 +20,6 @@ export const CONFIRMATION_STYLES: string = `
   outline-offset: -2px;
 }
 
-.confirm[data-resolved] {
-  opacity: 0.7;
-  border-color: var(--_border);
-}
-
 /* A question keeps the lines it was written on, and a long word in one breaks
    instead of leaving the card. */
 .confirm-body {
