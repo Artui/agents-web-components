@@ -28,7 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none, and nothing looks different until a page styles one. Your rule on the plain name also beats the
   component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
   its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
-
 - **`formatAgentName`: a host's own name for an agent**, where the chat showed the id its server sent: on the link of a
   card that started a child session, and in the title and the link of a child's report or question. It is a function
   from the agent id to a name, set as text, typed `AgentNameFormatter`. Setting it renames what is on screen, and `null`
