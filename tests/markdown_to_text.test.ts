@@ -24,4 +24,9 @@ describe("markdownToText", () => {
   ])("reads %s", (_name, markdown, text) => {
     expect(markdownToText(markdown)).toBe(text);
   });
+
+  it("gives a text nested past the parser's limit as it was typed, on one line", () => {
+    const deep = ">".repeat(20_000);
+    expect(markdownToText(`${deep} **one**\n\n  two `)).toBe(`${deep} **one** two`);
+  });
 });

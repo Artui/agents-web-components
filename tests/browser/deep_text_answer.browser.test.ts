@@ -53,6 +53,10 @@ describe("an answer the markdown parser cannot nest", () => {
     await settle();
 
     expect(answerIn(el)).toBe(DEEP_ANSWER);
+    // The run ended well: no failure is drawn under the answer, and the thread list has its line.
+    expect(shadow(el).querySelector(".message-failed-text")).toBeNull();
+    const [row] = await el.conversationStore.listThreads();
+    expect(row?.preview).toContain(">>>>");
 
     el.remove();
     const reloaded = await mount();
