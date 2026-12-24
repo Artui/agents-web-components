@@ -50,6 +50,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exported from the package root.
   Host opt-in: set `chat.confirmationRenderer`. Without it nothing changes.
 
+- **A page hears when a viewer deletes, shares or takes back a widget.** `<ag-ui-widgets>` fires `ag-ui-widget-deleted`
+  with `{id}` and `ag-ui-widget-shared` with `{id, shared}`, once for each change the server kept, bubbling and composed
+  as `ag-ui-widget-pinned` is. Until now only a failure was told, so a page could not drop its own copy, log the action
+  or show a message. The names are exported from `./widget` as `WIDGET_DELETED_EVENT` and `WIDGET_SHARED_EVENT`, with the
+  types `WidgetDeletedDetail` and `WidgetSharedDetail`.
+  The rest of the page follows them, for elements of the same `data-widgets-url`: another list drops the deleted card, or
+  reads itself again after a move, and an `<ag-ui-widget>` of a deleted widget empties and says "This widget could not be
+  found." It used to stay until its next refresh, and a snapshot until the page was loaded again.
+  `<ag-ui-widget>` also has `shared`, only read: whether others see its widget too, `null` while none is shown.
+  Host opt-in: none to have the elements follow; listen for the events to act on them. A page that called `reload()` on
+  its other lists after a delete or a share no longer needs to, and one that removes the `<ag-ui-widget>` itself still can.
+
 ### Fixed
 
 - **The link to an agent a person mentioned names that agent.** After a mention of @researcher, the `delegate_to` card

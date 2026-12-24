@@ -1464,6 +1464,54 @@
         </div>
       </section>
 
+      <section data-scenario="widget-changes" hidden>
+        <!-- In sight while a card further down is deleted or shared. -->
+        <div class="panel" style="position: sticky; top: 60px; z-index: 1">
+          <h2>What this page keeps</h2>
+          <div class="controls">
+            <div class="ctl wide"><span>Its own menu</span><output id="wx-menu">-</output></div>
+            <div class="ctl wide"><span>The one by itself is shared</span><output id="wx-alone">-</output></div>
+          </div>
+          <ol class="log" id="wx-log" style="margin-top: 12px; max-height: 5em; overflow: auto"></ol>
+        </div>
+        <div class="panel">
+          <h2>A list</h2>
+          <div id="wx-list"></div>
+        </div>
+        <div class="panel">
+          <h2>One of them by itself</h2>
+          <div id="wx-widget"></div>
+        </div>
+        <div class="panel">
+          <h2>Another list</h2>
+          <div id="wx-other"></div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>A delete.</strong> Delete <em>Invoices at the end of October</em> in the first list. The log
+              says <code>ag-ui-widget-deleted</code> once, the title leaves the page's own menu, and the
+              card leaves the other list too, with no request but the delete.
+            </li>
+            <li>
+              <strong>A share.</strong> Share or stop sharing <em>The year in charts</em>, then take that back. Each is one
+              <code>ag-ui-widget-shared</code> that says which in <code>shared</code>. The mark
+              changes in both lists, and the line above reads the widget's own <code>shared</code>.
+            </li>
+            <li>
+              <strong>The widget by itself.</strong> Delete <em>The year in charts</em>: the one that stands by
+              itself says "This widget could not be found." at once.
+            </li>
+            <li>
+              <strong>A refusal.</strong> Delete <em>Payment reminders</em>, which this server refuses: the log has
+              <code>ag-ui-widget-error</code> and neither of the two, and the menu keeps it. Reload the
+              page to have every widget back.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="mcp-apps" hidden>
         <div class="panel">
           <h2>Readout</h2>

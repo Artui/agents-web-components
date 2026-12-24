@@ -1829,6 +1829,7 @@ describe("WidgetClient", () => {
     const { client } = answering(JSON.stringify(body));
     expect((await client.fetch(signal)).body).toEqual({
       title: "",
+      shared: false,
       live: false,
       savedAt: null,
       savedBy: null,
@@ -2344,6 +2345,54 @@ describe("what a widget says when a refresh did not happen", () => {
     await settle();
     expect(refreshes()).toBe(2);
     expect(said(element)).toBe("Done.");
+  });
+});
+
+describe("a delete of the same widget from a list on the page", () => {
+  const tell = () => {
+    const list = document.createElement("div");
+    list.setAttribute("data-widgets-url", URL_BASE);
+    document.body.append(list);
+    list.dispatchEvent(
+      new CustomEvent("ag-ui-widget-deleted", { detail: { id: "1" }, bubbles: true }),
+    );
+  };
+
+  it("empties the card, says the widget is not there, and asks again only when told to", async () => {
+    const gone = failure(404);
+    serve({ "GET 1/": [recorded.detail, gone], "POST 1/refresh/": [ALL_READ] });
+    const element = mount("1", { "refresh-seconds": "60" });
+    const errors = heard(element, "ag-ui-widget-error");
+    await settle();
+    find(element, "pin").focus();
+    const before = sent.length;
+    tell();
+    expect(said(element)).toBe("This widget could not be found.");
+    expect(find(element, "surface").childNodes).toHaveLength(0);
+    expect(element.shadowRoot?.activeElement).toBe(find(element, "widget"));
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect([sent.length, errors]).toEqual([before, []]);
+    find(element, "retry").click();
+    await settle();
+    expect(errors).toEqual([{ id: "1", during: "load", status: 404 }]);
+  });
+
+  it("says an action on its way may have been done", async () => {
+    serve({
+      "GET 1/": [recorded.detail],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": [recorded.actionOk],
+    });
+    const element = mount("1");
+    await settle();
+    hold("POST 1/actions/");
+    (find(element, "surface").querySelector("button") as HTMLButtonElement).click();
+    await settle();
+    tell();
+    expect(said(element)).toBe(
+      "No answer came back, so it may have been done. Check before you try again.",
+    );
+    expect(find(element, "retry").hidden).toBe(false);
   });
 });
 

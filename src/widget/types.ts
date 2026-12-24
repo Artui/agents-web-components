@@ -180,6 +180,18 @@ export interface WidgetPinnedDetail {
   readonly pinned: boolean;
 }
 
+/** `detail` of {@link WIDGET_DELETED_EVENT}. */
+export interface WidgetDeletedDetail {
+  readonly id: string;
+}
+
+/** `detail` of {@link WIDGET_SHARED_EVENT}. */
+export interface WidgetSharedDetail {
+  readonly id: string;
+  /** Whether others see it now; false once it was taken back. */
+  readonly shared: boolean;
+}
+
 /** A widget of the list, as a page is told of it. */
 export interface ListedWidget {
   readonly id: string;
@@ -300,6 +312,7 @@ export interface CardQuestionText {
 /** A fetched widget, its body read. */
 export interface WidgetDetail {
   readonly title: string;
+  readonly shared: boolean;
   readonly live: boolean;
   readonly savedAt: string | null;
   readonly savedBy: string | null;

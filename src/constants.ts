@@ -1034,6 +1034,15 @@ export const WIDGET_ACTED_EVENT = "ag-ui-widget-acted";
 /** The viewer pinned or unpinned the widget, and the server kept it. `detail` is {@link WidgetPinnedDetail}. */
 export const WIDGET_PINNED_EVENT = "ag-ui-widget-pinned";
 
+/** The viewer deleted the widget from a list, and the server has it no more. `detail` is {@link WidgetDeletedDetail}. */
+export const WIDGET_DELETED_EVENT = "ag-ui-widget-deleted";
+
+/**
+ * The viewer shared the widget from a list, or took it back, and the server kept it.
+ * `detail` is {@link WidgetSharedDetail}.
+ */
+export const WIDGET_SHARED_EVENT = "ag-ui-widget-shared";
+
 /** A request of the widget failed, or was refused. `detail` is {@link WidgetErrorDetail}. */
 export const WIDGET_ERROR_EVENT = "ag-ui-widget-error";
 
