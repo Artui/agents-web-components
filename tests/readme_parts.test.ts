@@ -66,8 +66,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
   message_avatar: ["avatar", "avatar-user", "avatar-assistant"],
   approval_card: ["approval-button", "approval-approve", "approval-deny"],
   confirmation_card: ["confirm-button", "confirm-confirm", "confirm-cancel", "confirm-always"],
-  // message_actions messageActionButton(modifier, …) — retry / copy / thumbs — and
-  // hostActionButton (message-action-<id>, its label holder when it has no icon),
+  // message_action_button messageActionButton(modifier, …) — retry / copy / thumbs — and
+  // host_action_button hostActionButton (message-action-<id>, its label holder when it has no icon),
   // and the icon holder inside each, which a host restyles to swap the mark.
   message_actions: [
     "message-action",
