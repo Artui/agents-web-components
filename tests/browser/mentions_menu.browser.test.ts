@@ -266,6 +266,28 @@ it("keeps an escaped mention closed when text goes in or out before it", async (
   expect([input.value, palette.hidden]).toEqual(["H@anal", true]);
 });
 
+it("opens again once the page replaced the draft that held an escaped mention", async () => {
+  const { el, input, palette, opened } = await mount();
+  await userEvent.keyboard("@an");
+  await opened();
+  await userEvent.keyboard("{Escape}");
+  el.draft = "@be";
+  await userEvent.keyboard("r");
+  await vi.waitFor(() => expect([input.value, palette.hidden]).toEqual(["@ber", false]));
+});
+
+it("keeps an escaped mention closed when the page appends to the draft", async () => {
+  const { el, input, palette, opened } = await mount();
+  await userEvent.keyboard("@an");
+  await opened();
+  await userEvent.keyboard("{Escape}");
+  el.draft += " today";
+  input.setSelectionRange(3, 3);
+  await userEvent.keyboard("a");
+  await quiet();
+  expect([input.value, palette.hidden, server.searches.length]).toEqual(["@ana today", true, 1]);
+});
+
 it("keeps an escaped mention closed when a selection after its trigger is typed over", async () => {
   const { input, palette, opened } = await mount();
   await userEvent.keyboard("@analyt");

@@ -55,6 +55,8 @@ Undo and redo (Cmd+Z, Ctrl+Z) work on both edits, as on typing:
 
 A page that sets [`draft`](header-and-panel.md#driving-the-conversation-from-your-own-chrome) replaces the text, and the mentions chosen in the old text go with it.
 Appending (`chat.draft += " today"`) keeps them. Either way, what was typed before can no longer be undone.
+A mention dismissed with Escape follows the same rule: an append leaves it dismissed, and after other text the menu
+can open for a trigger again as the person types. Text put in front of the dismissed mention counts as other text.
 A page that sends a message itself passes its mentions to
 [`sendMessage`](quickstart.md#mentions-in-a-message-you-send).
 

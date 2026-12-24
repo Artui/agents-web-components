@@ -142,8 +142,13 @@ export class MentionsMenuView {
 
   recheck(): void {
     // Text the page wrote ends the browser's undo, so nothing from before it comes back.
-    if (this.#host.input.value !== this.#value) {
+    const { value } = this.#host.input;
+    if (value !== this.#value) {
       this.#known = [];
+      // As with the held mentions: an append keeps the answered trigger, other text replaces it.
+      if (!value.startsWith(this.#value)) {
+        this.#settled = -1;
+      }
     }
     const query = this.#find();
     if (query?.start !== this.#query?.start || query?.text !== this.#query?.text) {
