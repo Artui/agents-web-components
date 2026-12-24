@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import type { ClientConversationStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
+import { MemoryStore } from "../src/core/memory_store.js";
 import { ComposerMentions } from "../src/ui/composer/composer_mentions.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import recorded from "./fixtures/mentions.json";
@@ -36,9 +38,15 @@ const settle = async () => {
 /** Longer than the pause before a search. */
 const searched = () => new Promise((resolve) => setTimeout(resolve, 200));
 
-async function mount(attributes: Record<string, string> = MENTIONS) {
+async function mount(
+  attributes: Record<string, string> = MENTIONS,
+  store?: ClientConversationStore,
+) {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
+  if (store !== undefined) {
+    el.conversationStore = store;
+  }
   for (const [name, value] of Object.entries(attributes)) {
     el.setAttribute(name, value);
   }
@@ -317,6 +325,18 @@ describe("the search behind the mentions menu", () => {
     expect(asked()[1]).toEqual({ trigger: "threads", q: "", thread: first });
   });
 
+  it("names a new conversation too where the store cannot say that nothing was sent", async () => {
+    // A host's own store is used as given, where the built-in one is rescoped on connect.
+    const store = new MemoryStore();
+    Object.defineProperty(store, "isUnsent", { value: undefined });
+    const { el, type } = await mount(MENTIONS, store);
+    el.newChat();
+    await settle();
+    type("#");
+    await vi.waitFor(() => expect(asked()).toHaveLength(1));
+    expect(asked()[0]).toEqual({ trigger: "threads", q: "", thread: el.threadId });
+  });
+
   it("adds to the query a route already has", async () => {
     const seen: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
@@ -565,6 +585,46 @@ describe("the mentions menu beside the others", () => {
     await vi.waitFor(() => expect(labels()).toHaveLength(3));
     el.openSkillEditor();
     expect(palette.hidden).toBe(true);
+  });
+});
+
+describe("the mentions menu when the conversation changes", () => {
+  const opened = async () => {
+    const chat = await mount();
+    chat.type("#");
+    await vi.waitFor(() => expect(chat.labels()).toEqual(["Quarterly plan"]));
+    return chat;
+  };
+
+  it.each<[string, (el: AgUiChat) => unknown]>([
+    ["switchThread()", (el) => el.switchThread("other")],
+    ["newChat()", (el) => el.newChat()],
+    ["a delete of the one on screen", (el) => el.deleteThread(el.threadId as string)],
+  ])("closes on %s", async (_name, change) => {
+    const { el, palette } = await opened();
+    await change(el);
+    await settle();
+    expect(palette.hidden).toBe(true);
+  });
+
+  it("stays open when another conversation is deleted", async () => {
+    const { el, palette } = await opened();
+    el.deleteThread("other");
+    await settle();
+    expect(palette.hidden).toBe(false);
+  });
+
+  it("does not open for a late answer to a search made in the one left", async () => {
+    let answer: (response: Response) => void = () => {};
+    server.next.push(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const { el, type, palette, labels } = await mount();
+    type("#");
+    await vi.waitFor(() => expect(asked()).toHaveLength(1));
+    await el.switchThread("other");
+    answer(mentionsAnswer("threads"));
+    await settle();
+    expect(palette.hidden).toBe(true);
+    expect(labels()).toEqual([]);
   });
 });
 
