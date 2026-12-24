@@ -666,3 +666,36 @@ it.each([
   await undo();
   expect(await sentOnEnter()).toEqual(["@Ana Silva", ["42"]]);
 });
+
+it("leaves selected what an undo brings back that is no mention", async () => {
+  const { input } = await mount();
+  await userEvent.keyboard("Ask about the plan");
+  input.setSelectionRange(4, 9);
+  await userEvent.keyboard("{Backspace}");
+  await undo();
+  expect(field(input)).toEqual(["Ask about the plan", 4, 9]);
+});
+
+it("keeps the reference of a name an undo leaves of a longer recalled one", async () => {
+  const { input, opened } = await mount();
+  server.next.push(ana("42"), () => Response.json([{ id: "7", kind: "person", label: "Ana" }]));
+  await userEvent.keyboard("@ana");
+  await opened();
+  await userEvent.keyboard("{Enter} @ana");
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  await sentOnEnter();
+  await quiet();
+  server.runs.length = 0;
+  await userEvent.keyboard("{ArrowUp}");
+  expect(input.value).toBe("@Ana Silva @Ana");
+  // Cut to the short name, then write the long one over it in one step.
+  input.setSelectionRange(0, 11);
+  await userEvent.keyboard("{Backspace}");
+  input.select();
+  document.execCommand("insertText", false, "@Ana Silva");
+  await undo();
+  expect(input.value).toBe("@Ana");
+  await userEvent.keyboard("{Escape}");
+  expect(await sentOnEnter()).toEqual(["@Ana", ["7"]]);
+});

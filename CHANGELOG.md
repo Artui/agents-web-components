@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A page can choose what prints beside a saved widget.** `data-print-page-header`, on `<ag-ui-widget>` and
   `<ag-ui-widgets>`, names what stays of the lines the browser prints around each page: `page-number`, `date` or
   both, and `"false"` for none. The title and the address with its host go with any of these. It works in Chrome
-  and Edge from 131 and in Firefox, which keeps its page number and date together; Safari prints as before.
+  and Edge from 131 and in Firefox, which keeps its page number and date together; Safari prints as before. This
+  holds for the print dialog's default margins: a viewer who picks others can get the browser's lines back, so do
+  not rely on it to keep an address secret.
   `data-print-all-text`, on `<ag-ui-widgets>`, names what stays of the text beside the widgets in Print all:
   `heading`, `title`, `time` and `notes`, and `"false"` for none. Without `notes` a report with missing data
   does not say so, and a widget that could not be loaded is left out. See

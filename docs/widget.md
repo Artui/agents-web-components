@@ -303,8 +303,8 @@ What to know when the page is yours to change:
 - **[Your own components](#your-own-components) print as they are.** Give one that scrolls, or has buttons of
   its own, an `@media print` rule. A table too wide for the paper may be cut at its edge.
 - **Margins and paper size** are the page's `@page` rule and what the viewer picks. With
-  [`data-print-page-header`](#the-browsers-own-lines) the margins are the widget's own, and only the paper size
-  is still yours.
+  [`data-print-page-header`](#the-browsers-own-lines) the widget's margins take the place of your rule's, as long
+  as the viewer keeps the dialog's default margins.
 - **A long table repeats its header** on each sheet in Chromium and Firefox; WebKit, Safari's engine, prints it once.
 
 A list also prints [all its cards as one report](#printing-the-list).
@@ -337,10 +337,14 @@ What to know before you set it:
   the text on each page. So do Chrome and Edge before 130.
 - **Chrome and Edge 130, that one version, keep the address** and the page number at the foot for every value but
   `"false"`, which leaves nothing there too.
-- **A viewer cannot bring back in the dialog** a line the attribute took off.
-- **The margins are 15mm on every side**, in place of those of your own `@page` rule, for these prints only.
-  In Chrome a margin of yours that says `!important` stays, and the browser's lines may stay with it. Text your
-  rule puts in a margin box, such as `@top-center`, is yours and is still printed.
+- **All of this holds for the dialog's default margins.** A viewer who picks other margins there prints with
+  those, and the browser's lines, address included, can come back; Chrome remembers that choice. Do not rely on
+  the attribute to keep an address secret.
+- **The margins are then 15mm on every side**, in place of those of your own `@page` rule, for these prints only.
+  In Chrome a margin of yours that says `!important` stays, and the browser's lines may stay with it.
+- **Of your own margin boxes, only text in the top ones is sure to stay**, such as `@top-center`. In Chrome
+  `"false"` drops a bottom box, `page-number` puts its number in `@bottom-right` and `date` the date in
+  `@bottom-left`, and with `date` alone a `@bottom-center` of yours prints but brings Chrome's page number back.
 
 ## Exporting
 
