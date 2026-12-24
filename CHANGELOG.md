@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   typing does, which a page that listens for `input` on the chat will hear. See
   [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
   Host opt-in: none.
+- **The mentions menu opens again after a page replaces the draft.** After Escape on a mention, setting `draft` to
+  other text left the menu shut for a trigger at the same position: Escape on `@an`, `el.draft = "@bo"`, then
+  typing opened nothing. It now opens. An append (`el.draft += " today"`) leaves a dismissed mention dismissed.
+  Text put in front of a dismissed mention counts as other text, so the menu can open for it again as the person
+  types. Host opt-in: none.
 
 ## [0.54.0] — 2026-12-23
 
