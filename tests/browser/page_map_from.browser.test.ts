@@ -2,7 +2,8 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
-import { clickElement, pressButton } from "../../src/dom/dom_driver.js";
+import { clickElement } from "../../src/dom/click_element.js";
+import { pressButton } from "../../src/dom/press_button.js";
 import { pageMapFrom } from "../../src/tools/page_map_from.js";
 import { resolvePageMapHandle } from "../../src/tools/resolve_page_map_handle.js";
 

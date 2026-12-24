@@ -48,7 +48,7 @@ Read from `message.metadata` (or the event's `metadata`) by the component.
 | `answered_by` | tool result | who answered the call | server to client | `src/core/agui_client.ts` |
 | `model_id`, `model_fallback` | assistant message | the model that answered, and whether a fallback | server to client | `src/ui/transcript/answered_by_model.ts` |
 | `connector` | tool call, interrupt | `{ id, name, host, editable }` | server to client | `src/ui/progress/connector_provenance.ts` |
-| `origin`, `task` | assistant message | `task_output` / `task_question` (or `wake`) with `{ body, agentName, threadId, outcome }` | server to client | `src/ui/progress/child_session_report.ts` |
+| `origin`, `task` | assistant message | `task_output` / `task_question` (or `wake`) with `{ body, agentName, threadId, outcome }` | server to client | `src/ui/progress/child_session_message.ts` |
 | `kind`, `destructive` | interrupt | `approval`, and whether to draw the destructive mark | server to client | `src/inbox/ag_ui_inbox.ts` |
 | `x-confirm` | interrupt | confirmation prompt text | server to client | `src/tools/confirm_phrase.ts` |
 

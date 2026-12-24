@@ -5,27 +5,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Files with several exported classes or functions, at the count they may not pass. Splitting one takes it off. */
-export const SEVERAL_EXPORTS = {
-  "src/core/agui_client.ts": 2,
-  "src/core/conversation_store.ts": 5,
-  "src/core/watch_stall.ts": 2,
-  "src/dom/animations.ts": 9,
-  "src/dom/dom_driver.ts": 6,
-  "src/dom/native_setter.ts": 2,
-  "src/mcp_apps/view_csp.ts": 2,
-  "src/tools/chat_surface_tools.ts": 2,
-  "src/tools/page_map_from.ts": 2,
-  "src/ui/charts/chart_block.ts": 2,
-  "src/ui/excerpts/quote_selection.ts": 2,
-  "src/ui/placement/resize_handle.ts": 2,
-  "src/ui/placement/small_viewport.ts": 2,
-  "src/ui/progress/child_session_report.ts": 3,
-  "src/ui/transcript/attachment_chips.ts": 3,
-  "src/ui/transcript/message_actions.ts": 4,
-  "src/ui/transcript/suggestion_chips.ts": 2,
-};
-
 /** Alias targets: each exports the names of the module it stands in for. */
 const STUBS = ["src/core/proto_stub.ts", "src/core/zod_json_schema_stub.ts"];
 
@@ -46,8 +25,8 @@ const DEFERRED_IMPORTS = [
   "src/ui/progress/deferred_subagents.ts",
 ];
 
-/** Exports with no reader in src/: the MCP Apps proxy page's script, and two that only tests read. */
-const READ_ELSEWHERE = ["runSandboxProxy", "seriesColor", "readBreakpoint"];
+/** Exports with no reader in src/: the MCP Apps proxy page's script. */
+const READ_ELSEWHERE = ["runSandboxProxy"];
 
 /** Directory names that say what shape the exports have, not what the code does. */
 const KINDS = ["cards", "common", "helpers", "misc", "shared", "types", "widgets"];
@@ -125,14 +104,10 @@ function exportProblems(path, source) {
   if (stem === "utils" || stem === "constants" || STUBS.includes(path)) {
     return [];
   }
-  const allowed = SEVERAL_EXPORTS[path] ?? 1;
-  if (names.length > allowed) {
+  if (names.length > 1) {
     return [
-      `${names.length} exported classes or functions (${names.join(", ")}), and ${allowed} may be: give each its own file, or a helper several files share a place in utils.ts`,
+      `${names.length} exported classes or functions (${names.join(", ")}), and 1 may be: give each its own file, or a helper several files share a place in utils.ts`,
     ];
-  }
-  if (names.length < (SEVERAL_EXPORTS[path] ?? 0)) {
-    return [`now exports ${names.length}: lower its count in SEVERAL_EXPORTS, or remove it at 1`];
   }
   const concept = words(stem).join("");
   const shares = names.some(

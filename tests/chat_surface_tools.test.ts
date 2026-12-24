@@ -3,12 +3,11 @@ import { ELEMENT_TAG, X_DESTRUCTIVE_KEY } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import {
-  CHAT_CORNERS,
-  type ChatCorner,
   type ChatSurface,
   type ChatSurfaceReport,
   createChatSurfaceTools,
 } from "../src/tools/chat_surface_tools.js";
+import { CHAT_CORNERS, type ChatCorner } from "../src/tools/is_chat_corner.js";
 
 /**
  * The tools the agent uses to move the panel it is speaking from.

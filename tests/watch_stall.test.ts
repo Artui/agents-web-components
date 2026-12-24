@@ -2,7 +2,8 @@ import type { HttpAgent } from "@ag-ui/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHttpAgent } from "../src/core/create_http_agent.js";
 import { normalizeLineEndings } from "../src/core/normalize_line_endings.js";
-import { StalledStreamError, watchStall } from "../src/core/watch_stall.js";
+import { StalledStreamError } from "../src/core/stalled_stream_error.js";
+import { watchStall } from "../src/core/watch_stall.js";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

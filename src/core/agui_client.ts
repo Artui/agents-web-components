@@ -16,13 +16,14 @@ import {
 } from "@ag-ui/core";
 import { MAX_TOOL_ROUNDS, TOOL_OUTCOME } from "../constants.js";
 import type { AttachmentRef } from "./attachment.js";
+import { ConnectionLostError } from "./connection_lost_error.js";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
 import type { MentionRef } from "./mention.js";
 import type { SendMessageOptions } from "./send_message_options.js";
+import { StalledStreamError } from "./stalled_stream_error.js";
 import type { ToolOutcome } from "./tool_outcome.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
 import { answerUnansweredCalls } from "./utils.js";
-import { StalledStreamError } from "./watch_stall.js";
 
 /**
  * How long a turn refused by the run it just joined waits before it is sent
@@ -434,19 +435,6 @@ export interface AgUiClientConfig extends AgUiRunInputs {
    * it rather than fail. Omitted, nothing is added and a `409` is an error.
    */
   detach?: () => boolean;
-}
-
-/**
- * Raised when a run's stream closes cleanly at the transport level but never
- * emits a terminal AG-UI event, so the run neither finished nor errored. Routed
- * to {@link AgUiClientHandlers.onError} (it is not an abort), turning a silent
- * "stuck pending" into a visible "connection lost".
- */
-export class ConnectionLostError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ConnectionLostError";
-  }
 }
 
 /**

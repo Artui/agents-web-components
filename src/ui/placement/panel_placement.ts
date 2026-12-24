@@ -1,8 +1,10 @@
 import { EDGE_MARGIN, SCREEN_EDGE_MARGIN, STORAGE_ROOT } from "../../constants.js";
-import type { ChatCorner, ChatSurfaceReport } from "../../tools/chat_surface_tools.js";
+import type { ChatSurfaceReport } from "../../tools/chat_surface_tools.js";
+import type { ChatCorner } from "../../tools/is_chat_corner.js";
 import type { UiStrings } from "../ui_strings.js";
 import { clampLauncher } from "./clamp_launcher.js";
 import { clampPanel } from "./clamp_panel.js";
+import { gripName, type ResizeGrip } from "./grip_name.js";
 import { enableLauncherDrag } from "./launcher_drag.js";
 import {
   type ExpandCorner,
@@ -15,11 +17,9 @@ import { enablePanelDrag } from "./panel_drag.js";
 import { placeWidget } from "./place_widget.js";
 import {
   createResizeHandle,
-  gripName,
   type PanelRect,
   type ResizeAnchor,
   type ResizeAxis,
-  type ResizeGrip,
   type ResizeSize,
 } from "./resize_handle.js";
 import { type Surface, surfaceFor } from "./surface_for.js";

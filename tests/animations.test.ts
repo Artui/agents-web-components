@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  flash,
-  focusWithFlash,
-  highlightThenClick,
-  prefersReducedMotion,
-  pressThenClick,
-  scrollIntoCenterView,
-  selectOption,
-  toggleControl,
-  typeInto,
-} from "../src/dom/animations.js";
+import { flash } from "../src/dom/flash.js";
+import { focusWithFlash } from "../src/dom/focus_with_flash.js";
+import { highlightThenClick } from "../src/dom/highlight_then_click.js";
+import { prefersReducedMotion } from "../src/dom/prefers_reduced_motion.js";
+import { pressThenClick } from "../src/dom/press_then_click.js";
+import { scrollIntoCenterView } from "../src/dom/scroll_into_center_view.js";
+import { selectOption } from "../src/dom/select_option.js";
+import { toggleControl } from "../src/dom/toggle_control.js";
+import { typeInto } from "../src/dom/type_into.js";
 
 afterEach(() => {
   vi.useRealTimers();

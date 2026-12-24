@@ -2,10 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BREAKPOINT_ATTRIBUTE,
   DEFAULT_BREAKPOINT,
-  NARROW_ATTRIBUTE,
   readBreakpoint,
-  SmallViewport,
-} from "../src/ui/placement/small_viewport.js";
+} from "../src/ui/placement/read_breakpoint.js";
+import { NARROW_ATTRIBUTE, SmallViewport } from "../src/ui/placement/small_viewport.js";
 
 /** A stand-in MediaQueryList whose width the test moves, evaluated as max-width. */
 class FakeQuery extends EventTarget {

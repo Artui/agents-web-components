@@ -76,7 +76,6 @@ export {
   type AgUiRunInputs,
   type AgUiRunRequest,
   type AgUiToolCall,
-  ConnectionLostError,
   type ExecuteTool,
   type InterruptResponse,
   type ResolveInterrupts,
@@ -85,6 +84,7 @@ export {
 } from "./core/agui_client.js";
 export { type AttachmentRef, messageAttachments } from "./core/attachment.js";
 export type { CapabilitiesDocument } from "./core/capabilities_document.js";
+export { ConnectionLostError } from "./core/connection_lost_error.js";
 export {
   type ClientConversationStore,
   type ForkRecord,
@@ -147,51 +147,38 @@ export {
   type UploadOptions,
   uploadAttachment,
 } from "./core/upload_attachment.js";
-export {
-  type FlashOptions,
-  flash,
-  focusWithFlash,
-  type HighlightClickOptions,
-  highlightThenClick,
-  type PressOptions,
-  prefersReducedMotion,
-  pressThenClick,
-  type RingOwnerOptions,
-  type ScrollOptions,
-  type SelectOptions,
-  scrollIntoCenterView,
-  selectOption,
-  type TextLikeElement,
-  type ToggleOptions,
-  type TypeOptions,
-  toggleControl,
-  typeInto,
-} from "./dom/animations.js";
-export {
-  clickElement,
-  type FillFieldOptions,
-  fillField,
-  pressButton,
-  selectControl,
-  setControlValue,
-  toggleCheckbox,
-} from "./dom/dom_driver.js";
+export { clickElement } from "./dom/click_element.js";
+export { type FillFieldOptions, fillField } from "./dom/fill_field.js";
+export { flash } from "./dom/flash.js";
+export type { FlashOptions } from "./dom/flash_ring.js";
+export { focusWithFlash } from "./dom/focus_with_flash.js";
 export {
   type HighlightOverlayOptions,
   showHighlightOverlay,
 } from "./dom/highlight_overlay.js";
-export { setNativeChecked, setNativeValue } from "./dom/native_setter.js";
+export { type HighlightClickOptions, highlightThenClick } from "./dom/highlight_then_click.js";
+export { prefersReducedMotion } from "./dom/prefers_reduced_motion.js";
+export { pressButton } from "./dom/press_button.js";
+export { type PressOptions, pressThenClick } from "./dom/press_then_click.js";
+export type { RingOwnerOptions } from "./dom/ring_color.js";
+export { type ScrollOptions, scrollIntoCenterView } from "./dom/scroll_into_center_view.js";
+export { selectControl } from "./dom/select_control.js";
+export { type SelectOptions, selectOption } from "./dom/select_option.js";
+export { setControlValue } from "./dom/set_control_value.js";
+export { setNativeChecked } from "./dom/set_native_checked.js";
+export { setNativeValue } from "./dom/set_native_value.js";
+export { toggleCheckbox } from "./dom/toggle_checkbox.js";
+export { type ToggleOptions, toggleControl } from "./dom/toggle_control.js";
+export { type TextLikeElement, type TypeOptions, typeInto } from "./dom/type_into.js";
 export type { EditorSkill, EditorSkillDraft } from "./skills/editor_skill.js";
 export type { Skill } from "./skills/skill.js";
 export {
-  CHAT_CORNERS,
-  type ChatCorner,
   type ChatSurface,
   type ChatSurfaceReport,
   createChatSurfaceTools,
-  isChatCorner,
 } from "./tools/chat_surface_tools.js";
 export { type ClientTool, ClientToolRegistry } from "./tools/client_tool_registry.js";
+export { CHAT_CORNERS, type ChatCorner, isChatCorner } from "./tools/is_chat_corner.js";
 export { isDestructive } from "./tools/is_destructive.js";
 export { isNavigates } from "./tools/is_navigates.js";
 export {
@@ -199,14 +186,10 @@ export {
   PAGE_ACTIONS,
   type ResolvePageTarget,
 } from "./tools/page_action_tools.js";
+export { type PageAlert, pageAlertsFrom } from "./tools/page_alerts_from.js";
+export type { PageMapKind } from "./tools/page_map.js";
 export { createPageMapContext, type PageMap } from "./tools/page_map.js";
-export {
-  type PageAlert,
-  type PageMapFromOptions,
-  type PageMapKind,
-  pageAlertsFrom,
-  pageMapFrom,
-} from "./tools/page_map_from.js";
+export { type PageMapFromOptions, pageMapFrom } from "./tools/page_map_from.js";
 export { createPageStateTools, type PageState } from "./tools/page_state.js";
 export type {
   ArgumentChoice,
@@ -229,20 +212,16 @@ export type { ChartKind, ChartSeries, ChartSpec } from "./ui/charts/chart_block.
 export { renderChart } from "./ui/charts/chart_block.js";
 export { chartSpecFrom } from "./ui/charts/chart_spec_from.js";
 export { CHART_TOOL_NAME } from "./ui/charts/chart_tool.js";
+// Quoting. The transcript wires these itself; they are exported for the half
+// the component cannot reach -- a selection made in the **host page**, which
+// a host reads its own way and hands to `AgUiChat.quote()`.
+export { asQuote, MAX_QUOTE_CHARS } from "./ui/excerpts/as_quote.js";
 export {
   attachQuoteOffer,
   type PageQuoteOffer,
   type PageQuoteOfferOptions,
 } from "./ui/excerpts/page_quote_offer.js";
-// Quoting. The transcript wires these itself; they are exported for the half
-// the component cannot reach -- a selection made in the **host page**, which
-// a host reads its own way and hands to `AgUiChat.quote()`.
-export {
-  asQuote,
-  MAX_QUOTE_CHARS,
-  type QuotableSelection,
-  quotableSelection,
-} from "./ui/excerpts/quote_selection.js";
+export { type QuotableSelection, quotableSelection } from "./ui/excerpts/quote_selection.js";
 export { CheckpointMenu, type CheckpointVerb } from "./ui/history/checkpoint_menu.js";
 export {
   type RelativeTimeFormatter,
@@ -278,17 +257,17 @@ export {
   type ToolPayload,
   type ToolPayloadFormatter,
 } from "./ui/progress/tool_call_card.js";
+export { messageActionBar } from "./ui/transcript/message_action_bar.js";
 export {
   attachMessageActions,
   type MessageActionsOptions,
-  messageActionBar,
 } from "./ui/transcript/message_actions.js";
 export { type RenderMarkdownOptions, renderMarkdown } from "./ui/transcript/render_markdown.js";
+export { renderSuggestionChips } from "./ui/transcript/suggestion_chips.js";
 export {
   MAX_SUGGESTION_CHARS,
   MAX_SUGGESTIONS,
-  renderSuggestionChips,
   suggestionPrompts,
-} from "./ui/transcript/suggestion_chips.js";
+} from "./ui/transcript/suggestion_prompts.js";
 export { DEFAULT_UI_STRINGS, mergeUiStrings, type UiStrings } from "./ui/ui_strings.js";
 export { VERSION } from "./version.js";

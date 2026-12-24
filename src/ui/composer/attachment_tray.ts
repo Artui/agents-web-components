@@ -4,7 +4,8 @@ import type { AttachmentRef } from "../../core/attachment.js";
 import type { UploadHandler } from "../../core/upload_attachment.js";
 import { commaTokens } from "../../core/utils.js";
 import { fillUiString } from "../fill_ui_string.js";
-import { formatBytes, iconFor } from "../transcript/attachment_chips.js";
+import { formatBytes } from "../transcript/format_bytes.js";
+import { iconFor } from "../transcript/icon_for.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 
 /** Status of a pending tray chip. */

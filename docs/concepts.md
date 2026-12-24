@@ -490,7 +490,7 @@ and no warning.
 ## DOM-driver and animation primitives
 
 So the agent can visibly drive the host page, the package ships generic, framework-free
-primitives. The **animation** primitives ([`animations.ts`](https://github.com/Artui/agents-web-components/blob/main/src/dom/animations.ts)) operate at
+primitives. The **animation** primitives (one file each in [`src/dom/`](https://github.com/Artui/agents-web-components/tree/main/src/dom)) operate at
 human-readable speed (configurable; pass small/zero durations in tests):
 
 - `typeInto(el, value, { charDelayMs })` — clears and types a value character by character,
@@ -519,7 +519,7 @@ human-readable speed (configurable; pass small/zero durations in tests):
   explicit-duration contract, so pass `charDelayMs: 0` / `highlightMs: 0` yourself if you want
   them instant.
 
-The **DOM-driver** primitives ([`dom_driver.ts`](https://github.com/Artui/agents-web-components/blob/main/src/dom/dom_driver.ts)) compose those into the
+The **DOM-driver** primitives (beside them in [`src/dom/`](https://github.com/Artui/agents-web-components/tree/main/src/dom)) compose those into the
 operations a tool handler typically wants:
 
 - `fillField(el, value, options)` — scroll to, focus-flash, and type into a text field. The
@@ -590,7 +590,7 @@ await focusWithFlash(el, { focus: false }); // same as flash(el)
 `focusWithFlash` focuses with `preventScroll: true`, so it cannot fight a smooth scroll that is
 still in flight.
 
-The native-setter helpers ([`native_setter.ts`](https://github.com/Artui/agents-web-components/blob/main/src/dom/native_setter.ts)) — `setNativeValue` /
+The native-setter helpers (also in [`src/dom/`](https://github.com/Artui/agents-web-components/tree/main/src/dom)) — `setNativeValue` /
 `setNativeChecked` — set a control through its native prototype setter so React-controlled inputs
 register the change.
 

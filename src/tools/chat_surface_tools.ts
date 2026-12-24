@@ -1,12 +1,7 @@
 import { X_SUMMARY_KEY } from "../constants.js";
 import type { CollapseTarget } from "../ui/placement/surface_for.js";
 import type { ClientTool } from "./client_tool_registry.js";
-
-/** Every corner the panel can be sent to, in the order the schema states them. */
-export const CHAT_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"] as const;
-
-/** A corner the panel can be sent to. */
-export type ChatCorner = (typeof CHAT_CORNERS)[number];
+import { CHAT_CORNERS, type ChatCorner, isChatCorner } from "./is_chat_corner.js";
 
 /** What the agent is told about the surface it is speaking from. */
 export interface ChatSurfaceReport {
@@ -56,11 +51,6 @@ export interface ChatSurfaceReport {
     readonly width: number;
     readonly height: number;
   };
-}
-
-/** Whether a string names one of the four corners. */
-export function isChatCorner(value: string): value is ChatCorner {
-  return (CHAT_CORNERS as readonly string[]).includes(value);
 }
 
 /** The part of the widget these tools drive: a port, since the element imports this module. */

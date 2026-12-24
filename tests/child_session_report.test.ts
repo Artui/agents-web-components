@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  childSessionMessage,
-  messageOrigin,
-  renderChildSessionMessage,
-} from "../src/ui/progress/child_session_report.js";
+import { childSessionMessage } from "../src/ui/progress/child_session_message.js";
+import { renderChildSessionMessage } from "../src/ui/progress/child_session_report.js";
+import { messageOrigin } from "../src/ui/progress/message_origin.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 describe("messageOrigin", () => {

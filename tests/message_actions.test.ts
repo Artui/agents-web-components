@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { attachMessageActions, messageActionBar } from "../src/ui/transcript/message_actions.js";
+import { messageActionBar } from "../src/ui/transcript/message_action_bar.js";
+import { attachMessageActions } from "../src/ui/transcript/message_actions.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 let written: string[] = [];

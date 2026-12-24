@@ -8,9 +8,9 @@ import {
   type ThreadRoutine,
   type ThreadStatus,
   type ThreadsTransport,
-  threadTitleFrom,
 } from "./conversation_store.js";
 import { mintThread } from "./mint_thread.js";
+import { threadTitleFrom } from "./thread_title_from.js";
 import { ThreadsWatch } from "./threads_watch.js";
 import { retryUnauthorized, withCredentials } from "./utils.js";
 import type { MaybeAsync } from "./when_ready.js";

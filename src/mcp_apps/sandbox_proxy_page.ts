@@ -1,4 +1,5 @@
-import { viewCsp, withCspMeta } from "./view_csp.js";
+import { viewCsp } from "./view_csp.js";
+import { withCspMeta } from "./with_csp_meta.js";
 
 /** The proxy says it can take the view's HTML. */
 const SANDBOX_PROXY_READY = "ui/notifications/sandbox-proxy-ready";

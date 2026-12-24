@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { setNativeChecked, setNativeValue } from "../src/dom/native_setter.js";
+import { setNativeChecked } from "../src/dom/set_native_checked.js";
+import { setNativeValue } from "../src/dom/set_native_value.js";
 
 afterEach(() => {
   document.body.innerHTML = "";

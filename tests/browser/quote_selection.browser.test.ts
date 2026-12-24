@@ -2,7 +2,8 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
-import { asQuote, quotableSelection } from "../../src/ui/excerpts/quote_selection.js";
+import { asQuote } from "../../src/ui/excerpts/as_quote.js";
+import { quotableSelection } from "../../src/ui/excerpts/quote_selection.js";
 
 /**
  * The quote offer, measured, and the shadow read done for real.

@@ -249,3 +249,7 @@ export function metadataOrTopLevel(message: Message, key: "outcome" | "attachmen
   const metadata = Object((message as { metadata?: unknown }).metadata) as Record<string, unknown>;
   return metadata[key] ?? (message as unknown as Record<string, unknown>)[key];
 }
+
+export function truncate(text: string, limit: number): string {
+  return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`;
+}

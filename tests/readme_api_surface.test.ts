@@ -114,8 +114,8 @@ const SKILLS_ELEMENT = [
 ].map((name) => join("src", "skills", name));
 // The page-map walker reads the host page's attributes (role, aria-*, name, ...),
 // never the element's, so its reads are not the element's API.
-const PAGE_WALKER = ["page_map_from.ts", "resolve_page_map_handle.ts"].map((name) =>
-  join("src", "tools", name),
+const PAGE_WALKER = ["collect_page_items.ts", "page_map_from.ts", "resolve_page_map_handle.ts"].map(
+  (name) => join("src", "tools", name),
 );
 /** The connectors element is documented on its own page; its view is the chat's panel too. */
 const CONNECTORS_ELEMENT = ["ag_ui_connectors.ts", "define_connectors.ts"].map((name) =>

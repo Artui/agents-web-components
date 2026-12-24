@@ -1,5 +1,5 @@
 import type { Context } from "@ag-ui/core";
-import { PAGE_MAP_CONTEXT } from "../constants.js";
+import { PAGE_MAP_CONTEXT, type PAGE_MAP_LIMITS } from "../constants.js";
 
 /**
  * A compact snapshot of the current page's actionable surface (field
@@ -7,6 +7,9 @@ import { PAGE_MAP_CONTEXT } from "../constants.js";
  * kept small because it rides in every `RunAgentInput.context`.
  */
 export type PageMap = Record<string, unknown>;
+
+/** The kinds of entry {@link pageMapFrom} lists, each under its own key. */
+export type PageMapKind = keyof typeof PAGE_MAP_LIMITS;
 
 /**
  * Build the per-run context entry for the page map.

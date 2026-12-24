@@ -2,8 +2,10 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
-import { flash, pressThenClick, toggleControl } from "../../src/dom/animations.js";
+import { flash } from "../../src/dom/flash.js";
 import { showHighlightOverlay } from "../../src/dom/highlight_overlay.js";
+import { pressThenClick } from "../../src/dom/press_then_click.js";
+import { toggleControl } from "../../src/dom/toggle_control.js";
 
 /**
  * Which colour a highlight ring is drawn in when the caller passes none.

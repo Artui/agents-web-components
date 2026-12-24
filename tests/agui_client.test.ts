@@ -1,11 +1,8 @@
 import type { ContentPart, Context, Interrupt, Message, Tool } from "@ag-ui/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAX_TOOL_ROUNDS } from "../src/constants.js";
-import {
-  AgUiClient,
-  type AgUiClientHandlers,
-  ConnectionLostError,
-} from "../src/core/agui_client.js";
+import { AgUiClient, type AgUiClientHandlers } from "../src/core/agui_client.js";
+import { ConnectionLostError } from "../src/core/connection_lost_error.js";
 import { createHttpAgent } from "../src/core/create_http_agent.js";
 import answeredBy from "./fixtures/answered_by.json";
 import citations from "./fixtures/citations.json";
