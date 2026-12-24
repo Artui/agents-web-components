@@ -9,33 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Parts for more of the states a page could see only as an attribute**, which `::part()` cannot select. Each is a
-  second name beside the element's own, there while the state lasts:
-  - `child-session-link-waiting` while the child waits on a person, `child-report-question` and `child-report-failed`;
-  - `place-withheld` and `bar-place-withheld` while the user withholds the place;
-  - `skill-item-active` on the row the keys are on, in the `/` menu and the mentions menu;
-  - `skill-scope-personal` and `skill-scope-shared`, or `skill-scope-<value>` for a scope of the server's own;
-  - `tool-card-field-kind-moment` and `tool-card-field-kind-duration`, or `tool-card-field-kind-<kind>` for a kind of the
-    server's own, on a field of a list result's titled row;
-  - `connector-status-connected`, `connector-status-unreachable` and `connector-status-team-missing`, with
-    `connector-tag-new` and `connector-tag-view-changed`;
-  - on a line that says what failed: `status-failed`, `export-status-failed`, `delete-status-failed`,
-    `share-status-failed`, `widgets-status-failed`, `routine-delete-status-failed` and `a2ui-save-status-failed`.
-    `<ag-ui-widgets>` passes on those of its cards.
-
-  Every name is in the [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots). Send while
-  it is Stop needs none: `ag-ui-chat[data-running]::part(send)`.
-  Host opt-in: none, and nothing looks different until a page styles one. Your rule on the plain name also beats the
-  component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
-  its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
-- **`formatAgentName`: a host's own name for an agent**, where the chat showed the id its server sent: on the link of a
-  card that started a child session, and in the title and the link of a child's report or question. It is a function
-  from the agent id to a name, set as text, typed `AgentNameFormatter`. Setting it renames what is on screen, and `null`
-  puts the ids back. `data-agent-id` and the detail of `ag-ui-open-thread` keep the id. See
-  [What an agent is called](https://artui.github.io/agents-web-components/tool-calls/#what-an-agent-is-called).
-  Host opt-in: yes, `chat.formatAgentName = (agentId) => names[agentId] ?? agentId`. A host that sets none sees the ids,
-  as before.
-
 - **`<ag-ui-inbox>` takes a `formatRelativeTime` property**, the `RelativeTimeFormatter` the chat takes, which words
   the times its built-in rows draw under `data-row-detail`: plural forms or an absolute date, which the `{n}` strings
   cannot hold. It is read at each write, so one set on drawn rows applies by the next minute's update. A time it
@@ -66,12 +39,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A card that asks for approval shows a `date-time` argument with its seconds.** Two times that differ only in their
+  seconds read the same there, and only View raw told them apart. It holds on the confirmation, a saved widget's
+  consent question, the approval card's list, and a tool card from the moment an approval is asked on it. Other tool
+  cards keep the short time. A fraction of a second is left out; View raw has it.
+  Host opt-in: none.
+- **A mention opened with an emoji is found when the emoji picker adds a skin tone or a variation selector.** The
+  extra character was searched for as the first character of the name, so nothing matched. It is now left out of the
+  search, and a pick replaces it with the trigger and the name. A server still offers one code point as a trigger.
+  Host opt-in: none, and hosts owe nothing.
+
+## [0.63.0] — 2026-12-24
+
+### Added
+
+- **Parts for more of the states a page could see only as an attribute**, which `::part()` cannot select. Each is a
+  second name beside the element's own, there while the state lasts:
+  - `child-session-link-waiting` while the child waits on a person, `child-report-question` and `child-report-failed`;
+  - `place-withheld` and `bar-place-withheld` while the user withholds the place;
+  - `skill-item-active` on the row the keys are on, in the `/` menu and the mentions menu;
+  - `skill-scope-personal` and `skill-scope-shared`, or `skill-scope-<value>` for a scope of the server's own;
+  - `tool-card-field-kind-moment` and `tool-card-field-kind-duration`, or `tool-card-field-kind-<kind>` for a kind of the
+    server's own, on a field of a list result's titled row;
+  - `connector-status-connected`, `connector-status-unreachable` and `connector-status-team-missing`, with
+    `connector-tag-new` and `connector-tag-view-changed`;
+  - on a line that says what failed: `status-failed`, `export-status-failed`, `delete-status-failed`,
+    `share-status-failed`, `widgets-status-failed`, `routine-delete-status-failed` and `a2ui-save-status-failed`.
+    `<ag-ui-widgets>` passes on those of its cards.
+
+  Every name is in the [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots). Send while
+  it is Stop needs none: `ag-ui-chat[data-running]::part(send)`.
+  Host opt-in: none, and nothing looks different until a page styles one. Your rule on the plain name also beats the
+  component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
+  its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
+- **`formatAgentName`: a host's own name for an agent**, where the chat showed the id its server sent: on the link of a
+  card that started a child session, and in the title and the link of a child's report or question. It is a function
+  from the agent id to a name, set as text, typed `AgentNameFormatter`. Setting it renames what is on screen, and `null`
+  puts the ids back. `data-agent-id` and the detail of `ag-ui-open-thread` keep the id. See
+  [What an agent is called](https://artui.github.io/agents-web-components/tool-calls/#what-an-agent-is-called).
+  Host opt-in: yes, `chat.formatAgentName = (agentId) => names[agentId] ?? agentId`. A host that sets none sees the ids,
+  as before.
+
+### Fixed
+
 - **The link to an agent a person mentioned names that agent.** After a mention of @researcher, the `delegate_to` card
   could read "Open the assistant task": it showed the configuration the agent runs on. It now shows the handle from the
   call's own arguments, live and after a reload, and so do the title and the link of a report or a question that comes
   back from that thread while the card is in the transcript. A call with no handle to read shows the id, as before.
-  A call approved with another handle (under `approveWithEdits`) shows the approved one only until a reload or until
-  the thread is opened again: neither the stored call nor the receipt holds it, so the proposed handle shows then.
+  A call approved with another handle (under `approveWithEdits`) shows the approved one only until the transcript
+  is drawn again (a reload, the thread opened again, or a Retry): neither the stored call nor the receipt holds it, so
+  the proposed handle shows then.
   Host opt-in: none. A test that reads the text of these finds the handle where it found the id.
 - **A card that asks before the tool catalog arrives takes its titles once it does, and hides what it should.** The
   approval card under `approveWithEdits` kept the raw argument names, with no Edit for a flat call, and showed an
@@ -110,15 +127,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The line under a surface's save form is not marked as a failure once it is empty.** After a refused save, pressing
   Save with no title cleared the line and left `data-failed` on it.
   Host opt-in: none.
-- **A card that asks for approval shows a `date-time` argument with its seconds.** Two times that differ only in their
-  seconds read the same there, and only View raw told them apart. It holds on the confirmation, a saved widget's
-  consent question, the approval card's list, and a tool card from the moment an approval is asked on it. Other tool
-  cards keep the short time. A fraction of a second is left out; View raw has it.
-  Host opt-in: none.
-- **A mention opened with an emoji is found when the emoji picker adds a skin tone or a variation selector.** The
-  extra character was searched for as the first character of the name, so nothing matched. It is now left out of the
-  search, and a pick replaces it with the trigger and the name. A server still offers one code point as a trigger.
-  Host opt-in: none, and hosts owe nothing.
 
 ## [0.62.0] — 2026-12-24
 
@@ -3459,7 +3467,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.62.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.63.0...HEAD
+[0.63.0]: https://github.com/Artui/agents-web-components/compare/v0.62.0...v0.63.0
 [0.62.0]: https://github.com/Artui/agents-web-components/compare/v0.61.0...v0.62.0
 [0.61.0]: https://github.com/Artui/agents-web-components/compare/v0.60.0...v0.61.0
 [0.60.0]: https://github.com/Artui/agents-web-components/compare/v0.59.0...v0.60.0
