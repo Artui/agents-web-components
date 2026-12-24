@@ -263,11 +263,11 @@ export {
   messageActionBar,
 } from "./ui/transcript/message_actions.js";
 export { type RenderMarkdownOptions, renderMarkdown } from "./ui/transcript/render_markdown.js";
+export { renderSuggestionChips } from "./ui/transcript/suggestion_chips.js";
 export {
   MAX_SUGGESTION_CHARS,
   MAX_SUGGESTIONS,
-  renderSuggestionChips,
   suggestionPrompts,
-} from "./ui/transcript/suggestion_chips.js";
+} from "./ui/transcript/suggestion_prompts.js";
 export { DEFAULT_UI_STRINGS, mergeUiStrings, type UiStrings } from "./ui/ui_strings.js";
 export { VERSION } from "./version.js";

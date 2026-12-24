@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 export const SEVERAL_EXPORTS = {
   "src/core/conversation_store.ts": 5,
   "src/ui/transcript/message_actions.ts": 4,
-  "src/ui/transcript/suggestion_chips.ts": 2,
 };
 
 /** Alias targets: each exports the names of the module it stands in for. */

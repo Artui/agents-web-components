@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { renderSuggestionChips } from "../src/ui/transcript/suggestion_chips.js";
 import {
   MAX_SUGGESTION_CHARS,
   MAX_SUGGESTIONS,
-  renderSuggestionChips,
   suggestionPrompts,
-} from "../src/ui/transcript/suggestion_chips.js";
+} from "../src/ui/transcript/suggestion_prompts.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 afterEach(() => {
