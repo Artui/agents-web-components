@@ -538,7 +538,7 @@ and in one where it is narrow.
 | `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
 | `pinned` | List only the widgets this viewer pinned. |
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
-| `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. |
+| `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. The line that says why a widget cannot be shared goes with them; the mark of a shared one stays. |
 | `data-print-all-button` | `"false"` takes the list's own [Print all button](#printing-the-list) off. It is on by default, and for any other value. `data-print-button` is another one: it is about the Print button of each card. |
 | `data-print-all-text` | What stays of the text beside the widgets in Print all, out of `heading`, `title`, `time` and `notes`; `"false"` is none. Unset, all of it stays. See [Printing the list](#printing-the-list). |
 | `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-print-page-header`, `data-export-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |

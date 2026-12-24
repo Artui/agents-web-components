@@ -227,6 +227,26 @@ describe("Share on a card of <ag-ui-widgets>", () => {
     expect(deletes()).toEqual(cards(list).map(() => true));
   });
 
+  it.each(["delete", "share"])(
+    "keeps focus in the card where a read of the list takes its %s button away",
+    async (name) => {
+      const list = await mount(900);
+      const one = card(list, "1");
+      part(one, name).focus();
+      expect(one.shadowRoot?.activeElement).toBe(part(one, name));
+      routes[LIST] = [
+        changed(A.list, (row) =>
+          row["id"] === "1"
+            ? { ...row, scopes: [], deletable: false, shareRefused: "frozen_path" }
+            : row,
+        ),
+      ];
+      await list.reload();
+      expect(part(one, name).checkVisibility()).toBe(false);
+      expect(one.shadowRoot?.activeElement).toBe(part(one, "widget"));
+    },
+  );
+
   it("says under the buttons why a card has no Share, where it would have been", async () => {
     const list = await mount(320);
     const four = card(list, "4");
@@ -260,7 +280,7 @@ describe("Share on a card of <ag-ui-widgets>", () => {
       const list = await mount(width);
       const marks = cards(list).map((each) => part(each, "shared-mark").checkVisibility());
       expect(marks).toEqual([false, false, false, false, true, true, true]);
-      list.strings = { sharedMark: "Partilhado com toda a gente que aqui entra" };
+      list.strings = { sharedMark: "Partilhado com toda a gente que aqui entra, hoje e sempre" };
       const five = card(list, "5");
       const [frame, title, mark, pin] = ["widget", "title", "shared-mark", "pin"].map((name) =>
         part(five, name).getBoundingClientRect(),
