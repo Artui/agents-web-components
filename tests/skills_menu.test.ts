@@ -8,10 +8,12 @@ afterEach(() => {
 
 function menu(): { menu: SkillsMenu; loaded: unknown[] } {
   const loaded: unknown[] = [];
+  const input = document.createElement("textarea");
+  input.value = "/";
   const m = new SkillsMenu({
     pick: () => {},
     loaded: (styles) => loaded.push(styles),
-    value: () => "/",
+    input,
   });
   document.body.append(m.chips, m.palette);
   return { menu: m, loaded };

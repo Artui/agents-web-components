@@ -24,11 +24,16 @@ export class SkillsMenuView {
   #slashEnabled = false;
   #manage: { readonly label: string; readonly onManage: () => void } | null = null;
 
-  constructor(onPick: (skill: Skill) => void, chips: HTMLDivElement, palette: HTMLDivElement) {
+  constructor(
+    onPick: (skill: Skill) => void,
+    input: HTMLTextAreaElement,
+    chips: HTMLDivElement,
+    palette: HTMLDivElement,
+  ) {
     this.#onPick = onPick;
     this.chips = chips;
     this.palette = palette;
-    this.#list = new PaletteList(palette, ["Enter"]);
+    this.#list = new PaletteList(palette, ["Enter"], input);
   }
 
   /** Replace the catalog (both surfaces re-derive from it). */

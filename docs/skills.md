@@ -73,6 +73,9 @@ chat.setSkills([
 ]);
 ```
 
+While the palette is open, focus stays in the message field, which names the active row to a screen reader
+(`aria-activedescendant`).
+
 **Prefer omitting `prompt` for anything internal.** A skill is often where a project's workflow is
 written down most plainly, and a catalog is either a plain `GET` or sits in the page source — so
 shipping the wording to the browser publishes it. Without a `prompt` the component sends `/name`

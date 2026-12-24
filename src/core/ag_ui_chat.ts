@@ -1479,7 +1479,7 @@ export class AgUiChat extends HTMLElement {
         // The palette may open as it lands, and the two never show together.
         this.#mentionsMenu.close();
       },
-      value: () => this.#input.value,
+      input: this.#input,
     });
     this.#mentionsMenu = new MentionsMenu({
       input: this.#input,

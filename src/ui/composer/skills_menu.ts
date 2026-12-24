@@ -8,8 +8,8 @@ export interface SkillsMenuHost {
   readonly pick: (skill: Skill) => void;
   /** Splice the menu's rules into the built-in sheet, once its chunk is here. */
   readonly loaded: (styles: LazyStyles) => void;
-  /** What the composer holds now. */
-  readonly value: () => string;
+  /** The composer, which names the palette's active row while it is open. */
+  readonly input: HTMLTextAreaElement;
 }
 
 /**
@@ -47,6 +47,7 @@ export class SkillsMenu {
     this.chips.hidden = true;
     this.palette = document.createElement("div");
     this.palette.className = "skill-palette";
+    this.palette.id = "skill-palette";
     this.palette.setAttribute("part", "skill-palette");
     this.palette.setAttribute("role", "listbox");
     this.palette.hidden = true;
@@ -118,7 +119,8 @@ export class SkillsMenu {
     // The one import() here: the menu is off by default, so a chat without it never fetches it.
     import("./skills_menu_view.js").then(
       ({ SkillsMenuView }) => {
-        this.#land(new SkillsMenuView(this.#host.pick, this.chips, this.palette));
+        const { pick, input } = this.#host;
+        this.#land(new SkillsMenuView(pick, input, this.chips, this.palette));
       },
       (error: unknown) => {
         this.#loading = false;
@@ -139,7 +141,7 @@ export class SkillsMenu {
     view.setSkills(this.#skills);
     if (this.#typed) {
       this.#typed = false;
-      view.onInput(this.#host.value());
+      view.onInput(this.#host.input.value);
     }
   }
 }

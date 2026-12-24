@@ -14,9 +14,6 @@ import { SKILLS_MENU_STYLES } from "./skills_menu_styles.js";
 /** How long typing pauses before a search goes out. */
 const SEARCH_PAUSE_MS = 150;
 
-/** What the composer says of itself while the menu has an active row. */
-const OPEN_ATTRIBUTES = ["aria-autocomplete", "aria-controls", "aria-activedescendant"];
-
 /** `mentions` with each one once: the last of those that name the same thing by the same text. */
 function distinct(mentions: readonly MentionRef[]): readonly MentionRef[] {
   const byName = mentions.map(
@@ -56,7 +53,7 @@ export class MentionsMenuView {
   constructor(host: MentionsMenuHost, palette: HTMLElement) {
     this.#host = host;
     this.#palette = palette;
-    this.#list = new PaletteList(palette, ["Enter", "Tab"], (item) => this.#describe(item));
+    this.#list = new PaletteList(palette, ["Enter", "Tab"], host.input);
     // A press on a row would take focus out of the composer, and the caret with it.
     palette.addEventListener("mousedown", (event) => event.preventDefault());
     const { input } = host;
@@ -243,7 +240,7 @@ export class MentionsMenuView {
     } else {
       this.#palette.setAttribute("role", "listbox");
       this.#palette.setAttribute("aria-label", label);
-      this.#list.show(matches.map((match, index) => this.#row(match, index)));
+      this.#list.show(matches.map((match) => this.#row(match)));
     }
   }
 
@@ -259,10 +256,9 @@ export class MentionsMenuView {
     this.#host.announce(mentionsFailed);
   }
 
-  #row(match: MentionMatch, index: number): PaletteRow {
+  #row(match: MentionMatch): PaletteRow {
     const item = PaletteList.item("skill-item");
     item.setAttribute("part", "skill-item mention-item");
-    item.id = `mention-item-${index}`;
     // Reached from the composer by the arrows; Tab chooses, so it never lands here.
     item.tabIndex = -1;
     const label = document.createElement("span");
@@ -382,19 +378,5 @@ export class MentionsMenuView {
       // The pick was taken back: its mention is being typed again.
       this.#settled = -1;
     }
-  }
-
-  /** Name the active row from the composer, where a screen reader's focus stays. */
-  #describe(item: HTMLElement | null): void {
-    const { input } = this.#host;
-    if (item === null) {
-      for (const name of OPEN_ATTRIBUTES) {
-        input.removeAttribute(name);
-      }
-      return;
-    }
-    input.setAttribute("aria-autocomplete", "list");
-    input.setAttribute("aria-controls", this.#palette.id);
-    input.setAttribute("aria-activedescendant", item.id);
   }
 }
