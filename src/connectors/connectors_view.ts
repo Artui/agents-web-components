@@ -971,12 +971,12 @@ export class ConnectorsView {
     if (tool.status !== "approved") {
       row.append(
         tool.status === "new"
-          ? toolTag(strings.connectorToolNew)
+          ? toolTag(strings.connectorToolNew, "new")
           : toolTag(strings.connectorToolChanged, "changed"),
       );
     } else if (tool.viewChanged) {
       row.dataset["viewChanged"] = "";
-      row.append(toolTag(strings.connectorToolViewChanged));
+      row.append(toolTag(strings.connectorToolViewChanged, "view-changed"));
     }
     const ask = element("div", "connector-ask");
     ask.setAttribute("part", "connector-ask");
@@ -1116,16 +1116,28 @@ function rowTexts(entry: ListedConnector): readonly HTMLElement[] {
   return [line, host];
 }
 
-/** The statuses drawn to be noticed: each waits for the reader to connect or to review. */
-const ATTENTION: ReadonlySet<string> = new Set(["auth", "changed", "sign-in", "view-changed"]);
+/**
+ * The state each status names as a part, since a host's rule cannot read the row's. The ones drawn
+ * to be noticed share a name: each waits for the reader to connect or to review.
+ */
+const STATUS_STATES: Readonly<Record<string, string>> = {
+  auth: "attention",
+  changed: "attention",
+  "sign-in": "attention",
+  "view-changed": "attention",
+  refused: "refused",
+  unreachable: "unreachable",
+  connected: "connected",
+  team: "connected",
+  "team-missing": "team-missing",
+};
 
 function statusBadge(status: string, text: string): HTMLElement {
   const node = element("span", "connector-status", text);
   node.setAttribute("part", "connector-status");
-  if (ATTENTION.has(status)) {
-    node.setAttribute("part", "connector-status connector-status-attention");
-  } else if (status === "refused") {
-    node.setAttribute("part", "connector-status connector-status-refused");
+  const state = STATUS_STATES[status];
+  if (state !== undefined) {
+    node.setAttribute("part", `connector-status connector-status-${state}`);
   }
   return node;
 }
@@ -1157,15 +1169,10 @@ function toolName(name: string): HTMLElement {
   return row;
 }
 
-/** A tool's tag; one that warns names its state, since a host's rule cannot read the row's. */
-function toolTag(text: string, state?: "changed" | "removed"): HTMLElement {
+/** A tool's tag, which names its state, since a host's rule cannot read the row's. */
+function toolTag(text: string, state: "new" | "changed" | "view-changed" | "removed"): HTMLElement {
   const node = element("span", "connector-tag", text);
-  node.setAttribute("part", "connector-tag");
-  if (state === "changed") {
-    node.setAttribute("part", "connector-tag connector-tag-changed");
-  } else if (state === "removed") {
-    node.setAttribute("part", "connector-tag connector-tag-removed");
-  }
+  node.setAttribute("part", `connector-tag connector-tag-${state}`);
   return node;
 }
 

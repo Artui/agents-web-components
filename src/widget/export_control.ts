@@ -4,7 +4,7 @@ import { delimitedText } from "./delimited_text.js";
 import { exportFileName } from "./export_file_name.js";
 import { saveFile } from "./save_file.js";
 import type { WidgetExport, WidgetExporter, WidgetStrings } from "./types.js";
-import { button, part, write } from "./utils.js";
+import { button, markFailed, part, write } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 
 /** What reads the data of one component. */
@@ -261,6 +261,7 @@ export class ExportControl {
   #say(said: Said): void {
     this.#said = said;
     this.#status.toggleAttribute("data-failed", said === "exportFailed");
+    markFailed(this.#status, "export-status", said === "exportFailed");
     this.#write();
   }
 

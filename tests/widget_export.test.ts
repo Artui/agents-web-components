@@ -25,7 +25,7 @@ let files: { name: string; text: string }[];
 let exported: WidgetExport[];
 
 const find = (element: HTMLElement, name: string) =>
-  element.shadowRoot?.querySelector(`[part="${name}"]`) as HTMLElement;
+  element.shadowRoot?.querySelector(`[part~="${name}"]`) as HTMLElement;
 const settle = () => vi.advanceTimersByTimeAsync(0);
 const cardOf = (list: AgUiWidgets) => find(list, "widgets").firstElementChild as AgUiWidget;
 const formats = (card: AgUiWidget) =>

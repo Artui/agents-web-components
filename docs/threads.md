@@ -50,7 +50,8 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
   inside the row's button in place of the title, mark and detail, so the row still selects on a
   click and keeps its rename and delete. Return `null` to draw the built-in row; set the property
   to `null` to stop. Since the node sits inside a button, give it no controls of its own, and a
-  time in it is yours to keep current. `data-status` stays on the row for your styles.
+  time in it is yours to keep current. The built-in mark is not drawn beside your node: to show the
+  row's state, read `row.status` and style your own node by it.
 - **Rename.** Under **`data-rename`** (`rename`) each row carries a rename button beside its
   delete. It swaps the row for a field holding the title; Enter or leaving the field renames
   through `chat.renameThread`, which retitles the chat's header and tab and the store, and Escape,

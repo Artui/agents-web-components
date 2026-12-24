@@ -360,6 +360,9 @@ export class RoutinesView {
       status.setAttribute("part", "routine-delete-status");
       status.setAttribute("role", sending ? "status" : "alert");
       status.toggleAttribute("data-failed", !sending);
+      if (!sending) {
+        status.setAttribute("part", "routine-delete-status routine-delete-status-failed");
+      }
       status.textContent = said;
       row.append(status);
     }

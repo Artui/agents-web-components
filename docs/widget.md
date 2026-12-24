@@ -998,10 +998,10 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | `pin-icon` (plus `pin-icon-pinned` while pinned) | The pin inside its button; see [Your own pin](#your-own-pin) |
 | `saved` | A snapshot's line: when and by whom |
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
-| `messages`, `withheld`, `unread`, `status` | The lines under the surface |
+| `messages`, `withheld`, `unread`, `status` (plus `status-failed` while it says that something failed) | The lines under the surface |
 | `frozen` | The line that names what is kept as saved |
 | `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`, `export-formats`, `export-format`, `export-cancel` | What Export asks: its heading, the line that data is missing, the label and the list of what to export, the formats and the button of each, and Cancel |
-| `export-status` | The line that says what came of it |
+| `export-status` (plus `export-status-failed`) | The line that says what came of it |
 | `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question the server asks before it takes an action |
 | `tool-card-raw-toggle`, `tool-card-fields`, `tool-card-field`, `tool-card-field-label`, `tool-card-field-value`, `tool-card-field-group`, `tool-card-field-items`, `tool-card-field-item`, `tool-card-field-item-label` | The arguments in that question and their View raw control, under [the names a chat's tool card gives them](tool-calls.md#readable-arguments-and-results) |
 
@@ -1013,14 +1013,14 @@ passed on: style those in a list with the tokens.
 | --- | --- |
 | `widgets` | The grid of cards |
 | `widgets-print` | The Print all button above it |
-| `widgets-messages`, `widgets-status`, `widgets-empty` | What is said in place of it, or under it |
+| `widgets-messages`, `widgets-status` (plus `widgets-status-failed` while the list could not be read), `widgets-empty` | What is said in place of it, or under it |
 | `widgets-retry` | Its Try again button |
 | `delete` | The Delete button on each card |
 | `delete-question`, `delete-prompt`, `delete-shared`, `delete-cancel`, `delete-agree` | What it asks, the line for a shared widget, and the two buttons |
-| `delete-status` | The line under the header: on its way, or why the widget is still there |
+| `delete-status` (plus `delete-status-failed`) | The line under the header: on its way, or why the widget is still there |
 | `share` | The Share or Stop sharing button on a card |
 | `share-question`, `share-prompt`, `share-who`, `share-check`, `share-snapshot`, `share-cancel`, `share-agree` | What it asks: who will see the widget, what to check, the line for a snapshot, and the two buttons |
-| `share-status` | The line under the header: on its way, done, or why not |
+| `share-status` (plus `share-status-failed`) | The line under the header: on its way, done, or why not |
 | `share-refused` | The line that says why the widget cannot be shared, where the server does |
 | `shared-mark` | The word beside the title of a shared widget; not there where the page gives [its own mark](#your-own-mark-on-a-shared-card) |
 

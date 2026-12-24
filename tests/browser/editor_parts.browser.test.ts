@@ -4,6 +4,7 @@ import { CONNECTORS_TAG, ELEMENT_TAG, ROUTINES_TAG, SKILLS_TAG } from "../../src
 import { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { defineRoutines } from "../../src/routines/define_routines.js";
+import type { AgUiSkills } from "../../src/skills/ag_ui_skills.js";
 import { defineSkills } from "../../src/skills/define_skills.js";
 import views from "../fixtures/connector_views.json";
 import connectors from "../fixtures/connectors.json";
@@ -195,6 +196,24 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     expect(reached(el, "panel-view-status")).toEqual([expect.stringContaining("weekly-report")]);
   });
 
+  it("tells whose skill a row is, by the scope's value", async () => {
+    const extra = { "data-strings": JSON.stringify({ "skillScope:night shift": "Nights" }) };
+    stored = ["personal", "shared", "night shift", undefined].map((scope, at) => ({
+      ...REPORT,
+      id: String(at),
+      scope,
+    }));
+    const el = await mount("skills", where, ".skill-row", where === "chat" ? extra : {});
+    if (where === "standalone") {
+      (el as AgUiSkills).strings = { "skillScope:night shift": "Nights" };
+      await expect.poll(() => reached(el, "skill-scope")).toHaveLength(3);
+    }
+    expect(reached(el, "skill-scope")).toEqual(["Personal", "Company", "Nights"]);
+    expect(reached(el, "skill-scope-personal")).toEqual(["Personal"]);
+    expect(reached(el, "skill-scope-shared")).toEqual(["Company"]);
+    expect(reached(el, "skill-scope-night-shift")).toEqual(["Nights"]);
+  });
+
   it("reaches the buttons shown while there is no skill", async () => {
     stored = [];
     const el = await mount("skills", where, ".skill-empty");
@@ -328,6 +347,20 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     sharesEveryButton(el);
   });
 
+  it("says why a routine is still there, until its delete is asked again", async () => {
+    refuse = REFUSED;
+    const el = await mount("routines", where);
+    const failed = () => reached(el, "routine-delete-status-failed");
+    press(el, "Delete");
+    all(el, "[part~='routine-delete-agree']")[0]?.click();
+    expect(reached(el, "routine-delete-status")).toEqual(["Deleting…"]);
+    expect(failed()).toEqual([]);
+    await expect.poll(failed).toEqual([REFUSED.error]);
+    expect(reached(el, "routine-delete-status")).toEqual([REFUSED.error]);
+    press(el, "Delete");
+    expect(failed()).toEqual([]);
+  });
+
   it("reaches Make this a routine, once the chat holds a prompt", async () => {
     const seed = { prompt: "Summarise yesterday's tickets", name: "Summarise" };
     vi.spyOn(AgUiChat.prototype, "routineSeed").mockReturnValue(seed);
@@ -454,6 +487,39 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
       );
     expect(reached(el, "connector-status-attention")).toHaveLength(5);
     expect(reached(el, "connector-status-refused")).toEqual(status("refused"));
+    expect(reached(el, "connector-status-connected")).toEqual(status("connected"));
+    expect(reached(el, "connector-status-connected")).toHaveLength(2);
+  });
+
+  it("says which connector does not answer, and which wait for the team's sign-in", async () => {
+    const team = { editable: false, tools: [], sharedCredential: true };
+    listed = [
+      { ...LINEAR, id: "1" },
+      { ...LINEAR, id: "2", ...team, authorized: true },
+      { ...LINEAR, id: "3", ...team, authorized: false },
+      { ...LINEAR, id: "4", enabled: false },
+    ];
+    tested = { "1": { status: 502, body: { error: "no answer" } } };
+    const el = await mount("connectors", where);
+    const status = (name: string) =>
+      all(el, `.skill-row[data-status="${name}"] .connector-status`).map((one) => one.textContent);
+    await expect.poll(() => reached(el, "connector-status-unreachable")).toHaveLength(1);
+    expect(reached(el, "connector-status-unreachable")).toEqual(status("unreachable"));
+    expect(status("team")).toHaveLength(1);
+    expect(reached(el, "connector-status-connected")).toEqual(status("team"));
+    expect(status("team-missing")).toHaveLength(1);
+    expect(reached(el, "connector-status-team-missing")).toEqual(status("team-missing"));
+    expect(reached(el, "connector-status")).toHaveLength(4);
+  });
+
+  it("tells a tool whose view changed from one that changed or is new", async () => {
+    tested = { "1": views.viewTest };
+    const el = await mount("connectors", where);
+    all(el, ".skill-row-open")[0]?.click();
+    await expect.poll(() => reached(el, "connector-tag-view-changed")).toEqual(["View changed"]);
+    expect(reached(el, "connector-tag")).toEqual(["View changed", "New"]);
+    expect(reached(el, "connector-tag-changed")).toEqual([]);
+    expect(reached(el, "connector-tag-new")).toEqual(["New"]);
   });
 
   it("reaches the line shown when the connectors cannot be read", async () => {
@@ -555,6 +621,7 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     }
     expect(reached(el, "connector-tag")).toEqual(["Changed", "New", "Removed"]);
     expect(reached(el, "connector-tag-changed")).toEqual(["Changed"]);
+    expect(reached(el, "connector-tag-new")).toEqual(["New"]);
     expect(reached(el, "connector-tag-removed")).toEqual(["Removed"]);
     expect(reached(el, "connector-ask")).toHaveLength(2);
     expect(reached(el, "connector-tool-removed")).toEqual([

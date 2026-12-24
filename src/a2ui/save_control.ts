@@ -214,7 +214,7 @@ export class SaveControl {
   hold(held: boolean): void {
     this.#held = held;
     if (!held && this.#status.textContent === this.#strings.saveWaiting) {
-      this.#status.replaceChildren();
+      this.#hush();
     }
     this.#layout();
   }
@@ -267,7 +267,7 @@ export class SaveControl {
     this.#form = form;
     this.#slot.replaceChildren(form.element);
     this.#draw(form);
-    this.#status.replaceChildren();
+    this.#hush();
     // Only while the person waits here: they may have closed it, or gone on to type elsewhere.
     if (this.#open) {
       this.#reveal(form);
@@ -436,7 +436,7 @@ export class SaveControl {
     }
     const title = form.title.value.trim();
     if (title === "") {
-      this.#status.replaceChildren();
+      this.#hush();
       fault(form.title, form.titleError, strings.saveTitleMissing);
       form.title.focus();
       return;
@@ -545,7 +545,7 @@ export class SaveControl {
     const strings = this.#strings;
     const waiting = form.element.querySelector(":focus") !== null;
     this.#setOpen(true);
-    this.#status.replaceChildren();
+    this.#hush();
     const beside = refusal.status === 400 ? refusal.field : null;
     let control: HTMLElement | null = null;
     if (beside === "title") {
@@ -620,10 +620,26 @@ export class SaveControl {
   #say(text: string, failed = false): void {
     const line = document.createElement("p");
     line.textContent = text;
-    this.#status.toggleAttribute("data-failed", failed);
+    this.#mark(failed);
     this.#status.replaceChildren(line);
     if (failed) {
       this.#status.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  /** Say nothing, and leave no failure marked on the empty line. */
+  #hush(): void {
+    this.#mark(false);
+    this.#status.replaceChildren();
+  }
+
+  /** Mark the status line as a failure or not, for these styles and as a part for a page's. */
+  #mark(failed: boolean): void {
+    this.#status.toggleAttribute("data-failed", failed);
+    if (failed) {
+      this.#status.setAttribute("part", "a2ui-save-status a2ui-save-status-failed");
+    } else {
+      this.#status.setAttribute("part", "a2ui-save-status");
     }
   }
 

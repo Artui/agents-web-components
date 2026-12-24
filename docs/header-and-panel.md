@@ -669,7 +669,7 @@ standing in for it) names a place, the strip shows it beside the title as quiet 
 the chip's one read, so `refreshPlace()`, `popstate` and a withheld place update it as they update
 the chip. A long place truncates with an ellipsis before the history button leaves the strip, and
 no place draws nothing. A place the user withheld stays in the strip dashed and struck through
-(`data-excluded` on `bar-place`), because the bar must not claim the page is sent. The phone strip,
+(also the part `bar-place-withheld`), because the bar must not claim the page is sent. The phone strip,
 shown while collapsed, carries it too.
 
 ## Resizing the panel

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Parts for more of the states a page could see only as an attribute**, which `::part()` cannot select. Each is a
+  second name beside the element's own, there while the state lasts:
+  - `child-session-link-waiting` while the child waits on a person, `child-report-question` and `child-report-failed`;
+  - `place-withheld` and `bar-place-withheld` while the user withholds the place;
+  - `skill-item-active` on the row the keys are on, in the `/` menu and the mentions menu;
+  - `skill-scope-personal` and `skill-scope-shared`, or `skill-scope-<value>` for a scope of the server's own;
+  - `connector-status-connected`, `connector-status-unreachable` and `connector-status-team-missing`, with
+    `connector-tag-new` and `connector-tag-view-changed`;
+  - on a line that says what failed: `status-failed`, `export-status-failed`, `delete-status-failed`,
+    `share-status-failed`, `widgets-status-failed`, `routine-delete-status-failed` and `a2ui-save-status-failed`.
+    `<ag-ui-widgets>` passes on those of its cards.
+
+  Every name is in the [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots). Send while
+  it is Stop needs none: `ag-ui-chat[data-running]::part(send)`.
+  Host opt-in: none, and nothing looks different until a page styles one. Your rule on the plain name also beats the
+  component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
+  its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
+
 ### Fixed
 
 - **A control character in a server tool's arguments shows on the approval card and on the tool card it sits on**, as
@@ -21,6 +41,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   once as characters, with its line breaks, as it does one nested too deeply for the markdown parser. An answer holds
   a few dozen, and tags beside each other do not add up, except `<template>`, which counts closed or not. An unfenced
   tag that is never closed, such as `<name>`, does count.
+  Host opt-in: none.
+- **The docs no longer offer an attribute on these parts as something a page's CSS can select.** `data-scope`,
+  `data-excluded`, `data-outcome` and the others stay on their elements for scripts and tests, and each page names the
+  part instead. A page with a rule such as `::part(skill-scope)[data-scope="shared"]`, which never matched, writes
+  `::part(skill-scope-shared)`.
+  Host opt-in: none.
+- **The line under a surface's save form is not marked as a failure once it is empty.** After a refused save, pressing
+  Save with no title cleared the line and left `data-failed` on it.
   Host opt-in: none.
 
 ## [0.62.0] — 2026-12-24

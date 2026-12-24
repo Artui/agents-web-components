@@ -19,7 +19,9 @@ export function renderChildSessionMessage(
 ): HTMLElement {
   const card = document.createElement("div");
   card.className = "child-report";
-  card.setAttribute("part", "child-report");
+  const question = message.origin === "task_question" ? " child-report-question" : "";
+  const failed = message.outcome === "failed" ? " child-report-failed" : "";
+  card.setAttribute("part", `child-report${question}${failed}`);
   card.setAttribute("data-origin", message.origin);
   if (message.outcome !== null) {
     card.setAttribute("data-outcome", message.outcome);
