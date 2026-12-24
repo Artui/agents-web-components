@@ -19,6 +19,8 @@ const DEFS: Record<string, string | null> = {
   runsNever: "runs",
   runsPending: "runs",
   runsFinished: "runs",
+  dutyRuns: "runs",
+  dutyList: "list",
   threads: null,
 };
 const cases: Case[] = Object.entries(DEFS).flatMap(([key, def]) =>

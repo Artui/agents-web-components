@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
 
+### Changed
+
+- **The routines contract quotes django-ag-ui 0.123.0.** Its recorded answers carry each routine's `actor`,
+  `standingDuty` and `canOpenThread`, a list's `canDelete`, and a firing's `startedAt` and `finishedAt`, and the page
+  adds a standing duty whose threads are not the caller's. The component is unchanged.
+  Host opt-in: none.
+
 ## [0.58.0] — 2026-12-24
 
 ### Changed
