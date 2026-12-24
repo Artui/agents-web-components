@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Undo works after a mention is chosen or taken out.** Choosing one from the menu, or removing it with Backspace,
+  ended the browser's undo: Cmd+Z or Ctrl+Z did nothing, for the text typed before it too. Undoing a choice now gives
+  back what was typed and offers the menu's rows again, and undoing a Backspace brings the mention back with its
+  reference. The message carries a reference only for a mention that stands in its text. If two of the same name
+  were chosen in one message, one that comes back is plain text. Both edits now fire an `input` event as
+  typing does, which a page that listens for `input` on the chat will hear. See
+  [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
+  Host opt-in: none.
+
 ## [0.54.0] — 2026-12-23
 
 ### Added
