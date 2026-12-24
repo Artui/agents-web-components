@@ -2,7 +2,7 @@
 // sanitises nothing under happy-dom, so .claude/rules/tests.md has the cause.
 import DOMPurify, { type Config, type DOMPurify as Purifier } from "dompurify";
 import { Marked } from "marked";
-import { nestsDeeperThan } from "./nests_deeper_than.js";
+import { measureNesting } from "./measure_nesting.js";
 
 // A local instance, so configuration never leaks into a host's deduped `marked`.
 // Never mutated; per-call construction would re-pay setup on every streaming render.
@@ -178,14 +178,24 @@ function asTyped(text: string): string {
 const MAX_OPEN_ELEMENTS = 1_000;
 
 /**
+ * The most a message may make the browser reopen, as {@link measureNesting} adds it up: about 3
+ * unclosed formatting tags over 220,000 other tags, 20 over 5,000, or 100 over 160.
+ *
+ * Measured in Chromium on unclosed `<b id=N>` before `<p>x</p>`. Allowed: 3 before 50,000, drawn in
+ * 0.6 s. Refused: 100 before 1,000, which took 0.6 s, 250, which took 6 s, and 500, over 12 s.
+ */
+const MAX_REOPENING = 2_000_000;
+
+/**
  * marked recurses once per nesting level, so a deeply nested text overflows the stack. It is
  * then drawn as typed: a throw here would also take the messages drawn with it. So is one whose
- * HTML nests too deeply for the browser, which hangs or crashes on it and throws nothing.
+ * HTML nests or reopens too much for the browser, which hangs or crashes on it and throws nothing.
  */
 function parsed(text: string): string {
   try {
     const html = parser.parse(text, { async: false });
-    return nestsDeeperThan(html, MAX_OPEN_ELEMENTS) ? asTyped(text) : html;
+    const { open, reopening } = measureNesting(html);
+    return open > MAX_OPEN_ELEMENTS || reopening > MAX_REOPENING ? asTyped(text) : html;
   } catch {
     return asTyped(text);
   }
@@ -198,8 +208,8 @@ function parsed(text: string): string {
  * DOMPurify strips everything outside {@link SANITIZE_CONFIG} — scripts, event
  * handlers, `javascript:` URLs, `data-*`/`aria-*`, and every class but a code
  * fence's `language-*` hint. Links come out with `target="_blank"` and
- * `rel="noopener noreferrer"`. A text nested too deeply for the parser or the browser
- * comes out escaped instead, through the same sanitiser.
+ * `rel="noopener noreferrer"`. A text nested too deeply for the parser or the browser,
+ * or with too many formatting tags left open, comes out escaped instead, through the same sanitiser.
  *
  * The returned string is the sanitiser's own output, trimmed. Nothing edits it
  * afterwards, so what a caller inserts is what DOMPurify approved.
