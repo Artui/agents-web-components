@@ -1,4 +1,5 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
+import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 
 /** The connector a view came from, as its consent card names it. */
@@ -50,6 +51,7 @@ function button(className: string, label: string, onClick: () => void): HTMLButt
 function card(
   request: McpAppConsentRequest,
   strings: UiStrings,
+  locale: string,
   answer: (allowed: boolean) => void,
 ): HTMLElement {
   const node = document.createElement("div");
@@ -61,9 +63,10 @@ function card(
   const body = document.createElement("div");
   body.className = "confirm-body";
   body.setAttribute("part", "confirm-body");
-  const detail = document.createElement("pre");
+  const detail = document.createElement("div");
   detail.className = "confirm-args";
   detail.setAttribute("part", "confirm-args");
+  let raw: HTMLButtonElement | null = null;
   if (request.method === "ui/message") {
     body.textContent = strings.mcpAppConfirmMessage;
     detail.textContent = request.text;
@@ -79,10 +82,10 @@ function card(
       host,
       tool: request.name,
     });
-    detail.textContent = JSON.stringify(request.arguments, null, 2);
+    raw = fillAskedArguments(detail, request.arguments, strings, { locale });
   } else {
     body.textContent = fillUiString(strings.mcpAppConfirmTool, { tool: request.name });
-    detail.textContent = JSON.stringify(request.arguments, null, 2);
+    raw = fillAskedArguments(detail, request.arguments, strings, { locale });
     detail.hidden = Object.keys(request.arguments).length === 0;
   }
   const actions = document.createElement("div");
@@ -93,7 +96,7 @@ function card(
   const confirm = button("confirm-btn confirm-btn--confirm", strings.confirm, () => answer(true));
   confirm.setAttribute("part", "confirm-button confirm-confirm");
   actions.append(cancel, confirm);
-  node.append(body, detail, actions);
+  node.append(body, ...(raw === null ? [] : [raw]), detail, actions);
   return node;
 }
 
@@ -101,9 +104,14 @@ function card(
  * Asks the user, in a confirmation card appended to `stage` (the box that holds
  * the view's frame, so it shows inline and fullscreen alike), whether the view
  * may act. One card at a time, in the order the view asked; nothing is focused,
- * so a keystroke meant for the composer cannot answer it.
+ * so a keystroke meant for the composer cannot answer it. A tool's arguments are
+ * a labelled list in `locale`, with View raw for the exact call.
  */
-export function viewConsent(stage: HTMLElement, strings: () => UiStrings): McpAppViewConsent {
+export function viewConsent(
+  stage: HTMLElement,
+  strings: () => UiStrings,
+  locale: () => string,
+): McpAppViewConsent {
   const queue: Pending[] = [];
   let shown: HTMLElement | null = null;
   let disposed = false;
@@ -113,7 +121,7 @@ export function viewConsent(stage: HTMLElement, strings: () => UiStrings): McpAp
     if (head === undefined) {
       return;
     }
-    const node = card(head.request, strings(), (allowed) => {
+    const node = card(head.request, strings(), locale(), (allowed) => {
       if (shown !== node) {
         return;
       }

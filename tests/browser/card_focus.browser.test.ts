@@ -292,7 +292,12 @@ describe("a card drawn with nothing focused", () => {
     {
       ask: askConfirmation,
       card: ".confirm",
-      buttons: [".confirm-btn--cancel", ".confirm-btn--always", ".confirm-btn--confirm"],
+      buttons: [
+        ".tool-call-raw-toggle",
+        ".confirm-btn--cancel",
+        ".confirm-btn--always",
+        ".confirm-btn--confirm",
+      ],
     },
   ])("takes focus itself, and Tab reaches its buttons: $card", async ({ ask, card, buttons }) => {
     const { el, resumes, deleted, land } = mount(ask);

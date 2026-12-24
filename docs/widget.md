@@ -230,7 +230,10 @@ worked, the widget refreshes.
 
 For an action that writes, a server by default first answers with the call it would make, and the
 element asks. It shows the server's question (or "Run this action?"), the name of the tool and every
-argument, with Agree and Decline. Nothing runs until the viewer agrees, and Decline sends nothing.
+argument, with Agree and Decline. The arguments are a labelled list with nested values opened, and
+**View raw** shows the exact JSON: the list draws a fraction with two digits, and an object more than
+three levels down as a count. Invisible and direction-changing characters are written out in both.
+Nothing runs until the viewer agrees, and Decline sends nothing.
 If the call has changed by then, the server answers with the new one and the viewer is asked again.
 
 JavaScript rounds an integer past 2<sup>53</sup>: `9007199254740993` would be shown as
@@ -929,6 +932,11 @@ See [Authenticating requests](authentication.md) for another origin.
 widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" };
 ```
 
+The list of arguments in [the question before an action](#consent) has the chat's own words, under the
+same keys: `toolPayloadViewRaw`, `toolPayloadHideRaw`, `toolPayloadYes`, `toolPayloadNo`,
+`toolPayloadEmpty`, `toolPayloadItems`, `toolPayloadFields` and `toolPayloadItemOf`, whose `{index}` is
+an element's place in its list.
+
 The lines about a request that failed are `failed`, `retrying`, `signInExpired`, `forbidden` and
 `notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.
 
@@ -958,6 +966,7 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`, `export-formats`, `export-format`, `export-cancel` | What Export asks: its heading, the line that data is missing, the label and the list of what to export, the formats and the button of each, and Cancel |
 | `export-status` | The line that says what came of it |
 | `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question the server asks before it takes an action |
+| `tool-card-raw-toggle`, `tool-card-fields`, `tool-card-field`, `tool-card-field-label`, `tool-card-field-value`, `tool-card-field-group`, `tool-card-field-items`, `tool-card-field-item`, `tool-card-field-item-label` | The arguments in that question and their View raw control, under [the names a chat's tool card gives them](tool-calls.md#readable-arguments-and-results) |
 
 The list has the parts below of its own, and passes on each card's parts above, so
 `ag-ui-widgets::part(title)` styles the title of every card. The A2UI parts inside `surface` are not

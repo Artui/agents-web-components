@@ -86,7 +86,11 @@ function connected(
     live: true,
     close,
     display,
-    consent: viewConsent(stage, () => DEFAULT_UI_STRINGS),
+    consent: viewConsent(
+      stage,
+      () => DEFAULT_UI_STRINGS,
+      () => "en",
+    ),
   };
   const events = new EventTarget();
   const host = {
@@ -504,9 +508,8 @@ describe("hostBridge", () => {
     expect(card?.querySelector(".confirm-body")?.textContent).toBe(
       "This app wants to run “forecast”",
     );
-    expect(JSON.parse(card?.querySelector(".confirm-args")?.textContent ?? "")).toEqual({
-      days: 2,
-    });
+    expect(card?.querySelector(".confirm-args dt")?.textContent).toBe("Days");
+    expect(card?.querySelector(".confirm-args dd")?.textContent).toBe("2");
 
     await answered(fixture);
 

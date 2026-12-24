@@ -1,4 +1,5 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
+import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import type { WidgetConsent, WidgetStrings } from "./types.js";
 
 /**
@@ -7,9 +8,9 @@ import type { WidgetConsent, WidgetStrings } from "./types.js";
  *
  * The prompt and the arguments may hold a value the person who saved the widget
  * chose, so each invisible or direction-changing character is spelled out in
- * them, and the arguments are drawn as JSON text, never cut short. The card
- * takes focus itself, not its Agree button: a key still held down from the
- * click must not answer it.
+ * them. The arguments are a labelled list, whose View raw control shows the
+ * exact JSON, neither cut short. The card takes focus itself, not its Agree
+ * button: a key still held down from the click must not answer it.
  */
 export function consentCard(
   consent: WidgetConsent,
@@ -36,11 +37,11 @@ export function consentCard(
   tool.setAttribute("part", "consent-tool");
   tool.textContent = fillUiString(strings.consentTool, { tool: visible(consent.tool) });
 
-  const args = document.createElement("pre");
+  const args = document.createElement("div");
   args.id = "consent-arguments";
   args.className = "consent-arguments";
   args.setAttribute("part", "consent-arguments");
-  args.textContent = visible(JSON.stringify(consent.arguments, null, 2));
+  const raw = fillAskedArguments(args, consent.arguments, strings, {}, visible);
 
   const buttons = document.createElement("div");
   buttons.className = "consent-buttons";
@@ -58,7 +59,7 @@ export function consentCard(
   agree.addEventListener("click", () => answer(true));
   buttons.append(decline, agree);
 
-  card.append(prompt, tool, args, buttons);
+  card.append(prompt, tool, ...(raw === null ? [] : [raw]), args, buttons);
   return card;
 }
 

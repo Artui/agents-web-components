@@ -14,6 +14,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing was sent has no such key. The mentions contract lists it as optional: a server may ignore it, and treats it
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
+- **`requestConfirmation` takes a `display`**, a `PayloadDisplay`: the titles, formats and choice labels of the call's
+  arguments, and the locale. A host that calls it alone passes one to have them; without it each argument reads under
+  its own name.
+
+### Changed
+
+- **The questions asked before a call runs list its arguments instead of showing JSON.** The confirmation of a
+  client-side tool, the question an MCP App or a connector's view asks before it runs a tool, and the one a saved
+  widget asks before an action draw the labelled list the tool card has, with nested values opened. The confirmation
+  reads the titles, date formats and choice labels of the tool's own schema, in the chat's locale. Each has the tool
+  card's View raw control, which shows the exact arguments, `x-hidden` ones included.
+  Host opt-in: none. A host sees a list where it saw JSON: a `::part(confirm-args)` or `::part(consent-arguments)` rule
+  still applies, now to a `div`, but one written for code, such as a font, also reaches the list, and a test that
+  parses that text as JSON presses View raw first. The parts inside are the tool card's (`tool-card-fields` and the
+  others), so a rule for those reaches these cards too. `WidgetStrings` has eight new keys, `toolPayloadViewRaw` and the
+  others the chat has under the same names: a page in another language adds them.
 
 ## [0.58.0] — 2026-12-24
 

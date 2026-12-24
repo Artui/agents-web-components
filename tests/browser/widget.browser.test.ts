@@ -235,6 +235,18 @@ describe("<ag-ui-widget> in a browser", () => {
     expect(element.shadowRoot?.activeElement).toBe(part(element, "consent"));
     expect(part(element, "consent-tool").textContent).toContain("set_invoice_status");
     const shown = part(element, "consent-arguments");
+    expect([...shown.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
+      "Invoice",
+      "Status",
+      "Note",
+      "Tags",
+    ]);
+    // A label and its value share a line; the list is laid out, not the browser's own.
+    const [label, value] = [...shown.querySelectorAll("dt, dd")];
+    expect(value?.getBoundingClientRect().top).toBe(label?.getBoundingClientRect().top);
+    expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth);
+    expect(shown.scrollHeight).toBeLessThanOrEqual(shown.clientHeight);
+    await userEvent.click(part(element, "tool-card-raw-toggle"));
     expect(JSON.parse(shown.textContent ?? "")).toEqual(consent.arguments);
     expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth);
     expect(shown.scrollHeight).toBeLessThanOrEqual(shown.clientHeight);

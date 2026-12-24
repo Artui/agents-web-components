@@ -46,6 +46,19 @@ export const CONFIRMATION_STYLES: string = `
   word-break: break-word;
 }
 
+/* The labelled list, in the card's own face: only the exact text is code. */
+.confirm-args[data-formatted] {
+  font-family: inherit;
+  white-space: normal;
+}
+
+/* The tool card's own control, at the size of this card's text. Above the
+   arguments, so it is not beside the buttons that answer. */
+.confirm > .tool-call-raw-toggle {
+  align-self: flex-end;
+  font-size: 12px;
+}
+
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;

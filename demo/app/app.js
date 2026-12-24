@@ -565,7 +565,13 @@ function mount(pathname, restart) {
       description: "Publish the weekly digest. Destructive: asks for confirmation.",
       parameters: {
         type: "object",
-        properties: {},
+        // The titles, the date and the choice are what the question lists; View raw keeps the hidden id.
+        properties: {
+          send_on: { type: "string", format: "date", title: "Send on" },
+          audience: { oneOf: [{ const: "team", title: "The whole team" }] },
+          filter: { type: "object", title: "Articles about" },
+          request_id: { type: "string", "x-hidden": true },
+        },
         [X_DESTRUCTIVE_KEY]: true,
         "x-confirm": "Publish the digest?\nTo: the whole team\nWhen: now",
         "x-summary": "Publish digest",

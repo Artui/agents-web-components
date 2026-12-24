@@ -303,7 +303,7 @@ export const SCENARIOS = [
     prompts: [
       ["Three approvals, edited in fields", "import three rows"],
       ["An approval asked on several lines", "create a weekly routine"],
-      ["A confirmation asked on several lines", "publish the digest"],
+      ["A confirmation on several lines, its arguments listed", "publish the digest"],
       ["A question", "ask me something"],
       ["Approved without asking", "approved without asking"],
       ["One pre-approved call", "one pre-approved call"],

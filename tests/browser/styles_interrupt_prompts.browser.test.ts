@@ -68,7 +68,11 @@ const CARDS = [
     // Its question is one of the element's strings, which a host words.
     open: (list: HTMLElement, message: string): void => {
       const strings = { ...DEFAULT_UI_STRINGS, mcpAppConfirmMessage: message };
-      void viewConsent(list, () => strings).ask({ method: "ui/message", text: "Hello" });
+      void viewConsent(
+        list,
+        () => strings,
+        () => "en",
+      ).ask({ method: "ui/message", text: "Hello" });
     },
     card: ".mcp-app-consent",
     body: ".mcp-app-consent .confirm-body",

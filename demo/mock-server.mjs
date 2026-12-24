@@ -1333,7 +1333,20 @@ async function handleAgent(res, body, host) {
     if (isFollowUp) {
       await streamText(res, id("msg"), ["The digest question is answered."]);
     } else {
-      emitToolCall(res, id("call"), "publish_digest", {}, id("msg"));
+      emitToolCall(
+        res,
+        id("call"),
+        "publish_digest",
+        {
+          send_on: "2026-08-14",
+          audience: "team",
+          filter: { tag: "release", authors: ["Ana", "Rui"] },
+          article_ids: [12, 15],
+          open_rate_goal: 0.425,
+          request_id: "req-90",
+        },
+        id("msg"),
+      );
     }
   } else if (/\bimport\b/i.test(prompt)) {
     // Three gated calls in one run: the case a single approval never shows. Each
