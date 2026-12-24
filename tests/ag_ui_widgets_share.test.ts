@@ -538,6 +538,27 @@ describe("what a row says of its viewer's rights", () => {
     expect([seen(one, "share-status"), seen(one, "share-refused")]).toEqual(["", CANNOT]);
   });
 
+  it("keeps the answer to a later move, though an earlier one was refused for that reason", async () => {
+    const shared = list((row) =>
+      row.id === "1" ? { ...row, scope: "shared", scopes: ["personal"] } : row,
+    );
+    const frozen = list((row) =>
+      row.id === "1" ? { ...row, scopes: [], shareRefused: "frozen_path" } : row,
+    );
+    routes[LIST] = [A.list, shared, frozen];
+    routes[patch("1")] = [A.frozenRefused, A.shared, A.takenBack];
+    const element = await mount();
+    const one = card(element, "1");
+    for (const _ of [1, 2, 3]) {
+      press(one, "share", "share-agree");
+      await settle();
+    }
+    expect([seen(one, "share-status"), seen(one, "share-refused")]).toEqual([
+      expect.stringContaining("is no longer shared."),
+      CANNOT,
+    ]);
+  });
+
   it("keeps another answer beside the reason", async () => {
     const frozen = list((row) =>
       row.id === "5" ? { ...row, scope: "personal", scopes: [], shareRefused: "frozen_path" } : row,

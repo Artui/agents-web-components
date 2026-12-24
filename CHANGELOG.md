@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still shows the server's message. `contractVersion` stays 1.
   Host opt-in: none. A page in another language adds its own words for the three new strings.
 
+### Fixed
+
+- **Focus stays on a card whose Share or Delete goes while it has focus.** A read of the list that found the viewer
+  may no longer use the button left a keyboard user at the top of the page. The card now takes the focus.
+  Host opt-in: none.
+
 ## [0.56.0] — 2026-12-24
 
 ### Fixed
