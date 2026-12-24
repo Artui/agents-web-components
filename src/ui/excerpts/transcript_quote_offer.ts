@@ -1,7 +1,8 @@
 import type { UiStrings } from "../ui_strings.js";
+import { asQuote } from "./as_quote.js";
 import { attachQuoteOffer, type PageQuoteOffer } from "./page_quote_offer.js";
 import { placeOffer } from "./place_offer.js";
-import { asQuote, quotableSelection } from "./quote_selection.js";
+import { quotableSelection } from "./quote_selection.js";
 
 /** What the quote offer needs from the element that owns it. */
 export interface TranscriptQuoteHost {

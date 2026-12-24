@@ -212,20 +212,16 @@ export type { ChartKind, ChartSeries, ChartSpec } from "./ui/charts/chart_block.
 export { renderChart } from "./ui/charts/chart_block.js";
 export { chartSpecFrom } from "./ui/charts/chart_spec_from.js";
 export { CHART_TOOL_NAME } from "./ui/charts/chart_tool.js";
+// Quoting. The transcript wires these itself; they are exported for the half
+// the component cannot reach -- a selection made in the **host page**, which
+// a host reads its own way and hands to `AgUiChat.quote()`.
+export { asQuote, MAX_QUOTE_CHARS } from "./ui/excerpts/as_quote.js";
 export {
   attachQuoteOffer,
   type PageQuoteOffer,
   type PageQuoteOfferOptions,
 } from "./ui/excerpts/page_quote_offer.js";
-// Quoting. The transcript wires these itself; they are exported for the half
-// the component cannot reach -- a selection made in the **host page**, which
-// a host reads its own way and hands to `AgUiChat.quote()`.
-export {
-  asQuote,
-  MAX_QUOTE_CHARS,
-  type QuotableSelection,
-  quotableSelection,
-} from "./ui/excerpts/quote_selection.js";
+export { type QuotableSelection, quotableSelection } from "./ui/excerpts/quote_selection.js";
 export { CheckpointMenu, type CheckpointVerb } from "./ui/history/checkpoint_menu.js";
 export {
   type RelativeTimeFormatter,
