@@ -231,6 +231,11 @@ A server tool's own card draws its arguments the same way from the moment an app
 and keeps doing so after the answer: without `approveWithEdits` the approval card lists nothing, and
 the approver reads that list. Every other tool card, and every result, draws as described above.
 
+From that moment it also writes a control character as its `\u` escape, a tab and a line break aside, in
+the list, under View raw and in a string `formatToolPayload` returns for the question, as the approval
+card's own list does under `approveWithEdits`. The edit fields and the JSON field hold the real text,
+which is what an edit sends.
+
 A `date-time` argument is still shown in the reader's own time zone and without its seconds; View raw
 has the text the call sends.
 
@@ -345,7 +350,8 @@ chat.formatToolPayload = (payload) => {
 - **View raw stays** beside what you draw, with the exact call. What you round or leave out is approved all the same.
 - **A formatter that throws** on a call's arguments is logged and the built-in list is drawn, on every card, so the
   person can still read the call and answer.
-- A returned string has its control characters spelled out on the three questions; a node is placed as it is.
+- A returned string has its control characters spelled out on the three questions, and on a server tool's card once an
+  approval is asked on it; a node is placed as it is.
 - `args` is a copy on those questions, so changing it changes nothing that is sent.
 - Return a new node each time: a client tool's card and its confirmation are on screen together.
 - When an approval is asked, what you return replaces what you drew before, so text typed into a field there is lost
@@ -774,3 +780,11 @@ A call with a nested argument, a `null` for an argument described as an object o
 with no projection, has Edit as JSON alone. The list keeps the tool card's
 parts (`tool-card-fields`, `tool-card-field`), so a host's `::part` rule for them reaches it
 too; the form's own are listed under [Parts and slots](theming.md#parts-and-slots).
+
+### A card drawn before the tool catalog
+
+A card that is asking when the tool catalog lands is redrawn under it: titles, formats, choice labels
+and hidden arguments. The same holds for the confirmation card of a client tool whose schema describes
+no argument. What was typed in the JSON field stays. A field the person changed keeps its value under
+the new label; one whose argument turns out hidden is dropped, and that argument is sent as it was
+proposed. An answered card is not redrawn.
