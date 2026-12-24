@@ -26,14 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parses that text as JSON presses View raw first. The parts inside are the tool card's (`tool-card-fields` and the
   others), so a rule for those reaches these cards too. `WidgetStrings` has eleven new keys, `toolPayloadViewRaw` and the
   others the chat has under the same names: a page in another language adds them.
-- **The four cards that ask before a call runs show exact values.** The server-tool approval card, the confirmation of
-  a client-side tool, the question an MCP App or a connector's view asks, and a saved widget's consent rounded a
-  fraction to two digits, so `0.004` read "0" and `99.999` read "100", and drew `null`, `""`, `[]` and `{}` all as
-  "None". A number now keeps every digit, with the locale's decimal sign, and an empty string, list and object read
-  "Empty text", "Empty list" and "Empty object". A server tool's own card shows its arguments this way too once an
-  approval is asked on it, and after the answer, since without `approveWithEdits` it is the only list the approver
-  sees. Other tool cards, and every result, are unchanged. `PayloadDisplay` takes `exact`, which these cards set
-  themselves. A date-and-time argument still shows without its seconds; View raw has the text the call sends.
+- **A list a person approves a call from does not round its values.** The server-tool approval card's list, shown under
+  `approveWithEdits`, rounded a fraction to two digits, so `0.004` read "0" and `99.999` read "100", and drew `null`,
+  `""`, `[]` and `{}` all as "None". It now shows the number unrounded, with the locale's decimal sign, and an empty
+  string, list and object read "Empty text", "Empty list" and "Empty object". A server tool's own card draws its
+  arguments this way too once an approval is asked on it, and after the answer, since without `approveWithEdits` it is
+  the only list the approver sees. The three questions above, which showed JSON, draw their new lists by the same rule.
+  Other tool cards, and every result, are unchanged. `PayloadDisplay` takes `exact`, which these cards set themselves.
+  A date-and-time argument still shows without its seconds; View raw has the text the call sends.
   Host opt-in: none, but a host in another language translates three new strings, `toolPayloadEmptyText`,
   `toolPayloadEmptyList` and `toolPayloadEmptyObject`, in `UiStrings` and, for the widget, in `WidgetStrings`.
 - **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your

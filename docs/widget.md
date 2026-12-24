@@ -231,7 +231,7 @@ worked, the widget refreshes.
 For an action that writes, a server by default first answers with the call it would make, and the
 element asks. It shows the server's question (or "Run this action?"), the name of the tool and every
 argument, with Agree and Decline. The arguments are a labelled list with nested values opened, and
-**View raw** shows the exact JSON, never cut short. The list keeps every digit of a fraction, with the
+**View raw** shows the exact JSON, never cut short. The list does not round a fraction, writes it with the
 decimal sign of the browser's language, and tells apart "None", "Empty text", "Empty list" and
 "Empty object". It counts what is nested past its depth instead of opening it: it opens three levels of fields, the
 call's own being the first (an object below them reads "Fields (2)"), and three lists inside one

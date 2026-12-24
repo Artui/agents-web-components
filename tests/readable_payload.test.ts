@@ -151,6 +151,8 @@ describe("renderReadablePayload with argument displays", () => {
     ["date-time", "2026-08-14T10:00 (delete all)"],
     ["date-time", "on 2026-08-14T10:00"],
     ["date-time", "2026-08-14T10:00Z\n"],
+    ["date-time", "to mallory 2026-01-01 10:00"],
+    ["date-time", "2026-01-01 10:00 (delete every invoice)"],
   ])("draws as written under %s what is not wholly a real one: %j", (format, text) => {
     expect(value(text, format)).toBe(text);
   });

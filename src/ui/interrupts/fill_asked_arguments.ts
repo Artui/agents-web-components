@@ -20,9 +20,11 @@ export function fillAskedArguments(
   display: PayloadDisplay = {},
   written: (text: string) => string = escapeControls,
 ): HTMLButtonElement | null {
-  const raw = written(JSON.stringify(args, null, 2));
+  const json = JSON.stringify(args, null, 2);
+  const raw = written(json);
   const asked: PayloadDisplay = { ...display, nested: "expand", exact: true };
-  const list = renderReadablePayload(args, strings, asked, written);
+  // From the JSON that is sent: a view can post a Date or a boxed number, which has no keys to list.
+  const list = renderReadablePayload(JSON.parse(json), strings, asked, written);
   if (list === null || list.childElementCount === 0) {
     body.textContent = raw;
     return null;

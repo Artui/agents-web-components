@@ -195,8 +195,8 @@ export interface ToolCallCardOptions {
  * Either region may be drawn by the host instead: `options.formatPayload` is
  * asked about each one and the built-in rendering runs whenever it declines. The
  * arguments are offered from the constructor and the result from {@link settle},
- * because that is when each exists -- so a formatter is asked twice per card,
- * potentially long apart.
+ * because that is when each exists -- so a formatter is asked at least twice per
+ * card, potentially long apart, and again when a region it declined is redrawn.
  *
  * Pure DOM. The host appends {@link element} into its shadow root; all visible
  * text comes from {@link UiStrings}.
@@ -570,18 +570,23 @@ export class ToolCallCard {
     this.#redraw(this.#resultSection, () => this.#drawResult(status, text));
   }
 
-  /** Redraw one region through ``draw``, pressing View raw again when the reader was viewing it. */
+  /** Redraw one region through ``draw``, with View raw as the reader left it: pressed, focused or neither. */
   #redraw(section: Section, draw: () => void): void {
     const { head, body } = section;
     const toggle = head.querySelector(".tool-call-raw-toggle");
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
+    const focused = toggle?.matches(":focus") === true;
     toggle?.remove();
     // A redraw that falls back to raw text sets no marker, so the old one goes first.
     body.removeAttribute("data-formatted");
     draw();
+    // A formatter that has started drawing leaves no toggle to press.
+    const redrawn = head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle");
     if (viewingRaw) {
-      // A formatter that has started drawing leaves no toggle to press.
-      head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+      redrawn?.click();
+    }
+    if (focused) {
+      redrawn?.focus({ preventScroll: true });
     }
   }
 

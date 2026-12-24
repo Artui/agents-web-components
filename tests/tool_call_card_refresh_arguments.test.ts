@@ -200,4 +200,18 @@ describe("ToolCallCard.showExactArguments", () => {
     card(none, {}).showExactArguments();
     expect(none).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps the focus on View raw when the redraw replaces it, and takes it from nothing else", () => {
+    const drawn = card(undefined, { rate: 0.004 });
+    const other = document.createElement("button");
+    document.body.append(drawn.element, other);
+    argsToggle(drawn)?.focus();
+    drawn.showExactArguments();
+    expect(document.activeElement).toBe(argsToggle(drawn));
+    other.focus();
+    drawn.refreshArguments(CATALOG);
+    expect(document.activeElement).toBe(other);
+    drawn.element.remove();
+    other.remove();
+  });
 });
