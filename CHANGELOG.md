@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   others), so a rule for those reaches these cards too. `WidgetStrings` has eight new keys, `toolPayloadViewRaw` and the
   others the chat has under the same names: a page in another language adds them.
 
+### Changed
+
+- **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your
+  approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
+  `{count}` token are the same, so a host's own string still applies.
+  Host opt-in: none, and hosts owe nothing.
+
 ## [0.58.0] — 2026-12-24
 
 ### Changed

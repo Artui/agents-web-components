@@ -825,7 +825,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   jumpToLatest: "Jump to latest",
   announceResponding: "Assistant is responding",
   announceAnswerReady: "Assistant answered",
-  announceAwaitingDecision: "{count} action is waiting for your approval",
+  announceAwaitingDecision: "Waiting for your approval: {count}",
   announceAwaitingAnswer: "A question is waiting for your answer",
   announceStopped: "Response stopped",
   announceFailed: "The response failed",
