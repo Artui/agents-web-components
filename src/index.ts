@@ -76,7 +76,6 @@ export {
   type AgUiRunInputs,
   type AgUiRunRequest,
   type AgUiToolCall,
-  ConnectionLostError,
   type ExecuteTool,
   type InterruptResponse,
   type ResolveInterrupts,
@@ -85,6 +84,7 @@ export {
 } from "./core/agui_client.js";
 export { type AttachmentRef, messageAttachments } from "./core/attachment.js";
 export type { CapabilitiesDocument } from "./core/capabilities_document.js";
+export { ConnectionLostError } from "./core/connection_lost_error.js";
 export {
   type ClientConversationStore,
   type ForkRecord,
