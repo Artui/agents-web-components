@@ -2447,12 +2447,28 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 <td>One connector; <code>data-status</code> is <code>connected</code>, <code>auth</code>, <code>changed</code>, <code>view-changed</code>, <code>sign-in</code>, <code>refused</code>, <code>unreachable</code> or <code>off</code>, and on a read-only row (<code>data-read-only</code>, with <code>data-enabled</code>) <code>connected</code>, <code>auth</code>, <code>team</code> or <code>team-missing</code>.</td>
 </tr>
 <tr>
+<td><code>connector-row-off</code></td>
+<td>Beside <code>connector-row</code>, while the connector is off.</td>
+</tr>
+<tr>
 <td><code>connector-row-button</code></td>
 <td>The row's main button, which opens the connector.</td>
 </tr>
 <tr>
+<td><code>connector-name</code>, <code>connector-host</code>, <code>connector-meta</code></td>
+<td>A row's name, its host, and the line around its status.</td>
+</tr>
+<tr>
 <td><code>connector-status</code></td>
 <td>The row's status line.</td>
+</tr>
+<tr>
+<td><code>connector-status-attention</code>, <code>connector-status-refused</code></td>
+<td>Beside <code>connector-status</code>, while the connector asks for something (to connect, to review, to sign in again), and while its server is refused.</td>
+</tr>
+<tr>
+<td><code>connector-reason</code></td>
+<td>Why the server was refused, in its row and on the connector's screen.</td>
 </tr>
 <tr>
 <td><code>connector-state</code></td>
@@ -2499,12 +2515,28 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 <td>The add form's "One credential for everyone" switch.</td>
 </tr>
 <tr>
+<td><code>connector-shared-label</code>, <code>connector-shared-hint</code>, <code>connector-shared-input</code></td>
+<td>That switch's words, the line under them and its box, beside <code>editor-switch-label</code>, <code>editor-hint</code> and <code>editor-switch-input</code>.</td>
+</tr>
+<tr>
 <td><code>connector-empty</code></td>
 <td>The empty state, with its Add button.</td>
 </tr>
 <tr>
+<td><code>connector-unavailable</code></td>
+<td>The line shown when the list could not be read.</td>
+</tr>
+<tr>
 <td><code>connector-form</code></td>
 <td>The add form.</td>
+</tr>
+<tr>
+<td><code>connector-field-label</code>, <code>connector-field-hint</code>, <code>connector-field-error</code>, <code>connector-form-error</code></td>
+<td>The form's words, beside <code>editor-label</code>, <code>editor-hint</code> and <code>editor-error</code>.</td>
+</tr>
+<tr>
+<td><code>connector-preset-input</code>, <code>connector-name-input</code>, <code>connector-url-input</code>, <code>connector-token-input</code></td>
+<td>Its fields; a name, address or token that is refused is also <code>connector-input-invalid</code>.</td>
 </tr>
 <tr>
 <td><code>connector-notice</code></td>
@@ -2515,20 +2547,56 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 <td>The waiting screen while the popup signs in; its spinner turns at <code>--ag-ui-tool-spin-duration</code>.</td>
 </tr>
 <tr>
+<td><code>connector-spinner</code></td>
+<td>That spinner.</td>
+</tr>
+<tr>
+<td><code>connector-url</code></td>
+<td>The server's address, on the waiting screen and the connector's own.</td>
+</tr>
+<tr>
 <td><code>connector-tools</code></td>
 <td>A connector's tool list.</td>
+</tr>
+<tr>
+<td><code>connector-tools-head</code>, <code>connector-count</code></td>
+<td>The line over that list, and its count of tools.</td>
 </tr>
 <tr>
 <td><code>connector-app-tools</code></td>
 <td>The tools only the connector's view calls, under their title.</td>
 </tr>
 <tr>
+<td><code>connector-app-tools-title</code>, <code>connector-app-tools-note</code></td>
+<td>That title, and the note under it.</td>
+</tr>
+<tr>
 <td><code>connector-tool</code></td>
 <td>One tool; <code>data-status</code> is the test's <code>approved</code>, <code>changed</code> or <code>new</code>, and an approved tool whose view changed carries <code>data-view-changed</code>.</td>
 </tr>
 <tr>
+<td><code>connector-tool-off</code>, <code>connector-tool-removed</code></td>
+<td>Beside <code>connector-tool</code>, while the tool is off, and once the server no longer has it.</td>
+</tr>
+<tr>
+<td><code>connector-tool-name</code>, <code>connector-tool-description</code></td>
+<td>A tool's name and what it does.</td>
+</tr>
+<tr>
+<td><code>connector-tool-switch</code>, <code>connector-tool-input</code></td>
+<td>A tool's switch and its box, beside <code>editor-switch</code> and <code>editor-switch-input</code>.</td>
+</tr>
+<tr>
+<td><code>connector-ask</code>, <code>connector-locked</code></td>
+<td>The line that says a tool asks on each call, and "Asks every time" where that cannot be changed.</td>
+</tr>
+<tr>
 <td><code>connector-tag</code></td>
 <td>A tool's New, Changed, View changed or Removed tag.</td>
+</tr>
+<tr>
+<td><code>connector-tag-changed</code>, <code>connector-tag-removed</code></td>
+<td>Beside <code>connector-tag</code>, on those two.</td>
 </tr>
 <tr>
 <td><code>connector-seg</code></td>

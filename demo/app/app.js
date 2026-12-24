@@ -1351,6 +1351,10 @@ function mount(pathname, restart) {
     $("mention-draft-add").addEventListener("click", () => {
       chat.draft += " today";
     }, { signal });
+    $("mention-open-plan").addEventListener("click", () => {
+      void chat.switchThread(PLAN.id);
+    }, { signal });
+    $("mention-new-chat").addEventListener("click", () => chat.newChat(), { signal });
     chat.addEventListener("ag-ui-submit", (event) => {
       $("mention-out").textContent = JSON.stringify(event.detail.mentions);
     }, { signal });

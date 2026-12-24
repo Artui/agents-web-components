@@ -2256,7 +2256,7 @@ serve is its own <code>401</code> or <code>403</code>.</p>
 <td><code>$defs/triggers</code></td>
 </tr>
 <tr>
-<td><code>GET &lt;url&gt;?trigger=&lt;name&gt;&amp;q=&lt;text&gt;</code></td>
+<td><code>GET &lt;url&gt;?trigger=&lt;name&gt;&amp;q=&lt;text&gt;</code>, and <code>&amp;thread=&lt;id&gt;</code> with a conversation open</td>
 <td><code>200</code> the matches; <code>404</code> for a name the list does not hold</td>
 <td><code>$defs/matches</code></td>
 </tr>
@@ -2294,6 +2294,12 @@ limited to what this caller may see:</p>
   fragment.</li>
 <li><code>q</code> is what the person typed after the trigger. An empty <code>q</code> is valid and answers suggestions.</li>
 <li>A <code>name</code> the list does not hold answers <code>404</code>.</li>
+<li><code>thread</code> is the id of the conversation the person is in, the <code>threadId</code> its <a href="../run/">runs</a> carry, sent under every
+  trigger. It is there so that a server can leave that conversation out of what it offers. It is <strong>optional both ways</strong>:
+  a client leaves the key out while it knows that nothing has been sent in the conversation, and a server may ignore
+  it. A chat whose own conversation store has no <code>isUnsent</code> cannot know that, and names a new conversation too, so a
+  server must accept an id it does not know. It is a <strong>claim from the browser</strong>: a hint for what to leave out, never a
+  reason to offer something, or to say whether a conversation exists.</li>
 <li><code>kind</code> is the server's own word, and one trigger may answer several kinds (people and teams under
   <code>@</code>). <code>id</code> is a string, unique within its kind. <code>description</code> is optional.</li>
 </ul>
@@ -2331,7 +2337,7 @@ limited to what this caller may see:</p>
 <p>The kit's <code>mentions</code> surface, under <code>--data-mentions-url</code>, reads and never writes. It reads the
 trigger list, validates it, and fails it when two entries share a <code>trigger</code> or a <code>name</code>. It then
 searches the list's first trigger by its <code>name</code> with an empty <code>q</code>; <code>--param trigger=&lt;name&gt;</code>
-searches that one instead. A list with no entry passes with a warning, and the search reads
+searches that one instead. It sends no <code>thread</code>, so a server that ignores the key passes. A list with no entry passes with a warning, and the search reads
 <code>skipped</code>, not failed. The surface has no level, so it never changes the level a server reaches.</p>
 
 

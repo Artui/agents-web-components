@@ -2187,6 +2187,9 @@ ends the search. So <code>a@b.com</code> and <code># Heading</code> open nothing
 </tr>
 </tbody>
 </table>
+<p>Each search also says which conversation is open, as <a href="../contract/mentions/#searching"><code>thread</code></a>, once something has
+been sent in it. A server can then leave that conversation out of what <code>#</code> offers. A <code>conversationStore</code> of your
+own without <code>isUnsent</code> names a new conversation too, so a server must accept an id it does not know.</p>
 <p>A click or a tap on a row chooses it. Focus stays in the message field throughout, which names the active row
 to a screen reader (<code>aria-activedescendant</code>), and a key an input method is composing with is left to it.</p>
 <ul>
