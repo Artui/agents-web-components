@@ -14,6 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing was sent has no such key. The mentions contract lists it as optional: a server may ignore it, and treats it
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
+- **Parts for the rest of the connectors view, and for a chosen day of a routine**, where a page could only set
+  colour and size tokens. The add form and the tool switches share `editor-label`, `editor-hint`, `editor-error`,
+  `editor-switch`, `editor-switch-label` and `editor-switch-input` with the skill and routine forms, each with a
+  `connector-*` name beside it. A row's texts are `connector-name`, `connector-host`, `connector-meta` and
+  `connector-reason`; an input is `connector-name-input` and so on; a tool's texts are `connector-tool-name` and
+  `connector-tool-description`. States have parts of their own: `connector-row-off`, `connector-status-attention`,
+  `connector-status-refused`, `connector-input-invalid`, `connector-tool-off`, `connector-tool-removed`,
+  `connector-tag-changed`, `connector-tag-removed` and `routine-day-chosen`. They work the same on
+  `<ag-ui-connectors>` and `<ag-ui-routines>`. Every name is in the
+  [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots).
+  Host opt-in: none, and nothing looks different until a page styles one. A page that already styles a shared
+  `editor-*` part on `ag-ui-chat` now styles the connectors with it. A test that finds `[part="connector-shared"]`
+  or `[part="routine-day"]` by its exact attribute needs `[part~="connector-shared"]`, since the attribute can now
+  hold two names; a `::part()` rule needs no change.
 
 ### Fixed
 

@@ -196,6 +196,7 @@ export class ConnectorsView {
       const strings = this.#strings;
       if (!answer.ok) {
         const line = element("p", "skill-editor-unavailable", strings.connectorsUnavailable);
+        line.setAttribute("part", "connector-unavailable");
         line.setAttribute("role", "alert");
         this.#host.view.show({ title: strings.connectors, body: [line] });
         return;
@@ -305,20 +306,17 @@ export class ConnectorsView {
   #row(entry: ConnectorEntry): HTMLElement {
     const strings = this.#strings;
     const [status, text, reason] = this.#status(entry);
-    const row = element("div", status === "off" ? "skill-row skill-row--off" : "skill-row");
-    row.setAttribute("part", "connector-row");
-    row.dataset["status"] = status;
+    const row = rowBox(entry, status);
     const open = button("skill-row-open", "");
     open.setAttribute("part", "connector-row-button");
-    const line = element("span", "skill-row-line");
-    line.append(element("span", "skill-row-name", entry.name));
     const meta = element("span", "skill-row-meta");
-    const badge = element("span", "connector-status", text);
-    badge.setAttribute("part", "connector-status");
-    meta.append(badge);
-    open.append(line, element("span", "skill-row-desc", entry.host), meta);
+    meta.setAttribute("part", "connector-meta");
+    meta.append(statusBadge(status, text));
+    open.append(...rowTexts(entry), meta);
     if (reason !== undefined) {
-      open.append(element("span", "connector-reason", reason));
+      const why = element("span", "connector-reason", reason);
+      why.setAttribute("part", "connector-reason");
+      open.append(why);
     }
     open.addEventListener("click", () => this.#showDetail(entry));
     row.append(open);
@@ -342,17 +340,14 @@ export class ConnectorsView {
   /** A row the caller only connects to: its on or off, its sign-in, and Connect or Sign out. */
   #readOnlyRow(entry: ReadOnlyConnector): HTMLElement {
     const [status, text, action] = this.#memberStatus(entry);
-    const row = element("div", entry.enabled ? "skill-row" : "skill-row skill-row--off");
-    row.setAttribute("part", "connector-row");
-    row.dataset["status"] = status;
+    const row = rowBox(entry, status);
     row.dataset["readOnly"] = "";
     row.dataset["enabled"] = String(entry.enabled);
     const open = button("skill-row-open", "");
     open.setAttribute("part", "connector-row-button");
-    const line = element("span", "skill-row-line");
-    line.append(element("span", "skill-row-name", entry.name));
-    const meta = this.#stateLine("span", "skill-row-meta", entry, text);
-    open.append(line, element("span", "skill-row-desc", entry.host), meta);
+    const meta = this.#stateLine("span", "skill-row-meta", entry, status, text);
+    meta.setAttribute("part", "connector-meta");
+    open.append(...rowTexts(entry), meta);
     open.addEventListener("click", () => this.#showReadOnly(entry));
     row.append(open);
     if (action !== undefined) {
@@ -365,7 +360,13 @@ export class ConnectorsView {
   }
 
   /** A read-only connector's on or off and its sign-in, as the row and its screen show them. */
-  #stateLine(tag: string, className: string, entry: ReadOnlyConnector, text: string): HTMLElement {
+  #stateLine(
+    tag: string,
+    className: string,
+    entry: ReadOnlyConnector,
+    status: string,
+    text: string,
+  ): HTMLElement {
     const strings = this.#strings;
     const line = element(tag, className);
     const state = element(
@@ -374,9 +375,7 @@ export class ConnectorsView {
       entry.enabled ? strings.connectorOn : strings.connectorOff,
     );
     state.setAttribute("part", "connector-state");
-    const badge = element("span", "connector-status", text);
-    badge.setAttribute("part", "connector-status");
-    line.append(state, badge);
+    line.append(state, statusBadge(status, text));
     return line;
   }
 
@@ -422,11 +421,11 @@ export class ConnectorsView {
     const strings = this.#strings;
     const box = element("div", "connector-app-tools");
     box.setAttribute("part", "connector-app-tools");
-    box.append(
-      element("div", "connector-app-tools-title", strings.connectorAppTools),
-      element("small", "connector-app-tools-note", strings.connectorAppToolsNotice),
-      ...rows,
-    );
+    const title = element("div", "connector-app-tools-title", strings.connectorAppTools);
+    title.setAttribute("part", "connector-app-tools-title");
+    const note = element("small", "connector-app-tools-note", strings.connectorAppToolsNotice);
+    note.setAttribute("part", "connector-app-tools-note");
+    box.append(title, note, ...rows);
     return box;
   }
 
@@ -435,38 +434,22 @@ export class ConnectorsView {
     this.#enter("detail");
     const strings = this.#strings;
     const [status, text, action] = this.#memberStatus(entry);
-    const state = this.#stateLine("p", "connector-detail-status", entry, text);
+    const state = this.#stateLine("p", "connector-detail-status", entry, status, text);
     state.setAttribute("part", "connector-detail-status");
     state.dataset["status"] = status;
-    const body: Node[] = [element("p", "connector-url", entry.host), state];
+    const body: Node[] = [address(entry.host), state];
     if (entry.tools.length === 0) {
       body.push(notice(strings.connectorReadOnlyNoTools));
     } else {
       body.push(notice(strings.connectorReadOnlyNotice));
-      const head = element("div", "connector-tools-head");
-      head.append(element("span", "connector-count", strings.connectorReadOnlyTools));
-      body.push(head);
+      body.push(toolsHead(strings.connectorReadOnlyTools)[0]);
       const list = element("div", "connector-tools");
       list.setAttribute("part", "connector-tools");
-      for (const name of entry.tools) {
-        const row = element("div", "connector-tool");
-        row.setAttribute("part", "connector-tool");
-        row.append(element("code", "connector-tool-name", name));
-        list.append(row);
-      }
+      list.append(...entry.tools.map(toolName));
       body.push(list);
     }
     if (entry.appTools.length > 0) {
-      body.push(
-        this.#appTools(
-          entry.appTools.map((name) => {
-            const row = element("div", "connector-tool");
-            row.setAttribute("part", "connector-tool");
-            row.append(element("code", "connector-tool-name", name));
-            return row;
-          }),
-        ),
-      );
+      body.push(this.#appTools(entry.appTools.map(toolName)));
     }
     const footer: Node[] = [];
     if (action !== undefined) {
@@ -500,10 +483,13 @@ export class ConnectorsView {
     form.setAttribute("part", "connector-form");
     form.noValidate = true;
     const name = input("text");
+    name.setAttribute("part", "connector-name-input");
     const url = input("url");
+    url.setAttribute("part", "connector-url-input");
     url.spellcheck = false;
     url.placeholder = strings.connectorUrlPlaceholder;
     const token = input("password");
+    token.setAttribute("part", "connector-token-input");
     token.autocomplete = "off";
     const nameField = field("name", strings.connectorName, name, strings.connectorNameHint);
     const urlField = field("url", strings.connectorUrl, url, strings.connectorUrlHint);
@@ -511,16 +497,19 @@ export class ConnectorsView {
     tokenField.wrap.hidden = true;
     const shared = input("checkbox");
     shared.id = "connector-field-shared";
+    shared.setAttribute("part", "editor-switch-input connector-shared-input");
     const sharedSwitch = element("label", "skill-switch connector-shared") as HTMLLabelElement;
-    sharedSwitch.setAttribute("part", "connector-shared");
+    sharedSwitch.setAttribute("part", "editor-switch connector-shared");
     sharedSwitch.htmlFor = shared.id;
     const sharedText = element("span", "");
-    sharedText.append(
-      element("b", "", strings.connectorShared),
-      element("small", "", strings.connectorSharedHint),
-    );
+    const sharedLabel = element("b", "", strings.connectorShared);
+    sharedLabel.setAttribute("part", "editor-switch-label connector-shared-label");
+    const sharedHint = element("small", "", strings.connectorSharedHint);
+    sharedHint.setAttribute("part", "editor-hint connector-shared-hint");
+    sharedText.append(sharedLabel, sharedHint);
     sharedSwitch.append(sharedText, shared);
     const formError = element("div", "skill-form-error");
+    formError.setAttribute("part", "editor-error connector-form-error");
     formError.setAttribute("role", "alert");
     formError.hidden = true;
     const save = button("skill-editor-btn skill-editor-btn--primary", strings.connectorSaveConnect);
@@ -529,6 +518,7 @@ export class ConnectorsView {
     let preset: ConnectorPreset | undefined;
     if (presets.length > 0) {
       const select = document.createElement("select");
+      select.setAttribute("part", "connector-preset-input");
       for (const [value, text] of [
         ["", strings.connectorCustom],
         ...presets.map((option, at) => [String(at), option.name]),
@@ -635,6 +625,7 @@ export class ConnectorsView {
     const wrap = element("div", "connector-wait");
     wrap.setAttribute("part", "connector-wait");
     const spinner = element("div", "connector-spinner");
+    spinner.setAttribute("part", "connector-spinner");
     spinner.setAttribute("role", "progressbar");
     spinner.setAttribute("aria-label", fill(strings.connectorWaiting, entry));
     const line = notice(strings.connectorBlocked);
@@ -658,7 +649,7 @@ export class ConnectorsView {
       spinner,
       element("h3", "", fill(strings.connectorWaiting, entry)),
       element("p", "", strings.connectorWaitingBody),
-      element("p", "connector-url", entry.host),
+      address(entry.host),
       line,
       buttons,
     );
@@ -779,7 +770,7 @@ export class ConnectorsView {
 
   #drawDetail(entry: ConnectorEntry, test: ConnectorTest | undefined): void {
     const strings = this.#strings;
-    const body: Node[] = [element("p", "connector-url", entry.url)];
+    const body: Node[] = [address(entry.url)];
     const footer: Node[] = [];
     const remove = button("skill-editor-btn skill-editor-btn--danger", strings.connectorRemove);
     remove.setAttribute("part", "editor-button connector-remove");
@@ -820,7 +811,9 @@ export class ConnectorsView {
       if (test === undefined) {
         body.push(notice(strings.connectorTesting));
       } else if (test.kind === "refused") {
-        body.push(notice(test.reason, "connector-notice connector-reason"));
+        const why = notice(test.reason, "connector-notice connector-reason");
+        why.setAttribute("part", "connector-notice connector-reason");
+        body.push(why);
       } else if (test.kind === "unreachable") {
         body.push(notice(strings.connectorUnreachableBody));
       } else if (test.kind === "signIn") {
@@ -848,7 +841,7 @@ export class ConnectorsView {
       const always = on && entry.alwaysAllowedTools.includes(tool.name) && tool.canAlwaysAllow;
       choices.set(tool.name, { on, always });
     }
-    const count = element("span", "connector-count");
+    const [head, count] = toolsHead(strings.connectorNoTools);
     const recount = (): void => {
       const on = [...choices.values()].filter((choice) => choice.on).length;
       count.textContent = fill(strings.connectorToolsOn, { on, count: test.tools.length });
@@ -877,16 +870,14 @@ export class ConnectorsView {
       return { tool, choice: { on, always: false } };
     });
     for (const name of test.removed) {
-      const row = element("div", "connector-tool connector-tool--removed");
-      row.setAttribute("part", "connector-tool");
-      row.append(
-        element("code", "connector-tool-name", name),
-        toolTag(strings.connectorToolRemoved),
-        element("span", "connector-tool-desc", strings.connectorToolRemovedBody),
-      );
+      const row = toolName(name);
+      row.classList.add("connector-tool--removed");
+      row.setAttribute("part", "connector-tool connector-tool-removed");
+      const gone = element("span", "connector-tool-desc", strings.connectorToolRemovedBody);
+      gone.setAttribute("part", "editor-hint connector-tool-description");
+      row.append(toolTag(strings.connectorToolRemoved, "removed"), gone);
       list.append(row);
     }
-    const head = element("div", "connector-tools-head");
     if (test.tools.length > 0) {
       const all = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorTurnAllOn);
       all.setAttribute("part", "editor-button connector-turn-all-on");
@@ -895,11 +886,9 @@ export class ConnectorsView {
           turnOn();
         }
       });
-      head.append(count, all);
-    } else {
-      head.append(element("span", "connector-count", strings.connectorNoTools));
+      head.append(all);
+      recount();
     }
-    recount();
     body.push(head, list);
     if (forView.length > 0) {
       body.push(
@@ -963,26 +952,34 @@ export class ConnectorsView {
   ): readonly [HTMLElement, () => void] {
     const strings = this.#strings;
     const row = element("div", "connector-tool");
-    row.setAttribute("part", "connector-tool");
     row.dataset["status"] = tool.status;
     const label = element("label", "skill-switch");
+    label.setAttribute("part", "editor-switch connector-tool-switch");
     const text = element("span", "");
-    text.append(element("b", "connector-tool-name", tool.name));
-    text.append(element("small", "", tool.description));
+    const name = element("b", "connector-tool-name", tool.name);
+    name.setAttribute("part", "editor-switch-label connector-tool-name");
+    const description = element("small", "", tool.description);
+    description.setAttribute("part", "editor-hint connector-tool-description");
+    text.append(name, description);
     const box = input("checkbox");
+    box.setAttribute("part", "editor-switch-input connector-tool-input");
     box.checked = choice.on;
     const switchName = forView ? strings.connectorToolForView : strings.connectorToolInRun;
     box.setAttribute("aria-label", fill(switchName, tool));
     label.append(text, box);
     row.append(label);
     if (tool.status !== "approved") {
-      const tag = tool.status === "new" ? strings.connectorToolNew : strings.connectorToolChanged;
-      row.append(toolTag(tag));
+      row.append(
+        tool.status === "new"
+          ? toolTag(strings.connectorToolNew)
+          : toolTag(strings.connectorToolChanged, "changed"),
+      );
     } else if (tool.viewChanged) {
       row.dataset["viewChanged"] = "";
       row.append(toolTag(strings.connectorToolViewChanged));
     }
     const ask = element("div", "connector-ask");
+    ask.setAttribute("part", "connector-ask");
     ask.append(element("span", "", strings.connectorOnEachCall));
     if (tool.canAlwaysAllow && !forView) {
       const group = element("span", "connector-seg");
@@ -1016,18 +1013,26 @@ export class ConnectorsView {
       group.append(askButton, always);
       ask.append(group);
     } else {
-      ask.append(element("span", "connector-locked", strings.connectorAsksEveryTime));
+      const locked = element("span", "connector-locked", strings.connectorAsksEveryTime);
+      locked.setAttribute("part", "connector-locked");
+      ask.append(locked);
     }
     row.append(ask);
-    const sync = (): void => {
-      choice.on = box.checked;
+    const show = (): void => {
       ask.hidden = !choice.on;
       row.classList.toggle("connector-tool--off", !choice.on);
+      row.setAttribute("part", "connector-tool");
+      if (!choice.on) {
+        row.setAttribute("part", "connector-tool connector-tool-off");
+      }
+    };
+    const sync = (): void => {
+      choice.on = box.checked;
+      show();
       recount();
     };
     box.addEventListener("change", sync);
-    ask.hidden = !choice.on;
-    row.classList.toggle("connector-tool--off", !choice.on);
+    show();
     return [
       row,
       () => {
@@ -1090,9 +1095,77 @@ function notice(text: string, className = "connector-notice"): HTMLElement {
   return node;
 }
 
-function toolTag(text: string): HTMLElement {
+function rowBox(entry: ListedConnector, status: string): HTMLElement {
+  const row = element("div", entry.enabled ? "skill-row" : "skill-row skill-row--off");
+  row.setAttribute("part", "connector-row");
+  if (!entry.enabled) {
+    row.setAttribute("part", "connector-row connector-row-off");
+  }
+  row.dataset["status"] = status;
+  return row;
+}
+
+/** A row's name and host. */
+function rowTexts(entry: ListedConnector): readonly HTMLElement[] {
+  const line = element("span", "skill-row-line");
+  const name = element("span", "skill-row-name", entry.name);
+  name.setAttribute("part", "connector-name");
+  line.append(name);
+  const host = element("span", "skill-row-desc", entry.host);
+  host.setAttribute("part", "connector-host");
+  return [line, host];
+}
+
+/** The statuses drawn to be noticed: each waits for the reader to connect or to review. */
+const ATTENTION: ReadonlySet<string> = new Set(["auth", "changed", "sign-in", "view-changed"]);
+
+function statusBadge(status: string, text: string): HTMLElement {
+  const node = element("span", "connector-status", text);
+  node.setAttribute("part", "connector-status");
+  if (ATTENTION.has(status)) {
+    node.setAttribute("part", "connector-status connector-status-attention");
+  } else if (status === "refused") {
+    node.setAttribute("part", "connector-status connector-status-refused");
+  }
+  return node;
+}
+
+/** The line that says which server a screen is about. */
+function address(text: string): HTMLElement {
+  const node = element("p", "connector-url", text);
+  node.setAttribute("part", "connector-url");
+  return node;
+}
+
+/** The line above a tool list, and the text in it. */
+function toolsHead(text: string): readonly [HTMLElement, HTMLElement] {
+  const head = element("div", "connector-tools-head");
+  head.setAttribute("part", "connector-tools-head");
+  const count = element("span", "connector-count", text);
+  count.setAttribute("part", "connector-count");
+  head.append(count);
+  return [head, count];
+}
+
+/** The row of a tool that has a name and no switch. */
+function toolName(name: string): HTMLElement {
+  const row = element("div", "connector-tool");
+  row.setAttribute("part", "connector-tool");
+  const code = element("code", "connector-tool-name", name);
+  code.setAttribute("part", "connector-tool-name");
+  row.append(code);
+  return row;
+}
+
+/** A tool's tag; one that warns names its state, since a host's rule cannot read the row's. */
+function toolTag(text: string, state?: "changed" | "removed"): HTMLElement {
   const node = element("span", "connector-tag", text);
   node.setAttribute("part", "connector-tag");
+  if (state === "changed") {
+    node.setAttribute("part", "connector-tag connector-tag-changed");
+  } else if (state === "removed") {
+    node.setAttribute("part", "connector-tag connector-tag-removed");
+  }
   return node;
 }
 
@@ -1108,9 +1181,16 @@ function input(type: string): HTMLInputElement {
   return node;
 }
 
+type FieldKey = "preset" | "name" | "url" | "token";
+
+/** A field's part, with the name a host styles a refused one by. */
+function inputPart(key: FieldKey, invalid: boolean): string {
+  return invalid ? `connector-${key}-input connector-input-invalid` : `connector-${key}-input`;
+}
+
 /** A labelled field as the skill form draws one: its control, hint and error line. */
 function field(
-  key: string,
+  key: FieldKey,
   label: string,
   control: HTMLInputElement | HTMLSelectElement,
   hint: string,
@@ -1123,12 +1203,15 @@ function field(
   const wrap = element("div", "skill-field");
   wrap.dataset["field"] = key;
   const caption = element("label", "skill-field-label", label) as HTMLLabelElement;
+  caption.setAttribute("part", "editor-label connector-field-label");
   control.id = `connector-field-${key}`;
   caption.htmlFor = control.id;
   const error = element("div", "skill-field-error");
+  error.setAttribute("part", "editor-error connector-field-error");
   error.setAttribute("role", "alert");
   error.hidden = true;
   const note = element("div", "skill-field-hint", hint);
+  note.setAttribute("part", "editor-hint connector-field-hint");
   wrap.append(caption, control, error, note);
   return {
     wrap,
@@ -1138,6 +1221,7 @@ function field(
       error.textContent = message ?? "";
       error.hidden = message === null;
       wrap.classList.toggle("skill-field--bad", message !== null);
+      control.setAttribute("part", inputPart(key, message !== null));
     },
   };
 }
