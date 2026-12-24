@@ -322,7 +322,7 @@ describe("<ag-ui-routines>", () => {
     });
 
     it.each([
-      ["absent", {}],
+      ["absent", { canOpenThread: undefined }],
       ["true", { canOpenThread: true }],
     ])("stays a button when canOpenThread is %s", async (_case, sent) => {
       const { drawn, opened } = await lastResults(sent);
@@ -331,6 +331,42 @@ describe("<ag-ui-routines>", () => {
         ["BUTTON", "Running"],
       ]);
       expect(opened).toEqual(["t-standup", "t-now"]);
+    });
+
+    it("is plain text for a recorded standing duty, whose threads are its sponsor's", async () => {
+      const { dutyList, dutyRuns, runsFinished, runsNever } = recorded.answers;
+      const runs: Record<string, unknown> = {
+        "1": runsFinished.body,
+        "2": runsNever.body,
+        "3": dutyRuns.body,
+      };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          const id = /([^/]+)\/runs\/$/.exec(url)?.[1];
+          return json(200, id === undefined ? dutyList.body : runs[id]);
+        }),
+      );
+      const el = routines({ "data-routines-url": URL_A });
+      const opened: string[] = [];
+      el.addEventListener(ROUTINES_OPEN_THREAD_EVENT, (event) =>
+        opened.push((event as CustomEvent<{ threadId: string }>).detail.threadId),
+      );
+      document.body.append(el);
+      await flush();
+
+      const drawn = dutyList.body.routines.map(({ id, name }) => {
+        const last = q(el, `[data-routine-id='${id}'] [part='routine-last']`);
+        last.click();
+        return [name, last.tagName, last.textContent];
+      });
+
+      expect(drawn).toEqual([
+        ["standup", "BUTTON", "Finished"],
+        ["cleanup", "SPAN", "Not run yet"],
+        ["triage inbox", "SPAN", "Finished"],
+      ]);
+      expect(opened).toEqual([runsFinished.body.runs[0]?.threadId]);
     });
   });
 
