@@ -1823,6 +1823,9 @@
             <label class="ctl check" title="Call preventDefault() on ag-ui-open-thread, as a host routing threads across agents would"
               ><input type="checkbox" id="cs-route" /><span>Host takes ag-ui-open-thread</span></label
             >
+            <label class="ctl check" title="A name for each agent id, set and cleared while the cards are on screen"
+              ><input type="checkbox" id="cs-names" /><span>chat.formatAgentName</span></label
+            >
             <label class="ctl"
               ><span>Placement</span>
               <select id="cs-placement">
@@ -1846,6 +1849,17 @@
               approval, so its link reads "The researcher task needs you", in the danger colour,
               and the parent shows no approve button. Follow it: the approval is in the child's
               thread.
+            </li>
+            <li>
+              <strong>The mentioned agent (0.63.0).</strong> The third card handed its task to
+              @archivist, which runs on the configuration <code>assistant</code>: its link reads
+              "Open the archivist task", from the call's own arguments, after a reload too.
+            </li>
+            <li>
+              <strong>Names for agent ids (0.63.0).</strong> Tick chat.formatAgentName: the first two
+              links and the report's title and link change at once, the archivist's stays. Follow one
+              with the box above ticked: the event still holds the id. In "children-reports" one name
+              has markup in it, and shows it as text. Untick, and the ids are back.
             </li>
             <li>
               <strong>The breadcrumb.</strong> On a child, a line under the header reads "From

@@ -10,8 +10,16 @@
 
 import { describe, expect, it } from "vitest";
 
+import { renderChildSessionMessage } from "../src/ui/progress/child_session_report.js";
 import { renderEnqueuedMessages } from "../src/ui/transcript/enqueued_messages.js";
-import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import { DEFAULT_UI_STRINGS, type UiStrings } from "../src/ui/ui_strings.js";
+
+/** Drawn as the chat draws it, a child's agent under its own id. */
+function draw(content: unknown, caption: string, strings: UiStrings, allowImages: boolean): Node {
+  return renderEnqueuedMessages(content, caption, strings, allowImages, (message, images) =>
+    renderChildSessionMessage(message, strings, images, message.agentName),
+  );
+}
 
 function bubbles(node: Node): string[] {
   const holder = document.createElement("div");
@@ -25,7 +33,7 @@ function drawsNothing(node: Node): boolean {
 
 describe("renderEnqueuedMessages", () => {
   it("draws a user message's string content as a user bubble, under the caption", () => {
-    const node = renderEnqueuedMessages(
+    const node = draw(
       { messages: [{ id: "u1", role: "user", content: "Compare with last week" }] },
       "Added during the run",
       DEFAULT_UI_STRINGS,
@@ -45,7 +53,7 @@ describe("renderEnqueuedMessages", () => {
   });
 
   it("joins the text parts of a parts list, and skips every other part", () => {
-    const node = renderEnqueuedMessages(
+    const node = draw(
       {
         messages: [
           {
@@ -69,7 +77,7 @@ describe("renderEnqueuedMessages", () => {
   });
 
   it("draws one user bubble per user message, in order, and none for anyone else", () => {
-    const node = renderEnqueuedMessages(
+    const node = draw(
       {
         messages: [
           { role: "user", content: "one" },
@@ -95,7 +103,7 @@ describe("renderEnqueuedMessages", () => {
   });
 
   it("draws a child's report as its card, with no caption when no user line came in", () => {
-    const node = renderEnqueuedMessages(
+    const node = draw(
       {
         messages: [
           {
@@ -119,7 +127,7 @@ describe("renderEnqueuedMessages", () => {
   });
 
   it("draws a model's text as an answer's bubble, with no caption when no user line came in", () => {
-    const node = renderEnqueuedMessages(
+    const node = draw(
       { messages: [{ role: "assistant", content: "**Up** 4%\n\n```\nselect 1\n```" }] },
       "caption",
       DEFAULT_UI_STRINGS,
@@ -135,7 +143,7 @@ describe("renderEnqueuedMessages", () => {
   });
 
   it("draws a file with no user line beside it, and no caption", () => {
-    const node = renderEnqueuedMessages(
+    const node = draw(
       {
         messages: [
           {
@@ -155,7 +163,7 @@ describe("renderEnqueuedMessages", () => {
   });
 
   it("neither fetches nor links a file held at an address", () => {
-    const node = renderEnqueuedMessages(
+    const node = draw(
       {
         messages: [
           {
@@ -192,9 +200,7 @@ describe("renderEnqueuedMessages", () => {
       null,
       "text",
     ]) {
-      expect(
-        drawsNothing(renderEnqueuedMessages(content, "caption", DEFAULT_UI_STRINGS, false)),
-      ).toBe(true);
+      expect(drawsNothing(draw(content, "caption", DEFAULT_UI_STRINGS, false))).toBe(true);
     }
   });
 });

@@ -63,18 +63,18 @@ function hosted(...nodes: readonly Node[]): HTMLElement {
 
 it("names a child session's link while the child waits on a person, and only then", () => {
   const receipt = { agentId: "helper", threadId: "c1", runId: null };
-  const link = new ChildSessionLink(receipt, () => {});
+  const link = new ChildSessionLink(receipt, null, () => {});
   const host = hosted(link.element);
   const waiting = () => reached(host, "div::part(child-session-link-waiting)");
-  link.update(DEFAULT_UI_STRINGS, "running");
+  link.update(DEFAULT_UI_STRINGS, "running", "helper");
   expect(waiting()).toEqual([]);
-  link.update(DEFAULT_UI_STRINGS, "waiting");
+  link.update(DEFAULT_UI_STRINGS, "waiting", "helper");
   expect(waiting()).toEqual([link.element]);
   expect(reached(host, "div::part(child-session-link)")).toEqual([link.element]);
-  link.update(DEFAULT_UI_STRINGS, "failed");
+  link.update(DEFAULT_UI_STRINGS, "failed", "helper");
   expect(waiting()).toEqual([]);
-  link.update(DEFAULT_UI_STRINGS, "waiting");
-  link.update(DEFAULT_UI_STRINGS, null);
+  link.update(DEFAULT_UI_STRINGS, "waiting", "helper");
+  link.update(DEFAULT_UI_STRINGS, null, "helper");
   expect(waiting()).toEqual([]);
   expect(reached(host, "div::part(child-session-link)")).toEqual([link.element]);
 });
@@ -92,6 +92,7 @@ it("tells a child's question, and the report of a child that failed, from other 
       },
       DEFAULT_UI_STRINGS,
       false,
+      "helper",
     );
   const plain = draw({});
   const done = draw({ outcome: "completed" });

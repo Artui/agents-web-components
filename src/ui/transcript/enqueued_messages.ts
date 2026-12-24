@@ -1,8 +1,10 @@
 import { PYDANTIC_AI_ACTIVITY_TYPE } from "../../constants.js";
 import { attachCopyButtons } from "../excerpts/attach_copy_buttons.js";
 import { renderModelFile } from "../model_files/model_file.js";
-import { childSessionMessage } from "../progress/child_session_message.js";
-import { renderChildSessionMessage } from "../progress/child_session_report.js";
+import {
+  type ChildSessionMessage,
+  childSessionMessage,
+} from "../progress/child_session_message.js";
 import { renderRunNotice } from "../progress/run_notice.js";
 import type { UiStrings } from "../ui_strings.js";
 import { renderMarkdown } from "./render_markdown.js";
@@ -24,7 +26,8 @@ import { renderMarkdown } from "./render_markdown.js";
  *
  * A child session's report or question (`metadata.origin` `task_output` or
  * `task_question`) is drawn as a card from the child, from its plain `body`,
- * never as the framed text the model saw; the caption is for user lines only.
+ * never as the framed text the model saw; the caption is for user lines only. The
+ * chat draws it, with `drawChild`, because it names the agent and may rename it.
  * That body is markdown, drawn as an answer's is, images under `allowImages` alone.
  *
  * The bubbles land inside the answer group the run is drawing, which is where
@@ -36,6 +39,7 @@ export function renderEnqueuedMessages(
   caption: string,
   strings: UiStrings,
   allowImages: boolean,
+  drawChild: (message: ChildSessionMessage, allowImages: boolean) => Node,
 ): Node {
   const messages = recordOf(content)?.["messages"];
   const wrapper = document.createElement("div");
@@ -58,7 +62,7 @@ export function renderEnqueuedMessages(
     }
     const child = childSessionMessage(record["metadata"]);
     if (child !== null) {
-      wrapper.append(renderChildSessionMessage(child, strings, allowImages));
+      wrapper.append(drawChild(child, allowImages));
       continue;
     }
     const text = textOf(record["content"]);

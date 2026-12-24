@@ -714,6 +714,29 @@ reads `childReportMore` ("Show more") or `childReportLess` ("Show less") and car
 no button. The cut follows the panel's width, an opened report stays open until it is closed or
 the transcript is drawn again, and a link past the cut opens the report when focus reaches it.
 
+#### What an agent is called
+
+A receipt's `agent_id` and a report's `agentName` name the configuration an agent runs on, which is
+often a slug, and which several named agents may share. So the links and the titles above say:
+
+- **the handle the person mentioned**, on the link of a `delegate_to` card, read from the call's
+  `handle` argument, live and after a reload. A report or a question from the thread that card
+  started says it too, while the card is in the transcript. A call with no `handle` to read falls
+  back to the next line;
+- **`formatAgentName`** for any other agent, given its id, where you set it;
+- **the id** otherwise.
+
+```js
+const names = { "invoice-research-v2": "Invoice research" };
+chat.formatAgentName = (agentId) => names[agentId] ?? agentId;
+```
+
+It is not asked for a mentioned handle, which is already the name the person typed. Setting the property
+renames the links and the titles on screen, and `null` puts the ids back; when your names arrive late, set
+it again. What it returns is set as text, never as markup. If it throws, the console says so and the id
+stands; the id stands too for a blank name or anything but a string, a promise included.
+`data-agent-id` and the event below keep the id.
+
 **Opening a thread asks first.** A link, a report's link or the breadcrumb dispatches
 **`ag-ui-open-thread`** (`OPEN_THREAD_EVENT`, detail `{ agentId, threadId }`,
 typed `OpenThreadDetail`), bubbling, composed and cancelable. `agentId` is the
@@ -733,7 +756,7 @@ chat.addEventListener("ag-ui-open-thread", (event) => {
 });
 ```
 
-Nothing to opt into. The breadcrumb and the needs-you wording wait for a list:
+None of this but `formatAgentName` needs an opt-in. The breadcrumb and the needs-you wording wait for a list:
 after a reload straight onto a child under a remote store, that is the first
 drawer open, switch or `data-thread-status` tick.
 
