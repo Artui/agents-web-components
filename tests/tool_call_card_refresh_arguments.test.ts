@@ -153,8 +153,33 @@ describe("ToolCallCard.refreshArguments", () => {
     fail = true;
     expect(() => drawn.refreshArguments(CATALOG)).not.toThrow();
     expect(error).toHaveBeenCalledWith(
+      "ag-ui-chat: formatToolPayload failed on the arguments of a call",
+      expect.any(Error),
+    );
+  });
+
+  it("logs a redraw that fails for a reason other than the formatter", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const drawn = card();
+    vi.spyOn(
+      drawn.element.querySelector(".tool-call-args") as Element,
+      "querySelector",
+    ).mockImplementation(() => {
+      throw new Error("boom");
+    });
+    expect(() => drawn.refreshArguments(CATALOG)).not.toThrow();
+    expect(error).toHaveBeenCalledWith(
       "ag-ui-chat: a tool card's arguments could not be redrawn",
       expect.any(Error),
+    );
+  });
+
+  it("names its View raw control and its regions by their own parts alone", () => {
+    const drawn = card();
+    expect(argsToggle(drawn)?.getAttribute("part")).toBe("tool-card-raw-toggle");
+    drawn.settle("done", "plain text");
+    expect(drawn.element.querySelector(".tool-call-result")?.getAttribute("part")).toBe(
+      "tool-card-result tool-card-result-raw",
     );
   });
 });

@@ -597,12 +597,16 @@ export class ToolCallCard {
     this.#redraw(this.#resultSection, () => this.#drawResult(status, text));
   }
 
-  /** Redraw one region through ``draw``, with View raw as the reader left it: pressed, focused or neither. */
+  /**
+   * Redraw one region through ``draw``, with View raw as the reader left it: pressed, focused or neither.
+   * Focus inside what a host drew stays there if that node is drawn again, else goes to View raw.
+   */
   #redraw(section: Section, draw: () => void): void {
     const { head, body } = section;
     const toggle = head.querySelector(".tool-call-raw-toggle");
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
     const focused = toggle?.matches(":focus") === true;
+    const held = body.querySelector<HTMLElement>(":focus");
     toggle?.remove();
     // A redraw that falls back to raw text sets no marker, so the old one goes first.
     markPayload(body, false);
@@ -612,8 +616,8 @@ export class ToolCallCard {
     if (viewingRaw) {
       redrawn?.click();
     }
-    if (focused) {
-      redrawn?.focus({ preventScroll: true });
+    if (focused || held !== null) {
+      (held !== null && body.contains(held) ? held : redrawn)?.focus({ preventScroll: true });
     }
   }
 

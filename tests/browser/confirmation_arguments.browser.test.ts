@@ -65,6 +65,56 @@ function inside(card: HTMLElement): void {
   expect(getComputedStyle(region).fontFamily).toBe(getComputedStyle(card).fontFamily);
 }
 
+/** A server tool's card with a field the host drew, focused, once an approval is asked on it. */
+async function approveOver(asked: (field: HTMLInputElement) => Node | null) {
+  const field = document.createElement("input");
+  let ask = (): void => {};
+  const asks = new Promise<void>((resolve) => {
+    ask = resolve;
+  });
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("endpoint", "/agent/");
+  el.setAttribute("placement", "embedded");
+  el.setAttribute("data-tool-display", "full");
+  el.agentFactory = () =>
+    makeFakeAgent({
+      script: async (emit) => {
+        emit.runStart();
+        emit.toolCall("c1", "pay", ARGS);
+        await asks;
+        emit.interrupt([{ id: "i1", reason: "tool_call", toolCallId: "c1" } as never]);
+      },
+    }).agent;
+  document.body.append(el);
+  el.formatToolPayload = (payload) =>
+    payload.kind === "arguments" && payload.asked ? asked(field) : field;
+  void el.sendMessage("go");
+  const root = el.shadowRoot as ShadowRoot;
+  await vi.waitFor(() => expect(root.contains(field)).toBe(true));
+  root.querySelector<HTMLElement>('.tool-call [aria-expanded="false"]')?.click();
+  field.focus();
+  expect(root.activeElement).toBe(field);
+  ask();
+  await vi.waitFor(() => expect(root.querySelector(".approval-btn--approve")).not.toBeNull());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  return { root, field };
+}
+
+describe("focus in what a host drew, when an approval asks about it", () => {
+  it("stays where the host draws the same node again", async () => {
+    const { root, field } = await approveOver((same) => same);
+    expect(root.activeElement).toBe(field);
+  });
+
+  it.each([
+    ["another node", () => document.createElement("input")],
+    ["the built-in list", () => null],
+  ])("goes to View raw, not to the approval, where %s replaces it", async (_, asked) => {
+    const { root } = await approveOver(asked);
+    expect(root.activeElement?.className).toBe("tool-call-raw-toggle");
+  });
+});
+
 describe("the arguments a card asks about", () => {
   it("are styled by a page through the parts of their state, one state at a time", async () => {
     const sheet = document.createElement("style");

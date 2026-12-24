@@ -204,20 +204,21 @@ describe.each(CARDS)("the host's formatter on $name", ({ draw, source, toolName 
 
   it("falls to the list, and can be answered, when it declines or throws", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const declined = await draw(() => null);
-    expect(labels(declined)).toEqual(["Rate", "0.004", "Note", "Empty text"]);
-    document.body.replaceChildren();
+    // A plain JavaScript host may return nothing at all.
+    for (const nothing of [null, undefined as unknown as null]) {
+      const declined = await draw(() => nothing);
+      expect(labels(declined)).toEqual(["Rate", "0.004", "Note", "Empty text"]);
+      document.body.replaceChildren();
+    }
 
-    const thrown = await draw((payload) => {
-      if (payload.kind === "arguments" && payload.asked) {
-        throw new Error("boom");
-      }
-      return null;
+    // On every payload, so on the tool card drawn before the question too.
+    const thrown = await draw(() => {
+      throw new Error("boom");
     });
     expect(labels(thrown)).toEqual(["Rate", "0.004", "Note", "Empty text"]);
     expect(viewRaw(thrown)).not.toBeNull();
     expect(error).toHaveBeenCalledWith(
-      "ag-ui-chat: formatToolPayload failed on a call to be approved",
+      "ag-ui-chat: formatToolPayload failed on the arguments of a call",
       expect.any(Error),
     );
   });
@@ -301,6 +302,20 @@ describe("<ag-ui-widgets> and the cards it has drawn", () => {
 });
 
 describe("the state parts of a readable list", () => {
+  it("say exact text is shown where every argument is hidden from the list", () => {
+    const node = document.createElement("div");
+    const hidden = new Map([["trace", { hidden: true }]]);
+    const request = { toolName: "x", args: { trace: "t-1" } };
+    void requestConfirmation(node, request, { display: { arguments: hidden } });
+    expect(region(node)?.getAttribute("part")).toBe("confirm-args confirm-args-raw");
+  });
+
+  it("name View raw on a view's question as on a confirmation", async () => {
+    expect(viewRaw(await viewAsks(() => null))?.getAttribute("part")).toBe(
+      "tool-card-raw-toggle confirm-raw-toggle",
+    );
+  });
+
   it("names each kind of value a host may style apart, and whether raw text is shown", async () => {
     const args = { note: null, paid: true, deep: { a: { b: { c: 1 } } }, tags: ["x", null], n: 1 };
     const node = document.createElement("div");

@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   about the confirmation of a client-side tool and the question an MCP App or a connector's view asks, and again about a
   server tool's card when an approval is asked on it. `<ag-ui-widget>` and `<ag-ui-widgets>` have the property too, for
   a saved widget's question, and `requestConfirmation` takes it as `formatPayload`. View raw stays beside what it draws
-  there, and one that throws there is logged and the built-in list drawn.
+  there. One that throws on a call's arguments, on any card, is logged and the built-in list drawn: a throw used to
+  leave no tool card, and so an approval with nothing to read or a confirmation that was never asked.
   Host opt-in: a host that sets no formatter owes nothing. One that does is now asked on these cards, so check what it
   returns there. Its payload says `asked: true`, for a formatter that rounds or shortens, and `source` (the new
   `ToolPayloadSource`) when an MCP App, a connector or a widget makes the call, whose tool may share a name with yours.

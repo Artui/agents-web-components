@@ -343,10 +343,13 @@ chat.formatToolPayload = (payload) => {
 ```
 
 - **View raw stays** beside what you draw, with the exact call. What you round or leave out is approved all the same.
-- **A formatter that throws** is logged there and the built-in list is drawn, so the person can still answer.
+- **A formatter that throws** on a call's arguments is logged and the built-in list is drawn, on every card, so the
+  person can still read the call and answer.
 - A returned string has its control characters spelled out on the three questions; a node is placed as it is.
 - `args` is a copy on those questions, so changing it changes nothing that is sent.
 - Return a new node each time: a client tool's card and its confirmation are on screen together.
+- When an approval is asked, what you return replaces what you drew before, so text typed into a field there is lost
+  unless you return the same node. Focus in a node that is replaced goes to View raw.
 - The approval card's own list, shown under `approveWithEdits`, is not offered. `approvalRenderer` replaces that card.
 
 A gated call carries the decision (`approved by you` / `declined by you`, part
