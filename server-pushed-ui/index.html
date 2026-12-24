@@ -3163,7 +3163,10 @@ still running, or, where the form was changed meanwhile, that the first one was 
 that does not keep the key saves again.</p>
 <p>When nothing can be kept up to date, the form says so and offers a snapshot,
 which it never picks by itself. Any refusal leaves the form open with what was
-typed, and a redraw of the surface leaves the form as it is.</p>
+typed, and a redraw of the surface leaves the form as it is. A live widget with data that stays as it was
+saved is not shared: django-ag-ui from 0.120.0 gives the
+<a href="../contract/widgets/#why-a-scope-is-refused">reason</a> <code>frozen_path</code>, and the form then says so in its own words,
+<code>saveFrozenPath</code>. For any other refusal of who can see it, it shows the server's message.</p>
 <p>A save fires <code>ag-ui-widget-saved</code> on the chat, bubbling and composed. Its <code>detail</code>
 is <code>{ id, scope, mode }</code> as the server kept them, with no title and no data:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>

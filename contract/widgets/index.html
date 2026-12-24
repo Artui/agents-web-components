@@ -1734,6 +1734,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Sharing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-a-scope-is-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why a scope is refused
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2455,6 +2472,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Sharing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-a-scope-is-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why a scope is refused
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2605,7 +2639,8 @@ and a <code>503</code> are <code>{"error": "..."}</code> (<code>$defs/error</cod
 seconds; a server on another origin than the page has to name it in
 <code>Access-Control-Expose-Headers</code>, or the browser hides it from the element. A <code>400</code> may add
 <code>field</code>, the key of the request at fault, such as <code>mode</code>, so that an element can say it beside the
-right control. A <code>409</code> to a save adds <code>reason</code>, which <a href="#saving-once">tells its two apart</a>.</p>
+right control. A <code>409</code> to a save adds <code>reason</code>, which <a href="#saving-once">tells its two apart</a>, and a
+<code>400</code> whose <code>field</code> is <code>scope</code> may add one too, which <a href="#why-a-scope-is-refused">says why</a>.</p>
 <h2 id="saving">Saving<a class="headerlink" href="#saving" title="Permanent link">&para;</a></h2>
 <p><code>POST &lt;url&gt;</code> names the message whose surface to save, in its thread, and how to file it:</p>
 <!-- def: saveRequest -->
@@ -2650,7 +2685,8 @@ and one it does carry means what it means in a row. An element does not take a m
 <code>false</code>: the list has all three.</p>
 <p>A server decides which paths it can bind. A path it cannot bind stays <code>frozen</code>, and a server may
 refuse to save a <code>shared</code> widget with a frozen path, since each viewer would see the saver's
-snapshot (a <code>400</code> <code>{"error"}</code> whose <code>field</code> is <code>scope</code>).</p>
+snapshot (a <code>400</code> <code>{"error"}</code> whose <code>field</code> is <code>scope</code>, with the
+<a href="#why-a-scope-is-refused">reason</a> <code>frozen_path</code>).</p>
 <p><code>actions</code> lists each action the surface's components send, once by name, and whether the widget
 binds it. An <code>unbound</code> one does nothing, so an element disables its control and may say so at the
 save. What an action is bound to is not here: <a href="#consent">a consent</a> names it, where the server asks.
@@ -2764,7 +2800,8 @@ either filters nothing. A row:</p>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>pinned</code> is the caller's own: <a href="#pinning">a pin is per viewer</a>. <code>scopes</code>, optional, names the scopes
-this caller may <a href="#sharing">move the widget to</a>.</p>
+this caller may <a href="#sharing">move the widget to</a>. <code>deletable</code> and <code>shareRefused</code>, optional too, say
+whether this caller may <a href="#deleting">delete it</a> and <a href="#why-a-scope-is-refused">why it cannot be shared</a>.</p>
 <h3 id="which-modes-to-offer">Which modes to offer<a class="headerlink" href="#which-modes-to-offer" title="Permanent link">&para;</a></h3>
 <p>The list may say which modes this caller may save in each scope, as <code>modes</code>:</p>
 <!-- def: list -->
@@ -3038,12 +3075,62 @@ to; other viewers' pins are kept but not shown, and an open page gets a <code>40
 A row without it offers no move: an older server sends none and has no route. <code>modes</code> cannot stand
 in for it, since a server older than the route sends <code>modes</code> too. Like <code>modes</code>, it is a hint for
 drawing a control: the move is checked again, and may still be refused.</p>
+<h3 id="why-a-scope-is-refused">Why a scope is refused<a class="headerlink" href="#why-a-scope-is-refused" title="Permanent link">&para;</a></h3>
+<p>The <code>400</code> of a save or of a move whose <code>field</code> is <code>scope</code> may carry <code>reason</code>, a word for why, so that
+an element can say it in the page's language:</p>
+<table>
+<thead>
+<tr>
+<th><code>reason</code></th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frozen_path</code></td>
+<td>A live widget with a <code>frozen</code> path is not shared: each viewer would see the saver's data there</td>
+</tr>
+<tr>
+<td><code>unavailable_button</code></td>
+<td>A button would stop working once others press it; the <code>error</code> says which</td>
+</tr>
+<tr>
+<td><code>no_viewer</code></td>
+<td>Nobody would see the widget once it is taken back</td>
+</tr>
+</tbody>
+</table>
+<!-- def: error -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"A shared live widget cannot freeze \"/currency\"."</span><span class="p">,</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"scope"</span><span class="p">,</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"frozen_path"</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="p">}</span>
+</code></pre></div>
+<p>A row may say the first beforehand, as <code>shareRefused</code>, where a frozen path is all that keeps this
+caller from sharing the widget. A caller who could not share it anyway is told nothing:</p>
+<!-- def: row -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="p">{</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"widget-3"</span><span class="p">,</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Invoices to chase"</span><span class="p">,</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">  </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"personal"</span><span class="p">,</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"live"</span><span class="p">,</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">  </span><span class="nt">"scopes"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="w">  </span><span class="nt">"deletable"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="w">  </span><span class="nt">"shareRefused"</span><span class="p">:</span><span class="w"> </span><span class="s2">"frozen_path"</span>
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="p">}</span>
+</code></pre></div>
+<p>The elements have words of their own for <code>frozen_path</code>, in the row, for the save and for the move. They
+do not name the path, which can be a key of the data. For any other <code>reason</code>, or none, they show <code>error</code>,
+and for any other <code>shareRefused</code> they show nothing.</p>
 <h2 id="deleting">Deleting<a class="headerlink" href="#deleting" title="Permanent link">&para;</a></h2>
 <p><code>DELETE &lt;url&gt;&lt;id&gt;/</code> answers <code>204</code>. Whether a caller may delete a shared widget the caller did not
 save is the server's rule; a refusal is <code>403</code> <code>{"error"}</code>. <code>404</code> for a widget the caller may not see,
-or one that is already gone.</p>
+or one that is already gone. A row may say it beforehand as <code>deletable</code>, <code>true</code> or <code>false</code>. Like
+<code>scopes</code> it is a hint: the delete is checked again.</p>
 <p><code>&lt;ag-ui-widgets&gt;</code> sends it from <a href="../../widget/#deleting">each card's Delete button</a>, with no body, once
-the viewer has answered its question. It does not know beforehand what the server allows. It takes the
+the viewer has answered its question. A card whose row has <code>deletable: false</code> has no such button; one
+whose row does not say, as an older server's does not, has it. It takes the
 card away on a <code>204</code> and on a <code>404</code>, and keeps it on a <code>403</code>, saying that this viewer may not delete it,
 and on anything else. <code>scope</code> in the <a href="#listing">row</a> is what lets it say that a widget is shared. It
 waits 60 seconds for the answer.</p>

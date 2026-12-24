@@ -3614,7 +3614,7 @@ and in one where it is narrow.</p>
 </tr>
 <tr>
 <td><code>data-share-button</code></td>
-<td><code>"false"</code> takes <a href="#sharing">Share and Stop sharing</a> off every card. They are on by default, and for any other value, where the server says the viewer may use them.</td>
+<td><code>"false"</code> takes <a href="#sharing">Share and Stop sharing</a> off every card. They are on by default, and for any other value, where the server says the viewer may use them. The line that says why a widget cannot be shared goes with them; the mark of a shared one stays.</td>
 </tr>
 <tr>
 <td><code>data-print-all-button</code></td>
@@ -3773,8 +3773,9 @@ its way the card says "Deleting...", and it cannot be cancelled or sent twice.</
 </tr>
 </tbody>
 </table>
-<p>Who may delete a shared widget is your server's rule, and the list does not know it beforehand, so the
-button is on every card. Django also answers a missing or stale CSRF token with <code>403</code>: see
+<p>Who may delete a shared widget is your server's rule. A row of its list may say it beforehand, as
+<a href="../contract/widgets/#deleting"><code>deletable</code></a>: a card whose row says <code>false</code> has no Delete button, and one whose
+row does not say has it. django-ag-ui sends it from 0.120.0. The server checks again when it is asked. Django also answers a missing or stale CSRF token with <code>403</code>: see
 <a href="#authenticating">Authenticating</a>.</p>
 <p>When the card goes, focus moves from it to the next card, else the one before it, else the line that says
 the list is empty, and a screen reader hears "Open invoices is deleted." A card that could not be loaded
@@ -3788,7 +3789,9 @@ keeps an open question open.</p>
 page is loaded again. Another list shows it until it is read again, with <code>reload()</code>.</p>
 <h3 id="sharing">Sharing<a class="headerlink" href="#sharing" title="Permanent link">&para;</a></h3>
 <p>A widget is personal, seen by the person who saved it, or shared, seen by everyone your server shows
-shared widgets to. Where the server says the viewer may move it, its card in the list has a Share button,
+shared widgets to. A shared one says "Shared" beside the title of its card in the list. The mark is there
+whether or not the card has a button, <code>data-share-button="false"</code> included; hide it with
+<code>ag-ui-widgets::part(shared-mark) { display: none }</code>. Where the server says the viewer may move it, its card in the list has a Share button,
 or Stop sharing when it is shared already. A widget on its own has neither. Pressing it asks first, in the
 card, and Cancel and Escape send nothing.</p>
 <table>
@@ -3831,7 +3834,7 @@ to anyone who has not pinned it.</p>
 </tr>
 <tr>
 <td><code>400</code></td>
-<td>The card stays as it was, with the server's own message, such as which button would stop working</td>
+<td>The card stays as it was, with the server's own message, such as which button would stop working. With the <a href="../contract/widgets/#why-a-scope-is-refused">reason</a> <code>frozen_path</code>, <code>shareFrozenPath</code> instead</td>
 </tr>
 <tr>
 <td><code>403</code></td>
@@ -3854,6 +3857,10 @@ is no longer shared."</p>
 <a href="../contract/widgets/#sharing"><code>scopes</code></a>, the scopes this viewer may move the widget to, and a card has a
 button only for a scope named there. django-ag-ui sends it from 0.114.0. An older server sends none, and its
 cards look as they did. The server checks again when it is asked, so it can still refuse.</p>
+<p>A live widget with data that stays as it was saved cannot be shared. Where the row says that this is what
+keeps it back, as <code>shareRefused: "frozen_path"</code>, the card has a line in place of the button: "It cannot be
+shared: some of its data stays as it was saved." django-ag-ui sends it from 0.120.0. A row with another
+reason, or none, has no line.</p>
 <p>Before you share widgets with people who use another mount, or another site, check that theirs has the same
 tools under the same ids, and that its page has the same <a href="#your-own-components"><code>catalog</code></a>. Otherwise a
 refresh fails there, or a button can no longer be used. Nobody is shown which tools a widget calls, so the
@@ -3912,7 +3919,8 @@ delete or a share that failed is one of them. A list that fails fires none: <cod
 <code>deleteCancel</code>, <code>deleting</code>, <code>deleteForbidden</code>, <code>deleteFailed</code> and <code>deleted</code> (with <code>{title}</code>). For <a href="#sharing">sharing</a> they are <code>share</code>, <code>sharePrompt</code>,
 <code>shareWho</code>, <code>shareCheck</code>, <code>shareSnapshot</code>, <code>sharing</code>, <code>shareForbidden</code>, <code>shareFailed</code> and <code>shared</code>; for
 taking back <code>unshare</code>, <code>unsharePrompt</code>, <code>unshareWho</code>, <code>unsharing</code>, <code>unshareForbidden</code>, <code>unshareFailed</code> and
-<code>unshared</code>; and for both <code>shareCancel</code> and <code>shareGone</code>. The two prompts, <code>shared</code>, <code>unshared</code> and <code>shareGone</code>
+<code>unshared</code>; for both <code>shareCancel</code> and <code>shareGone</code>; <code>shareFrozenPath</code> for a widget that cannot be shared, and
+<code>sharedMark</code> for one that is. The two prompts, <code>shared</code>, <code>unshared</code> and <code>shareGone</code>
 take <code>{title}</code>.</p>
 <h2 id="saving-a-widget">Saving a widget<a class="headerlink" href="#saving-a-widget" title="Permanent link">&para;</a></h2>
 <p>A chat that draws A2UI surfaces can offer the save itself: set <code>data-widgets-url</code> on it and each
@@ -4276,6 +4284,14 @@ passed on: style those in a list with the tokens.</p>
 <tr>
 <td><code>share-status</code></td>
 <td>The line under the header: on its way, done, or why not</td>
+</tr>
+<tr>
+<td><code>share-refused</code></td>
+<td>The line that says why the widget cannot be shared, where the server does</td>
+</tr>
+<tr>
+<td><code>shared-mark</code></td>
+<td>The mark beside the title of a shared widget</td>
 </tr>
 </tbody>
 </table>
