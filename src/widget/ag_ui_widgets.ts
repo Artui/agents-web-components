@@ -167,7 +167,8 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * with `data-delete-button="false"` or the server says the viewer may not. A card goes
  * once the server has no such widget. Where the server says the viewer may share its
  * widget, or take it back, a card has a button for that too, or a line that says why it
- * cannot be shared, which `data-share-button="false"` turns off. A shared one is marked.
+ * cannot be shared, which `data-share-button="false"` turns off. A shared one is marked,
+ * with the page's own content where a child of the list is in the slot `shared-mark-<id>`.
  * The Print all button above the cards prints every card the list shows as one report,
  * and `data-print-all-button="false"` takes it off. `data-print-all-text` names what
  * stays of the text beside the widgets there, and `data-print-page-header` what stays
@@ -499,7 +500,10 @@ export class AgUiWidgets extends HTMLElement {
     this.#say();
     this.dispatchEvent(
       new CustomEvent<WidgetsLoadedDetail>(WIDGETS_LOADED_EVENT, {
-        detail: { count: this.#cards.size },
+        detail: {
+          count: this.#cards.size,
+          widgets: answer.body.map(({ id, title, shared }) => ({ id, title, shared })),
+        },
         bubbles: true,
         composed: true,
       }),
@@ -585,14 +589,17 @@ export class AgUiWidgets extends HTMLElement {
 
   /** Show a card for each row, in order: one that was there stays the element it was. */
   #draw(rows: readonly WidgetRow[]): void {
-    const before = [...this.#cards.values()].map(({ element }) => element);
+    const drawn = [...this.#cards.values()];
+    const before = drawn.map(({ element }) => element);
     this.#cards = new Map(
       rows.map((row) => [row.id, { ...(this.#cards.get(row.id) ?? this.#card(row.id)), row }]),
     );
     this.#drawControls();
     const cards = [...this.#cards.values()].map(({ element }) => element);
     const focused = this.#root.activeElement;
-    const left = before.findIndex((card) => card === focused && !cards.includes(card));
+    // What a page gives for the mark is the page's own, so the focus in it is not in this root.
+    const held = drawn.find(({ element, mark }) => element === focused || mark.focused)?.element;
+    const left = before.findIndex((card) => card === held && !cards.includes(card));
     for (const card of before) {
       if (!cards.includes(card)) {
         card.remove();
@@ -662,7 +669,7 @@ export class AgUiWidgets extends HTMLElement {
       () => whole((signal) => client.remove(signal)),
       () => this.#goneHere(card, "deleted"),
     );
-    return { element: card, deletion, sharing, mark: new SharedMark(card) };
+    return { element: card, deletion, sharing, mark: new SharedMark(card, id) };
   }
 
   /** Show Print all while some card has a widget, or one on its way, and the browser can print. */

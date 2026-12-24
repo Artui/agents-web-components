@@ -145,7 +145,12 @@ describe("<ag-ui-widgets>", () => {
       Array(3).fill("listitem"),
     );
     expect(said(element)).toEqual({ status: "", empty: "", retry: false });
-    expect(counted).toEqual([{ count: 3 }]);
+    const listed = [
+      { id: "1", title: "Open invoices", shared: false },
+      { id: "2", title: "Widget 2", shared: false },
+      { id: "3", title: "Widget 3", shared: false },
+    ];
+    expect(counted).toEqual([{ count: 3, widgets: listed }]);
   });
 
   it("draws no card for a row whose id would leave the widgets URL, and asks for no such widget", async () => {

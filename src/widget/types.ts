@@ -179,9 +179,10 @@ export interface WidgetPinnedDetail {
   readonly pinned: boolean;
 }
 
-/** `detail` of {@link WIDGETS_LOADED_EVENT}: how many widgets the list holds. */
+/** `detail` of {@link WIDGETS_LOADED_EVENT}: how many widgets the list holds, and which, in its order. */
 export interface WidgetsLoadedDetail {
   readonly count: number;
+  readonly widgets: readonly Pick<WidgetRow, "id" | "title" | "shared">[];
 }
 
 /** `detail` of {@link WIDGET_ERROR_EVENT}. */

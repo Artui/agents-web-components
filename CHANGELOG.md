@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A page can put its own mark on a shared card of `<ag-ui-widgets>`**, such as an icon, a link to who can see it, or
+  avatars, in place of the word "Shared". It is a child of the list in the slot `shared-mark-<widget id>`; the page's
+  own CSS styles it, and reading the list again leaves it and the focus in it alone. `ag-ui-widgets-loaded` now carries
+  `widgets` beside `count`, the `{id, title, shared}` of each, so a page can learn which widgets to give one for.
+  Host opt-in: yes, a child in that slot. A page that gives none keeps the word, as before.
 - **A mention search says which conversation is open.** Beside `trigger` and `q` it sends `thread`, the open thread's
   id, so that a server can leave out of `#` the conversation the person is already in. A new conversation in which
   nothing was sent has no such key. The mentions contract lists it as optional: a server may ignore it, and treats it

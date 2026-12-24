@@ -18,7 +18,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /** Other elements, each with slots of its own, documented on its own page. */
-const OTHER_ELEMENTS = ["src/answer", "src/threads", "src/inbox", "src/a2ui", "src/mcp_apps"];
+const OTHER_ELEMENTS = [
+  "src/answer",
+  "src/threads",
+  "src/inbox",
+  "src/a2ui",
+  "src/mcp_apps",
+  "src/widget",
+];
 
 /** Helpers whose first argument names the slot, and how it maps to the name. */
 const HELPERS: Record<string, (argument: string) => string> = {
