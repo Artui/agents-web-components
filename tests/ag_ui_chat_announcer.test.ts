@@ -188,21 +188,23 @@ describe("what a turn announces", () => {
     expect(seen.some((text) => text.includes("ECONNREFUSED"))).toBe(false);
   });
 
-  it("says a decision is waiting, and how many", async () => {
+  it.each([
+    { ids: ["c1"], said: "Waiting for your approval: 1" },
+    { ids: ["c1", "c2"], said: "Waiting for your approval: 2" },
+  ])("says how many approvals are waiting: $said", async ({ ids, said }) => {
     // The cards render inside the transcript, which is deliberately silent now.
     // Without this the run simply goes quiet and the user has no reason to look.
     const el = mountWithAgent((emit) => {
       emit.runStart();
-      emit.interrupt([
-        { id: "i1", reason: "tool_call", toolCallId: "c1", message: "Delete it?" },
-        { id: "i2", reason: "tool_call", toolCallId: "c2", message: "Delete it?" },
-      ]);
+      emit.interrupt(
+        ids.map((id) => ({ id, reason: "tool_call", toolCallId: id, message: "Delete it?" })),
+      );
     });
     const seen = recordAnnouncements(el);
 
-    await send(el, "delete both");
+    await send(el, "delete");
 
-    expect(seen).toContain(DEFAULT_UI_STRINGS.announceAwaitingDecision.replace("{count}", "2"));
+    expect(seen).toContain(said);
   });
 
   it("fills the count everywhere a translation uses it", async () => {
