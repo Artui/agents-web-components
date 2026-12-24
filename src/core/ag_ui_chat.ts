@@ -113,6 +113,7 @@ import { AnswerActions } from "../ui/transcript/answer_actions.js";
 import { AnswerStream } from "../ui/transcript/answer_stream.js";
 import { renderAttachmentChips } from "../ui/transcript/attachment_chips.js";
 import { buildTranscript } from "../ui/transcript/build_transcript.js";
+import { holdPlace } from "../ui/transcript/hold_place.js";
 import { markMentions } from "../ui/transcript/mark_mentions.js";
 import { renderStarterChips } from "../ui/transcript/starter_chips.js";
 import { renderSuggestionChips } from "../ui/transcript/suggestion_chips.js";
@@ -1660,6 +1661,8 @@ export class AgUiChat extends HTMLElement {
           probe?.then((page) => {
             if (page?.status === "waiting") {
               this.#follower.ran(threadId, page.runId);
+            } else if (page !== null && page.status !== "running") {
+              this.#follower.drew(threadId, page.runId);
             }
             return page?.status === "running";
           }) ?? null
@@ -2871,20 +2874,35 @@ export class AgUiChat extends HTMLElement {
    * Join the run the server started on the thread on screen, which
    * {@link RunFollower} found: running from now, as a restore's join is, but
    * with no host send waiting on it, so a turn typed meanwhile parks as during
-   * any run. A run already parked has no stream left to follow, so the thread
+   * any run. A run parked or over has no stream left to follow, so the thread
    * is restored instead, which draws what the run stored and offers the
    * approvals it waits on, as opening the thread would.
    */
   #joinServerRun(status: FollowedStatus): void {
-    if (status === "waiting") {
-      this.#resetConversation();
-      void this.#history.rehydrate(null);
+    if (status !== "running") {
+      void this.#restoreInPlace();
       return;
     }
     const client = this.#ensureClient();
     if (client.canReattach) {
       this.#setRunning(true);
       void client.reattach();
+    }
+  }
+
+  /**
+   * Restore the thread on screen under a person who asked for nothing: what the
+   * composer holds stays, attachments included, and so do the reader's place
+   * and focus, unless they left the conversation while it loaded.
+   */
+  async #restoreInPlace(): Promise<void> {
+    const putBack = holdPlace(this.#messages);
+    this.#dropConversation();
+    const conversation = this.#conversation;
+    await this.#history.rehydrate(null);
+    if (this.#conversation === conversation && putBack()) {
+      // A frame on, once the scroll has been heard: the jump button then says what came in below.
+      requestAnimationFrame(() => this.#transcript.follow());
     }
   }
 
@@ -6112,7 +6130,11 @@ export class AgUiChat extends HTMLElement {
       stallMs: () => readStallMs(this),
     });
     // The run each round's stream declares is the chat's own, which the follower never joins.
+    // One refused before that is still the chat's, by the id the round was sent with.
     agent.subscribe({
+      onRunInitialized: ({ input }) => {
+        this.#follower.drew(threadId, input.runId);
+      },
       onRunStartedEvent: ({ event }) => {
         this.#follower.ran(threadId, event.runId);
       },

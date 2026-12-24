@@ -45,7 +45,8 @@ describe("RunFollower", () => {
     plain.follow.listed([row("running")]);
     warn.mockRestore();
     const quiet = follower();
-    quiet.follow.listed([row("idle")]);
+    quiet.follow.listed([row("a status of a later server")]);
+    quiet.follow.listed([{ ...row("idle"), status: undefined } as unknown as ThreadMeta]);
     quiet.follow.listed([{ ...row("running"), threadId: "t9" }]);
     quiet.follow.idled();
     await flush();
@@ -87,6 +88,140 @@ describe("RunFollower", () => {
     follow.listed([row("waiting")]);
     await flush();
     expect(join).toHaveBeenCalledWith("waiting");
+  });
+
+  describe("a run that is over", () => {
+    /** A follower whose run log answers `page`, which a test moves on. */
+    function over(overrides: Partial<RunFollowerHost> = {}): ReturnType<typeof follower> & {
+      page: { runId: string; status: string };
+    } {
+      const page = { runId: "r7", status: "idle" };
+      const probes: string[] = [];
+      const made = follower({
+        runs: () =>
+          ({
+            probe: (threadId: string) => {
+              probes.push(threadId);
+              return Promise.resolve({ ...page });
+            },
+          }) as unknown as DetachedRuns,
+        ...overrides,
+      });
+      return { ...made, probes, page };
+    }
+
+    it.each(["idle", "failed"])("is drawn once when it is %s and not on screen", async (status) => {
+      const { follow, join, page } = over();
+      page.status = status;
+      follow.drew("t1", "r6");
+      follow.listed([row(status)]);
+      await flush();
+      follow.listed([{ ...row(status), updatedAt: 1 }]);
+      await flush();
+
+      expect(join.mock.calls).toEqual([["ended"]]);
+    });
+
+    it("is not drawn when the chat's stream declared it, a restore drew it or the chat asked for it", async () => {
+      const { follow, join, page } = over();
+      follow.ran("t1", "r7");
+      follow.listed([row("idle")]);
+      await flush();
+      page.runId = "r8";
+      follow.drew("t1", "r8");
+      follow.listed([{ ...row("idle"), updatedAt: 1 }]);
+      await flush();
+
+      expect(join).not.toHaveBeenCalled();
+    });
+
+    it("is not drawn again when the server goes back to the run before a start it let go of", async () => {
+      const { follow, join, page } = over();
+      follow.ran("t1", "r7");
+      follow.ran("t1", "r8");
+      page.runId = "r7";
+      follow.listed([row("idle")]);
+      await flush();
+
+      expect(join).not.toHaveBeenCalled();
+    });
+
+    it("is another thread's own, though the two runs share an id", async () => {
+      const { follow, join } = over();
+      follow.drew("t2", "r7");
+      follow.listed([row("idle")]);
+      await flush();
+
+      expect(join).toHaveBeenCalledOnce();
+    });
+
+    it("is drawn when it was found going and never declared, by an agent that cannot connect", async () => {
+      const { follow, join, page } = over();
+      page.status = "running";
+      follow.listed([row("running")]);
+      await flush();
+      page.status = "idle";
+      follow.listed([row("idle")]);
+      await flush();
+
+      expect(join.mock.calls).toEqual([["running"], ["ended"]]);
+    });
+
+    it("is not looked for again until the open thread's row moves, or where a row has no date", async () => {
+      const { follow, probes } = over();
+      follow.listed([row("idle")]);
+      await flush();
+      follow.listed([row("idle")]);
+      await flush();
+      expect(probes.length).toBe(1);
+      follow.listed([{ ...row("idle"), updatedAt: 1 }]);
+      await flush();
+      expect(probes.length).toBe(2);
+      follow.listed([{ ...row("idle"), updatedAt: Number.NaN }]);
+      await flush();
+      follow.listed([{ ...row("idle"), updatedAt: Number.NaN }]);
+      await flush();
+      expect(probes.length).toBe(4);
+    });
+
+    it("is looked for on another thread whose row has the same date", async () => {
+      let open = "t1";
+      const { follow, probes } = over({ threadId: () => open });
+      follow.listed([row("idle")]);
+      await flush();
+      open = "t2";
+      follow.listed([{ ...row("idle"), threadId: "t2" }]);
+      await flush();
+
+      expect(probes).toEqual(["t1", "t2"]);
+    });
+
+    it("is looked for again by the same row when the server could not say", async () => {
+      const answers: (RunProbe | null)[] = [null, { runId: "r7", status: "idle" }];
+      const { follow, join } = over({
+        runs: () =>
+          ({ probe: () => Promise.resolve(answers.shift() ?? null) }) as unknown as DetachedRuns,
+      });
+      follow.listed([row("idle")]);
+      await flush();
+      follow.listed([row("idle")]);
+      await flush();
+
+      expect(join).toHaveBeenCalledOnce();
+    });
+
+    it("waits for the chat to be idle", async () => {
+      let idle = false;
+      const { follow, join } = over({ idle: () => idle });
+      follow.listed([row("idle")]);
+      await flush();
+      expect(join).not.toHaveBeenCalled();
+      idle = true;
+      follow.idled();
+      await flush();
+
+      expect(join).toHaveBeenCalledOnce();
+    });
   });
 
   it("asks again once idle when the chat became busy while the server was asked", async () => {
