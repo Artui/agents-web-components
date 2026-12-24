@@ -256,6 +256,7 @@ export {
   type ToolDisplayMode,
   type ToolPayload,
   type ToolPayloadFormatter,
+  type ToolPayloadSource,
 } from "./ui/progress/tool_call_card.js";
 export { messageActionBar } from "./ui/transcript/message_action_bar.js";
 export {

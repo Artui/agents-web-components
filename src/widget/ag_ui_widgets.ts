@@ -9,7 +9,9 @@ import {
 } from "../constants.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import type { ClientTool } from "../tools/client_tool_registry.js";
+import type { ArgumentDisplays } from "../tools/parse_argument_displays.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
+import type { ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { DeleteControl } from "./delete_control.js";
 import { keptNames } from "./kept_names.js";
@@ -91,6 +93,9 @@ const CARD_PARTS = [
   "consent-prompt",
   "consent-tool",
   "consent-arguments",
+  "consent-arguments-formatted",
+  "consent-arguments-raw",
+  "consent-raw-toggle",
   "consent-decline",
   "consent-agree",
   "tool-card-raw-toggle",
@@ -98,9 +103,15 @@ const CARD_PARTS = [
   "tool-card-field",
   "tool-card-field-label",
   "tool-card-field-value",
+  "tool-card-field-value-empty",
+  "tool-card-field-value-count",
+  "tool-card-field-value-boolean",
   "tool-card-field-group",
   "tool-card-field-items",
   "tool-card-field-item",
+  "tool-card-field-item-empty",
+  "tool-card-field-item-count",
+  "tool-card-field-item-boolean",
   "tool-card-field-item-label",
   "export",
   "export-question",
@@ -213,6 +224,8 @@ export class AgUiWidgets extends HTMLElement {
   #catalog: A2uiHostCatalog | null = null;
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
   #exporters: readonly WidgetExporter[] = [];
+  #formatToolPayload: ToolPayloadFormatter | null = null;
+  #argumentDisplays: ReadonlyMap<string, ArgumentDisplays> | null = null;
   #connected = false;
   #scheduled = false;
   readonly #clock = new RefreshClock(() => void this.#load(true));
@@ -346,6 +359,30 @@ export class AgUiWidgets extends HTMLElement {
     this.#exporters = exporters;
     this.#each((card) => {
       card.exporters = exporters;
+    });
+  }
+
+  /** Draws the arguments a card asks about, on every card, as a single widget's `formatToolPayload`. */
+  get formatToolPayload(): ToolPayloadFormatter | null {
+    return this.#formatToolPayload;
+  }
+
+  set formatToolPayload(format: ToolPayloadFormatter | null) {
+    this.#formatToolPayload = format;
+    this.#each((card) => {
+      card.formatToolPayload = format;
+    });
+  }
+
+  /** How those arguments read, by tool name, on every card, as a single widget's `argumentDisplays`. */
+  get argumentDisplays(): ReadonlyMap<string, ArgumentDisplays> | null {
+    return this.#argumentDisplays;
+  }
+
+  set argumentDisplays(displays: ReadonlyMap<string, ArgumentDisplays> | null) {
+    this.#argumentDisplays = displays;
+    this.#each((card) => {
+      card.argumentDisplays = displays;
     });
   }
 
@@ -655,6 +692,8 @@ export class AgUiWidgets extends HTMLElement {
     card.catalog = this.#catalog;
     card.strings = this.#strings;
     card.exporters = this.#exporters;
+    card.formatToolPayload = this.#formatToolPayload;
+    card.argumentDisplays = this.#argumentDisplays;
     for (const tool of this.#tools.values()) {
       card.registerTool(tool);
     }

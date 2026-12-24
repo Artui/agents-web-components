@@ -79,7 +79,7 @@ function mount(id: string, attributes: Record<string, string> = {}, parent = doc
 }
 
 function part(element: AgUiWidget | AgUiWidgets, name: string): HTMLElement {
-  return element.shadowRoot?.querySelector(`[part="${name}"]`) as HTMLElement;
+  return element.shadowRoot?.querySelector(`[part~="${name}"]`) as HTMLElement;
 }
 
 function drawn(element: AgUiWidget, id: string): HTMLElement {

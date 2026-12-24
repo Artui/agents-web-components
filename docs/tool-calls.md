@@ -288,7 +288,8 @@ A thirty-field result is a wall of JSON where a host wanted a table, or a
 sentence. `formatToolPayload` is the seam: it is asked about each region of each
 card and may return a `Node` to take it over, a `string` to replace its text, or
 `null` to leave the built-in rendering (the readable list, or the pretty-print)
-alone. A region the host draws gets no View raw control.
+alone. A region the host draws gets no View raw control, except where a
+[person is asked about the call](#on-a-card-that-asks).
 
 ```js
 chat.formatToolPayload = (payload) => {
@@ -318,6 +319,35 @@ the agent reads. That is what makes restyling safe here, and it is also why
 model's prose too, instead of leaving the card disagreeing with the answer beside
 it. A returned string is set as text, never parsed as markup — this is not a
 second HTML channel into the transcript.
+
+#### On a card that asks
+
+The arguments go through `formatToolPayload` on these cards too: the confirmation of a client-side tool, the question
+an MCP App or a connector's view asks, and, through [its own property](widget.md#properties), a saved widget's question.
+A server tool's card is asked about its arguments a second time when an approval is asked on it. `null` leaves the exact
+list. The payload has two more fields there:
+
+| Field | When | Value |
+| --- | --- | --- |
+| `asked` | a person is asked to approve the call | `true`; absent otherwise |
+| `source` | the call is not the agent's own | `{kind: "mcp-app"}`, `{kind: "connector", name, host}` or `{kind: "widget", id}` |
+
+```js
+chat.formatToolPayload = (payload) => {
+  if (payload.kind !== "arguments" || payload.toolName !== "pay" || payload.source) {
+    return null; // a view's tool may be called "pay" too: only the agent's is ours
+  }
+  const { amount } = payload.args;
+  return payload.asked ? `Pay exactly ${amount}` : `Pay about ${Math.round(amount)}`;
+};
+```
+
+- **View raw stays** beside what you draw, with the exact call. What you round or leave out is approved all the same.
+- **A formatter that throws** is logged there and the built-in list is drawn, so the person can still answer.
+- A returned string has its control characters spelled out on the three questions; a node is placed as it is.
+- `args` is a copy on those questions, so changing it changes nothing that is sent.
+- Return a new node each time: a client tool's card and its confirmation are on screen together.
+- The approval card's own list, shown under `approveWithEdits`, is not offered. `approvalRenderer` replaces that card.
 
 A gated call carries the decision (`approved by you` / `declined by you`, part
 `tool-card-decision`, attribute `data-decision`) — from the client-side confirmation card and

@@ -1,5 +1,6 @@
 import { fillUiString } from "../fill_ui_string.js";
 import type { PayloadDisplay } from "../progress/readable_payload.js";
+import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { fillAskedArguments } from "./fill_asked_arguments.js";
 import { focusWhenFree } from "./focus_when_free.js";
@@ -41,6 +42,12 @@ export interface ConfirmationOptions {
    * values are opened whatever `nested` says, and View raw shows the exact call.
    */
   display?: PayloadDisplay;
+  /**
+   * Draws the arguments in place of the built-in list, `null` to decline, as the
+   * element's `formatToolPayload` does. It is told `asked: true`, and one that throws
+   * is logged and counts as declining. View raw stays above what it draws.
+   */
+  formatPayload?: ToolPayloadFormatter;
   /**
    * Offer a third button — "always allow, this session" — and call this when
    * the user picks it. The card still resolves `true`: the extra decision is
@@ -98,7 +105,13 @@ export function requestConfirmation(
     const args = document.createElement("div");
     args.className = "confirm-args";
     args.setAttribute("part", "confirm-args");
-    const raw = fillAskedArguments(args, request.args, strings, options.display);
+    const raw = fillAskedArguments(args, strings, {
+      toolName: request.toolName,
+      args: request.args,
+      rawPart: "confirm-raw-toggle",
+      display: options.display,
+      format: options.formatPayload,
+    });
     // A call with no arguments rendered the string "{}" in a box of its own.
     args.hidden = Object.keys(request.args).length === 0;
 

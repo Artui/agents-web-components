@@ -32,6 +32,28 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "collapse-button",
     "more-button",
   ],
+  // mark_payload markPayload(body, formatted) — a region's own part, then its state.
+  mark_payload: [
+    "tool-card-args-formatted",
+    "tool-card-args-raw",
+    "tool-card-result-formatted",
+    "tool-card-result-raw",
+    "confirm-args-formatted",
+    "confirm-args-raw",
+    "consent-arguments-formatted",
+    "consent-arguments-raw",
+  ],
+  // raw_payload_toggle rawPayloadToggle(…, part) — the card that asks names its own.
+  raw_payload_toggle: ["confirm-raw-toggle", "consent-raw-toggle"],
+  // readable_payload fillCell — the kind of a value that is not plain text.
+  readable_payload: [
+    "tool-card-field-value-empty",
+    "tool-card-field-value-count",
+    "tool-card-field-value-boolean",
+    "tool-card-field-item-empty",
+    "tool-card-field-item-count",
+    "tool-card-field-item-boolean",
+  ],
   // ag_ui_chat #appendNotice(icon, text, kind).
   run_notice: [
     "run-notice",
@@ -188,7 +210,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 20, variable: 2 };
+const RUNTIME_ASSEMBLED = { template: 23, variable: 2 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

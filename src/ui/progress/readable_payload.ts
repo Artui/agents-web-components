@@ -284,6 +284,11 @@ function fillCell(
   const { text, kind } =
     drawn === null ? describeValue(value, drawing) : { text: drawn, kind: "text" as const };
   cell.setAttribute("data-kind", kind);
+  if (kind !== "text") {
+    // The kind as a part too: `::part()` takes no attribute selector.
+    const own = cell.getAttribute("part");
+    cell.setAttribute("part", `${own} ${own}-${kind}`);
+  }
   cell.textContent = text;
   return false;
 }

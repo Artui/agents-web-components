@@ -91,7 +91,7 @@ describe("requestConfirmation's arguments", () => {
     const toggle = card.querySelector<HTMLButtonElement>(".tool-call-raw-toggle");
     expect(region?.textContent).not.toContain("t-1");
     expect(toggle?.textContent).toBe("View raw");
-    expect(toggle?.getAttribute("part")).toBe("tool-card-raw-toggle");
+    expect(toggle?.getAttribute("part")).toBe("tool-card-raw-toggle confirm-raw-toggle");
 
     toggle?.click();
     expect(region?.textContent).toBe(JSON.stringify(args, null, 2));

@@ -1,6 +1,7 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { escapeControls } from "../ui/interrupts/escape_controls.js";
 import { escapeUnits } from "../ui/interrupts/escape_units.js";
+import type { AskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import type { WidgetConsent, WidgetStrings } from "./types.js";
 
@@ -11,7 +12,7 @@ import type { WidgetConsent, WidgetStrings } from "./types.js";
  * The prompt and the arguments may hold a value the person who saved the widget
  * chose, so each control, invisible or direction-changing character is spelled
  * out in them. The arguments are a labelled list, which counts what is nested
- * past its depth limits; only the exact JSON under View raw is never cut short.
+ * past its depth limits, unless the host's formatter draws them; only the exact JSON under View raw is never cut short.
  * The card takes focus itself, not its Agree button: a key still held down from
  * the click must not answer it.
  */
@@ -19,6 +20,7 @@ export function consentCard(
   consent: WidgetConsent,
   strings: WidgetStrings,
   answer: (agreed: boolean) => void,
+  drawn: Pick<AskedArguments, "source" | "display" | "format"> = {},
 ): HTMLElement {
   const card = document.createElement("div");
   card.className = "consent";
@@ -44,7 +46,13 @@ export function consentCard(
   args.id = "consent-arguments";
   args.className = "consent-arguments";
   args.setAttribute("part", "consent-arguments");
-  const raw = fillAskedArguments(args, consent.arguments, strings, {}, visible);
+  const raw = fillAskedArguments(args, strings, {
+    ...drawn,
+    toolName: consent.tool,
+    args: consent.arguments,
+    rawPart: "consent-raw-toggle",
+    written: visible,
+  });
 
   const buttons = document.createElement("div");
   buttons.className = "consent-buttons";
