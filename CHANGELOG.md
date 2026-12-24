@@ -50,6 +50,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The line under a surface's save form is not marked as a failure once it is empty.** After a refused save, pressing
   Save with no title cleared the line and left `data-failed` on it.
   Host opt-in: none.
+- **A card that asks for approval shows a `date-time` argument with its seconds.** Two times that differ only in their
+  seconds read the same there, and only View raw told them apart. It holds on the confirmation, a saved widget's
+  consent question, the approval card's list, and a tool card from the moment an approval is asked on it. Other tool
+  cards keep the short time. A fraction of a second is left out; View raw has it.
+  Host opt-in: none.
 
 ## [0.62.0] — 2026-12-24
 

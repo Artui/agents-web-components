@@ -103,8 +103,8 @@ export interface PayloadDisplay {
    */
   readonly nested?: "count" | "expand";
   /**
-   * For a card that asks about a call: a number is not rounded, and an empty
-   * string, list and object each read as their own words rather than as null does.
+   * For a card that asks about a call: a number is not rounded, a `date-time` argument has its
+   * seconds, and an empty string, list and object each read as their own words, not as null does.
    */
   readonly exact?: boolean;
 }
@@ -144,11 +144,16 @@ function piece<K extends keyof HTMLElementTagNameMap>(
 
 /**
  * For each date `format` of JSON Schema, the whole string it formats, the day
- * captured, and its `Intl` options. A date-only value is a UTC calendar day.
+ * captured, and its `Intl` options, with those an `exact` drawing adds. A date-only
+ * value is a UTC calendar day.
  */
 const DATE_FORMATS: ReadonlyMap<
   string,
-  { readonly shape: RegExp; readonly options: Intl.DateTimeFormatOptions }
+  {
+    readonly shape: RegExp;
+    readonly options: Intl.DateTimeFormatOptions;
+    readonly exact?: Intl.DateTimeFormatOptions;
+  }
 > = new Map([
   ["date", { shape: /^(\d{4}-\d{2}-\d{2})$/, options: { dateStyle: "medium", timeZone: "UTC" } }],
   [
@@ -158,6 +163,7 @@ const DATE_FORMATS: ReadonlyMap<
       shape:
         /^(\d{4}-\d{2}-\d{2})[Tt ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/,
       options: { dateStyle: "medium", timeStyle: "short" },
+      exact: { timeStyle: "medium" },
     },
   ],
 ]);
@@ -169,7 +175,7 @@ function isRealDay(day: string): boolean {
 }
 
 /** A string in a date `format` drawn through `Intl`, or null for any value that is not one. */
-function formatDate(value: unknown, format: string, locale: string | undefined): string | null {
+function formatDate(value: unknown, format: string, { locale, exact }: Drawing): string | null {
   const date = DATE_FORMATS.get(format);
   if (date === undefined || typeof value !== "string") {
     return null;
@@ -179,7 +185,8 @@ function formatDate(value: unknown, format: string, locale: string | undefined):
     return null;
   }
   try {
-    return new Intl.DateTimeFormat(locale, date.options).format(new Date(value));
+    const options = exact ? { ...date.options, ...date.exact } : date.options;
+    return new Intl.DateTimeFormat(locale, options).format(new Date(value));
   } catch {
     return null;
   }
@@ -189,13 +196,13 @@ function formatDate(value: unknown, format: string, locale: string | undefined):
 function describeArgument(
   value: unknown,
   display: ArgumentDisplay,
-  locale: string | undefined,
+  drawing: Drawing,
 ): string | null {
   const label = argumentChoiceTitle(display, value);
   if (label !== undefined) {
     return label;
   }
-  return display.format === undefined ? null : formatDate(value, display.format, locale);
+  return display.format === undefined ? null : formatDate(value, display.format, drawing);
 }
 
 /**
@@ -280,7 +287,7 @@ function fillCell(
       return !(block instanceof HTMLUListElement);
     }
   }
-  const drawn = describeArgument(value, display, drawing.locale);
+  const drawn = describeArgument(value, display, drawing);
   const { text, kind } =
     drawn === null ? describeValue(value, drawing) : { text: drawn, kind: "text" as const };
   cell.setAttribute("data-kind", kind);

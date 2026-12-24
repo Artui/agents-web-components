@@ -250,6 +250,26 @@ describe("renderReadablePayload for a card that asks about a call", () => {
     expect(cells(value, { exact: true, locale }).slice(0, drawn.length)).toEqual(drawn);
   });
 
+  it("draws a date-time with its seconds, at every depth, and a date as before", () => {
+    const at = "2026-08-14T10:00:07.123456";
+    const properties = {
+      at: { type: "string", format: "date-time" },
+      day: { type: "string", format: "date" },
+      slots: { type: "array", items: { type: "string", format: "date-time" } },
+    };
+    const value = { at, day: "2026-08-14", slots: [at] };
+    const drawn = (exact: boolean) =>
+      cells(value, {
+        exact,
+        locale: "en-GB",
+        nested: "expand",
+        arguments: parseArgumentDisplays(properties) ?? new Map(),
+      }).slice(0, 3);
+    const seconds = "14 Aug 2026, 10:00:07";
+    expect(drawn(true)).toEqual([seconds, "14 Aug 2026", seconds]);
+    expect(drawn(false)).toEqual(["14 Aug 2026, 10:00", "14 Aug 2026", "14 Aug 2026, 10:00"]);
+  });
+
   it("tells the empties apart where nested values are counted", () => {
     const value = { note: "", tags: [], meta: {}, owner: null };
     expect(cells(value, { exact: true })).toEqual([

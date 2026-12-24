@@ -200,6 +200,16 @@ describe("viewConsent for a connector view's tool call", () => {
   it.each([
     ["an app's", {}],
     ["a connector's", { connector }],
+  ])("lists a time in %s tool call as it is sent, seconds and all", (_, from) => {
+    const { stage, consent } = staged();
+    const at = "2026-08-14T10:00:07.123456Z";
+    void consent.ask({ method: "tools/call", name: "search", arguments: { at }, ...from });
+    expect(ASKED_VALUES.drawn(stage)).toEqual([at]);
+  });
+
+  it.each([
+    ["an app's", {}],
+    ["a connector's", { connector }],
   ])("spells out a control character in a key and a value of %s tool call", (_, from) => {
     const { stage, consent } = staged();
     const args = { "to\u0008": "ab\u0008cd\u009b" };

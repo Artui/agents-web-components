@@ -225,14 +225,17 @@ are not blurred:
   digits: a server that needs more sends the value as a string;
 - `null` reads as `toolPayloadEmpty` ("None"), an empty string as `toolPayloadEmptyText`
   ("Empty text"), an empty list as `toolPayloadEmptyList` ("Empty list") and an empty object as
-  `toolPayloadEmptyObject` ("Empty object"), at every depth.
+  `toolPayloadEmptyObject` ("Empty object"), at every depth;
+- a `date-time` argument has its seconds: `10:00:07` where other cards read `10:00`, in the locale's
+  own form. A fraction of a second is left out.
 
 A server tool's own card draws its arguments the same way from the moment an approval is asked on it,
 and keeps doing so after the answer: without `approveWithEdits` the approval card lists nothing, and
 the approver reads that list. Every other tool card, and every result, draws as described above.
 
-A `date-time` argument is still shown in the reader's own time zone and without its seconds; View raw
-has the text the call sends.
+A `date-time` argument is still shown in the reader's own time zone; View raw has the text the call
+sends, with its offset and any fraction of a second. A view's question reads no
+[argument displays](#what-the-server-says-about-each-argument), so it lists that text as it is sent.
 
 #### What the server says about each argument
 

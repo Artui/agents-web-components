@@ -185,20 +185,31 @@ describe("ToolCallCard.refreshArguments", () => {
 });
 
 describe("ToolCallCard.showExactArguments", () => {
-  const rate = (card: ToolCallCard) =>
+  const value = (card: ToolCallCard) =>
     card.element.querySelector(".tool-call-args [data-kind]")?.textContent;
 
   it("redraws the arguments exactly, once, under the displays they had", () => {
     const displays: ArgumentDisplays = new Map([["rate", { title: "Late fee" }]]);
     const drawn = card(undefined, { rate: 0.004 });
     drawn.refreshArguments(displays);
-    expect(rate(drawn)).toBe("0");
+    expect(value(drawn)).toBe("0");
     drawn.showExactArguments();
-    expect(rate(drawn)).toBe("0.004");
+    expect(value(drawn)).toBe("0.004");
     expect(labels(drawn)).toEqual(["Late fee"]);
     const list = drawn.element.querySelector(".tool-call-args > *");
     drawn.showExactArguments();
     expect(drawn.element.querySelector(".tool-call-args > *")).toBe(list);
+  });
+
+  it("adds the seconds of a date-time, which the card had left out", () => {
+    const timed: ArgumentDisplays = new Map([["at", { format: "date-time" }]]);
+    const drawn = new ToolCallCard("t", { at: "2026-08-14T10:00:07" }, "T", DEFAULT_UI_STRINGS, {
+      display: { arguments: timed },
+      locale: "en-GB",
+    });
+    expect(value(drawn)).toBe("14 Aug 2026, 10:00");
+    drawn.showExactArguments();
+    expect(value(drawn)).toBe("14 Aug 2026, 10:00:07");
   });
 
   it("stays exact when a catalog lands afterwards", () => {
@@ -206,7 +217,7 @@ describe("ToolCallCard.showExactArguments", () => {
     drawn.showExactArguments();
     drawn.refreshArguments(new Map([["rate", { title: "Late fee" }]]));
     expect(labels(drawn)).toEqual(["Late fee"]);
-    expect(rate(drawn)).toBe("0.004");
+    expect(value(drawn)).toBe("0.004");
   });
 
   it("uses the displays the card was made with", () => {

@@ -8,7 +8,10 @@ import { ELEMENT_TAG, WIDGET_TAG, WIDGETS_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { viewConsent } from "../src/mcp_apps/view_consent.js";
-import { parseArgumentDisplays } from "../src/tools/parse_argument_displays.js";
+import {
+  type ArgumentDisplays,
+  parseArgumentDisplays,
+} from "../src/tools/parse_argument_displays.js";
 import { requestConfirmation } from "../src/ui/interrupts/confirmation_card.js";
 import type { ToolPayloadFormatter } from "../src/ui/progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
@@ -281,6 +284,19 @@ describe.each([WIDGET_TAG, WIDGETS_TAG])("the arguments <%s> asks about", (tag) 
     expect(labels(card)).toEqual(["Tarief", "2", "State", "Betaald"]);
     viewRaw(card)?.click();
     expect(region(card)?.textContent).toContain('"trace": "t-1"');
+  });
+
+  it("with the seconds of a date-time", async () => {
+    document.documentElement.lang = "en-GB";
+    const timed: ArgumentDisplays = new Map([["at", { format: "date-time" }]]);
+    const card = await asking(
+      tag,
+      (element) => {
+        element.argumentDisplays = new Map([["set_invoice_status", timed]]);
+      },
+      { at: "2026-08-14T10:00:07" },
+    );
+    expect(labels(card)).toEqual(["At", "14 Aug 2026, 10:00:07"]);
   });
 
   it("read in the nearest lang, as the chat's do", async () => {
