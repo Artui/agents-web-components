@@ -722,7 +722,9 @@ parts are `a2ui-text`, `a2ui-image`, `a2ui-icon`, `a2ui-row`, `a2ui-column`,
 `data-` attribute: `data-variant` on Text and Image, `data-fit` on Image,
 `data-justify` and `data-align` on Row and Column, `data-align` and
 `data-direction` on List, `data-axis` on Divider, and `data-unknown` on an Icon
-whose name has no glyph. A slot whose child has not arrived yet
+whose name has no glyph. These are for scripts and tests: a page's CSS cannot select
+a part by its attribute, so today it styles every variant of a component alike,
+through its part. A slot whose child has not arrived yet
 holds a hidden `a2ui-placeholder`. An `@accessibility` label or description
 lands on the component's native control where it has one (the `<button>`, the
 `<input>`), and on the component otherwise. Inside the inputs:

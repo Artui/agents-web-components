@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `place-withheld` and `bar-place-withheld` while the user withholds the place;
   - `skill-item-active` on the row the keys are on, in the `/` menu and the mentions menu;
   - `skill-scope-personal` and `skill-scope-shared`, or `skill-scope-<value>` for a scope of the server's own;
+  - `tool-card-field-kind-moment` and `tool-card-field-kind-duration`, or `tool-card-field-kind-<kind>` for a kind of the
+    server's own, on a field of a list result's titled row;
   - `connector-status-connected`, `connector-status-unreachable` and `connector-status-team-missing`, with
     `connector-tag-new` and `connector-tag-view-changed`;
   - on a line that says what failed: `status-failed`, `export-status-failed`, `delete-status-failed`,
