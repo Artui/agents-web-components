@@ -8,12 +8,11 @@
  */
 
 import { afterEach, describe, expect, it } from "vitest";
+import { gripName, type ResizeGrip } from "../src/ui/placement/grip_name.js";
 import {
   createResizeHandle,
-  gripName,
   type PanelRect,
   type ResizeAxis,
-  type ResizeGrip,
 } from "../src/ui/placement/resize_handle.js";
 
 afterEach(() => {

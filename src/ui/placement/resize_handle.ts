@@ -1,12 +1,4 @@
-/**
- * Which edges a grip drags. An axis left out is an axis the grip does not
- * move: the left-edge grip is `{ x: "left" }`, the top-right corner is
- * `{ x: "right", y: "top" }`.
- */
-export interface ResizeGrip {
-  readonly x?: "left" | "right";
-  readonly y?: "top" | "bottom";
-}
+import { gripName, type ResizeGrip } from "./grip_name.js";
 
 /** Which edges the layout holds still while the panel changes size. */
 export interface ResizeAnchor {
@@ -192,11 +184,6 @@ const ARROWS: Record<string, { x: number; y: number } | undefined> = {
   ArrowUp: { x: 0, y: -1 },
   ArrowDown: { x: 0, y: 1 },
 };
-
-/** The hyphenated name of a grip, for its class and part. */
-export function gripName(grip: ResizeGrip): string {
-  return [grip.y, grip.x].filter((side) => side !== undefined).join("-");
-}
 
 /** Whether the current placement leaves this grip anything to move. */
 function movable(grip: ResizeGrip, axis: ResizeAxis): boolean {
