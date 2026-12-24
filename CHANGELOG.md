@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
 
+### Fixed
+
+- **The times in the thread drawer and the checkpoint menu move on while they are open.** Each was written when its
+  row was drawn, so a list left open kept saying "4m ago". Once a minute their text is written again, through
+  `formatRelativeTime` where a host sets it. It asks the server nothing and keeps the focus and an open rename. It
+  stops when the list closes, the chat leaves the page or the page is hidden.
+  Host opt-in: none.
+
 ## [0.58.0] — 2026-12-24
 
 ### Changed

@@ -1,4 +1,5 @@
 import type { ThreadMeta } from "../../core/conversation_store.js";
+import { RowTimes } from "../../core/row_times.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { FocusTrap } from "../shell/focus_trap.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
@@ -58,6 +59,7 @@ export class ThreadDrawer {
   readonly #heading: HTMLSpanElement;
   readonly #newButton: HTMLButtonElement;
   readonly #list: HTMLDivElement;
+  readonly #times = new RowTimes((timestamp) => this.#formatTime(timestamp));
   #formatRelativeTime: RelativeTimeFormatter | null = null;
   #strings: UiStrings;
   #threads: readonly ThreadMeta[] = [];
@@ -195,6 +197,7 @@ export class ThreadDrawer {
     // the panel (its first control) so keyboard users land inside the dialog.
     this.#focusTrap.capture();
     this.element.hidden = false;
+    this.#followTimes();
     this.#newButton.focus();
   }
 
@@ -203,7 +206,18 @@ export class ThreadDrawer {
       return;
     }
     this.element.hidden = true;
+    this.#followTimes();
     this.#focusTrap.restore();
+  }
+
+  /** Stop the clock of the rows' times: the chat left the page. Its next draw starts it again. */
+  stopTimes(): void {
+    this.#times.follow(false);
+  }
+
+  /** Keep the rows' times current while they are open and on the page. */
+  #followTimes(): void {
+    this.#times.follow(this.isOpen() && this.element.isConnected);
   }
 
   toggle(): void {
@@ -238,6 +252,12 @@ export class ThreadDrawer {
   }
 
   #renderList(): void {
+    this.#times.clear();
+    this.#drawList();
+    this.#followTimes();
+  }
+
+  #drawList(): void {
     this.#list.replaceChildren();
     const hideFilter =
       this.#search === "auto" ? this.#threads.length < FILTER_FROM : this.#search === "never";
@@ -365,7 +385,7 @@ export class ThreadDrawer {
     const time = document.createElement("span");
     time.className = "drawer-row-time";
     time.setAttribute("part", "drawer-row-time");
-    time.textContent = this.#formatTime(meta.updatedAt);
+    this.#times.write(time, meta.updatedAt);
     const preview = document.createElement("span");
     preview.className = "drawer-row-preview";
     preview.setAttribute("part", "drawer-row-preview");

@@ -2526,6 +2526,8 @@ export class AgUiChat extends HTMLElement {
     this.#transcript.disposeScroller();
     this.#announcer.dispose();
     this.#mentionsMenu.close();
+    this.#drawer.stopTimes();
+    this.#checkpoints.stopTimes();
     // A reconnect redraws the transcript from history, so what a renderer
     // mounted is let go of here rather than left running while detached.
     this.#activities.clearBlocks();
