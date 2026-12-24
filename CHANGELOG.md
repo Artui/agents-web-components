@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none, and nothing looks different until a page styles one. Your rule on the plain name also beats the
   component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
   its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
+- **`<ag-ui-inbox>` takes a `formatRelativeTime` property**, the `RelativeTimeFormatter` the chat takes, which words
+  the times its built-in rows draw under `data-row-detail`: plural forms or an absolute date, which the `{n}` strings
+  cannot hold. It is read at each write, so one set on drawn rows applies by the next minute's update.
+  Host opt-in: set the property; with none set the inbox reads as before. It does not follow the chat's, so a host that
+  sets `chat.formatRelativeTime` sets this one too.
 
 ### Fixed
 

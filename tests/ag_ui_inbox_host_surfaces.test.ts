@@ -281,3 +281,35 @@ describe("<ag-ui-inbox> row time tick", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("<ag-ui-inbox> formatRelativeTime", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date", "setInterval", "clearInterval"] });
+  });
+
+  const rows = (): readonly InboxRow[] => [waiting("a", NOW - 4 * MINUTE)];
+  const detail = { variant: "list", "data-row-detail": "" };
+  const inGerman = (timestamp: number): string =>
+    `vor ${(Date.now() - timestamp) / MINUTE} Minuten`;
+
+  it("has none by default", () => {
+    expect(mount(rows(), detail).formatRelativeTime).toBeNull();
+  });
+
+  it("words the built-in rows' times by the host's formatter", () => {
+    const inbox = mount([], detail);
+    inbox.formatRelativeTime = inGerman;
+    inbox.provider = fakeProvider(rows());
+    expect(times(inbox)).toEqual(["vor 4 Minuten"]);
+  });
+
+  it("applies one set or cleared on drawn rows at the next minute's update", () => {
+    const inbox = mount(rows(), detail);
+    inbox.formatRelativeTime = inGerman;
+    vi.advanceTimersByTime(MINUTE);
+    expect(times(inbox)).toEqual(["vor 5 Minuten"]);
+    inbox.formatRelativeTime = null;
+    vi.advanceTimersByTime(MINUTE);
+    expect(times(inbox)).toEqual(["6m ago"]);
+  });
+});
