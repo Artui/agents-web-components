@@ -179,10 +179,18 @@ export interface WidgetPinnedDetail {
   readonly pinned: boolean;
 }
 
+/** A widget of the list, as a page is told of it. */
+export interface ListedWidget {
+  readonly id: string;
+  readonly title: string;
+  /** Whether others see it too, so that deleting it takes it from them. */
+  readonly shared: boolean;
+}
+
 /** `detail` of {@link WIDGETS_LOADED_EVENT}: how many widgets the list holds, and which, in its order. */
 export interface WidgetsLoadedDetail {
   readonly count: number;
-  readonly widgets: readonly Pick<WidgetRow, "id" | "title" | "shared">[];
+  readonly widgets: readonly ListedWidget[];
 }
 
 /** `detail` of {@link WIDGET_ERROR_EVENT}. */
@@ -264,11 +272,7 @@ export interface WidgetConsent {
 }
 
 /** One widget of the list, as far as a list element needs it. */
-export interface WidgetRow {
-  readonly id: string;
-  readonly title: string;
-  /** Whether others see it too, so that deleting it takes it from them. */
-  readonly shared: boolean;
+export interface WidgetRow extends ListedWidget {
   /** Whether it holds its saver's data, which everyone it is shared with sees. */
   readonly snapshot: boolean;
   /** The scopes this viewer may move it to; none from a server that does not say. */

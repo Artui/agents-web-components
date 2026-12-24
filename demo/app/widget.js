@@ -130,9 +130,8 @@ const READERS = {
   months: { initials: ["FT"], text: "Finance team" },
 };
 const ownMarks = document.getElementById("own-marks");
-let listed = [];
 const markShared = () => {
-  for (const { id, title, shared } of listed) {
+  for (const { id, title, shared } of list.widgets) {
     const slot = `shared-mark-${id}`;
     const there = [...list.children].find((each) => each.slot === slot);
     if (!ownMarks.checked || !shared || !(id in READERS)) {
@@ -157,10 +156,7 @@ const markShared = () => {
     }
   }
 };
-list.addEventListener(WIDGETS_LOADED_EVENT, ({ detail }) => {
-  listed = detail.widgets;
-  markShared();
-});
+list.addEventListener(WIDGETS_LOADED_EVENT, markShared);
 ownMarks.addEventListener("change", markShared);
 const headerButtons = document.getElementById("header-buttons");
 const placeButtons = () => {

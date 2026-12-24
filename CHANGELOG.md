@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own CSS styles it, and reading the list again leaves it and the focus in it alone. `ag-ui-widgets-loaded` now carries
   `widgets` beside `count`, the `{id, title, shared}` of each, so a page can learn which widgets to give one for.
   Host opt-in: yes, a child in that slot. A page that gives none keeps the word, as before.
+- **`<ag-ui-widgets>` has a read-only `widgets`**: the `{id, title, shared}` of each widget it shows now, for a page
+  whose code runs after `ag-ui-widgets-loaded` was fired. It is empty before the first answer and once the server
+  refuses the list, and keeps what it had after any other failed read. One entry is the exported type `ListedWidget`.
+  Host opt-in: none.
 - **A mention search says which conversation is open.** Beside `trigger` and `q` it sends `thread`, the open thread's
   id, so that a server can leave out of `#` the conversation the person is already in. A new conversation in which
   nothing was sent has no such key. The mentions contract lists it as optional: a server may ignore it, and treats it
@@ -33,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An empty `sharedMark` leaves the word off a shared card.** With the string set to `""`, or to spaces alone, each
+  shared card of `<ag-ui-widgets>` kept an empty pill beside its title. A page's own mark still shows.
+  Host opt-in: none.
 - **The times in the thread drawer and the checkpoint menu move on while they are open.** Each was written when its
   row was drawn, so a list left open kept saying "4m ago". Once a minute their text is written again, through
   `formatRelativeTime` where a host sets it. It asks the server nothing and keeps the focus and an open rename. It

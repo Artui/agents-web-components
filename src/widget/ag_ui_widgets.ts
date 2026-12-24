@@ -22,6 +22,7 @@ import { ShareControl } from "./share_control.js";
 import { SharedMark } from "./shared_mark.js";
 import { timeInWords } from "./time_in_words.js";
 import type {
+  ListedWidget,
   Printable,
   WidgetAnswer,
   WidgetExporter,
@@ -341,6 +342,19 @@ export class AgUiWidgets extends HTMLElement {
     });
   }
 
+  /**
+   * The widgets whose cards the list shows now, in its order: none before the first answer
+   * or once it is refused, and the ones that stay after a read that failed otherwise.
+   * Each time a copy, so that a page that changes it changes nothing here.
+   */
+  get widgets(): readonly ListedWidget[] {
+    return [...this.#cards.values()].map(({ row: { id, title, shared } }) => ({
+      id,
+      title,
+      shared,
+    }));
+  }
+
   /** Hand every card a tool the page holds, now and later, as a single widget's `registerTool` does. */
   registerTool(tool: ClientTool): void {
     this.#tools.set(tool.name, tool);
@@ -500,10 +514,7 @@ export class AgUiWidgets extends HTMLElement {
     this.#say();
     this.dispatchEvent(
       new CustomEvent<WidgetsLoadedDetail>(WIDGETS_LOADED_EVENT, {
-        detail: {
-          count: this.#cards.size,
-          widgets: answer.body.map(({ id, title, shared }) => ({ id, title, shared })),
-        },
+        detail: { count: this.#cards.size, widgets: this.widgets },
         bubbles: true,
         composed: true,
       }),

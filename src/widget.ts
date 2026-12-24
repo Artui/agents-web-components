@@ -29,6 +29,7 @@ export { AgUiWidgets } from "./widget/ag_ui_widgets.js";
 export { defineWidget } from "./widget/define_widget.js";
 export { defineWidgets } from "./widget/define_widgets.js";
 export type {
+  ListedWidget,
   WidgetActedDetail,
   WidgetErrorDetail,
   WidgetExport,

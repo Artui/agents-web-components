@@ -7,7 +7,7 @@ const SLOT = "shared-mark";
 
 /**
  * What stands beside the title of a card of the list whose widget others see too: the
- * page's own content for that widget, or the word where it gives none.
+ * page's own content for that widget, or the word where it gives none and there is one.
  *
  * The page's content is a child of the list, in the slot `shared-mark-<widget id>`. It
  * stays there and is only shown here, so no read of the list builds or moves it.
@@ -22,7 +22,6 @@ export class SharedMark {
     this.#slot.name = SLOT;
     this.#slot.className = "mark-slot";
     this.#slot.hidden = true;
-    this.#slot.append(this.#word);
     this.#given.name = `${SLOT}-${id}`;
     // A slot takes the place of the word even when it is empty, so an empty one stays out.
     this.#given.addEventListener("slotchange", () => {
@@ -41,6 +40,12 @@ export class SharedMark {
   /** Draw it for what the list says of the widget now. */
   draw(row: WidgetRow, strings: WidgetStrings): void {
     write(this.#word, strings.sharedMark);
+    // Taken out and not hidden: a host's `::part()` could lay a hidden one out as an empty pill.
+    if (this.#word.textContent?.trim() === "") {
+      this.#word.remove();
+    } else if (!this.#slot.contains(this.#word)) {
+      this.#slot.append(this.#word);
+    }
     this.#slot.hidden = !row.shared;
   }
 }

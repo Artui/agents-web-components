@@ -151,6 +151,45 @@ describe("a page's own mark on a shared card of <ag-ui-widgets>", () => {
     expect(all()).toEqual(before);
   });
 
+  it.each(["", " \n\u00a0"])(
+    "leaves out the word that is %j, and not the page's own",
+    async (blank) => {
+      const mark = own("5");
+      const list = await mount(400, mark);
+      await vi.waitFor(() => expect(words(list)).toEqual(["6", "7"]));
+      const [six, seven] = [card(list, "6"), card(list, "7")];
+      const word = part(seven, "shared-mark");
+      // A page that lays the word out does not bring back what is left of it.
+      const sheet = document.createElement("style");
+      sheet.textContent = "ag-ui-widgets::part(shared-mark) { display: inline-flex; }";
+      document.body.append(sheet);
+      list.strings = { sharedMark: blank };
+      expect(word.checkVisibility()).toBe(false);
+      expect(part(seven, "header").textContent).not.toContain("Shared");
+      expect(mark.checkVisibility()).toBe(true);
+      // One given while there is no word shows too, and nothing is back once it goes.
+      const late = own("6");
+      list.append(late);
+      await vi.waitFor(() => expect(late.checkVisibility()).toBe(true));
+      late.remove();
+      await list.reload();
+      expect(part(six, "shared-mark")).toBeNull();
+
+      // Strings that say nothing of it have the word it had.
+      list.strings = { pin: "Keep" };
+      expect(part(seven, "shared-mark")).toBe(word);
+      expect([word.textContent, word.checkVisibility()]).toEqual(["Shared", true]);
+    },
+  );
+
+  it("is taken off one card, with its word, by a hidden element", async () => {
+    const none = own("5");
+    none.hidden = true;
+    const list = await mount(400, none);
+    await vi.waitFor(() => expect(words(list)).toEqual(["6", "7"]));
+    expect(none.checkVisibility()).toBe(false);
+  });
+
   it("is the same element with the focus in it after the list is read again", async () => {
     const mark = own("5");
     const list = await mount(400, mark);
