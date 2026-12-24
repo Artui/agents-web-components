@@ -1347,6 +1347,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Text and styling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#your-own-pin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own pin
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2852,6 +2869,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Text and styling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#your-own-pin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own pin
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3967,6 +4001,10 @@ they are <code>printAll</code> for its button, <code>report</code> and <code>rep
 <td>The buttons</td>
 </tr>
 <tr>
+<td><code>pin-icon</code> (plus <code>pin-icon-pinned</code> while pinned)</td>
+<td>The pin inside its button; see <a href="#your-own-pin">Your own pin</a></td>
+</tr>
+<tr>
 <td><code>saved</code></td>
 <td>A snapshot's line: when and by whom</td>
 </tr>
@@ -4052,6 +4090,26 @@ passed on: style those in a list with the tokens.</p>
 <p>Columns are at least 320px wide. Change that on the grid:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">widgets</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
+<h3 id="your-own-pin">Your own pin<a class="headerlink" href="#your-own-pin" title="Permanent link">&para;</a></h3>
+<p><code>pin-icon</code> holds the pin inside its button, and is <code>pin-icon-pinned</code> too while the widget is pinned, since
+<code>::part()</code> takes no attribute selector. To draw another icon, leave the built-in pin undrawn with <code>fill</code> and
+<code>stroke</code>, and paint yours through a CSS mask, which takes the button's text colour:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nt">ag-ui-widget</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon</span><span class="o">),</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="w">  </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mf">1.1</span><span class="kt">em</span><span class="p">;</span>
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="w">  </span><span class="k">fill</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="w">  </span><span class="k">stroke</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="kc">currentColor</span><span class="p">;</span>
+<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="w">  </span><span class="k">mask</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/star-outline.svg"</span><span class="p">)</span><span class="w"> </span><span class="kc">center</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">contain</span><span class="w"> </span><span class="kc">no-repeat</span><span class="p">;</span>
+<a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="p">}</span>
+<a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a>
+<a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a><span class="nt">ag-ui-widget</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon-pinned</span><span class="o">),</span>
+<a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon-pinned</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-24-12" name="__codelineno-24-12" href="#__codelineno-24-12"></a><span class="w">  </span><span class="k">mask-image</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/star.svg"</span><span class="p">);</span>
+<a id="__codelineno-24-13" name="__codelineno-24-13" href="#__codelineno-24-13"></a><span class="p">}</span>
+</code></pre></div>
+<p>Give the two states two shapes, as the built-in pin does, so that colour is not all that tells them apart.
+The button keeps its name: nothing drawn in the icon's part is read out.</p>
 <h2 id="installing">Installing<a class="headerlink" href="#installing" title="Permanent link">&para;</a></h2>
 <p><code>@artooi/agents-web-components/widget</code> is its own entry, and
 <code>@artooi/agents-web-components/widget/bundle</code> is the same as one vendored file, about 225 KB

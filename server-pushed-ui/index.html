@@ -725,6 +725,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#an-answer-a-tool-hands-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An answer a tool hands on
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#updating-a-surface-in-place-and-drawing-it-inert-on-replay" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2331,6 +2342,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#an-answer-a-tool-hands-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An answer a tool hands on
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#updating-a-surface-in-place-and-drawing-it-inert-on-replay" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2687,7 +2709,7 @@ in <code>unhandledActivityTypes</code>.</p>
 <tbody>
 <tr>
 <td><code>pydantic_ai_enqueued_messages</code></td>
-<td>Each user message's text as a user bubble (<code>message-user</code>), as text and never as HTML, in an <code>enqueued-messages</code> column with an <code>enqueued-messages-note</code> caption (string <code>enqueuedMessages</code>). Messages the run took in while it was working, through <code>RunContext.enqueue</code>. A file the model made is drawn among them, in its place, as <a href="#files-the-model-makes">below</a>. Anything else in the list draws nothing.</td>
+<td>Each user message's text as a user bubble (<code>message-user</code>), as text and never as HTML, in an <code>enqueued-messages</code> column with an <code>enqueued-messages-note</code> caption (string <code>enqueuedMessages</code>). Messages the run took in while it was working, through <code>RunContext.enqueue</code>. The text and files of another model's answer are drawn among them, in their place, as <a href="#an-answer-a-tool-hands-on">below</a>. Anything else in the list draws nothing.</td>
 </tr>
 <tr>
 <td><code>mcp-apps</code></td>
@@ -2739,15 +2761,37 @@ from disk, it runs.</p>
 picture; without it the download is still there. A thread kept in the browser is
 bound by the size of <code>sessionStorage</code>, which a few large images fill, so keep
 threads on the server (<code>data-threads-url</code>) when a model makes images.</p>
-<p>A tool can hand a file on to the run it is in, by passing another agent's answer
-to <code>RunContext.enqueue</code>. That file arrives inside the
-<code>pydantic_ai_enqueued_messages</code> activity and is drawn there by the same rules,
-live and from a stored thread. A picture enqueued as part of a user turn is not
-a model's file and is not drawn: the server takes its bytes out of the thread.</p>
 <p>To draw files your own way, register a renderer for <code>pydantic_ai_file</code>: it
 replaces the built-in one, and the URL is then yours to check. It is not asked
 about a file inside <code>pydantic_ai_enqueued_messages</code>: register a renderer for that
 type too, which then draws the whole delivery.</p>
+<h3 id="an-answer-a-tool-hands-on">An answer a tool hands on<a class="headerlink" href="#an-answer-a-tool-hands-on" title="Permanent link">&para;</a></h3>
+<p>A tool can run a second agent and hand its answer on to the run it is in, by
+passing the response to <code>RunContext.enqueue</code>. The answer arrives inside the
+<code>pydantic_ai_enqueued_messages</code> activity, and these are drawn in the order they
+were sent, live and from a thread that stored the delivery as it was sent:</p>
+<ul>
+<li><strong>Its text</strong>, as an answer's text is: sanitised markdown in a
+  <code>message-assistant</code> bubble, with a copy button on each code block. An image in
+  it is drawn only with <code>allowImages</code> on.</li>
+<li><strong>Its files</strong>, by the rules <a href="#files-the-model-makes">above</a>.</li>
+<li><strong>The user's lines and a child session's report</strong> sent with it. The
+  <code>enqueuedMessages</code> caption is for the user's lines, and shows only when there
+  is one.</li>
+</ul>
+<p>Citations, tool calls, tool results, reasoning and system prompts in a delivery
+are not drawn. A picture enqueued as part of a user turn is not a model's file
+and is not drawn either: the server takes its bytes out of the thread.</p>
+<p>The text is not the run's own answer, so it has no action row, no
+<code>renderMessageFooter</code> and no announcement to a screen reader, and it does not
+animate in. A click on a link in it fires
+<a href="../messages/#links-in-an-answer"><code>ag-ui-link</code></a> with a <code>messageId</code> of <code>null</code>.</p>
+<p>A thread the browser keeps stores the delivery as it was sent. On the server that
+needs django-ag-ui 0.120.0 or later: an earlier version stores the delivery as
+separate messages, so after a reload the text is an ordinary answer with its action
+row, and a tool call in the delivery is drawn. If another message is sent before that
+reload, the earlier version drops the delivery from the thread, and none of it is
+drawn. A thread stored either way stays so.</p>
 <h3 id="updating-a-surface-in-place-and-drawing-it-inert-on-replay">Updating a surface in place, and drawing it inert on replay<a class="headerlink" href="#updating-a-surface-in-place-and-drawing-it-inert-on-replay" title="Permanent link">&para;</a></h3>
 <p><code>render</code> takes a second argument, an <code>ActivityRenderContext</code>:
 <code>{ messageId, previous, live }</code>. A one-argument renderer ignores it and keeps

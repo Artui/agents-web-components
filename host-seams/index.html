@@ -2659,10 +2659,13 @@ detail do.</p>
   label truncates with an ellipsis before it can push Send off the row, and the chip's title
   carries it in full. Nothing shows while the panel is collapsed. The chip is separate from the
   <code>above-composer</code> slot, and filling the slot never hides it.</li>
-<li><strong>Styling and words.</strong> Parts <code>place</code>, <code>place-icon</code>, <code>place-label</code>, <code>place-detail</code> and
-  <code>place-toggle</code>; the colours come from the existing tokens. The tooltip and the toggle's labels are
-  the <code>placeShared</code> and <code>placeWithheld</code> (token <code>{label}</code>), <code>placeStopSharing</code> and <code>placeShareAgain</code>
-  strings.</li>
+<li><strong>Styling and words.</strong> Parts <code>place</code>, <code>place-icon</code>, <code>place-label</code>, <code>place-detail</code>,
+  <code>place-toggle</code> and <code>place-toggle-icon</code>, the eye inside the toggle; the colours come from the
+  existing tokens. The eye's part is also <code>place-toggle-icon-shared</code> or
+  <code>place-toggle-icon-withheld</code>, since <code>::part()</code> takes no attribute selector, and
+  <code>fill: none; stroke: none</code> on it leaves the built-in eye undrawn for one of your own. The tooltip
+  and the toggle's labels are the <code>placeShared</code> and <code>placeWithheld</code> (token <code>{label}</code>),
+  <code>placeStopSharing</code> and <code>placeShareAgain</code> strings.</li>
 </ul>
 <h2 id="what-the-chat-is-about-a-saved-widget">What the chat is about: a saved widget<a class="headerlink" href="#what-the-chat-is-about-a-saved-widget" title="Permanent link">&para;</a></h2>
 <p>A person looking at a <a href="../widget/">saved widget</a> can ask about it. The widget's

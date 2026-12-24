@@ -2447,6 +2447,10 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 <td>One connector; <code>data-status</code> is <code>connected</code>, <code>auth</code>, <code>changed</code>, <code>view-changed</code>, <code>sign-in</code>, <code>refused</code>, <code>unreachable</code> or <code>off</code>, and on a read-only row (<code>data-read-only</code>, with <code>data-enabled</code>) <code>connected</code>, <code>auth</code>, <code>team</code> or <code>team-missing</code>.</td>
 </tr>
 <tr>
+<td><code>connector-row-button</code></td>
+<td>The row's main button, which opens the connector.</td>
+</tr>
+<tr>
 <td><code>connector-status</code></td>
 <td>The row's status line.</td>
 </tr>
@@ -2460,7 +2464,35 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 </tr>
 <tr>
 <td><code>connector-action</code></td>
-<td>The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out.</td>
+<td>The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out. Also Connect, and a read-only connector's Sign out, on the connector's own screen.</td>
+</tr>
+<tr>
+<td><code>editor-button</code></td>
+<td>On every button here that reads a word except the two of <code>connector-seg</code>, beside its own name; the skill editor's and the routines' buttons carry it too.</td>
+</tr>
+<tr>
+<td><code>connector-add</code></td>
+<td>Add a connector, under the list and in the empty state.</td>
+</tr>
+<tr>
+<td><code>connector-save</code></td>
+<td>The add form's Save and connect, and a tools screen's Save or Approve changes.</td>
+</tr>
+<tr>
+<td><code>connector-cancel</code></td>
+<td>Cancel, on the add form and the waiting screen.</td>
+</tr>
+<tr>
+<td><code>connector-open-again</code></td>
+<td>The waiting screen's button that opens the popup again (Open again).</td>
+</tr>
+<tr>
+<td><code>connector-remove</code>, <code>connector-toggle</code>, <code>connector-test</code></td>
+<td>On a connector's screen: Remove, Turn off or Turn on, and Test again.</td>
+</tr>
+<tr>
+<td><code>connector-turn-all-on</code></td>
+<td>Turn all on, above a connector's tools.</td>
 </tr>
 <tr>
 <td><code>connector-shared</code></td>
@@ -2501,6 +2533,10 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 <tr>
 <td><code>connector-seg</code></td>
 <td>A tool's Ask and Always allow pair.</td>
+</tr>
+<tr>
+<td><code>connector-seg-button</code></td>
+<td>Each button of that pair; the chosen one is also <code>connector-seg-button-pressed</code>.</td>
 </tr>
 <tr>
 <td><code>new-connector-button</code></td>

@@ -2745,8 +2745,9 @@ against its own text. A rating given live names the streamed ids; after a
 reload, the stored one. A split around reasoning or a provider compaction is stored
 under the ids it streamed, so it draws and rates the same either way.</p>
 <p>Copy and a rating's <code>content</code> leave the list out. Style it through the
-<code>citations</code> part, or the strings <code>citations</code> (token <code>{count}</code>) and
-<code>citationDocument</code>.</p>
+<code>citations</code> part and the parts inside it, listed under
+<a href="../theming/#parts-and-slots">Theming</a>. Its words are the strings <code>citations</code>
+(token <code>{count}</code>) and <code>citationDocument</code>.</p>
 <h2 id="the-model-a-fallback-answer-came-from">The model a fallback answer came from<a class="headerlink" href="#the-model-a-fallback-answer-came-from" title="Permanent link">&para;</a></h2>
 <p>When a run's first model fails and a fallback model answers (pydantic-ai's
 <code>ModelFallback</code>, or the agent runtime's own fallback helper), the answer gets a

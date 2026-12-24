@@ -2745,7 +2745,8 @@ the attribute mirrors <code>endpoint</code> / <code>userKey</code> / <code>userN
 <p><code>headers</code> and <code>getHeaders</code> authenticate <strong>every</strong> request the element makes, not only the agent
 run; <code>getHeaders</code> is the one to use for a credential that rotates. See
 <a href="../authentication/#authenticating-requests">Authenticating requests</a>.</p>
-<p><code>allowImages</code> (default <code>false</code>) re-enables <code>&lt;img&gt;</code> in rendered assistant markdown, a child's report included.
+<p><code>allowImages</code> (default <code>false</code>) re-enables <code>&lt;img&gt;</code> in rendered assistant markdown, a child's report and
+a model's text in a delivery included.
 It is off by default because a model-controlled image URL is fetched by the browser
 with no user interaction — a zero-click exfiltration channel for prompt-injected
 page data. Enable only when the content source is trusted.</p>
