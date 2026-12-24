@@ -133,7 +133,9 @@ export function requestApproval(
     body.setAttribute("part", "approval-body");
     // A server writes the call's raw arguments into its prompt.
     body.textContent =
-      request.message === undefined ? strings.approvalPrompt : escapeControls(request.message);
+      typeof request.message === "string"
+        ? escapeControls(request.message)
+        : strings.approvalPrompt;
 
     const provenance = renderConnectorProvenance(options.metadata, strings);
     const always = buildAlwaysAllow(provenance, options, strings);

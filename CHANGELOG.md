@@ -42,8 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   could read "Open the assistant task": it showed the configuration the agent runs on. It now shows the handle from the
   call's own arguments, live and after a reload, and so do the title and the link of a report or a question that comes
   back from that thread while the card is in the transcript. A call with no handle to read shows the id, as before.
-  A call approved with another handle (under `approveWithEdits`) shows the approved one only until a reload or until
-  the thread is opened again: neither the stored call nor the receipt holds it, so the proposed handle shows then.
+  A call approved with another handle (under `approveWithEdits`) shows the approved one only until the transcript
+  is drawn again (a reload, the thread opened again, or a Retry): neither the stored call nor the receipt holds it, so
+  the proposed handle shows then.
   Host opt-in: none. A test that reads the text of these finds the handle where it found the id.
 - **A card that asks before the tool catalog arrives takes its titles once it does, and hides what it should.** The
   approval card under `approveWithEdits` kept the raw argument names, with no Edit for a flat call, and showed an

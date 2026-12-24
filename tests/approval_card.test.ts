@@ -208,6 +208,15 @@ describe("control characters in a call the card lists", () => {
     expect(request.message).toBe('Approve pay({"to":"no\u007fte"})?');
   });
 
+  it("asks in its own words when a host's store holds a null prompt", () => {
+    const node = host();
+    const stored = JSON.parse('{"message":null,"toolName":"pay"}');
+
+    void requestApproval(node, stored);
+
+    expect(node.querySelector(".approval-body")?.textContent).toBe("Approve this action?");
+  });
+
   it("approves a call left alone as it was proposed", () => {
     const { seen, approve } = open(ARGS);
 

@@ -724,8 +724,8 @@ often a slug, and which several named agents may share. So the links and the tit
   `handle` argument, live and after a reload. A report or a question from the thread that card
   started says it too, while the card is in the transcript. A call with no `handle` to read falls
   back to the next line. A call approved with another handle (under `approveWithEdits`) says the
-  approved one only until the page is reloaded or the thread opened again: neither the stored call nor
-  the receipt holds it, so the proposed handle is what shows from then on;
+  approved one only until the transcript is drawn again (a reload, the thread opened again, or a
+  Retry): neither the stored call nor the receipt holds it, so the proposed handle shows from then on;
 - **`formatAgentName`** for any other agent, given its id, where you set it;
 - **the id** otherwise.
 
