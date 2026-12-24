@@ -66,3 +66,36 @@ describe("findMentionQuery with an emoji trigger", () => {
     expect(findEmoji(`\u{1F44D}${"a".repeat(101)}`)).toBeNull();
   });
 });
+
+describe("findMentionQuery after what an emoji picker adds", () => {
+  const UP = { name: "up", trigger: "\u{1F44D}", label: "Up" };
+  const POINT = { name: "point", trigger: "\u261D", label: "Point" };
+  const findAdded = (before: string) => findMentionQuery(before, [PEOPLE, THREADS, UP, POINT]);
+
+  it.each([
+    ["an emoji presentation selector", "Ask \u261D\uFE0Fan", { trigger: POINT, text: "an" }],
+    ["a text presentation selector", "Ask \u261D\uFE0Ean", { trigger: POINT, text: "an" }],
+    ["the lightest skin tone", "Ask \u{1F44D}\u{1F3FB}an", { trigger: UP, text: "an" }],
+    ["the darkest skin tone", "Ask \u{1F44D}\u{1F3FF}an", { trigger: UP, text: "an" }],
+    ["a selector with nothing after it", "Ask \u261D\uFE0F", { trigger: POINT, text: "" }],
+    ["a skin tone with nothing after it", "Ask \u{1F44D}\u{1F3FD}", { trigger: UP, text: "" }],
+  ])("searches for what follows %s", (_what, before, expected) => {
+    expect(findAdded(before)).toEqual({ ...expected, start: 4 });
+  });
+
+  it.each([
+    ["a second selector", "\u261D\uFE0F\uFE0F", "\uFE0F"],
+    ["one that is not right after the trigger", "\u{1F44D}a\u{1F3FD}", "a\u{1F3FD}"],
+    ["the character before the first skin tone", "\u{1F44D}\u{1F3FA}", "\u{1F3FA}"],
+  ])("keeps %s in the text", (_what, before, text) => {
+    expect(findAdded(before)?.text).toBe(text);
+  });
+
+  it.each([
+    ["a selector", "\u261D\uFE0F"],
+    ["a skin tone", "\u{1F44D}\u{1F3FD}"],
+  ])("counts the 100 characters from after %s", (_what, prefix) => {
+    expect(findAdded(`${prefix}${"a".repeat(100)}`)?.text).toHaveLength(100);
+    expect(findAdded(`${prefix}${"a".repeat(101)}`)).toBeNull();
+  });
+});

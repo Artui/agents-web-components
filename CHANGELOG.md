@@ -66,6 +66,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   consent question, the approval card's list, and a tool card from the moment an approval is asked on it. Other tool
   cards keep the short time. A fraction of a second is left out; View raw has it.
   Host opt-in: none.
+- **A mention opened with an emoji is found when the emoji picker adds a skin tone or a variation selector.** The
+  extra character was searched for as the first character of the name, so nothing matched. It is now left out of the
+  search, and a pick replaces it with the trigger and the name. A server still offers one code point as a trigger.
+  Host opt-in: none, and hosts owe nothing.
 
 ## [0.62.0] — 2026-12-24
 
