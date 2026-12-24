@@ -182,6 +182,25 @@ describe("a page's own mark on a shared card of <ag-ui-widgets>", () => {
     },
   );
 
+  it("comes with the list's other settings on a card that a later read adds", async () => {
+    const mark = own("5");
+    rows = without("5");
+    const list = await mount(400, mark);
+    const format = () => null;
+    const displays = new Map([["send", new Map([["to", { title: "Recipient" }]])]]);
+    list.formatToolPayload = format;
+    list.argumentDisplays = displays;
+    expect(list.widgets.map(({ id }) => id)).not.toContain("5");
+    rows = RECORDED;
+    await list.reload();
+    const five = card(list, "5");
+    expect(five.formatToolPayload).toBe(format);
+    expect(five.argumentDisplays).toBe(displays);
+    expect(list.widgets).toContainEqual({ id: "5", title: "Team pipeline", shared: true });
+    await vi.waitFor(() => expect(mark.checkVisibility()).toBe(true));
+    expect(words(list)).toEqual(["6", "7"]);
+  });
+
   it("is taken off one card, with its word, by a hidden element", async () => {
     const none = own("5");
     none.hidden = true;
