@@ -2477,13 +2477,14 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
 <li><strong>Row detail.</strong> Under <strong><code>data-row-detail</code></strong> (<code>rowDetail</code>) each row also shows the time it last
   changed (part <code>row-time</code>) beside its title, in the popover and in the list alike, in the
   inbox's own <code>justNow</code> ... <code>weeksAgo</code> strings (<code>{n}</code> is the count), cut as <code>&lt;ag-ui-threads&gt;</code>
-  cuts its times. Without the attribute nothing changes.</li>
+  cuts its times. It is written again once a minute, and when a hidden page is shown. Without the
+  attribute nothing changes.</li>
 <li><strong><code>renderRow(row)</code></strong>, a property, draws a row's content yourself: it is handed the
   <code>InboxItem</code> (its <code>threadId</code>, <code>agentId</code>, <code>title</code>, <code>updatedAt</code>, <code>interrupts</code>) and the node it
   returns goes inside the row's button in place of the mark, title, agent, time and summary, so
   the row still opens its conversation on a click and keeps its Approve and Deny. Return <code>null</code> to
   draw the built-in row; set the property to <code>null</code> to stop. Since the node sits inside a button,
-  give it no controls of its own.</li>
+  give it no controls of its own, and a time in it is yours to keep current.</li>
 <li><strong>Slots.</strong> A child with <strong><code>slot="icon"</code></strong> replaces the badge's tray (an <code>&lt;svg&gt;</code> or <code>&lt;img&gt;</code> there
   is drawn at the tray's 20px; the tray is the fallback, so your navbar's own icon set can supply
   the mark). <strong><code>slot="empty"</code></strong> replaces the empty text, which stays its fallback. A child in

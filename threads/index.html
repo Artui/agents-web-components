@@ -2146,13 +2146,14 @@ on screen as current, and drives the chat through the <a href="../header-and-pan
   title: the time it last changed, through the chat's <code>formatRelativeTime</code> when it sets one (else
   the list's own <code>justNow</code> ... <code>weeksAgo</code> strings), and its preview as plain text, cut to 100
   characters as the chat's drawer cuts it. An unread row also carries its own dot, part
-  <code>row-unread</code>, beside the status mark rather than in its place. Pills draw no detail. Setting
-  <code>formatRelativeTime</code> on the chat fires nothing: call <code>refresh()</code> after it.</li>
+  <code>row-unread</code>, beside the status mark rather than in its place. Pills draw no detail. The time is
+  written again once a minute, and when a hidden page is shown. Setting <code>formatRelativeTime</code> on the
+  chat fires nothing: call <code>refresh()</code> after it, or the next minute picks it up.</li>
 <li><strong><code>renderRow(row)</code></strong>, a property, draws a row's content yourself: the node it returns goes
   inside the row's button in place of the title, mark and detail, so the row still selects on a
   click and keeps its rename and delete. Return <code>null</code> to draw the built-in row; set the property
-  to <code>null</code> to stop. Since the node sits inside a button, give it no controls of its own.
-  <code>data-status</code> stays on the row for your styles.</li>
+  to <code>null</code> to stop. Since the node sits inside a button, give it no controls of its own, and a
+  time in it is yours to keep current. <code>data-status</code> stays on the row for your styles.</li>
 <li><strong>Rename.</strong> Under <strong><code>data-rename</code></strong> (<code>rename</code>) each row carries a rename button beside its
   delete. It swaps the row for a field holding the title; Enter or leaving the field renames
   through <code>chat.renameThread</code>, which retitles the chat's header and tab and the store, and Escape,
