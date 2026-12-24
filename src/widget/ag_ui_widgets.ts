@@ -258,6 +258,8 @@ export class AgUiWidgets extends HTMLElement {
   #cards: ReadonlyMap<string, Card> = new Map();
   /** The card that last left on its viewer's word and what is said of it, until the list has it again. */
   #left: { readonly row: WidgetRow; readonly said: Left } | null = null;
+  /** Cards dropped on hearing of their delete: the page was told, so their own answer tells nothing. */
+  readonly #heardGone = new WeakSet<AgUiWidget>();
 
   constructor() {
     super();
@@ -704,6 +706,7 @@ export class AgUiWidgets extends HTMLElement {
     }
     const card = this.#cards.get((event as CustomEvent<WidgetDeletedDetail>).detail.id);
     if (card !== undefined) {
+      this.#heardGone.add(card.element);
       this.#takeAway(card, null);
     }
     if (this.#reading !== null) {
@@ -805,7 +808,11 @@ export class AgUiWidgets extends HTMLElement {
     const deletion = new DeleteControl(
       card,
       () => whole((signal) => client.remove(signal)),
-      () => this.#tell<WidgetDeletedDetail>(card, WIDGET_DELETED_EVENT, {}),
+      () => {
+        if (!this.#heardGone.has(card)) {
+          this.#tell<WidgetDeletedDetail>(card, WIDGET_DELETED_EVENT, {});
+        }
+      },
     );
     return { element: card, deletion, sharing, mark: new SharedMark(card, id) };
   }

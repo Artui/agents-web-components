@@ -38,7 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`<ag-ui-inbox>` takes a `formatRelativeTime` property**, the `RelativeTimeFormatter` the chat takes, which words
   the times its built-in rows draw under `data-row-detail`: plural forms or an absolute date, which the `{n}` strings
-  cannot hold. It is read at each write, so one set on drawn rows applies by the next minute's update.
+  cannot hold. It is read at each write, so one set on drawn rows applies by the next minute's update. A time it
+  throws for is said by the `strings`, as every time is under a value that is neither a function, `null` nor
+  `undefined`; the console warns once for each such formatter.
   Host opt-in: set the property; with none set the inbox reads as before. It does not follow the chat's, so a host that
   sets `chat.formatRelativeTime` sets this one too.
 
