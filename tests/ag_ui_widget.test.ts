@@ -136,7 +136,7 @@ function mount(id: string, attributes: Record<string, string> = {}): AgUiWidget 
 }
 
 function find(element: AgUiWidget, part: string): HTMLElement {
-  return element.shadowRoot?.querySelector(`[part="${part}"]`) as HTMLElement;
+  return element.shadowRoot?.querySelector(`[part~="${part}"]`) as HTMLElement;
 }
 
 const settle = () => vi.advanceTimersByTimeAsync(0);

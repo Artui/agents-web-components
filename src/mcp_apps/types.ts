@@ -66,7 +66,8 @@ export type McpAppsHost = Pick<
   | "tokenValues"
   | "addEventListener"
   | "removeEventListener"
->;
+> &
+  Partial<Pick<AgUiChat, "formatToolPayload">>;
 
 /** The two MCP methods the route answers for a view. */
 export type McpAppsRouteMethod = "tools/call" | "resources/read";

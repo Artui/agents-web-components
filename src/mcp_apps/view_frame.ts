@@ -207,6 +207,7 @@ async function openView(
     stage,
     () => services.host.uiStrings,
     () => services.host.locale,
+    (payload) => services.host.formatToolPayload?.(payload) ?? null,
   );
   let post: (message: unknown) => void;
   let origin = "null";

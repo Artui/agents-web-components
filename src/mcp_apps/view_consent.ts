@@ -1,5 +1,6 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
+import type { ToolPayloadFormatter, ToolPayloadSource } from "../ui/progress/tool_call_card.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 
 /** The connector a view came from, as its consent card names it. */
@@ -34,6 +35,8 @@ export interface McpAppViewConsent {
   dispose(): void;
 }
 
+type ToolRequest = Extract<McpAppConsentRequest, { method: "tools/call" }>;
+
 interface Pending {
   readonly request: McpAppConsentRequest;
   readonly resolve: (allowed: boolean) => void;
@@ -52,6 +55,7 @@ function card(
   request: McpAppConsentRequest,
   strings: UiStrings,
   locale: string,
+  format: ToolPayloadFormatter,
   answer: (allowed: boolean) => void,
 ): HTMLElement {
   const node = document.createElement("div");
@@ -66,6 +70,15 @@ function card(
   const detail = document.createElement("div");
   detail.className = "confirm-args";
   detail.setAttribute("part", "confirm-args");
+  const list = (call: ToolRequest, source: ToolPayloadSource): HTMLButtonElement | null =>
+    fillAskedArguments(detail, strings, {
+      toolName: call.name,
+      args: call.arguments,
+      source,
+      rawPart: "confirm-raw-toggle",
+      display: { locale },
+      format,
+    });
   let raw: HTMLButtonElement | null = null;
   if (request.method === "ui/message") {
     body.textContent = strings.mcpAppConfirmMessage;
@@ -82,10 +95,10 @@ function card(
       host,
       tool: request.name,
     });
-    raw = fillAskedArguments(detail, request.arguments, strings, { locale });
+    raw = list(request, { kind: "connector", name, host });
   } else {
     body.textContent = fillUiString(strings.mcpAppConfirmTool, { tool: request.name });
-    raw = fillAskedArguments(detail, request.arguments, strings, { locale });
+    raw = list(request, { kind: "mcp-app" });
     detail.hidden = Object.keys(request.arguments).length === 0;
   }
   const actions = document.createElement("div");
@@ -105,12 +118,14 @@ function card(
  * the view's frame, so it shows inline and fullscreen alike), whether the view
  * may act. One card at a time, in the order the view asked; nothing is focused,
  * so a keystroke meant for the composer cannot answer it. A tool's arguments are
- * a labelled list in `locale`, with View raw for the exact call.
+ * what the host's `format` draws, or a labelled list in `locale`, with View raw for
+ * the exact call.
  */
 export function viewConsent(
   stage: HTMLElement,
   strings: () => UiStrings,
   locale: () => string,
+  format: ToolPayloadFormatter = () => null,
 ): McpAppViewConsent {
   const queue: Pending[] = [];
   let shown: HTMLElement | null = null;
@@ -121,7 +136,7 @@ export function viewConsent(
     if (head === undefined) {
       return;
     }
-    const node = card(head.request, strings(), locale(), (allowed) => {
+    const node = card(head.request, strings(), locale(), format, (allowed) => {
       if (shown !== node) {
         return;
       }

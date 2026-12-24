@@ -154,12 +154,16 @@ describe("a gated call's tool card", () => {
   }
 
   /** One gated call beside one that asks nothing, up to the approval card. */
-  async function gate(approveWithEdits: boolean): Promise<ShadowRoot> {
+  async function gate(
+    approveWithEdits: boolean,
+    format: AgUiChat["formatToolPayload"] = null,
+  ): Promise<ShadowRoot> {
     const el = document.createElement(ELEMENT_TAG) as AgUiChat;
     el.setAttribute("endpoint", "/agent/");
     el.setAttribute("data-start-open", "");
     el.setAttribute("lang", "en");
     el.approveWithEdits = approveWithEdits;
+    el.formatToolPayload = format;
     el.agentFactory = () =>
       makeFakeAgent({
         script: (emit, params) => {
@@ -183,6 +187,19 @@ describe("a gated call's tool card", () => {
     await flush();
     return root;
   }
+
+  it.each(HOLDS)("still lists the call when the host's formatter throws, with %o", async (hold) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const root = await gate(hold.approveWithEdits, (payload) => {
+      if (payload.kind === "arguments") {
+        throw new Error("boom");
+      }
+      return null;
+    });
+    const list = root.querySelector('[data-tool-name="gated"] .tool-call-args');
+    expect(list?.textContent).toContain("0.004");
+    expect(root.querySelector(".approval-btn--approve")).not.toBeNull();
+  });
 
   it.each(HOLDS)("shows exact arguments while it asks, with %o", async ({ approveWithEdits }) => {
     const root = await gate(approveWithEdits);

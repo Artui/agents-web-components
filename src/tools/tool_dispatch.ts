@@ -15,7 +15,7 @@ import {
   requestConfirmation,
 } from "../ui/interrupts/confirmation_card.js";
 import type { PendingDecision } from "../ui/interrupts/pending_decision.js";
-import type { ToolCallCard } from "../ui/progress/tool_call_card.js";
+import type { ToolCallCard, ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
 import type { Transcript } from "../ui/transcript/transcript.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 import type { ClientTool } from "./client_tool_registry.js";
@@ -50,6 +50,8 @@ export interface ToolDispatchHost {
   readonly approveWithEdits: () => boolean;
   /** The element's `locale`, read per card: a card that asks draws dates and fractions in it. */
   readonly locale: () => string;
+  /** The element's `formatToolPayload`, asked by the card that confirms a call. */
+  readonly formatToolPayload: ToolPayloadFormatter;
   /** The element's `approvalRenderer`. */
   readonly approvalRenderer: () => ApprovalRenderer | null;
   /** Save a connector tool's Always allow, or `null` when the element has no connectors URL. */
@@ -189,6 +191,7 @@ export class ToolDispatch {
             locale: this.#host.locale(),
             ...(displays === undefined ? {} : { arguments: displays }),
           },
+          formatPayload: this.#host.formatToolPayload,
           // Only where it can be honoured: see `#confirmationRule`.
           ...(rule === "destructive"
             ? { onAlwaysAllow: () => this.#sessionApproved.add(call.name) }

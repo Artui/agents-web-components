@@ -21,9 +21,12 @@ import {
 } from "../constants.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { type ClientTool, ClientToolRegistry } from "../tools/client_tool_registry.js";
+import type { ArgumentDisplays } from "../tools/parse_argument_displays.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
+import { nearestLocale } from "../ui/nearest_locale.js";
 import { includeOf } from "../ui/place/include_of.js";
 import type { WidgetReference } from "../ui/place/widget_reference.js";
+import type { ToolPayload, ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
 import { ExportControl } from "./export_control.js";
@@ -184,6 +187,19 @@ export class AgUiWidget extends HTMLElement {
   headers: Record<string, string> = {};
   /** Live request headers, read per request and laid over {@link headers} (a rotating token). */
   getHeaders: (() => MaybeAsync<Record<string, string>>) | null = null;
+  /**
+   * Draws the arguments on the question before an action that writes, `null` for the
+   * built-in list, as `<ag-ui-chat>`'s property of this name does. Its payload says
+   * `asked: true` and `source: { kind: "widget", id }`. Read when the question is asked.
+   */
+  formatToolPayload: ToolPayloadFormatter | null = null;
+
+  /**
+   * How the arguments on that question read, by tool name: titles, date formats, choice
+   * labels, and which are left out of the list. View raw keeps every one.
+   */
+  argumentDisplays: ReadonlyMap<string, ArgumentDisplays> | null = null;
+
   /** The cookie policy, as `fetch`'s own `credentials`; unset keeps the browser default. */
   credentials: RequestCredentials | null = null;
   /** Origins besides the page's that may receive the headers without a console notice. */
@@ -895,14 +911,24 @@ export class AgUiWidget extends HTMLElement {
   /** Ask the viewer about the exact call; only their Agree posts its token. */
   #askConsent(shown: Shown, action: UserAction, consent: WidgetConsent): void {
     this.#say(null);
-    const card = consentCard(consent, this.#strings, (agreed) => {
+    const displays = this.argumentDisplays?.get(consent.tool);
+    const drawn = {
+      source: { kind: "widget" as const, id: this.#id },
+      display: {
+        locale: nearestLocale(this),
+        ...(displays === undefined ? {} : { arguments: displays }),
+      },
+      format: (payload: ToolPayload) => this.formatToolPayload?.(payload) ?? null,
+    };
+    const answer = (agreed: boolean): void => {
       card.remove();
       if (agreed) {
         void this.#act(shown, action, consent.token);
       } else {
         this.#release(shown);
       }
-    });
+    };
+    const card = consentCard(consent, this.#strings, answer, drawn);
     this.#asking.replaceChildren(card);
     if (!this.#elsewhere) {
       card.focus();

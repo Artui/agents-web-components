@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import { fillAskedArguments } from "../src/ui/interrupts/fill_asked_arguments.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
+/** Draw a call of a tool in `body`, as a card that asks does. */
+function fill(body: HTMLElement, args: Record<string, unknown>): HTMLButtonElement | null {
+  return fillAskedArguments(body, DEFAULT_UI_STRINGS, { toolName: "x", args, rawPart: "raw" });
+}
+
 /** The one value of a call of `{ value: text }`, as the list shows it. */
 function listed(text: string): string | null | undefined {
   const body = document.createElement("div");
-  fillAskedArguments(body, { value: text }, DEFAULT_UI_STRINGS);
+  fill(body, { value: text });
   return body.querySelector("dd")?.textContent;
 }
 
@@ -32,7 +37,7 @@ describe("fillAskedArguments and control characters", () => {
   it("spells them out in the exact text too, which still parses to the call", () => {
     const body = document.createElement("div");
     const args = { "to\u007f": "a\u009bb" };
-    fillAskedArguments(body, args, DEFAULT_UI_STRINGS)?.click();
+    fill(body, args)?.click();
     expect(body.textContent).toContain(String.raw`"to\u007f": "a\u009bb"`);
     expect(JSON.parse(body.textContent ?? "")).toEqual(args);
   });
@@ -45,7 +50,7 @@ describe("fillAskedArguments and control characters", () => {
       when: new Date(0),
       limit: Number.POSITIVE_INFINITY,
     };
-    fillAskedArguments(body, args, DEFAULT_UI_STRINGS, { locale: "en" });
+    fill(body, args);
     expect([...body.querySelectorAll("dd")].map((cell) => cell.textContent)).toEqual([
       "100000",
       "No",

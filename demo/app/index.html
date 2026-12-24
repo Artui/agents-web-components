@@ -976,6 +976,14 @@
       </section>
 
       <section data-scenario="approvals" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="Read at the next call, no remount"
+              ><span>Own arguments (formatToolPayload)</span> <input type="checkbox" id="ap-format"
+            /></label>
+          </div>
+        </div>
         <div class="notes">
           <h2>What to look at</h2>
           <ul>
@@ -994,6 +1002,11 @@
               the composer while the card scrolls into view, and Shift+Tab reaches it. Click an empty
               part of the page before the card lands and the card itself takes focus, so Tab goes to
               its buttons and no key answers it by accident.
+            </li>
+            <li>
+              <strong>The host's own arguments (0.60.0).</strong> Tick
+              <em>Own arguments</em> and publish the digest: the host draws them on the card and on
+              the confirmation, where it is told a person is asked, and View raw still has the call.
             </li>
             <li>
               <strong>A question on several lines.</strong> The approval card and the confirmation
