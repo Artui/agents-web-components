@@ -4,11 +4,11 @@ import { type PayloadDisplay, renderReadablePayload } from "../progress/readable
 import { escapeControls } from "./escape_controls.js";
 
 /**
- * Draw in `body` the arguments a card asks about, nested values opened, and
- * return the View raw control for the card to place above it.
+ * Draw in `body` the arguments a card asks about, nested values opened and
+ * numbers and empty values exact, and return the View raw control for the card
+ * to place above it.
  *
- * The list leaves out hidden arguments and rounds fractions, so the control
- * shows the exact call. Null when no list was drawn: with no arguments, or with
+ * The list leaves out hidden arguments, so the control shows the whole call. Null when no list was drawn: with no arguments, or with
  * every one hidden, `body` holds the exact text itself. `written` is applied to
  * each key and string of the call, and to the exact text; by default it spells out
  * control characters.
@@ -21,7 +21,8 @@ export function fillAskedArguments(
   written: (text: string) => string = escapeControls,
 ): HTMLButtonElement | null {
   const raw = written(JSON.stringify(args, null, 2));
-  const list = renderReadablePayload(args, strings, { ...display, nested: "expand" }, written);
+  const asked: PayloadDisplay = { ...display, nested: "expand", exact: true };
+  const list = renderReadablePayload(args, strings, asked, written);
   if (list === null || list.childElementCount === 0) {
     body.textContent = raw;
     return null;

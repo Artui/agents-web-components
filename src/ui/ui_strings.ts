@@ -722,8 +722,14 @@ export interface UiStrings extends ConnectorsStrings {
   toolPayloadYes: string;
   /** A false value in a tool card's readable list. */
   toolPayloadNo: string;
-  /** A null or empty-string value in a tool card's readable list. */
+  /** A null value in a readable list; in a tool card's, an empty string, list or object too. */
   toolPayloadEmpty: string;
+  /** An empty string among the arguments a card asks about before a call runs. */
+  toolPayloadEmptyText: string;
+  /** An empty list among the arguments a card asks about. */
+  toolPayloadEmptyList: string;
+  /** An empty object among the arguments a card asks about. */
+  toolPayloadEmptyObject: string;
   /** A nested array in a tool card's readable list, drawn as its length. Token: `{count}`. */
   toolPayloadItems: string;
   /** A nested object in a tool card's readable list, drawn as its key count. Token: `{count}`. */
@@ -1121,6 +1127,9 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolPayloadYes: "Yes",
   toolPayloadNo: "No",
   toolPayloadEmpty: "None",
+  toolPayloadEmptyText: "Empty text",
+  toolPayloadEmptyList: "Empty list",
+  toolPayloadEmptyObject: "Empty object",
   toolPayloadItems: "Items ({count})",
   toolPayloadFields: "Fields ({count})",
   toolPayloadItemOf: "{index} of {count}",

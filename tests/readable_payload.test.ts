@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseArgumentDisplays } from "../src/tools/parse_argument_displays.js";
-import { renderReadablePayload } from "../src/ui/progress/readable_payload.js";
+import { type PayloadDisplay, renderReadablePayload } from "../src/ui/progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import fixture from "./fixtures/tool_arguments.json";
 
@@ -222,5 +222,53 @@ describe("renderReadablePayload's numbers", () => {
 
   it("falls back to the value when the locale is not one Intl accepts", () => {
     expect(draw({ ratio: 1.23456 }, "not a locale!")).toEqual([["Ratio", "1.23456"]]);
+  });
+});
+
+describe("renderReadablePayload for a card that asks about a call", () => {
+  function cells(value: Record<string, unknown>, display: PayloadDisplay): (string | null)[] {
+    const list = renderReadablePayload(value, DEFAULT_UI_STRINGS, display);
+    return [...(list?.querySelectorAll("dd") ?? [])].map((cell) => cell.textContent);
+  }
+
+  it.each([
+    ["en", ["1e-30", "0.30000000000000004", "-2.675", "1234567.891", "12", "1.5e-7"]],
+    ["de-DE", ["1e-30", "0,30000000000000004", "-2,675", "1234567,891", "12", "1,5e-7"]],
+    ["ar-EG", ["1e-30", "0.30000000000000004", "-2.675"]],
+    ["not a locale", ["1e-30", "0.30000000000000004", "-2.675"]],
+  ])("keeps every digit of a number in %s", (locale, drawn) => {
+    const value = {
+      tiny: 1e-30,
+      sum: 0.1 + 0.2,
+      loss: -2.675,
+      big: 1234567.891,
+      whole: 12,
+      small: 1.5e-7,
+    };
+    expect(cells(value, { exact: true, locale }).slice(0, drawn.length)).toEqual(drawn);
+  });
+
+  it("tells the empties apart where nested values are counted", () => {
+    const value = { note: "", tags: [], meta: {}, owner: null };
+    expect(cells(value, { exact: true })).toEqual([
+      "Empty text",
+      "Empty list",
+      "Empty object",
+      "None",
+    ]);
+  });
+
+  it("counts an object or a list whose every field is hidden rather than calling it empty", () => {
+    const hidden = { type: "string", "x-hidden": true };
+    const arguments_ =
+      parseArgumentDisplays({
+        meta: { type: "object", properties: { secret: hidden } },
+        tags: { type: "array", items: hidden },
+      }) ?? new Map();
+    const value = { meta: { secret: "s" }, tags: ["a", "b"] };
+    expect(cells(value, { exact: true, nested: "expand", arguments: arguments_ })).toEqual([
+      "Fields (1)",
+      "Items (2)",
+    ]);
   });
 });

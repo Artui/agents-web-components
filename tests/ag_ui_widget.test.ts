@@ -13,6 +13,7 @@ import { runClientCalls } from "../src/widget/run_client_calls.js";
 import { WidgetClient } from "../src/widget/widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "../src/widget/widget_strings.js";
 import recorded from "./fixtures/widgets.json";
+import { ASKED_VALUES } from "./helpers/asked_values.js";
 
 interface Recorded {
   readonly status: number;
@@ -1938,6 +1939,10 @@ describe("consentCard", () => {
     const card = ask({});
     expect(card.querySelector("#consent-arguments")?.textContent).toBe("{}");
     expect(card.querySelector(".tool-call-raw-toggle")).toBeNull();
+  });
+
+  it("writes every digit and tells the empties apart", () => {
+    expect(ASKED_VALUES.drawn(ask(ASKED_VALUES.args))).toEqual(ASKED_VALUES.english);
   });
 
   it("words the list as the chat does", () => {

@@ -1343,6 +1343,10 @@ async function handleAgent(res, body, host) {
           filter: { tag: "release", authors: ["Ana", "Rui"] },
           article_ids: [12, 15],
           open_rate_goal: 0.425,
+          min_reading_score: 0.004,
+          intro_note: "",
+          excluded_tags: [],
+          overrides: {},
           request_id: "req-90",
         },
         id("msg"),
@@ -1804,7 +1808,9 @@ async function handleAgent(res, body, host) {
     const parent = id("msg");
     const call = id("call");
     if (/\bregister\b/i.test(prompt)) {
-      emitToolCall(res, call, "register_group", group, parent);
+      // The call alone holds these: with loan above, the small and empty values an approver must tell apart.
+      const asked = { ...group, late_fee_rate: 0.004, notes: "", guarantees: [] };
+      emitToolCall(res, call, "register_group", asked, parent);
       const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message: "Register this group?" }];
       emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
       res.end();
@@ -2199,7 +2205,8 @@ const CONNECTOR_VIEW = `<!doctype html>
   $("link").addEventListener("click", () =>
     tryCall("ui/open-link", "ui/open-link", { url: "https://github.example/acme/app/pull/7" }));
   $("tool").addEventListener("click", () =>
-    tryCall("tools/call", "tools/call", { name: "approve_pull_request", arguments: { number: 7 } }));
+    tryCall("tools/call", "tools/call", { name: "approve_pull_request",
+      arguments: { number: 7, min_coverage: 0.004, review_note: "", labels: [], overrides: {} } }));
   $("ask").addEventListener("click", () =>
     tryCall("ui/message", "ui/message", { role: "user", content: [{ type: "text", text: "Merge #7" }] }));
   let mode = "inline";
