@@ -66,6 +66,28 @@
         padding: 6px 10px;
         font: inherit;
       }
+      .readers {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+      }
+      .readers i {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: light-dark(#4f46e5, #a5a0ff);
+        color: light-dark(#ffffff, #101014);
+        font-size: 9px;
+        font-style: normal;
+        font-weight: 600;
+      }
+      .readers i + i {
+        margin-inline-start: -7px;
+        outline: 2px solid light-dark(#ffffff, #161618);
+      }
       ag-ui-widget + h2 {
         margin-top: 20px;
       }
@@ -117,6 +139,13 @@
             Invoices at the end of November has no such button. What you share is not pinned for anybody
             else. Load this page again to have it all back. Tick "No Share button" for a list without it
             (<code>data-share-button="false"</code>).
+          </li>
+          <li>
+            <strong>This page's own mark.</strong> Clear "Only the pinned ones": Two images has two initials and
+            a link in place of the word Shared, which this page put in the slot <code>shared-mark-images</code>,
+            and Invoices at the end of November beside it keeps the word. Focus the link and press Tab: Pin is
+            next. Share The year in charts and it gets a mark of this page's too, once the list is read again.
+            Clear "This page's own marks" and all of them say Shared.
           </li>
           <li>
             <strong>Print.</strong> Each card has a Print button. It opens the browser's print dialog, which
@@ -251,6 +280,7 @@
           >
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
           <label class="check"><input type="checkbox" id="no-share" /> No Share button</label>
+          <label class="check"><input type="checkbox" id="own-marks" checked /> This page's own marks</label>
           <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>
           <label class="check"><input type="checkbox" id="no-print-all" /> No Print all button</label>
           <label class="check"><input type="checkbox" id="no-export" /> No Export button</label>
@@ -289,6 +319,10 @@
           >
         </div>
         <ag-ui-widgets data-widgets-url="/widgets/" pinned chat-about></ag-ui-widgets>
+      </section>
+      <section class="intro" id="readers" tabindex="-1">
+        <h2>Who sees what is shared here</h2>
+        Two images: Ana Sousa and Rui Costa. The year in charts: the finance team.
       </section>
       <section>
         <h2>Live</h2>

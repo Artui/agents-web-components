@@ -5,6 +5,7 @@ import type { AgUiWidget } from "../src/widget/ag_ui_widget.js";
 import type { AgUiWidgets } from "../src/widget/ag_ui_widgets.js";
 import { defineWidget } from "../src/widget/define_widget.js";
 import { defineWidgets } from "../src/widget/define_widgets.js";
+import type { ListedWidget, WidgetsLoadedDetail } from "../src/widget.js";
 import recorded from "./fixtures/widgets.json";
 
 type Body = Record<string, unknown>;
@@ -145,7 +146,66 @@ describe("<ag-ui-widgets>", () => {
       Array(3).fill("listitem"),
     );
     expect(said(element)).toEqual({ status: "", empty: "", retry: false });
-    expect(counted).toEqual([{ count: 3 }]);
+    const listed = [
+      { id: "1", title: "Open invoices", shared: false },
+      { id: "2", title: "Widget 2", shared: false },
+      { id: "3", title: "Widget 3", shared: false },
+    ];
+    expect(counted).toEqual([{ count: 3, widgets: listed }]);
+  });
+
+  it("lists as widgets what its cards show, from no answer to the last one", async () => {
+    const [one, two] = [
+      { id: "1", title: "Open invoices", shared: false },
+      { id: "2", title: "Widget 2", shared: true },
+    ];
+    const both = list(row("1", "Open invoices"), { ...row("2"), scope: "shared" });
+    const gone = list(row("1", "Open invoices"));
+    routes[PINNED] = [failure(500), both, failure(500), failure(403), both, gone, both];
+    const element = mount();
+    expect(element.widgets).toEqual([]);
+    await settle();
+    // The first read failed, so there is nothing to list.
+    expect(element.widgets).toEqual([]);
+    const reading = element.reload();
+    expect(element.widgets).toEqual([]);
+    await reading;
+    expect(element.widgets).toEqual([one, two]);
+    // A failure keeps the cards, a refusal does not.
+    await element.reload();
+    expect(element.widgets).toEqual([one, two]);
+    await element.reload();
+    expect(element.widgets).toEqual([]);
+    await element.reload();
+    // A card that goes with no read of the list is not listed either.
+    tell(cards(element)[1] as AgUiWidget, "2", false);
+    expect(element.widgets).toEqual([one]);
+    await settle();
+    element.remove();
+    expect(element.widgets).toEqual([]);
+  });
+
+  it("is not changed by what a page does to the widgets it is given", async () => {
+    let given: WidgetsLoadedDetail | undefined;
+    const element = mount();
+    element.addEventListener("ag-ui-widgets-loaded", (event) => {
+      given = (event as CustomEvent<WidgetsLoadedDetail>).detail;
+    });
+    await settle();
+    const before = structuredClone(element.widgets);
+    expect(before).toHaveLength(3);
+    for (const widgets of [element.widgets, given?.widgets] as ListedWidget[][]) {
+      Object.assign(widgets[0] as object, { id: "9", title: "Mine", shared: true });
+      widgets.length = 1;
+      expect(element.widgets).toEqual(before);
+    }
+    // Nothing is drawn from them: the cards, their marks and the report keep the list's own.
+    element.strings = {};
+    expect(ids(element)).toEqual(["1", "2", "3"]);
+    const mark = cards(element)[0]?.shadowRoot?.querySelector<HTMLElement>(".mark-slot");
+    expect(mark?.hidden).toBe(true);
+    await element.reload();
+    expect(element.widgets).toEqual(before);
   });
 
   it("draws no card for a row whose id would leave the widgets URL, and asks for no such widget", async () => {

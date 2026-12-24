@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.62.0] — 2026-12-24
+
+### Added
+
+- **A page can put its own mark on a shared card of `<ag-ui-widgets>`**, such as an icon, a link to who can see it, or
+  avatars, in place of the word "Shared". It is a child of the list in the slot `shared-mark-<widget id>`; the page's
+  own CSS styles it, and reading the list again leaves it and the focus in it alone. `ag-ui-widgets-loaded` now carries
+  `widgets` beside `count`, the `{id, title, shared}` of each, so a page can learn which widgets to give one for.
+  Host opt-in: yes, a child in that slot. A page that gives none keeps the word, as before.
+- **`<ag-ui-widgets>` has a read-only `widgets`**: the `{id, title, shared}` of each widget it shows now, for a page
+  whose code runs after `ag-ui-widgets-loaded` was fired. It is empty before the first answer and once the server
+  refuses the list, and keeps what it had after any other failed read. One entry is the exported type `ListedWidget`.
+  Host opt-in: none.
+
+### Fixed
+
+- **An empty `sharedMark` leaves the word off a shared card.** With the string set to `""`, or to spaces alone, each
+  shared card of `<ag-ui-widgets>` kept an empty pill beside its title. A page's own mark still shows.
+  Host opt-in: none.
+
 ## [0.61.0] — 2026-12-24
 
 ### Changed
@@ -3326,7 +3346,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.61.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.62.0...HEAD
+[0.62.0]: https://github.com/Artui/agents-web-components/compare/v0.61.0...v0.62.0
 [0.61.0]: https://github.com/Artui/agents-web-components/compare/v0.60.0...v0.61.0
 [0.60.0]: https://github.com/Artui/agents-web-components/compare/v0.59.0...v0.60.0
 [0.59.0]: https://github.com/Artui/agents-web-components/compare/v0.58.0...v0.59.0

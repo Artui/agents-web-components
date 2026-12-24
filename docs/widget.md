@@ -570,6 +570,19 @@ The properties are those of one widget: `headers`, `getHeaders`, `credentials`, 
 and those that come later, so give them to the list and never to a card. Set them in the task that
 inserts the list, or each card is fetched again for a late `catalog`.
 
+One more is only read: `widgets`, the `{id, title, shared}` of each widget whose card the list shows now, in
+its order. It is a copy, so changing it changes nothing in the list.
+
+| The list | `widgets` |
+| --- | --- |
+| Has no answer yet, or its first read failed | Empty |
+| Is being read again, or that read failed | What it had: the cards stay too |
+| Is refused, `401` or `403`, or is taken out of the page | Empty, until it is read again |
+| Lost a card with no read, as after a delete or an unpin | Without that one, at once |
+
+A page whose code runs after the list was drawn has missed its [event](#what-the-list-says), and reads
+`widgets` instead.
+
 | Method | What it does |
 | --- | --- |
 | `reload()` | Reads the list again. Returns a promise that resolves once it is drawn, has failed, or a newer read took its place; it does not reject. While a [try by itself](#when-the-server-does-not-answer) waits, it sends nothing and resolves at once. |
@@ -680,9 +693,11 @@ page is loaded again. Another list shows it until it is read again, with `reload
 A widget is personal, seen by the person who saved it, or shared, seen by everyone your server shows
 shared widgets to. A shared one says "Shared" beside the title of its card in the list. The mark is there
 whether or not the card has a button, `data-share-button="false"` included; hide it with
-`ag-ui-widgets::part(shared-mark) { display: none }`. Where the server says the viewer may move it, its card in the list has a Share button,
-or Stop sharing when it is shared already. A widget on its own has neither. Pressing it asks first, in the
-card, and Cancel and Escape send nothing.
+`ag-ui-widgets::part(shared-mark) { display: none }`, or put [your own](#your-own-mark-on-a-shared-card) in its place.
+
+Where the server says the viewer may move it, its card in the list has a Share button, or Stop sharing when it
+is shared already. A widget on its own has neither. Pressing it asks first, in the card, and Cancel and Escape
+send nothing.
 
 | The button | What the question says |
 | --- | --- |
@@ -752,7 +767,8 @@ list without `pinned` does neither: there, the Pin button only changes.
 | Failed in any other way | "Could not load the widgets." and Try again; the cards that were there stay |
 
 It fires one event, `ag-ui-widgets-loaded` (`WIDGETS_LOADED_EVENT`), each time it has drawn the list,
-with `{count}` as its `detail`. The cards fire [their own](#events), which bubble through it, and a
+with `{count, widgets}` as its `detail`: how many there are, and the `{id, title, shared}` of each, in the
+list's order. The cards fire [their own](#events), which bubble through it, and a
 delete or a share that failed is one of them. A list that fails fires none: `ag-ui-widget-error` is about one widget.
 
 Its own texts are keys of the same [`strings`](#text-and-styling): `listLoading`, `listFailed`,
@@ -762,7 +778,7 @@ Its own texts are keys of the same [`strings`](#text-and-styling): `listLoading`
 `shareWho`, `shareCheck`, `shareSnapshot`, `sharing`, `shareForbidden`, `shareFailed` and `shared`; for
 taking back `unshare`, `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbidden`, `unshareFailed` and
 `unshared`; for both `shareCancel` and `shareGone`; `shareFrozenPath` for a widget that cannot be shared, and
-`sharedMark` for one that is. The two prompts, `shared`, `unshared` and `shareGone`
+`sharedMark` for one that is, where an empty text leaves the word out. The two prompts, `shared`, `unshared` and `shareGone`
 take `{title}`.
 
 ## Saving a widget
@@ -877,13 +893,14 @@ carries the widget's data.
 | `ag-ui-widget-refreshed` | A refresh was answered and drawn. | `{id, ok, refused, unread}`, how many parts ended each way |
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
 | `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |
+| `ag-ui-widgets-loaded` | A [list](#what-the-list-says) was read and its cards are there. | `{count, widgets}`; `widgets` has the `{id, title, shared}` of each |
 | `ag-ui-chat-about` | [Chat about this](#chat-about-this) was pressed. | `{id, title, include}`; `include` is `widget`, `data` or `both` |
 | `ag-ui-widget-error` | A request failed: each one, a [try](#when-the-server-does-not-answer) made by the element included. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` or `share` (Stop sharing too) |
 
 The names are exported as `WIDGET_LOADED_EVENT`, `WIDGET_REFRESHED_EVENT`, `WIDGET_ACTED_EVENT`,
-`WIDGET_PINNED_EVENT`, `CHAT_ABOUT_EVENT` and `WIDGET_ERROR_EVENT`, and the details as the types
-`WidgetLoadedDetail`, `WidgetRefreshedDetail`, `WidgetActedDetail`, `WidgetPinnedDetail`,
-`WidgetReference` and `WidgetErrorDetail`.
+`WIDGET_PINNED_EVENT`, `WIDGETS_LOADED_EVENT`, `CHAT_ABOUT_EVENT` and `WIDGET_ERROR_EVENT`, and the details as
+the types `WidgetLoadedDetail`, `WidgetRefreshedDetail`, `WidgetActedDetail`, `WidgetPinnedDetail`,
+`WidgetsLoadedDetail`, `WidgetReference` and `WidgetErrorDetail`. `ListedWidget` is one entry of `widgets`.
 
 ```js
 document.addEventListener("ag-ui-widget-error", (event) => {
@@ -1005,7 +1022,7 @@ passed on: style those in a list with the tokens.
 | `share-question`, `share-prompt`, `share-who`, `share-check`, `share-snapshot`, `share-cancel`, `share-agree` | What it asks: who will see the widget, what to check, the line for a snapshot, and the two buttons |
 | `share-status` | The line under the header: on its way, done, or why not |
 | `share-refused` | The line that says why the widget cannot be shared, where the server does |
-| `shared-mark` | The mark beside the title of a shared widget |
+| `shared-mark` | The word beside the title of a shared widget; not there where the page gives [its own mark](#your-own-mark-on-a-shared-card) |
 
 Columns are at least 320px wide. Change that on the grid:
 
@@ -1038,9 +1055,56 @@ ag-ui-widgets::part(pin-icon-pinned) {
 Give the two states two shapes, as the built-in pin does, so that colour is not all that tells them apart.
 The button keeps its name: nothing drawn in the icon's part is read out.
 
+### Your own mark on a shared card
+
+An element of yours can stand in place of the word "Shared": an icon, a link to who can see the widget, their
+avatars. Make it a child of the list, in the slot `shared-mark-` followed by the widget's id:
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/">
+  <a slot="shared-mark-5" href="/widgets/5/readers/">Finance team</a>
+</ag-ui-widgets>
+```
+
+A page that does not know the ids beforehand reads them from the event the list fires each time it is drawn, or
+from the list's `widgets` when its code may run later than that:
+
+```js
+const list = document.querySelector("ag-ui-widgets");
+list.addEventListener("ag-ui-widgets-loaded", ({ detail }) => {
+  for (const { id, title, shared } of detail.widgets) {
+    const slot = `shared-mark-${id}`;
+    if (!shared || [...list.children].some((each) => each.slot === slot)) {
+      continue;
+    }
+    const link = document.createElement("a");
+    link.slot = slot;
+    link.href = `/widgets/${encodeURIComponent(id)}/readers/`;
+    link.textContent = "Who sees this";
+    link.setAttribute("aria-label", `Who sees ${title}`);
+    list.append(link);
+  }
+});
+```
+
+- It takes the place of the word and of its rounded background, and of nothing else in the card's top row. A
+  card you give nothing for keeps the word.
+- For no mark at all on one card, give an element with `hidden`. For no word on any card, set
+  `strings.sharedMark` to `""`; your own marks still show.
+- It shows only while the widget is shared and its card has a title, so you can leave it there after Stop
+  sharing. One for a widget the list does not have shows nowhere.
+- It stays in your page, so your own CSS styles it, and `::part(shared-mark)` does not. It inherits the text
+  colour and font of the card, those you set with `--ag-ui-fg` and `--ag-ui-font` included. Reading the list again
+  neither builds nor moves it, and keeps the focus in it. Change it or take it away whenever you like.
+- A link in it comes after the title and before the card's buttons in the Tab order. A long text wraps in a
+  narrow card; give an image a width of its own, and let a row of avatars wrap or cap how many you show.
+- It is not printed, as the word is not.
+- The element puts nothing of the server's there. A title you write into it is text a person typed: set it with
+  `textContent`, never as markup.
+
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 225 KB
-minified (about 73 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 238 KB
+minified (about 77 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

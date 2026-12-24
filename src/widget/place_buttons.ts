@@ -5,7 +5,7 @@ const HEADER_BUTTONS = "data-header-buttons";
 const BY_DEFAULT = "pin";
 
 /** What stands between the title and the buttons, on a card of a list. */
-const MARK = "shared-mark";
+const MARK = "mark-slot";
 
 /** Every button of a card, in the order each row shows them. */
 const ORDER = ["pin", "refresh", "print", "export", "chat-about", "share", "delete"] as const;
@@ -17,7 +17,8 @@ const ORDER = ["pin", "refresh", "print", "export", "chat-about", "share", "dele
  * button stand right after the row their button is in.
  *
  * They are moved in the document and not by a style, so that Tab follows what is
- * seen; only what is out of place is moved, and the focus stays where it was.
+ * seen; only what is out of place is moved, and the focus stays where it was. The mark
+ * of a shared widget goes with its title, and the focus in a page's own one to the card.
  */
 export function placeButtons(root: ShadowRoot): void {
   // By the frame's own children: a host's component in the surface may have any class.
@@ -26,6 +27,14 @@ export function placeButtons(root: ShadowRoot): void {
   const footer = childOf(frame, "footer") as HTMLElement;
   const named = (root.host.getAttribute(HEADER_BUTTONS) ?? BY_DEFAULT).split(/\s+/);
   let held = null as HTMLElement | null;
+  const title = childOf(header, "title") as HTMLElement;
+  const mark = childOf(header, MARK) as HTMLElement | null;
+  if (mark !== null) {
+    mark.style.display = title.hidden ? "none" : "";
+    if ((title.hidden || mark.hidden) && mark.matches(":focus-within")) {
+      frame.focus({ preventScroll: true });
+    }
+  }
   /** Put `next` right after `before`, or first in `row`, unless it is there. */
   const put = (row: Element, before: Element | null, next: Element): void => {
     if (next !== (before === null ? row.firstElementChild : before.nextElementSibling)) {
