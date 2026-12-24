@@ -15,8 +15,11 @@ export interface RunFollowerHost {
   readonly runs: () => DetachedRuns | null;
   /** Whether the chat is free to join a run: nothing of its own in flight. */
   readonly idle: () => boolean;
-  /** Join the run on the thread on screen: follow one going, offer one parked, or draw one over. */
-  readonly join: (status: FollowedStatus) => void;
+  /**
+   * Join the run on the thread on screen: follow one going, offer one parked, or draw one over.
+   * `forget` is for a join that drew nothing: see {@link RunFollower}.
+   */
+  readonly join: (status: FollowedStatus, forget: () => void) => void;
 }
 
 /**
@@ -34,6 +37,9 @@ export interface RunFollowerHost {
  * that arrives while the chat is busy is asked again once it is idle
  * ({@link idled}), since a watch hands on a list only when it changes. Every
  * probe goes through one chain, so a list never outruns that record.
+ *
+ * A join that drew nothing forgets what was marked for it, so the next poll, or
+ * the next list the watch hands on, asks and draws.
  */
 export class RunFollower {
   readonly #host: RunFollowerHost;
@@ -160,6 +166,7 @@ export class RunFollower {
     if (page === null || status === null) {
       return;
     }
+    const forget = this.#remember();
     if (status === "ended" && updatedAt !== undefined) {
       this.#asked = { threadId, updatedAt };
     }
@@ -182,7 +189,23 @@ export class RunFollower {
     if (status !== "running") {
       this.drew(threadId, runId);
     }
-    this.#host.join(status);
+    this.#host.join(status, forget);
+  }
+
+  /** What puts the marks back as they are now, keeping none added since, a restore's own included. */
+  #remember(): () => void {
+    const own = this.#own;
+    const asked = this.#asked;
+    const drawn = new Set(this.#drawn);
+    return () => {
+      this.#own = own;
+      this.#asked = asked;
+      for (const run of this.#drawn) {
+        if (!drawn.has(run)) {
+          this.#drawn.delete(run);
+        }
+      }
+    };
   }
 }
 

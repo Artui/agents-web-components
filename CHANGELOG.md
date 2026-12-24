@@ -78,9 +78,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `data-detach-runs` and either `data-thread-status` or `data-poll-runs`, a chat joined only a run it found going or
   waiting, so an answer that took less than the five seconds between checks was missing until the thread was opened
   again. The open thread is now restored for it, once per run, and never for the chat's own run or while the chat is
-  busy. The composer keeps its text and files, and the reader their place and focus. A run parked on an approval is
-  restored the same way, which used to empty the composer's file tray. Under `data-thread-status` the run log is asked
-  once more each time the open thread's row changes.
+  busy. The composer keeps its text and files, and the reader their place and focus. The conversation stays on screen
+  until the new one has loaded, and a load that fails changes nothing and is tried at the next check. A run parked on an
+  approval is restored the same way, which used to empty the composer's file tray. Under `data-thread-status` the run
+  log is asked once more each time the open thread's row changes.
   Host opt-in: none for a chat that already sets those attributes. One that does not follow behaves as before and
   sends nothing new.
 - **A `delegate_to` card links to the agent's thread.** Mentioning an agent hands the work to a thread of its own,

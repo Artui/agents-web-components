@@ -27,6 +27,10 @@ class Server {
   }));
   /** What the next load of the thread waits for. */
   hold: Promise<void> | null = null;
+  /** Whether the loads of the thread answer `503`. */
+  refuses = false;
+  /** How many times the thread was asked for. */
+  loads = 0;
   /** Resolves each list the chat is waiting for, so a test says when it hears of a change. */
   #tell: (() => void) | null = null;
 
@@ -40,10 +44,23 @@ class Server {
     }
     const { messages } = this;
     if (url === `${THREADS}t1/`) {
+      this.loads += 1;
       await this.hold;
+      if (this.refuses) {
+        return Response.json({}, { status: 503 });
+      }
     }
     return Response.json({ messages });
   };
+
+  /** Hold the loads of the thread until the function returned is called. */
+  holdLoads(): () => void {
+    let release!: () => void;
+    this.hold = new Promise((resolve) => {
+      release = resolve;
+    });
+    return release;
+  }
 
   /** End a run on the thread and say so in the list. */
   endRun(): void {
@@ -108,6 +125,21 @@ async function frames(): Promise<void> {
   for (let i = 0; i < 2; i += 1) {
     await new Promise((resolve) => requestAnimationFrame(resolve));
   }
+}
+
+/** End a run and wait until the chat has asked for the thread again, the answer still out. */
+async function endRunAndSeeItAsked(server: Server): Promise<void> {
+  const asked = server.loads;
+  server.endRun();
+  await vi.waitFor(() => expect(server.loads).toBe(asked + 1));
+  await frames();
+}
+
+async function seeIt(root: ShadowRoot): Promise<void> {
+  await vi.waitFor(() =>
+    expect(root.querySelector(".messages")?.textContent).toContain(NEW_ANSWER),
+  );
+  await frames();
 }
 
 async function endRunAndSeeIt(server: Server, root: ShadowRoot): Promise<void> {
@@ -186,12 +218,9 @@ describe("a run that ended between two checks, drawn in the open chat", () => {
     const messages = root.querySelector<HTMLElement>(".messages") as HTMLElement;
     messages.scrollTop = 200;
     await frames();
-    let answer!: () => void;
-    server.hold = new Promise((resolve) => {
-      answer = resolve;
-    });
-    server.endRun();
-    await vi.waitFor(() => expect(root.querySelectorAll(".message").length).toBe(0));
+    const answer = server.holdLoads();
+    await endRunAndSeeItAsked(server);
+    expect(root.querySelectorAll(".message").length).toBe(40);
     await el.switchThread("t2");
     await frames();
     const at = messages.scrollTop;
@@ -202,9 +231,88 @@ describe("a run that ended between two checks, drawn in the open chat", () => {
 
     expect(messages.scrollTop).toBe(at);
   });
+
+  it("keeps the messages on screen while the new ones load", async () => {
+    const { el, server, root } = await open();
+    const answer = server.holdLoads();
+    await endRunAndSeeItAsked(server);
+
+    expect(root.querySelectorAll(".message").length).toBe(40);
+    // It hides a greeting and moves the composer of a thread with nothing in it.
+    expect(el.hasAttribute("data-restoring")).toBe(false);
+    answer();
+    await seeIt(root);
+    expect(root.querySelectorAll(".message").length).toBe(41);
+  });
+
+  it("changes nothing when the load is refused", async () => {
+    const { el, server, root } = await open();
+    const messages = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+    messages.scrollTop = 200;
+    await frames();
+    const before = messages.innerHTML;
+    server.refuses = true;
+    await endRunAndSeeItAsked(server);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await frames();
+
+    expect(messages.innerHTML).toBe(before);
+    expect(messages.scrollTop).toBe(200);
+    expect(el.hasAttribute("data-empty")).toBe(false);
+  });
+
+  it("keeps the place a reader scrolled to while it loaded", async () => {
+    const { server, root } = await open();
+    const messages = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+    messages.scrollTop = 200;
+    await frames();
+    const answer = server.holdLoads();
+    await endRunAndSeeItAsked(server);
+    messages.scrollTop = 500;
+    await frames();
+    answer();
+    await seeIt(root);
+
+    expect(messages.scrollTop).toBe(500);
+  });
+
+  it.each(["the composer", "a field of the host's page"])(
+    "leaves focus on %s when the person moved it there while it loaded",
+    async (target) => {
+      const { server, root } = await open();
+      const field = document.createElement("input");
+      document.body.append(field);
+      const composer = root.querySelector<HTMLTextAreaElement>(".input") as HTMLTextAreaElement;
+      root.querySelector<HTMLElement>(".messages .message-action")?.focus({ preventScroll: true });
+      const answer = server.holdLoads();
+      await endRunAndSeeItAsked(server);
+      const chosen = target === "the composer" ? composer : field;
+      chosen.focus();
+      answer();
+      await seeIt(root);
+
+      expect(chosen.matches(":focus")).toBe(true);
+    },
+  );
 });
 
 describe("holdPlace", () => {
+  it("takes focus from nothing that has it by the time the transcript is redrawn", () => {
+    const viewport = document.createElement("div");
+    viewport.innerHTML = '<button class="copy">Copy</button>';
+    const field = document.createElement("input");
+    document.body.append(viewport, field);
+    viewport.querySelector("button")?.focus();
+    const putBack = holdPlace(viewport);
+    viewport.innerHTML = '<button class="copy">Copy</button>';
+    field.focus();
+    putBack();
+
+    expect(document.activeElement).toBe(field);
+    viewport.remove();
+    field.remove();
+  });
+
   it("focuses nothing when the control in that place is of another kind", () => {
     const viewport = document.createElement("div");
     viewport.innerHTML = '<button class="copy">Copy</button>';

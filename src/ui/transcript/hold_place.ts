@@ -9,7 +9,8 @@ const CONTROLS = "a[href], button, summary, input, select, textarea, [tabindex]"
  * reader at the foot is left there, since a transcript follows its own foot.
  *
  * A redraw replaces every node, so the control is found again by its place
- * among the others, and focused only if one of the same kind is there.
+ * among the others, and focused only if one of the same kind is there and
+ * nothing else has taken focus since.
  */
 export function holdPlace(viewport: HTMLElement): () => boolean {
   const { scrollTop } = viewport;
@@ -19,7 +20,12 @@ export function holdPlace(viewport: HTMLElement): () => boolean {
   const at = controls().indexOf(focused as HTMLElement);
   return () => {
     const control = controls()[at];
-    if (control !== undefined && control.className === focused?.className) {
+    const { activeElement, body } = viewport.ownerDocument;
+    if (
+      control !== undefined &&
+      control.className === focused?.className &&
+      activeElement === body
+    ) {
       control.focus({ preventScroll: true });
     }
     if (away) {

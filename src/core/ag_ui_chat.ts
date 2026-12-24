@@ -1042,7 +1042,7 @@ export class AgUiChat extends HTMLElement {
     threadId: () => this.#sentThread(),
     runs: () => this.#detachedRuns(),
     idle: () => !this.#busy() && this.#joined === null,
-    join: (status) => this.#joinServerRun(status),
+    join: (status, forget) => this.#joinServerRun(status, forget),
   });
   /** A {@link newChat} asked for before the element connected, to start at connect. */
   #newChatOnConnect = false;
@@ -1090,6 +1090,8 @@ export class AgUiChat extends HTMLElement {
    * returns its result.
    */
   #conversation: object = {};
+  /** How many times the chat has started running, so a restore in place can tell one since. */
+  #runsStarted = 0;
   /**
    * The remote store `data-threads-url` wrapped around the conversation store,
    * and the store inside it, so connecting again can wrap that store rather
@@ -2878,9 +2880,9 @@ export class AgUiChat extends HTMLElement {
    * is restored instead, which draws what the run stored and offers the
    * approvals it waits on, as opening the thread would.
    */
-  #joinServerRun(status: FollowedStatus): void {
+  #joinServerRun(status: FollowedStatus, forget: () => void): void {
     if (status !== "running") {
-      void this.#restoreInPlace();
+      this.#restoreInPlace(forget);
       return;
     }
     const client = this.#ensureClient();
@@ -2891,19 +2893,30 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
-   * Restore the thread on screen under a person who asked for nothing: what the
-   * composer holds stays, attachments included, and so do the reader's place
-   * and focus, unless they left the conversation while it loaded.
+   * Restore the thread on screen under a person who asked for nothing. It stays
+   * until the new one has loaded, and for good when nothing comes, which `forget`
+   * tells the follower. What the composer holds stays, attachments included, and
+   * so do the reader's place and focus.
    */
-  async #restoreInPlace(): Promise<void> {
-    const putBack = holdPlace(this.#messages);
-    this.#dropConversation();
-    const conversation = this.#conversation;
-    await this.#history.rehydrate(null);
-    if (this.#conversation === conversation && putBack()) {
-      // A frame on, once the scroll has been heard: the jump button then says what came in below.
-      requestAnimationFrame(() => this.#transcript.follow());
-    }
+  #restoreInPlace(forget: () => void): void {
+    const started = this.#runsStarted;
+    void this.#history.rehydrate(null, {
+      clear: () => {
+        // A run sent once a Stop let go of the restore's hold is not to be dropped under it.
+        if (this.#runsStarted !== started) {
+          return null;
+        }
+        const putBack = holdPlace(this.#messages);
+        this.#detachConversation();
+        return () => {
+          if (putBack()) {
+            // A frame on, once the scroll has been heard: the jump button then says what is below.
+            requestAnimationFrame(() => this.#transcript.follow());
+          }
+        };
+      },
+      failed: forget,
+    });
   }
 
   /**
@@ -4559,6 +4572,12 @@ export class AgUiChat extends HTMLElement {
 
   /** {@link #resetConversation} short of the attachment tray, which a fork keeps. */
   #dropConversation(): void {
+    this.#detachConversation();
+    this.#history.forgetRestored();
+  }
+
+  /** {@link #dropConversation} short of what the history forgets, which a restore in place does. */
+  #detachConversation(): void {
     this.#client = null;
     this.#lastRun = null;
     // Every path here has just cancelled the run, but a cancelled run ends
@@ -4571,7 +4590,6 @@ export class AgUiChat extends HTMLElement {
     // reason, and must not draw into this one either: see #conversation.
     this.#conversation = {};
     this.#eraseTranscript();
-    this.#history.forgetRestored();
   }
 
   /**
@@ -5551,6 +5569,7 @@ export class AgUiChat extends HTMLElement {
     // so its hold ends now, and a host's follow-up from run-finished is heard.
     if (running) {
       this.#sending = null;
+      this.#runsStarted += 1;
     }
     const label = running ? this.#strings.stop : this.#strings.send;
     this.#send.title = label;

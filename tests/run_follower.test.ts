@@ -74,6 +74,39 @@ describe("RunFollower", () => {
     expect(join).not.toHaveBeenCalled();
   });
 
+  it("asks again about a run a restore failed to draw, and not about one drawn before", async () => {
+    let runId = "r1";
+    const forgets: (() => void)[] = [];
+    const join = vi.fn((_status: string, forget: () => void) => {
+      forgets.push(forget);
+    });
+    const { follow } = follower({
+      runs: () =>
+        ({
+          probe: () => Promise.resolve({ runId, status: "idle" }),
+        }) as unknown as DetachedRuns,
+      join,
+    });
+    const listedAt = async (updatedAt: number): Promise<void> => {
+      follow.listed([{ ...row("idle"), updatedAt }]);
+      await flush();
+    };
+    follow.drew("t1", "r0");
+    await listedAt(0);
+    // As the restore's own probe does, of a run that ended since the check's.
+    follow.drew("t1", "r2");
+    forgets[0]?.();
+
+    await listedAt(0);
+    expect(join).toHaveBeenCalledTimes(2);
+    runId = "r2";
+    await listedAt(1);
+    expect(join).toHaveBeenCalledTimes(3);
+    runId = "r0";
+    await listedAt(2);
+    expect(join).toHaveBeenCalledTimes(3);
+  });
+
   it("offers a parked run, but not the one a restore found", async () => {
     const page = { runId: "r3", status: "waiting" };
     const { follow, join } = follower({
@@ -87,7 +120,7 @@ describe("RunFollower", () => {
     page.runId = "r5";
     follow.listed([row("waiting")]);
     await flush();
-    expect(join).toHaveBeenCalledWith("waiting");
+    expect(join).toHaveBeenCalledWith("waiting", expect.any(Function));
   });
 
   describe("a run that is over", () => {
@@ -119,7 +152,7 @@ describe("RunFollower", () => {
       follow.listed([{ ...row(status), updatedAt: 1 }]);
       await flush();
 
-      expect(join.mock.calls).toEqual([["ended"]]);
+      expect(join.mock.calls).toEqual([["ended", expect.any(Function)]]);
     });
 
     it("is not drawn when the chat's stream declared it, a restore drew it or the chat asked for it", async () => {
@@ -164,7 +197,7 @@ describe("RunFollower", () => {
       follow.listed([row("idle")]);
       await flush();
 
-      expect(join.mock.calls).toEqual([["running"], ["ended"]]);
+      expect(join.mock.calls.map(([status]) => status)).toEqual(["running", "ended"]);
     });
 
     it("is not looked for again until the open thread's row moves, or where a row has no date", async () => {
