@@ -138,9 +138,6 @@ import {
   type NavigationCheckpoint,
   SessionStorageStore,
   type ThreadMeta,
-  threadTitleFrom,
-  type WriteFailureReport,
-  writeStoredItem,
 } from "./conversation_store.js";
 import { type AgentFactory, createHttpAgent } from "./create_http_agent.js";
 import { DetachedRuns } from "./detached_runs.js";
@@ -174,11 +171,13 @@ import type { SendMessageOptions } from "./send_message_options.js";
 import { StorageScope } from "./storage_scope.js";
 import { TaskControls } from "./task_controls.js";
 import { type ThreadTab, ThreadTabs } from "./thread_tabs.js";
+import { threadTitleFrom } from "./thread_title_from.js";
 import type { TranscribeHandler } from "./transcribe_audio.js";
 import type { UploadHandler } from "./upload_attachment.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
 import { isSafeMethod, retryUnauthorized, warnOnCrossOriginCredentials } from "./utils.js";
 import { type MaybeAsync, whenReady } from "./when_ready.js";
+import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
 
 /**
  * Attributes read once while connecting, to decide what chrome exists at all.

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SessionStorageStore, writeStoredItem } from "../src/core/conversation_store.js";
+import { SessionStorageStore } from "../src/core/conversation_store.js";
+import { writeStoredItem } from "../src/core/write_stored_item.js";
 
 describe("SessionStorageStore", () => {
   beforeEach(() => sessionStorage.clear());

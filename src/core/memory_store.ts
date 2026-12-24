@@ -1,12 +1,12 @@
 import { randomUUID } from "@ag-ui/client";
 import type { Message } from "@ag-ui/core";
-import {
-  type ClientConversationStore,
-  derivePreview,
-  deriveTitle,
-  type NavigationCheckpoint,
-  type ThreadMeta,
+import type {
+  ClientConversationStore,
+  NavigationCheckpoint,
+  ThreadMeta,
 } from "./conversation_store.js";
+import { derivePreview } from "./derive_preview.js";
+import { deriveTitle } from "./derive_title.js";
 
 interface Entry {
   title: string;

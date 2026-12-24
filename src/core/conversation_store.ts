@@ -1,8 +1,9 @@
 import { randomUUID } from "@ag-ui/client";
 import type { Interrupt, Message } from "@ag-ui/core";
 import { STORAGE_ROOT } from "../constants.js";
-import { markdownToText } from "../ui/history/markdown_to_text.js";
-import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
+import { derivePreview } from "./derive_preview.js";
+import { deriveTitle } from "./derive_title.js";
+import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
 
 /**
  * A checkpoint recorded just before a navigating tool reloads the page.
@@ -212,61 +213,6 @@ const FORK_SUFFIX = "fork:";
 // Marks an id this store minted and nothing has been sent in yet. Dropped on
 // the first save, so it never outlives the one question it answers.
 const MINTED_SUFFIX = "minted:";
-
-const TITLE_LIMIT = 60;
-// Raw text kept for a preview: the drawer strips it first, then cuts to what it draws.
-const PREVIEW_SOURCE_LIMIT = 1000;
-const DEFAULT_TITLE = "New conversation";
-// A message that is one skill's name and nothing else, as a server-resolved skill sends.
-const SKILL_TOKEN = /^\/([A-Za-z0-9][\w.-]*)$/;
-
-/**
- * Whether its owner has warned about a refused write yet. Each store and each
- * storage scope holds one, so an origin-wide, persistent refusal (a full quota
- * stays full) warns once per owner, not once per persisted turn or, on the
- * resize path, per keystroke.
- */
-export interface WriteFailureReport {
-  reported: boolean;
-}
-
-/**
- * `sessionStorage.setItem` that survives a store which refuses to write.
- *
- * `setItem` throws on an exhausted quota (a long conversation, or one turn
- * carrying a large tool result) and in privacy modes that deny storage
- * altogether. Every write here is a *durability* concern — surviving a reload —
- * and none of them is worth an exception, because of where they are called
- * from: the element persists the transcript from inside the run loop, so an
- * unguarded throw escapes as a run error and tells the user the agent failed
- * when nothing but the browser's storage did. On the cancel path it escapes as
- * an unhandled rejection instead.
- *
- * So a failed write loses the reload, never the conversation on screen, and
- * says so once per `report`; without one, it says so on every refusal.
- * Recovery is in the user's hands already: deleting the oversized thread from
- * the history drawer is a `removeItem`, which frees the quota.
- */
-export function writeStoredItem(
-  key: string,
-  value: string,
-  report: WriteFailureReport = { reported: false },
-): void {
-  try {
-    sessionStorage.setItem(key, value);
-  } catch {
-    if (report.reported) {
-      return;
-    }
-    report.reported = true;
-    console.warn(
-      "<ag-ui-chat>: the browser refused a sessionStorage write — the quota is " +
-        "full, or storage is disabled for this context. The conversation " +
-        "continues, but it will not survive a page reload. Deleting a long " +
-        "conversation from the history drawer frees the quota.",
-    );
-  }
-}
 
 /** The storage-key root for a namespace; `""` is the root of an element with nothing to key on. */
 function rootFor(namespace: string): string {
@@ -548,60 +494,4 @@ function isOwnedSuffix(suffix: string): boolean {
     suffix.startsWith(FORK_SUFFIX) ||
     suffix.startsWith(MINTED_SUFFIX)
   );
-}
-
-/** The stored title: {@link threadTitleFrom}, or a placeholder for a thread with no user text. */
-export function deriveTitle(messages: readonly Message[]): string {
-  const title = threadTitleFrom(messages);
-  return title === "" ? DEFAULT_TITLE : title;
-}
-
-/**
- * A thread's title from its first user message, collapsed and truncated, or `""`
- * when no user message has text.
- *
- * A first message that is exactly a skill's `/token` is named rather than
- * quoted: `skillTitle(token)` when it knows the skill, else the token in words
- * (`/summarize_draw` reads "Summarize draw").
- */
-export function threadTitleFrom(
-  messages: readonly Message[],
-  skillTitle: (name: string) => string | undefined = () => undefined,
-): string {
-  for (const message of messages) {
-    if (message.role === "user") {
-      const text = cleanText(message.content);
-      if (text !== "") {
-        const token = SKILL_TOKEN.exec(text)?.[1];
-        const named = token === undefined ? text : (skillTitle(token) ?? prettifyToolName(token));
-        return truncate(named, TITLE_LIMIT);
-      }
-    }
-  }
-  return "";
-}
-
-/** A preview source: the latest person or agent message with text, as typed, so the drawer strips it once. */
-export function derivePreview(messages: readonly Message[]): string {
-  for (const message of [...messages].reverse()) {
-    // A tool's raw answer or a system note is not something either side said.
-    if (message.role !== "user" && message.role !== "assistant") {
-      continue;
-    }
-    // Not `cleanText`: collapsing the newlines first would lose the block syntax.
-    const text = typeof message.content === "string" ? message.content.trim() : "";
-    if (markdownToText(text) !== "") {
-      return truncate(text, PREVIEW_SOURCE_LIMIT);
-    }
-  }
-  return "";
-}
-
-/** Whitespace-collapsed message text, or `""` for non-string content. */
-function cleanText(content: unknown): string {
-  return typeof content === "string" ? content.replace(/\s+/g, " ").trim() : "";
-}
-
-function truncate(text: string, limit: number): string {
-  return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`;
 }

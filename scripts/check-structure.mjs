@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 
 /** Files with several exported classes or functions, at the count they may not pass. Splitting one takes it off. */
 export const SEVERAL_EXPORTS = {
-  "src/core/conversation_store.ts": 5,
 };
 
 /** Alias targets: each exports the names of the module it stands in for. */
