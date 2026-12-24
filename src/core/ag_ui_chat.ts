@@ -1038,10 +1038,7 @@ export class AgUiChat extends HTMLElement {
   #unpoll: (() => void) | null = null;
   /** Joins a run the server starts on the thread on screen; see {@link RunFollower}. */
   readonly #follower = new RunFollower({
-    threadId: () => {
-      const threadId = this.#history.threadId;
-      return this.conversationStore.isUnsent?.(threadId) === true ? null : threadId;
-    },
+    threadId: () => this.#sentThread(),
     runs: () => this.#detachedRuns(),
     idle: () => !this.#busy() && this.#joined === null,
     join: (status) => this.#joinServerRun(status),
@@ -1487,6 +1484,7 @@ export class AgUiChat extends HTMLElement {
       held: this.#mentions,
       // An empty attribute names no route.
       url: () => this.#surfaceUrl("mentions") || null,
+      thread: () => this.#sentThread(),
       request: (url) => this.request(url),
       blocked: () => this.#skillsMenu.isOpen(),
       strings: () => this.#strings,
@@ -2929,6 +2927,12 @@ export class AgUiChat extends HTMLElement {
       () => this.#skillEditorUrl(),
       ({ view, client }, at) => view.open(client(at, (to, init) => this.request(to, init))),
     );
+  }
+
+  /** The thread on screen, or `null` while nothing was sent in it: no server knows it then. */
+  #sentThread(): string | null {
+    const { threadId } = this.#history;
+    return this.conversationStore.isUnsent?.(threadId) === true ? null : threadId;
   }
 
   /** Close the menus over the composer, which a full-panel view takes the place of. */
@@ -4546,6 +4550,8 @@ export class AgUiChat extends HTMLElement {
     // A frontend tool call of that run can resume later still, for the same
     // reason, and must not draw into this one either: see #conversation.
     this.#conversation = {};
+    // Every change of thread comes through here, and the rows offered were for the one left.
+    this.#mentionsMenu.close();
     this.#eraseTranscript();
     this.#history.forgetRestored();
   }

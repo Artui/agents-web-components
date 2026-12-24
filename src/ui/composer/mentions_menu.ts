@@ -11,6 +11,8 @@ export interface MentionsMenuHost {
   readonly held: ComposerMentions;
   /** The `data-mentions-url` route, or `null` when unset, empty or undeclared. */
   readonly url: () => string | null;
+  /** The open thread, or `null` while nothing was sent in it: no server knows it then. */
+  readonly thread: () => string | null;
   /** A GET as the element authenticates, through its `request()`. */
   readonly request: (url: string) => Promise<Response>;
   /** Whether another menu is open over the composer, which this one gives way to. */
