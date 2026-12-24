@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineConnectors } from "../../src/connectors/define_connectors.js";
 import { CONNECTORS_TAG, ELEMENT_TAG, ROUTINES_TAG, SKILLS_TAG } from "../../src/constants.js";
-import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
+import { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { defineRoutines } from "../../src/routines/define_routines.js";
 import { defineSkills } from "../../src/skills/define_skills.js";
@@ -319,6 +319,28 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     await expect.poll(() => reached(el, "routine-row-paused")).toHaveLength(2);
   });
 
+  it("reaches the buttons of a routine's delete question", async () => {
+    const el = await mount("routines", where);
+    press(el, "Delete");
+    for (const name of ["routine-delete-agree", "routine-delete-cancel"]) {
+      expect(reached(el, name), name).toHaveLength(1);
+    }
+    sharesEveryButton(el);
+  });
+
+  it("reaches Make this a routine, once the chat holds a prompt", async () => {
+    const seed = { prompt: "Summarise yesterday's tickets", name: "Summarise" };
+    vi.spyOn(AgUiChat.prototype, "routineSeed").mockReturnValue(seed);
+    if (where === "standalone") {
+      const chat = document.createElement(ELEMENT_TAG);
+      chat.id = "talk";
+      document.body.append(chat);
+    }
+    const el = await mount("routines", where, ".skill-row", { for: "talk" });
+    expect(reached(el, "make-routine")).toEqual(["Make this a routine"]);
+    sharesEveryButton(el);
+  });
+
   it("reaches every button of the connectors, and says which choice is pressed", async () => {
     const el = await mount("connectors", where);
     expect(reached(el, "connector-row-button")).toHaveLength(1);
@@ -365,6 +387,19 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     press(el, "Connect");
     expect(reached(el, "connector-open-again")).toHaveLength(1);
     expect(reached(el, "connector-cancel")).toEqual(["Cancel"]);
+    sharesEveryButton(el);
+  });
+
+  it.each([
+    ["Connect", false],
+    ["Sign out", true],
+  ])("reaches a read-only connector's %s, on its row and its screen", async (text, authorized) => {
+    listed = [{ ...views.availableReadOnly, authorized }];
+    const el = await mount("connectors", where);
+    expect(reached(el, "connector-action")).toEqual([text]);
+    sharesEveryButton(el);
+    all(el, ".skill-row-open")[0]?.click();
+    expect(reached(el, "connector-action")).toEqual([text]);
     sharesEveryButton(el);
   });
 
