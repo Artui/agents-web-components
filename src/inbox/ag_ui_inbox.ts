@@ -11,6 +11,7 @@ import { randomRunId } from "../core/random_run_id.js";
 import { RowTimes } from "../core/row_times.js";
 import { whenReady } from "../core/when_ready.js";
 import { confirmPhrase } from "../tools/confirm_phrase.js";
+import type { RelativeTimeFormatter } from "../ui/history/relative_time.js";
 import { DEFAULT_INBOX_STRINGS } from "./inbox_strings.js";
 import { INBOX_STYLES } from "./inbox_styles.js";
 import { inboxRelativeTime } from "./relative_time.js";
@@ -64,11 +65,19 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  *
  * A host's node in the `icon` slot replaces the badge's tray, one in `empty`
  * the empty text, and one in `footer` sits under the list in both variants.
- * Under `data-row-detail` a row adds its time; {@link renderRow} replaces a
- * row's content.
+ * Under `data-row-detail` a row adds its time, which
+ * {@link formatRelativeTime} can word; {@link renderRow} replaces a row's
+ * content.
  */
 export class AgUiInbox extends HTMLElement {
   static readonly observedAttributes: string[] = ["agents", "variant", "data-row-detail"];
+
+  /**
+   * The host's words for the built-in rows' times, `null` (the default) for the
+   * {@link strings}. Read at each write, so one set on drawn rows applies by the
+   * next minute's update.
+   */
+  formatRelativeTime: RelativeTimeFormatter | null = null;
 
   readonly #badge: HTMLButtonElement;
   readonly #count: HTMLSpanElement;
@@ -92,7 +101,10 @@ export class AgUiInbox extends HTMLElement {
   /** Threads whose last in-place answer failed. */
   readonly #failed = new Set<string>();
   /** The built-in rows' times, which move on with no change in the provider. */
-  readonly #times = new RowTimes((timestamp) => inboxRelativeTime(timestamp, this.#strings));
+  readonly #times = new RowTimes((timestamp) => {
+    const format = this.formatRelativeTime;
+    return format === null ? inboxRelativeTime(timestamp, this.#strings) : format(timestamp);
+  });
 
   constructor() {
     super();

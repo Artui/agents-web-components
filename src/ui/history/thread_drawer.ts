@@ -158,10 +158,10 @@ export class ThreadDrawer {
    * Where to read the host's timestamp formatter, `null` for the built-in. Read
    * at every write, since a host may set the property at any time.
    *
-   * The built-in is deliberately locale-neutral -- there is no `Intl` anywhere
-   * in this component, so it never disagrees with a host's own formatting by
-   * guessing a locale. That is a defensible default and a poor requirement, so
-   * this is the way out.
+   * The built-in is deliberately locale-neutral -- it words the time from the
+   * component's strings, without `Intl`, so it never disagrees with a host's own
+   * formatting by guessing a locale. That is a defensible default and a poor
+   * requirement, so this is the way out.
    */
   readRelativeTimeFormatter(read: () => RelativeTimeFormatter | null): void {
     this.#formatRelativeTime = read;
