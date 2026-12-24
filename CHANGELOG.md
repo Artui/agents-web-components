@@ -46,6 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   typing opened nothing. It now opens. An append (`el.draft += " today"`) leaves a dismissed mention dismissed.
   Text put in front of a dismissed mention counts as other text, so the menu can open for it again as the person
   types. Host opt-in: none.
+- **A row's time in `<ag-ui-threads>` and `<ag-ui-inbox>` moves on by itself.** Under `data-row-detail`, "4m ago"
+  was written when the row was drawn and stayed until something else redrew the list. Both now rewrite it once a
+  minute, and once when a hidden page is shown again, through the same formatter as before (the thread list's
+  `formatRelativeTime` of its chat, else the element's `strings`). Only the text changes: nothing is read or
+  requested, and focus and an open rename stay. Rows drawn by `renderRow` are the host's to keep current.
+  Host opt-in: none.
 
 ## [0.54.0] — 2026-12-23
 
