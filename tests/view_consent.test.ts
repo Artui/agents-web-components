@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { viewConsent } from "../src/mcp_apps/view_consent.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import { ASKED_VALUES } from "./helpers/asked_values.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -174,13 +175,27 @@ describe("viewConsent for a connector view's tool call", () => {
         "<b>who</b>",
         "Ids",
       ]);
-      expect(stage.querySelector("dd")?.textContent).toBe("1,24");
+      expect(stage.querySelector("dd")?.textContent).toBe("1,239");
       expect(stage.querySelectorAll("ul > li")).toHaveLength(2);
       stage.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
       expect(detail?.textContent).toBe(JSON.stringify(args, null, 2));
       expect(stage.querySelector("b")).toBeNull();
     },
   );
+
+  it.each([
+    ["an app's", {}],
+    ["a connector's", { connector }],
+  ])("writes every digit and tells the empties apart in %s tool call", (_, from) => {
+    const { stage, consent } = staged();
+    void consent.ask({
+      method: "tools/call",
+      name: "search",
+      arguments: ASKED_VALUES.args,
+      ...from,
+    });
+    expect(ASKED_VALUES.drawn(stage)).toEqual(ASKED_VALUES.comma);
+  });
 
   it.each([
     ["an app's", {}],

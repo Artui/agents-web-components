@@ -24,8 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. A host sees a list where it saw JSON: a `::part(confirm-args)` or `::part(consent-arguments)` rule
   still applies, now to a `div`, but one written for code, such as a font, also reaches the list, and a test that
   parses that text as JSON presses View raw first. The parts inside are the tool card's (`tool-card-fields` and the
-  others), so a rule for those reaches these cards too. `WidgetStrings` has eight new keys, `toolPayloadViewRaw` and the
+  others), so a rule for those reaches these cards too. `WidgetStrings` has eleven new keys, `toolPayloadViewRaw` and the
   others the chat has under the same names: a page in another language adds them.
+- **The four cards that ask before a call runs show exact values.** The server-tool approval card, the confirmation of
+  a client-side tool, the question an MCP App or a connector's view asks, and a saved widget's consent rounded a
+  fraction to two digits, so `0.004` read "0" and `99.999` read "100", and drew `null`, `""`, `[]` and `{}` all as
+  "None". A number now keeps every digit, with the locale's decimal sign, and an empty string, list and object read
+  "Empty text", "Empty list" and "Empty object". Ordinary tool cards, their results included, are unchanged, the one
+  an approval card sits on too. `PayloadDisplay` takes `exact`, which these cards set themselves.
+  Host opt-in: none, but a host in another language translates three new strings, `toolPayloadEmptyText`,
+  `toolPayloadEmptyList` and `toolPayloadEmptyObject`, in `UiStrings` and, for the widget, in `WidgetStrings`.
 - **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your
   approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
   `{count}` token are the same, so a host's own string still applies.

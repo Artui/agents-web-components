@@ -163,8 +163,9 @@ as a label/value list rather than as JSON:
 - a string or an integer is shown as written, keeping its line breaks;
 - a number with a fraction draws through `Intl.NumberFormat` in the chat's locale (its nearest
   `lang` attribute, else the browser's) with at most two fraction digits and no grouping, so
-  `1234.5678901` reads `1234.57` and `0.004` reads `0`; View raw keeps the exact value, and a
-  host that wants another rule formats it in `formatToolPayload`;
+  `1234.5678901` reads `1234.57` and `0.004` reads `0`; View raw keeps the exact value, a
+  host that wants another rule formats it in `formatToolPayload`, and a card that
+  [asks about a call](#exact-values-on-the-cards-that-ask) does not round;
 - `true` and `false` read as `toolPayloadYes` / `toolPayloadNo`, and `null` or an empty string
   as `toolPayloadEmpty`;
 - in a result, a nested array is drawn as its length (`toolPayloadItems`, "Items ({count})") and a
@@ -190,7 +191,8 @@ The arguments list opens what is nested in it, so a person approves a call they 
 - a list of plain values is a bulleted list beside its label;
 - a list with an object or a list in it is numbered, each element headed by its place
   (`toolPayloadItemOf`, "{index} of {count}"), after the element's own `title` if the schema gives one;
-- an empty object or list reads as `toolPayloadEmpty`.
+- an empty object or list reads as `toolPayloadEmpty`, except
+  [on a card that asks](#exact-values-on-the-cards-that-ask).
 
 It opens three levels of fields, the arguments being the first, and three lists inside one another.
 Anything deeper is drawn as its count. A nested field marked [`x-hidden`](#what-the-server-says-about-each-argument)
@@ -209,6 +211,24 @@ The attribute is read as each result is drawn, so a change reaches the results a
 value, or none, keeps the counts. Parts: `tool-card-field-group` (an object's rows),
 `tool-card-field-items` (a list), `tool-card-field-item` (one element) and
 `tool-card-field-item-label` (a numbered element's heading). The rows inside keep the parts above.
+
+#### Exact values on the cards that ask
+
+The list on an approval card that [offers editing](#editing-a-gated-call-before-approving-it), the
+[confirmation](concepts.md) of a
+client-side tool, the question an MCP App or a connector's view asks before it runs a tool, and a
+saved widget's [consent question](widget.md#consent) ask a person to agree to a call, so their values
+are not blurred:
+
+- a number with a fraction keeps every digit the call's JSON has, with the locale's decimal sign and
+  no grouping: `0.004` reads `0.004`, or `0,004` in German;
+- `null` reads as `toolPayloadEmpty` ("None"), an empty string as `toolPayloadEmptyText`
+  ("Empty text"), an empty list as `toolPayloadEmptyList` ("Empty list") and an empty object as
+  `toolPayloadEmptyObject` ("Empty object"), at every depth.
+
+A tool card's own list, its result included, draws as described above, the one an approval card sits
+on too: without `approveWithEdits` the approval card lists nothing, and the approver reads that list
+or its View raw.
 
 #### What the server says about each argument
 
@@ -675,7 +695,8 @@ cannot check. Turned on against a server that ignores `editedArgs`, a user would
 edit arguments it silently discards, which is worse than not offering.
 
 The card then reads the call as the same labelled list the tool card draws,
-[nested values](#nested-objects-and-lists) opened, and **Edit as JSON** opens a field with its
+[nested values](#nested-objects-and-lists) opened and
+[numbers and empty values exact](#exact-values-on-the-cards-that-ask), and **Edit as JSON** opens a field with its
 arguments as JSON in the list's place. Approving from the list sends the call as proposed. A call
 with nothing to list, whose every argument is `x-hidden`, has the field at once. `editedArgs` rides
 the resume payload **only when something actually changed**, so a server can tell

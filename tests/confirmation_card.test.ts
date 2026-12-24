@@ -5,6 +5,7 @@ import {
   requestConfirmation,
 } from "../src/ui/interrupts/confirmation_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import { ASKED_VALUES } from "./helpers/asked_values.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -40,6 +41,14 @@ describe("requestConfirmation's arguments", () => {
     ]);
   });
 
+  it.each([
+    ["en", ASKED_VALUES.english],
+    ["de-DE", ASKED_VALUES.comma],
+  ])("writes every digit and tells the empties apart in %s", (locale, drawn) => {
+    const card = ask(ASKED_VALUES.args, { display: { locale } });
+    expect(ASKED_VALUES.drawn(card)).toEqual(drawn);
+  });
+
   it("opens a nested value as a group or a list", () => {
     const card = ask({ filter: { name: "Ana" }, ids: [1, 2] });
     expect(card.querySelector(".tool-call-field-group dt")?.textContent).toBe("Name");
@@ -70,7 +79,7 @@ describe("requestConfirmation's arguments", () => {
     expect(rows(card)).toEqual([
       ["Tag", "14.08.2026"],
       ["State", "Paid"],
-      ["Rate", "1,24"],
+      ["Rate", "1,239"],
     ]);
   });
 

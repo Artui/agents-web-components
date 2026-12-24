@@ -253,6 +253,38 @@ describe("ToolCallCard", () => {
   });
 });
 
+describe("ToolCallCard's readable arguments beside a card that asks", () => {
+  it("rounds a fraction and reads every empty value as None", () => {
+    const card = new ToolCallCard("x", {
+      rate: 0.004,
+      ceiling: 99.999,
+      owner: null,
+      note: "",
+      tags: [],
+      meta: {},
+    });
+    expect([...card.element.querySelectorAll("dd")].map((value) => value.textContent)).toEqual([
+      "0",
+      "100",
+      "None",
+      "None",
+      "None",
+      "None",
+    ]);
+  });
+
+  it("draws a result's fraction rounded and its empties as None or a count", () => {
+    const card = new ToolCallCard("x", {});
+    card.settle("done", JSON.stringify({ rate: 0.004, note: "", tags: [], meta: {} }));
+    expect([...(result(card)?.querySelectorAll("dd") ?? [])].map((v) => v.textContent)).toEqual([
+      "0",
+      "None",
+      "Items (0)",
+      "Fields (0)",
+    ]);
+  });
+});
+
 describe("ToolCallCard — the host presentation hook", () => {
   it("hands the result region to a host formatter, which may return a node", () => {
     // A 32-field tool result renders as a wall of JSON. The formatter is the
