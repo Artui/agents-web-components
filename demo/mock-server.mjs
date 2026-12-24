@@ -2484,7 +2484,7 @@ function seedRoutines() {
       lastThreadId: null,
     },
   );
-  // Yesterday's, so both rows show a last run with the time it started.
+  // Yesterday's, so the standup's row shows a last run with the time it started.
   fire(routineRows[0], Date.now() - 86_400_000);
   fire(routineRows[3], Date.now() - 86_400_000);
 }
@@ -2514,16 +2514,19 @@ function firingState(runId) {
   return Date.now() - firing.at < ROUTINE_RUN_MS ? "pending" : "finished";
 }
 
-// startedAt and finishedAt, the optional times a server may send on each firing.
+// startedAt and finishedAt, the optional times a server may send on each firing. They are null for a
+// caller who may not open its thread, as django-ag-ui sends them.
 function firingBody(runId) {
   const firing = routineFirings.get(runId);
   const state = firingState(runId);
-  const ended = state === "finished" ? new Date(firing.at + ROUTINE_RUN_MS).toISOString() : null;
+  const timed = routineRows.find(({ id }) => id === firing.routineId)?.canOpenThread !== false;
+  const ended =
+    timed && state === "finished" ? new Date(firing.at + ROUTINE_RUN_MS).toISOString() : null;
   return {
     runId,
     threadId: firing.threadId,
     state,
-    startedAt: new Date(firing.at).toISOString(),
+    startedAt: timed ? new Date(firing.at).toISOString() : null,
     finishedAt: ended,
   };
 }

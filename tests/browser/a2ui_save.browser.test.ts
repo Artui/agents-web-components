@@ -481,8 +481,11 @@ describe("saving a surface from the chat", () => {
       await finish();
     });
 
-    it("does not move a chat whose working line is already in view", async () => {
-      const { root, find, finish, open, lines } = await drawn({
+    it.each([
+      ["working line", false, "Saving. This can take up to a minute."],
+      ["line that says to wait", true, "You can save this once the answer is finished."],
+    ])("does not move a chat whose %s is already in view", async (_, held, words) => {
+      const { root, find, run, finish, open, lines } = await drawn({
         width: 375,
         height: 800,
         unanswered: true,
@@ -492,11 +495,14 @@ describe("saving a surface from the chat", () => {
       spacer(transcript, "append");
       spacer(transcript, "prepend");
       await open();
+      if (held) {
+        await run("## Orders today");
+      }
       transcript.scrollTop = 200;
       const page = window.scrollY;
       find("-submit").click();
       await painted();
-      expect(lines()).toEqual(["Saving. This can take up to a minute."]);
+      expect(lines()).toEqual([words]);
       expect(shown(root, find("-status"))).toBe(true);
       expect(transcript.scrollTop).toBe(200);
       expect(window.scrollY).toBe(page);

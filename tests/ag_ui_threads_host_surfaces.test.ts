@@ -471,10 +471,21 @@ describe("row time tick", () => {
     await off.refresh();
     expect(time(off)).toBe("4m ago");
     expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(30 * MINUTE);
     document.body.append(off);
+    expect(time(off)).toBe("34m ago");
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(MINUTE);
-    expect(time(off)).toBe("5m ago");
+    expect(time(off)).toBe("35m ago");
+  });
+
+  it("keeps to its minute when the list is drawn again within it", async () => {
+    const { list } = await mount(fourMinutesOld(), ["data-row-detail"]);
+    vi.advanceTimersByTime(20_000);
+    await list.refresh();
+    expect(time(list)).toBe("4m ago");
+    vi.advanceTimersByTime(MINUTE - 20_000);
+    expect(time(list)).toBe("5m ago");
   });
 
   it("does not tick while the page is hidden, and ticks once when it is shown", async () => {

@@ -43,13 +43,14 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
   title: the time it last changed, through the chat's `formatRelativeTime` when it sets one (else
   the list's own `justNow` ... `weeksAgo` strings), and its preview as plain text, cut to 100
   characters as the chat's drawer cuts it. An unread row also carries its own dot, part
-  `row-unread`, beside the status mark rather than in its place. Pills draw no detail. Setting
-  `formatRelativeTime` on the chat fires nothing: call `refresh()` after it.
+  `row-unread`, beside the status mark rather than in its place. Pills draw no detail. The time is
+  written again once a minute, and when a hidden page is shown. Setting `formatRelativeTime` on the
+  chat fires nothing: call `refresh()` after it, or the next minute picks it up.
 - **`renderRow(row)`**, a property, draws a row's content yourself: the node it returns goes
   inside the row's button in place of the title, mark and detail, so the row still selects on a
   click and keeps its rename and delete. Return `null` to draw the built-in row; set the property
-  to `null` to stop. Since the node sits inside a button, give it no controls of its own.
-  `data-status` stays on the row for your styles.
+  to `null` to stop. Since the node sits inside a button, give it no controls of its own, and a
+  time in it is yours to keep current. `data-status` stays on the row for your styles.
 - **Rename.** Under **`data-rename`** (`rename`) each row carries a rename button beside its
   delete. It swaps the row for a field holding the title; Enter or leaving the field renames
   through `chat.renameThread`, which retitles the chat's header and tab and the store, and Escape,

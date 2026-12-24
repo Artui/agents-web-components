@@ -48,8 +48,10 @@ export class RowTimes {
     }
   }
 
+  /** Writes at once too: a part may have been drawn long before, off the page or before it hid. */
   #start(): void {
     if (!document.hidden) {
+      this.#write();
       this.#timer = setInterval(this.#write, TICK_MS);
     }
   }
@@ -62,9 +64,6 @@ export class RowTimes {
 
   readonly #onVisibility = (): void => {
     clearInterval(this.#timer);
-    if (!document.hidden) {
-      this.#write();
-      this.#start();
-    }
+    this.#start();
   };
 }
