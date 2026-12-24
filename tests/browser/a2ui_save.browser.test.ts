@@ -458,6 +458,29 @@ describe("saving a surface from the chat", () => {
       },
     );
 
+    it("brings the line that says to wait for the answer into view", async () => {
+      const { root, posts, find, run, finish, open, lines } = await drawn({
+        width: 375,
+        height: 460,
+      });
+      await finish();
+      const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+      spacer(transcript, "prepend");
+      await open();
+      await run("## Orders today");
+      const gap = () =>
+        find("-submit").getBoundingClientRect().bottom - transcript.getBoundingClientRect().bottom;
+      transcript.scrollTop += Math.floor(gap());
+      await painted();
+      expect(Math.abs(gap())).toBeLessThanOrEqual(1);
+      find("-submit").click();
+      await painted();
+      expect(lines()).toEqual(["You can save this once the answer is finished."]);
+      expect(shown(root, find("-status"))).toBe(true);
+      expect(posts).toEqual([]);
+      await finish();
+    });
+
     it("does not move a chat whose working line is already in view", async () => {
       const { root, find, finish, open, lines } = await drawn({
         width: 375,

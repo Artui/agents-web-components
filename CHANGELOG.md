@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pressing Save under a drawn surface shows that the save is under way.** With the form at the foot of the
   chat, the line that says so was drawn below what was visible, and only the greyed-out fields showed until the
   answer came. The chat now scrolls as far as it takes to show the line, for a live save and a snapshot, and
-  stays where it is when the line is already in view.
+  for the line that says to wait until the answer is finished. It stays where it is when the line is already in view.
   Host opt-in: none.
 - **A routine's last result no longer offers a thread the viewer cannot open.** A server may list a routine to
   someone who may run it but does not own its threads, such as a named agent's standing duty. When it sends

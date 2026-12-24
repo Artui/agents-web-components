@@ -429,6 +429,7 @@ export class SaveControl {
     const { threadId, messageId, onSaved } = this.#options;
     if (this.#held) {
       this.#say(strings.saveWaiting);
+      this.#status.scrollIntoView({ block: "nearest" });
       return;
     }
     const title = form.title.value.trim();
