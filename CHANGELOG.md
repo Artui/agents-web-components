@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Chromium they were about 2 px low, and an answer that wrapped had its radio in the middle of the
   block instead of on its first line. The space between a radio and its words is now even: 8 px in the
   question card and 6 px in the routine form. The day pills look as before. Host opt-in: none.
+- **Undo works after a mention is chosen or taken out.** Choosing one from the menu, or removing it with Backspace,
+  ended the browser's undo: Cmd+Z or Ctrl+Z did nothing, for the text typed before it too. Undoing a choice now gives
+  back what was typed and offers the menu's rows again, and undoing a Backspace brings the mention back with its
+  reference. The message carries a reference only for a mention that stands in its text. If two of the same name
+  were chosen in one message, one that comes back is plain text. Both edits now fire an `input` event as
+  typing does, which a page that listens for `input` on the chat will hear. See
+  [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
+  Host opt-in: none.
 
 ## [0.54.0] — 2026-12-23
 

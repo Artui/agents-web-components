@@ -387,6 +387,31 @@ describe("a row of the mentions menu", () => {
     ]);
   });
 
+  it("is a mention only while its text is there, as undo and redo take it out and put it in", async () => {
+    const { input, type, press, labels, send } = await mount();
+    // What a browser does for each: happy-dom has no undo.
+    const step = (inputType: string, text: string) => {
+      input.value = text;
+      input.setSelectionRange(text.length, text.length);
+      input.dispatchEvent(new InputEvent("input", { inputType, bubbles: true }));
+    };
+    type("Ask @ana");
+    await vi.waitFor(() => expect(labels().length).toBeGreaterThan(0));
+    press("Enter");
+    step("historyUndo", "Ask @ana");
+    press("Escape");
+    await send();
+    expect(sent()).toEqual([undefined]);
+
+    type("Ask @ana");
+    await vi.waitFor(() => expect(labels().length).toBeGreaterThan(0));
+    press("Enter");
+    step("historyUndo", "Ask @ana");
+    step("historyRedo", "Ask @Ana Silva");
+    await send();
+    expect(sent()[1]).toEqual([expect.objectContaining({ text: "@Ana Silva" })]);
+  });
+
   it("takes Escape for itself, and that mention opens nothing again until it is gone", async () => {
     const { type, labels, press, palette } = await mount();
     type("@an");
