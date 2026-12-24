@@ -239,3 +239,45 @@ describe("<ag-ui-inbox> renderRow", () => {
     expect(one(inbox, ".row-main .title").textContent).toContain("Thread a");
   });
 });
+
+describe("<ag-ui-inbox> row time tick", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date", "setInterval", "clearInterval"] });
+  });
+
+  const rows = (): readonly InboxRow[] => [waiting("a", NOW - 4 * MINUTE)];
+  const detail = { variant: "list", "data-row-detail": "" };
+
+  it("moves a row's time on with the clock, keeping the row and its focus", () => {
+    const inbox = mount(rows(), detail);
+    const request = vi.spyOn(globalThis, "fetch");
+    const approve = one(inbox, ".approve");
+    approve.focus();
+    expect(times(inbox)).toEqual(["4m ago"]);
+    vi.advanceTimersByTime(MINUTE);
+    expect(times(inbox)).toEqual(["5m ago"]);
+    expect(one(inbox, ".approve")).toBe(approve);
+    expect(shadow(inbox).activeElement).toBe(approve);
+    expect(request).not.toHaveBeenCalled();
+    inbox.strings = { minutesAgo: "vor {n} Min." };
+    vi.advanceTimersByTime(MINUTE);
+    expect(times(inbox)).toEqual(["vor 6 Min."]);
+    request.mockRestore();
+  });
+
+  it("leaves no timer behind once off the page, and none for rows without a time", () => {
+    const inbox = mount(rows(), detail);
+    expect(vi.getTimerCount()).toBe(1);
+    inbox.rowDetail = false;
+    expect(vi.getTimerCount()).toBe(0);
+    inbox.rowDetail = true;
+    inbox.remove();
+    expect(vi.getTimerCount()).toBe(0);
+    inbox.provider = fakeProvider(rows());
+    expect(vi.getTimerCount()).toBe(0);
+    document.body.append(inbox);
+    expect(vi.getTimerCount()).toBe(1);
+    inbox.provider = fakeProvider([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

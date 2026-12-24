@@ -8,6 +8,7 @@ import {
   THREADS_SELECT_EVENT,
 } from "../constants.js";
 import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.js";
+import { RowTimes } from "../core/row_times.js";
 import { markdownToText } from "../ui/history/markdown_to_text.js";
 import { nestThreads, type ThreadNode } from "../ui/history/nest_threads.js";
 import { threadsRelativeTime } from "./relative_time.js";
@@ -85,6 +86,11 @@ export class AgUiThreads extends HTMLElement {
   #root: Node | null = null;
   /** The provider whose chat this list follows, while it binds through one. */
   #provider: ThreadsProvider | null = null;
+  /** The built-in rows' times, which move on with no change in the chat. */
+  readonly #times = new RowTimes((timestamp) => {
+    const format = this.#chat?.formatRelativeTime ?? null;
+    return format === null ? threadsRelativeTime(timestamp, this.#strings) : format(timestamp);
+  });
 
   constructor() {
     super();
@@ -176,6 +182,8 @@ export class AgUiThreads extends HTMLElement {
     this.#root = this.getRootNode();
     this.#root.addEventListener(THREAD_EVENT, this.#onRootThread);
     this.#bind();
+    // Rows listed while the list was off the page are not drawn again.
+    this.#times.follow(true);
   }
 
   disconnectedCallback(): void {
@@ -353,11 +361,13 @@ export class AgUiThreads extends HTMLElement {
     if (!this.#canRename || !this.#rows.some((row) => row.threadId === this.#renaming)) {
       this.#renaming = null;
     }
+    this.#times.clear();
     const items = nestThreads(this.#rows).flatMap((node) => this.#tree(node, activeId, false));
     const focused = this.#focused();
     this.#swapping = true;
     this.#list.replaceChildren(...items);
     this.#swapping = false;
+    this.#times.follow(this.isConnected);
     if (focused !== null) {
       this.#control(focused.threadId, focused.control)?.focus();
     }
@@ -463,13 +473,8 @@ export class AgUiThreads extends HTMLElement {
     }
     const line = make("span", "head");
     line.append(...head);
-    const time = make("span", "time");
-    time.setAttribute("part", "row-time");
-    const format = this.#chat?.formatRelativeTime ?? null;
-    time.textContent =
-      format === null ? threadsRelativeTime(row.updatedAt, this.#strings) : format(row.updatedAt);
     const sub = make("span", "sub");
-    sub.append(time);
+    sub.append(this.#times.draw(row.updatedAt));
     const drawn = markdownToText(row.preview);
     if (drawn !== "") {
       const preview = make("span", "preview");

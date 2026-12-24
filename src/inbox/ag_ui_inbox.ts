@@ -8,6 +8,7 @@ import {
   INBOX_SELECT_EVENT,
 } from "../constants.js";
 import { randomRunId } from "../core/random_run_id.js";
+import { RowTimes } from "../core/row_times.js";
 import { whenReady } from "../core/when_ready.js";
 import { confirmPhrase } from "../tools/confirm_phrase.js";
 import { DEFAULT_INBOX_STRINGS } from "./inbox_strings.js";
@@ -90,6 +91,8 @@ export class AgUiInbox extends HTMLElement {
   readonly #answering = new Set<string>();
   /** Threads whose last in-place answer failed. */
   readonly #failed = new Set<string>();
+  /** The built-in rows' times, which move on with no change in the provider. */
+  readonly #times = new RowTimes((timestamp) => inboxRelativeTime(timestamp, this.#strings));
 
   constructor() {
     super();
@@ -407,7 +410,9 @@ export class AgUiInbox extends HTMLElement {
     this.#heading.textContent = strings.label;
     this.#list.setAttribute("aria-label", strings.label);
     const held = this.#held();
+    this.#times.clear();
     this.#list.replaceChildren(...this.#items.map((item) => this.#row(item)));
+    this.#times.follow(this.isConnected);
     this.#list.hidden = count === 0;
     this.#empty.hidden = count !== 0;
     this.#emptyText.textContent = strings.empty;
@@ -500,12 +505,8 @@ export class AgUiInbox extends HTMLElement {
     }
     main.append(mark, title);
     if (this.rowDetail) {
-      const time = document.createElement("span");
-      time.className = "time";
-      time.setAttribute("part", "row-time");
-      time.textContent = inboxRelativeTime(item.updatedAt, strings);
       main.toggleAttribute("data-detail", true);
-      main.append(time);
+      main.append(this.#times.draw(item.updatedAt));
     }
     main.append(this.#summary(item.interrupts));
   }

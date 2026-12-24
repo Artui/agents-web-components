@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A screen reader hears which row of the `/` palette is active.** Focus stays in the composer while the palette
   is open, and the composer now names the active row (`aria-activedescendant`) as the arrows move, the skill
   editor's row included, as it already did for the mentions menu. No host opt-in is needed.
+- **A row's time in `<ag-ui-threads>` and `<ag-ui-inbox>` moves on by itself.** Under `data-row-detail`, "4m ago"
+  was written when the row was drawn and stayed until something else redrew the list. Both now rewrite it once a
+  minute, and once when a hidden page is shown again, through the same formatter as before (the thread list's
+  `formatRelativeTime` of its chat, else the element's `strings`). Only the text changes: nothing is read or
+  requested, and focus and an open rename stay. Rows drawn by `renderRow` are the host's to keep current.
+  Host opt-in: none.
 
 ## [0.55.0] — 2026-12-24
 
