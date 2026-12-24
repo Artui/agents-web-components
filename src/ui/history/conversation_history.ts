@@ -17,7 +17,7 @@ import type { ThreadDetail } from "../../core/events/thread_detail.js";
 import { type MentionRef, messageMentions } from "../../core/mention.js";
 import type { MessageRole } from "../../core/message_role.js";
 import { mintThread } from "../../core/mint_thread.js";
-import { RemoteConversationStore } from "../../core/remote_conversation_store.js";
+import { RemoteConversationStore, SERVER_MESSAGES } from "../../core/remote_conversation_store.js";
 import { RunIndex } from "../../core/run_index.js";
 import { toolStatusFromOutcome } from "../../core/tool_outcome.js";
 import { turnsBefore } from "../../core/turns_before.js";
@@ -40,6 +40,17 @@ import { postToFork } from "./post_to_fork.js";
 import type { RelativeTimeFormatter } from "./relative_time.js";
 import { resumableRun } from "./resumable_run.js";
 import type { ThreadDrawer } from "./thread_drawer.js";
+
+/** A restore of the conversation already on screen, which stays until the new one has loaded. */
+export interface InPlaceRestore {
+  /**
+   * Clear the conversation for the replay; the function returned runs once it is drawn. `null`
+   * to leave it, when it has moved on since the restore began.
+   */
+  readonly clear: () => (() => void) | null;
+  /** The restore drew nothing: no messages came, or `clear` returned `null`. */
+  readonly failed: () => void;
+}
 
 /** What conversation history needs from the element that owns it. */
 export interface ConversationHistoryHost {
@@ -350,11 +361,7 @@ export class ConversationHistory {
 
   /** Forget the messages the last restore seeded, with the rest of the run. */
   forgetRestored(): void {
-    this.#restored = [];
-    this.#fork = null;
-    // The element clears the conversation through here, so a continuation
-    // still saving afterwards learns the conversation is no longer this one.
-    this.#cleared += 1;
+    this.#forgetSeeded();
     // A restore still loading or replaying must stop too, or New chat during a
     // slow load would draw the conversation being left into the new one and hand
     // it to the new chat's client as its history.
@@ -365,6 +372,15 @@ export class ConversationHistory {
     // good, if that load never answers. The drop tests in
     // `ag_ui_chat_send_during_restore.test.ts` hang without it.
     this.#endWait();
+  }
+
+  /** {@link forgetRestored} short of stopping a restore, which one in place does for itself. */
+  #forgetSeeded(): void {
+    this.#restored = [];
+    this.#fork = null;
+    // The element clears the conversation through here, so a continuation
+    // still saving afterwards learns the conversation is no longer this one.
+    this.#cleared += 1;
   }
 
   /** Settle what waits on the restore now loading, if anything does, and forget it. */
@@ -1058,8 +1074,12 @@ export class ConversationHistory {
    * `reason` is what the thread event this restore ends with reports as why
    * the conversation changed. A restore that is stopped reports nothing, and
    * neither does one given `null`, which draws the thread already reported.
+   *
+   * With `inPlace` the conversation on screen stays until everything the restore
+   * waits for has answered, then is cleared and replayed in one synchronous step.
+   * When no messages came it is left as it is.
    */
-  async rehydrate(reason: ThreadDetail["reason"] | null): Promise<void> {
+  async rehydrate(reason: ThreadDetail["reason"] | null, inPlace?: InPlaceRestore): Promise<void> {
     // Claimed before awaiting, and checked by `#restoring` wherever the restore
     // has waited or run host code. With a slow remote store, picking thread B
     // then C interleaved both replays into one transcript, and New chat drew
@@ -1088,10 +1108,15 @@ export class ConversationHistory {
     // `#claimedByCurrent`.
     this.#claim = { generation, store, threadId };
     const checkpoint = store.loadCheckpoint(threadId);
-    // Before the load, so a client built during it is the fork's.
     const kept = this.#tabStore()?.loadFork(threadId) ?? null;
-    if (kept !== null) {
-      this.#fork = this.#forkOf(threadId, kept, true);
+    const seedFork = (): void => {
+      if (kept !== null) {
+        this.#fork = this.#forkOf(threadId, kept, true);
+      }
+    };
+    // Before the load, so a client built during it is the fork's. In place, after the clear.
+    if (inPlace === undefined) {
+      seedFork();
     }
     // Asked beside the load rather than after it, and not at all when the
     // restore resumes a navigating call, which is the run then, nor of a
@@ -1127,10 +1152,14 @@ export class ConversationHistory {
       // store answers in a microtask, before paint, so for it this never reaches
       // the screen. Released in `finally` so a store that rejects cannot leave the
       // layout held for good, and only by the restore that is still current.
-      this.#host.element.setAttribute("data-restoring", "");
+      if (inPlace === undefined) {
+        this.#host.element.setAttribute("data-restoring", "");
+      }
       let messages: readonly Message[] | null;
       try {
-        messages = await store.loadMessages(threadId);
+        messages = await (inPlace === undefined
+          ? store.loadMessages(threadId)
+          : this.#loadAnew(store, threadId));
       } finally {
         if (generation === this.#generation) {
           this.#host.element.removeAttribute("data-restoring");
@@ -1140,12 +1169,26 @@ export class ConversationHistory {
       if (parked !== null) {
         approvals = await parked;
       }
+      // Nothing on screen goes until this too has answered.
+      if (inPlace !== undefined) {
+        await live;
+      }
       // Stopped while the store answered. Going on drew the conversation being
       // left into the chat that replaced it, and resumed its run there, on a
       // client seeded from what the restore had just drawn.
       if (!this.#restoring(generation)) {
         this.#forgetStopped(store, threadId, checkpoint);
         return;
+      }
+      let drawn: (() => void) | null = null;
+      if (inPlace !== undefined) {
+        drawn = messages === null ? null : inPlace.clear();
+        if (drawn === null) {
+          inPlace.failed();
+          return;
+        }
+        this.#forgetSeeded();
+        seedFork();
       }
       this.#restoreFork(threadId, messages ?? []);
       // Before any message is drawn, so a stored load of an offered guide reads as one.
@@ -1183,6 +1226,7 @@ export class ConversationHistory {
           }
         }
       }
+      drawn?.();
       // Not awaited when nothing was asked, so a restore takes no longer than it did.
       const running = live !== null && (await live);
       if (!this.#restoring(generation)) {
@@ -1243,6 +1287,21 @@ export class ConversationHistory {
         this.#endWait();
       }
     }
+  }
+
+  /**
+   * The load of a restore in place, `null` when nothing came: the screen may be ahead of the
+   * copy this tab keeps, so a server that cannot be read does not answer with it.
+   */
+  async #loadAnew(
+    store: ClientConversationStore,
+    threadId: string,
+  ): Promise<readonly Message[] | null> {
+    if (this.#host.readsServerThreads()) {
+      const read = await (store as RemoteConversationStore)[SERVER_MESSAGES](threadId);
+      return read?.messages ?? null;
+    }
+    return store.loadMessages(threadId).catch(() => null);
   }
 
   /** Hand the transcript the guides the stored thread says its runs offered; `null` is unknown. */

@@ -144,7 +144,9 @@ server, or a mount without a run store, lists none of them and nothing below hap
   [Runs that outlive their connection](concepts.md#runs-that-outlive-their-connection)). A run
   still going streams in, and one parked on a person is offered. A run that started and ended
   between two checks is drawn as well: the thread is restored where it stands, once per run,
-  with what the composer holds, the reader's place and the focus kept. The run log's page names
+  with what the composer holds, the reader's place and the focus kept. The conversation stays on
+  screen until the new one has loaded, and a load that fails changes nothing and is tried at the
+  next check; a parked run is offered the same way. The run log's page names
   the thread's last run once it is over, and the chat compares it with those it has drawn, so
   its own finished run restores nothing and neither does a rename. While the chat is busy the
   check waits. Under the watch, the page is asked for once each time the open thread's row
