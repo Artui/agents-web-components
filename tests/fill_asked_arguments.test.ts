@@ -36,4 +36,21 @@ describe("fillAskedArguments and control characters", () => {
     expect(body.textContent).toContain(String.raw`"to\u007f": "a\u009bb"`);
     expect(JSON.parse(body.textContent ?? "")).toEqual(args);
   });
+
+  it("lists what the JSON of the call holds, where a value is not plain data", () => {
+    const body = document.createElement("div");
+    const args = {
+      amount: new Number(100000),
+      flag: new Boolean(false),
+      when: new Date(0),
+      limit: Number.POSITIVE_INFINITY,
+    };
+    fillAskedArguments(body, args, DEFAULT_UI_STRINGS, { locale: "en" });
+    expect([...body.querySelectorAll("dd")].map((cell) => cell.textContent)).toEqual([
+      "100000",
+      "No",
+      "1970-01-01T00:00:00.000Z",
+      "None",
+    ]);
+  });
 });

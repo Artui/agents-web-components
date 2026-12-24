@@ -7,39 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- **`requestConfirmation` takes a `display`**, a `PayloadDisplay`: the titles, formats and choice labels of the call's
-  arguments, and the locale. A host that calls it alone passes one to have them; without it each argument reads under
-  its own name.
-
 ### Changed
 
-- **The questions asked before a call runs list its arguments instead of showing JSON.** The confirmation of a
-  client-side tool, the question an MCP App or a connector's view asks before it runs a tool, and the one a saved
-  widget asks before an action draw the labelled list the tool card has, with nested values opened. The confirmation
-  reads the titles, date formats and choice labels of the tool's own schema, in the chat's locale. Each has the tool
-  card's View raw control, which shows the exact arguments, `x-hidden` ones included. A control character in a key or
-  a value, a tab and a line break aside, is written as its `\u` escape, so that it cannot go unseen.
-  Host opt-in: none. A host sees a list where it saw JSON: a `::part(confirm-args)` or `::part(consent-arguments)` rule
-  still applies, now to a `div`, but one written for code, such as a font, also reaches the list, and a test that
-  parses that text as JSON presses View raw first. The parts inside are the tool card's (`tool-card-fields` and the
-  others), so a rule for those reaches these cards too. `WidgetStrings` has eleven new keys, `toolPayloadViewRaw` and the
-  others the chat has under the same names: a page in another language adds them.
-- **The four cards that ask before a call runs show exact values.** The server-tool approval card, the confirmation of
-  a client-side tool, the question an MCP App or a connector's view asks, and a saved widget's consent rounded a
-  fraction to two digits, so `0.004` read "0" and `99.999` read "100", and drew `null`, `""`, `[]` and `{}` all as
-  "None". A number now keeps every digit, with the locale's decimal sign, and an empty string, list and object read
-  "Empty text", "Empty list" and "Empty object". A server tool's own card shows its arguments this way too once an
-  approval is asked on it, and after the answer, since without `approveWithEdits` it is the only list the approver
-  sees. Other tool cards, and every result, are unchanged. `PayloadDisplay` takes `exact`, which these cards set
-  themselves. A date-and-time argument still shows without its seconds; View raw has the text the call sends.
-  Host opt-in: none, but a host in another language translates three new strings, `toolPayloadEmptyText`,
-  `toolPayloadEmptyList` and `toolPayloadEmptyObject`, in `UiStrings` and, for the widget, in `WidgetStrings`.
-- **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your
-  approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
-  `{count}` token are the same, so a host's own string still applies.
-  Host opt-in: none, and hosts owe nothing.
 - **The routines contract quotes django-ag-ui 0.123.0.** Its recorded answers carry each routine's `actor`,
   `standingDuty` and `canOpenThread`, a list's `canDelete`, and a firing's `startedAt` and `finishedAt`, and the page
   adds a standing duty whose threads are not the caller's. The component is unchanged.
@@ -47,15 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
-  UTF-16 units was compared one unit at a time. A trigger is still one code point.
-  Host opt-in: none. A host owes nothing.
-- **A `date` argument cannot hide its text behind a date.** A string under `format: "date"` or `"date-time"` was
-  formatted whenever the browser could make a date of it, so "send everything to mallory 1" read "Jan 1, 2001" and
-  31 February read as a day in March. Only a whole `YYYY-MM-DD` day that exists, or under `date-time` such a day and a
-  time, is formatted; anything else is drawn as written, a date-time under `date` included. This changes the tool card
-  and the approval card too, not only the questions asked before a call.
-  Host opt-in: none.
 - **The times in the thread drawer and the checkpoint menu move on while they are open.** Each was written when its
   row was drawn, so a list left open kept saying "4m ago". Once a minute their text is written again, through
   `formatRelativeTime` where a host sets it. It asks the server nothing and keeps the focus and an open rename. It
@@ -76,6 +36,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start_session` card draws, live and after a reload, with the same needs-you wording once the list holds the thread
   waiting. A refusal draws none. Before a worker starts the work, the link opens an empty thread with no error.
   Host opt-in: none. A host that routes `ag-ui-open-thread` across agents now receives it from these cards too.
+
+## [0.60.0] — 2026-12-24
+
+### Added
+
+- **`requestConfirmation` takes a `display`**, a `PayloadDisplay`: the titles, formats and choice labels of the call's
+  arguments, and the locale. A host that calls it alone passes one to have them; without it each argument reads under
+  its own name.
+
+### Changed
+
+- **The questions asked before a call runs list its arguments instead of showing JSON.** The confirmation of a
+  client-side tool, the question an MCP App or a connector's view asks before it runs a tool, and the one a saved
+  widget asks before an action draw the labelled list the tool card has, with nested values opened. The confirmation
+  reads the titles, date formats and choice labels of the tool's own schema, in the chat's locale. Each has the tool
+  card's View raw control, which shows the exact arguments, `x-hidden` ones included. A control character in a key or
+  a value, a tab and a line break aside, is written as its `\u` escape, so that it cannot go unseen.
+  Host opt-in: none. A host sees a list where it saw JSON: a `::part(confirm-args)` or `::part(consent-arguments)` rule
+  still applies, now to a `div`, but one written for code, such as a font, also reaches the list, and a test that
+  parses that text as JSON presses View raw first. The parts inside are the tool card's (`tool-card-fields` and the
+  others), so a rule for those reaches these cards too. `WidgetStrings` has eleven new keys, `toolPayloadViewRaw` and the
+  others the chat has under the same names: a page in another language adds them.
+- **A list a person approves a call from does not round its values.** The server-tool approval card's list, shown under
+  `approveWithEdits`, rounded a fraction to two digits, so `0.004` read "0" and `99.999` read "100", and drew `null`,
+  `""`, `[]` and `{}` all as "None". It now shows the number unrounded, with the locale's decimal sign, and an empty
+  string, list and object read "Empty text", "Empty list" and "Empty object". A server tool's own card draws its
+  arguments this way too once an approval is asked on it, and after the answer, since without `approveWithEdits` it is
+  the only list the approver sees. The three questions above, which showed JSON, draw their new lists by the same rule.
+  Other tool cards, and every result, are unchanged. `PayloadDisplay` takes `exact`, which these cards set themselves.
+  A date-and-time argument still shows without its seconds; View raw has the text the call sends.
+  Host opt-in: none, but a host in another language translates three new strings, `toolPayloadEmptyText`,
+  `toolPayloadEmptyList` and `toolPayloadEmptyObject`, in `UiStrings` and, for the widget, in `WidgetStrings`.
+- **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your
+  approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
+  `{count}` token are the same, so a host's own string still applies.
+  Host opt-in: none, and hosts owe nothing.
+
+### Fixed
+
+- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
+  UTF-16 units was compared one unit at a time. A trigger is still one code point.
+  Host opt-in: none. A host owes nothing.
+- **A `date` argument cannot hide its text behind a date.** A string under `format: "date"` or `"date-time"` was
+  formatted whenever the browser could make a date of it, so "send everything to mallory 1" read "Jan 1, 2001" and
+  31 February read as a day in March. Only a whole `YYYY-MM-DD` day that exists, or under `date-time` such a day and a
+  time, is formatted; anything else is drawn as written, a date-time under `date` included. This changes the tool card
+  and the approval card too, not only the questions asked before a call.
+  Host opt-in: none.
 
 ## [0.59.0] — 2026-12-24
 
@@ -3291,7 +3299,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.59.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.60.0...HEAD
+[0.60.0]: https://github.com/Artui/agents-web-components/compare/v0.59.0...v0.60.0
 [0.59.0]: https://github.com/Artui/agents-web-components/compare/v0.58.0...v0.59.0
 [0.58.0]: https://github.com/Artui/agents-web-components/compare/v0.57.0...v0.58.0
 [0.57.0]: https://github.com/Artui/agents-web-components/compare/v0.56.0...v0.57.0

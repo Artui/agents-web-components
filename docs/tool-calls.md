@@ -164,8 +164,8 @@ as a label/value list rather than as JSON:
 - a number with a fraction draws through `Intl.NumberFormat` in the chat's locale (its nearest
   `lang` attribute, else the browser's) with at most two fraction digits and no grouping, so
   `1234.5678901` reads `1234.57` and `0.004` reads `0`; View raw keeps the exact value, a
-  host that wants another rule formats it in `formatToolPayload`, and a call that
-  [a person is asked about](#exact-values-on-the-cards-that-ask) is not rounded;
+  host that wants another rule formats it in `formatToolPayload`, and the
+  [lists a person approves a call from](#exact-values-on-the-cards-that-ask) do not round;
 - `true` and `false` read as `toolPayloadYes` / `toolPayloadNo`, and `null` or an empty string
   as `toolPayloadEmpty`;
 - in a result, a nested array is drawn as its length (`toolPayloadItems`, "Items ({count})") and a
@@ -220,8 +220,9 @@ client-side tool, the question an MCP App or a connector's view asks before it r
 saved widget's [consent question](widget.md#consent) ask a person to agree to a call, so their values
 are not blurred:
 
-- a number with a fraction keeps every digit the call's JSON has, with the locale's decimal sign and
-  no grouping: `0.004` reads `0.004`, or `0,004` in German;
+- a number is not rounded, and a fraction has the locale's decimal sign and no grouping: `0.004` reads
+  `0.004`, or `0,004` in German. It is the number the browser read, which holds about 16 significant
+  digits: a server that needs more sends the value as a string;
 - `null` reads as `toolPayloadEmpty` ("None"), an empty string as `toolPayloadEmptyText`
   ("Empty text"), an empty list as `toolPayloadEmptyList` ("Empty list") and an empty object as
   `toolPayloadEmptyObject` ("Empty object"), at every depth.

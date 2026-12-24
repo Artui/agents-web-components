@@ -38,7 +38,7 @@ function decimalSign(locale: string | undefined): string {
   }
 }
 
-/** A number with every digit its JSON has: any `Intl` digit limit would round some value. */
+/** A number unrounded, as JavaScript writes it: any `Intl` digit limit would round some value. */
 function writeExactNumber(value: number, locale: string | undefined): string {
   const digits = String(value);
   return Number.isInteger(value) ? digits : digits.replace(".", decimalSign(locale));
@@ -103,7 +103,7 @@ export interface PayloadDisplay {
    */
   readonly nested?: "count" | "expand";
   /**
-   * For a card that asks about a call: a number keeps every digit, and an empty
+   * For a card that asks about a call: a number is not rounded, and an empty
    * string, list and object each read as their own words rather than as null does.
    */
   readonly exact?: boolean;
@@ -326,7 +326,7 @@ function drawRows(
  * when it is not a record with at least one key, so the caller keeps its text.
  *
  * A non-integer number draws through `Intl` in `display.locale`, at most two
- * fraction digits, unless `display.exact` keeps every digit; an integer draws as
+ * fraction digits, unless `display.exact` leaves it unrounded; an integer draws as
  * sent. Keys are labelled by the rule {@link prettifyToolName} applies to a tool's
  * name. Every word lands as a text node, so a key or value that looks like markup
  * is shown as written and never parsed.
