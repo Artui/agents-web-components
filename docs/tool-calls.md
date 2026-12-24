@@ -588,12 +588,19 @@ A slot cannot be used, since the row repeats and a named slot can only be filled
 
 ### Child sessions
 
-A child session (the agent runtime's `start_session`) runs headless in a thread
-of its own and sends nothing into the parent's stream. What persists is its
-receipt, the call's tool result (`{ agent_id, thread_id, run_id, note }`), so the
-link is read from that, on the live result and on a restore alike: **the card
-that started a child links to the child's thread, and still does after a
-reload.** A refusal, or any other result, draws no link.
+A child session (the agent runtime's `start_session`, or `delegate_to` for an
+agent the person mentioned) runs headless in a thread of its own and sends
+nothing into the parent's stream. What persists is its receipt, the call's tool
+result (`{ agent_id, thread_id, run_id, note }`), so the link is read from that,
+on the live result and on a restore alike: **the card that started a child links
+to the child's thread, and still does after a reload.** A refusal, or any other
+result, draws no link.
+
+`delegate_to` only queues the work, so its receipt's `run_id` is `null`. Until a
+worker starts it, a server may hold nothing for the thread (django-ag-ui lists no
+row for it and answers `404` for its history). The link then opens an empty
+thread, with no error and no breadcrumb, and django-ag-ui refuses a message sent
+there.
 
 - **A child that needs you.** When the thread list the chat holds (the drawer's
   listing, or `data-thread-status`'s watch) shows the child's row `waiting`, the

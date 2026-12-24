@@ -1,7 +1,7 @@
 /**
  * A child session's link in the card that started it.
  *
- * The receipt `start_session` returns is the part of a delegation that
+ * The receipt `start_session` or `delegate_to` returns is the part of a delegation that
  * persists, so the link is read from the tool result on both paths: the live
  * settle and the restore. A child session runs headless in its own thread and
  * sends no SUBAGENT_* events into the parent's stream, so nothing else could
@@ -9,7 +9,7 @@
  */
 
 import type { Message } from "@ag-ui/core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, OPEN_THREAD_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type {
@@ -20,6 +20,10 @@ import type {
 import { defineChat } from "../src/core/define_chat.js";
 import type { OpenThreadDetail } from "../src/core/events/open_thread_detail.js";
 import {
+  DELEGATE_RECEIPT_CONTENT,
+  DELEGATE_REFUSAL_CONTENT,
+  DELEGATE_THREAD_ID,
+  DELEGATE_TO,
   RECEIPT_CONTENT,
   REFUSAL_CONTENT,
   START_SESSION,
@@ -503,5 +507,144 @@ describe("a child opened before its first answer", () => {
   ] as const)("still says the run did not finish when it is listed %s", async (_, row) => {
     const el = await openChild(row);
     expect(shadow(el).querySelector(".run-notice--interrupted")).not.toBeNull();
+  });
+});
+
+describe("a delegate_to card", () => {
+  it("links to the agent's thread when the receipt streams in", async () => {
+    const el = mountOver(memoryStore({}));
+    el.agentFactory = () =>
+      makeFakeAgent({
+        script: (emit) => {
+          emit.runStart();
+          emit.toolCall("tc1", DELEGATE_TO, { handle: "researcher", task: "invoices" });
+          emit.toolResult("tc1", DELEGATE_RECEIPT_CONTENT);
+          emit.runEnd();
+        },
+      }).agent;
+    await settle();
+    await el.sendMessage("@researcher research the invoices");
+    await settle();
+    const link = linkIn(el);
+    expect(link.closest(".tool-call")?.getAttribute("data-tool-name")).toBe(DELEGATE_TO);
+    expect(link.getAttribute("data-thread-id")).toBe(DELEGATE_THREAD_ID);
+    expect(link.getAttribute("data-agent-id")).toBe("assistant");
+  });
+
+  it("links after a reload, and reads needs-you once the list holds it waiting", async () => {
+    const store = memoryStore({
+      "parent-thread": delegated(DELEGATE_RECEIPT_CONTENT, DELEGATE_TO),
+    });
+    const el = mountOver(store, "full", { "data-thread-status": "poll" });
+    await settle();
+    expect(linkIn(el).getAttribute("data-thread-id")).toBe(DELEGATE_THREAD_ID);
+    expect(linkIn(el).textContent).toBe("Open the assistant task");
+    store.push([PARENT_ROW, { ...CHILD_ROW, threadId: DELEGATE_THREAD_ID, status: "waiting" }]);
+    expect(linkIn(el).textContent).toBe("The assistant task needs you");
+  });
+
+  it("draws no link for a refusal, after a reload", async () => {
+    const el = mountOver(
+      memoryStore({ "parent-thread": delegated(DELEGATE_REFUSAL_CONTENT, DELEGATE_TO) }),
+    );
+    await settle();
+    expect(shadow(el).querySelector(".tool-call")).not.toBeNull();
+    expect(shadow(el).querySelector(LINK)).toBeNull();
+  });
+
+  it("draws no link for a refusal that streams in", async () => {
+    const el = mountOver(memoryStore({}));
+    el.agentFactory = () =>
+      makeFakeAgent({
+        script: (emit) => {
+          emit.runStart();
+          emit.toolCall("tc1", DELEGATE_TO, { handle: "nobody", task: "x" });
+          emit.toolResult("tc1", DELEGATE_REFUSAL_CONTENT);
+          emit.runEnd();
+        },
+      }).agent;
+    await settle();
+    await el.sendMessage("research the invoices");
+    await settle();
+    expect(shadow(el).querySelector(".tool-call")).not.toBeNull();
+    expect(shadow(el).querySelector(LINK)).toBeNull();
+  });
+});
+
+describe("a delegated thread opened before a worker starts it", () => {
+  /**
+   * django-ag-ui 0.123.0 over django-spec-agents 0.64.0, asked about a queued work item's
+   * thread: no conversation and no run yet, and the list does not hold it.
+   */
+  function server(): { asked: string[] } {
+    const asked: string[] = [];
+    const child = `/agent/threads/${DELEGATE_THREAD_ID}/`;
+    const row = {
+      thread_id: "parent-thread",
+      title: "@researcher research the invoices",
+      updated_at: "2026-12-24T14:13:20.212530+00:00",
+      preview: "Handed on.",
+      parent: null,
+      routine: null,
+      agent_id: "assistant",
+      status: "idle",
+      last_read_at: null,
+    };
+    const answers: Record<string, readonly [number, unknown]> = {
+      "/agent/threads/": [200, { threads: [row] }],
+      "/agent/threads/parent-thread/": [
+        200,
+        {
+          thread_id: "parent-thread",
+          messages: delegated(DELEGATE_RECEIPT_CONTENT, DELEGATE_TO),
+          guides_offered: [],
+        },
+      ],
+      [child]: [404, { error: "not found" }],
+      [`${child}events/`]: [404, { error: "the thread has no run", thread_id: DELEGATE_THREAD_ID }],
+      [`${child}read/`]: [404, { error: "not found" }],
+    };
+    vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+      const url = String(input).split("?")[0] as string;
+      asked.push(url);
+      const [status, body] = answers[url] ?? [404, { error: "not found" }];
+      return Promise.resolve(Response.json(body, { status }));
+    });
+    return { asked };
+  }
+
+  it("shows an empty thread and no error", async () => {
+    const { asked } = server();
+    const errors = vi.spyOn(console, "error");
+    const warnings = vi.spyOn(console, "warn");
+    try {
+      const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+      el.setAttribute("endpoint", "/agent/");
+      el.setAttribute("data-threads-url", "/agent/threads/");
+      el.setAttribute("data-thread-status", "poll");
+      el.setAttribute("data-detach-runs", "");
+      el.setAttribute("data-tool-display", "full");
+      el.setAttribute("data-start-open", "");
+      document.body.appendChild(el);
+      await settle();
+      await el.switchThread("parent-thread");
+      await settle();
+
+      linkIn(el).click();
+      await settle();
+
+      const child = `/agent/threads/${DELEGATE_THREAD_ID}/`;
+      expect(asked).toEqual(expect.arrayContaining([child, `${child}events/`]));
+      expect(el.threadId).toBe(DELEGATE_THREAD_ID);
+      expect(el.running).toBe(false);
+      expect(shadow(el).querySelector(".message, .run-notice, [role='alert']")).toBeNull();
+      expect(breadcrumbOf(el).hidden).toBe(true);
+      expect(errors).not.toHaveBeenCalled();
+      expect(warnings).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      errors.mockRestore();
+      warnings.mockRestore();
+    }
   });
 });

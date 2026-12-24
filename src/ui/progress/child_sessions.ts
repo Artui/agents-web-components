@@ -54,7 +54,7 @@ export class ChildSessions {
 
   /**
    * Link `card` to the child its result names, when it is a `start_session`
-   * receipt. Anything else, a refusal included, leaves the card alone.
+   * or `delegate_to` receipt. Anything else, a refusal included, leaves the card alone.
    */
   attach(card: ToolCallCard, content: string): void {
     const receipt = childSessionReceipt(card.element.getAttribute("data-tool-name"), content);

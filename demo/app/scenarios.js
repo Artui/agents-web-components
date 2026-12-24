@@ -535,7 +535,10 @@ export const SCENARIOS = [
     since: "0.16.0",
     summary:
       "With data-detach-runs and data-thread-status, a chat already showing a thread joins a run the server starts on it, such as a parent a child's report woke, once the list says the thread is running. Ask to be reported back to, then wait: about four seconds after the answer the server starts a second run, which streams in here.",
-    prompts: [["Ask to be reported back to", "Answer, then report back"]],
+    prompts: [
+      ["Ask to be reported back to", "Answer, then report back"],
+      ["Ask for a report too short to see start", "Answer, then report in brief"],
+    ],
     attrs: {
       endpoint: "/detached/agent/",
       "data-threads-url": "/detached/threads/",
@@ -550,7 +553,10 @@ export const SCENARIOS = [
     since: "0.16.0",
     summary:
       "The same server run, with no thread watch: data-poll-runs asks the open thread's run log every five seconds and joins a run it did not start.",
-    prompts: [["Ask to be reported back to", "Answer, then report back"]],
+    prompts: [
+      ["Ask to be reported back to", "Answer, then report back"],
+      ["Ask for a report too short to see start", "Answer, then report in brief"],
+    ],
     attrs: {
       endpoint: "/detached/agent/",
       "data-threads-url": "/detached/threads/",
@@ -564,7 +570,7 @@ export const SCENARIOS = [
     title: "Child sessions",
     since: "0.10.0",
     summary:
-      "A start_session card links to the child session it started, read from the receipt in its result, so the link survives a reload; a child parked on a person reads needs-you in the parent and is answered only in its own thread; a child thread opens with a breadcrumb back to its parent; the drawer nests children under their parents. A child's report is drawn as an answer is, and a long one is cut behind Show more.",
+      "A start_session card links to the child session it started, read from the receipt in its result, so the link survives a reload, and a delegate_to card links the same way to work that is still queued, whose thread opens empty; a child parked on a person reads needs-you in the parent and is answered only in its own thread; a child thread opens with a breadcrumb back to its parent; the drawer nests children under their parents. A child's report is drawn as an answer is, and a long one is cut behind Show more.",
     prompts: [
       ["Start a child session", "Compare the supplier prices"],
       ["Have the children report", "Report back on the quarter"],

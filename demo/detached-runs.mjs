@@ -57,6 +57,17 @@ const REPORT = [
   "and the chat already showing the thread joined it.",
 ];
 
+// Over in little more than a second, so it starts and ends between two of the chat's checks.
+const BRIEF_REPORT = ["A child reported back in brief: this run was over before the chat looked."];
+
+/** What the server answers by itself after a turn that asks to be reported back to, else `null`. */
+function reportFor(asked) {
+  if (/report in brief/i.test(asked)) {
+    return BRIEF_REPORT;
+  }
+  return /report back/i.test(asked) ? REPORT : null;
+}
+
 /** Thread id to its title, messages, last update and the run it holds, if any. */
 const threads = new Map();
 
@@ -183,10 +194,11 @@ function startRun(res, body, queued = false, answer = ANSWER) {
       ...(cancelled ? {} : { outcome: { type: "success" } }),
     });
     end(run, row);
-    if (!cancelled && answer !== REPORT && /report back/i.test(asked?.content ?? "")) {
+    const report = answer === ANSWER ? reportFor(asked?.content ?? "") : null;
+    if (!cancelled && report !== null) {
       setTimeout(() => {
         const woken = { threadId, messages: row.messages, forwardedProps: { detach: true } };
-        startRun(null, woken, true, REPORT);
+        startRun(null, woken, true, report);
       }, WAKE_MS);
     }
   }, CHUNK_MS);

@@ -26,14 +26,19 @@ export class RowTimes {
     const time = document.createElement("span");
     time.className = "time";
     time.setAttribute("part", "row-time");
-    time.textContent = this.#format(timestamp);
-    this.#drawn.set(time, timestamp);
+    this.write(time, timestamp);
     return time;
   }
 
-  /** Tick while the list is `connected` and holds a part; called after each draw. */
-  follow(connected: boolean): void {
-    const follow = connected && this.#drawn.size > 0;
+  /** Write how long ago `timestamp` was into a part of the caller's own, and keep it current. */
+  write(time: HTMLElement, timestamp: number): void {
+    time.textContent = this.#format(timestamp);
+    this.#drawn.set(time, timestamp);
+  }
+
+  /** Tick while the list is `shown` and holds a part; called after each draw. */
+  follow(shown: boolean): void {
+    const follow = shown && this.#drawn.size > 0;
     // A redraw must not restart the minute, or a busy list would never tick.
     if (follow === this.#following) {
       return;

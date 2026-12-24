@@ -169,6 +169,9 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
     - with `data-poll-runs`, the chat asks that probe itself every five seconds while idle, with
       no thread watch, and joins a run it finds `running` or `waiting`.
 
+  A run that started and ended between two checks is drawn too: the thread is restored once for
+  it, and what the composer holds, the reader's place and the focus stay.
+
   Either way the join is the one a restore makes. A run still going is replayed: the replay's
   snapshot redraws the transcript and the answer streams in, and a turn typed meanwhile waits
   in the composer's queue. A run the server parked (`waiting`) has no stream left, so the

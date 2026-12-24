@@ -20,6 +20,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
 
+### Changed
+
+- **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your
+  approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
+  `{count}` token are the same, so a host's own string still applies.
+  Host opt-in: none, and hosts owe nothing.
+
+### Fixed
+
+- **The times in the thread drawer and the checkpoint menu move on while they are open.** Each was written when its
+  row was drawn, so a list left open kept saying "4m ago". Once a minute their text is written again, through
+  `formatRelativeTime` where a host sets it. It asks the server nothing and keeps the focus and an open rename. It
+  stops when the list closes, the chat leaves the page or the page is hidden.
+  Host opt-in: none.
+- **A chat that follows its server's runs draws one that started and ended between two checks.** With
+  `data-detach-runs` and either `data-thread-status` or `data-poll-runs`, a chat joined only a run it found going or
+  waiting, so an answer that took less than the five seconds between checks was missing until the thread was opened
+  again. The open thread is now restored for it, once per run, and never for the chat's own run or while the chat is
+  busy. The composer keeps its text and files, and the reader their place and focus. A run parked on an approval is
+  restored the same way, which used to empty the composer's file tray. Under `data-thread-status` the run log is asked
+  once more each time the open thread's row changes.
+  Host opt-in: none for a chat that already sets those attributes. One that does not follow behaves as before and
+  sends nothing new.
+- **A `delegate_to` card links to the agent's thread.** Mentioning an agent hands the work to a thread of its own,
+  where it may wait for the person's approval, and the card that handed it over had no link. It now draws the link a
+  `start_session` card draws, live and after a reload, with the same needs-you wording once the list holds the thread
+  waiting. A refusal draws none. Before a worker starts the work, the link opens an empty thread with no error.
+  Host opt-in: none. A host that routes `ag-ui-open-thread` across agents now receives it from these cards too.
+
 ## [0.58.0] — 2026-12-24
 
 ### Changed
