@@ -123,6 +123,41 @@ for (const name of ["print-page-header", "print-all-text"]) {
   choice.addEventListener("change", set);
   set(); // A reload keeps the choice as it was.
 }
+// This page's own mark on a card that is shared, in place of the word: who sees it, with a link to more.
+// It is a child of the list, so this page's styles reach it and a read of the list leaves it alone.
+const READERS = {
+  images: { initials: ["AS", "RC"], text: "2 people" },
+  months: { initials: ["FT"], text: "Finance team" },
+};
+const ownMarks = document.getElementById("own-marks");
+const markShared = () => {
+  for (const { id, title, shared } of list.widgets) {
+    const slot = `shared-mark-${id}`;
+    const there = [...list.children].find((each) => each.slot === slot);
+    if (!ownMarks.checked || !shared || !(id in READERS)) {
+      there?.remove();
+    } else if (there === undefined) {
+      const { initials, text } = READERS[id];
+      const mark = document.createElement("span");
+      mark.slot = slot;
+      mark.className = "readers";
+      const link = document.createElement("a");
+      link.href = "#readers";
+      link.textContent = text;
+      link.setAttribute("aria-label", `${text} can see ${title}`);
+      const people = initials.map((each) => {
+        const person = document.createElement("i");
+        person.textContent = each;
+        person.setAttribute("aria-hidden", "true");
+        return person;
+      });
+      mark.append(...people, link);
+      list.append(mark);
+    }
+  }
+};
+list.addEventListener(WIDGETS_LOADED_EVENT, markShared);
+ownMarks.addEventListener("change", markShared);
 // How the arguments read on the question: titles and a choice for one tool, this page's own drawing for another.
 const DISPLAYS = new Map([
   [
