@@ -1339,6 +1339,7 @@ async function handleAgent(res, body, host) {
         "publish_digest",
         {
           send_on: "2026-08-14",
+          articles_until: "2026-08-13T17:59:59",
           audience: "team",
           filter: { tag: "release", authors: ["Ana", "Rui"] },
           article_ids: [12, 15],

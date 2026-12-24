@@ -578,9 +578,10 @@ function mount(pathname, restart) {
       description: "Publish the weekly digest. Destructive: asks for confirmation.",
       parameters: {
         type: "object",
-        // The titles, the date and the choice are what the question lists; View raw keeps the hidden id.
+        // The titles, the dates and the choice are what the question lists, a time with its seconds; View raw keeps the hidden id.
         properties: {
           send_on: { type: "string", format: "date", title: "Send on" },
+          articles_until: { type: "string", format: "date-time", title: "Articles until" },
           audience: { oneOf: [{ const: "team", title: "The whole team" }] },
           filter: { type: "object", title: "Articles about" },
           request_id: { type: "string", "x-hidden": true },
