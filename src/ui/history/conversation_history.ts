@@ -62,7 +62,7 @@ export interface ConversationHistoryHost {
   readonly activities: ActivityRegistry;
   /** The frontend tools, whose renderers a restored call is redrawn with. */
   readonly tools: ToolCatalog;
-  /** Links a restored `start_session` card to the child session it started. */
+  /** Links a restored `start_session` or `delegate_to` card to its child session. */
   readonly childSessions: ChildSessions;
   /** The composer, whose text a continuation sends. */
   readonly input: HTMLTextAreaElement;

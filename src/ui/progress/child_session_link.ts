@@ -4,7 +4,7 @@ import type { UiStrings } from "../ui_strings.js";
 import type { ChildSessionReceipt } from "./child_session_receipt.js";
 
 /**
- * The link from a `start_session` card to the child session it started.
+ * The link from a `start_session` or `delegate_to` card to the child session it started.
  *
  * Hung in the card's sub-agent slot, where an inline delegation draws its
  * panel, so a delegation reads the same whichever way it ran. A child that
