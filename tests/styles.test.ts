@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seriesColor } from "../src/ui/charts/chart_block.js";
+import { seriesColor } from "../src/ui/charts/series_color.js";
 import { STYLES } from "./helpers/full_styles.js";
 
 /**

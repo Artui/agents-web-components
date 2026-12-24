@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { A2UI_STYLES } from "../../src/a2ui/a2ui_styles.js";
-import { seriesColor } from "../../src/ui/charts/chart_block.js";
 import { CHART_STYLES } from "../../src/ui/charts/chart_styles.js";
+import { seriesColor } from "../../src/ui/charts/series_color.js";
 import {
   type AgUiWidget,
   type AgUiWidgets,

@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 export const SEVERAL_EXPORTS = {
   "src/core/conversation_store.ts": 5,
   "src/tools/page_map_from.ts": 2,
-  "src/ui/charts/chart_block.ts": 2,
   "src/ui/excerpts/quote_selection.ts": 2,
   "src/ui/placement/resize_handle.ts": 2,
   "src/ui/placement/small_viewport.ts": 2,
@@ -39,8 +38,8 @@ const DEFERRED_IMPORTS = [
   "src/ui/progress/deferred_subagents.ts",
 ];
 
-/** Exports with no reader in src/: the MCP Apps proxy page's script, and two that only tests read. */
-const READ_ELSEWHERE = ["runSandboxProxy", "seriesColor", "readBreakpoint"];
+/** Exports with no reader in src/: the MCP Apps proxy page's script, and one that only tests read. */
+const READ_ELSEWHERE = ["runSandboxProxy", "readBreakpoint"];
 
 /** Directory names that say what shape the exports have, not what the code does. */
 const KINDS = ["cards", "common", "helpers", "misc", "shared", "types", "widgets"];
