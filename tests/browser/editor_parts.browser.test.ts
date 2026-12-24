@@ -19,11 +19,21 @@ const REPORT = skills.answers.list.body.skills[0];
 const REFUSED = { error: "the server's words", field: null };
 const [STANDUP, CLEANUP] = routines.answers.list.body.routines;
 const [LINEAR] = connectors.answers.list.body.connectors;
+const { changedTest, refusedTest, refusedUrl } = connectors.answers;
 
 let stored: unknown[] = [];
 let refuse: Record<string, unknown> | null = null;
 /** What a connector's sign-in is: held, never made, or ended on its server. */
 let signIn: "held" | "none" | "ended" = "held";
+/** The connectors listed in place of the one `signIn` describes. */
+let listed: readonly unknown[] | null = null;
+/** What a connector's test answers, by its id, where `signIn` does not say. */
+let tested: Readonly<Record<string, Recorded>> = {};
+
+interface Recorded {
+  readonly status: number;
+  readonly body: unknown;
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -53,12 +63,19 @@ async function answer(url: string, init: RequestInit = {}): Promise<Response> {
     }
     return refuse === null ? json({ ...STANDUP, enabled: false }) : json(refuse, 400);
   }
+  const own = tested[url.split("/")[2] as string];
+  if (url.endsWith("/test/") && own !== undefined) {
+    return json(own.body, own.status);
+  }
+  if (method === "POST" && url === "/connectors/") {
+    return json(refuse, 400);
+  }
   if (url.endsWith("/test/")) {
     return signIn === "ended"
       ? json(views.needsSignInTest.body, views.needsSignInTest.status)
       : json(connectors.answers.firstTest.body);
   }
-  return json({ connectors: [{ ...LINEAR, authorized: signIn !== "none" }] });
+  return json({ connectors: listed ?? [{ ...LINEAR, authorized: signIn !== "none" }] });
 }
 
 const EDITORS = {
@@ -73,10 +90,14 @@ async function mount(
   editor: Editor,
   where: "chat" | "standalone",
   drawn = ".skill-row",
+  extra: Readonly<Record<string, string>> = {},
 ): Promise<HTMLElement> {
   const { tag, attribute, url } = EDITORS[editor];
   const el = document.createElement(where === "chat" ? ELEMENT_TAG : tag);
   el.setAttribute(attribute, url);
+  for (const [name, value] of Object.entries(extra)) {
+    el.setAttribute(name, value);
+  }
   if (where === "chat") {
     el.setAttribute("placement", "embedded");
     el.style.height = "600px";
@@ -118,6 +139,11 @@ function reached(el: HTMLElement, part: string): string[] {
   return found.map((node) => node.id || (node.textContent as string));
 }
 
+/** Type `text` into the field with `id`. */
+function fill(el: HTMLElement, id: string, text: string): void {
+  (all(el, `#${id}`)[0] as HTMLInputElement).value = text;
+}
+
 /** Whether the shared button part is on every button drawn as one, and on nothing else. */
 function sharesEveryButton(el: HTMLElement): void {
   const drawn = all(el, ".skill-editor-btn").map((button) => button.id || button.textContent);
@@ -137,6 +163,8 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     stored = [REPORT, { ...REPORT, id: "2", name: "retired", enabled: false }];
     refuse = null;
     signIn = "held";
+    listed = null;
+    tested = {};
     vi.stubGlobal("fetch", vi.fn(answer));
   });
 
@@ -238,6 +266,25 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     expect(reached(el, "editor-error")).toEqual([REFUSED.error]);
   });
 
+  it("says which days of a routine are chosen", async () => {
+    const el = await mount("routines", where);
+    all(el, ".skill-row-open")[0]?.click();
+    const days = all(el, ".routine-day");
+    const chosen = () =>
+      days.filter((day) => day.querySelector("input")?.checked).map((day) => day.textContent);
+    const [first] = chosen();
+    expect(chosen().length).toBeLessThan(7);
+    expect(reached(el, "routine-day")).toHaveLength(7);
+    expect(reached(el, "routine-day-chosen")).toEqual(chosen());
+
+    for (const day of days) {
+      day.click();
+      expect(reached(el, "routine-day-chosen")).toEqual(chosen());
+    }
+    expect(chosen()).not.toContain(first);
+    expect(reached(el, "routine-day")).toHaveLength(7);
+  });
+
   it("restacks a routine's row through its open button and its actions box", async () => {
     const el = await mount("routines", where);
     const boxes = () =>
@@ -327,5 +374,198 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     all(el, ".skill-row-open")[0]?.click();
     await expect.poll(() => reached(el, "connector-action")).toEqual(["Connect"]);
     sharesEveryButton(el);
+  });
+
+  it("reaches a connector row's texts, and says which status asks to be read", async () => {
+    const named = (id: string, more: object = {}) => ({ ...LINEAR, id, name: `n${id}`, ...more });
+    listed = [
+      named("1"),
+      named("2", { authorized: false }),
+      named("3"),
+      named("4"),
+      named("5"),
+      named("6"),
+      named("7", { enabled: false }),
+      named("8", { editable: false, tools: [], authorized: false }),
+      named("9", { editable: false, tools: [], enabled: false }),
+    ];
+    tested = {
+      "1": views.viewApproved,
+      "3": changedTest,
+      "4": views.viewTest,
+      "5": views.needsSignInTest,
+      "6": refusedTest,
+    };
+    const el = await mount("connectors", where);
+    await expect.poll(() => reached(el, "connector-reason")).toEqual([refusedTest.body.error]);
+    expect(reached(el, "connector-name")).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `n${n}`));
+    expect(reached(el, "connector-host")).toEqual(Array(9).fill(LINEAR?.host));
+    expect(reached(el, "connector-meta")).toHaveLength(9);
+    expect(reached(el, "connector-row")).toHaveLength(9);
+    expect(reached(el, "connector-row-off")).toEqual([
+      expect.stringContaining("n7"),
+      expect.stringContaining("n9"),
+    ]);
+
+    const status = (name: string) =>
+      all(el, `.skill-row[data-status="${name}"] .connector-status`).map((one) => one.textContent);
+    expect(reached(el, "connector-status")).toHaveLength(9);
+    await expect
+      .poll(() => reached(el, "connector-status-attention"))
+      .toEqual(
+        [status("auth")[0], status("changed"), status("view-changed"), status("sign-in")]
+          .flat()
+          .concat(status("auth")[1] as string),
+      );
+    expect(reached(el, "connector-status-attention")).toHaveLength(5);
+    expect(reached(el, "connector-status-refused")).toEqual(status("refused"));
+  });
+
+  it("reaches the line shown when the connectors cannot be read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({}, 500)),
+    );
+    const el = await mount("connectors", where, ".skill-editor-unavailable");
+    expect(reached(el, "connector-unavailable")).toHaveLength(1);
+  });
+
+  it("reaches a label, a hint, an input, a switch and an error in the add form", async () => {
+    const el = await mount("connectors", where, ".skill-row", {
+      "data-connector-presets": JSON.stringify([{ name: "P", url: "https://p.example/mcp" }]),
+    });
+    press(el, "Add a connector");
+    const fields = ["preset", "name", "url", "token"];
+    for (const name of fields) {
+      expect(reached(el, `connector-${name}-input`), name).toEqual([`connector-field-${name}`]);
+    }
+    for (const name of ["editor-label", "connector-field-label"]) {
+      expect(reached(el, name), name).toHaveLength(4);
+    }
+    expect(reached(el, "connector-field-hint")).toHaveLength(4);
+    expect(reached(el, "connector-shared-hint")).toHaveLength(1);
+    // The switch's second line is a hint too.
+    expect(reached(el, "editor-hint")).toHaveLength(5);
+    expect(reached(el, "editor-switch")).toEqual(reached(el, "connector-shared"));
+    expect(reached(el, "connector-shared")).toHaveLength(1);
+    expect(reached(el, "editor-switch-label")).toEqual(reached(el, "connector-shared-label"));
+    expect(reached(el, "connector-shared-label")).toHaveLength(1);
+    for (const name of ["editor-switch-input", "connector-shared-input"]) {
+      expect(reached(el, name), name).toEqual(["connector-field-shared"]);
+    }
+    expect(reached(el, "connector-field-error")).toHaveLength(4);
+    expect(reached(el, "connector-form-error")).toHaveLength(1);
+    expect(reached(el, "editor-error")).toHaveLength(5);
+    expect(reached(el, "connector-input-invalid")).toEqual([]);
+
+    press(el, "Save and connect");
+    expect(reached(el, "connector-input-invalid")).toEqual([
+      "connector-field-name",
+      "connector-field-url",
+    ]);
+    for (const name of ["name", "url"]) {
+      expect(reached(el, `connector-${name}-input`), name).toEqual([`connector-field-${name}`]);
+    }
+
+    vi.spyOn(window, "open").mockReturnValue(null);
+    fill(el, "connector-field-name", "Mine");
+    fill(el, "connector-field-url", "https://10.0.0.1/mcp");
+    refuse = refusedUrl.body;
+    press(el, "Save and connect");
+    await expect
+      .poll(() => reached(el, "connector-input-invalid"))
+      .toEqual(["connector-field-url"]);
+    expect(reached(el, "connector-field-error")).toContain(refusedUrl.body.error);
+
+    refuse = REFUSED;
+    press(el, "Save and connect");
+    await expect.poll(() => reached(el, "connector-form-error")).toEqual([REFUSED.error]);
+    expect(reached(el, "connector-input-invalid")).toEqual([]);
+    expect(reached(el, "connector-url-input")).toEqual(["connector-field-url"]);
+  });
+
+  it("reaches the address and the spinner while a connector waits", async () => {
+    signIn = "none";
+    vi.spyOn(window, "open").mockReturnValue(null);
+    const el = await mount("connectors", where);
+    press(el, "Connect");
+    expect(reached(el, "connector-spinner")).toHaveLength(1);
+    expect(reached(el, "connector-url")).toEqual([LINEAR?.host]);
+  });
+
+  it("reaches a tool row's texts and switch, and says which tools are off or gone", async () => {
+    const [search, create] = changedTest.body.tools;
+    tested = { "1": changedTest };
+    const el = await mount("connectors", where);
+    all(el, ".skill-row-open")[0]?.click();
+    await expect.poll(() => reached(el, "connector-tool")).toHaveLength(3);
+    expect(reached(el, "connector-url")).toEqual([LINEAR?.url]);
+    expect(reached(el, "connector-tools-head")).toHaveLength(1);
+    expect(reached(el, "connector-count")).toHaveLength(1);
+    expect(reached(el, "connector-tool-name")).toEqual([
+      search?.name,
+      create?.name,
+      ...changedTest.body.removed,
+    ]);
+    expect(reached(el, "editor-switch-label")).toEqual([search?.name, create?.name]);
+    for (const name of ["editor-hint", "connector-tool-description"]) {
+      expect(reached(el, name), name).toHaveLength(3);
+      expect(reached(el, name), name).toContain(search?.description);
+    }
+    for (const name of ["editor-switch", "connector-tool-switch"]) {
+      expect(reached(el, name), name).toHaveLength(2);
+    }
+    for (const name of ["editor-switch-input", "connector-tool-input"]) {
+      expect(reached(el, name), name).toHaveLength(2);
+    }
+    expect(reached(el, "connector-tag")).toEqual(["Changed", "New", "Removed"]);
+    expect(reached(el, "connector-tag-changed")).toEqual(["Changed"]);
+    expect(reached(el, "connector-tag-removed")).toEqual(["Removed"]);
+    expect(reached(el, "connector-ask")).toHaveLength(2);
+    expect(reached(el, "connector-tool-removed")).toEqual([
+      expect.stringContaining(changedTest.body.removed[0] as string),
+    ]);
+
+    expect(reached(el, "connector-tool-off")).toEqual([
+      expect.stringContaining(create?.name as string),
+    ]);
+    for (const box of all(el, ".connector-tool input")) {
+      box.click();
+    }
+    expect(reached(el, "connector-tool-off")).toEqual([
+      expect.stringContaining(search?.name as string),
+    ]);
+    expect(reached(el, "connector-tool")).toHaveLength(3);
+  });
+
+  it("reaches the tools of a connector's view, and why a tool asks every time", async () => {
+    tested = { "1": views.appToolsTest };
+    const el = await mount("connectors", where);
+    all(el, ".skill-row-open")[0]?.click();
+    await expect.poll(() => reached(el, "connector-app-tools-title")).toHaveLength(1);
+    expect(reached(el, "connector-app-tools-note")).toHaveLength(1);
+    expect(reached(el, "connector-locked")).toHaveLength(all(el, ".connector-locked").length);
+    expect(reached(el, "connector-locked").length).toBeGreaterThan(0);
+    expect(reached(el, "connector-tool-name")).toHaveLength(all(el, ".connector-tool").length);
+  });
+
+  it("reaches the reason on the screen of a connector its server refused", async () => {
+    tested = { "1": refusedTest };
+    const el = await mount("connectors", where);
+    all(el, ".skill-row-open")[0]?.click();
+    await expect.poll(() => reached(el, "connector-reason")).toEqual([refusedTest.body.error]);
+    expect(reached(el, "connector-notice")).toEqual([refusedTest.body.error]);
+  });
+
+  it("reaches the names of a read-only connector's tools", async () => {
+    listed = [views.availableReadOnly];
+    const el = await mount("connectors", where);
+    all(el, ".skill-row-open")[0]?.click();
+    const { tools, appTools, host } = views.availableReadOnly;
+    expect(reached(el, "connector-tool-name")).toEqual([...tools, ...appTools]);
+    expect(reached(el, "connector-tool")).toEqual([...tools, ...appTools]);
+    expect(reached(el, "connector-url")).toEqual([host]);
+    expect(reached(el, "connector-tools-head")).toHaveLength(1);
+    expect(reached(el, "connector-count")).toHaveLength(1);
   });
 });
