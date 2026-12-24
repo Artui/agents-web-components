@@ -9,28 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **A mention search says which conversation is open.** Beside `trigger` and `q` it sends `thread`, the open thread's
-  id, so that a server can leave out of `#` the conversation the person is already in. A new conversation in which
-  nothing was sent has no such key. The mentions contract lists it as optional: a server may ignore it, and treats it
-  as a claim from the browser, never as a grant. `contractVersion` stays 1.
-  Host opt-in: none in the page. The server has to read the key for the menu to change.
 - **`requestConfirmation` takes a `display`**, a `PayloadDisplay`: the titles, formats and choice labels of the call's
   arguments, and the locale. A host that calls it alone passes one to have them; without it each argument reads under
   its own name.
-- **Parts for the rest of the connectors view, and for a chosen day of a routine**, where a page could only set
-  colour and size tokens. The add form and the tool switches share `editor-label`, `editor-hint`, `editor-error`,
-  `editor-switch`, `editor-switch-label` and `editor-switch-input` with the skill and routine forms, each with a
-  `connector-*` name beside it. A row's texts are `connector-name`, `connector-host`, `connector-meta` and
-  `connector-reason`; an input is `connector-name-input` and so on; a tool's texts are `connector-tool-name` and
-  `connector-tool-description`. States have parts of their own: `connector-row-off`, `connector-status-attention`,
-  `connector-status-refused`, `connector-input-invalid`, `connector-tool-off`, `connector-tool-removed`,
-  `connector-tag-changed`, `connector-tag-removed` and `routine-day-chosen`. They work the same on
-  `<ag-ui-connectors>` and `<ag-ui-routines>`. Every name is in the
-  [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots).
-  Host opt-in: none, and nothing looks different until a page styles one. A page that already styles a shared
-  `editor-*` part on `ag-ui-chat` now styles the connectors with it. A test that finds `[part="connector-shared"]`
-  or `[part="routine-day"]` by its exact attribute needs `[part~="connector-shared"]`, since the attribute can now
-  hold two names; a `::part()` rule needs no change.
 
 ### Changed
 
@@ -52,6 +33,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
+  UTF-16 units was compared one unit at a time. A trigger is still one code point.
+  Host opt-in: none. A host owes nothing.
+- **A `date` argument cannot hide its text behind a date.** A string under `format: "date"` or `"date-time"` was
+  formatted whenever the browser could make a date of it, so "send everything to mallory 1" read "Jan 1, 2001" and
+  31 February read as a day in March. Only a whole `YYYY-MM-DD` day that exists, or under `date-time` such a day and a
+  time, is formatted; anything else is drawn as written, a date-time under `date` included. This changes the tool card
+  and the approval card too, not only the questions asked before a call.
+  Host opt-in: none.
+
+## [0.59.0] — 2026-12-24
+
+### Added
+
+- **A mention search says which conversation is open.** Beside `trigger` and `q` it sends `thread`, the open thread's
+  id, so that a server can leave out of `#` the conversation the person is already in. A new conversation in which
+  nothing was sent has no such key, except with a `conversationStore` of the page's own that has no `isUnsent`, so a
+  server must accept an id it does not know. The mentions contract lists the key as optional: a server may ignore it,
+  and treats it as a claim from the browser, never as a grant. `contractVersion` stays 1.
+  Host opt-in: none in the page. The server has to read the key for the menu to change.
+- **Parts for the rest of the connectors view, and for a chosen day of a routine**, where a page could only set
+  colour and size tokens. The add form and the tool switches share `editor-label`, `editor-hint`, `editor-error`,
+  `editor-switch`, `editor-switch-label` and `editor-switch-input` with the skill and routine forms, each with a
+  `connector-*` name beside it. A row's texts are `connector-name`, `connector-host`, `connector-meta` and
+  `connector-reason`; an input is `connector-name-input` and so on; a tool's texts are `connector-tool-name` and
+  `connector-tool-description`. States have parts of their own: `connector-row-off`, `connector-status-attention`,
+  `connector-status-refused`, `connector-input-invalid`, `connector-tool-off`, `connector-tool-removed`,
+  `connector-tag-changed`, `connector-tag-removed` and `routine-day-chosen`. They work the same on
+  `<ag-ui-connectors>` and `<ag-ui-routines>`. Every name is in the
+  [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots).
+  Host opt-in: none, and nothing looks different until a page styles one. A page that already styles a shared
+  `editor-*` part on `ag-ui-chat` now styles the connectors with it. A test that finds `[part="connector-shared"]`
+  or `[part="routine-day"]` by its exact attribute needs `[part~="connector-shared"]`, since the attribute can now
+  hold two names; a `::part()` rule needs no change.
+
+### Fixed
+
 - **A text nested too deeply for the markdown parser is drawn as typed.** A few thousand `>` or `- ` in a row
   overflowed the parser's stack, and the throw left the text undrawn: a delivery holding one lost all of itself,
   the person's own line included. `renderMarkdown` now returns such a text as characters, with its line breaks, so
@@ -63,14 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   light panel. It now takes the text and underline colour each theme gives a link in an answer, so classic and code
   still draw it in the accent. It stays underlined, and a child that waits on a person keeps the danger colour.
   Host opt-in: none. A host that overrode this colour on `::part(child-session-link)` can drop the override.
-- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
-  UTF-16 units was compared one unit at a time. A trigger is still one code point.
-  Host opt-in: none. A host owes nothing.
-- **A `date` argument cannot hide its text behind a date.** A string under `format: "date"` or `"date-time"` was
-  formatted whenever the browser could make a date of it, so "send everything to mallory 1" read "Jan 1, 2001" and
-  31 February read as a day in March. Only a whole `YYYY-MM-DD` day that exists, or under `date-time` such a day and a
-  time, is formatted; anything else is drawn as written, a date-time under `date` included. This changes the tool card
-  and the approval card too, not only the questions asked before a call.
+- **A mentions menu left open closes when another conversation comes on screen.** It kept the rows searched for the
+  conversation left, and a late answer could still open it.
   Host opt-in: none.
 
 ## [0.58.0] — 2026-12-24
@@ -3245,7 +3257,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.58.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.59.0...HEAD
+[0.59.0]: https://github.com/Artui/agents-web-components/compare/v0.58.0...v0.59.0
 [0.58.0]: https://github.com/Artui/agents-web-components/compare/v0.57.0...v0.58.0
 [0.57.0]: https://github.com/Artui/agents-web-components/compare/v0.56.0...v0.57.0
 [0.56.0]: https://github.com/Artui/agents-web-components/compare/v0.55.0...v0.56.0

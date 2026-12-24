@@ -30,7 +30,8 @@ its entry is dropped.
 | Escape | Close the menu, for this mention, until its trigger is deleted |
 
 Each search also says which conversation is open, as [`thread`](contract/mentions.md#searching), once something has
-been sent in it. A server can then leave that conversation out of what `#` offers.
+been sent in it. A server can then leave that conversation out of what `#` offers. A `conversationStore` of your
+own without `isUnsent` names a new conversation too, so a server must accept an id it does not know.
 
 A click or a tap on a row chooses it. Focus stays in the message field throughout, which names the active row
 to a screen reader (`aria-activedescendant`), and a key an input method is composing with is left to it.
