@@ -111,6 +111,17 @@ describe("an open field form, redrawn", () => {
     expect(card.edited()).toBeUndefined();
   });
 
+  it("puts focus on a field that became a date field, which takes no caret", () => {
+    const card = draw(PLAIN, { ...ARGS, due: "2026-03-04" });
+    card.find(".approval-mode--fields").click();
+    card.control("due").focus();
+
+    expect(() => card.redraw({ due: { format: "date" } })).not.toThrow();
+
+    expect(card.control("due").type).toBe("date");
+    expect(card.root.activeElement).toBe(card.control("due"));
+  });
+
   it("leaves focus on a button outside the fields", () => {
     const card = draw(PLAIN);
     card.find(".approval-mode--fields").click();
@@ -144,6 +155,16 @@ describe("a card with no mode opened, redrawn", () => {
 
     expect(card.root.querySelector(".approval-mode--fields")).toBeNull();
     expect(card.root.activeElement).toBe(card.find(".approval"));
+  });
+
+  it("leaves focus outside the card alone once no argument is left to list", () => {
+    const outside = document.body.appendChild(document.createElement("input"));
+    const card = draw({}, { note: "hi" });
+    outside.focus();
+
+    card.redraw({ note: { "x-hidden": true } });
+
+    expect(document.activeElement).toBe(outside);
   });
 
   it("does nothing once answered", () => {

@@ -276,6 +276,8 @@ export class ToolCallCard {
    * still exist when the user is asked to approve, edit or deny the call.
    */
   readonly args: Record<string, unknown>;
+  /** What the person approved in place of {@link args}; only the approval that edits them knows it. */
+  approvedArgs: Record<string, unknown> | undefined;
   /** The raw tool name, kept for the payloads handed to {@link ToolPayloadFormatter}. */
   readonly #name: string;
   readonly #formatPayload: ToolPayloadFormatter | null;

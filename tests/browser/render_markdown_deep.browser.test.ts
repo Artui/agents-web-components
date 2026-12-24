@@ -258,6 +258,17 @@ describe("renderMarkdown, a long ordinary answer", () => {
     expect(host.querySelector("strong")?.textContent).toBe("after");
   });
 
+  it("draws its paragraphs after a link whose title holds a >", () => {
+    const link = '<a href="https://example.com/" title="File > Save">the menu</a>';
+    const paragraph = "x".repeat(140);
+    const text = `Use ${link}.\n\n${Array.from({ length: 400 }, () => paragraph).join("\n\n")}`;
+
+    const host = drawn(renderMarkdown(text));
+
+    expect(host.querySelector("a")?.title).toBe("File > Save");
+    expect(host.querySelectorAll("p")).toHaveLength(401);
+  });
+
   it("draws its paragraphs after a few formatting tags left open", () => {
     const text = `Some <b>bold, <i>italic and <a href="https://example.com/">a link.\n\n${each(
       (index) => `Paragraph ${index} with **bold**, \`code\` and [a link](https://example.com/).\n`,

@@ -12,7 +12,12 @@ import type { ClientConversationStore, ThreadMeta } from "../src/core/conversati
 import { defineChat } from "../src/core/define_chat.js";
 import type { OpenThreadDetail } from "../src/core/events/open_thread_detail.js";
 import fixture from "./fixtures/delegate_to.json";
-import { RECEIPT_CONTENT } from "./helpers/child_session_fixture.js";
+import {
+  DELEGATE_RECEIPT_CONTENT,
+  DELEGATE_THREAD_ID,
+  RECEIPT_CONTENT,
+} from "./helpers/child_session_fixture.js";
+import { makeFakeAgent } from "./helpers/fake_agent.js";
 
 defineChat();
 
@@ -175,6 +180,69 @@ describe("a link to work handed to a mentioned agent", () => {
   ])("shows the agent id where the call has %s", async (_, args) => {
     const el = await reloaded(calledWith(args));
     expect(links(el)).toEqual(["Open the assistant task"]);
+    expect(reports(el)).toEqual(["Report from assistant", "Open the assistant task"]);
+  });
+
+  it("shows the handle a person put in place of the proposed one when they approved", async () => {
+    const receipt = DELEGATE_RECEIPT_CONTENT;
+    const report = {
+      messages: [
+        {
+          id: "m5",
+          role: "user",
+          metadata: {
+            origin: "task_output",
+            task: { threadId: DELEGATE_THREAD_ID, agentName: "assistant", outcome: "ok", body: "" },
+          },
+          content: "",
+        },
+      ],
+    };
+    const handle = makeFakeAgent({
+      script: (emit, params) => {
+        emit.runStart();
+        if (params.resume === undefined) {
+          emit.toolCall("tc1", "delegate_to", { handle: "researcher", task: "x" });
+          emit.interrupt([{ id: "int-tc1", reason: "tool_call", toolCallId: "tc1" } as never]);
+          return;
+        }
+        emit.toolResult("tc1", receipt);
+        emit.activity("pydantic_ai_enqueued_messages", report);
+        emit.runEnd();
+      },
+    });
+    const el = mount(store([]), (chat) => {
+      chat.approveWithEdits = true;
+      chat.agentFactory = () => handle.agent;
+    });
+    await settle();
+    const sent = el.sendMessage("@researcher check the March invoices");
+    await settle();
+    const root = el.shadowRoot as ShadowRoot;
+    root.querySelector<HTMLButtonElement>(".approval-mode--json")?.click();
+    const field = root.querySelector(".approval-args") as HTMLTextAreaElement;
+    field.value = field.value.replace('"researcher"', '"writer"');
+    root.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await sent;
+    await settle();
+
+    expect(links(el)).toEqual(["Open the writer task"]);
+    expect(reports(el)).toEqual(["Report from writer", "Open the writer task"]);
+  });
+
+  it("takes no handle from a card of the conversation that was left", async () => {
+    const report = STORED.at(-2) as Message;
+    const held = store(STORED);
+    const load = held.loadMessages;
+    held.loadMessages = (threadId) =>
+      threadId === "t2" ? Promise.resolve([report]) : load(threadId);
+    const el = mount(held);
+    await settle();
+    expect(reports(el)).toEqual(["Report from researcher", "Open the researcher task"]);
+
+    await el.switchThread("t2");
+    await settle();
+
     expect(reports(el)).toEqual(["Report from assistant", "Open the assistant task"]);
   });
 

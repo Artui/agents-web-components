@@ -373,6 +373,9 @@ export class ToolDispatch {
         // The same annotation as the client-side gate, so both read alike.
         card?.recordDecision(approved ? "approved" : "declined");
         if (approved) {
+          if (card !== undefined && editedArgs !== undefined) {
+            card.approvedArgs = editedArgs;
+          }
           card?.mark(TOOL_CALL_STATUS.PENDING);
         } else {
           // No TOOL_CALL_RESULT will stream for a denied tool.

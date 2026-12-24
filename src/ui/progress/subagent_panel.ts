@@ -146,7 +146,7 @@ export interface SubAgentUpdate {
  *
  * `data-phase` is the latest moment, and a task step is a moment: a `steered`
  * gives way to the next `tool_call`. What outlasts its moment is stamped on its
- * own, for a host to style: `data-task-id` (the task the steps name),
+ * own, for a script or a test to read: `data-task-id` (the task the steps name),
  * `data-background` (the task left the foreground; its value is the server's
  * reason), `data-awaiting-answer` (a question is open, from `question` to
  * `answered` or the close), `data-answerable` (the open question's id, only
