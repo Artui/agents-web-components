@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.0] — 2026-12-24
+
+### Fixed
+
+- **A screen reader hears which row of the `/` palette is active.** Focus stays in the composer while the palette
+  is open, and the composer now names the active row (`aria-activedescendant`) as the arrows move, the skill
+  editor's row included, as it already did for the mentions menu. No host opt-in is needed.
+- **A row's time in `<ag-ui-threads>` and `<ag-ui-inbox>` moves on by itself.** Under `data-row-detail`, "4m ago"
+  was written when the row was drawn and stayed until something else redrew the list. Both now rewrite it once a
+  minute, and once when a hidden page is shown again, through the same formatter as before (the thread list's
+  `formatRelativeTime` of its chat, else the element's `strings`). Only the text changes: nothing is read or
+  requested, and focus and an open rename stay. Rows drawn by `renderRow` are the host's to keep current.
+  Host opt-in: none.
+- **Pressing Save under a drawn surface shows that the save is under way.** With the form at the foot of the
+  chat, the line that says so was drawn below what was visible, and only the greyed-out fields showed until the
+  answer came. The chat now scrolls as far as it takes to show the line, for a live save and a snapshot, and
+  for the line that says to wait until the answer is finished. It stays where it is when the line is already in view.
+  Host opt-in: none.
+- **A routine's last result no longer offers a thread the viewer cannot open.** A server may list a routine to
+  someone who may run it but does not own its threads, such as a named agent's standing duty. When it sends
+  `canOpenThread: false`, the last result is plain text instead of a button, in `<ag-ui-routines>` and in the
+  chat's panel, for a firing already listed and for one **Run now** has just started. The routines contract lists
+  `canOpenThread`, `actor` and `standingDuty` as optional keys of a routine; the last two are not read.
+  Host opt-in: **none**. A server that does not send `canOpenThread` keeps the button.
+
 ## [0.55.0] — 2026-12-24
 
 ### Added
@@ -3116,7 +3141,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.55.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.56.0...HEAD
+[0.56.0]: https://github.com/Artui/agents-web-components/compare/v0.55.0...v0.56.0
 [0.55.0]: https://github.com/Artui/agents-web-components/compare/v0.54.0...v0.55.0
 [0.54.0]: https://github.com/Artui/agents-web-components/compare/v0.53.0...v0.54.0
 [0.53.0]: https://github.com/Artui/agents-web-components/compare/v0.52.0...v0.53.0

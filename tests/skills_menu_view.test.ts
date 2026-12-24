@@ -21,8 +21,9 @@ const SKILLS: Skill[] = [
 
 /** A drawing over the rows the menu mounts, as the menu's chunk builds it. */
 function view(onPick: (skill: Skill) => void): SkillsMenuView {
-  const shell = new SkillsMenu({ pick: onPick, loaded: () => {}, value: () => "" });
-  return new SkillsMenuView(onPick, shell.chips, shell.palette);
+  const input = document.createElement("textarea");
+  const shell = new SkillsMenu({ pick: onPick, loaded: () => {}, input });
+  return new SkillsMenuView(onPick, input, shell.chips, shell.palette);
 }
 
 function menu(): { menu: SkillsMenuView; picks: Skill[] } {

@@ -354,3 +354,160 @@ describe("rename", () => {
     expect(list.hasAttribute("data-rename")).toBe(true);
   });
 });
+
+describe("row time tick", () => {
+  const NOW = Date.parse("2026-12-10T12:00:00Z");
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date", "setInterval", "clearInterval"] });
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    Reflect.deleteProperty(document, "hidden");
+    vi.useRealTimers();
+  });
+
+  function setHidden(hidden: boolean): void {
+    Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }
+
+  function time(list: AgUiThreads, threadId = "t1"): string | null | undefined {
+    return row(list, threadId).querySelector('[part~="row-time"]')?.textContent;
+  }
+
+  const fourMinutesOld = (): readonly ThreadRow[] => [rowOf("t1", { updatedAt: NOW - 4 * MINUTE })];
+
+  it("moves a row's time on with the clock, without a change in the store", async () => {
+    const { list } = await mount(fourMinutesOld(), ["data-row-detail"]);
+    expect(time(list)).toBe("4m ago");
+    vi.advanceTimersByTime(MINUTE);
+    expect(time(list)).toBe("5m ago");
+    list.strings = { minutesAgo: "vor {n} Min." };
+    vi.advanceTimersByTime(MINUTE);
+    expect(time(list)).toBe("vor 6 Min.");
+  });
+
+  it("writes the time through the chat's formatter, as the draw does", async () => {
+    const { chat, list } = await mount(fourMinutesOld(), ["data-row-detail"]);
+    chat.formatRelativeTime = (at) => `${(Date.now() - at) / MINUTE} minutes`;
+    vi.advanceTimersByTime(MINUTE);
+    expect(time(list)).toBe("5 minutes");
+  });
+
+  it("reads no store, makes no request and keeps the focus and an open rename", async () => {
+    let listings = 0;
+    const listed = [...fourMinutesOld(), rowOf("t2", { updatedAt: NOW - 4 * MINUTE })];
+    const { list } = await mount(() => {
+      listings += 1;
+      return listed;
+    }, ["data-row-detail", "data-rename"]);
+    row(list, "t1").querySelector<HTMLButtonElement>(".rename")?.click();
+    const input = row(list, "t1").querySelector<HTMLInputElement>(".rename-input");
+    (input as HTMLInputElement).value = "Half typed";
+    input?.dispatchEvent(new Event("input"));
+    const other = row(list, "t2");
+    const request = vi.spyOn(globalThis, "fetch");
+    const read = listings;
+    vi.advanceTimersByTime(MINUTE);
+    await flush();
+    expect(time(list, "t2")).toBe("5m ago");
+    expect(row(list, "t2")).toBe(other);
+    expect(row(list, "t1").querySelector(".rename-input")).toBe(input);
+    expect(input?.value).toBe("Half typed");
+    expect(shadow(list).activeElement).toBe(input);
+    expect(listings).toBe(read);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("leaves what a host's renderer drew to the host, and runs no timer for it", async () => {
+    const { list } = await mount(fourMinutesOld(), ["data-row-detail"]);
+    list.renderRow = () => {
+      const own = document.createElement("span");
+      own.setAttribute("part", "row-time");
+      own.textContent = "mine";
+      return own;
+    };
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(MINUTE);
+    expect(time(list)).toBe("mine");
+  });
+
+  it("runs one timer only while a row draws its time", async () => {
+    let listed: readonly ThreadRow[] = [];
+    const { list } = await mount(() => listed, ["data-row-detail"]);
+    expect(vi.getTimerCount()).toBe(0);
+    listed = fourMinutesOld();
+    await list.refresh();
+    await list.refresh();
+    expect(vi.getTimerCount()).toBe(1);
+    list.variant = "pills";
+    expect(vi.getTimerCount()).toBe(0);
+    list.variant = "list";
+    expect(vi.getTimerCount()).toBe(1);
+    listed = [];
+    await list.refresh();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("leaves no timer behind once off the page, and starts again when put back", async () => {
+    const { list } = await mount(fourMinutesOld(), ["data-row-detail"]);
+    list.remove();
+    expect(vi.getTimerCount()).toBe(0);
+    setHidden(true);
+    setHidden(false);
+    expect(vi.getTimerCount()).toBe(0);
+    document.body.append(list);
+    await list.refresh();
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it("starts no timer for rows listed off the page, until the list is on it", async () => {
+    const { chat } = await mount(fourMinutesOld());
+    const off = document.createElement(THREADS_TAG) as AgUiThreads;
+    off.rowDetail = true;
+    off.chat = chat;
+    await off.refresh();
+    expect(time(off)).toBe("4m ago");
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(30 * MINUTE);
+    document.body.append(off);
+    expect(time(off)).toBe("34m ago");
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(MINUTE);
+    expect(time(off)).toBe("35m ago");
+  });
+
+  it("keeps to its minute when the list is drawn again within it", async () => {
+    const { list } = await mount(fourMinutesOld(), ["data-row-detail"]);
+    vi.advanceTimersByTime(20_000);
+    await list.refresh();
+    expect(time(list)).toBe("4m ago");
+    vi.advanceTimersByTime(MINUTE - 20_000);
+    expect(time(list)).toBe("5m ago");
+  });
+
+  it("does not tick while the page is hidden, and ticks once when it is shown", async () => {
+    const { list } = await mount(fourMinutesOld(), ["data-row-detail"]);
+    setHidden(true);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(3 * MINUTE);
+    expect(time(list)).toBe("4m ago");
+    setHidden(false);
+    expect(time(list)).toBe("7m ago");
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(MINUTE);
+    expect(time(list)).toBe("8m ago");
+  });
+
+  it("waits for a page that was hidden when the rows were drawn", async () => {
+    setHidden(true);
+    const { list } = await mount(fourMinutesOld(), ["data-row-detail"]);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(MINUTE);
+    setHidden(false);
+    expect(time(list)).toBe("5m ago");
+    expect(vi.getTimerCount()).toBe(1);
+  });
+});

@@ -73,6 +73,9 @@ chat.setSkills([
 ]);
 ```
 
+While the palette is open, focus stays in the message field, which names the active row to a screen reader
+(`aria-activedescendant`).
+
 **Prefer omitting `prompt` for anything internal.** A skill is often where a project's workflow is
 written down most plainly, and a catalog is either a plain `GET` or sits in the page source — so
 shipping the wording to the browser publishes it. Without a `prompt` the component sends `/name`
@@ -183,7 +186,8 @@ gains a Routines button that opens them in the full-panel view:
 Each row says its name, the first line of what it asks, its schedule in words (in the routine's
 own timezone, named when it is not the viewer's), its next run in the viewer's time ("your time"
 when the routine keeps another zone), or why it is paused, and its last result, which opens that
-run's thread, with the time that run started when the server sends it. A run still going, after
+run's thread, with the time that run started when the server sends it. The result is plain text when the
+server says that thread is not the viewer's (`canOpenThread: false`). A run still going, after
 Run now or as the list loaded, is asked after every few seconds until it settles, so its result
 lands without a reload; nothing is asked while the tab is hidden or once the view has closed. Pause or Resume and Run now act on the
 row. Delete is there too when the server says it can delete a routine (`canDelete` in its list;

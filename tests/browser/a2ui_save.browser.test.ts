@@ -72,6 +72,8 @@ interface Setup {
   readonly status?: number;
   readonly width?: number;
   readonly height?: number;
+  /** Leaves a save unanswered, so the line that says it is under way stays up. */
+  readonly unanswered?: boolean;
   readonly attributes?: Record<string, string>;
 }
 
@@ -81,6 +83,7 @@ async function drawn({
   status = 201,
   width = 375,
   height = 640,
+  unanswered = false,
   attributes = {},
 }: Setup = {}) {
   const posts: { body: Record<string, unknown>; headers: Headers }[] = [];
@@ -92,6 +95,9 @@ async function drawn({
       return new Response(JSON.stringify({ widgets: [], modes }));
     }
     posts.push({ body: JSON.parse(String(init.body)), headers: new Headers(init.headers) });
+    if (unanswered) {
+      await new Promise<never>(() => {});
+    }
     return new Response(JSON.stringify(saved), { status });
   });
   let text = "## Orders";
@@ -149,6 +155,17 @@ async function drawn({
 }
 
 const visible = (element: Element) => element.getClientRects().length > 0;
+
+const shown = (root: ShadowRoot, element: Element) => {
+  const box = element.getBoundingClientRect();
+  const frame = (root.querySelector(".messages") as HTMLElement).getBoundingClientRect();
+  return box.top >= frame.top - 0.5 && box.bottom <= frame.bottom + 0.5;
+};
+const spacer = (transcript: HTMLElement, where: "prepend" | "append") => {
+  const filler = document.createElement("div");
+  filler.style.cssText = "flex: none; height: 400px";
+  transcript[where](filler);
+};
 
 describe("saving a surface from the chat", () => {
   it("centres each radio on the first line of its words, wrapped or not", async () => {
@@ -349,17 +366,6 @@ describe("saving a surface from the chat", () => {
   );
 
   describe("opening the form", () => {
-    const shown = (root: ShadowRoot, element: Element) => {
-      const box = element.getBoundingClientRect();
-      const frame = (root.querySelector(".messages") as HTMLElement).getBoundingClientRect();
-      return box.top >= frame.top - 0.5 && box.bottom <= frame.bottom + 0.5;
-    };
-    const spacer = (transcript: HTMLElement, where: "prepend" | "append") => {
-      const filler = document.createElement("div");
-      filler.style.cssText = "flex: none; height: 400px";
-      transcript[where](filler);
-    };
-
     it("shows its submit button in a chat scrolled to its end, with the focus on the title", async () => {
       const { el, root, find, finish } = await drawn({ width: 375, height: 460 });
       await finish();
@@ -415,6 +421,91 @@ describe("saving a surface from the chat", () => {
       expect(find("-form").getBoundingClientRect().height).toBeGreaterThan(transcript.clientHeight);
       expect(shown(root, find("-input"))).toBe(true);
       expect(el.shadowRoot?.activeElement).toBe(find("-input"));
+    });
+  });
+
+  describe("pressing Save", () => {
+    const painted = () =>
+      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    it.each([
+      ["live", "Keeps up to date", "Saving. This can take up to a minute."],
+      ["snapshot", "Stays as it is now", "Saving..."],
+    ])(
+      "brings the working line of a %s save into view from the foot of the chat",
+      async (_, kind, words) => {
+        const { root, find, option, finish, open, lines } = await drawn({
+          width: 375,
+          height: 460,
+          unanswered: true,
+        });
+        await finish();
+        const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+        spacer(transcript, "prepend");
+        await open();
+        await userEvent.click(option(kind) as HTMLElement);
+        const gap = () =>
+          find("-submit").getBoundingClientRect().bottom -
+          transcript.getBoundingClientRect().bottom;
+        transcript.scrollTop += Math.floor(gap());
+        await painted();
+        expect(Math.abs(gap())).toBeLessThanOrEqual(1);
+        // A DOM click, which scrolls nothing by itself.
+        find("-submit").click();
+        await painted();
+        expect(lines()).toEqual([words]);
+        expect(shown(root, find("-status"))).toBe(true);
+      },
+    );
+
+    it("brings the line that says to wait for the answer into view", async () => {
+      const { root, posts, find, run, finish, open, lines } = await drawn({
+        width: 375,
+        height: 460,
+      });
+      await finish();
+      const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+      spacer(transcript, "prepend");
+      await open();
+      await run("## Orders today");
+      const gap = () =>
+        find("-submit").getBoundingClientRect().bottom - transcript.getBoundingClientRect().bottom;
+      transcript.scrollTop += Math.floor(gap());
+      await painted();
+      expect(Math.abs(gap())).toBeLessThanOrEqual(1);
+      find("-submit").click();
+      await painted();
+      expect(lines()).toEqual(["You can save this once the answer is finished."]);
+      expect(shown(root, find("-status"))).toBe(true);
+      expect(posts).toEqual([]);
+      await finish();
+    });
+
+    it.each([
+      ["working line", false, "Saving. This can take up to a minute."],
+      ["line that says to wait", true, "You can save this once the answer is finished."],
+    ])("does not move a chat whose %s is already in view", async (_, held, words) => {
+      const { root, find, run, finish, open, lines } = await drawn({
+        width: 375,
+        height: 800,
+        unanswered: true,
+      });
+      await finish();
+      const transcript = root.querySelector<HTMLElement>(".messages") as HTMLElement;
+      spacer(transcript, "append");
+      spacer(transcript, "prepend");
+      await open();
+      if (held) {
+        await run("## Orders today");
+      }
+      transcript.scrollTop = 200;
+      const page = window.scrollY;
+      find("-submit").click();
+      await painted();
+      expect(lines()).toEqual([words]);
+      expect(shown(root, find("-status"))).toBe(true);
+      expect(transcript.scrollTop).toBe(200);
+      expect(window.scrollY).toBe(page);
     });
   });
 });

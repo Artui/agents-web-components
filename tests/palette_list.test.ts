@@ -1,16 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { PaletteList } from "../src/ui/composer/palette_list.js";
 
 afterEach(() => {
   document.body.replaceChildren();
 });
 
-function list(onActive?: (item: HTMLElement | null) => void) {
+function list(id = "menu", input: HTMLElement = document.createElement("textarea")) {
   const element = document.createElement("div");
+  element.id = id;
   element.hidden = true;
   document.body.append(element);
   const chosen: string[] = [];
-  const palette = new PaletteList(element, ["Enter"], onActive);
+  const palette = new PaletteList(element, ["Enter"], input);
   const show = (...names: string[]) =>
     palette.show(
       names.map((name) => ({ item: PaletteList.item("row"), choose: () => chosen.push(name) })),
@@ -18,7 +19,7 @@ function list(onActive?: (item: HTMLElement | null) => void) {
   const press = (key: string) => palette.onKeydown(new KeyboardEvent("keydown", { key }));
   const active = () =>
     [...element.children].findIndex((row) => row.getAttribute("aria-selected") === "true");
-  return { element, chosen, palette, show, press, active };
+  return { element, input, chosen, palette, show, press, active };
 }
 
 describe("PaletteList", () => {
@@ -86,13 +87,32 @@ describe("PaletteList", () => {
     expect(element.scrollTop).toBe(0);
   });
 
-  it("tells its owner which row is active, and when none is", () => {
-    const heard = vi.fn();
-    const { show, press, element } = list(heard);
+  it("names the active row from the field, and nothing once none is", () => {
+    const { show, press, palette, element, input } = list();
+    const named = () => [
+      input.getAttribute("aria-autocomplete"),
+      input.getAttribute("aria-controls"),
+      input.getAttribute("aria-activedescendant"),
+    ];
     show("a", "b");
-    const rows = [...element.children];
+    const [first, second] = [...element.children].map(({ id }) => id);
+    expect(first).not.toBe(second);
+    expect(named()).toEqual(["list", "menu", first]);
     press("ArrowDown");
-    press("Escape");
-    expect(heard.mock.calls.map(([row]) => row)).toEqual([rows[0], rows[1], null]);
+    expect(named()).toEqual(["list", "menu", second]);
+    palette.rest();
+    expect(named()).toEqual([null, null, null]);
+  });
+
+  it("leaves what another menu says of the same field", () => {
+    const one = list("one");
+    const two = list("two", one.input);
+    one.show("a");
+    two.show("b");
+    one.palette.close();
+    expect(one.input.getAttribute("aria-controls")).toBe("two");
+    expect(one.input.getAttribute("aria-activedescendant")).toBe(two.element.children[0]?.id);
+    two.palette.close();
+    expect(one.input.hasAttribute("aria-controls")).toBe(false);
   });
 });

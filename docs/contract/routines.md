@@ -39,10 +39,16 @@ A refusal carries `{"error": "<message>"}`; an auth refusal is the server's own 
 | `nextFireAt` | ISO 8601 string or `null` | `null` while paused. |
 | `preapprovedTools` | `[{"name", "destructive"}]` | The tools each firing may run unasked. |
 | `lastThreadId` | string or `null` | The thread of the latest firing. |
+| `actor` | string | Optional, and not read: the handle of the named agent it runs as, `""` for none. |
+| `standingDuty` | boolean | Optional, and not read: whether it is a standing duty, which nobody requested. |
+| `canOpenThread` | boolean | Optional: whether its firings' threads are the caller's. Absent reads as yes. |
 
 The component drops a listed routine missing `id`, `name`, `prompt`, `timezone`, or a schedule it
 can read, and treats the other keys as optional with the defaults above. Others a server adds
-(`agentId`, `lastRunId`) are not read. As recorded:
+(`agentId`, `lastRunId`) are not read. The last result of a routine opens the latest firing's thread.
+With `canOpenThread` `false` it is plain text, after a run now as well, since the server would not
+give the caller that thread. The recording below is from a server that sends none of `actor`,
+`standingDuty` and `canOpenThread`. As recorded:
 
 ```json
 {

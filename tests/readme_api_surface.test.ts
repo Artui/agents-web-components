@@ -180,6 +180,8 @@ const INTERNAL_ATTRIBUTES = new Set([
   "aria-expanded",
   // A feedback button's own pressed state, read back on click.
   "aria-pressed",
+  // Which menu over the composer last named its active row there, read as one closes.
+  "aria-controls",
   // Read by a step group off the nodes it holds: a card's status, whether a
   // question or confirmation is open on it, whether it has arguments or a
   // result to show, the record of who let it through, the group's own

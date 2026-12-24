@@ -4,28 +4,28 @@ export interface PaletteRow {
   readonly choose: () => void;
 }
 
+/** What the composer says of itself while a menu over it has an active row. */
+const OPEN_ATTRIBUTES = ["aria-autocomplete", "aria-controls", "aria-activedescendant"];
+
 /**
  * The rows of a menu over the composer, and its keys: the arrows move, Escape
- * closes, and a pick key chooses the active row. Focus stays in the composer.
- * The `/` palette and the mentions menu are both one of these.
+ * closes, and a pick key chooses the active row. Focus stays in the composer,
+ * which names the active row to a screen reader. The `/` palette and the
+ * mentions menu are both one of these.
  */
 export class PaletteList {
   readonly #element: HTMLElement;
   readonly #pickKeys: readonly string[];
-  readonly #onActive: (item: HTMLElement | null) => void;
+  readonly #input: HTMLElement;
   #rows: readonly PaletteRow[] = [];
   /** The active row, or -1 while none is: the keys then pass it by. */
   #active = -1;
 
-  /** `onActive` hears each row that becomes the active one, and `null` when none is. */
-  constructor(
-    element: HTMLElement,
-    pickKeys: readonly string[],
-    onActive: (item: HTMLElement | null) => void = () => {},
-  ) {
+  /** `element` needs an id of its own in the shadow root: `input` and the rows' ids name it. */
+  constructor(element: HTMLElement, pickKeys: readonly string[], input: HTMLElement) {
     this.#element = element;
     this.#pickKeys = pickKeys;
-    this.#onActive = onActive;
+    this.#input = input;
   }
 
   /** A row's button, for the caller to fill. */
@@ -44,9 +44,10 @@ export class PaletteList {
   /** Open on `rows`, with the first one active. */
   show(rows: readonly PaletteRow[]): void {
     this.#rows = rows;
-    for (const row of rows) {
+    rows.forEach((row, at) => {
+      row.item.id = `${this.#element.id}-item-${at}`;
       row.item.addEventListener("click", () => this.#choose(row));
-    }
+    });
     this.#element.replaceChildren(...rows.map(({ item }) => item));
     this.#element.hidden = false;
     this.#element.scrollTop = 0;
@@ -112,7 +113,21 @@ export class PaletteList {
     if (item !== null) {
       this.#reveal(item);
     }
-    this.#onActive(item);
+    this.#describe(item);
+  }
+
+  /** Name the active row from the composer, or take back what this menu said there. */
+  #describe(item: HTMLElement | null): void {
+    if (item !== null) {
+      this.#input.setAttribute("aria-autocomplete", "list");
+      this.#input.setAttribute("aria-controls", this.#element.id);
+      this.#input.setAttribute("aria-activedescendant", item.id);
+    } else if (this.#input.getAttribute("aria-controls") === this.#element.id) {
+      // Every keystroke closes the menu it is not for, after the other one may have opened.
+      for (const name of OPEN_ATTRIBUTES) {
+        this.#input.removeAttribute(name);
+      }
+    }
   }
 
   /** Scroll the list, and nothing around it, until `item` is in view. */

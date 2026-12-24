@@ -429,6 +429,7 @@ export class SaveControl {
     const { threadId, messageId, onSaved } = this.#options;
     if (this.#held) {
       this.#say(strings.saveWaiting);
+      this.#status.scrollIntoView({ block: "nearest" });
       return;
     }
     const title = form.title.value.trim();
@@ -444,6 +445,7 @@ export class SaveControl {
     fault(form.title, form.titleError, "");
     this.#working(form, true);
     this.#say(mode === "live" ? strings.saveWorkingLive : strings.saveWorkingSnapshot);
+    this.#status.scrollIntoView({ block: "nearest" });
     const attempt = this.#attempt();
     const answer = await this.#post({
       threadId,
