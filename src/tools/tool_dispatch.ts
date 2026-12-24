@@ -315,6 +315,8 @@ export class ToolDispatch {
             ? this.#host.tools.argumentDisplays(request.toolName)
             : undefined;
         card?.mark(TOOL_CALL_STATUS.DEFERRED);
+        // Without `approveWithEdits` the approval card lists nothing, so this list is what is approved.
+        card?.showExactArguments();
         // Before either renderer: a folded step group has no box to focus or scroll to.
         if (card !== undefined) {
           this.#host.transcript.revealStep(card);

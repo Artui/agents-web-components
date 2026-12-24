@@ -164,8 +164,8 @@ as a label/value list rather than as JSON:
 - a number with a fraction draws through `Intl.NumberFormat` in the chat's locale (its nearest
   `lang` attribute, else the browser's) with at most two fraction digits and no grouping, so
   `1234.5678901` reads `1234.57` and `0.004` reads `0`; View raw keeps the exact value, a
-  host that wants another rule formats it in `formatToolPayload`, and a card that
-  [asks about a call](#exact-values-on-the-cards-that-ask) does not round;
+  host that wants another rule formats it in `formatToolPayload`, and a call that
+  [a person is asked about](#exact-values-on-the-cards-that-ask) is not rounded;
 - `true` and `false` read as `toolPayloadYes` / `toolPayloadNo`, and `null` or an empty string
   as `toolPayloadEmpty`;
 - in a result, a nested array is drawn as its length (`toolPayloadItems`, "Items ({count})") and a
@@ -226,9 +226,12 @@ are not blurred:
   ("Empty text"), an empty list as `toolPayloadEmptyList` ("Empty list") and an empty object as
   `toolPayloadEmptyObject` ("Empty object"), at every depth.
 
-A tool card's own list, its result included, draws as described above, the one an approval card sits
-on too: without `approveWithEdits` the approval card lists nothing, and the approver reads that list
-or its View raw.
+A server tool's own card draws its arguments the same way from the moment an approval is asked on it,
+and keeps doing so after the answer: without `approveWithEdits` the approval card lists nothing, and
+the approver reads that list. Every other tool card, and every result, draws as described above.
+
+A `date-time` argument is still shown in the reader's own time zone and without its seconds; View raw
+has the text the call sends.
 
 #### What the server says about each argument
 

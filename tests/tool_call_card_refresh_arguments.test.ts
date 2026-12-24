@@ -158,3 +158,46 @@ describe("ToolCallCard.refreshArguments", () => {
     );
   });
 });
+
+describe("ToolCallCard.showExactArguments", () => {
+  const rate = (card: ToolCallCard) =>
+    card.element.querySelector(".tool-call-args [data-kind]")?.textContent;
+
+  it("redraws the arguments exactly, once, under the displays they had", () => {
+    const displays: ArgumentDisplays = new Map([["rate", { title: "Late fee" }]]);
+    const drawn = card(undefined, { rate: 0.004 });
+    drawn.refreshArguments(displays);
+    expect(rate(drawn)).toBe("0");
+    drawn.showExactArguments();
+    expect(rate(drawn)).toBe("0.004");
+    expect(labels(drawn)).toEqual(["Late fee"]);
+    const list = drawn.element.querySelector(".tool-call-args > *");
+    drawn.showExactArguments();
+    expect(drawn.element.querySelector(".tool-call-args > *")).toBe(list);
+  });
+
+  it("stays exact when a catalog lands afterwards", () => {
+    const drawn = card(undefined, { rate: 0.004 });
+    drawn.showExactArguments();
+    drawn.refreshArguments(new Map([["rate", { title: "Late fee" }]]));
+    expect(labels(drawn)).toEqual(["Late fee"]);
+    expect(rate(drawn)).toBe("0.004");
+  });
+
+  it("uses the displays the card was made with", () => {
+    const drawn = new ToolCallCard("t", ARGS, "T", DEFAULT_UI_STRINGS, {
+      display: { arguments: CATALOG },
+    });
+    drawn.showExactArguments();
+    expect(labels(drawn)).toEqual(["Customer"]);
+  });
+
+  it("leaves a region the host's formatter drew, and an empty one, alone", () => {
+    const format = vi.fn<ToolPayloadFormatter>(() => "host");
+    card(format).showExactArguments();
+    expect(format).toHaveBeenCalledTimes(1);
+    const none = vi.fn<ToolPayloadFormatter>(() => null);
+    card(none, {}).showExactArguments();
+    expect(none).toHaveBeenCalledTimes(1);
+  });
+});

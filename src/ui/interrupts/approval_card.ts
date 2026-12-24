@@ -281,9 +281,10 @@ function refuse(error: HTMLElement, message: string, control: HTMLElement): fals
  * The editable-arguments region, or `null` when this card does not offer one.
  *
  * The arguments read as a labelled list, nested values opened and numbers and
- * empty values exact, and Edit as JSON opens the JSON field. With an argument projection (`options.display.arguments`)
- * and a flat call, Edit opens a field per argument too. With nothing to list (no
- * argument, or every one hidden) the JSON field shows at once.
+ * empty values exact, and Edit as JSON opens the JSON field. With an argument
+ * projection (`options.display.arguments`) and a flat call, Edit opens a field per
+ * argument too. With nothing to list (no argument, or every one hidden) the JSON
+ * field shows at once.
  */
 function buildEditor(
   request: ApprovalRequest,

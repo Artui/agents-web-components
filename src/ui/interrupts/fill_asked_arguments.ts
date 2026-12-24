@@ -8,10 +8,10 @@ import { escapeControls } from "./escape_controls.js";
  * numbers and empty values exact, and return the View raw control for the card
  * to place above it.
  *
- * The list leaves out hidden arguments, so the control shows the whole call. Null when no list was drawn: with no arguments, or with
- * every one hidden, `body` holds the exact text itself. `written` is applied to
- * each key and string of the call, and to the exact text; by default it spells out
- * control characters.
+ * The list leaves out hidden arguments, so the control shows the whole call. Null
+ * when no list was drawn: with no arguments, or with every one hidden, `body`
+ * holds the exact text itself. `written` is applied to each key and string of the
+ * call, and to the exact text; by default it spells out control characters.
  */
 export function fillAskedArguments(
   body: HTMLElement,

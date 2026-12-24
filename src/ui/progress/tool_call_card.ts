@@ -262,6 +262,9 @@ export class ToolCallCard {
   #settled = false;
   /** The argument displays the region was last drawn with, as a key; null once the host's formatter drew it. */
   #argumentsKey: unknown;
+  /** The argument displays last asked for, so {@link showExactArguments} can redraw under them. */
+  #argumentDisplays: ArgumentDisplays | undefined;
+  #exactArguments = false;
   /**
    * The settled result as last drawn, kept so a late catalog can redraw it:
    * null until a non-blank result settles, and once the host's formatter drew it.
@@ -319,6 +322,7 @@ export class ToolCallCard {
 
     const argsSection = this.#section("args", strings.argumentsLabel);
     this.#argsSection = argsSection;
+    this.#argumentDisplays = options.display?.arguments;
     const argsHostDrawn = this.#renderPayload(
       argsSection,
       { kind: "arguments", toolName: name, args },
@@ -326,7 +330,7 @@ export class ToolCallCard {
       JSON.stringify(args, null, 2),
       { ...options.display, ...this.#locale, nested: "expand" },
     );
-    this.#argumentsKey = argsHostDrawn ? null : displaysKey(options.display?.arguments);
+    this.#argumentsKey = argsHostDrawn ? null : displaysKey(this.#argumentDisplays);
     // Drop the region rather than frame an empty object. The marker is what
     // the shadow CSS reads to tell whether the toggle has anything to open:
     // in compact the arguments are behind it too.
@@ -516,14 +520,30 @@ export class ToolCallCard {
    * region the host's formatter drew. Never throws, as {@link refreshResult}.
    */
   refreshArguments(displays: ArgumentDisplays | undefined): void {
-    const key = displaysKey(displays);
-    if (
-      this.#argumentsKey === null ||
-      key === this.#argumentsKey ||
-      this.#argsSection.root.hidden
-    ) {
+    this.#argumentDisplays = displays;
+    if (displaysKey(displays) !== this.#argumentsKey) {
+      this.#redrawArguments();
+    }
+  }
+
+  /**
+   * Draw the arguments unrounded, each empty value in its own words, from now on: a person is
+   * asked to approve this call, and this list may be all they read. Never throws, as
+   * {@link refreshArguments}.
+   */
+  showExactArguments(): void {
+    if (!this.#exactArguments) {
+      this.#exactArguments = true;
+      this.#redrawArguments();
+    }
+  }
+
+  /** Redraw the arguments, unless there are none or the host's formatter drew them. */
+  #redrawArguments(): void {
+    if (this.#argumentsKey === null || this.#argsSection.root.hidden) {
       return;
     }
+    const displays = this.#argumentDisplays;
     try {
       this.#redraw(this.#argsSection, () => {
         const hostDrawn = this.#renderPayload(
@@ -535,9 +555,10 @@ export class ToolCallCard {
             ...(displays === undefined ? {} : { arguments: displays }),
             ...this.#locale,
             nested: "expand",
+            exact: this.#exactArguments,
           },
         );
-        this.#argumentsKey = hostDrawn ? null : key;
+        this.#argumentsKey = hostDrawn ? null : displaysKey(displays);
       });
     } catch (error) {
       console.error("ag-ui-chat: a tool card's arguments could not be redrawn", error);

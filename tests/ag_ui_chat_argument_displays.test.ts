@@ -9,6 +9,7 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { ClientTool } from "../src/tools/client_tool_registry.js";
 import fixture from "./fixtures/tool_arguments.json";
+import { ASKED_VALUES } from "./helpers/asked_values.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 
 defineChat();
@@ -143,6 +144,63 @@ describe("a gated call's approval form, under approveWithEdits", () => {
   });
 });
 
+describe("a gated call's tool card", () => {
+  const ROUNDED = ["0", "100", "None", "None", "None", "None", "0", "None", "None", "None", "None"];
+  const HOLDS = [{ approveWithEdits: false }, { approveWithEdits: true }];
+
+  function values(root: ShadowRoot, id: string): (string | null)[] {
+    const region = root.querySelector(`[data-tool-name="${id}"] .tool-call-args`);
+    return ASKED_VALUES.drawn(region as Element);
+  }
+
+  /** One gated call beside one that asks nothing, up to the approval card. */
+  async function gate(approveWithEdits: boolean): Promise<ShadowRoot> {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-start-open", "");
+    el.setAttribute("lang", "en");
+    el.approveWithEdits = approveWithEdits;
+    el.agentFactory = () =>
+      makeFakeAgent({
+        script: (emit, params) => {
+          emit.runStart();
+          if (params.resume === undefined) {
+            emit.toolCall("tc1", "gated", ASKED_VALUES.args);
+            emit.toolCall("tc2", "ordinary", ASKED_VALUES.args);
+            emit.interrupt([{ id: "int-tc1", reason: "tool_call", toolCallId: "tc1" } as never]);
+            return;
+          }
+          emit.toolResult("tc1", JSON.stringify({ rate: 0.004, note: "" }));
+          emit.runEnd();
+        },
+      }).agent;
+    document.body.appendChild(el);
+    await flush();
+    const root = el.shadowRoot as ShadowRoot;
+    const input = root.querySelector<HTMLTextAreaElement>(".input") as HTMLTextAreaElement;
+    input.value = "go";
+    root.querySelector<HTMLButtonElement>(".send")?.click();
+    await flush();
+    return root;
+  }
+
+  it.each(HOLDS)("shows exact arguments while it asks, with %o", async ({ approveWithEdits }) => {
+    const root = await gate(approveWithEdits);
+    expect(root.querySelector(".approval-btn--approve")).not.toBeNull();
+    expect(values(root, "gated")).toEqual(ASKED_VALUES.english);
+    expect(values(root, "ordinary")).toEqual(ROUNDED);
+  });
+
+  it.each(HOLDS)("keeps them after the answer, and rounds the result, with %o", async (hold) => {
+    const root = await gate(hold.approveWithEdits);
+    root.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await flush();
+    expect(values(root, "gated")).toEqual(ASKED_VALUES.english);
+    const result = root.querySelector('[data-tool-name="gated"] .tool-call-result');
+    expect(ASKED_VALUES.drawn(result as Element)).toEqual(["0", "None"]);
+  });
+});
+
 describe("a client tool's confirmation", () => {
   it("reads titles, choices, dates and fractions from the tool's own schema, in the chat's locale", async () => {
     const el = document.createElement(ELEMENT_TAG) as AgUiChat;
@@ -176,7 +234,7 @@ describe("a client tool's confirmation", () => {
     await flush();
     const region = el.shadowRoot?.querySelector(".confirm-args");
     const cells = [...(region?.querySelectorAll("dt, dd") ?? [])].map((cell) => cell.textContent);
-    expect(cells).toEqual(["Tag", "14.08.2026", "Kind", "Team", "Rate", "1,24"]);
+    expect(cells).toEqual(["Tag", "14.08.2026", "Kind", "Team", "Rate", "1,239"]);
     el.shadowRoot?.querySelector<HTMLButtonElement>(".confirm > .tool-call-raw-toggle")?.click();
     expect(region?.textContent).toContain('"trace": "x9"');
   });

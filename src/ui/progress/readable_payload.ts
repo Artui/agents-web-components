@@ -326,10 +326,10 @@ function drawRows(
  * when it is not a record with at least one key, so the caller keeps its text.
  *
  * A non-integer number draws through `Intl` in `display.locale`, at most two
- * fraction digits, unless `display.exact` keeps every digit; an integer draws as sent. Keys are labelled by the rule
- * {@link prettifyToolName} applies to a tool's name. Every word lands as a text
- * node, so a key or value that looks like markup is shown as written and never
- * parsed.
+ * fraction digits, unless `display.exact` keeps every digit; an integer draws as
+ * sent. Keys are labelled by the rule {@link prettifyToolName} applies to a tool's
+ * name. Every word lands as a text node, so a key or value that looks like markup
+ * is shown as written and never parsed.
  *
  * A nested object or array draws as a count, unless `display.nested` is
  * `expand`: then an object is a labelled group, a list of plain values a list,

@@ -436,7 +436,7 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.root.bundle.js": { minified: 457_000, gzip: 140_000 },
   [LAZY_CHUNK]: { minified: 31_000, gzip: 9_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 187_000, gzip: 62_000 },
-  "dist/agents-web-components.mcp-apps.bundle.js": { minified: 25_000, gzip: 10_000 },
+  "dist/agents-web-components.mcp-apps.bundle.js": { minified: 26_000, gzip: 10_000 },
   "dist/agents-web-components.threads.bundle.js": { minified: 75_000, gzip: 23_000 },
   "dist/agents-web-components.inbox.bundle.js": { minified: 19_000, gzip: 7_000 },
   "dist/agents-web-components.routines.bundle.js": { minified: 48_000, gzip: 14_000 },
