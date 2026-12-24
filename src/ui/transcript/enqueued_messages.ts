@@ -1,10 +1,8 @@
 import { PYDANTIC_AI_ACTIVITY_TYPE } from "../../constants.js";
 import { attachCopyButtons } from "../excerpts/attach_copy_buttons.js";
 import { renderModelFile } from "../model_files/model_file.js";
-import {
-  childSessionMessage,
-  renderChildSessionMessage,
-} from "../progress/child_session_report.js";
+import { childSessionMessage } from "../progress/child_session_message.js";
+import { renderChildSessionMessage } from "../progress/child_session_report.js";
 import { renderRunNotice } from "../progress/run_notice.js";
 import type { UiStrings } from "../ui_strings.js";
 import { renderMarkdown } from "./render_markdown.js";

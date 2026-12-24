@@ -24,13 +24,10 @@ import { turnsBefore } from "../../core/turns_before.js";
 import { answerUnansweredCalls, metadataOrTopLevel, toolCallIds } from "../../core/utils.js";
 import type { MaybeAsync } from "../../core/when_ready.js";
 import type { ToolCatalog } from "../../tools/tool_catalog.js";
-import {
-  childSessionMessage,
-  messageOrigin,
-  renderChildSessionMessage,
-  WAKE_ORIGIN,
-} from "../progress/child_session_report.js";
+import { childSessionMessage } from "../progress/child_session_message.js";
+import { renderChildSessionMessage } from "../progress/child_session_report.js";
 import type { ChildSessions } from "../progress/child_sessions.js";
+import { messageOrigin, WAKE_ORIGIN } from "../progress/message_origin.js";
 import type { AnswerActions } from "../transcript/answer_actions.js";
 import { renderAnsweredByModel } from "../transcript/answered_by_model.js";
 import { renderAttachmentChips } from "../transcript/attachment_chips.js";
