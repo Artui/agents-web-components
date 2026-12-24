@@ -36,6 +36,7 @@ There are two kinds, chosen when the widget is saved:
 | `chat-about` | Show the [Chat about this](#chat-about-this) button. Its value is what the agent looks at to begin with, `widget`, `data` or `both`; empty, or anything else, is `both`. |
 | `block-remote-images` | Load no image from another origin than the page's. See [Images from other servers](#images-from-other-servers). |
 | `data-print-button` | `"false"` takes the [Print button](#printing) off. It is on by default, and for any other value. |
+| `data-print-page-header` | What stays of the lines the browser prints around a page, out of `page-number` and `date`; `"false"` is none. Unset, all of them stay. See [The browser's own lines](#the-browsers-own-lines). |
 | `data-export-button` | `"false"` takes the [Export button](#exporting) off. It is on by default, and for any other value, on a widget with something to export. |
 | `data-header-buttons` | The buttons that stand beside the title, by their part names; the others stand under the surface. Unset, it is `pin`. See [Where the buttons are](#where-the-buttons-are). |
 | `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | The CSRF token, or the cookie to read it from, and the header to send it in (`X-CSRFToken` by default). See [Authenticating](#authenticating). |
@@ -285,6 +286,9 @@ is typed in it and without its buttons. Between them stand:
   it was read on this page; for a snapshot, when and by whom it was saved;
 - the lines about a refresh that failed, and data that is not shown, was not read or is kept as saved.
 
+To have no line that dates a live widget, set the [strings](#text-and-styling) `readAt` and `printedAt` to `""`.
+The second is also the time under the heading of a [list's report](#printing-the-list).
+
 It is dark on white whatever the page's theme. The font, sizes, accent and chart colours are your
 [tokens](theming.md), the last two darkened where they would not show on white. The other colours are the
 widget's own.
@@ -298,10 +302,45 @@ What to know when the page is yours to change:
   around the widget. Set those on `:root`.
 - **[Your own components](#your-own-components) print as they are.** Give one that scrolls, or has buttons of
   its own, an `@media print` rule. A table too wide for the paper may be cut at its edge.
-- **Margins and paper size** are the page's `@page` rule and what the viewer picks.
+- **Margins and paper size** are the page's `@page` rule and what the viewer picks. With
+  [`data-print-page-header`](#the-browsers-own-lines) the margins are the widget's own, and only the paper size
+  is still yours.
 - **A long table repeats its header** on each sheet in Chromium and Firefox; WebKit, Safari's engine, prints it once.
 
 A list also prints [all its cards as one report](#printing-the-list).
+
+### The browser's own lines
+
+Around each page a browser prints lines of its own: the date, the title, the address with its host, and the page
+number. `data-print-page-header` says which of them stay, on one widget, or on the list for each card's Print and
+for Print all:
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/" data-print-page-header="page-number"></ag-ui-widgets>
+```
+
+| Value | Chrome and Edge, from 131 | Firefox | Safari |
+| --- | --- | --- | --- |
+| Unset | Its date, title, address and page number | Its title, address, page number and date | Its own lines |
+| `"false"` | Nothing | Nothing | As unset |
+| `"page-number"` | The page number | Its page number and date | As unset |
+| `"date"` | The date | Its page number and date | As unset |
+| `"page-number date"`, in any order | Both | Both | As unset |
+
+A name that is not in the table is ignored, and a value with none that is, such as `"true"`, prints as unset. There
+is none for the title or the address: Firefox has both on one line, and the widget's own title is on the paper.
+
+What to know before you set it:
+
+- **In Firefox the page number and the date come and go together**, since a page can only leave out the whole line.
+- **Safari prints as it does without the attribute**, address included: it cannot repeat the space above and under
+  the text on each page. So do Chrome and Edge before 130.
+- **Chrome and Edge 130, that one version, keep the address** and the page number at the foot for every value but
+  `"false"`, which leaves nothing there too.
+- **A viewer cannot bring back in the dialog** a line the attribute took off.
+- **The margins are 15mm on every side**, in place of those of your own `@page` rule, for these prints only.
+  In Chrome a margin of yours that says `!important` stays, and the browser's lines may stay with it. Text your
+  rule puts in a margin box, such as `@top-center`, is yours and is still printed.
 
 ## Exporting
 
@@ -497,7 +536,8 @@ and in one where it is narrow.
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
 | `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. |
 | `data-print-all-button` | `"false"` takes the list's own [Print all button](#printing-the-list) off. It is on by default, and for any other value. `data-print-button` is another one: it is about the Print button of each card. |
-| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-export-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
+| `data-print-all-text` | What stays of the text beside the widgets in Print all, out of `heading`, `title`, `time` and `notes`; `"false"` is none. Unset, all of it stays. See [Printing the list](#printing-the-list). |
+| `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-print-page-header`, `data-export-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
 
 The properties are those of one widget: `headers`, `getHeaders`, `credentials`, `trustedOrigins`,
 `catalog`, `strings` and `exporters`, and so is `registerTool(tool)`. Each reaches every card, those already drawn
@@ -525,7 +565,7 @@ page starts where there is no more room, and no widget's title is left at the fo
 is about. The browser proposes the heading and the day as the file's name, such as "Pinned widgets
 2026-12-23". The heading is yours to change, in [`strings`](#text-and-styling): `report` and `reportPinned`.
 
-No widget is left out without a word:
+No widget is left out without a word, unless you [ask for that](#only-the-widgets):
 
 | The widget | In the report |
 | --- | --- |
@@ -547,6 +587,34 @@ the dialog is closed.
 The element sets no limit on how many widgets a report has. A hundred, each with a chart and a table of 30
 rows, made 101 pages in Chromium and were laid out in under a second. What limits a long list is the three
 seconds: press Print all once its cards are drawn, since those still on their way are only named.
+
+#### Only the widgets
+
+`data-print-all-text` on the list says which of the text beside the widgets stays in the report. It is about
+Print all alone: a card's own Print keeps its title, time and lines.
+
+| Value | What stays beside the widgets |
+| --- | --- |
+| Unset | All of it |
+| `"false"` | Nothing |
+| `"heading"` | The report's heading and when it was printed |
+| `"title"` | Each widget's title |
+| `"time"` | When each widget's data was read, or it was printed or saved, and which data is kept as saved |
+| `"notes"` | That a refresh failed, that data is not shown or was not read, and the title of a widget that is not there, with why |
+
+Names combine, as in `"title time"`. One that is not in the table is ignored, and a value with none that is prints
+all of it.
+
+**Without `notes` a report with missing data does not say so.** A widget that could not be loaded, or was late, is
+left out whole, its title included, and one whose refresh failed shows its old data with no word about it. If no
+card has a widget by the time it prints, no dialog opens.
+
+The name the browser proposes for the file stays the heading and the day. The browser's own lines are the other
+attribute's, so a report with the widgets and nothing else sets both:
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/" data-print-all-text="false" data-print-page-header="false"></ag-ui-widgets>
+```
 
 ### Deleting
 

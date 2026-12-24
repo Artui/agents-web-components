@@ -12,7 +12,9 @@ import type { ClientTool } from "../tools/client_tool_registry.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { DeleteControl } from "./delete_control.js";
+import { keptNames } from "./kept_names.js";
 import { ON_PAPER } from "./on_paper.js";
+import { PRINT_ALL_TEXTS } from "./print_all_text.js";
 import { printOnPaper } from "./print_on_paper.js";
 import { ReadTries } from "./read_tries.js";
 import { RefreshClock } from "./refresh_clock.js";
@@ -44,6 +46,12 @@ const SHARE_BUTTON = "data-share-button";
 /** `"false"` takes the list's own Print all button off; each card's Print is `data-print-button`. */
 const PRINT_ALL_BUTTON = "data-print-all-button";
 
+/** What of the browser's own lines a print keeps, the list's and each card's. */
+const PAGE_HEADER = "data-print-page-header";
+
+/** What of the text beside the widgets Print all keeps, `"false"` for none; unset leaves all of it. */
+const PRINT_ALL_TEXT = "data-print-all-text";
+
 /** The attributes each card carries as the list does. */
 const PASSED: readonly string[] = [
   "refresh-seconds",
@@ -52,6 +60,7 @@ const PASSED: readonly string[] = [
   "data-print-button",
   "data-export-button",
   "data-header-buttons",
+  PAGE_HEADER,
   "data-csrf-token",
   "data-csrf-cookie",
   "data-csrf-header",
@@ -155,7 +164,9 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * Where the server says the viewer may share its widget, or take it back, a card
  * has a button for that too, which `data-share-button="false"` turns off.
  * The Print all button above the cards prints every card the list shows as one report,
- * and `data-print-all-button="false"` takes it off.
+ * and `data-print-all-button="false"` takes it off. `data-print-all-text` names what
+ * stays of the text beside the widgets there, and `data-print-page-header` what stays
+ * of the lines the browser prints around a page, a card's own print included.
  * `data-print-button="false"` and `data-export-button="false"` take each card's Print and
  * Export buttons off the same way, and `data-header-buttons` names the buttons that
  * stand beside a card's title.
@@ -651,7 +662,7 @@ export class AgUiWidgets extends HTMLElement {
   /** Show Print all while some card has a widget, or one on its way, and the browser can print. */
   #offerPrint(): void {
     const some = [...this.#cards.values()].some(({ element }) => {
-      const card = element[ON_PAPER]("");
+      const card = element[ON_PAPER]("", null);
       return card.surface() !== null || card.pending() !== null;
     });
     const none =
@@ -664,8 +675,9 @@ export class AgUiWidgets extends HTMLElement {
     this.#print.hidden = none;
   }
 
-  /** Print every card there is now, in the list's order, under a heading that says when. */
+  /** Print every card there is now, in the list's order, under a heading that says when, or as the host chose. */
   #printAll(): Promise<void> {
+    const kept = keptNames(this.getAttribute(PRINT_ALL_TEXT), PRINT_ALL_TEXTS);
     const strings = this.#strings;
     const title = strings[this.#pinned ? "reportPinned" : "report"];
     const now = new Date();
@@ -684,10 +696,14 @@ export class AgUiWidgets extends HTMLElement {
       signal: () => null,
     };
     // The day tells one report's file from the next one's.
-    return printOnPaper(`${title} ${dayOf(now)}`, [
-      heading,
-      ...[...this.#cards.values()].map(({ row, element }) => element[ON_PAPER](row.title)),
-    ]);
+    return printOnPaper(
+      `${title} ${dayOf(now)}`,
+      [
+        ...((kept?.has("heading") ?? true) ? [heading] : []),
+        ...[...this.#cards.values()].map(({ row, element }) => element[ON_PAPER](row.title, kept)),
+      ],
+      this.getAttribute(PAGE_HEADER),
+    );
   }
 
   /** The lines under the cards, the one that is only heard, and the buttons. */

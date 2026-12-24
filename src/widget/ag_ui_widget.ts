@@ -29,6 +29,7 @@ import { consentCard } from "./consent_card.js";
 import { ExportControl } from "./export_control.js";
 import { ON_PAPER } from "./on_paper.js";
 import { placeButtons } from "./place_buttons.js";
+import type { PrintAllText } from "./print_all_text.js";
 import { printOnPaper } from "./print_on_paper.js";
 import { ReadTries } from "./read_tries.js";
 import { RefreshClock } from "./refresh_clock.js";
@@ -63,6 +64,8 @@ const PRINT_BUTTON = "data-print-button";
 const EXPORT_BUTTON = "data-export-button";
 /** The buttons that stand beside the title, by their parts; unset is Pin alone. */
 const HEADER_BUTTONS = "data-header-buttons";
+/** What of the browser's own lines a print keeps, `"false"` for none; unset leaves them all. */
+const PAGE_HEADER = "data-print-page-header";
 
 /** The most frozen paths named in a line; more are a list to open. */
 const FROZEN_IN_LINE = 3;
@@ -127,7 +130,8 @@ interface Place {
 
 /**
  * `<ag-ui-widget data-widgets-url widget-id refresh-seconds chat-about
- * block-remote-images data-print-button data-export-button data-header-buttons>`: one
+ * block-remote-images data-print-button data-export-button data-header-buttons
+ * data-print-page-header>`: one
  * saved widget, drawn with no chat on the page (`docs/contract/widgets.md`).
  *
  * It fetches the widget, draws its surface with the a2ui renderers and, for a
@@ -149,6 +153,7 @@ interface Place {
  * widget for a host to hand to a chat.
  *
  * Its Print button, off with `data-print-button="false"`, prints it alone.
+ * `data-print-page-header` names what stays of the lines the browser prints around it.
  *
  * Its Export button, off with `data-export-button="false"`, gives the rows of a chart, or
  * of a host's component that offers its own, as CSV, TSV or a format of {@link exporters}.
@@ -408,21 +413,22 @@ export class AgUiWidget extends HTMLElement {
       lines: () => (still() ? this.#onPaper() : []),
       signal: () => this.#life.signal,
     };
-    return printOnPaper(shown.detail.title, [item]);
+    return printOnPaper(shown.detail.title, [item], this.getAttribute(PAGE_HEADER));
   }
 
   /**
    * What the list prints of this card, whatever it has come to by then: the widget, or
-   * `name` and why it is not there, or nothing once the card is off the page.
+   * `name` and why it is not there, or nothing once the card is off the page. Of the
+   * lines only the `kept` ones, and without the notes nothing of a card with no widget.
    *
    * @internal
    */
-  [ON_PAPER](name: string): Printable {
+  [ON_PAPER](name: string, kept: PrintAllText | null): Printable {
     return {
       element: this,
       pending: () => this.#pending,
       surface: () => this.#shown && this.#surface,
-      lines: () => (this.isConnected ? this.#inReport(name) : []),
+      lines: () => (this.isConnected ? this.#inReport(name, kept) : []),
       signal: () => this.#life.signal,
     };
   }
@@ -1130,9 +1136,9 @@ export class AgUiWidget extends HTMLElement {
   /**
    * What stands above the surface on paper: the title, how old the data is, and
    * what of it is old, missing or kept as saved. A live widget's names nobody,
-   * since the data is its viewer's own.
+   * since the data is its viewer's own. Only what `kept` names; `null` is all of it.
    */
-  #onPaper(): readonly Node[] {
+  #onPaper(kept: PrintAllText | null = null): readonly Node[] {
     const strings = this.#strings;
     const copy = (line: HTMLElement): HTMLElement => line.cloneNode(true) as HTMLElement;
     const time = part("time", "saved");
@@ -1147,18 +1153,22 @@ export class AgUiWidget extends HTMLElement {
     for (const list of frozen.querySelectorAll("details")) {
       list.open = true;
     }
-    return [
-      copy(this.#title),
-      this.#saved.hidden ? time : copy(this.#saved),
-      failed,
-      copy(this.#withheld),
-      copy(this.#unread),
-      frozen,
-    ].filter((line) => !line.hidden && line.textContent !== "");
+    const lines = [
+      ["title", copy(this.#title)],
+      ["time", this.#saved.hidden ? time : copy(this.#saved)],
+      ["notes", failed],
+      ["notes", copy(this.#withheld)],
+      ["notes", copy(this.#unread)],
+      ["time", frozen],
+    ] as const;
+    return lines.flatMap(([name, line]) =>
+      (kept?.has(name) ?? true) && !line.hidden && line.textContent !== "" ? [line] : [],
+    );
   }
 
   /** The lines of {@link #onPaper} in a report, where a widget that is not there or not read is named. */
-  #inReport(name: string): readonly Node[] {
+  #inReport(name: string, kept: PrintAllText | null): readonly Node[] {
+    const notes = kept?.has("notes") ?? true;
     const strings = this.#strings;
     const why = part("p", "failed");
     why.textContent = strings.notReady;
@@ -1167,7 +1177,11 @@ export class AgUiWidget extends HTMLElement {
         // Nothing is on its way, as where the server asked to wait longer than a print can.
         why.textContent = strings.unread;
       }
-      return this.#unready ? [...this.#onPaper(), why] : this.#onPaper();
+      const lines = this.#onPaper(kept);
+      return this.#unready && notes ? [...lines, why] : lines;
+    }
+    if (!notes) {
+      return [];
     }
     const title = part("h3", "title");
     title.textContent = name;
