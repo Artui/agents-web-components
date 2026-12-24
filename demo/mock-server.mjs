@@ -1360,9 +1360,10 @@ async function handleAgent(res, body, host) {
     const parent = id("msg");
     await streamText(res, parent, ["Three rows — ", "each needs your approval."]);
     // A choice, a yes/no and a hidden key beside the text, day and number, so
-    // the approval form's Edit draws every kind of field it has.
+    // the approval form's Edit draws every kind of field it has. The first row's note
+    // holds a delete character, which the card's list spells out as its escape.
     const rows = [
-      { title: "Design sync", day: "2026-08-14", start_hour: 14, calendar: "team", remind: true, request_id: "req-81" },
+      { title: "Design sync", day: "2026-08-14", start_hour: 14, calendar: "team", remind: true, request_id: "req-81", note: "pay\u007f100" },
       { title: "Retro", day: "2026-08-15", start_hour: 10, calendar: "team", remind: false, request_id: "req-82" },
       { title: "One-on-one", day: "2026-08-15", start_hour: 16, calendar: "personal", remind: true, request_id: "req-83" },
     ];

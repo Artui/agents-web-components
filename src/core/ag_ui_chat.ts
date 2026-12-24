@@ -1202,7 +1202,12 @@ export class AgUiChat extends HTMLElement {
     updateEmptyState: () => this.#transcript.updateEmptyState(),
     follow: () => this.#transcript.follow(),
     request: (url) => this.request(url),
-    catalogLoaded: () => this.#transcript.refreshResults(),
+    catalogLoaded: () => {
+      this.#transcript.refreshResults();
+      this.#dispatch.redrawOpenCards();
+      // A card that asks sits below its call and can grow.
+      this.#transcript.follow();
+    },
   });
   /** The assistant answer currently streaming into the transcript. */
   readonly #stream = new AnswerStream({

@@ -15,6 +15,8 @@ import {
   requestConfirmation,
 } from "../ui/interrupts/confirmation_card.js";
 import type { PendingDecision } from "../ui/interrupts/pending_decision.js";
+import type { RedrawableCard } from "../ui/interrupts/redrawable_card.js";
+import type { PayloadDisplay } from "../ui/progress/readable_payload.js";
 import type { ToolCallCard, ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
 import type { Transcript } from "../ui/transcript/transcript.js";
 import type { UiStrings } from "../ui/ui_strings.js";
@@ -82,6 +84,8 @@ export class ToolDispatch {
   readonly #host: ToolDispatchHost;
   /** Tool names the user waived confirmation for; never persisted, since that would be a permanent grant. */
   readonly #sessionApproved = new Set<string>();
+  /** How to redraw each card that is still asking, under the catalog as it now stands. */
+  readonly #openCards = new Set<() => void>();
   // The page the current round's context describes; `null` until the first round.
   #contextHref: string | null = null;
 
@@ -92,6 +96,13 @@ export class ToolDispatch {
   /** Forget every waiver: a logout is not a remount, so the next principal must not inherit one. */
   forgetWaivers(): void {
     this.#sessionApproved.clear();
+  }
+
+  /** The tool catalog landed: redraw the cards still asking, which were drawn without it. */
+  redrawOpenCards(): void {
+    for (const redraw of this.#openCards) {
+      redraw();
+    }
   }
 
   /** Build a round's context, recording its page; the client calls this at the top of every tool round. */
@@ -178,25 +189,25 @@ export class ToolDispatch {
       // Into the turn's answer group: appending to the message list put the prompt after later streamed content.
       // A Stop while the card is open aborts the signal, declining it.
       const signal = this.#host.decision.open();
-      const displays = this.#host.tools.argumentDisplays(call.name);
+      const locale = this.#host.locale();
       // Asking for as long as the prompt is open, so a step row reads "waiting for you".
       card.setAsking(true);
       this.#announceAwaitingDecision(1);
       let accepted: boolean;
       try {
-        const decision = requestConfirmation(this.#host.transcript.ensureGroup(), request, {
-          signal,
-          strings: this.#host.strings(),
-          display: {
-            locale: this.#host.locale(),
-            ...(displays === undefined ? {} : { arguments: displays }),
-          },
-          formatPayload: this.#host.formatToolPayload,
-          // Only where it can be honoured: see `#confirmationRule`.
-          ...(rule === "destructive"
-            ? { onAlwaysAllow: () => this.#sessionApproved.add(call.name) }
-            : {}),
-        });
+        const decision = this.#askOnCard(call.name, locale, (display, redrawable) =>
+          requestConfirmation(this.#host.transcript.ensureGroup(), request, {
+            signal,
+            strings: this.#host.strings(),
+            display,
+            formatPayload: this.#host.formatToolPayload,
+            // Only where it can be honoured: see `#confirmationRule`.
+            ...(rule === "destructive"
+              ? { onAlwaysAllow: () => this.#sessionApproved.add(call.name) }
+              : {}),
+            ...redrawable,
+          }),
+        );
         this.#host.transcript.updateEmptyState();
         this.#host.transcript.follow();
         accepted = await decision;
@@ -312,11 +323,6 @@ export class ToolDispatch {
         if (editable) {
           request.args = card.args;
         }
-        // The projection the tool card reads its arguments by, so the form labels them alike.
-        const displays =
-          editable && request.toolName !== undefined
-            ? this.#host.tools.argumentDisplays(request.toolName)
-            : undefined;
         card?.mark(TOOL_CALL_STATUS.DEFERRED);
         // Without `approveWithEdits` the approval card lists nothing, so this list is what is approved.
         card?.showExactArguments();
@@ -327,27 +333,27 @@ export class ToolDispatch {
         const alwaysAllow = this.#alwaysAllow(request.toolName);
         // Falls back to the answer group when the interrupt names no call we hold.
         const builtIn = (): Promise<boolean> => {
-          const drawn = requestApproval(
-            card?.approvalSlot ?? this.#host.transcript.ensureGroup(),
-            request,
-            {
-              signal,
-              strings: this.#host.strings(),
-              metadata: interrupt.metadata,
-              ...(alwaysAllow === null ? {} : { alwaysAllow }),
-              ...(editable
-                ? {
-                    onEdit: (args: Record<string, unknown>) => {
-                      editedArgs = args;
-                    },
-                    display: {
-                      locale: this.#host.locale(),
-                      ...(displays === undefined ? {} : { arguments: displays }),
-                    },
-                  }
-                : {}),
-            },
-          );
+          const slot = card?.approvalSlot ?? this.#host.transcript.ensureGroup();
+          const options = {
+            signal,
+            strings: this.#host.strings(),
+            metadata: interrupt.metadata,
+            ...(alwaysAllow === null ? {} : { alwaysAllow }),
+          };
+          // The catalog is read at the draw, which follows a host renderer that failed.
+          // An editable card has a tool card, which always names its tool.
+          const drawn = editable
+            ? this.#askOnCard(toolName as string, this.#host.locale(), (display, redrawable) =>
+                requestApproval(slot, request, {
+                  ...options,
+                  onEdit: (args: Record<string, unknown>) => {
+                    editedArgs = args;
+                  },
+                  display,
+                  ...redrawable,
+                }),
+              )
+            : requestApproval(slot, request, options);
           // The card leaves focus where it was, so focus cannot be what scrolls it into view.
           this.#host.transcript.follow();
           return drawn;
@@ -411,6 +417,30 @@ export class ToolDispatch {
     const at = runName.indexOf("__");
     const tool = at < 0 ? runName : runName.slice(at + 2);
     return { tool, save: (connectorId) => save(connectorId, tool) };
+  }
+
+  /**
+   * Ask through a card drawn with the projection the tool card reads its arguments by,
+   * and redraw it for as long as it asks should the catalog that holds that land.
+   */
+  #askOnCard(
+    toolName: string,
+    locale: string,
+    ask: (display: PayloadDisplay, redrawable: RedrawableCard) => Promise<boolean>,
+  ): Promise<boolean> {
+    const display = (): PayloadDisplay => {
+      const displays = this.#host.tools.argumentDisplays(toolName);
+      return { locale, ...(displays === undefined ? {} : { arguments: displays }) };
+    };
+    let redraw: (() => void) | undefined;
+    const decision = ask(display(), {
+      onDrawn: (draw) => {
+        redraw = () => draw(display());
+        this.#openCards.add(redraw);
+      },
+    });
+    void decision.then(() => this.#openCards.delete(redraw as () => void));
+    return decision;
   }
 
   /**

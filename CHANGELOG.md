@@ -29,18 +29,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A card that asks before the tool catalog arrives takes its titles once it does, and hides what it should.** The
+  approval card under `approveWithEdits` kept the raw argument names, with no Edit for a flat call, and showed an
+  argument marked `x-hidden` until it was answered; the confirmation card did the same for a client tool whose own
+  schema describes no argument. What was typed in the JSON field stays, as do focus and the caret. A field the person
+  changed keeps its value under the new label; one whose argument turns out hidden is dropped, and that argument is
+  sent as it was proposed. An answered card is left as it was answered.
+  Host opt-in: none.
 - **A control character in a server tool's arguments shows on the approval card and on the tool card it sits on**, as
   its `\u` escape. It drew as nothing, so a person could approve text that was not what they read. A tool card spells
   them out from the moment an approval is asked on it, in its list, under View raw and in a string `formatToolPayload`
   returns for that question; other tool cards and every result draw as before. What is sent is unchanged: the edit
   fields and the JSON field hold the real text.
   Host opt-in: none. A host that compares the text of these cards sees the escapes.
-- **A message of very many nested HTML tags no longer hangs the browser tab.** Browsers take time quadratic in how
-  deep HTML nests, so 100,000 `<div>` or `<b>` in one message held the page for over 10 seconds, and 40,000
-  `<template>` crashed the tab. `renderMarkdown` now returns a text that would hold more than 1,000 elements open at
-  once as characters, with its line breaks, as it does one nested too deeply for the markdown parser. An answer holds
-  a few dozen, and tags beside each other do not add up, except `<template>`, which counts closed or not. An unfenced
-  tag that is never closed, such as `<name>`, does count.
+- **A message of very many nested or unclosed HTML tags no longer hangs the browser tab.** Browsers take time
+  quadratic in how deep HTML nests, so 100,000 `<div>` or `<b>` in one message held the page for over 10 seconds, and
+  40,000 `<template>` crashed the tab. They also open an unclosed formatting tag, such as `<b>`, `<code>` or `<a>`,
+  again in every later paragraph or list item, attributes and all: 250 different ones before 1,000 paragraphs, 14 KB of
+  text, held the page for 6 seconds, and one of 100,000 characters before 25,000 paragraphs crashed the tab.
+  `renderMarkdown` now returns such a text as characters, with its line breaks, as it does one nested too deeply for
+  the markdown parser. The limits are 1,000 elements open at once, and for the unclosed formatting tags the square of
+  their number at each tag, 2,000,000 in all: 3 of them in a message of 220,000 tags, 20 in one of 5,000. More than
+  three alike count as three. An answer holds a few dozen elements open, and tags beside each other do not add up,
+  except `<template>`, which counts closed or not. An unfenced tag that is never closed, such as `<name>`, does count.
   Host opt-in: none.
 - **The docs no longer offer an attribute on these parts as something a page's CSS can select.** `data-scope`,
   `data-excluded`, `data-outcome` and the others stay on their elements for scripts and tests, and each page names the
