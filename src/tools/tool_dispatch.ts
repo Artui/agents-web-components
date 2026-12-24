@@ -48,6 +48,8 @@ export interface ToolDispatchHost {
   readonly navigate: () => ((path: string) => void) | null;
   /** The element's `approveWithEdits`. */
   readonly approveWithEdits: () => boolean;
+  /** The element's `locale`, read per card: an editable card draws dates and fractions in it. */
+  readonly locale: () => string;
   /** The element's `approvalRenderer`. */
   readonly approvalRenderer: () => ApprovalRenderer | null;
   /** Save a connector tool's Always allow, or `null` when the element has no connectors URL. */
@@ -328,7 +330,10 @@ export class ToolDispatch {
                     onEdit: (args: Record<string, unknown>) => {
                       editedArgs = args;
                     },
-                    ...(displays === undefined ? {} : { display: { arguments: displays } }),
+                    display: {
+                      locale: this.#host.locale(),
+                      ...(displays === undefined ? {} : { arguments: displays }),
+                    },
                   }
                 : {}),
             },

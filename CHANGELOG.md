@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The approval card draws dates and numbers in the chat's language.** With `approveWithEdits` on, a call's
+  dates and fractions were drawn in the browser's language there and in the chat's (its nearest `lang`
+  attribute) in the tool card, so one date could read two ways. Both now follow the chat's, for a tool with
+  or without argument displays. A host's own `approvalRenderer` is given what it was before.
+  Host opt-in: none.
 - **The radios in the question card and in a routine's "When it runs" sit level with their words.** In
   Chromium they were about 2 px low, and an answer that wrapped had its radio in the middle of the
   block instead of on its first line. The space between a radio and its words is now even: 8 px in the
