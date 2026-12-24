@@ -1,11 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import {
-  problems,
-  SEVERAL_EXPORTS,
-  thinDirectories,
-  unreadExports,
-} from "../scripts/check-structure.mjs";
+import { problems, thinDirectories, unreadExports } from "../scripts/check-structure.mjs";
 
 const run = (source: string, path = "src/dom/fill_field.ts"): string[] => problems(path, source);
 
@@ -21,6 +16,12 @@ describe("check-structure", () => {
       expect.stringContaining("2 exported classes or functions (fillField, fillAll), and 1 may be"),
     ]);
     expect(run(`${one}export abstract class FillField {}\n`)).toHaveLength(1);
+    expect(
+      run(
+        "export class ThreadStore {}\nexport class TabStore {}\n",
+        "src/core/conversation_store.ts",
+      ),
+    ).toEqual([expect.stringContaining("2 exported classes or functions (ThreadStore, TabStore)")]);
     expect(run(`${one}export function other(): void {}\n`, "src/dom/utils.ts")).toEqual([]);
   });
 
@@ -56,15 +57,6 @@ describe("check-structure", () => {
     expect(run('export { fillField } from "./dom/fill_field.js";\n')).toEqual([]);
     expect(run("import { b } from './b.js';\nexport { b };\n", "src/index.ts")).toEqual([]);
     expect(run("declare global {}\nexport {};\n")).toEqual([]);
-  });
-
-  it("holds each listed file to its count, in both directions", () => {
-    const [path, count] = Object.entries(SEVERAL_EXPORTS)[0] as [string, number];
-    const source = (many: number): string =>
-      Array.from({ length: many }, (_, i) => `export function client${i}(): void {}\n`).join("");
-    expect(run(source(count), path)).toEqual([]);
-    expect(run(source(count + 1), path)).toHaveLength(1);
-    expect(run(source(count - 1), path)).toEqual([expect.stringContaining("lower its count")]);
   });
 
   it("wants the file named for what it exports", () => {

@@ -5,10 +5,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Files with several exported classes or functions, at the count they may not pass. Splitting one takes it off. */
-export const SEVERAL_EXPORTS = {
-};
-
 /** Alias targets: each exports the names of the module it stands in for. */
 const STUBS = ["src/core/proto_stub.ts", "src/core/zod_json_schema_stub.ts"];
 
@@ -108,14 +104,10 @@ function exportProblems(path, source) {
   if (stem === "utils" || stem === "constants" || STUBS.includes(path)) {
     return [];
   }
-  const allowed = SEVERAL_EXPORTS[path] ?? 1;
-  if (names.length > allowed) {
+  if (names.length > 1) {
     return [
-      `${names.length} exported classes or functions (${names.join(", ")}), and ${allowed} may be: give each its own file, or a helper several files share a place in utils.ts`,
+      `${names.length} exported classes or functions (${names.join(", ")}), and 1 may be: give each its own file, or a helper several files share a place in utils.ts`,
     ];
-  }
-  if (names.length < (SEVERAL_EXPORTS[path] ?? 0)) {
-    return [`now exports ${names.length}: lower its count in SEVERAL_EXPORTS, or remove it at 1`];
   }
   const concept = words(stem).join("");
   const shares = names.some(

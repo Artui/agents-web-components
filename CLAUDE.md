@@ -33,8 +33,6 @@ Style, imports, file layout and annotations are checks: `biome.json`, `scripts/c
 
 ## Decisions that look like mistakes
 
-- **`scripts/check-structure.mjs` lists 17 files with several exports.** They wait to be split. Do
-  not add to the list or raise a count.
 - **Whether a tool needs confirmation is in its JSON Schema** (`x-destructive`, `x-confirm`), sent to
   the server as it is, or in the host's `confirmPredicate`. Do not add a second channel.
 - **An attachment and a tool call's outcome travel in `metadata`**, because `@ag-ui/client` strips
