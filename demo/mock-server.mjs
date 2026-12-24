@@ -2466,22 +2466,43 @@ function seedRoutines() {
       lastRunId: null,
       lastThreadId: null,
     },
+    {
+      // A named agent's duty: the caller may run it, and its threads are someone else's.
+      id: "4",
+      name: "Release watch",
+      agentId: null,
+      actor: "release-manager",
+      standingDuty: true,
+      canOpenThread: false,
+      prompt: "Check that last night's release reached every region.",
+      schedule: { kind: "weekly", weekdays: [0, 1, 2, 3, 4], at: "09:00" },
+      timezone: "UTC",
+      enabled: true,
+      pausedReason: "",
+      preapprovedTools: [],
+      lastRunId: null,
+      lastThreadId: null,
+    },
   );
-  // Yesterday's standup, so its row shows a last run with the time it started.
+  // Yesterday's, so both rows show a last run with the time it started.
   fire(routineRows[0], Date.now() - 86_400_000);
+  fire(routineRows[3], Date.now() - 86_400_000);
 }
 
 function fire(routine, at = Date.now()) {
-  const threadId = `routine-thread-${routineThreads.size + 1}`;
+  const threadId = `routine-thread-${routineFirings.size + 1}`;
   const runId = `routine-run-${routineFirings.size + 1}`;
-  routineThreads.set(threadId, {
-    thread_id: threadId,
-    title: routine.name,
-    updated_at: new Date().toISOString(),
-    preview: routine.prompt,
-    parent: null,
-    routine: { id: routine.id, name: routine.name },
-  });
+  // A thread the caller may not open is in no list of theirs, and is not found when asked for.
+  if (routine.canOpenThread !== false) {
+    routineThreads.set(threadId, {
+      thread_id: threadId,
+      title: routine.name,
+      updated_at: new Date().toISOString(),
+      preview: routine.prompt,
+      parent: null,
+      routine: { id: routine.id, name: routine.name },
+    });
+  }
   routineFirings.set(runId, { routineId: routine.id, threadId, at });
   routine.lastRunId = runId;
   routine.lastThreadId = threadId;

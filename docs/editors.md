@@ -94,7 +94,8 @@ list, Pause or Resume, Run now and the form are the chat's [routines](skills.md#
 - **A last result** fires **`ag-ui-routines-open-thread`** (`ROUTINES_OPEN_THREAD_EVENT`,
   detail `{ threadId }`, bubbling, composed and cancelable). Unless a listener prevents it, a
   chat bound by `for` or the property switches to that thread, and a provider opens it on the
-  agent on screen. Alone, the event is all there is.
+  agent on screen. Alone, the event is all there is. A routine the server sends with
+  `canOpenThread: false` shows its last result as plain text, which fires nothing.
 - **Strings** are `AgUiRoutinesStrings`, the chat's routines keys (`routines`, `newRoutine`,
   `makeRoutine`, `pause`, `resume`, `runNow` and the form's) plus `back`, "Back to the routines"
   by default.
