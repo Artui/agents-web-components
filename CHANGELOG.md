@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A routine's last result no longer offers a thread the viewer cannot open.** A server may list a routine to
+  someone who may run it but does not own its threads, such as a named agent's standing duty. When it sends
+  `canOpenThread: false`, the last result is plain text instead of a button, in `<ag-ui-routines>` and in the
+  chat's panel, for a firing already listed and for one **Run now** has just started. The routines contract lists
+  `canOpenThread`, `actor` and `standingDuty` as optional keys of a routine; the last two are not read.
+  Host opt-in: **none**. A server that does not send `canOpenThread` keeps the button.
 - **The approval card draws dates and numbers in the chat's language.** With `approveWithEdits` on, a call's
   dates and fractions were drawn in the browser's language there and in the chat's (its nearest `lang`
   attribute) in the tool card, so one date could read two ways. Both now follow the chat's, for a tool with

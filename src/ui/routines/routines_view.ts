@@ -296,7 +296,7 @@ export class RoutinesView {
 
     const last = this.#last.get(routine.id);
     const lastText = lastInWords(routine, last, strings);
-    const threadId = last?.threadId ?? routine.lastThreadId;
+    const threadId = routine.canOpenThread ? (last?.threadId ?? routine.lastThreadId) : null;
     const result = document.createElement(threadId === null ? "span" : "button");
     result.className = "routine-last";
     result.setAttribute("part", "routine-last");

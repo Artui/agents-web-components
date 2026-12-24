@@ -23,6 +23,8 @@ export interface Routine {
   readonly nextFireAt: string | null;
   readonly preapprovedTools: readonly GrantableTool[];
   readonly lastThreadId: string | null;
+  /** Whether its firings' threads are the caller's; an older server says nothing, read as yes. */
+  readonly canOpenThread: boolean;
 }
 
 /** The body of a create or a full replace. */
@@ -120,10 +122,9 @@ export class RoutinesClient {
 
   /** Fire a routine now, paused or not; the answer names the thread it runs in. */
   runNow(id: string): Promise<RoutinesResult<string>> {
-    return this.#write(`${this.#item(id)}run/`, "POST", {}, (body) => {
-      const threadId = (body as { threadId?: unknown } | null)?.threadId;
-      return typeof threadId === "string" ? threadId : null;
-    });
+    return this.#write(`${this.#item(id)}run/`, "POST", {}, (body) =>
+      parseString((body as { threadId?: unknown } | null)?.threadId),
+    );
   }
 
   /** Delete a routine; the conversations it started stay. A refusal keeps its status and words. */
@@ -141,8 +142,8 @@ export class RoutinesClient {
       return runs.map((run: unknown) => {
         const { threadId, state, startedAt, finishedAt } = (run ?? {}) as Record<string, unknown>;
         return {
-          threadId: typeof threadId === "string" ? threadId : null,
-          state: typeof state === "string" ? state : null,
+          threadId: parseString(threadId),
+          state: parseString(state),
           startedAt: parseDate(startedAt),
           finishedAt: parseDate(finishedAt),
         };
@@ -190,12 +191,17 @@ export class RoutinesClient {
     return {
       ok: false,
       status: response.status,
-      message: typeof error === "string" ? error : null,
+      message: parseString(error),
       destructive: Array.isArray(destructive)
         ? destructive.filter((name): name is string => typeof name === "string")
         : [],
     };
   }
+}
+
+/** A string as sent, else `null`. */
+function parseString(raw: unknown): string | null {
+  return typeof raw === "string" ? raw : null;
 }
 
 /** An ISO date the browser can read, else `null`: a date it cannot would throw when formatted. */
@@ -250,8 +256,9 @@ function parseRoutine(raw: unknown): Routine | null {
     timezone,
     enabled: entry["enabled"] !== false,
     pausedReason: typeof pausedReason === "string" ? pausedReason : "",
-    nextFireAt: typeof nextFireAt === "string" ? nextFireAt : null,
+    nextFireAt: parseString(nextFireAt),
     preapprovedTools: Array.isArray(tools) ? parseTools(tools) : [],
-    lastThreadId: typeof lastThreadId === "string" ? lastThreadId : null,
+    lastThreadId: parseString(lastThreadId),
+    canOpenThread: entry["canOpenThread"] !== false,
   };
 }

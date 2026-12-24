@@ -112,6 +112,7 @@ describe("RoutinesClient", () => {
             nextFireAt: null,
             preapprovedTools: [{ name: "look", destructive: false }],
             lastThreadId: null,
+            canOpenThread: true,
           },
           expect.objectContaining({ id: "4", preapprovedTools: [] }),
         ],
@@ -234,6 +235,22 @@ describe("RoutinesClient", () => {
       [started, ended],
       [null, null],
       [null, null],
+    ]);
+  });
+
+  it("reads a thread as not the caller's only from a false canOpenThread", async () => {
+    const [sent] = answers.list.body.routines;
+    const listed = [{}, { canOpenThread: true }, { canOpenThread: false }].map((extra, index) => ({
+      ...sent,
+      ...extra,
+      id: String(index),
+    }));
+    const { routines } = client({ status: 200, body: { routines: listed } });
+    const result = await routines.list();
+    expect(result.ok && result.value.routines.map((routine) => routine.canOpenThread)).toEqual([
+      true,
+      true,
+      false,
     ]);
   });
 
