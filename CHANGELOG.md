@@ -62,9 +62,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   light panel. It now takes the text and underline colour each theme gives a link in an answer, so classic and code
   still draw it in the accent. It stays underlined, and a child that waits on a person keeps the danger colour.
   Host opt-in: none. A host that overrode this colour on `::part(child-session-link)` can drop the override.
-
-### Fixed
-
 - **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
   UTF-16 units was compared one unit at a time. A trigger is still one code point.
   Host opt-in: none. A host owes nothing.

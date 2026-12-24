@@ -3,6 +3,7 @@
 const TRIGGERS = [
   { name: "people", trigger: "@", label: "People" },
   { name: "threads", trigger: "#", label: "Conversations" },
+  { name: "pinned", trigger: "\u{1F4CC}", label: "Pinned pages" },
 ];
 
 const OFFERED = {
@@ -17,6 +18,10 @@ const OFFERED = {
   threads: [
     { id: "7", kind: "thread", label: "Launch plan", description: "Yesterday" },
     { id: "8", kind: "thread", label: "Quarterly numbers", description: "Last week" },
+  ],
+  pinned: [
+    { id: "12", kind: "page", label: "Travel policy", description: "Handbook" },
+    { id: "13", kind: "page", label: "Release calendar", description: "Handbook" },
   ],
 };
 
