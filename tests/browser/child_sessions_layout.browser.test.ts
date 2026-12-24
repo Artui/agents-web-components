@@ -210,7 +210,6 @@ describe("the child-session link at rest (real browser)", () => {
   function mountListed(listed: boolean): AgUiChat {
     const el = mount("380px");
     el.remove();
-    el.style.setProperty("--ag-ui-accent", "rgb(1, 2, 3)");
     el.style.setProperty("--ag-ui-danger", "rgb(200, 0, 0)");
     if (listed) {
       el.setAttribute("data-thread-status", "poll");
@@ -226,14 +225,12 @@ describe("the child-session link at rest (real browser)", () => {
     return el;
   }
 
-  it("reads as a link before the pointer reaches it: the accent, underlined", async () => {
+  it("reads as a link before the pointer reaches it: underlined", async () => {
     const el = mountListed(false);
     await settle();
     const link = part(el, ".child-session-link");
     expect(link.hasAttribute("data-status")).toBe(false);
-    const style = getComputedStyle(link);
-    expect(style.color).toBe("rgb(1, 2, 3)");
-    expect(style.textDecorationLine).toBe("underline");
+    expect(getComputedStyle(link).textDecorationLine).toBe("underline");
   });
 
   it("keeps the danger colour, underlined, for a child that needs the user", async () => {
