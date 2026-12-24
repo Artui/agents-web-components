@@ -158,6 +158,48 @@ describe.each(surfaces)("the times in $name", ({ open, close, time }) => {
     vi.advanceTimersByTime(MINUTE);
     expect(time(el)).toBe("8m ago");
   });
+
+  it("start no timer for rows drawn after the chat left the page", async () => {
+    const { el, listThreads } = await mount();
+    let answer!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    listThreads.mockImplementation(async () => {
+      await gate;
+      return THREADS;
+    });
+    vi.mocked(fetch).mockImplementation(async () => {
+      await gate;
+      return Response.json({ runs: RUNS });
+    });
+    open(el);
+    el.remove();
+    answer();
+    await vi.waitFor(() => expect(time(el)).toBe("4m ago"));
+    await flush();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("forget the rows a redraw replaced", async () => {
+    const { el } = await mount();
+    const format = vi.fn(() => "earlier");
+    el.formatRelativeTime = format;
+    open(el);
+    await flush();
+    format.mockClear();
+    vi.advanceTimersByTime(MINUTE);
+    const perTick = format.mock.calls.length;
+    close(el);
+    open(el);
+    await flush();
+    format.mockClear();
+    vi.advanceTimersByTime(MINUTE);
+
+    expect(perTick).toBe(2);
+    expect(format).toHaveBeenCalledTimes(perTick);
+  });
 });
 
 describe("the parts the tick writes", () => {
