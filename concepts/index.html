@@ -2882,7 +2882,7 @@ that wait resolves with an empty answer, as the built-in card does on the same s
 and no warning.</p>
 <h2 id="dom-driver-and-animation-primitives">DOM-driver and animation primitives<a class="headerlink" href="#dom-driver-and-animation-primitives" title="Permanent link">&para;</a></h2>
 <p>So the agent can visibly drive the host page, the package ships generic, framework-free
-primitives. The <strong>animation</strong> primitives (<a href="https://github.com/Artui/agents-web-components/blob/main/src/dom/animations.ts"><code>animations.ts</code></a>) operate at
+primitives. The <strong>animation</strong> primitives (one file each in <a href="https://github.com/Artui/agents-web-components/tree/main/src/dom"><code>src/dom/</code></a>) operate at
 human-readable speed (configurable; pass small/zero durations in tests):</p>
 <ul>
 <li><code>typeInto(el, value, { charDelayMs })</code> — clears and types a value character by character,
@@ -2911,7 +2911,7 @@ human-readable speed (configurable; pass small/zero durations in tests):</p>
   explicit-duration contract, so pass <code>charDelayMs: 0</code> / <code>highlightMs: 0</code> yourself if you want
   them instant.</li>
 </ul>
-<p>The <strong>DOM-driver</strong> primitives (<a href="https://github.com/Artui/agents-web-components/blob/main/src/dom/dom_driver.ts"><code>dom_driver.ts</code></a>) compose those into the
+<p>The <strong>DOM-driver</strong> primitives (beside them in <a href="https://github.com/Artui/agents-web-components/tree/main/src/dom"><code>src/dom/</code></a>) compose those into the
 operations a tool handler typically wants:</p>
 <ul>
 <li><code>fillField(el, value, options)</code> — scroll to, focus-flash, and type into a text field. The
@@ -2971,7 +2971,7 @@ way you can be explicit with <code>focus</code>:</p>
 </code></pre></div>
 <p><code>focusWithFlash</code> focuses with <code>preventScroll: true</code>, so it cannot fight a smooth scroll that is
 still in flight.</p>
-<p>The native-setter helpers (<a href="https://github.com/Artui/agents-web-components/blob/main/src/dom/native_setter.ts"><code>native_setter.ts</code></a>) — <code>setNativeValue</code> /
+<p>The native-setter helpers (also in <a href="https://github.com/Artui/agents-web-components/tree/main/src/dom"><code>src/dom/</code></a>) — <code>setNativeValue</code> /
 <code>setNativeChecked</code> — set a control through its native prototype setter so React-controlled inputs
 register the change.</p>
 <p>Each takes an element the caller has already located; host packages wrap them with
