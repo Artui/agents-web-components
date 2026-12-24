@@ -101,6 +101,11 @@ export function part<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+/** Say on `line`, made by {@link part}, whether what it says is a failure: `::part()` reads no attribute. */
+export function markFailed(line: HTMLElement, name: string, failed: boolean): void {
+  line.setAttribute("part", failed ? `${name} ${name}-failed` : name);
+}
+
 /** A button around a surface, in the look they share. */
 export function button(name: string): HTMLButtonElement {
   const element = part("button", name);

@@ -203,7 +203,7 @@ describe("SkillsMenuView's Manage skills row", () => {
     m.onKeydown(key("ArrowDown"));
     const manage = m.palette.querySelector(".skill-item--manage");
     expect(manage?.getAttribute("aria-selected")).toBe("true");
-    expect(manage?.getAttribute("part")).toBe("skill-item skill-manage");
+    expect(manage?.getAttribute("part")).toBe("skill-item skill-manage skill-item-active");
 
     expect(m.onKeydown(key("Enter"))).toBe(true);
     expect(manages).toEqual([1]);

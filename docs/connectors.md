@@ -206,6 +206,9 @@ The page still receives the event as `ag-ui-custom`. Nothing to opt into.
 
 ## Parts
 
+The `data-*` attributes named here are for scripts and tests: a page's CSS reaches a state by
+[its part name](theming.md#parts-and-slots).
+
 | Part | What it is |
 | --- | --- |
 | `connector-rows` | The list. |
@@ -214,7 +217,7 @@ The page still receives the event as `ag-ui-custom`. Nothing to opt into.
 | `connector-row-button` | The row's main button, which opens the connector. |
 | `connector-name`, `connector-host`, `connector-meta` | A row's name, its host, and the line around its status. |
 | `connector-status` | The row's status line. |
-| `connector-status-attention`, `connector-status-refused` | Beside `connector-status`, while the connector asks for something (to connect, to review, to sign in again), and while its server is refused. |
+| `connector-status-connected`, `connector-status-attention`, `connector-status-refused`, `connector-status-unreachable`, `connector-status-team-missing` | Beside `connector-status`: connected, by the caller's sign-in or the team's; asking for something (to connect, to review, to sign in again); its server refused; its server not answering; and waiting for an editor to connect the team's credential. A connector you may edit has none while it is off: its row is `connector-row-off`. |
 | `connector-reason` | Why the server was refused, in its row and on the connector's screen. |
 | `connector-state` | A read-only row's On or Off. |
 | `connector-detail-status` | A read-only connector's screen: its On or Off and sign-in, as a line under the host; carries the row's `data-status`. |
@@ -247,7 +250,7 @@ The page still receives the event as `ag-ui-custom`. Nothing to opt into.
 | `connector-tool-switch`, `connector-tool-input` | A tool's switch and its box, beside `editor-switch` and `editor-switch-input`. |
 | `connector-ask`, `connector-locked` | The line that says a tool asks on each call, and "Asks every time" where that cannot be changed. |
 | `connector-tag` | A tool's New, Changed, View changed or Removed tag. |
-| `connector-tag-changed`, `connector-tag-removed` | Beside `connector-tag`, on those two. |
+| `connector-tag-new`, `connector-tag-changed`, `connector-tag-view-changed`, `connector-tag-removed` | Beside `connector-tag`, for each of those. |
 | `connector-seg` | A tool's Ask and Always allow pair. |
 | `connector-seg-button` | Each button of that pair; the chosen one is also `connector-seg-button-pressed`. |
 | `new-connector-button` | The Add button in the view's bar, beside `header-button`. |

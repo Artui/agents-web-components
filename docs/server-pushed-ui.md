@@ -742,7 +742,8 @@ The control that [saves a surface](#saving-a-surface-as-a-widget) is an
 `a2ui-save-fields`, `a2ui-save-label`, `a2ui-save-input`, `a2ui-save-group`,
 `a2ui-save-option`, `a2ui-save-note`, `a2ui-save-error`, `a2ui-save-offer`,
 `a2ui-save-buttons`, `a2ui-save-submit`, `a2ui-save-close` and
-`a2ui-save-status` inside it.
+`a2ui-save-status` inside it; that last line, while it says why a save failed, is also
+`a2ui-save-status-failed`.
 
 The surfaces read the element's theme tokens, so a theme set on `<ag-ui-chat>`
 reaches them.

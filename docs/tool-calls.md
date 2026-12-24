@@ -67,7 +67,7 @@ mode, as it does in every card mode. Neither button takes focus when the group o
 
 Under `grouped` the row reads, by state:
 
-| State (`data-state` on the `tool-group` part) | Label | Mark |
+| State (also the part `tool-group-<state>`) | Label | Mark |
 | --- | --- | --- |
 | `running` | "Working through 3 steps", and the running step's label as a note | spinner |
 | `waiting` | "3 steps", with "1 waiting for you" | accent dot |
@@ -667,7 +667,9 @@ there.
 - **A child that needs you.** When the thread list the chat holds (the drawer's
   listing, or `data-thread-status`'s watch) shows the child's row `waiting`, the
   link reads `childSessionNeedsYou` ("The researcher task needs you") instead of
-  `childSessionOpen`, and carries `data-status`. It still only opens the child:
+  `childSessionOpen`, in the danger colour, and is also the part
+  `child-session-link-waiting`. A colour of yours on `child-session-link` replaces the danger
+  colour too, so give the waiting link its own in a rule after it. It still only opens the child:
   the parent never draws the child's approval or any control that answers it.
 - **The breadcrumb.** When the thread on screen is a child (a server that sends parents
   lists `parent` on its row, read onto `ThreadMeta.parent`), a line between the
@@ -686,9 +688,9 @@ there.
   (`task_question`) as one titled `childQuestion` ("Question from helper"). The card's
   link reads `childSessionOpen` and opens `task.threadId` the way the card link does.
   Both arrive inside the run's enqueued-messages activity live, and as marked user
-  messages in server-held history; each draws the same. A failed report carries
-  `data-outcome="failed"`; style both through `child-report`, `child-report-body`,
-  `child-report-toggle` and `child-report-link`.
+  messages in server-held history; each draws the same. Style both through `child-report`, `child-report-body`,
+  `child-report-toggle` and `child-report-link`; a question is also the part
+  `child-report-question`, and a report of a child that failed `child-report-failed`.
 
 **The body of a report or a question** is drawn as
 [an answer's markdown](messages.md#markdown-rendering) is, by the same sanitiser, with a copy

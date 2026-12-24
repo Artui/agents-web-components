@@ -27,7 +27,7 @@ let status: Record<string, number>;
 let papers: string[];
 
 const part = (element: Element, name: string) =>
-  element.shadowRoot?.querySelector(`[part="${name}"]`) as HTMLElement;
+  element.shadowRoot?.querySelector(`[part~="${name}"]`) as HTMLElement;
 const cards = (list: AgUiWidgets) => [...part(list, "widgets").children] as AgUiWidget[];
 const card = (list: AgUiWidgets, id: string) =>
   cards(list).find((each) => each.getAttribute("widget-id") === id) as AgUiWidget;

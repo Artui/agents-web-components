@@ -64,7 +64,7 @@ async function mount(id: string, chatAbout: string | null): Promise<AgUiWidget> 
 }
 
 const find = (element: Element, part: string) =>
-  element.shadowRoot?.querySelector<HTMLElement>(`[part="${part}"]`) ?? null;
+  element.shadowRoot?.querySelector<HTMLElement>(`[part~="${part}"]`) ?? null;
 /** Whether the button is on the card for a person to press. */
 const shown = (element: Element) => {
   const button = find(element, "chat-about");

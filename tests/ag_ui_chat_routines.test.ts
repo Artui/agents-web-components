@@ -911,7 +911,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       const el = await listed();
       deleteOf(el, 0).click();
       q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
-      expect(all(el, "[part='routine-delete-status']")).toEqual(["Deleting…"]);
+      expect(all(el, "[part~='routine-delete-status']")).toEqual(["Deleting…"]);
       expect(q(el, "[part~='routine-delete-agree']").getAttribute("aria-disabled")).toBe("true");
       q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       q<HTMLButtonElement>(el, "[part~='routine-delete-cancel']").click();
@@ -947,7 +947,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       await flush();
       expect(all(el, ".routine-row-name")).toEqual(["standup", "cleanup"]);
-      const status = q<HTMLElement>(el, ".routine-row [part='routine-delete-status']");
+      const status = q<HTMLElement>(el, ".routine-row [part~='routine-delete-status']");
       expect(status.textContent).toBe("Its last firing has not finished yet.");
       expect(status.getAttribute("role")).toBe("alert");
       expect(status.hasAttribute("data-failed")).toBe(true);
@@ -956,11 +956,11 @@ describe("the routines view in <ag-ui-chat>", () => {
 
       server.refuse = { status: 404, body: {} };
       deleteOf(el, 0).click();
-      expect(shadow(el).querySelector("[part='routine-delete-status']")).toBeNull();
+      expect(shadow(el).querySelector("[part~='routine-delete-status']")).toBeNull();
       q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       await flush();
       expect(all(el, ".routine-row-name")).toEqual(["standup", "cleanup"]);
-      expect(all(el, "[part='routine-delete-status']")).toEqual([
+      expect(all(el, "[part~='routine-delete-status']")).toEqual([
         "The routine could not be deleted.",
       ]);
     });

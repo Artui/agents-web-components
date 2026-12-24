@@ -60,7 +60,7 @@ async function mount(attributes: Record<string, string> = {}): Promise<AgUiWidge
 }
 
 const find = (element: HTMLElement, part: string) =>
-  element.shadowRoot?.querySelector(`[part="${part}"]`) as HTMLElement;
+  element.shadowRoot?.querySelector(`[part~="${part}"]`) as HTMLElement;
 const cards = (element: AgUiWidgets) => [...find(element, "widgets").children] as AgUiWidget[];
 const ids = (element: AgUiWidgets) => cards(element).map((card) => card.getAttribute("widget-id"));
 const card = (element: AgUiWidgets, id: string) =>

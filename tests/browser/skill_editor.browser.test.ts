@@ -139,7 +139,7 @@ describe("the scope badge after a skill's name (real browser)", () => {
         root.querySelector(".skill-row > .skill-editor-btn") as HTMLElement
       ).getBoundingClientRect();
       const name = (root.querySelector(".skill-row-name") as HTMLElement).getBoundingClientRect();
-      const badge = root.querySelector("[part='skill-scope']") as HTMLElement;
+      const badge = root.querySelector("[part~='skill-scope']") as HTMLElement;
       const box = badge.getBoundingClientRect();
       expect(badge.textContent).toBe("Company");
       expect(box.width).toBeGreaterThan(0);

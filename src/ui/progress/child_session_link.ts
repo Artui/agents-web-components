@@ -36,6 +36,12 @@ export class ChildSessionLink {
    */
   update(strings: UiStrings, status: ThreadStatus | null): void {
     const waiting = status === "waiting";
+    // ::part() takes no attribute selector, so the state a page styles is a part name.
+    if (waiting) {
+      this.element.setAttribute("part", "child-session-link child-session-link-waiting");
+    } else {
+      this.element.setAttribute("part", "child-session-link");
+    }
     if (status === null) {
       this.element.removeAttribute("data-status");
     } else {

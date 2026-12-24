@@ -14,6 +14,9 @@ import {
   WIDGETS_LOADED_EVENT,
 } from "/widget.bundle.js";
 import { withChart } from "/app/host-catalog.js";
+import { bindStateStyles } from "/app/state-styles.js";
+
+bindStateStyles();
 
 const log = document.getElementById("log");
 const note = (line) => {

@@ -36,7 +36,7 @@ const keep = {
 };
 
 const part = (element: HTMLElement, name: string) =>
-  element.shadowRoot?.querySelector(`[part="${name}"]`) as HTMLElement;
+  element.shadowRoot?.querySelector(`[part~="${name}"]`) as HTMLElement;
 const formats = (card: HTMLElement) => [
   ...part(card, "export-formats").querySelectorAll<HTMLButtonElement>("button"),
 ];

@@ -29,7 +29,8 @@ function scopeBadge(skill: EditorSkill, strings: SkillEditorStrings): HTMLElemen
   }
   const badge = document.createElement("span");
   badge.className = "skill-row-scope";
-  badge.setAttribute("part", "skill-scope");
+  // The value is the host's own word, and a space in it would end the part's name.
+  badge.setAttribute("part", `skill-scope skill-scope-${scope.replace(/\s+/g, "-")}`);
   badge.dataset["scope"] = scope;
   badge.textContent = label;
   return [badge];

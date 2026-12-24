@@ -26,6 +26,7 @@ import { registerMcpApps } from "/mcp-apps.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
 import { withChart } from "/app/host-catalog.js";
 import { DEMO_ROOT, GROUPS, SCENARIOS, scenarioFor } from "/app/scenarios.js";
+import { bindStateStyles } from "/app/state-styles.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -1207,6 +1208,10 @@ function mount(pathname, restart) {
   if (on("mcp-apps")) {
     $("mcp-out").textContent = 'registerMcpApps(chat, { url: "/mcp-apps/" }) from /mcp-apps.bundle.js';
   }
+
+  // ── States named as parts ────────────────────────────────────────────────────
+
+  bindStateStyles(signal);
 
   // ── The place chip ───────────────────────────────────────────────────────────
 

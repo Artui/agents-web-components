@@ -2,7 +2,7 @@ import { WIDGET_ERROR_EVENT } from "../constants.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { placeButtons } from "./place_buttons.js";
 import type { CardQuestionText, WidgetErrorDetail, WidgetStrings } from "./types.js";
-import { button, part, write } from "./utils.js";
+import { button, markFailed, part, write } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 
 /** What the line under a question says, in whatever words the list has by then. */
@@ -27,6 +27,7 @@ export class CardQuestion {
   readonly #frame: HTMLElement;
   readonly #button: HTMLButtonElement;
   readonly #question: HTMLElement;
+  readonly #name: string;
   readonly #prompt: HTMLElement;
   readonly #lines: readonly HTMLElement[];
   readonly #cancel: HTMLButtonElement;
@@ -41,6 +42,7 @@ export class CardQuestion {
     this.#card = card;
     this.#root = card.shadowRoot as ShadowRoot;
     this.#frame = this.#root.querySelector(".widget") as HTMLElement;
+    this.#name = name;
     this.#button = button(name);
     this.#question = part("div", `${name}-question`);
     this.#prompt = part("p", `${name}-prompt`);
@@ -179,6 +181,7 @@ export class CardQuestion {
       each.setAttribute("aria-disabled", String(sending));
     }
     this.#status.toggleAttribute("data-failed", failed);
+    markFailed(this.#status, `${this.#name}-status`, failed);
     this.#write();
   }
 
