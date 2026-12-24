@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
 
+### Changed
+
+- **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your
+  approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
+  `{count}` token are the same, so a host's own string still applies.
+  Host opt-in: none, and hosts owe nothing.
+
 ### Fixed
 
 - **The times in the thread drawer and the checkpoint menu move on while they are open.** Each was written when its
