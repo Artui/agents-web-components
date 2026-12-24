@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
   `{count}` token are the same, so a host's own string still applies.
   Host opt-in: none, and hosts owe nothing.
+- **The routines contract quotes django-ag-ui 0.123.0.** Its recorded answers carry each routine's `actor`,
+  `standingDuty` and `canOpenThread`, a list's `canDelete`, and a firing's `startedAt` and `finishedAt`, and the page
+  adds a standing duty whose threads are not the caller's. The component is unchanged.
+  Host opt-in: none.
 
 ### Fixed
 

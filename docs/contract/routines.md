@@ -47,8 +47,7 @@ The component drops a listed routine missing `id`, `name`, `prompt`, `timezone`,
 can read, and treats the other keys as optional with the defaults above. Others a server adds
 (`agentId`, `lastRunId`) are not read. The last result of a routine opens the latest firing's thread.
 With `canOpenThread` `false` it is plain text, after a run now as well, since the server would not
-give the caller that thread. The recording below is from a server that sends none of `actor`,
-`standingDuty` and `canOpenThread`. As recorded:
+give the caller that thread. As recorded, a routine the caller created:
 
 ```json
 {
@@ -80,8 +79,44 @@ give the caller that thread. The recording below is from a server that sends non
       }
     ],
     "lastRunId": null,
-    "lastThreadId": null
+    "lastThreadId": null,
+    "actor": "",
+    "standingDuty": false,
+    "canOpenThread": true
   }
+}
+```
+
+A standing duty, listed to a caller who may write and run it but does not sponsor its agent, so
+its firings' threads are not theirs:
+
+```json
+{
+  "id": "3",
+  "name": "triage inbox",
+  "agentId": "helper",
+  "prompt": "Triage the inbox.",
+  "schedule": {
+    "kind": "weekly",
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "at": "08:00"
+  },
+  "timezone": "Europe/Paris",
+  "enabled": true,
+  "pausedReason": "",
+  "nextFireAt": "2026-11-24T07:00:00+00:00",
+  "preapprovedTools": [],
+  "lastRunId": "run-2",
+  "lastThreadId": "9e2f4a86c1d74b35bf08a6e3d5c1724b",
+  "actor": "triage",
+  "standingDuty": true,
+  "canOpenThread": false
 }
 ```
 
@@ -115,7 +150,8 @@ it offers no Delete:
         "name": "drop_table",
         "destructive": true
       }
-    ]
+    ],
+    "canDelete": true
   }
 }
 ```
@@ -182,7 +218,8 @@ While the last firing has not finished, a second run now is refused:
 the firing started, and `finishedAt`, when it ended, each an ISO 8601 date or `null`, since a
 server may not know them for an old firing. The component shows the latest firing's `startedAt`
 beside its result, in the viewer's time, and says nothing of a time when it is absent, `null` or
-not a date; it does not read `finishedAt`. The recording below is from a server that sends neither.
+not a date; it does not read `finishedAt`. The recording below is from a server with no store of
+its runs, which sends both as `null`.
 
 ```json
 {
@@ -192,7 +229,9 @@ not a date; it does not read `finishedAt`. The recording below is from a server 
       {
         "runId": "run-1",
         "threadId": "b410a72b0f63455b988d1b30af25b8e0",
-        "state": "pending"
+        "state": "pending",
+        "startedAt": null,
+        "finishedAt": null
       }
     ]
   }
