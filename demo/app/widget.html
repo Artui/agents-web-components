@@ -131,6 +131,16 @@
             (<code>data-print-all-button="false"</code>).
           </li>
           <li>
+            <strong>What prints beside the widgets.</strong> The browser prints the date, the title, this page's
+            address and the page number around each page. Pick "Page number" under "Keep of the browser's lines" and
+            print a card or the list: with the dialog's default margins the address is gone
+            (<code>data-print-page-header</code>), and other margins picked there can bring it back. Firefox keeps its
+            date with the page number, and Safari prints all of it as before. "Keep of the report's text" is about
+            Print all alone (<code>data-print-all-text</code>): with "Nothing" the paper has only the widgets, and a
+            card that a 404 took away is left out without a word; with "Notes" the report says why. With both
+            on "Nothing" there is only what the widgets draw.
+          </li>
+          <li>
             <strong>Export.</strong> Payment reminders has a table of this page's own, which offers its rows,
             so its card has an Export button. CSV and TSV are the element's: open one in a spreadsheet, where
             <code>=1+1</code> stays text and -75 a number. JSON is this page's, set as <code>exporters</code>, and the
@@ -244,6 +254,27 @@
               <option value="pin refresh">Pin and Refresh</option>
               <option value="pin refresh print export chat-about share delete">All of them</option>
               <option value="">None</option>
+            </select>
+          </label>
+          <label
+            >Keep of the browser's lines
+            <select id="print-page-header">
+              <option value="">All of them</option>
+              <option value="page-number">Page number</option>
+              <option value="date">Date</option>
+              <option value="page-number date">Page number and date</option>
+              <option value="false">Nothing</option>
+            </select>
+          </label>
+          <label
+            >Keep of the report's text
+            <select id="print-all-text">
+              <option value="">All of it</option>
+              <option value="heading">Heading</option>
+              <option value="title">Titles</option>
+              <option value="title time">Titles and times</option>
+              <option value="notes">Notes</option>
+              <option value="false">Nothing</option>
             </select>
           </label>
           <label class="check"

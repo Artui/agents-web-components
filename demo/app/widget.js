@@ -117,6 +117,12 @@ for (const name of ["delete", "share", "print", "print-all", "export"]) {
   box.addEventListener("change", set);
   set(); // A reload keeps the box as it was.
 }
+for (const name of ["print-page-header", "print-all-text"]) {
+  const choice = document.getElementById(name);
+  const set = () => list.setAttribute(`data-${name}`, choice.value); // An empty value keeps everything.
+  choice.addEventListener("change", set);
+  set(); // A reload keeps the choice as it was.
+}
 const headerButtons = document.getElementById("header-buttons");
 const placeButtons = () => {
   for (const element of document.querySelectorAll("ag-ui-widgets, ag-ui-widget")) {
