@@ -19,6 +19,7 @@ import { printOnPaper } from "./print_on_paper.js";
 import { ReadTries } from "./read_tries.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { ShareControl } from "./share_control.js";
+import { SharedMark } from "./shared_mark.js";
 import { timeInWords } from "./time_in_words.js";
 import type {
   Printable,
@@ -118,6 +119,8 @@ const CARD_PARTS = [
   "share-cancel",
   "share-agree",
   "share-status",
+  "share-refused",
+  "shared-mark",
 ].join(", ");
 
 /** What each state says under the cards; `drawn` says only that there are none. */
@@ -139,6 +142,7 @@ interface Card {
   readonly element: AgUiWidget;
   readonly deletion: DeleteControl;
   readonly sharing: ShareControl;
+  readonly mark: SharedMark;
 }
 
 /** Why a card left the list on its viewer's word, as the key of what is said of it. */
@@ -160,9 +164,10 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * when a widget of the same URL is pinned or unpinned elsewhere on the page.
  *
  * Each card has a Delete button, which asks first, unless the host turns it off
- * with `data-delete-button="false"`. A card goes once the server has no such widget.
- * Where the server says the viewer may share its widget, or take it back, a card
- * has a button for that too, which `data-share-button="false"` turns off.
+ * with `data-delete-button="false"` or the server says the viewer may not. A card goes
+ * once the server has no such widget. Where the server says the viewer may share its
+ * widget, or take it back, a card has a button for that too, or a line that says why it
+ * cannot be shared, which `data-share-button="false"` turns off. A shared one is marked.
  * The Print all button above the cards prints every card the list shows as one report,
  * and `data-print-all-button="false"` takes it off. `data-print-all-text` names what
  * stays of the text beside the widgets there, and `data-print-page-header` what stays
@@ -556,9 +561,10 @@ export class AgUiWidgets extends HTMLElement {
   #drawControls(): void {
     const deletes = this.getAttribute(DELETE_BUTTON) !== "false";
     const shares = this.getAttribute(SHARE_BUTTON) !== "false";
-    for (const { row, deletion, sharing } of this.#cards.values()) {
+    for (const { row, deletion, sharing, mark } of this.#cards.values()) {
+      mark.draw(row, this.#strings);
       sharing.draw(row, this.#strings, shares);
-      deletion.draw(row, this.#strings, deletes);
+      deletion.draw(row, this.#strings, deletes && row.deletable);
     }
   }
 
@@ -656,7 +662,7 @@ export class AgUiWidgets extends HTMLElement {
       () => whole((signal) => client.remove(signal)),
       () => this.#goneHere(card, "deleted"),
     );
-    return { element: card, deletion, sharing };
+    return { element: card, deletion, sharing, mark: new SharedMark(card) };
   }
 
   /** Show Print all while some card has a widget, or one on its way, and the browser can print. */

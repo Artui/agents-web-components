@@ -13,7 +13,9 @@
 // - POST   /widgets/<id>/actions/  ok, consent, failed or unavailable; 409 for the snapshot
 // - PUT    /widgets/<id>/pin/      and DELETE, each a 204
 // - DELETE /widgets/<id>/          a 204, and it is gone; a 403 for "november", which this
-//                                  server lets only Ana Sousa delete. A list asked for with
+//                                  server lets only Ana Sousa delete, as its row says with
+//                                  "deletable", and for "reminders", whose row still says it
+//                                  may be deleted, as after a rule changed. A list asked for with
 //                                  X-Demo-Restore has every first one again. A list asked for
 //                                  with X-Demo-Refuse-List is refused with the status it names
 // - PATCH  /widgets/<id>/          share it or take it back, where its row's "scopes" says so:
@@ -21,7 +23,8 @@
 //                                  Ana Sousa's alone and leaves the list, and "reminders" is a
 //                                  400, since its button would stop working. "invoices" is never
 //                                  offered: it has frozen paths, and a live widget with any is
-//                                  not moved
+//                                  not shared, as its row says with "shareRefused". Nor is a
+//                                  live save of one as shared: a 400 with the same "reason"
 //
 // "months" is live and holds charts alone: its amounts change at each read, and /budget is refused.
 //
@@ -187,7 +190,15 @@ function row(id) {
   const created = saves.get(id)?.createdAt ?? CREATED[id];
   const at = { createdAt: created, updatedAt: created };
   const scopes = movable(id) ? [scope === "shared" ? "personal" : "shared"] : [];
-  return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at, scopes };
+  const deletable = id !== "november";
+  const why = scope === "personal" && frozen(id) ? { shareRefused: "frozen_path" } : {};
+  return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at, scopes, deletable, ...why };
+}
+
+/** Whether the widget is live with a path that stays as it was saved, which keeps it from being shared. */
+function frozen(id) {
+  const { mode, paths } = widget(id);
+  return mode === "live" && paths.some(({ binding }) => binding === "frozen");
 }
 
 /** Whether this viewer may share the widget or take it back; of the saved ones, a snapshot or a live one with nothing frozen. */
@@ -195,7 +206,7 @@ function movable(id) {
   if (!saves.has(id)) {
     return MOVABLE.has(id);
   }
-  return saves.get(id).mode === "snapshot" || bindings(id).paths.every(({ binding }) => binding === "bound");
+  return !frozen(id);
 }
 
 /** Whether this viewer sees it: deleted it is gone, and taken back "images" is Ana Sousa's alone. */
@@ -210,7 +221,7 @@ function move(res, id, scope) {
   } else if (!movable(id)) {
     json(res, 403, { error: "This caller may not change the widget's scope." });
   } else if (id === "reminders" && scope === "shared") {
-    json(res, 400, { error: BUTTON_REFUSED, field: "scope" });
+    json(res, 400, { error: BUTTON_REFUSED, field: "scope", reason: "unavailable_button" });
   } else {
     const kept = saves.get(id);
     if (kept === undefined) {
@@ -539,6 +550,11 @@ function save(res, { saveKey, ...asked }) {
     json(res, 400, { error: "nothing in this widget can be refreshed or acted on", field: "mode" });
     return;
   }
+  if (mode === "live" && scope === "shared" && surface.source === "release") {
+    const error = 'A shared live widget cannot freeze "/release/name".';
+    json(res, 400, { error, field: "scope", reason: "frozen_path" });
+    return;
+  }
   const made = { body };
   if (saveKey !== undefined) {
     saveKeys.set(saveKey, made);
@@ -587,7 +603,7 @@ function answerSaved(res, id, route) {
 }
 
 function remove(res, id) {
-  if (id === "november") {
+  if (id === "november" || id === "reminders") {
     json(res, 403, { error: "only Ana Sousa may delete this widget" });
     return;
   }

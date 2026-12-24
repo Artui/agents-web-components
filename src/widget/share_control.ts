@@ -1,7 +1,9 @@
+import { FROZEN_PATH } from "../constants.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { CardQuestion } from "./card_question.js";
 import type { WidgetAnswer, WidgetRow, WidgetScope, WidgetStrings } from "./types.js";
+import { part, write } from "./utils.js";
 
 /** The texts of a move to each scope. */
 const WORDS = {
@@ -38,6 +40,7 @@ interface Drawn {
 /**
  * The Share of one card of the list, or its Stop sharing where the widget is
  * shared: only where the list names that scope among those the viewer may move it to.
+ * Where the list says that a frozen path alone keeps it from being shared, a line says so.
  *
  * What is asked and said is of one move. Once a read of the list finds the
  * widget in the other scope the question closes, so that no button a viewer is
@@ -48,6 +51,10 @@ export class ShareControl {
   readonly #send: (scope: WidgetScope) => Promise<WidgetAnswer<WidgetScope>>;
   readonly #moved: (scope: WidgetScope) => void;
   readonly #gone: () => void;
+  /** Why there is no Share, which stands where the answer to one would. */
+  readonly #refused = part("p", "share-refused");
+  /** Whether the answer the card shows is that same reason. */
+  #answered = false;
   #drawn: Drawn | null = null;
   /** The scope the card's button moves the widget to. */
   #to: WidgetScope = "shared";
@@ -61,6 +68,7 @@ export class ShareControl {
   ) {
     const lines = ["who", "check", "snapshot"];
     this.#question = new CardQuestion(card, "share", lines, () => void this.#move());
+    card.shadowRoot?.querySelector(".widget")?.append(this.#refused);
     this.#send = send;
     this.#moved = moved;
     this.#gone = gone;
@@ -78,6 +86,18 @@ export class ShareControl {
       this.#to = to;
       this.#question.end();
     }
+    const frozen =
+      wanted &&
+      row.shareRefused === FROZEN_PATH &&
+      to === "shared" &&
+      !row.scopes.includes("shared");
+    write(this.#refused, frozen ? strings.shareFrozenPath : "");
+    this.#refused.hidden = !frozen;
+    if (frozen && this.#answered) {
+      // The line says it from now on: not both.
+      this.#answered = false;
+      this.#question.end();
+    }
     const words = WORDS[this.#to];
     const lines = words.lines.map((key) => strings[key]);
     const text = {
@@ -91,6 +111,7 @@ export class ShareControl {
 
   async #move(): Promise<void> {
     const words = WORDS[this.#to];
+    this.#answered = false;
     this.#question.send((strings) => strings[words.sending]);
     const answer = await this.#send(this.#to);
     const { row } = this.#drawn as Drawn;
@@ -106,9 +127,13 @@ export class ShareControl {
       this.#gone();
       return;
     }
-    const { refusal, status } = answer;
+    const { refusal, reason, status } = answer;
     const why = status === 403 ? words.forbidden : words.failed;
-    this.#question.fail((strings) => refusal ?? strings[why], "share", status);
+    this.#answered = reason === FROZEN_PATH;
+    const line = this.#answered
+      ? (strings: WidgetStrings) => strings.shareFrozenPath
+      : (strings: WidgetStrings) => refusal ?? strings[why];
+    this.#question.fail(line, "share", status);
     // A read that landed meanwhile may have found the widget moved after all.
     this.#draw(this.#drawn as Drawn);
   }

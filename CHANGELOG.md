@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A card in `<ag-ui-widgets>` says what its viewer may do with it.** A row of the list may carry two optional
+  keys. With `deletable: false` the card has no Delete button; a row without the key has it, as before. With
+  `shareRefused: "frozen_path"` the card says why it has no Share button, in the new part `share-refused` and the
+  new string `shareFrozenPath`: "It cannot be shared: some of its data stays as it was saved." Any other
+  `shareRefused` says nothing. django-ag-ui sends both from 0.120.0.
+  Host opt-in: none.
+- **A shared card is marked.** "Shared" stands beside its title, in the new part `shared-mark` and the new string
+  `sharedMark`, with `data-share-button="false"` too.
+  Host opt-in: none. To have no mark, hide it: `ag-ui-widgets::part(shared-mark) { display: none }`.
+
+### Changed
+
+- **A widget refused as shared for its frozen data says so in the page's words.** The widgets contract lists an
+  optional `reason` on the `400` of a save and of a move to another scope. With `frozen_path`, the save form under
+  a drawn surface says the new `saveFrozenPath` of `A2uiStrings`, and the Share button says `shareFrozenPath`,
+  where both showed the server's English message, which can name a key of the data. Any other reason, or none,
+  still shows the server's message. `contractVersion` stays 1.
+  Host opt-in: none. A page in another language adds its own words for the three new strings.
+
 ## [0.56.0] — 2026-12-24
 
 ### Fixed

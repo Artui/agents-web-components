@@ -661,7 +661,10 @@ that does not keep the key saves again.
 
 When nothing can be kept up to date, the form says so and offers a snapshot,
 which it never picks by itself. Any refusal leaves the form open with what was
-typed, and a redraw of the surface leaves the form as it is.
+typed, and a redraw of the surface leaves the form as it is. A live widget with data that stays as it was
+saved is not shared: django-ag-ui from 0.120.0 gives the
+[reason](contract/widgets.md#why-a-scope-is-refused) `frozen_path`, and the form then says so in its own words,
+`saveFrozenPath`. For any other refusal of who can see it, it shows the server's message.
 
 A save fires `ag-ui-widget-saved` on the chat, bubbling and composed. Its `detail`
 is `{ id, scope, mode }` as the server kept them, with no title and no data:

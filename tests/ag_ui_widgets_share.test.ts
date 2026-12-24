@@ -10,7 +10,8 @@ import widgets from "./fixtures/widgets.json";
 /**
  * Share and Stop sharing on a card of `<ag-ui-widgets>`, over the list and the moves a
  * released django-ag-ui answered (`scripts/record_widget_sharing_fixture.py`). In that list
- * 1, 2 and 3 can be shared, 5 can be taken back, and 4, 6 and 7 cannot be moved.
+ * 1, 2 and 3 can be shared, 5 can be taken back, and 4, 6 and 7 cannot be moved: 4 for a
+ * frozen path. 5, 6 and 7 are shared, and 6 is the one this viewer may not delete.
  */
 
 interface Answer {
@@ -25,6 +26,7 @@ const BASE = "/agent/widgets/";
 const LIST = `GET ${BASE}`;
 const CATALOG = { catalogId: widgets.detail.body.catalogId, components: {}, renderers: {} };
 const ANSWERED = "ag-ui-widgets-loaded";
+const CANNOT = "It cannot be shared: some of its data stays as it was saved.";
 
 const patch = (id: string) => `PATCH ${BASE}${id}/`;
 
@@ -34,8 +36,9 @@ function list(change: (row: Row) => Row | null, from: Answer = A.list): Answer {
   return { status: 200, body: { widgets: rows.flatMap((row) => change({ ...row }) ?? []) } };
 }
 
-/** The list of a server older than the route, which sends no `scopes`. */
-const olderList = (): Answer => list(({ scopes: _, ...row }) => row as Row);
+/** The list of a server older than the route, which sends no `scopes` and says nothing of rights. */
+const olderList = (): Answer =>
+  list(({ scopes: _, deletable: _deletable, shareRefused: _why, ...row }) => row as Row);
 
 let sent: { route: string; init: RequestInit }[];
 let routes: Record<string, Answer[]>;
@@ -70,7 +73,8 @@ function seen(each: AgUiWidget, name: string): string | null {
   return element === null || element.closest("[hidden]") !== null ? null : element.textContent;
 }
 
-const buttons = (element: AgUiWidgets) => cards(element).map((each) => seen(each, "share"));
+const said = (element: AgUiWidgets, name: string) => cards(element).map((each) => seen(each, name));
+const buttons = (element: AgUiWidgets) => said(element, "share");
 const asks = (each: AgUiWidget) =>
   ["share-prompt", "share-who", "share-check", "share-snapshot"].map((name) => seen(each, name));
 
@@ -115,13 +119,23 @@ afterEach(() => {
 
 describe("sharing a widget from the list", () => {
   it("is recorded from the releases the script names, in the contract's shapes", () => {
-    expect([recorded.djangoAgUi, recorded.djangoSpecAgents]).toEqual(["0.114.0", "0.57.0"]);
+    expect([recorded.djangoAgUi, recorded.djangoSpecAgents]).toEqual(["0.120.0", "0.64.0"]);
     for (const { body } of [A.list, A.listShared, A.listUnseen]) {
       expect(validateBody("widgets.schema.json", "list", body).errors).toEqual([]);
     }
     for (const { body } of [A.shared, A.takenBack, A.snapshotShared, A.takenBackUnseen]) {
       expect(validateBody("widgets.schema.json", "saved", body).errors).toEqual([]);
     }
+    const refused = [A.buttonRefused, A.frozenRefused, A.hostRefused, A.saveFrozenRefused];
+    for (const { body } of refused) {
+      expect(validateBody("widgets.schema.json", "error", body).errors).toEqual([]);
+    }
+    expect(refused.map(({ body }) => body.reason)).toEqual([
+      "unavailable_button",
+      "frozen_path",
+      "no_viewer",
+      "frozen_path",
+    ]);
   });
 
   it("offers a card the scope its row names, and nothing where it names none", async () => {
@@ -276,6 +290,10 @@ describe("sharing a widget from the list", () => {
   it.each([
     ["2", A.buttonRefused, A.buttonRefused.body.error],
     ["5", A.hostRefused, A.hostRefused.body.error],
+    ["1", A.frozenRefused, CANNOT],
+    ["1", { status: 400, body: { reason: "frozen_path" } }, CANNOT],
+    ["1", { status: 400, body: { error: "No.", reason: "new_reason" } }, "No."],
+    ["1", { status: 400, body: { error: "No.", reason: 7 } }, "No."],
     ["1", A.forbidden, "You may not share this widget."],
     ["5", A.forbidden, "You may not stop sharing this widget."],
     ["1", { status: 400, body: { error: 7 } }, "Could not share the widget."],
@@ -457,5 +475,105 @@ describe("sharing a widget from the list", () => {
     press(one, "share", "share-agree");
     await settle();
     expect(seen(one, "share-status")).toBe("Open invoices: partilhado.");
+  });
+});
+
+describe("what a row says of its viewer's rights", () => {
+  it("offers no Delete where the row says the viewer may not, and offers it without the key", async () => {
+    const element = await mount();
+    const deletes = () => said(element, "delete");
+    expect(deletes()).toEqual(["Delete", "Delete", "Delete", "Delete", "Delete", null, "Delete"]);
+    routes[LIST] = [olderList()];
+    await element.reload();
+    expect(deletes()).toEqual(ids(element).map(() => "Delete"));
+    // Only a plain false is a refusal.
+    routes[LIST] = [list((row) => ({ ...row, deletable: null }))];
+    await element.reload();
+    expect(deletes()).toEqual(ids(element).map(() => "Delete"));
+  });
+
+  it("closes the delete question of a widget the viewer may no longer delete", async () => {
+    const element = await mount();
+    const one = card(element, "1");
+    press(one, "delete");
+    routes[LIST] = [list((row) => ({ ...row, deletable: false }))];
+    await element.reload();
+    expect([seen(one, "delete"), seen(one, "delete-question")]).toEqual([null, null]);
+  });
+
+  it("says why a widget cannot be shared, in the host's words, and names no path", async () => {
+    const element = await mount();
+    const why = () => said(element, "share-refused");
+    expect(why()).toEqual([null, null, null, CANNOT, null, null, null]);
+    element.strings = { shareFrozenPath: "Tem dados fixos." };
+    expect(why()[3]).toBe("Tem dados fixos.");
+    element.setAttribute("data-share-button", "false");
+    expect(why()).toEqual(ids(element).map(() => null));
+  });
+
+  it.each([
+    ["an unknown reason", { shareRefused: "new_reason" }],
+    ["no reason", { shareRefused: undefined }],
+    ["a reason that is no text", { shareRefused: ["frozen_path"] }],
+    ["a widget that is shared", { shareRefused: "frozen_path", scope: "shared" }],
+    ["a widget the viewer may share", { shareRefused: "frozen_path", scopes: ["shared"] }],
+  ])("says nothing of sharing for %s", async (_name, row) => {
+    routes[LIST] = [list((from) => ({ ...from, ...row }))];
+    const element = await mount();
+    expect(said(element, "share-refused")).toEqual(ids(element).map(() => null));
+  });
+
+  it("says it once where the list learns it after the refusal", async () => {
+    const frozen = list((row) =>
+      row.id === "1" ? { ...row, scopes: [], shareRefused: "frozen_path" } : row,
+    );
+    routes[LIST] = [A.list, frozen];
+    routes[patch("1")] = [A.frozenRefused];
+    const element = await mount();
+    const one = card(element, "1");
+    press(one, "share", "share-agree");
+    await settle();
+    expect([seen(one, "share-status"), seen(one, "share-refused")]).toEqual([CANNOT, null]);
+    await element.reload();
+    expect([seen(one, "share-status"), seen(one, "share-refused")]).toEqual(["", CANNOT]);
+  });
+
+  it("keeps another answer beside the reason", async () => {
+    const frozen = list((row) =>
+      row.id === "5" ? { ...row, scope: "personal", scopes: [], shareRefused: "frozen_path" } : row,
+    );
+    routes[LIST] = [A.list, frozen];
+    routes[patch("5")] = [A.takenBackUnseen];
+    const element = await mount();
+    const five = card(element, "5");
+    press(five, "share", "share-agree");
+    await settle();
+    expect([seen(five, "share-status"), seen(five, "share-refused")]).toEqual([
+      "Team pipeline is no longer shared.",
+      CANNOT,
+    ]);
+  });
+
+  it("marks a shared widget, as the list has it and as a move leaves it", async () => {
+    routes[LIST] = [A.list, A.listShared, A.list];
+    routes[patch("1")] = [A.shared, A.takenBack];
+    const element = await mount({ "data-share-button": "false" });
+    const marks = () => said(element, "shared-mark");
+    expect(marks()).toEqual([null, null, null, null, "Shared", "Shared", "Shared"]);
+    element.strings = { sharedMark: "Partilhado" };
+    expect(marks()[4]).toBe("Partilhado");
+    element.removeAttribute("data-share-button");
+    const one = card(element, "1");
+    holding = LIST;
+    press(one, "share", "share-agree");
+    await settle();
+    // Before the list is read again.
+    expect(marks()[0]).toBe("Partilhado");
+    held.pop()?.();
+    holding = null;
+    await settle();
+    press(one, "share", "share-agree");
+    await settle();
+    expect(marks()[0]).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 {
   "recordedBy": "record_widget_sharing_fixture.py",
-  "djangoAgUi": "0.114.0",
-  "djangoSpecAgents": "0.57.0",
+  "djangoAgUi": "0.120.0",
+  "djangoSpecAgents": "0.64.0",
   "answers": {
     "list": {
       "status": 200,
@@ -17,7 +17,8 @@
             "updatedAt": "2026-12-14T12:00:00+00:00",
             "scopes": [
               "shared"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "2",
@@ -29,7 +30,8 @@
             "updatedAt": "2026-12-14T11:00:00+00:00",
             "scopes": [
               "shared"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "3",
@@ -43,7 +45,8 @@
             "updatedAt": "2026-12-14T10:00:00+00:00",
             "scopes": [
               "shared"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "4",
@@ -53,7 +56,9 @@
             "pinned": false,
             "createdAt": "2026-12-14T09:00:00+00:00",
             "updatedAt": "2026-12-14T09:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": true,
+            "shareRefused": "frozen_path"
           },
           {
             "id": "5",
@@ -65,7 +70,8 @@
             "updatedAt": "2026-12-14T08:00:00+00:00",
             "scopes": [
               "personal"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "6",
@@ -77,7 +83,8 @@
             "pinned": false,
             "createdAt": "2026-12-14T07:00:00+00:00",
             "updatedAt": "2026-12-14T07:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": false
           },
           {
             "id": "7",
@@ -88,7 +95,8 @@
             "pinned": false,
             "createdAt": "2026-12-14T06:00:00+00:00",
             "updatedAt": "2026-12-14T06:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": true
           }
         ],
         "modes": {
@@ -138,7 +146,8 @@
             "updatedAt": "2026-12-14T12:00:00+00:00",
             "scopes": [
               "personal"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "2",
@@ -150,7 +159,8 @@
             "updatedAt": "2026-12-14T11:00:00+00:00",
             "scopes": [
               "shared"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "3",
@@ -164,7 +174,8 @@
             "updatedAt": "2026-12-14T10:00:00+00:00",
             "scopes": [
               "shared"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "4",
@@ -174,7 +185,9 @@
             "pinned": false,
             "createdAt": "2026-12-14T09:00:00+00:00",
             "updatedAt": "2026-12-14T09:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": true,
+            "shareRefused": "frozen_path"
           },
           {
             "id": "5",
@@ -186,7 +199,8 @@
             "updatedAt": "2026-12-14T08:00:00+00:00",
             "scopes": [
               "personal"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "6",
@@ -198,7 +212,8 @@
             "pinned": false,
             "createdAt": "2026-12-14T07:00:00+00:00",
             "updatedAt": "2026-12-14T07:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": false
           },
           {
             "id": "7",
@@ -209,7 +224,8 @@
             "pinned": false,
             "createdAt": "2026-12-14T06:00:00+00:00",
             "updatedAt": "2026-12-14T06:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": true
           }
         ],
         "modes": {
@@ -272,21 +288,24 @@
       "status": 400,
       "body": {
         "error": "The button \"press\" would stop working once shared: a shared widget fixes ['message'] to a value the tool's schema does not list. Saving the widget again as shared, from the chat, may bind the button another way.",
-        "field": "scope"
+        "field": "scope",
+        "reason": "unavailable_button"
       }
     },
     "frozenRefused": {
       "status": 400,
       "body": {
         "error": "A shared live widget cannot freeze \"/invoices\".",
-        "field": "scope"
+        "field": "scope",
+        "reason": "frozen_path"
       }
     },
     "hostRefused": {
       "status": 400,
       "body": {
         "error": "Nobody would see the widget once it is personal, so delete it instead.",
-        "field": "scope"
+        "field": "scope",
+        "reason": "no_viewer"
       }
     },
     "forbidden": {
@@ -330,7 +349,8 @@
             "updatedAt": "2026-12-14T12:00:00+00:00",
             "scopes": [
               "shared"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "2",
@@ -342,7 +362,8 @@
             "updatedAt": "2026-12-14T11:00:00+00:00",
             "scopes": [
               "shared"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "3",
@@ -356,7 +377,8 @@
             "updatedAt": "2026-12-14T10:00:00+00:00",
             "scopes": [
               "personal"
-            ]
+            ],
+            "deletable": true
           },
           {
             "id": "4",
@@ -366,7 +388,9 @@
             "pinned": false,
             "createdAt": "2026-12-14T09:00:00+00:00",
             "updatedAt": "2026-12-14T09:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": true,
+            "shareRefused": "frozen_path"
           },
           {
             "id": "6",
@@ -378,7 +402,8 @@
             "pinned": false,
             "createdAt": "2026-12-14T07:00:00+00:00",
             "updatedAt": "2026-12-14T07:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": false
           },
           {
             "id": "7",
@@ -389,7 +414,8 @@
             "pinned": false,
             "createdAt": "2026-12-14T06:00:00+00:00",
             "updatedAt": "2026-12-14T06:00:00+00:00",
-            "scopes": []
+            "scopes": [],
+            "deletable": true
           }
         ],
         "modes": {
@@ -408,6 +434,14 @@
       "status": 404,
       "body": {
         "error": "not found"
+      }
+    },
+    "saveFrozenRefused": {
+      "status": 400,
+      "body": {
+        "error": "A shared live widget cannot freeze \"/title\".",
+        "field": "scope",
+        "reason": "frozen_path"
       }
     }
   }

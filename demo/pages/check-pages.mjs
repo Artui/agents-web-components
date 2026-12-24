@@ -110,7 +110,10 @@ await check("a hosted list deletes one widget and says why it keeps another", as
     await card.locator('[part~="delete-agree"]').click();
     return card;
   };
-  const kept = await destroy("november");
+  const november = list.locator('ag-ui-widget[widget-id="november"]');
+  await november.locator('[part~="shared-mark"]').waitFor({ timeout: 15_000 });
+  expect(!(await november.locator('[part~="delete"]').isVisible()), "november offers a delete");
+  const kept = await destroy("reminders");
   await kept.getByText("You may not delete this widget.").waitFor({ timeout: 10_000 });
   const gone = await destroy("invoices");
   await gone.waitFor({ state: "detached", timeout: 10_000 });

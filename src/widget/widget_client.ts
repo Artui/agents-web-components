@@ -136,8 +136,8 @@ async function answer<T>(
     }
     const wait = response.headers.get("Retry-After") ?? "";
     const retryAfter = /^\d+$/.test(wait) ? Number(wait) : null;
-    const refusal = status === 400 ? readRefusal(await response.json()) : null;
-    return { body: null, status, retryAfter, ...(refusal === null ? {} : { refusal }) };
+    const refused = status === 400 ? readRefusal(await response.json()) : {};
+    return { body: null, status, retryAfter, ...refused };
   } catch {
     return { body: null, status, retryAfter: null };
   }
@@ -152,8 +152,10 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-function readRefusal(body: unknown): string | null {
-  return isObject(body) ? text(body["error"]) : null;
+function readRefusal(body: unknown): { refusal?: string; reason?: string } {
+  const said = isObject(body) ? body : {};
+  const [refusal, reason] = [text(said["error"]), text(said["reason"])];
+  return { ...(refusal === null ? {} : { refusal }), ...(reason === null ? {} : { reason }) };
 }
 
 function readScope(body: unknown): WidgetScope | null {
@@ -170,13 +172,18 @@ function readList(body: unknown): readonly WidgetRow[] | null {
   for (const row of body["widgets"] as readonly unknown[]) {
     const id = isObject(row) ? text(row["id"]) : null;
     if (id !== null && !isDotSegment(id)) {
-      const { title, scope, mode, scopes } = row as Record<string, unknown>;
+      const { title, scope, mode, scopes, deletable, shareRefused } = row as Record<
+        string,
+        unknown
+      >;
       rows.set(id, {
         id,
         title: text(title) ?? id,
         shared: scope === "shared",
         snapshot: mode === "snapshot",
         scopes: Array.isArray(scopes) ? scopes : [],
+        deletable: deletable !== false,
+        shareRefused: text(shareRefused),
       });
     }
   }

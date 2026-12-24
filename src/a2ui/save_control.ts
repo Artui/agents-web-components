@@ -1,3 +1,4 @@
+import { FROZEN_PATH } from "../constants.js";
 import { randomRunId } from "../core/random_run_id.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
@@ -43,6 +44,7 @@ const DEFAULT_STRINGS: A2uiStrings = {
   saveUnbound: "These buttons will not work in the saved widget:",
   saveTitleMissing: "Give it a title.",
   saveScopeRefused: "It cannot be saved for these people.",
+  saveFrozenPath: "It cannot be shared: some of its data would stay as it is now.",
   saveModeRefused: "Nothing here can be kept up to date.",
   saveOfferSnapshot: "Keep it as it is now instead",
   saveForbidden: "You may not save it this way.",
@@ -88,7 +90,7 @@ interface Refusal {
   readonly status: number | null;
   readonly error: string | null;
   readonly field: string | null;
-  /** Which of a save's two 409s it is. */
+  /** Which of a save's two 409s it is, or why a `400` refused the scope. */
   readonly reason: string | null;
   /** The `Retry-After`, in seconds. */
   readonly wait: number | null;
@@ -550,7 +552,10 @@ export class SaveControl {
       fault(form.title, form.titleError, refusal.error ?? strings.saveFailed);
       control = form.title;
     } else if (beside === "scope") {
-      form.scopeError.textContent = refusal.error ?? strings.saveScopeRefused;
+      form.scopeError.textContent =
+        refusal.reason === FROZEN_PATH
+          ? strings.saveFrozenPath
+          : (refusal.error ?? strings.saveScopeRefused);
       control = form.scopes.querySelector("input:checked");
     } else if (beside === "mode" && mode === "live") {
       form.modeError.textContent = strings.saveModeRefused;

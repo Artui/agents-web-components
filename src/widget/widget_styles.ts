@@ -94,6 +94,20 @@ const HOST_STYLES = `
   font-size: 1em;
   font-weight: 600;
 }
+/* A word and not a control: no border, and rounder than the buttons beside it. */
+.shared-mark {
+  flex: none;
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--_hover);
+  color: var(--_ink-2);
+  font-size: var(--_text-xs);
+}
+/* A card with nothing drawn has no title for it to stand beside. */
+.title[hidden] + .shared-mark {
+  display: none;
+}
 .frame-button {
   max-width: 100%;
   padding: 3px 10px;
@@ -160,6 +174,7 @@ const HOST_STYLES = `
 .saved,
 .frozen,
 .question-status,
+.share-refused,
 .messages,
 .messages p {
   margin: 0;
