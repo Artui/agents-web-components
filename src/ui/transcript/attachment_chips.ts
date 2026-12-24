@@ -1,5 +1,6 @@
-import { ICON_FILE, ICON_FILE_IMAGE, ICON_FILE_PDF, ICON_FILE_TEXT } from "../../constants.js";
 import type { AttachmentRef } from "../../core/attachment.js";
+import { formatBytes } from "./format_bytes.js";
+import { iconFor } from "./icon_for.js";
 
 /**
  * Render the read-only attachment chips on a sent user message bubble and on
@@ -41,42 +42,4 @@ function renderChip(ref: AttachmentRef): HTMLDivElement {
 
   chip.append(icon, name, size);
   return chip;
-}
-
-/**
- * A coarse type mark for a chip — image, PDF, text document, or generic file —
- * as inline SVG markup rather than a character, so it matches the composer's
- * SVG buttons in weight and takes the glyph size and `currentColor`, which
- * emoji do not.
- *
- * The MIME string only selects among author-written constants and is never
- * interpolated into one, so the result is safe to assign as markup.
- */
-export function iconFor(mime: string): string {
-  if (mime.startsWith("image/")) {
-    return ICON_FILE_IMAGE;
-  }
-  if (mime === "application/pdf") {
-    return ICON_FILE_PDF;
-  }
-  if (mime.startsWith("text/")) {
-    return ICON_FILE_TEXT;
-  }
-  return ICON_FILE;
-}
-
-/** A compact human-readable byte size (e.g. `1.2 MB`). */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  const rounded = value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
-  return `${rounded} ${units[unit]}`;
 }

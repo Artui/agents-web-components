@@ -1,6 +1,7 @@
 import { fillUiString } from "../fill_ui_string.js";
 import { renderRunNotice } from "../progress/run_notice.js";
-import { formatBytes, iconFor } from "../transcript/attachment_chips.js";
+import { formatBytes } from "../transcript/format_bytes.js";
+import { iconFor } from "../transcript/icon_for.js";
 import type { UiStrings } from "../ui_strings.js";
 import { modelFileData } from "./model_file_data.js";
 import { saveModelFile } from "./save_model_file.js";
