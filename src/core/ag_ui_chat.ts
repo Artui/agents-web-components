@@ -36,10 +36,11 @@ import {
 } from "../constants.js";
 import type { Skill } from "../skills/skill.js";
 import { SkillCatalog } from "../skills/skill_catalog.js";
-// biome-ignore lint/style/useImportType: the emitted declaration file copies this form
-import { type ChatCorner, type ChatSurfaceReport } from "../tools/chat_surface_tools.js";
+import type { ChatSurfaceReport } from "../tools/chat_surface_tools.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ClientTool } from "../tools/client_tool_registry.js";
+// biome-ignore lint/style/useImportType: the emitted declaration file copies this form
+import type { ChatCorner } from "../tools/is_chat_corner.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ResolvePageTarget } from "../tools/page_action_tools.js";
 import { createPageMapContext, type PageMap } from "../tools/page_map.js";

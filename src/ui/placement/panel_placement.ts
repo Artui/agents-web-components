@@ -1,5 +1,6 @@
 import { EDGE_MARGIN, SCREEN_EDGE_MARGIN, STORAGE_ROOT } from "../../constants.js";
-import type { ChatCorner, ChatSurfaceReport } from "../../tools/chat_surface_tools.js";
+import type { ChatSurfaceReport } from "../../tools/chat_surface_tools.js";
+import type { ChatCorner } from "../../tools/is_chat_corner.js";
 import type { UiStrings } from "../ui_strings.js";
 import { clampLauncher } from "./clamp_launcher.js";
 import { clampPanel } from "./clamp_panel.js";

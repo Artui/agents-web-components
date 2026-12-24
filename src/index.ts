@@ -173,14 +173,12 @@ export { type TextLikeElement, type TypeOptions, typeInto } from "./dom/type_int
 export type { EditorSkill, EditorSkillDraft } from "./skills/editor_skill.js";
 export type { Skill } from "./skills/skill.js";
 export {
-  CHAT_CORNERS,
-  type ChatCorner,
   type ChatSurface,
   type ChatSurfaceReport,
   createChatSurfaceTools,
-  isChatCorner,
 } from "./tools/chat_surface_tools.js";
 export { type ClientTool, ClientToolRegistry } from "./tools/client_tool_registry.js";
+export { CHAT_CORNERS, type ChatCorner, isChatCorner } from "./tools/is_chat_corner.js";
 export { isDestructive } from "./tools/is_destructive.js";
 export { isNavigates } from "./tools/is_navigates.js";
 export {
