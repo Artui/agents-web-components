@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
 
+### Fixed
+
+- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
+  UTF-16 units was compared one unit at a time. A trigger is still one code point.
+  Host opt-in: none. A host owes nothing.
+
 ## [0.58.0] — 2026-12-24
 
 ### Changed
