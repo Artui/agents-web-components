@@ -3316,12 +3316,18 @@ the holder's <code>color</code>, so make that transparent and paint yours as its
 </code></pre></div>
 <p>A slot cannot be used, since the row repeats and a named slot can only be filled once.</p>
 <h3 id="child-sessions">Child sessions<a class="headerlink" href="#child-sessions" title="Permanent link">&para;</a></h3>
-<p>A child session (the agent runtime's <code>start_session</code>) runs headless in a thread
-of its own and sends nothing into the parent's stream. What persists is its
-receipt, the call's tool result (<code>{ agent_id, thread_id, run_id, note }</code>), so the
-link is read from that, on the live result and on a restore alike: <strong>the card
-that started a child links to the child's thread, and still does after a
-reload.</strong> A refusal, or any other result, draws no link.</p>
+<p>A child session (the agent runtime's <code>start_session</code>, or <code>delegate_to</code> for an
+agent the person mentioned) runs headless in a thread of its own and sends
+nothing into the parent's stream. What persists is its receipt, the call's tool
+result (<code>{ agent_id, thread_id, run_id, note }</code>), so the link is read from that,
+on the live result and on a restore alike: <strong>the card that started a child links
+to the child's thread, and still does after a reload.</strong> A refusal, or any other
+result, draws no link.</p>
+<p><code>delegate_to</code> only queues the work, so its receipt's <code>run_id</code> is <code>null</code>. Until a
+worker starts it, a server may hold nothing for the thread (django-ag-ui lists no
+row for it and answers <code>404</code> for its history). The link then opens an empty
+thread, with no error and no breadcrumb, and django-ag-ui refuses a message sent
+there.</p>
 <ul>
 <li><strong>A child that needs you.</strong> When the thread list the chat holds (the drawer's
   listing, or <code>data-thread-status</code>'s watch) shows the child's row <code>waiting</code>, the

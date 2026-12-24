@@ -2309,6 +2309,34 @@ showing the week it loaded.</p>
 <p>It fires <strong>once per interaction</strong>, not once per tool round, and it fires on completion, error and
 cancellation alike — a partial write is still a write. A capability load (an agent skill activating)
 is not counted: it moves nothing a host renders.</p>
+<p><strong>It also fires for a run the chat only found over.</strong> A chat that follows its server's runs
+(<code>data-detach-runs</code> with <code>data-thread-status</code> or <code>data-poll-runs</code>) draws a run that started and ended
+between two checks, and fires once that run is on screen. The event differs from a live run's:</p>
+<ul>
+<li><code>tools</code> lists the calls the redraw added, in the order the thread stores them, each <code>"server"</code>
+  unless this chat has a client tool registered under that name. Such a call ran in another page, not
+  in your handler. A call already on screen is not listed.</li>
+<li><code>invalidated</code> is always empty, so refetch everything, as for a server that announces nothing.</li>
+<li><code>outcome</code> is <code>"failed"</code>, with no <code>error</code>, when the server says the run failed, and otherwise
+  <code>"completed"</code>. <strong>A run cancelled or timed out reads <code>"completed"</code> too</strong>: the server gives one status
+  for all three.</li>
+</ul>
+<p>It does not fire for a run that ended before the thread was opened, nor when the server did not say,
+as the thread opened, whether one had. It does not fire for a load that fails; the retry that draws the
+run fires. If the chat connected to a run and lost it, that was reported as <code>"failed"</code> then, and the
+later redraw reports nothing more: a call the run made after that is in no event.</p>
+<p><strong>A run found waiting for an approval is listed only in part</strong>, whether the chat found it while
+following the server's runs or by opening the thread. Nothing fires while it waits, although it may
+have written something first.</p>
+<ul>
+<li>Answered here, its event's <code>tools</code> holds only the calls made after the answer: neither the approved
+  call nor those before it.</li>
+<li>Answered elsewhere, the chat still offers the approval and fires nothing until the person presses
+  Stop. That fires <code>"stopped"</code> with no <code>tools</code>. If the run is then found over, a second event lists
+  only the calls that were not on screen.</li>
+</ul>
+<p>The listener above skips an event that names no server call. A page that must not miss these writes
+refetches on every event, whatever <code>tools</code> holds.</p>
 <p>A run a switch stopped reports <code>outcome: "stopped"</code> whichever thread is on screen when it does,
 so a listener that marks attention or counts completions tells a cancelled run's late event from a
 finished one by <code>outcome</code>, not by <code>threadId</code>.</p>

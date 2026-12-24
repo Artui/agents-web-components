@@ -2500,6 +2500,9 @@ neutral in one.</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatRelativeTime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nx">rtf</span><span class="p">.</span><span class="nx">format</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">((</span><span class="nx">ts</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">())</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">60000</span><span class="p">),</span><span class="w"> </span><span class="s2">"minute"</span><span class="p">);</span>
 </code></pre></div>
+<p>It is called for each row when the list is drawn, and again <strong>every minute while the list is open</strong> and
+the page is visible, so keep it cheap. The property is read at each call: one set while a list is open
+is used from the next minute.</p>
 <p><code>relativeTime</code> is exported too, for a host that wants to build on the built-in
 rather than replace it.</p>
 <h2 id="message-actions-copy-retry-feedback">Message actions: copy, retry, feedback<a class="headerlink" href="#message-actions-copy-retry-feedback" title="Permanent link">&para;</a></h2>

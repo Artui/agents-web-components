@@ -2429,7 +2429,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-poll-runs</code></td>
 <td>—</td>
-<td>Opt-in, live. With <code>data-detach-runs</code> and <code>data-threads-url</code>, the chat asks the open thread's run log every five seconds while idle and joins a run the server started there by itself (a child's report waking its parent, say), or restores the thread when that run parked on an approval, with no thread watch. Under <code>data-thread-status</code> the watch already does this; see <a href="../concepts/#runs-that-outlive-their-connection">Runs that outlive their connection</a>.</td>
+<td>Opt-in, live. With <code>data-detach-runs</code> and <code>data-threads-url</code>, the chat asks the open thread's run log every five seconds while idle and joins a run the server started there by itself (a child's report waking its parent, say), or restores the thread when that run parked on an approval or was over before the chat looked, with no thread watch. Under <code>data-thread-status</code> the watch already does this; see <a href="../concepts/#runs-that-outlive-their-connection">Runs that outlive their connection</a>.</td>
 </tr>
 <tr>
 <td><code>data-retry-unauthorized</code></td>

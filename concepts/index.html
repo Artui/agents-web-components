@@ -2586,6 +2586,8 @@ mount with <code>run_store=</code> and <code>RUN_TIMEOUT_SECONDS</code> set, ser
 </ul>
 </li>
 </ul>
+<p>A run that started and ended between two checks is drawn too: the thread is restored once for
+  it, and what the composer holds, the reader's place and the focus stay.</p>
 <p>Either way the join is the one a restore makes. A run still going is replayed: the replay's
   snapshot redraws the transcript and the answer streams in, and a turn typed meanwhile waits
   in the composer's queue. A run the server parked (<code>waiting</code>) has no stream left, so the

@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-4LM2PYUW.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-GN2TA5LS.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HUFYA63U.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N56AOA6C.js", "/agents-web-components.chunks/chunk-PM67SLFD.js", "/agents-web-components.chunks/chunk-RJUR73ZQ.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-VDAQGTGF.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-XULYTJYH.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-NFYRNQSE.js", "/agents-web-components.chunks/mentions_menu_view-ZCSMPRVT.js", "/agents-web-components.chunks/routines_panel-LLHLTLAK.js", "/agents-web-components.chunks/skill_editor_panel-H3GCD3HX.js", "/agents-web-components.chunks/skills_menu_view-ZCZC65FK.js", "/agents-web-components.chunks/subagent_feed-AJZCZ7LC.js", "/agents-web-components.chunks/upload_tray-7CBDUYWY.js", "/agents-web-components.chunks/voice_mic-CTNKPWDO.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/scenarios.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7PPUZA4S.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-GL2SSO6R.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HUFYA63U.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N56AOA6C.js", "/agents-web-components.chunks/chunk-PM67SLFD.js", "/agents-web-components.chunks/chunk-RJUR73ZQ.js", "/agents-web-components.chunks/chunk-RZUMJJFO.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-WWULFWND.js", "/agents-web-components.chunks/chunk-XULYTJYH.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-Y6TV7AYP.js", "/agents-web-components.chunks/mentions_menu_view-ZCSMPRVT.js", "/agents-web-components.chunks/routines_panel-CLWIX3NP.js", "/agents-web-components.chunks/skill_editor_panel-56RAY2FC.js", "/agents-web-components.chunks/skills_menu_view-ZCZC65FK.js", "/agents-web-components.chunks/subagent_feed-YGUYGZAM.js", "/agents-web-components.chunks/upload_tray-YYBGUO76.js", "/agents-web-components.chunks/voice_mic-2EUNLMT4.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -175,6 +175,12 @@
   var at = (offset) => new Date(started + offset).toISOString();
   var NOTE = "The child session is running in its own thread. This is an acceptance receipt, not a result. Do not claim completion or invent findings. Its report will be delivered after it settles.";
   var receipt = (agentId, threadId) => JSON.stringify({ agent_id: agentId, thread_id: threadId, run_id: `run-${threadId}`, note: NOTE });
+  var queued = (agentId, threadId) => JSON.stringify({ agent_id: agentId, thread_id: threadId, run_id: null, note: NOTE });
+  var delegate = (callId, handle, task) => ({
+    id: callId,
+    type: "function",
+    function: { name: "delegate_to", arguments: JSON.stringify({ handle, task }) }
+  });
   var start = (callId, agent, prompt) => ({
     id: callId,
     type: "function",
@@ -299,12 +305,14 @@ ${body3}
             content: "",
             toolCalls: [
               start("p-call-1", "researcher", "Reconcile the March invoices"),
-              start("p-call-2", "supplier-check", "Check the suppliers on the March invoices")
+              start("p-call-2", "supplier-check", "Check the suppliers on the March invoices"),
+              delegate("p-call-3", "archivist", "File the March invoices once they are reconciled")
             ]
           },
           { id: "p-r1", role: "tool", toolCallId: "p-call-1", content: receipt("researcher", "children-invoices") },
           { id: "p-r2", role: "tool", toolCallId: "p-call-2", content: receipt("supplier-check", "children-suppliers") },
-          { id: "p-a2", role: "assistant", content: "Two child sessions are on it; each has its own thread." },
+          { id: "p-r3", role: "tool", toolCallId: "p-call-3", content: queued("archivist", "children-queued") },
+          { id: "p-a2", role: "assistant", content: "Two child sessions are on it, and filing waits its turn; each has its own thread." },
           // A child's report woke this thread: the wake line and the framed report are marked
           // by origin, as django-ag-ui 0.91.0 replays them, and draw as no bubble and a card.
           { id: "p-u2", role: "user", content: "Messages are waiting for you.", metadata: { origin: "wake" } },
@@ -1015,6 +1023,13 @@ data: ${body3}
     "so the server started this run on the thread by itself, ",
     "and the chat already showing the thread joined it."
   ];
+  var BRIEF_REPORT = ["A child reported back in brief: this run was over before the chat looked."];
+  function reportFor(asked) {
+    if (/report in brief/i.test(asked)) {
+      return BRIEF_REPORT;
+    }
+    return /report back/i.test(asked) ? REPORT : null;
+  }
   var threads3 = /* @__PURE__ */ new Map();
   function thread(threadId) {
     let row2 = threads3.get(threadId);
@@ -1075,7 +1090,7 @@ data: ${body3}
       }
     });
   }
-  function startRun(res, body3, queued = false, answer4 = ANSWER2) {
+  function startRun(res, body3, queued2 = false, answer4 = ANSWER2) {
     const threadId = body3.threadId;
     const row2 = thread(threadId);
     if (row2.run !== null && !row2.run.done) {
@@ -1104,7 +1119,7 @@ data: ${body3}
       done: false,
       detach: body3.forwardedProps?.detach === true,
       cancelAt: null,
-      origin: queued ? null : res,
+      origin: queued2 ? null : res,
       timer: null
     };
     row2.run = run6;
@@ -1129,14 +1144,15 @@ data: ${body3}
         ...cancelled ? {} : { outcome: { type: "success" } }
       });
       end(run6, row2);
-      if (!cancelled && answer4 !== REPORT && /report back/i.test(asked?.content ?? "")) {
+      const report = answer4 === ANSWER2 ? reportFor(asked?.content ?? "") : null;
+      if (!cancelled && report !== null) {
         setTimeout(() => {
           const woken = { threadId, messages: row2.messages, forwardedProps: { detach: true } };
-          startRun(null, woken, true, REPORT);
+          startRun(null, woken, true, report);
         }, WAKE_MS);
       }
     }, CHUNK_MS);
-    if (queued) {
+    if (queued2) {
       if (res !== null) {
         json(res, 200, { thread_id: threadId, run_id: run6.runId });
       }
@@ -1499,7 +1515,7 @@ data: ${body3}
     }
     child.done();
   }
-  function delegate(res, agent, { task = false, stoppable = true, refuse = false } = {}) {
+  function delegate2(res, agent, { task = false, stoppable = true, refuse = false } = {}) {
     const call = `call-${agent}-${Date.now().toString(36)}`;
     const child = { res, agent, call, refuse, open: true, stopping: false };
     const over = new Promise((resolve) => {
@@ -1565,13 +1581,13 @@ data: ${body3}
       res.writeHead(200, { "content-type": "text/event-stream" });
       emit(res, { type: "RUN_STARTED", threadId, runId });
       if (/background/i.test(prompt)) {
-        await delegate(res, "researcher", { task: true });
+        await delegate2(res, "researcher", { task: true });
       } else if (/older server/i.test(prompt)) {
-        await delegate(res, "researcher", { stoppable: false });
+        await delegate2(res, "researcher", { stoppable: false });
       } else if (/refuse/i.test(prompt)) {
-        await delegate(res, "researcher", { refuse: true });
+        await delegate2(res, "researcher", { refuse: true });
       } else {
-        await Promise.all([delegate(res, "researcher"), delegate(res, "auditor")]);
+        await Promise.all([delegate2(res, "researcher"), delegate2(res, "auditor")]);
       }
       text(res, `${runId}-done`, "That is every sub-agent accounted for.");
       emit(res, { type: "RUN_FINISHED", threadId, runId });
