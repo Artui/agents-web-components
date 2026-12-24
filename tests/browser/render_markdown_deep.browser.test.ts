@@ -130,6 +130,93 @@ describe("renderMarkdown, HTML nested past the cap", () => {
   });
 });
 
+/** How many elements the browser itself makes of `html`. */
+const elementsIn = (html: string): number =>
+  new DOMParser().parseFromString(html, "text/html").querySelectorAll("*").length;
+
+const OPEN = 150;
+const BLOCKS = 100;
+
+const unclosed = (tag: (index: number) => string): string =>
+  Array.from({ length: OPEN }, (_, index) => tag(index)).join("");
+
+const BOLD = unclosed((index) => `<b id=${index}>`);
+
+/** Expects the browser to copy every open tag into every block, and the text to be drawn as typed. */
+function expectReopenedAndRefused(text: string): void {
+  expect(elementsIn(text)).toBeGreaterThan(OPEN * BLOCKS);
+  const host = drawn(renderMarkdown(text));
+  expect(host.textContent).toBe(text);
+  expect(tagsIn(host)).toEqual(["p"]);
+}
+
+describe("renderMarkdown, formatting tags left open over many blocks", () => {
+  it.each([
+    "<p>x",
+    "<p>x</p>",
+    "<li>x",
+    "<dd>x",
+    "<dt>x",
+    "<h2>x</h2>",
+    "<div>x</div>",
+    "<p></i>x",
+    "<p><i>x</i>",
+    "<p>&amp;",
+    "<p><!-- -->x",
+    "<p><img>",
+    "<p><svg></svg>",
+    "<p><table>x</table>",
+  ])("counts what %s reopens", (block) => {
+    expectReopenedAndRefused(`<div><p>${BOLD}${block.repeat(BLOCKS)}`);
+  });
+
+  it.each(["<tr>x", "<tbody>x", "<tr><p>x"])("counts what %s puts before its table", (row) => {
+    expectReopenedAndRefused(`<div><table>${BOLD}${row.repeat(BLOCKS)}`);
+  });
+
+  it.each([
+    ["with a closing tag in an attribute", (index: number) => `<b title="</b>${index}">`],
+    ["whose attribute holds the end of a tag", (index: number) => `<b title=">${index}">`],
+    ["with a line break in the tag", (index: number) => `<b\nid=${index}>`],
+    ["in capitals", (index: number) => `<B ID=${index}>`],
+    ["that look self-closed", (index: number) => `<b id="${index}"/>`],
+    ["closed in a comment", (index: number) => `<b id=${index}><!-- </b> -->`],
+    ["closed in a declaration", (index: number) => `<b id=${index}><!x </b>`],
+    ["closed in a style", (index: number) => `<b id=${index}><style></b></style>`],
+    ["closed by another's tag", (index: number) => `<b id=${index}></i>`],
+    ["whose parent is closed", (index: number) => `<span><b id=${index}></span>`],
+  ])("counts tags %s", (_name, tag) => {
+    const text = `<div><p>${unclosed(tag)}${"<p>x".repeat(BLOCKS)}`;
+
+    expect(elementsIn(text)).toBeGreaterThan(OPEN * BLOCKS);
+    // The line break in a tag is drawn as one.
+    expect(onScreen(drawn(renderMarkdown(text)))).toBe(text);
+  });
+
+  it.each([
+    "a",
+    "b",
+    "big",
+    "code",
+    "em",
+    "font",
+    "i",
+    "nobr",
+    "s",
+    "small",
+    "strike",
+    "strong",
+    "tt",
+    "u",
+  ])("counts one long <%s> by its length", (name) => {
+    const text = `<div><p><${name} title=${"y".repeat(100_000)}>${"<p>x".repeat(250)}`;
+
+    const made = new DOMParser().parseFromString(text, "text/html");
+    expect(made.querySelectorAll(`${name}[title]`).length).toBeGreaterThanOrEqual(250);
+    expect(drawn(renderMarkdown(text)).textContent).toBe(text);
+  });
+});
+
 describe("renderMarkdown, a long ordinary answer", () => {
   const COUNT = 1_500;
   const each = (line: (index: number) => string): string =>
@@ -169,5 +256,22 @@ describe("renderMarkdown, a long ordinary answer", () => {
 
     expect(host.querySelectorAll("ul > li")).toHaveLength(COUNT);
     expect(host.querySelector("strong")?.textContent).toBe("after");
+  });
+
+  it("draws its paragraphs after a few formatting tags left open", () => {
+    const text = `Some <b>bold, <i>italic and <a href="https://example.com/">a link.\n\n${each(
+      (index) => `Paragraph ${index} with **bold**, \`code\` and [a link](https://example.com/).\n`,
+    )}`;
+
+    const host = drawn(renderMarkdown(text));
+
+    expect(host.querySelectorAll("p strong")).toHaveLength(COUNT);
+    expect(host.querySelectorAll("p code")).toHaveLength(COUNT);
+  });
+
+  it("draws a list whose items open a second tag where they mean to close the first", () => {
+    const text = Array.from({ length: 200 }, (_, index) => `- <b>Item ${index}<b> text`).join("\n");
+
+    expect(drawn(renderMarkdown(text)).querySelectorAll("ul li")).toHaveLength(200);
   });
 });

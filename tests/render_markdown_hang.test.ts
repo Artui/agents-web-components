@@ -4,7 +4,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 /**
- * A message of very many nested tags, drawn in Chromium.
+ * A message of very many nested or unclosed tags, drawn in Chromium.
  *
  * It runs in Node with a browser of its own, since the defect hangs or crashes the tab: in the
  * `chromium` project that tab is the one the suite runs in. Here it is closed, and the test fails.
@@ -12,6 +12,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 /** How long the page may take to draw the message and answer again. A hung one takes far longer. */
 const ANSWERS_WITHIN_MS = 5_000;
+
+/** How long a browser may take to start, which on a busy machine passes the default 10 seconds. */
+const LAUNCHES_WITHIN_MS = 60_000;
 
 const DEPTH = 100_000;
 
@@ -39,7 +42,7 @@ beforeEach(async () => {
   browser = await chromium.launch();
   page = await browser.newPage();
   await page.addScriptTag({ content: script });
-});
+}, LAUNCHES_WITHIN_MS);
 
 afterEach(async () => {
   await browser.close();
@@ -71,6 +74,10 @@ const drawn = (text: string): string => `(() => {
   };
 })()`;
 
+/** `count` formatting tags left open, no two alike: a browser reopens each in every later block. */
+const unclosed = (count: number): string =>
+  `Array.from({ length: ${count} }, (_, index) => "<b id=" + index + ">").join("")`;
+
 describe("a message of very many nested tags", () => {
   it.each([
     ["templates", `"<template>".repeat(${DEPTH})`],
@@ -83,6 +90,23 @@ describe("a message of very many nested tags", () => {
     ["bold", `"<b>".repeat(${DEPTH})`],
   ])(
     "draws %s as characters, and the page still answers",
+    async (_name, text) => {
+      expect(await answer(drawn(text))).toEqual({ asTyped: true, tags: ["p"] });
+    },
+    20_000,
+  );
+
+  it.each([
+    ["250 tags over 1,000 paragraphs", `${unclosed(250)} + "<p>x</p>".repeat(1000)`],
+    ["500 tags over 1,000 paragraphs", `${unclosed(500)} + "<p>x</p>".repeat(1000)`],
+    ["250 tags over 1,000 items", `${unclosed(250)} + "<li>x".repeat(1000)`],
+    ["900 tags over 50 paragraphs", `${unclosed(900)} + "<p>x</p>".repeat(50)`],
+    [
+      "one tag of 100,000 characters over 25,000 paragraphs",
+      `"<a title=" + "y".repeat(100000) + ">" + "<p>x</p>".repeat(25000)`,
+    ],
+  ])(
+    "draws unclosed formatting, %s, as characters, and the page still answers",
     async (_name, text) => {
       expect(await answer(drawn(text))).toEqual({ asTyped: true, tags: ["p"] });
     },
