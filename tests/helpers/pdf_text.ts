@@ -1,16 +1,24 @@
 import { inflateSync } from "node:zlib";
 
-/** One run of text on a printed page and the colour it is painted in, each channel 0 to 1. */
+/** One run of text on a printed page, the colour it is painted in, each channel 0 to 1, and where. */
 export interface PdfRun {
   readonly text: string;
   readonly color: readonly number[];
+  /** Its baseline, in points above the foot of the page. */
+  readonly y: number;
+}
+
+/** A font's characters by glyph, and how many hexadecimal digits name one. */
+interface PdfFont {
+  readonly digits: number;
+  readonly characters: ReadonlyMap<number, string>;
 }
 
 /**
  * The text on each page of a PDF that Chromium wrote, in the order it paints it.
  *
  * It reads what Chromium's writer (Skia) writes and no more: whole objects in
- * the file, content and character maps deflated, glyphs in hexadecimal.
+ * the file, content and character maps deflated, glyphs in hexadecimal, no page turned.
  */
 export function pdfText(pdf: Uint8Array): PdfRun[][] {
   const file = Buffer.from(pdf).toString("latin1");
@@ -39,45 +47,57 @@ export function pdfText(pdf: Uint8Array): PdfRun[][] {
     const fonts = new Map(
       [...page.matchAll(/\/(F\d+) (\d+) 0 R/g)].map(([, name, font]) => [
         name as string,
-        characters(stream(/\/ToUnicode (\d+)/.exec(object(font))?.[1])),
+        fontOf(stream(/\/ToUnicode (\d+)/.exec(object(font))?.[1])),
       ]),
     );
     return runs(stream(/\/Contents (\d+)/.exec(page)?.[1]), fonts);
   });
 }
 
-function runs(content: string, fonts: ReadonlyMap<string, ReadonlyMap<number, string>>): PdfRun[] {
+function runs(content: string, fonts: ReadonlyMap<string, PdfFont>): PdfRun[] {
   const found: PdfRun[] = [];
-  const saved: number[][] = [];
+  const saved: { color: number[]; scale: number; from: number }[] = [];
   let color: number[] = [0, 0, 0];
-  let font: ReadonlyMap<number, string> | undefined;
+  // How a height in the units of the moment becomes one on the page.
+  let [scale, from] = [1, 0];
+  let font: PdfFont | undefined;
   let text = "";
+  let y = 0;
   const step =
-    /\/(F\d+) \S+ Tf|<([0-9A-F]*)> Tj|([\d.]+) ([\d.]+) ([\d.]+) rg|(?:^|\s)(q|Q|BT|ET)(?=\s)/g;
-  for (const [, name, glyphs, red, green, blue, operator] of content.matchAll(step)) {
+    /\/(F\d+) \S+ Tf|<([0-9A-F]*)> Tj|([\d.]+) ([\d.]+) ([\d.]+) rg|(?:\S+ ){3}(\S+) \S+ (\S+) (cm|Tm)|(?:^|\s)(q|Q|BT|ET)(?=\s)/g;
+  for (const [, name, glyphs, red, green, blue, by, to, matrix, operator] of content.matchAll(
+    step,
+  )) {
     if (name !== undefined) {
       font = fonts.get(name);
     } else if (glyphs !== undefined) {
-      for (const glyph of glyphs.match(/.{4}/g) ?? []) {
-        text += font?.get(Number.parseInt(glyph, 16)) ?? "\uFFFD";
+      const { digits = 4, characters } = font ?? {};
+      for (let at = 0; at < glyphs.length; at += digits) {
+        text += characters?.get(Number.parseInt(glyphs.slice(at, at + digits), 16)) ?? "\uFFFD";
       }
     } else if (red !== undefined) {
       color = [red, green, blue].map(Number);
+    } else if (matrix === "cm") {
+      from += scale * Number(to);
+      scale *= Number(by);
+    } else if (matrix === "Tm") {
+      y = from + scale * Number(to);
     } else if (operator === "q") {
-      saved.push(color);
+      saved.push({ color, scale, from });
     } else if (operator === "Q") {
-      color = saved.pop() ?? color;
+      ({ color, scale, from } = saved.pop() ?? { color, scale, from });
     } else if (operator === "BT") {
       text = "";
     } else {
-      found.push({ text, color });
+      found.push({ text, color, y });
     }
   }
   return found;
 }
 
 /** What each glyph of a font stands for, from its ToUnicode map. */
-function characters(map: string): Map<number, string> {
+function fontOf(map: string): PdfFont {
+  const digits = /begincodespacerange\n<(\w+)>/.exec(map)?.[1]?.length ?? 4;
   const found = new Map<number, string>();
   const hex = (digits: string | undefined): number => Number.parseInt(digits ?? "", 16);
   for (const [, block] of map.matchAll(/beginbfchar\n([\s\S]*?)endbfchar/g)) {
@@ -93,5 +113,5 @@ function characters(map: string): Map<number, string> {
       }
     }
   }
-  return found;
+  return { digits, characters: found };
 }

@@ -1,3 +1,4 @@
+import { pageHeaderStyles } from "./page_header_styles.js";
 import { PAPER_STYLES } from "./paper_styles.js";
 import type { Printable } from "./types.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
@@ -70,6 +71,10 @@ const PAGE_STYLES = `
       clip-path: inset(100%) !important;
       opacity: 0 !important;
     }
+    /* One after another: a new page starts only where there is no room. */
+    ${PAPER_TAG}[data-laid] ~ ${PAPER_TAG}[data-laid] {
+      --_gap: 32px !important;
+    }
   }
 }
 `;
@@ -94,9 +99,14 @@ type Sheet = (dropped: () => void) => Laid | null;
  * copy of a component that was given its data through a property is blank. One
  * print at a time: it does nothing while another is under way, unless no dialog
  * opened for that one. An item dropped meanwhile goes back and the others stay;
- * once none is left, the print is over.
+ * once none is left, the print is over. `header` is the `data-print-page-header` of
+ * the element that prints.
  */
-export async function printOnPaper(title: string, items: readonly Printable[]): Promise<void> {
+export async function printOnPaper(
+  title: string,
+  items: readonly Printable[],
+  header: string | null = null,
+): Promise<void> {
   document.dispatchEvent(new Event(NEXT_PRINT));
   if (document.querySelector(PAPER_TAG) !== null) {
     return;
@@ -114,15 +124,19 @@ export async function printOnPaper(title: string, items: readonly Printable[]): 
   };
   const styles = [sheetOf(WIDGET_STYLES), sheetOf(PAPER_STYLES)];
   const sheets = items.map((item, at) => paperOf(item, papers[at] as HTMLElement, styles));
-  await dialog(title, sheets, clear);
+  await dialog(title, sheets, sheetOf(PAGE_STYLES + pageHeaderStyles(header)), clear);
 }
 
 /**
- * Open the dialog with everything on paper, take it back when it closes, whatever
- * becomes of it, and then `clear` the paper away.
+ * Open the dialog with everything on paper and `page` as the page's styles, take it
+ * back when it closes, whatever becomes of it, and then `clear` the paper away.
  */
-function dialog(title: string, sheets: readonly Sheet[], clear: () => void): Promise<void> {
-  const page = sheetOf(PAGE_STYLES);
+function dialog(
+  title: string,
+  sheets: readonly Sheet[],
+  page: CSSStyleSheet,
+  clear: () => void,
+): Promise<void> {
   return new Promise((resolve) => {
     const over = new AbortController();
     const heard = { signal: over.signal, capture: true };
@@ -249,6 +263,7 @@ function paperOf(item: Printable, paper: HTMLElement, styles: CSSStyleSheet[]): 
     const signal = item.signal();
     signal?.addEventListener("abort", dropped, { once: true });
     root.replaceChildren(...lines);
+    paper.toggleAttribute("data-laid", true);
     const back = surface && putOn(root, surface);
     return {
       alone: signal !== null,
@@ -256,6 +271,7 @@ function paperOf(item: Printable, paper: HTMLElement, styles: CSSStyleSheet[]): 
         signal?.removeEventListener("abort", dropped);
         back?.();
         root.replaceChildren();
+        paper.removeAttribute("data-laid");
       },
     };
   };

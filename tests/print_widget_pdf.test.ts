@@ -257,14 +257,42 @@ async function open(): Promise<void> {
 
 const SHOTS = process.env["PRINT_SHOTS"];
 
-/** The pages' text, each page's runs joined, and every run. */
-async function onPaper(name: string) {
-  const pdf = await page.pdf({ format: "A4" });
+function kept(name: string, pdf: Uint8Array): Uint8Array {
   if (SHOTS !== undefined) {
     writeFileSync(`${SHOTS}/${name}.pdf`, pdf);
   }
-  const pages = pdfText(pdf);
+  return pdf;
+}
+
+/** The pages' text, each page's runs joined, and every run. */
+async function onPaper(name: string) {
+  const pages = pdfText(kept(name, await page.pdf({ format: "A4" })));
   return { pages: pages.map((runs) => runs.map((run) => run.text).join("\n")), runs: pages.flat() };
+}
+
+/** A4 in points, and the 15mm that stay free above and under the text. */
+const [HEIGHT, FREE] = [842, 42.5];
+
+/**
+ * The same with the lines the browser prints around each page, as a viewer's own
+ * dialog does: per page what is in the top and bottom 15mm, and the text between.
+ */
+async function withLines(name: string) {
+  const session = await page.context().newCDPSession(page);
+  const { data } = await session.send("Page.printToPDF", {
+    displayHeaderFooter: true,
+    paperWidth: 8.27,
+    paperHeight: 11.69,
+  });
+  return pdfText(kept(name, Buffer.from(data, "base64"))).map((runs) => {
+    const joined = (wanted: (y: number) => boolean) =>
+      runs.flatMap(({ text, y }) => (wanted(y) ? [text] : [])).join("");
+    return {
+      top: joined((y) => y > HEIGHT - FREE),
+      bottom: joined((y) => y < FREE),
+      text: joined((y) => y >= FREE && y <= HEIGHT - FREE),
+    };
+  });
 }
 
 /** Show another list, and wait until every card of it is drawn, or says why not. */
@@ -426,5 +454,74 @@ describe("a list of widgets printed as one report", () => {
     // Several begin on one page, and one begins under the rows of another.
     expect(count([pages[0] ?? ""], /Title\d+\./g)).toBeGreaterThan(1);
     expect(pages.length).toBeLessThan(MANY.length);
+  });
+});
+
+describe("the browser's own lines around a print", () => {
+  const list = () => page.locator("ag-ui-widgets");
+  const set = (value: string) =>
+    list().evaluate((each, value) => each.setAttribute("data-print-page-header", value), value);
+  const today = () =>
+    page.evaluate(() =>
+      new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date()),
+    );
+  const spaceless = (text: string) => text.replace(/\s/g, "");
+  const NUMBERS = (at: number, of: number) => `${at + 1} / ${of}`;
+
+  const VALUES = [
+    ["false", false, false],
+    ["page-number", true, false],
+    ["date", false, true],
+    ["page-number date", true, true],
+    [" date  other page-number", true, true],
+  ] as const;
+
+  /** What the browser prints is the kept lines alone, with room above and under every page's text. */
+  async function holds(name: string, number: boolean, date: boolean): Promise<string> {
+    const day = await today();
+    const pages = await withLines(name);
+    expect(pages.length).toBeGreaterThan(2);
+    pages.forEach(({ top, bottom, text }, at) => {
+      expect(top).toBe("");
+      const lines = `${number ? NUMBERS(at, pages.length) : ""}${date ? day : ""}`;
+      expect(spaceless(bottom)).toBe(spaceless(lines));
+      expect(text).not.toBe("");
+    });
+    // Nothing of it stays for what the page prints next.
+    expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(0);
+    return pages.map(({ text }) => text).join("\n");
+  }
+
+  it.each(VALUES)("are what %j keeps for one widget", async (value, number, date) => {
+    await open();
+    await set(value);
+    await big().getByRole("button", { name: "Print", exact: true }).click();
+    const text = await holds(`lines-one-${value}`, number, date);
+    const rows = Array.from({ length: ROWS }, (_, at) => `No.${at + 1}.`);
+    expect(rows.filter((row) => !text.includes(row))).toEqual([]);
+  });
+
+  it.each(VALUES)("are what %j keeps for Print all", async (value, number, date) => {
+    await open();
+    await set(value);
+    await show("/many/");
+    await printAll();
+    const text = await holds(`lines-all-${value}`, number, date);
+    const wanted = MANY.flatMap((_, at) => [`Title${at}.`, `Tall${at}.`, `R${at}.${at + 1}.`]);
+    expect(wanted.filter((each) => !text.includes(each))).toEqual([]);
+  });
+
+  it.each([null, "", "true", "FALSE", "title url"])("stay as they are for %j", async (value) => {
+    await open();
+    if (value !== null) {
+      await set(value);
+    }
+    await big().getByRole("button", { name: "Print", exact: true }).click();
+    const pages = await withLines("lines-as-ever");
+    pages.forEach(({ top, bottom }, at) => {
+      expect(top).toContain("The big report");
+      expect(bottom).toContain(`${ORIGIN}/`);
+      expect(bottom).toContain(`${at + 1}/${pages.length}`);
+    });
   });
 });

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A page can choose what prints beside a saved widget.** `data-print-page-header`, on `<ag-ui-widget>` and
+  `<ag-ui-widgets>`, names what stays of the lines the browser prints around each page: `page-number`, `date` or
+  both, and `"false"` for none. The title and the address with its host go with any of these. It works in Chrome
+  and Edge from 131 and in Firefox, which keeps its page number and date together; Safari prints as before.
+  `data-print-all-text`, on `<ag-ui-widgets>`, names what stays of the text beside the widgets in Print all:
+  `heading`, `title`, `time` and `notes`, and `"false"` for none. Without `notes` a report with missing data
+  does not say so, and a widget that could not be loaded is left out. See
+  [The browser's own lines](https://artui.github.io/agents-web-components/widget/#the-browsers-own-lines) and
+  [Only the widgets](https://artui.github.io/agents-web-components/widget/#only-the-widgets).
+  Host opt-in: **set either attribute**. A page that sets neither prints as before.
+
 ## [0.54.0] — 2026-12-23
 
 ### Added
