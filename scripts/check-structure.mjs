@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 /** Files with several exported classes or functions, at the count they may not pass. Splitting one takes it off. */
 export const SEVERAL_EXPORTS = {
   "src/core/conversation_store.ts": 5,
-  "src/mcp_apps/view_csp.ts": 2,
   "src/tools/chat_surface_tools.ts": 2,
   "src/tools/page_map_from.ts": 2,
   "src/ui/charts/chart_block.ts": 2,

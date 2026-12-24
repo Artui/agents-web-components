@@ -12,8 +12,9 @@ import type {
   McpAppViewState,
 } from "./types.js";
 import { type McpAppViewConsent, viewConsent } from "./view_consent.js";
-import { viewCsp, withCspMeta } from "./view_csp.js";
+import { viewCsp } from "./view_csp.js";
 import { renderViewProvenance } from "./view_provenance.js";
+import { withCspMeta } from "./with_csp_meta.js";
 
 /** What the host bridge drives one view's document through. */
 export interface McpAppViewChannel {
