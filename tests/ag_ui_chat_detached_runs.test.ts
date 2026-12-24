@@ -1754,6 +1754,47 @@ describe.each(FOLLOWING)(
       expect(heard).toHaveLength(1);
     });
 
+    it("is not reported when it ended while another thread was open and the way back was cut short", async () => {
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      el.newChat();
+      await settle();
+      endServerRun(server);
+      let answer!: () => void;
+      server.probeHolds.push(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const load = server.holdLoad("t4");
+      void el.switchThread("t4");
+      await settle();
+      server.starts.push(() => sse(finishedRun("r8", "the next answer", "t4")));
+      void el.sendMessage("And another");
+      void el.stop();
+      await settle();
+      await way.look(server, 1);
+      expect(heard.filter(({ outcome }) => outcome === "completed")).toEqual([]);
+      load();
+      answer();
+      await settle();
+    });
+
+    it("is reported once when a look joined it going, lost it, and a later one draws it", async () => {
+      quietAgentErrors();
+      const { el, server } = await opened();
+      const heard = finishes(el);
+      server.pages.set("t4", SERVER_RUN_PAGE);
+      server.replays.push(() => json(503, {}));
+      await way.lookRunning(server, 1);
+      endServerRun(server);
+      await way.look(server, 2);
+      await way.look(server, 3);
+
+      expect(transcriptText(el)).toContain("The report is in");
+      expect(heard.map(({ outcome }) => outcome)).toEqual(["failed"]);
+    });
+
     it("is not reported while it is parked on a person", async () => {
       const { el, server } = await opened();
       const heard = finishes(el);

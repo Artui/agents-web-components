@@ -106,6 +106,11 @@ export class RunFollower {
     }
   }
 
+  /** A restore is asking the run log: until it answers, a run found over may have ended before. */
+  restoring(): void {
+    this.#known = null;
+  }
+
   /**
    * A restore of `threadId` asked its run log, which answered `page`: `null` for no run, or
    * `undefined` for no answer. One found parked is drawn and offered by the restore, so it is

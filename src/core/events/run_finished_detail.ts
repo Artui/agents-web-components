@@ -33,7 +33,7 @@ export interface RunFinishedDetail {
    * agent reported an error. Reported for a run the conversation has left
    * behind too, so a host can tell a cancelled run's late event from the live
    * run's own. A run the chat only found over reads `"completed"` when it was
-   * cancelled or timed out, which its run log does not tell apart. A host should
+   * cancelled or timed out, whose status the server gives as the same. A host should
    * ignore a value it does not know.
    */
   readonly outcome: "completed" | "stopped" | "failed";
@@ -42,7 +42,7 @@ export interface RunFinishedDetail {
    * and the code and HTTP status when the failure carried them. A host reads it
    * to tell a refused sign-in (`status` 401 or 403) from a timeout
    * (`code` `"timed_out"`) and show its own prompt. Absent for a run the chat
-   * only found over, whose log carries no reason.
+   * only found over, since the chat does not read the reason.
    */
   readonly error?: RunErrorDetail;
 }

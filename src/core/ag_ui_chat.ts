@@ -1661,6 +1661,7 @@ export class AgUiChat extends HTMLElement {
       cancelRun: () => this.#cancelRun(),
       stopRun: () => this.#stopRun(),
       runningOnServer: (threadId) => {
+        this.#follower.restoring();
         const probe = this.#detachedRuns()?.probe(threadId);
         return (
           probe?.then((page) => {

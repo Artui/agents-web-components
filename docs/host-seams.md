@@ -164,16 +164,17 @@ is not counted: it moves nothing a host renders.
 between two checks, and fires once that run is on screen. The event differs from a live run's:
 
 - `tools` lists the calls the redraw added, in the order the thread stores them, each `"server"`
-  unless this chat has a client tool registered under that name.
+  unless this chat has a client tool registered under that name. Such a call ran in another page, not
+  in your handler. A call already on screen, such as one a person approved elsewhere, is not listed.
 - `invalidated` is always empty, so refetch everything, as for a server that announces nothing.
 - `outcome` is `"failed"`, with no `error`, when the server says the run failed, and otherwise
-  `"completed"`. **A run cancelled or timed out reads `"completed"` too**: the server's run log gives
-  one status for all three.
+  `"completed"`. **A run cancelled or timed out reads `"completed"` too**: the server gives one status
+  for all three.
 
 It does not fire for a run that ended before the thread was opened, nor when the server did not say,
 as the thread opened, whether one had. It does not fire for a load that fails; the retry that draws the
 run fires. If the chat connected to a run and lost it, that was reported as `"failed"` then, and the
-later redraw reports nothing more.
+later redraw reports nothing more: a call the run made after that is in no event.
 
 A run a switch stopped reports `outcome: "stopped"` whichever thread is on screen when it does,
 so a listener that marks attention or counts completions tells a cancelled run's late event from a
