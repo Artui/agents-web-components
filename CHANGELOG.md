@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A screen reader hears which row of the `/` palette is active.** Focus stays in the composer while the palette
+  is open, and the composer now names the active row (`aria-activedescendant`) as the arrows move, the skill
+  editor's row included, as it already did for the mentions menu. No host opt-in is needed.
+
 ## [0.55.0] — 2026-12-24
 
 ### Added
@@ -26,9 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **A screen reader hears which row of the `/` palette is active.** Focus stays in the composer while the palette
-  is open, and the composer now names the active row (`aria-activedescendant`) as the arrows move, the skill
-  editor's row included, as it already did for the mentions menu. No host opt-in is needed.
 - **The approval card draws dates and numbers in the chat's language.** With `approveWithEdits` on, a call's
   dates and fractions were drawn in the browser's language there and in the chat's (its nearest `lang`
   attribute) in the tool card, so one date could read two ways. Both now follow the chat's, for a tool with
