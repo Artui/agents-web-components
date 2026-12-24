@@ -1,5 +1,5 @@
 import { X_SUMMARY_KEY } from "../constants.js";
-import { scrollIntoCenterView } from "../dom/animations.js";
+import { scrollIntoCenterView } from "../dom/scroll_into_center_view.js";
 import type { ClientTool } from "./client_tool_registry.js";
 
 /**

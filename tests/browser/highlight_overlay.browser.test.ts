@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { flash } from "../../src/dom/animations.js";
+import { flash } from "../../src/dom/flash.js";
 import { showHighlightOverlay } from "../../src/dom/highlight_overlay.js";
 
 /**

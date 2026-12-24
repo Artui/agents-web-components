@@ -204,3 +204,12 @@ function resolveOn(chat: HTMLElement, name: string, scheme?: "light" | "dark"): 
   probe.remove();
   return resolved;
 }
+
+/**
+ * Which `<ag-ui-chat>` a ring speaks for. The ring is drawn in the host page, which a
+ * token set on the chat never reaches, so the chat is read directly.
+ */
+export interface RingOwnerOptions {
+  /** The chat whose ring colour and accent to use. Default: the latest connected. */
+  chat?: HTMLElement;
+}

@@ -1,21 +1,13 @@
-import {
-  type FlashOptions,
-  focusWithFlash,
-  type HighlightClickOptions,
-  highlightThenClick,
-  type PressOptions,
-  pressThenClick,
-  type SelectOptions,
-  scrollIntoCenterView,
-  selectOption,
-  type TextLikeElement,
-  type ToggleOptions,
-  type TypeOptions,
-  toggleControl,
-  typeInto,
-} from "./animations.js";
+import type { FlashOptions } from "./flash_ring.js";
+import { focusWithFlash } from "./focus_with_flash.js";
+import { type HighlightClickOptions, highlightThenClick } from "./highlight_then_click.js";
+import { type PressOptions, pressThenClick } from "./press_then_click.js";
+import { scrollIntoCenterView } from "./scroll_into_center_view.js";
+import { type SelectOptions, selectOption } from "./select_option.js";
 import { setNativeChecked } from "./set_native_checked.js";
 import { setNativeValue } from "./set_native_value.js";
+import { type ToggleOptions, toggleControl } from "./toggle_control.js";
+import { type TextLikeElement, type TypeOptions, typeInto } from "./type_into.js";
 import { dispatchInputAndChange } from "./utils.js";
 
 /**
