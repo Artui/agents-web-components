@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { AlwaysAllowOutcome } from "../src/connectors/types.js";
 import type { ArgumentDisplay, ArgumentDisplays } from "../src/tools/parse_argument_displays.js";
+import { fillUiString } from "../src/ui/fill_ui_string.js";
 import { requestApproval } from "../src/ui/interrupts/approval_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import recorded from "./fixtures/connectors.json";
@@ -180,6 +181,39 @@ describe("control characters in a call the card lists", () => {
       expect(list?.textContent).toContain(escaped);
     }
     expect(list?.textContent).not.toMatch(/\p{Cc}/u);
+  });
+
+  it("labels a field of the form with the escape, and names it so when it refuses", () => {
+    const { node, seen, approve } = open({ "no\u007fte": 1 });
+    node.querySelector<HTMLButtonElement>(".approval-mode--fields")?.click();
+    const input = node.querySelector(".approval-field-input") as HTMLInputElement;
+    const label = String.raw`No\u007fte`;
+    expect(node.querySelector(".approval-field-label")?.textContent).toBe(label);
+
+    input.value = "";
+    approve();
+
+    expect(node.querySelector(".approval-error")?.textContent).toBe(
+      fillUiString(DEFAULT_UI_STRINGS.approvalFieldInvalid, { field: label }),
+    );
+    expect(node.querySelector(".approval-field")?.getAttribute("data-key")).toBe("no\u007fte");
+
+    input.value = "2";
+    approve();
+
+    expect(seen).toStrictEqual([{ "no\u007fte": 2 }]);
+  });
+
+  it("spells them in the prompt, which a server writes from the raw arguments", () => {
+    const node = host();
+    const request = { message: 'Approve pay({"to":"no\u007fte"})?', toolName: "pay" };
+
+    void requestApproval(node, request);
+
+    expect(node.querySelector(".approval-body")?.textContent).toBe(
+      String.raw`Approve pay({"to":"no\u007fte"})?`,
+    );
+    expect(request.message).toBe('Approve pay({"to":"no\u007fte"})?');
   });
 
   it("approves a call left alone as it was proposed", () => {

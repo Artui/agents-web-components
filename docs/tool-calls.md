@@ -236,8 +236,9 @@ the approver reads that list. Every other tool card, and every result, draws as 
 
 From that moment it also writes a control character as its `\u` escape, a tab and a line break aside, in
 the list, under View raw and in a string `formatToolPayload` returns for the question, as the approval
-card's own list does under `approveWithEdits`. The edit fields and the JSON field hold the real text,
-which is what an edit sends.
+card's own list does under `approveWithEdits`. The approval card's prompt and the labels of its edit fields
+write them out too, since a server puts the raw arguments in its prompt. The edit fields and the JSON field
+hold the real text, which is what an edit sends, and an `approvalRenderer` is handed the prompt as it came.
 
 A `date-time` argument is still shown in the reader's own time zone; View raw has the text the call
 sends, with its offset and any fraction of a second. A view's question reads no
@@ -727,7 +728,9 @@ often a slug, and which several named agents may share. So the links and the tit
 - **the handle the person mentioned**, on the link of a `delegate_to` card, read from the call's
   `handle` argument, live and after a reload. A report or a question from the thread that card
   started says it too, while the card is in the transcript. A call with no `handle` to read falls
-  back to the next line;
+  back to the next line. A call approved with another handle (under `approveWithEdits`) says the
+  approved one only until the page is reloaded or the thread opened again: neither the stored call nor
+  the receipt holds it, so the proposed handle is what shows from then on;
 - **`formatAgentName`** for any other agent, given its id, where you set it;
 - **the id** otherwise.
 

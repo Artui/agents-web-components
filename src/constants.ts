@@ -272,7 +272,7 @@ export const SUBAGENT_CUSTOM_NAME = "ag_ui.subagent";
  * five are this element's own names for the protocol's `SUBAGENT_STARTED` /
  * `SUBAGENT_FINISHED` / `SUBAGENT_ERROR` events, which carry no phase field of
  * their own because the event type (and an error's `code`) *is* the phase. Keeping one vocabulary is what lets the panel stay
- * a single state machine with one `data-phase` attribute for a host to style.
+ * a single state machine with one `data-phase` attribute for a script or a test to read.
  *
  * `FAILED` carries **no exception text** from us — the protocol's error event
  * has a required `message`, and the server sends only the sub-agent's name in

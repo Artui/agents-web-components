@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   could read "Open the assistant task": it showed the configuration the agent runs on. It now shows the handle from the
   call's own arguments, live and after a reload, and so do the title and the link of a report or a question that comes
   back from that thread while the card is in the transcript. A call with no handle to read shows the id, as before.
+  A call approved with another handle (under `approveWithEdits`) shows the approved one only until a reload or until
+  the thread is opened again: neither the stored call nor the receipt holds it, so the proposed handle shows then.
   Host opt-in: none. A test that reads the text of these finds the handle where it found the id.
 - **A card that asks before the tool catalog arrives takes its titles once it does, and hides what it should.** The
   approval card under `approveWithEdits` kept the raw argument names, with no Edit for a flat call, and showed an
@@ -77,7 +79,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sent as it was proposed. An answered card is left as it was answered.
   Host opt-in: none.
 - **A control character in a server tool's arguments shows on the approval card and on the tool card it sits on**, as
-  its `\u` escape. It drew as nothing, so a person could approve text that was not what they read. A tool card spells
+  its `\u` escape. It drew as nothing, so a person could approve text that was not what they read. So it does in the
+  approval card's prompt, which a server writes with the raw arguments in it, and in the labels of its edit fields; an
+  `approvalRenderer` is handed the prompt as it came. A tool card spells
   them out from the moment an approval is asked on it, in its list, under View raw and in a string `formatToolPayload`
   returns for that question; other tool cards and every result draw as before. What is sent is unchanged: the edit
   fields and the JSON field hold the real text.
@@ -90,8 +94,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `renderMarkdown` now returns such a text as characters, with its line breaks, as it does one nested too deeply for
   the markdown parser. The limits are 1,000 elements open at once, and for the unclosed formatting tags the square of
   their number at each tag, 2,000,000 in all: 3 of them in a message of 220,000 tags, 20 in one of 5,000. More than
-  three alike count as three. An answer holds a few dozen elements open, and tags beside each other do not add up,
-  except `<template>`, which counts closed or not. An unfenced tag that is never closed, such as `<name>`, does count.
+  three alike count as three. An answer holds a few dozen elements open, and elements closed in order, one beside
+  another, do not add up, except `<template>`, which counts closed or not. An end tag left out or out of order counts
+  its element as still open, though a browser might close it: a table of 400 rows of two cells with no `</td>`, or 100
+  list items of `<a href=...><b>text</a></b>`, each with its own address, is drawn as typed. So does an unfenced tag
+  that is never closed, such as `<name>`, count.
   Host opt-in: none.
 - **The docs no longer offer an attribute on these parts as something a page's CSS can select.** `data-scope`,
   `data-excluded`, `data-outcome` and the others stay on their elements for scripts and tests, and each page names the

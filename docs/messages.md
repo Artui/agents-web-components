@@ -13,6 +13,22 @@ component's own approval or tool-call chrome. The exported helper `renderMarkdow
 standalone. `marked` and `dompurify`
 are runtime dependencies.
 
+**A message whose HTML nests too deep, or leaves too many formatting tags open, is drawn as typed**,
+because a browser takes time quadratic in either and can hang or crash the tab. The whole message is
+then one paragraph of characters with its line breaks, none of its markdown formatted, its code fences
+included. So is a text nested past what the markdown parser can read. The two limits on the HTML:
+
+- **1,000 elements open at once.** An element whose end tag is left out or comes out of order counts as
+  still open (an `<li>`, `<p>`, `<dt>` or `<dd>` is closed by the next of its kind), and every
+  `<template>` counts, closed or not. Write the end tags of a long table or list.
+- **Formatting tags left open** (`<a>`, `<b>`, `<big>`, `<code>`, `<em>`, `<font>`, `<i>`, `<nobr>`,
+  `<s>`, `<small>`, `<strike>`, `<strong>`, `<tt>`, `<u>`). At each tag of the message the number open
+  is squared and added up, to 2,000,000 at most: 3 open over 220,000 tags, 20 over 5,000, or 100 over 160. More than three alike count as three, and each 1,000 characters of a tag count as one more.
+
+What a code fence or a code span holds is text and counts for nothing, so a long HTML listing in a fence
+draws as a listing. The count errs towards more: where it cannot be sure a tag ended, as with a `>` in a
+quoted attribute that follows an HTML comment or a `<style>`, it takes the tag as never closed.
+
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.
 
