@@ -35,7 +35,10 @@ export interface A2uiStrings {
   /** Above the list of actions the widget binds nothing to. */
   readonly saveUnbound: string;
   readonly saveTitleMissing: string;
+  /** The scope was refused, and the server neither said why nor named a reason known here. */
   readonly saveScopeRefused: string;
+  /** A live widget that cannot be shared, since the server could not bind all of its data. */
+  readonly saveFrozenPath: string;
   readonly saveModeRefused: string;
   /** The button that picks a snapshot after a live save was refused for its mode. */
   readonly saveOfferSnapshot: string;

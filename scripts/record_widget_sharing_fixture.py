@@ -3,9 +3,10 @@
 
 Every body is written by the released ``WidgetsView``, mounted by ``AGUIServer`` over a real
 widget model, whose policy shows a shared widget to everyone and a personal one to its saver.
+The refused save is of a surface its own chat drew, whose title no recipe could read again.
 Run it from the repository root::
 
-    uv run --no-project --with 'django-ag-ui==0.114.0' --with 'django-spec-agents==0.57.0' \
+    uv run --no-project --with 'django-ag-ui[a2ui,harness]==0.120.0' --with 'django-spec-agents==0.64.0' \
         python scripts/record_widget_sharing_fixture.py
 """
 
@@ -24,7 +25,11 @@ from django.conf import settings
 
 DB = str(Path(tempfile.mkdtemp()) / "record.sqlite3")
 settings.configure(
-    INSTALLED_APPS=["django.contrib.auth", "django.contrib.contenttypes"],
+    INSTALLED_APPS=[
+        "django.contrib.auth",
+        "django.contrib.contenttypes",
+        "django_spec_agents.contrib.store",
+    ],
     DATABASES={"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": DB}},
     SECRET_KEY="record",
     USE_TZ=True,
@@ -35,18 +40,30 @@ from asgiref.sync import async_to_sync  # noqa: E402
 from django.contrib.auth.models import User  # noqa: E402
 from django.core.management import call_command  # noqa: E402
 from django.db import connection, models  # noqa: E402
-from django.test import RequestFactory  # noqa: E402
+from django.test import AsyncRequestFactory, RequestFactory  # noqa: E402
+from django_spec_agents.contrib.store.default_step_store import DefaultStepStore  # noqa: E402
 from django_spec_agents.registry.decorator import tool  # noqa: E402
 from django_spec_agents.registry.tool_registry import ToolRegistry  # noqa: E402
 from django_spec_agents.widgets.abstract_widget import AbstractWidget  # noqa: E402
 from django_spec_agents.widgets.abstract_widget_pin import AbstractWidgetPin  # noqa: E402
 from django_spec_agents.widgets.types.widget_policy import WidgetPolicy  # noqa: E402
-from pydantic_ai.models.function import FunctionModel  # noqa: E402
+from pydantic_ai.messages import (  # noqa: E402
+    ModelMessage,
+    ModelResponse,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel  # noqa: E402
+from pydantic_ai.toolsets import FunctionToolset  # noqa: E402
 
 from django_ag_ui import AGUIServer  # noqa: E402
+from django_ag_ui.config.build_ag_ui_config import build_ag_ui_config  # noqa: E402
+from django_ag_ui.constants import A2UI_SCHEMA_CONTEXT_DESCRIPTION  # noqa: E402
 from django_ag_ui.widgets.types.widget_mount import WidgetMount  # noqa: E402
 
-OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "widget_sharing.json"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "tests" / "fixtures" / "widget_sharing.json"
+BASIC = (ROOT / "a2ui" / "v1" / "catalog.json").read_text()
 CATALOG = "https://example.test/catalogs/invoices/v1"
 TOOLSET = "<agent>"
 NOON = datetime(2026, 12, 14, 12, tzinfo=UTC)
@@ -144,6 +161,79 @@ def live(*, frozen: bool = False, **fixed: str) -> dict[str, Any]:
     }
 
 
+async def refused_save(user: User) -> dict[str, Any]:
+    """A shared live save of a drawn surface with one path bound and its title frozen."""
+    drawn = {
+        "surfaceId": "invoices",
+        "components": [{"id": "root", "component": "Text", "text": {"@path": "/invoices/0"}}],
+        "data": {"title": "This month", "invoices": [7]},
+    }
+    calls = [("list_invoices", {}, "call-1"), ("render_a2ui", drawn, "draw-1")]
+
+    async def chat(messages: list[ModelMessage], info: AgentInfo) -> Any:
+        made = sum(isinstance(part, ToolReturnPart) for each in messages for part in each.parts)
+        if made == len(calls):
+            yield "Here it is."
+            return
+        name, arguments, call_id = calls[made]
+        yield {0: DeltaToolCall(name, json.dumps(arguments), tool_call_id=call_id)}
+
+    async def compiler(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        path = {"pointer": "/invoices", "calls": ["c1"], "expr": "calls.c1"}
+        draft = {"paths": [path], "parameters": [], "arguments": []}
+        return ModelResponse([ToolCallPart("try_recipe", draft)])
+
+    toolset = FunctionToolset(id="invoices")
+    toolset.add_function(
+        lambda: [7], name="list_invoices", metadata={"annotations": {"readOnlyHint": True}}
+    )
+    server = AGUIServer(
+        ToolRegistry(),
+        model=FunctionModel(stream_function=chat),
+        toolsets=[toolset],
+        config=build_ag_ui_config(
+            a2ui_enabled=True, widget_compiler_model=FunctionModel(compiler)
+        ),
+        step_store=DefaultStepStore,
+        widgets=WidgetMount(model=Widget, pins=Pin),
+        id="helper",
+        csrf_exempt=True,
+    )
+    routes = {pattern.name: (pattern.callback, pattern.default_args) for pattern in server.urls[0]}
+
+    async def post(route: str, body: dict[str, Any]) -> Any:
+        view, defaults = routes[route]
+        sent = {"data": json.dumps(body), "content_type": "application/json"}
+        request = AsyncRequestFactory().post("/", **sent)
+        request.user = user
+        return await view(request, **defaults)
+
+    ran = await post(
+        "endpoint",
+        {
+            "threadId": "t1",
+            "runId": "r1",
+            "state": {},
+            "messages": [{"id": "u1", "role": "user", "content": "How is this month?"}],
+            "tools": [],
+            "context": [{"description": A2UI_SCHEMA_CONTEXT_DESCRIPTION, "value": BASIC}],
+            "forwardedProps": {},
+        },
+    )
+    frames = "".join([chunk.decode() async for chunk in ran.streaming_content])
+    assert "RUN_FINISHED" in frames, frames
+    asked = {
+        "threadId": "t1",
+        "messageId": "a2ui-surface-draw-1",
+        "title": "This month",
+        "scope": "shared",
+        "mode": "live",
+        "timezone": "Europe/Lisbon",
+    }
+    response = await post("widgets", asked)
+    return {"status": response.status_code, "body": json.loads(response.content)}
+
+
 def main() -> None:
     call_command("migrate", verbosity=0)
     with connection.schema_editor() as editor:
@@ -209,6 +299,7 @@ def main() -> None:
     answers["takenBackUnseen"] = move("Team pipeline", "personal")
     answers["listUnseen"] = answer()
     answers["notFound"] = move("Team pipeline", "shared")
+    answers["saveFrozenRefused"] = async_to_sync(refused_save)(ana)
     record = {
         "recordedBy": "record_widget_sharing_fixture.py",
         "djangoAgUi": version("django-ag-ui"),

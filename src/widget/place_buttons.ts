@@ -4,14 +4,17 @@ const HEADER_BUTTONS = "data-header-buttons";
 /** The buttons beside the title of a card whose host names none. */
 const BY_DEFAULT = "pin";
 
+/** What stands between the title and the buttons, on a card of a list. */
+const MARK = "shared-mark";
+
 /** Every button of a card, in the order each row shows them. */
 const ORDER = ["pin", "refresh", "print", "export", "chat-about", "share", "delete"] as const;
 
 /**
  * Put each button of a card in its row, the one beside the title or the one under
  * the surface, as the card's `data-header-buttons` says, and hide a row that shows
- * nothing. A question and the line that answers it stand right after the row their
- * button is in.
+ * nothing. A question, the line that answers it and the one that says why there is no
+ * button stand right after the row their button is in.
  *
  * They are moved in the document and not by a style, so that Tab follows what is
  * seen; only what is out of place is moved, and the focus stays where it was.
@@ -36,7 +39,7 @@ export function placeButtons(root: ShadowRoot): void {
     }
   };
   for (const row of [header, footer]) {
-    let last = childOf(row, "title");
+    let last = childOf(row, MARK) ?? childOf(row, "title");
     let under: Element = row;
     for (const name of ORDER) {
       const button = childOf(header, name) ?? childOf(footer, name);
@@ -45,7 +48,7 @@ export function placeButtons(root: ShadowRoot): void {
       }
       put(row, last, button);
       last = button;
-      for (const part of [`${name}-question`, `${name}-status`]) {
+      for (const part of [`${name}-question`, `${name}-status`, `${name}-refused`]) {
         const line = childOf(frame, part);
         if (line !== null) {
           put(frame, under, line);
@@ -55,7 +58,10 @@ export function placeButtons(root: ShadowRoot): void {
     }
   }
   for (const row of [header, footer]) {
-    row.hidden = [...row.children].every((each) => (each as HTMLElement).hidden);
+    // The mark is about the title, so it is nothing to show by itself.
+    row.hidden = [...row.children].every(
+      (each) => (each as HTMLElement).hidden || each.classList.contains(MARK),
+    );
   }
   held?.focus({ preventScroll: true });
 }

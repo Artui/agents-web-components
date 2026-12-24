@@ -13,6 +13,7 @@ import type { A2uiOptions } from "../src/a2ui/a2ui_options.js";
 import { registerA2ui } from "../src/a2ui.js";
 import { RUN_FINISHED_EVENT } from "../src/constants.js";
 import type { ActivityRegistration } from "../src/core/activity_registration.js";
+import sharing from "./fixtures/widget_sharing.json";
 import { validatorFor } from "./helpers/contract_schema.js";
 
 const URL = "/ag-ui/widgets/";
@@ -787,6 +788,33 @@ describe("a save that is refused", () => {
     title.type("Orders");
     expect(title.errors()).toEqual(["", "", ""]);
     expect(title.must("-input").hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("says in the host's words that a frozen path keeps it from being shared", async () => {
+    const refused = sharing.answers.saveFrozenRefused;
+    const reply = () => json(refused.body, refused.status);
+    const plain = await refusedWith(reply);
+    expect(plain.errors()).toEqual([
+      "",
+      "It cannot be shared: some of its data would stay as it is now.",
+      "",
+    ]);
+    const translated = await opened(
+      (chat) => {
+        chat.saves = [reply];
+      },
+      { strings: { saveFrozenPath: "Tem dados fixos." } },
+    );
+    await translated.submit();
+    expect(translated.errors()[1]).toBe("Tem dados fixos.");
+  });
+
+  it("keeps the server's text for a scope refused for any other reason", async () => {
+    const error = "The button would stop working once shared.";
+    for (const reason of ["unavailable_button", "new_reason", 7]) {
+      const save = await refusedWith(() => json({ error, field: "scope", reason }, 400));
+      expect(save.errors()[1]).toBe(error);
+    }
   });
 
   it("has words of its own where the server sends none", async () => {

@@ -16,7 +16,7 @@ export class DeleteControl {
     this.#gone = gone;
   }
 
-  /** Draw it for what the list says of the widget now; `offered` is whether the host wants it. */
+  /** Draw it for what the list says of the widget now; `offered` is whether the card has it. */
   draw(row: WidgetRow, strings: WidgetStrings, offered: boolean): void {
     const text = {
       button: strings.delete,

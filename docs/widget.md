@@ -538,7 +538,7 @@ and in one where it is narrow.
 | `data-widgets-url` | The widgets mount. The element asks `<url>`, or `<url>?pinned=1`. Nothing is sent until it is set, and another one starts over. |
 | `pinned` | List only the widgets this viewer pinned. |
 | `data-delete-button` | `"false"` takes the [Delete button](#deleting) off every card. It is on by default, and for any other value. |
-| `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. |
+| `data-share-button` | `"false"` takes [Share and Stop sharing](#sharing) off every card. They are on by default, and for any other value, where the server says the viewer may use them. The line that says why a widget cannot be shared goes with them; the mark of a shared one stays. |
 | `data-print-all-button` | `"false"` takes the list's own [Print all button](#printing-the-list) off. It is on by default, and for any other value. `data-print-button` is another one: it is about the Print button of each card. |
 | `data-print-all-text` | What stays of the text beside the widgets in Print all, out of `heading`, `title`, `time` and `notes`; `"false"` is none. Unset, all of it stays. See [Printing the list](#printing-the-list). |
 | `refresh-seconds`, `chat-about`, `block-remote-images`, `data-print-button`, `data-print-page-header`, `data-export-button`, `data-header-buttons`, `data-csrf-token`, `data-csrf-cookie`, `data-csrf-header` | As on one widget, for every card; the list's own request carries the token too. |
@@ -633,8 +633,9 @@ its way the card says "Deleting...", and it cannot be cancelled or sent twice.
 | `403` | The card stays and says "You may not delete this widget." |
 | Anything else, or nothing for 60 seconds | The card stays and says "Could not delete the widget."; deleting it again is safe |
 
-Who may delete a shared widget is your server's rule, and the list does not know it beforehand, so the
-button is on every card. Django also answers a missing or stale CSRF token with `403`: see
+Who may delete a shared widget is your server's rule. A row of its list may say it beforehand, as
+[`deletable`](contract/widgets.md#deleting): a card whose row says `false` has no Delete button, and one whose
+row does not say has it. django-ag-ui sends it from 0.120.0. The server checks again when it is asked. Django also answers a missing or stale CSRF token with `403`: see
 [Authenticating](#authenticating).
 
 When the card goes, focus moves from it to the next card, else the one before it, else the line that says
@@ -655,7 +656,9 @@ page is loaded again. Another list shows it until it is read again, with `reload
 ### Sharing
 
 A widget is personal, seen by the person who saved it, or shared, seen by everyone your server shows
-shared widgets to. Where the server says the viewer may move it, its card in the list has a Share button,
+shared widgets to. A shared one says "Shared" beside the title of its card in the list. The mark is there
+whether or not the card has a button, `data-share-button="false"` included; hide it with
+`ag-ui-widgets::part(shared-mark) { display: none }`. Where the server says the viewer may move it, its card in the list has a Share button,
 or Stop sharing when it is shared already. A widget on its own has neither. Pressing it asks first, in the
 card, and Cancel and Escape send nothing.
 
@@ -674,7 +677,7 @@ to anyone who has not pinned it.
 | The server answers | What the viewer sees |
 | --- | --- |
 | `200` | "Open invoices is shared." or "Open invoices is no longer shared.", and the list is read again |
-| `400` | The card stays as it was, with the server's own message, such as which button would stop working |
+| `400` | The card stays as it was, with the server's own message, such as which button would stop working. With the [reason](contract/widgets.md#why-a-scope-is-refused) `frozen_path`, `shareFrozenPath` instead |
 | `403` | The card stays as it was and says "You may not share this widget." or "You may not stop sharing this widget." |
 | `404`: it is gone | The card goes |
 | Anything else, or nothing for 60 seconds | The card stays as it was and says "Could not share the widget." or "Could not stop sharing the widget."; asking again is safe |
@@ -687,6 +690,11 @@ The buttons come from the server. Each row of its list may name, as
 [`scopes`](contract/widgets.md#sharing), the scopes this viewer may move the widget to, and a card has a
 button only for a scope named there. django-ag-ui sends it from 0.114.0. An older server sends none, and its
 cards look as they did. The server checks again when it is asked, so it can still refuse.
+
+A live widget with data that stays as it was saved cannot be shared. Where the row says that this is what
+keeps it back, as `shareRefused: "frozen_path"`, the card has a line in place of the button: "It cannot be
+shared: some of its data stays as it was saved." django-ag-ui sends it from 0.120.0. A row with another
+reason, or none, has no line.
 
 Before you share widgets with people who use another mount, or another site, check that theirs has the same
 tools under the same ids, and that its page has the same [`catalog`](#your-own-components). Otherwise a
@@ -731,7 +739,8 @@ Its own texts are keys of the same [`strings`](#text-and-styling): `listLoading`
 `deleteCancel`, `deleting`, `deleteForbidden`, `deleteFailed` and `deleted` (with `{title}`). For [sharing](#sharing) they are `share`, `sharePrompt`,
 `shareWho`, `shareCheck`, `shareSnapshot`, `sharing`, `shareForbidden`, `shareFailed` and `shared`; for
 taking back `unshare`, `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbidden`, `unshareFailed` and
-`unshared`; and for both `shareCancel` and `shareGone`. The two prompts, `shared`, `unshared` and `shareGone`
+`unshared`; for both `shareCancel` and `shareGone`; `shareFrozenPath` for a widget that cannot be shared, and
+`sharedMark` for one that is. The two prompts, `shared`, `unshared` and `shareGone`
 take `{title}`.
 
 ## Saving a widget
@@ -966,6 +975,8 @@ passed on: style those in a list with the tokens.
 | `share` | The Share or Stop sharing button on a card |
 | `share-question`, `share-prompt`, `share-who`, `share-check`, `share-snapshot`, `share-cancel`, `share-agree` | What it asks: who will see the widget, what to check, the line for a snapshot, and the two buttons |
 | `share-status` | The line under the header: on its way, done, or why not |
+| `share-refused` | The line that says why the widget cannot be shared, where the server does |
+| `shared-mark` | The mark beside the title of a shared widget |
 
 Columns are at least 320px wide. Change that on the grid:
 

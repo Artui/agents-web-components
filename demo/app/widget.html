@@ -94,18 +94,22 @@
             them stays. Clear "Only the pinned ones" and it shows both, pinned or not.
           </li>
           <li>
-            <strong>Delete.</strong> Each card in the list has a Delete button, and the cards below it do
+            <strong>Delete.</strong> A card in the list has a Delete button, and the cards below it do
             not. It asks first, and Cancel or Escape sends nothing. Delete Open invoices and its card goes; the
-            live one below says it could not be found at its next refresh. Invoices at the end of November is
-            shared, so the question says whom it goes from, and this server refuses it with a 403: the card
-            stays and says so. Clear "Only the pinned ones" for Two images, which is shared and does go.
+            live one below says it could not be found at its next refresh. Invoices at the end of November has
+            no such button: the server says that only Ana Sousa may delete it. Payment reminders has one,
+            and this server then refuses it with a 403, as after a rule changed: the card stays and says so.
+            Clear "Only the pinned ones" for Two images, which is shared: the question says whom it goes
+            from, and it does go.
             Load this page again to have them back. Tick "No Delete button" for a list without it
             (<code>data-delete-button="false"</code>).
           </li>
           <li>
-            <strong>Share and Stop sharing.</strong> A card has the button where the server says you may
-            move its widget. Open invoices has none: its currency and reminder text were fixed when it was
-            saved, and such a widget is not shared. Share on Payment reminders asks first, and this server
+            <strong>Shared, Share and Stop sharing.</strong> A shared card says Shared beside its title. A
+            card has the button where the server says you may move its widget. Open invoices has none, and a
+            line under its buttons says why: its currency and reminder text were fixed when it was saved, and
+            such a widget is not shared. Saving one as shared from the chat is refused with the same reason.
+            Share on Payment reminders asks first, and this server
             then refuses it and says which button would stop working: the card stays. Clear "Only the
             pinned ones" for the rest. The year in charts can be shared and then taken back. Invoices at
             the end of October is your snapshot, so the question adds that everyone sees your data. Two

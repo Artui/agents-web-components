@@ -1050,3 +1050,6 @@ export const WIDGETS_LOADED_EVENT = "ag-ui-widgets-loaded";
 
 /** A surface in the chat was saved as a widget; fired on the chat. `detail` is {@link WidgetSavedDetail}. */
 export const WIDGET_SAVED_EVENT = "ag-ui-widget-saved";
+
+/** The `reason` of a widget that cannot be shared because some of its data was fixed at the save. */
+export const FROZEN_PATH = "frozen_path";

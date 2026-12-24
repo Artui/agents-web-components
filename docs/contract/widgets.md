@@ -58,7 +58,8 @@ and a `503` are `{"error": "..."}` (`$defs/error`). A `429` carries `Retry-After
 seconds; a server on another origin than the page has to name it in
 `Access-Control-Expose-Headers`, or the browser hides it from the element. A `400` may add
 `field`, the key of the request at fault, such as `mode`, so that an element can say it beside the
-right control. A `409` to a save adds `reason`, which [tells its two apart](#saving-once).
+right control. A `409` to a save adds `reason`, which [tells its two apart](#saving-once), and a
+`400` whose `field` is `scope` may add one too, which [says why](#why-a-scope-is-refused).
 
 ## Saving
 
@@ -113,7 +114,8 @@ and one it does carry means what it means in a row. An element does not take a m
 
 A server decides which paths it can bind. A path it cannot bind stays `frozen`, and a server may
 refuse to save a `shared` widget with a frozen path, since each viewer would see the saver's
-snapshot (a `400` `{"error"}` whose `field` is `scope`).
+snapshot (a `400` `{"error"}` whose `field` is `scope`, with the
+[reason](#why-a-scope-is-refused) `frozen_path`).
 
 `actions` lists each action the surface's components send, once by name, and whether the widget
 binds it. An `unbound` one does nothing, so an element disables its control and may say so at the
@@ -229,7 +231,8 @@ either filters nothing. A row:
 ```
 
 `pinned` is the caller's own: [a pin is per viewer](#pinning). `scopes`, optional, names the scopes
-this caller may [move the widget to](#sharing).
+this caller may [move the widget to](#sharing). `deletable` and `shareRefused`, optional too, say
+whether this caller may [delete it](#deleting) and [why it cannot be shared](#why-a-scope-is-refused).
 
 ### Which modes to offer
 
@@ -504,14 +507,56 @@ A row without it offers no move: an older server sends none and has no route. `m
 in for it, since a server older than the route sends `modes` too. Like `modes`, it is a hint for
 drawing a control: the move is checked again, and may still be refused.
 
+### Why a scope is refused
+
+The `400` of a save or of a move whose `field` is `scope` may carry `reason`, a word for why, so that
+an element can say it in the page's language:
+
+| `reason` | Why |
+| --- | --- |
+| `frozen_path` | A live widget with a `frozen` path is not shared: each viewer would see the saver's data there |
+| `unavailable_button` | A button would stop working once others press it; the `error` says which |
+| `no_viewer` | Nobody would see the widget once it is taken back |
+
+<!-- def: error -->
+```json
+{
+  "error": "A shared live widget cannot freeze \"/currency\".",
+  "field": "scope",
+  "reason": "frozen_path"
+}
+```
+
+A row may say the first beforehand, as `shareRefused`, where a frozen path is all that keeps this
+caller from sharing the widget. A caller who could not share it anyway is told nothing:
+
+<!-- def: row -->
+```json
+{
+  "id": "widget-3",
+  "title": "Invoices to chase",
+  "scope": "personal",
+  "mode": "live",
+  "scopes": [],
+  "deletable": true,
+  "shareRefused": "frozen_path"
+}
+```
+
+The elements have words of their own for `frozen_path`, in the row, for the save and for the move. They
+do not name the path, which can be a key of the data. For any other `reason`, or none, they show `error`,
+and for any other `shareRefused` they show nothing.
+
 ## Deleting
 
 `DELETE <url><id>/` answers `204`. Whether a caller may delete a shared widget the caller did not
 save is the server's rule; a refusal is `403` `{"error"}`. `404` for a widget the caller may not see,
-or one that is already gone.
+or one that is already gone. A row may say it beforehand as `deletable`, `true` or `false`. Like
+`scopes` it is a hint: the delete is checked again.
 
 `<ag-ui-widgets>` sends it from [each card's Delete button](../widget.md#deleting), with no body, once
-the viewer has answered its question. It does not know beforehand what the server allows. It takes the
+the viewer has answered its question. A card whose row has `deletable: false` has no such button; one
+whose row does not say, as an older server's does not, has it. It takes the
 card away on a `204` and on a `404`, and keeps it on a `403`, saying that this viewer may not delete it,
 and on anything else. `scope` in the [row](#listing) is what lets it say that a widget is shared. It
 waits 60 seconds for the answer.

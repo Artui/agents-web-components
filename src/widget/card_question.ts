@@ -24,6 +24,7 @@ const NOTHING: Line = () => "";
 export class CardQuestion {
   readonly #card: AgUiWidget;
   readonly #root: ShadowRoot;
+  readonly #frame: HTMLElement;
   readonly #button: HTMLButtonElement;
   readonly #question: HTMLElement;
   readonly #prompt: HTMLElement;
@@ -39,6 +40,7 @@ export class CardQuestion {
   constructor(card: AgUiWidget, name: string, lines: readonly string[], agreed: () => void) {
     this.#card = card;
     this.#root = card.shadowRoot as ShadowRoot;
+    this.#frame = this.#root.querySelector(".widget") as HTMLElement;
     this.#button = button(name);
     this.#question = part("div", `${name}-question`);
     this.#prompt = part("p", `${name}-prompt`);
@@ -64,10 +66,9 @@ export class CardQuestion {
     buttons.append(this.#cancel, this.#agree);
     this.#question.append(this.#prompt, ...this.#lines, buttons);
     // Under the surface until it is first drawn, which puts them in their place.
-    const frame = this.#root.querySelector(".widget") as HTMLElement;
-    frame.append(this.#question, this.#status);
+    this.#frame.append(this.#question, this.#status);
     // Any class may be on a host's component in the surface, and the row is after it.
-    frame.querySelector(":scope > .footer")?.append(this.#button);
+    this.#frame.querySelector(":scope > .footer")?.append(this.#button);
     this.#button.addEventListener("click", () => this.#ask());
     this.#cancel.addEventListener("click", () => this.#leave());
     this.#agree.addEventListener("click", () => {
@@ -92,7 +93,8 @@ export class CardQuestion {
 
   /**
    * Draw it in the list's words now; `offered` is whether the card has the button.
-   * Without it a question that is open closes, or once it is answered if it was sent.
+   * Without it a question that is open closes, or once it is answered if it was sent,
+   * and a button that had focus leaves it to the card.
    */
   draw(text: CardQuestionText, strings: WidgetStrings, offered: boolean): void {
     this.#strings = strings;
@@ -105,11 +107,15 @@ export class CardQuestion {
       line.textContent = text.lines[at] ?? "";
       line.hidden = line.textContent === "";
     });
+    const held = !offered && this.#button.matches(":focus");
     this.#button.hidden = !offered;
     if (!offered && !this.#question.hidden) {
       this.#leave();
     }
     placeButtons(this.#root);
+    if (held) {
+      this.#frame.focus();
+    }
     this.#write();
   }
 
@@ -162,8 +168,7 @@ export class CardQuestion {
     this.#question.hidden = true;
     if (held) {
       // The frame, where the button went while it was asked.
-      const frame = this.#root.querySelector(".widget") as HTMLElement;
-      (this.#button.hidden ? frame : this.#button).focus();
+      (this.#button.hidden ? this.#frame : this.#button).focus();
     }
   }
 

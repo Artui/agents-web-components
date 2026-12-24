@@ -60,6 +60,26 @@ describe("the widgets surface under the probe", () => {
     expect(report.ok).toBe(true);
   });
 
+  it("holds the optional keys of a row to their shape, and asks for neither", async () => {
+    const plain = widgetsRecordings();
+    const listed = plain.get("widgets GET ") as Recorded;
+    const [row] = (listed.body as { widgets: object[] }).widgets;
+    expect(row).not.toHaveProperty("deletable");
+    expect(row).not.toHaveProperty("shareRefused");
+    expect(widgets(await run(plain)).state).toBe("pass");
+    for (const [keys, state] of [
+      [{ deletable: false, shareRefused: "frozen_path" }, "pass"],
+      [{ deletable: "no" }, "fail"],
+      [{ shareRefused: true }, "fail"],
+    ] as const) {
+      await replay?.close();
+      const served = widgetsRecordings();
+      served.set("widgets GET ", { status: 200, body: { widgets: [{ ...row, ...keys }] } });
+      const list = widgets(await run(served)).routes[0];
+      expect(list?.state, JSON.stringify(keys)).toBe(state);
+    }
+  });
+
   it("reads one existing widget given by param, and writes nothing", async () => {
     replay = await startReplay(widgetsRecordings());
     const report = await probe({ urls: replay.urls, params: { widget: "widget-1" } });

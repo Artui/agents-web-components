@@ -50,6 +50,10 @@ const GOOD: Record<string, unknown[]> = {
     { id: "w", title: "T", scope: "shared", mode: "live", scopes: ["personal"] },
     { id: "w", title: "T", scope: "personal", mode: "live", scopes: [] },
     { ...SNAPSHOT, scopes: ["personal", "shared"] },
+    { ...SNAPSHOT, deletable: false },
+    { id: "w", title: "T", scope: "personal", mode: "live", shareRefused: "frozen_path" },
+    // A reason added later must not fail an older kit.
+    { id: "w", title: "T", scope: "personal", mode: "live", shareRefused: "another" },
   ],
   list: [
     { widgets: [] },
@@ -151,6 +155,14 @@ const BAD: Record<string, [string, unknown][]> = {
     [
       "a scopes naming one scope twice",
       { id: "w", title: "T", scope: "shared", mode: "live", scopes: ["personal", "personal"] },
+    ],
+    [
+      "a deletable that is not a boolean",
+      { id: "w", title: "T", scope: "shared", mode: "live", deletable: "no" },
+    ],
+    [
+      "a shareRefused that is not a string",
+      { id: "w", title: "T", scope: "personal", mode: "live", shareRefused: true },
     ],
   ],
   list: [
@@ -360,6 +372,28 @@ describe("sharing, on the contract page", () => {
     expect(section).toContain("`$defs/saved`");
     expect(section).toContain("as `scopes`");
     expect(page).toContain('| `PATCH <url><id>/` with `{"scope"}`, [optional](#sharing) |');
+  });
+});
+
+describe("what a row says of its viewer's rights, on the contract page", () => {
+  const page = readFileSync("docs/contract/widgets.md", "utf8");
+  const section = /### Why a scope is refused\n([\s\S]*?)\n##/.exec(page)?.[1] ?? "";
+
+  it("names each reason of the scope 400, and the row key that says one beforehand", () => {
+    for (const reason of ["frozen_path", "unavailable_button", "no_viewer"]) {
+      expect(section).toContain(`| \`${reason}\` |`);
+      expect(schema.$defs.error.properties.reason.description).toContain(reason);
+    }
+    expect(section).toContain("as `shareRefused`");
+    expect(page).toContain("as `deletable`");
+  });
+
+  it("leaves both row keys optional, and takes the recorded answers of a server that sends them", () => {
+    expect(schema.$defs.row.required).not.toContain("deletable");
+    expect(schema.$defs.row.required).not.toContain("shareRefused");
+    const { answers } = JSON.parse(readFileSync("tests/fixtures/widget_sharing.json", "utf8"));
+    expect(check("list", answers.list.body)).toBeNull();
+    expect(check("error", answers.saveFrozenRefused.body)).toBeNull();
   });
 });
 

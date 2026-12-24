@@ -129,7 +129,11 @@ export interface WidgetStrings {
   readonly shareCancel: string;
   readonly sharing: string;
   readonly unsharing: string;
-  /** A `403` to either, then any other failure; a `400` says the server's own message. */
+  /** Why a widget with data that was fixed when it was saved is not shared: on its card, and as the answer. */
+  readonly shareFrozenPath: string;
+  /** Beside the title of a widget that others see too. */
+  readonly sharedMark: string;
+  /** A `403` to either, then any other failure; a `400` for another reason says the server's own message. */
   readonly shareForbidden: string;
   readonly unshareForbidden: string;
   readonly shareFailed: string;
@@ -268,6 +272,10 @@ export interface WidgetRow {
   readonly snapshot: boolean;
   /** The scopes this viewer may move it to; none from a server that does not say. */
   readonly scopes: readonly unknown[];
+  /** Whether this viewer may delete it; true from a server that does not say. */
+  readonly deletable: boolean;
+  /** The one thing that keeps this viewer from sharing it, as the server names it, or null. */
+  readonly shareRefused: string | null;
 }
 
 /** Who sees a widget: the person who saved it, or everyone the server shows shared ones to. */
@@ -324,4 +332,6 @@ export type WidgetAnswer<T> =
       readonly retryAfter: number | null;
       /** What a `400` says in the server's own words, if it says anything. */
       readonly refusal?: string;
+      /** The word a `400` gives for why, if it gives one. */
+      readonly reason?: string;
     };

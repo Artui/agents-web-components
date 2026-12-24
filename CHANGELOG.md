@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.0] — 2026-12-24
+
+### Added
+
+- **A card in `<ag-ui-widgets>` says what its viewer may do with it.** A row of the list may carry two optional
+  keys. With `deletable: false` the card has no Delete button; a row without the key has it, as before. With
+  `shareRefused: "frozen_path"` the card says why it has no Share button, in the new part `share-refused` and the
+  new string `shareFrozenPath`: "It cannot be shared: some of its data stays as it was saved." Any other
+  `shareRefused` says nothing. django-ag-ui sends both from 0.120.0.
+  Host opt-in: none.
+- **A shared card is marked.** "Shared" stands beside its title, in the new part `shared-mark` and the new string
+  `sharedMark`, with `data-share-button="false"` too.
+  Host opt-in: none. To have no mark, hide it: `ag-ui-widgets::part(shared-mark) { display: none }`.
+
+### Changed
+
+- **A widget refused as shared for its frozen data says so in the page's words.** The widgets contract lists an
+  optional `reason` on the `400` of a save and of a move to another scope. With `frozen_path`, the save form under
+  a drawn surface says the new `saveFrozenPath` of `A2uiStrings`, and the Share button says `shareFrozenPath`,
+  where both showed the server's English message, which can name a key of the data. Any other reason, or none,
+  still shows the server's message. `contractVersion` stays 1.
+  Host opt-in: none. A page in another language adds its own words for the three new strings.
+
+### Fixed
+
+- **Focus stays on a card whose Share or Delete goes while it has focus.** A read of the list that found the viewer
+  may no longer use the button left a keyboard user at the top of the page. The card now takes the focus.
+  Host opt-in: none.
+
 ## [0.56.0] — 2026-12-24
 
 ### Fixed
@@ -3141,7 +3170,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.56.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.57.0...HEAD
+[0.57.0]: https://github.com/Artui/agents-web-components/compare/v0.56.0...v0.57.0
 [0.56.0]: https://github.com/Artui/agents-web-components/compare/v0.55.0...v0.56.0
 [0.55.0]: https://github.com/Artui/agents-web-components/compare/v0.54.0...v0.55.0
 [0.54.0]: https://github.com/Artui/agents-web-components/compare/v0.53.0...v0.54.0
