@@ -17,13 +17,17 @@ export function findMentionQuery(
   triggers: readonly MentionTrigger[],
 ): MentionQuery | null {
   for (let start = before.length - 1; start >= 0; start -= 1) {
-    const character = before.charAt(start);
-    if (/\s/.test(character) || before.length - start > QUERY_MAX + 1) {
+    if (/\s/.test(before.charAt(start))) {
       return null;
     }
-    const trigger = triggers.find((each) => each.trigger === character);
+    // A trigger is one code point, which for an emoji is two units of the string.
+    const trigger = triggers.find((each) => before.startsWith(each.trigger, start));
+    const from = start + (trigger?.trigger.length ?? 1);
+    if (before.length - from > QUERY_MAX) {
+      return null;
+    }
     if (trigger !== undefined && (start === 0 || OPENING.test(before.charAt(start - 1)))) {
-      return { trigger, start, text: before.slice(start + 1) };
+      return { trigger, start, text: before.slice(from) };
     }
   }
   return null;
