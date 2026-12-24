@@ -49,6 +49,17 @@ describe("routines.schema.json against the recorded django-ag-ui bodies", () => 
   });
 
   it.each([
+    ["actor", null],
+    ["standingDuty", "no"],
+    ["canOpenThread", "no"],
+  ] as const)("types a routine's optional %s, refusing %j", (key, wrong) => {
+    const check = validatorFor(schema);
+    const sent = (answers["created"] as { body: object }).body;
+    expect(check("routine", sent)).toBeNull();
+    expect(check("routine", { ...sent, [key]: wrong })).not.toBeNull();
+  });
+
+  it.each([
     ["routine", "lastFiredAt"],
     ["error", "destructive"],
   ] as const)(

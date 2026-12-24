@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answer came. The chat now scrolls as far as it takes to show the line, for a live save and a snapshot, and
   stays where it is when the line is already in view.
   Host opt-in: none.
+- **A routine's last result no longer offers a thread the viewer cannot open.** A server may list a routine to
+  someone who may run it but does not own its threads, such as a named agent's standing duty. When it sends
+  `canOpenThread: false`, the last result is plain text instead of a button, in `<ag-ui-routines>` and in the
+  chat's panel, for a firing already listed and for one **Run now** has just started. The routines contract lists
+  `canOpenThread`, `actor` and `standingDuty` as optional keys of a routine; the last two are not read.
+  Host opt-in: **none**. A server that does not send `canOpenThread` keeps the button.
 
 ## [0.55.0] — 2026-12-24
 

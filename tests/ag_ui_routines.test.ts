@@ -274,6 +274,66 @@ describe("<ag-ui-routines>", () => {
     expect(asked).toEqual(["t-standup"]);
   });
 
+  describe("a last result and whose thread it is", () => {
+    /** One routine as sent, its last firing finished in a thread, and a run now that starts another. */
+    function serve(sent: Record<string, unknown>): void {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          if (url.endsWith("/run/")) {
+            return json(202, { runId: "run-2", threadId: "t-now" });
+          }
+          if (url.endsWith("/runs/")) {
+            return json(200, { runs: [{ threadId: "t-standup", state: "finished" }] });
+          }
+          return json(200, { routines: [{ ...STANDUP, ...sent }], grantable: [] });
+        }),
+      );
+    }
+
+    async function lastResults(sent: Record<string, unknown>) {
+      serve(sent);
+      const el = routines({ "data-routines-url": URL_A });
+      const opened: string[] = [];
+      el.addEventListener(ROUTINES_OPEN_THREAD_EVENT, (event) =>
+        opened.push((event as CustomEvent<{ threadId: string }>).detail.threadId),
+      );
+      document.body.append(el);
+      const drawn: (string | null)[][] = [];
+      const look = async () => {
+        await flush();
+        const last = q(el, "[part='routine-last']");
+        drawn.push([last.tagName, last.textContent]);
+        last.click();
+      };
+      await look();
+      q<HTMLButtonElement>(el, "[part~='routine-run']").click();
+      await look();
+      return { drawn, opened };
+    }
+
+    it("is plain text when canOpenThread is false, listed and just started by run now", async () => {
+      const { drawn, opened } = await lastResults({ canOpenThread: false });
+      expect(drawn).toEqual([
+        ["SPAN", "Finished"],
+        ["SPAN", "Running"],
+      ]);
+      expect(opened).toEqual([]);
+    });
+
+    it.each([
+      ["absent", {}],
+      ["true", { canOpenThread: true }],
+    ])("stays a button when canOpenThread is %s", async (_case, sent) => {
+      const { drawn, opened } = await lastResults(sent);
+      expect(drawn).toEqual([
+        ["BUTTON", "Finished"],
+        ["BUTTON", "Running"],
+      ]);
+      expect(opened).toEqual(["t-standup", "t-now"]);
+    });
+  });
+
   it("says the routines are unavailable when the list fails", async () => {
     const el = routines({ "data-routines-url": "/broken/" });
     document.body.append(el);
