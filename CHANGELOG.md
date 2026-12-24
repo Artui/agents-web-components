@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an answer, a delivery, a child's report, `<ag-ui-answer>` and A2UI text all draw it. Markup in it makes no element.
   The thread list reads such a text as typed too, so a live run that ends in one no longer says that it failed.
   Host opt-in: none.
+- **The link to a child session is as readable as a link in an answer.** The link on a tool card was drawn in the
+  raw accent in every theme, so a light `--ag-ui-accent` left it hard to read: 2.41:1 for `#79aec8` on the default
+  light panel. It now takes the text and underline colour each theme gives a link in an answer, so classic and code
+  still draw it in the accent. It stays underlined, and a child that waits on a person keeps the danger colour.
+  Host opt-in: none. A host that overrode this colour on `::part(child-session-link)` can drop the override.
 
 ## [0.58.0] — 2026-12-24
 
@@ -46,14 +51,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aside.** 17 files held several; they are split, and the check that listed them has no exceptions left. No name, type
   or behaviour of the package changed, and every entry exports what it did.
   Host opt-in: none. A host imports nothing differently.
-
-### Fixed
-
-- **The link to a child session is as readable as a link in an answer.** The link on a tool card was drawn in the
-  raw accent in every theme, so a light `--ag-ui-accent` left it hard to read: 2.41:1 for `#79aec8` on the default
-  light panel. It now takes the text and underline colour each theme gives a link in an answer, so classic and code
-  still draw it in the accent. It stays underlined, and a child that waits on a person keeps the danger colour.
-  Host opt-in: none. A host that overrode this colour on `::part(child-session-link)` can drop the override.
 
 ## [0.57.0] — 2026-12-24
 
