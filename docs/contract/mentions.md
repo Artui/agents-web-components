@@ -37,7 +37,7 @@ serve is its own `401` or `403`.
 | Route | Answers | Schema |
 | --- | --- | --- |
 | `GET <url>` | `200` the triggers | `$defs/triggers` |
-| `GET <url>?trigger=<name>&q=<text>` | `200` the matches; `404` for a name the list does not hold | `$defs/matches` |
+| `GET <url>?trigger=<name>&q=<text>`, and `&thread=<id>` with a conversation open | `200` the matches; `404` for a name the list does not hold | `$defs/matches` |
 
 ## Triggers
 
@@ -78,6 +78,11 @@ limited to what this caller may see:
   fragment.
 - `q` is what the person typed after the trigger. An empty `q` is valid and answers suggestions.
 - A `name` the list does not hold answers `404`.
+- `thread` is the id of the conversation the person is in, the `threadId` its [runs](run.md) carry, sent under every
+  trigger. It is there so that a server can leave that conversation out of what it offers. It is **optional both ways**:
+  a client sends no such key while nothing has been sent in the conversation, and a server may ignore it. It is a
+  **claim from the browser**: a hint for what to leave out, never a reason to offer something, or to say whether a
+  conversation exists.
 - `kind` is the server's own word, and one trigger may answer several kinds (people and teams under
   `@`). `id` is a string, unique within its kind. `description` is optional.
 
@@ -120,5 +125,5 @@ These rules are the contract's guidance for every server that reads `metadata.me
 The kit's `mentions` surface, under `--data-mentions-url`, reads and never writes. It reads the
 trigger list, validates it, and fails it when two entries share a `trigger` or a `name`. It then
 searches the list's first trigger by its `name` with an empty `q`; `--param trigger=<name>`
-searches that one instead. A list with no entry passes with a warning, and the search reads
+searches that one instead. It sends no `thread`, so a server that ignores the key passes. A list with no entry passes with a warning, and the search reads
 `skipped`, not failed. The surface has no level, so it never changes the level a server reaches.

@@ -223,6 +223,10 @@ export class MentionsMenuView {
     try {
       const url = this.#host.url() as string;
       const asked = new URLSearchParams({ trigger: name, q: query.text });
+      const thread = this.#host.thread();
+      if (thread !== null) {
+        asked.set("thread", thread);
+      }
       matches = parseMentionMatches(
         await this.#get(`${url}${url.includes("?") ? "&" : "?"}${asked}`),
       );

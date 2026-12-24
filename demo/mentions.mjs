@@ -33,7 +33,9 @@ export function mentionsRoute(res, query) {
     res.end(JSON.stringify(body));
   };
   const name = query.get("trigger");
-  const offered = OFFERED[name];
+  const open = query.get("thread");
+  // The open conversation is left out: the id is the browser's word, so it only takes away.
+  const offered = OFFERED[name]?.filter(({ kind, id }) => kind !== "thread" || id !== open);
   const asked = (query.get("q") ?? "").toLowerCase();
   if (name === null) {
     json(200, TRIGGERS);

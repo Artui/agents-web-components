@@ -189,6 +189,7 @@ describe("the mentions a chat reads", () => {
       input,
       held: new ComposerMentions(),
       url: () => "/agent/mentions/",
+      thread: () => null,
       request,
       blocked: () => false,
       strings: () => DEFAULT_UI_STRINGS,
@@ -281,6 +282,39 @@ describe("the search behind the mentions menu", () => {
     await vi.waitFor(() => expect(labels()).toEqual(["Quarterly plan"]));
     expect(asked()[1]).toEqual({ trigger: "threads", q: "" });
     expect(palette.getAttribute("aria-label")).toBe("Conversations");
+  });
+
+  it("names the thread that is open once something was sent in it, and none before", async () => {
+    const { el, type, send } = await mount();
+    type("#");
+    await vi.waitFor(() => expect(asked()).toEqual([{ trigger: "threads", q: "" }]));
+    type("Hello");
+    await send();
+    const first = el.threadId;
+    type("#");
+    await vi.waitFor(() => expect(asked()).toHaveLength(2));
+    expect(asked()[1]).toEqual({ trigger: "threads", q: "", thread: first });
+
+    el.newChat();
+    await settle();
+    type("#q");
+    await vi.waitFor(() => expect(asked()).toHaveLength(3));
+    expect(asked()[2]).toEqual({ trigger: "threads", q: "q" });
+  });
+
+  it("names the thread switched to, under every trigger", async () => {
+    const { el, type, send } = await mount();
+    type("Hello");
+    await send();
+    const first = el.threadId as string;
+    await el.switchThread("a b&c");
+    type("@ana");
+    await vi.waitFor(() => expect(asked()).toHaveLength(1));
+    expect(asked()[0]).toEqual({ trigger: "people", q: "ana", thread: "a b&c" });
+    await el.switchThread(first);
+    type("#");
+    await vi.waitFor(() => expect(asked()).toHaveLength(2));
+    expect(asked()[1]).toEqual({ trigger: "threads", q: "", thread: first });
   });
 
   it("adds to the query a route already has", async () => {

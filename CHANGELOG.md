@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A mention search says which conversation is open.** Beside `trigger` and `q` it sends `thread`, the open thread's
+  id, so that a server can leave out of `#` the conversation the person is already in. A new conversation in which
+  nothing was sent has no such key. The mentions contract lists it as optional: a server may ignore it, and treats it
+  as a claim from the browser, never as a grant. `contractVersion` stays 1.
+  Host opt-in: none in the page. The server has to read the key for the menu to change.
+
 ### Changed
 
 - **Each file of `src/` exports at most one class or function, a `utils.ts` of shared helpers aside.** 17 files held

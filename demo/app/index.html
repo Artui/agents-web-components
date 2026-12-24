@@ -661,6 +661,13 @@
                 <button type="button" id="mention-draft-add">Append " today"</button>
               </span>
             </div>
+            <div class="ctl wide">
+              <span>switchThread</span>
+              <span class="inline">
+                <button type="button" id="mention-open-plan">Open the conversation #Launch plan</button>
+                <button type="button" id="mention-new-chat">Start a new one</button>
+              </span>
+            </div>
             <label class="ctl check"
               ><span>Style ::part(mention)</span> <input type="checkbox" id="mention-part"
             /></label>
@@ -695,6 +702,11 @@
               <code>@many</code> lists more than fit, <code>@slow</code> answers after two seconds
               and <code>@fail</code> fails. <code>a@b.com</code> and <code># Heading</code> open
               nothing, and <code>/</code> opens the skills in its place.
+            </li>
+            <li>
+              <strong>The open conversation.</strong> <code>#</code> offers two conversations. With
+              Launch plan open it offers only the other one: the search names the open conversation,
+              and this server leaves it out.
             </li>
             <li>
               <strong>A chosen mention.</strong> Backspace after it takes out all of it. The two
