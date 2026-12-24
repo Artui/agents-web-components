@@ -1698,6 +1698,27 @@ async function handleAgent(res, body, host) {
       },
     });
     await streamText(res, id("msg"), ["The summary now opens ", "with the lake."]);
+  } else if (/\bhand on an answer\b/i.test(prompt)) {
+    const answer = [
+      "**Orders are up 4%** on last week. See [the report](https://example.com/orders).",
+      "| Region | Orders |\n| --- | --- |\n| North | 12 |\n| South | 9 |",
+      "```sql\nselect region, count(*) from orders group by region\n```",
+      `![A chart](${MODEL_PICTURE.content.url})`,
+      `<img src="data:image/png,broken" onerror="alert('ran')"><script>alert("ran")</script>`,
+    ].join("\n\n");
+    emit(res, {
+      type: "ACTIVITY_SNAPSHOT",
+      messageId: id("m"),
+      activityType: "pydantic_ai_enqueued_messages",
+      content: {
+        messages: [
+          { id: id("m"), role: "assistant", content: answer },
+          { id: id("m"), role: "activity", ...MODEL_PICTURE },
+          { id: id("u"), role: "user", content: "Use <b>that</b> in the summary" },
+        ],
+      },
+    });
+    await streamText(res, id("msg"), ["The summary now opens ", "with the 4% rise."]);
   } else if (/\bmodel's picture\b/i.test(prompt)) {
     await streamText(res, id("msg"), ["Here is the lake at ", "sunset."]);
     emit(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), ...MODEL_PICTURE });

@@ -54,6 +54,13 @@ ${THEME_HOST.quiet} .message--assistant a {
   text-underline-offset: 3px;
 }
 
+/* A child's report's links, in the colour of an answer's. The colours alone:
+   the text-decoration shorthand would outweigh their thicker line on hover. */
+${THEME_HOST.quiet} :is(.child-report-body a, .child-report-toggle, .child-report-link) {
+  color: inherit;
+  text-decoration-color: var(--_line-strong);
+}
+
 ${THEME_HOST.quiet} .thoughts-toggle {
   color: var(--_muted);
   font-size: var(--_text-sm);

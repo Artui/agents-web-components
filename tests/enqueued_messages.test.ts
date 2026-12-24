@@ -1,9 +1,11 @@
 /**
  * What `renderEnqueuedMessages` draws from the `{ messages }` pydantic-ai's
- * adapter sends: a user bubble per user message with text, a file its model
- * made, and nothing else.
- * Whether that text stays text in a real DOM is the Chromium project's
- * question (`tests/browser/recorded_wire_payload.browser.test.ts`).
+ * adapter sends: a user bubble per user message with text, the text and files
+ * of a model's answer, and nothing else.
+ * Whether a user's text stays text in a real DOM, and whether a model's is
+ * sanitised, are the Chromium project's questions
+ * (`tests/browser/recorded_wire_payload.browser.test.ts` and
+ * `tests/browser/enqueued_text.browser.test.ts`).
  */
 
 import { describe, expect, it } from "vitest";
@@ -66,13 +68,19 @@ describe("renderEnqueuedMessages", () => {
     expect(bubbles(node)).toEqual(["First line\nSecond line"]);
   });
 
-  it("draws one bubble per user message, in order, and none for anyone else", () => {
+  it("draws one user bubble per user message, in order, and none for anyone else", () => {
     const node = renderEnqueuedMessages(
       {
         messages: [
           { role: "user", content: "one" },
-          { role: "assistant", content: "not drawn" },
-          { role: "tool", content: "not drawn", toolCallId: "c1" },
+          { role: "assistant", content: "not a user's" },
+          {
+            role: "tool",
+            content: "not drawn",
+            toolCallId: "c1",
+            metadata: { outcome: "success" },
+          },
+          { role: "system", content: "not drawn" },
           null,
           { role: "user", content: "two" },
         ],
@@ -83,6 +91,7 @@ describe("renderEnqueuedMessages", () => {
     );
 
     expect(bubbles(node)).toEqual(["one", "two"]);
+    expect(node.textContent).not.toContain("not drawn");
   });
 
   it("draws a child's report as its card, with no caption when no user line came in", () => {
@@ -109,11 +118,26 @@ describe("renderEnqueuedMessages", () => {
     expect(node.querySelector(".enqueued-messages-note")).toBeNull();
   });
 
+  it("draws a model's text as an answer's bubble, with no caption when no user line came in", () => {
+    const node = renderEnqueuedMessages(
+      { messages: [{ role: "assistant", content: "**Up** 4%\n\n```\nselect 1\n```" }] },
+      "caption",
+      DEFAULT_UI_STRINGS,
+      false,
+    ) as HTMLElement;
+
+    const bubble = node.firstElementChild as HTMLElement;
+    expect(bubble.classList.contains("message--assistant")).toBe(true);
+    expect(bubble.getAttribute("part")).toBe("message message-assistant");
+    expect(bubble.querySelector("strong")?.textContent).toBe("Up");
+    expect(bubble.querySelector(".code-copy")?.textContent).toBe(DEFAULT_UI_STRINGS.copyCode);
+    expect(node.children).toHaveLength(1);
+  });
+
   it("draws a file with no user line beside it, and no caption", () => {
     const node = renderEnqueuedMessages(
       {
         messages: [
-          { role: "assistant", content: "Here you are." },
           {
             role: "activity",
             activityType: "pydantic_ai_file",
@@ -152,7 +176,11 @@ describe("renderEnqueuedMessages", () => {
 
   it("draws nothing, by design, when no message has text or a file", () => {
     for (const content of [
-      { messages: [{ role: "assistant", content: "hello" }] },
+      { messages: [{ role: "assistant", content: " \n" }] },
+      { messages: [{ role: "assistant", toolCalls: [{ id: "c1", type: "function" }] }] },
+      { messages: [{ role: "tool", content: "21 rows", toolCallId: "c1" }] },
+      { messages: [{ role: "reasoning", content: "Let me think" }] },
+      { messages: [{ role: "system", content: "You are a helper" }] },
       { messages: [{ role: "activity", activityType: "pydantic_ai_compaction", content: {} }] },
       { messages: [{ role: "user", activityType: "pydantic_ai_file", content: {} }] },
       { messages: [{ role: "user", content: "   " }] },

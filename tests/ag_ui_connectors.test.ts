@@ -1517,7 +1517,7 @@ describe("<ag-ui-connectors>", () => {
     }
 
     function act(el: Element, name: string): void {
-      row(el, name).querySelector<HTMLButtonElement>("[part=connector-action]")?.click();
+      row(el, name).querySelector<HTMLButtonElement>("[part~=connector-action]")?.click();
     }
 
     function badges(of: HTMLElement): string[] {

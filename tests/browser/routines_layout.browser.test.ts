@@ -13,8 +13,8 @@ beforeAll(async () => {
 });
 
 const BUTTONS_AND_RESULT =
-  ".routine-actions [part='routine-last'], .routine-actions [part='routine-toggle'], " +
-  ".routine-actions [part='routine-run'], .routine-actions [part='routine-delete']";
+  ".routine-actions [part='routine-last'], .routine-actions [part~='routine-toggle'], " +
+  ".routine-actions [part~='routine-run'], .routine-actions [part~='routine-delete']";
 
 const LONG = "A routine whose name runs well past the width of a narrow panel, twice over";
 
@@ -190,7 +190,7 @@ describe("routines (real browser)", () => {
       await settle();
       part(el, ".header-btn--routines").click();
       await settle();
-      await expect.poll(() => all(el, ".routine-row [part='routine-delete']").length).toBe(2);
+      await expect.poll(() => all(el, ".routine-row [part~='routine-delete']").length).toBe(2);
       await expect.poll(() => part(el, ".routine-last").textContent).toMatch(/^Finished, /);
       const row = part(el, ".routine-row");
       const controls = [...row.querySelectorAll<HTMLElement>(BUTTONS_AND_RESULT)];
@@ -209,7 +209,7 @@ describe("routines (real browser)", () => {
         expect(Math.abs(centre(button) - centre(buttons[0] as HTMLElement))).toBeLessThan(1);
       }
 
-      part(el, ".routine-row [part='routine-delete']").click();
+      part(el, ".routine-row [part~='routine-delete']").click();
       await settle();
       const question = part(el, "[part='routine-delete-question']");
       expect(getComputedStyle(question).display).toBe("flex");
@@ -220,7 +220,7 @@ describe("routines (real browser)", () => {
         expect(inside(rect, box)).toBe(true);
       }
 
-      part(el, "[part='routine-delete-agree']").click();
+      part(el, "[part~='routine-delete-agree']").click();
       await expect
         .poll(() => all(el, "[part='routine-delete-status'][data-failed]").length)
         .toBe(1);
@@ -259,7 +259,7 @@ describe("routines (real browser)", () => {
     await settle();
     part(el, ".header-btn--routines").click();
     await settle();
-    await expect.poll(() => all(el, ".routine-row [part='routine-delete']").length).toBe(2);
+    await expect.poll(() => all(el, ".routine-row [part~='routine-delete']").length).toBe(2);
     for (const row of all(el, ".routine-row")) {
       const controls = [...row.querySelectorAll<HTMLElement>(BUTTONS_AND_RESULT)];
       expect(controls).toHaveLength(4);

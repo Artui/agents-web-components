@@ -154,6 +154,22 @@ The palette catches up without a reload: after each save from the editor, on eve
 forwarded to the page as `ag-ui-custom`). A `user-key` handover also closes the editor and drops
 what it held, the previous principal's skill bodies included.
 
+#### Styling the editor
+
+Each row, field and button of the editor is a part, on `<ag-ui-chat>` and on `<ag-ui-skills>` alike.
+`editor-button`, `editor-label`, `editor-hint` and `editor-error` are shared with the routines, and
+each has a name of its own beside it:
+
+```css
+ag-ui-skills::part(editor-button) { border-radius: 0; }
+ag-ui-skills::part(skill-save) { background: rebeccapurple; }
+ag-ui-skills::part(skill-row-off) { opacity: 0.7; }
+```
+
+A state has its own part, since no attribute selector can follow `::part()`: `skill-row-off` on a
+skill that is off, `skill-input-invalid` on a field the server refused. The whole list is in the
+[parts table](theming.md#parts-and-slots).
+
 ### Routines
 
 A server that serves routines gives a caller's routines: prompts the agent
@@ -193,6 +209,24 @@ view; a principal change closes it.
 
 The skill editor and routines can also stand on the page as elements of their own; see
 [The editors on a page of their own](editors.md#the-editors-on-a-page-of-their-own).
+
+#### Styling a routine's row
+
+The row's parts let a page lay it out again, on `<ag-ui-chat>` and on `<ag-ui-routines>` alike. On a
+narrow page, this puts the last result and the buttons above the text, each across the whole row:
+
+```css
+@media (max-width: 480px) {
+  ag-ui-routines::part(routine-row-button) { order: 2; }
+  ag-ui-routines::part(routine-actions) { flex-direction: column; align-items: stretch; }
+  ag-ui-routines::part(routine-buttons) { margin-inline-start: 0; flex-wrap: wrap; }
+}
+```
+
+`routine-row-button` is the button that opens the routine, `routine-actions` the box with the last
+result and the buttons, and `routine-buttons` the box around the buttons alone, which by default keeps
+them on one line at the row's end. A paused routine's row is also `routine-row-paused`. The rest are in
+the [parts table](theming.md#parts-and-slots).
 
 #### The time and timezone fields
 

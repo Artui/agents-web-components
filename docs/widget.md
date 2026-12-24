@@ -869,6 +869,7 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | --- | --- |
 | `widget`, `header`, `title` | The card, its top row and its title |
 | `pin`, `refresh`, `print`, `export`, `chat-about`, `retry` | The buttons |
+| `pin-icon` (plus `pin-icon-pinned` while pinned) | The pin inside its button; see [Your own pin](#your-own-pin) |
 | `saved` | A snapshot's line: when and by whom |
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
 | `messages`, `withheld`, `unread`, `status` | The lines under the surface |
@@ -899,6 +900,31 @@ Columns are at least 320px wide. Change that on the grid:
 ```css
 ag-ui-widgets::part(widgets) { grid-template-columns: 1fr; }
 ```
+
+### Your own pin
+
+`pin-icon` holds the pin inside its button, and is `pin-icon-pinned` too while the widget is pinned, since
+`::part()` takes no attribute selector. To draw another icon, leave the built-in pin undrawn with `fill` and
+`stroke`, and paint yours through a CSS mask, which takes the button's text colour:
+
+```css
+ag-ui-widget::part(pin-icon),
+ag-ui-widgets::part(pin-icon) {
+  width: 1.1em;
+  fill: none;
+  stroke: none;
+  background: currentColor;
+  mask: url("/static/star-outline.svg") center / contain no-repeat;
+}
+
+ag-ui-widget::part(pin-icon-pinned),
+ag-ui-widgets::part(pin-icon-pinned) {
+  mask-image: url("/static/star.svg");
+}
+```
+
+Give the two states two shapes, as the built-in pin does, so that colour is not all that tells them apart.
+The button keeps its name: nothing drawn in the icon's part is read out.
 
 ## Installing
 

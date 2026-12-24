@@ -7,6 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.0] — 2026-12-23
+
+### Added
+
+- **The pin on a saved widget and the eye on the place chip have parts of their own**, so a page can swap
+  either icon, for instance with a CSS mask. The pin is `pin-icon`, and `pin-icon-pinned` too while the widget
+  is pinned; an `<ag-ui-widgets>` list passes both on. The eye is `place-toggle-icon`, with
+  `place-toggle-icon-shared` or `place-toggle-icon-withheld` for its state. Each drawing takes its fill and
+  stroke from that part, so `fill: none; stroke: none` leaves it undrawn. Both look as before, and both buttons
+  keep their names. See
+  [Your own pin](https://artui.github.io/agents-web-components/widget/#your-own-pin).
+  Host opt-in: none.
+- **Parts for the editors, the sources list, an MCP App view and the full-panel view**, where a page
+  could only set colour and size tokens. The skill editor, the routines and the connectors share
+  `editor-button`, each button with a name of its own beside it (`skill-save`, `routine-toggle`,
+  `connector-remove`); the skill and routine forms share `editor-label`, `editor-hint`, `editor-error`
+  and `editor-switch`. A row's main button is `skill-row-button`, `routine-row-button` or
+  `connector-row-button`, and `routine-actions` with `routine-buttons` lets a page restack a routine's
+  row. States have parts of their own: `skill-row-off`, `skill-input-invalid`, `routine-row-paused`
+  and `connector-seg-button-pressed`. Inside `citations`: `citations-summary`, `citations-list`,
+  `citation`, `citation-quote`, `citation-source`, `citation-title` and `citation-excerpt`. Around an
+  MCP App's view: `mcp-app-stage` and `mcp-app-exit`. In the full-panel view: `panel-view-sub`,
+  `panel-view-actions` and `panel-view-status`. They work the same on `<ag-ui-skills>`,
+  `<ag-ui-routines>` and `<ag-ui-connectors>`. Every name is in the
+  [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots).
+  Host opt-in: none, and nothing looks different until a page styles one. A test that finds a button in
+  the shadow root by its exact attribute (`[part="routine-save"]`) needs `[part~="routine-save"]`, since
+  the attribute now holds two names; a `::part()` rule needs no change.
+
+### Fixed
+
+- **Links in a child's report are as readable as links in an answer.** A link in the report's text, its
+  Show more button and its link to the task were drawn in the raw accent in every theme, so a light
+  `--ag-ui-accent` left them hard to read: `#79aec8` measured 2.41:1 on the default light panel. They now take
+  the colour and the underline colour each theme gives a link in an answer, and stay underlined. Host opt-in:
+  none. A host that overrode these colours, on `::part(child-report-body)`, `::part(child-report-toggle)` or
+  `::part(child-report-link)`, can drop the override.
+- **A model's text is drawn when it arrives among the messages a run took in.** A tool that runs a second agent
+  and passes its answer to `RunContext.enqueue` delivers that answer inside the `pydantic_ai_enqueued_messages`
+  activity, where its text drew nothing. It is now drawn in its place, live and after a reload, as an answer's
+  text is: sanitised markdown, a copy button on each code block, and images only with `allowImages` on. It has
+  no action row, footer or announcement of its own, and a link in it fires `ag-ui-link` with a `messageId` of
+  `null`. User lines, a child's report and a model's file are drawn as before. Citations, tool calls, tool
+  results, reasoning and system prompts in a delivery are not drawn. A thread stored by a django-ag-ui before
+  0.120.0 holds the delivery as separate messages, so a reload still draws its text as an ordinary answer, or
+  none of the delivery if another message was sent first. See
+  [An answer a tool hands on](https://artui.github.io/agents-web-components/server-pushed-ui/#an-answer-a-tool-hands-on).
+  Host opt-in: **none; it shows on upgrade**. A page with its own renderer for `pydantic_ai_enqueued_messages`
+  keeps it, and draws the text itself.
+
 ## [0.53.0] — 2026-12-23
 
 ### Changed
@@ -3024,7 +3074,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.53.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.54.0...HEAD
+[0.54.0]: https://github.com/Artui/agents-web-components/compare/v0.53.0...v0.54.0
 [0.53.0]: https://github.com/Artui/agents-web-components/compare/v0.52.0...v0.53.0
 [0.52.0]: https://github.com/Artui/agents-web-components/compare/v0.51.0...v0.52.0
 [0.51.0]: https://github.com/Artui/agents-web-components/compare/v0.50.0...v0.51.0

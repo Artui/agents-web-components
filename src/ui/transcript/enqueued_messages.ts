@@ -1,4 +1,5 @@
 import { PYDANTIC_AI_ACTIVITY_TYPE } from "../../constants.js";
+import { attachCopyButtons } from "../excerpts/attach_copy_buttons.js";
 import { renderModelFile } from "../model_files/model_file.js";
 import {
   childSessionMessage,
@@ -6,19 +7,22 @@ import {
 } from "../progress/child_session_report.js";
 import { renderRunNotice } from "../progress/run_notice.js";
 import type { UiStrings } from "../ui_strings.js";
+import { renderMarkdown } from "./render_markdown.js";
 
 /**
  * Draw the messages pydantic-ai's adapter reports a run took in while it was
- * working (`RunContext.enqueue`): user bubbles under one caption, and the files
- * a model made.
+ * working (`RunContext.enqueue`): user bubbles under one caption, and the text
+ * and files of another model's answer.
  *
  * `content` is `{ messages }`, AG-UI messages as the adapter dumps them. Of a
  * user message only the text is drawn, as text and never as HTML: a string
  * `content`, or the `text` of each `{ type: "text" }` part. A file is an
  * activity among them, and is drawn as one sent on its own is, by
  * {@link renderModelFile}; one the server has since cleaned out leaves the same
- * notice. Anything else draws nothing, and a list with nothing to draw is an
- * empty fragment (see {@link ActivityRenderer}) rather than an empty caption.
+ * notice. A model's text is drawn as an answer's is, by {@link answerBubble}.
+ * Anything else, an answer's citations and tool calls included, draws nothing,
+ * and a list with nothing to draw is an empty fragment (see
+ * {@link ActivityRenderer}) rather than an empty caption.
  *
  * A child session's report or question (`metadata.origin` `task_output` or
  * `task_question`) is drawn as a card from the child, from its plain `body`,
@@ -44,6 +48,12 @@ export function renderEnqueuedMessages(
     const record = recordOf(message);
     if (record?.["role"] === "activity") {
       wrapper.append(...fileNodes(record, strings));
+    }
+    if (record?.["role"] === "assistant") {
+      const text = textOf(record["content"]);
+      if (text.trim() !== "") {
+        wrapper.append(answerBubble(text, strings, allowImages));
+      }
     }
     if (record?.["role"] !== "user") {
       continue;
@@ -82,6 +92,23 @@ function fileNodes(activity: Record<string, unknown>, strings: UiStrings): Node[
     default:
       return [];
   }
+}
+
+/**
+ * Another model's text, on the answers' own path: sanitised markdown, images only
+ * with `allowImages`, a copy button on each code block. It is no answer of this
+ * run's, so it has no action row, footer or citations.
+ *
+ * `message--restored` keeps it still under `data-text-animation="fade"`, as the
+ * user's lines beside it are: a reload would otherwise replay the entrance.
+ */
+function answerBubble(text: string, strings: UiStrings, allowImages: boolean): HTMLElement {
+  const bubble = document.createElement("div");
+  bubble.className = "message message--assistant message--restored";
+  bubble.setAttribute("part", "message message-assistant");
+  bubble.innerHTML = renderMarkdown(text, { allowImages });
+  attachCopyButtons(bubble, strings);
+  return bubble;
 }
 
 function userBubble(text: string): HTMLElement {

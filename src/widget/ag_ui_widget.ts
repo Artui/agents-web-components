@@ -189,6 +189,7 @@ export class AgUiWidget extends HTMLElement {
   readonly #header = part("div", "header");
   readonly #title = part("h3", "title");
   readonly #pin = button("pin");
+  readonly #pinIcon = document.createElement("span");
   readonly #pinLabel = document.createElement("span");
   readonly #refresh = button("refresh");
   readonly #print = button("print");
@@ -257,8 +258,10 @@ export class AgUiWidget extends HTMLElement {
     this.#messages.setAttribute("role", "status");
     this.#messages.setAttribute("aria-atomic", "false");
     this.#messages.append(this.#withheld, this.#unread, this.#status);
-    this.#pin.innerHTML = ICON_PIN;
-    this.#pin.append(this.#pinLabel);
+    this.#pinIcon.className = "pin-icon";
+    this.#pinIcon.setAttribute("aria-hidden", "true");
+    this.#pinIcon.innerHTML = ICON_PIN;
+    this.#pin.append(this.#pinIcon, this.#pinLabel);
     this.#header.append(this.#title);
     this.#footer.append(this.#pin, this.#refresh, this.#print, this.#chatAbout);
     this.#frame.append(
@@ -1045,6 +1048,12 @@ export class AgUiWidget extends HTMLElement {
   #setPinned(pinned: boolean): void {
     this.#pinned = pinned;
     this.#pin.setAttribute("aria-pressed", String(pinned));
+    // ::part() takes no attribute selector, so the state is a part name, stated for the parts check.
+    if (pinned) {
+      this.#pinIcon.setAttribute("part", "pin-icon pin-icon-pinned");
+    } else {
+      this.#pinIcon.setAttribute("part", "pin-icon");
+    }
   }
 
   /** What stands around the surface: the title, the buttons, the saved line and the frozen paths. */

@@ -483,10 +483,13 @@ chat.getPlace = () => ({
   label truncates with an ellipsis before it can push Send off the row, and the chip's title
   carries it in full. Nothing shows while the panel is collapsed. The chip is separate from the
   `above-composer` slot, and filling the slot never hides it.
-- **Styling and words.** Parts `place`, `place-icon`, `place-label`, `place-detail` and
-  `place-toggle`; the colours come from the existing tokens. The tooltip and the toggle's labels are
-  the `placeShared` and `placeWithheld` (token `{label}`), `placeStopSharing` and `placeShareAgain`
-  strings.
+- **Styling and words.** Parts `place`, `place-icon`, `place-label`, `place-detail`,
+  `place-toggle` and `place-toggle-icon`, the eye inside the toggle; the colours come from the
+  existing tokens. The eye's part is also `place-toggle-icon-shared` or
+  `place-toggle-icon-withheld`, since `::part()` takes no attribute selector, and
+  `fill: none; stroke: none` on it leaves the built-in eye undrawn for one of your own. The tooltip
+  and the toggle's labels are the `placeShared` and `placeWithheld` (token `{label}`),
+  `placeStopSharing` and `placeShareAgain` strings.
 
 ## What the chat is about: a saved widget
 

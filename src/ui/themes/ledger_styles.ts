@@ -69,7 +69,8 @@ export const LEDGER_STYLES: string = `
   line-height: 1.5;
 }
 
-:host([theme~="ledger"]) .message--assistant a {
+:host([theme~="ledger"]) .message--assistant a,
+:host([theme~="ledger"]) :is(.child-report-body a, .child-report-toggle, .child-report-link) {
   color: var(--_accent-ink);
 }
 

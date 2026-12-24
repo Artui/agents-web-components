@@ -120,4 +120,35 @@ describe("the sources under a cited answer", () => {
       expect(box.right).toBeLessThanOrEqual((bubble?.right ?? 0) + 0.5);
     }
   });
+
+  it("lets a page's ::part() rule reach a source's title and excerpt, and the rest of the list", async () => {
+    const source = { kind: "web", url: "https://example.com/sky", title: "The sky" };
+    const root = await reloaded([
+      {
+        anchor: { kind: "content", start: 0, end: 2 },
+        sources: [{ ...source, excerpts: ["It scatters."] }],
+      },
+      { anchor: { kind: "marker", start: 3, end: 5 }, sources: [source] },
+    ]);
+    const sheet = document.createElement("style");
+    const reached = (part: string): (string | null)[] => {
+      // Not inherited, so only an element holding the part computes it.
+      sheet.textContent = `${ELEMENT_TAG}::part(${part}) { scroll-margin-top: 41px; }`;
+      document.head.append(sheet);
+      const found = [...root.querySelectorAll(".citations *")]
+        .filter((node) => getComputedStyle(node).scrollMarginTop === "41px")
+        .map((node) => node.textContent);
+      sheet.remove();
+      return found;
+    };
+    expect(reached("citation-title")).toEqual(["The sky", "The sky"]);
+    expect(reached("citation-excerpt")).toEqual(["It scatters."]);
+    expect(reached("citation-quote")).toEqual(["it", "is"]);
+    expect(reached("citation-quote-content")).toEqual(["it"]);
+    expect(reached("citation-quote-marker")).toEqual(["is"]);
+    expect(reached("citations-summary")).toHaveLength(1);
+    expect(reached("citations-list")).toHaveLength(1);
+    expect(reached("citation")).toHaveLength(2);
+    expect(reached("citation-source")).toHaveLength(2);
+  });
 });

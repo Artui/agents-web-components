@@ -29,7 +29,7 @@ export const PLACE_STYLES: string = `
 }
 
 .place-icon .glyph,
-.place-toggle .glyph,
+.place-toggle-icon,
 .place-icon img {
   width: 14px;
   height: 14px;
@@ -82,6 +82,22 @@ export const PLACE_STYLES: string = `
 .place-toggle:hover {
   background: var(--_hover);
   color: var(--_fg);
+}
+
+/* The holder is the part a page styles. The eye takes its size, fill and stroke from it, so a
+   page's rule on the part can leave the built-in eye undrawn. */
+.place-toggle-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+}
+
+.place-toggle-icon > .glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: inherit;
+  stroke: inherit;
 }
 
 /* An author display beats the user-agent rule for the hidden property, so each

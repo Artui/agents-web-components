@@ -416,6 +416,26 @@ describe("fullscreen, against django-spec-mcp's view bridge", () => {
     expect(card.querySelector(".confirm-args")?.textContent).toBe("and tomorrow?");
   });
 
+  it("lets a page's ::part() rule reach the exit button, and the stage only while it is fullscreen", async () => {
+    const drawnView = await drawn();
+    const sheet = document.createElement("style");
+    sheet.textContent = `
+      ${ELEMENT_TAG}::part(mcp-app-exit) { color: rgb(1, 2, 3); }
+      ${ELEMENT_TAG}::part(mcp-app-stage):popover-open { background-color: rgb(4, 5, 6); }
+    `;
+    document.head.append(sheet);
+    const stage = stageOf(drawnView.frame);
+    const background = () => getComputedStyle(stage).backgroundColor;
+    expect(background()).not.toBe("rgb(4, 5, 6)");
+    await fullscreen(drawnView);
+    const exit = stage.querySelector("button") as HTMLButtonElement;
+    expect(getComputedStyle(exit).color).toBe("rgb(1, 2, 3)");
+    expect(background()).toBe("rgb(4, 5, 6)");
+    exit.click();
+    expect(background()).not.toBe("rgb(4, 5, 6)");
+    sheet.remove();
+  });
+
   it("shows the view over the page in the same frame, and tells it its mode and box", async () => {
     const drawnView = await drawn();
     const { frame } = drawnView;

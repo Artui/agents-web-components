@@ -40,9 +40,11 @@ export function renderCitations(
   details.setAttribute("part", "citations");
   const summary = document.createElement("summary");
   summary.className = "citations-summary";
+  summary.setAttribute("part", "citations-summary");
   summary.textContent = strings.citations.replace("{count}", String(citations.length));
   const list = document.createElement("ol");
   list.className = "citation-list";
+  list.setAttribute("part", "citations-list");
   for (const citation of citations) {
     list.append(citationItem(citation, strings));
   }
@@ -66,9 +68,16 @@ interface Citation {
 function citationItem(citation: Citation, strings: CitationStrings): HTMLLIElement {
   const item = document.createElement("li");
   item.className = "citation";
+  item.setAttribute("part", "citation");
   if (citation.quote !== null) {
     const quote = document.createElement(citation.quote.kind === "marker" ? "code" : "q");
     quote.className = `citation-anchor citation-anchor--${citation.quote.kind}`;
+    quote.setAttribute(
+      "part",
+      citation.quote.kind === "marker"
+        ? "citation-quote citation-quote-marker"
+        : "citation-quote citation-quote-content",
+    );
     quote.textContent = citation.quote.text;
     item.append(quote);
   }
@@ -81,14 +90,17 @@ function citationItem(citation: Citation, strings: CitationStrings): HTMLLIEleme
 function sourceLine(source: Source, strings: CitationStrings): HTMLDivElement {
   const line = document.createElement("div");
   line.className = "citation-source";
+  line.setAttribute("part", "citation-source");
   if (source.href === null) {
     const name = document.createElement("span");
     name.className = "citation-title";
+    name.setAttribute("part", "citation-title");
     name.textContent = source.label === "" ? strings.citationDocument : source.label;
     line.append(name);
   } else {
     const link = document.createElement("a");
     link.className = "citation-title";
+    link.setAttribute("part", "citation-title");
     link.href = source.href;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -98,6 +110,7 @@ function sourceLine(source: Source, strings: CitationStrings): HTMLDivElement {
   for (const excerpt of source.excerpts) {
     const quote = document.createElement("blockquote");
     quote.className = "citation-excerpt";
+    quote.setAttribute("part", "citation-excerpt");
     quote.textContent = excerpt;
     line.append(quote);
   }

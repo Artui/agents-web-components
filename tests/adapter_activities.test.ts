@@ -141,9 +141,9 @@ describe("the activity types pydantic-ai's adapter sends", () => {
     );
   });
 
-  it("draw nothing, and say nothing, for an enqueued list with no user text", async () => {
+  it("draw nothing, and say nothing, for an enqueued list with nothing to draw", async () => {
     const el = mount((emit) => {
-      emit.activity(ENQUEUED, { messages: [{ role: "assistant", content: "x" }] }, "a1");
+      emit.activity(ENQUEUED, { messages: [{ role: "system", content: "x" }] }, "a1");
     });
 
     await send(el, "hi");
