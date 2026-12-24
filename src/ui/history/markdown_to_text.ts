@@ -6,10 +6,19 @@ const parser = new Marked({ gfm: true, breaks: true });
 /**
  * One line of plain text from markdown, for a thread preview: links keep their
  * text, code keeps its content, images drop, and raw HTML stays as typed since
- * the caller draws it as text.
+ * the caller draws it as text. A text nested too deeply to read comes back as typed.
  */
 export function markdownToText(markdown: string): string {
-  return blocks(parser.lexer(markdown)).replace(/\s+/g, " ").trim();
+  return read(markdown).replace(/\s+/g, " ").trim();
+}
+
+/** The parser and {@link textOf} both recurse once per nesting level, and overflow on a deep text. */
+function read(markdown: string): string {
+  try {
+    return blocks(parser.lexer(markdown));
+  } catch {
+    return markdown;
+  }
 }
 
 // Siblings that are blocks need a space between them; inline ones must not get one.

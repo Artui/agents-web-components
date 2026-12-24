@@ -242,9 +242,9 @@ describe.each(WAITS)("$kind drawn with nothing focused", ({ ask, card, cards }) 
 
 describe("what the status region says as a card is drawn", () => {
   const SAID: Record<string, string> = {
-    "an approval": "1 action is waiting for your approval",
-    "two approvals": "2 action is waiting for your approval",
-    "a confirmation": "1 action is waiting for your approval",
+    "an approval": "Waiting for your approval: 1",
+    "two approvals": "Waiting for your approval: 2",
+    "a confirmation": "Waiting for your approval: 1",
     "a free-text question": "A question is waiting for your answer",
     "a question with options": "A question is waiting for your answer",
   };
@@ -292,7 +292,12 @@ describe("a card drawn with nothing focused", () => {
     {
       ask: askConfirmation,
       card: ".confirm",
-      buttons: [".confirm-btn--cancel", ".confirm-btn--always", ".confirm-btn--confirm"],
+      buttons: [
+        ".tool-call-raw-toggle",
+        ".confirm-btn--cancel",
+        ".confirm-btn--always",
+        ".confirm-btn--confirm",
+      ],
     },
   ])("takes focus itself, and Tab reaches its buttons: $card", async ({ ask, card, buttons }) => {
     const { el, resumes, deleted, land } = mount(ask);

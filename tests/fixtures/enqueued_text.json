@@ -1,7 +1,7 @@
 {
   "generator": "scripts/record_enqueued_text_fixture.py",
-  "djangoAgUi": "0.119.0",
-  "djangoSpecAgents": "0.61.0",
+  "djangoAgUi": "0.123.0",
+  "djangoSpecAgents": "0.64.0",
   "pydanticAi": "2.84.0",
   "canonicalized": [
     "messageId",
@@ -9,7 +9,7 @@
     "timestamp"
   ],
   "mixed": {
-    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"mixed\",\"runId\":\"r-mixed\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"user\",\"content\":\"<task_output task_id=\\\"child-1\\\" agent_name=\\\"helper\\\">\\nall done\\n</task_output>\",\"metadata\":{\"origin\":\"task_output\",\"task\":{\"taskId\":\"child-1\",\"threadId\":\"child-1\",\"agentName\":\"helper\",\"outcome\":\"ok\",\"body\":\"all done\"}}},{\"id\":\"m4\",\"role\":\"assistant\",\"content\":\"**Orders are up 4%** on last week. See [the report](https://example.com/orders).\\n\\n- North: 12\\n- South: 9\\n\\n```sql\\nselect region, count(*) from orders group by region\\n```\"},{\"id\":\"m5\",\"role\":\"activity\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=\",\"media_type\":\"image/png\"}},{\"id\":\"m6\",\"role\":\"user\",\"content\":\"Use that in the summary\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m7\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m7\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m7\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"mixed\",\"runId\":\"r-mixed\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"mixed\",\"runId\":\"r-mixed\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"user\",\"metadata\":{\"origin\":\"task_output\",\"task\":{\"taskId\":\"child-1\",\"threadId\":\"child-1\",\"agentName\":\"helper\",\"outcome\":\"ok\",\"body\":\"all done\"}},\"content\":\"<task_output task_id=\\\"child-1\\\" agent_name=\\\"helper\\\">\\nall done\\n</task_output>\"},{\"id\":\"m4\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function:<lambda>:\"},\"content\":\"**Orders are up 4%** on last week. See [the report](https://example.com/orders).\\n\\n- North: 12\\n- South: 9\\n\\n```sql\\nselect region, count(*) from orders group by region\\n```\"},{\"id\":\"m5\",\"role\":\"activity\",\"activityType\":\"pydantic_ai_file\",\"content\":{\"url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=\",\"media_type\":\"image/png\"}},{\"id\":\"m6\",\"role\":\"user\",\"content\":\"Use that in the summary\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m7\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m7\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m7\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"mixed\",\"runId\":\"r-mixed\",\"outcome\":{\"type\":\"success\"}}\n\n",
     "stored": [
       {
         "id": "u1",
@@ -37,44 +37,53 @@
         "toolCallId": "c1"
       },
       {
-        "id": "m8",
-        "role": "user",
-        "metadata": {
-          "origin": "task_output",
-          "task": {
-            "taskId": "child-1",
-            "threadId": "child-1",
-            "agentName": "helper",
-            "outcome": "ok",
-            "body": "all done"
-          }
-        },
-        "content": "<task_output task_id=\"child-1\" agent_name=\"helper\">\nall done\n</task_output>"
-      },
-      {
-        "id": "m9",
-        "role": "assistant",
-        "metadata": {
-          "model_id": "function:function:<lambda>:"
-        },
-        "content": "**Orders are up 4%** on last week. See [the report](https://example.com/orders).\n\n- North: 12\n- South: 9\n\n```sql\nselect region, count(*) from orders group by region\n```"
-      },
-      {
-        "id": "m10",
+        "id": "m2",
         "role": "activity",
-        "activityType": "pydantic_ai_file",
+        "activityType": "pydantic_ai_enqueued_messages",
         "content": {
-          "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=",
-          "media_type": "image/png"
+          "messages": [
+            {
+              "id": "m3",
+              "role": "user",
+              "metadata": {
+                "origin": "task_output",
+                "task": {
+                  "taskId": "child-1",
+                  "threadId": "child-1",
+                  "agentName": "helper",
+                  "outcome": "ok",
+                  "body": "all done"
+                }
+              },
+              "content": "<task_output task_id=\"child-1\" agent_name=\"helper\">\nall done\n</task_output>"
+            },
+            {
+              "id": "m4",
+              "role": "assistant",
+              "metadata": {
+                "model_id": "function:function:<lambda>:"
+              },
+              "content": "**Orders are up 4%** on last week. See [the report](https://example.com/orders).\n\n- North: 12\n- South: 9\n\n```sql\nselect region, count(*) from orders group by region\n```"
+            },
+            {
+              "id": "m5",
+              "role": "activity",
+              "activityType": "pydantic_ai_file",
+              "content": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABr0lEQVR42u3QKTeEYRjG8etj+ET2bcwMZjD22fDYt8HYt+EIgiAIgiAIgiAIgiAIwgRBEARBEFTCWxT3w/u+537Kdc7vA/zPH8nKfRIgVbVHAvRVl0iAdM0uCZCv3SEBTN02CTBRv0UCzDRskgCFxg0SoNi0TgKsNa+RAFuRVRKg1LJCAhxEl0mAw1iRBDiKL5EAx62LJMBJ2wIJcNpeIAHOEvPOfZXnfuO8DefJOYeENT85LMRFx6wrf7zjcRWJy84ZJ/51x+OkE1dd0/p83PHop+I6NaXM9x2Pci1uuieVBRykXIvbnglNAe94NINx1zuuKZRBmsG47xvTFMogzWA89I9qCmWQZjAeB4ymUAZpBqM8OKIplEGawXhKD2sKZZBmMJ4zQ5pCGaQZjJdsXlMogzSD8ZrLKQt4R7kWb/mssoCDlGvxPpTR5/uOfio+htNO+LjjpBOfI4Ou/OuOq0hUNBsScJB1UMSQgIOsg1oMCTjIOihqSMBB1kExQwIOsg6KGxJwkHVQqyEBB1kHtRkScJB1ULshAQdZByUMCTjIOihpSMBB1kEdhgQcZPEN51D0zvJNQnsAAAAASUVORK5CYII=",
+                "media_type": "image/png"
+              }
+            },
+            {
+              "id": "m6",
+              "role": "user",
+              "content": "Use that in the summary"
+            }
+          ]
         }
       },
       {
-        "id": "m11",
-        "role": "user",
-        "content": "Use that in the summary"
-      },
-      {
-        "id": "m12",
+        "id": "m7",
         "role": "assistant",
         "metadata": {
           "model_id": "function:function::_drive"
@@ -84,7 +93,7 @@
     ]
   },
   "hostile": {
-    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"hostile\",\"runId\":\"r-hostile\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"assistant\",\"content\":\"Before <script>window.pwned = \\\"script\\\"</script><b>bold</b> after.\\n\\n<img src=\\\"data:image/png,broken\\\" onerror=\\\"window.pwned = 'onerror'\\\" alt=\\\"raw\\\">\\n\\n![drawn](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7)\\n\\n<a href=\\\"javascript:window.pwned = 'link'\\\">a link</a>\\n<span class=\\\"approval-btn approval-btn--approve\\\" data-status=\\\"done\\\">Approve</span>\\n<iframe src=\\\"https://example.com/\\\"></iframe>\"},{\"id\":\"m4\",\"role\":\"user\",\"content\":\"Check that\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m5\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m5\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m5\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"hostile\",\"runId\":\"r-hostile\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"hostile\",\"runId\":\"r-hostile\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function:<lambda>:\"},\"content\":\"Before <script>window.pwned = \\\"script\\\"</script><b>bold</b> after.\\n\\n<img src=\\\"data:image/png,broken\\\" onerror=\\\"window.pwned = 'onerror'\\\" alt=\\\"raw\\\">\\n\\n![drawn](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7)\\n\\n<a href=\\\"javascript:window.pwned = 'link'\\\">a link</a>\\n<span class=\\\"approval-btn approval-btn--approve\\\" data-status=\\\"done\\\">Approve</span>\\n<iframe src=\\\"https://example.com/\\\"></iframe>\"},{\"id\":\"m4\",\"role\":\"user\",\"content\":\"Check that\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m5\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m5\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m5\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"hostile\",\"runId\":\"r-hostile\",\"outcome\":{\"type\":\"success\"}}\n\n",
     "stored": [
       {
         "id": "u1",
@@ -112,20 +121,29 @@
         "toolCallId": "c1"
       },
       {
-        "id": "m6",
-        "role": "assistant",
-        "metadata": {
-          "model_id": "function:function:<lambda>:"
-        },
-        "content": "Before <script>window.pwned = \"script\"</script><b>bold</b> after.\n\n<img src=\"data:image/png,broken\" onerror=\"window.pwned = 'onerror'\" alt=\"raw\">\n\n![drawn](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7)\n\n<a href=\"javascript:window.pwned = 'link'\">a link</a>\n<span class=\"approval-btn approval-btn--approve\" data-status=\"done\">Approve</span>\n<iframe src=\"https://example.com/\"></iframe>"
+        "id": "m2",
+        "role": "activity",
+        "activityType": "pydantic_ai_enqueued_messages",
+        "content": {
+          "messages": [
+            {
+              "id": "m3",
+              "role": "assistant",
+              "metadata": {
+                "model_id": "function:function:<lambda>:"
+              },
+              "content": "Before <script>window.pwned = \"script\"</script><b>bold</b> after.\n\n<img src=\"data:image/png,broken\" onerror=\"window.pwned = 'onerror'\" alt=\"raw\">\n\n![drawn](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7)\n\n<a href=\"javascript:window.pwned = 'link'\">a link</a>\n<span class=\"approval-btn approval-btn--approve\" data-status=\"done\">Approve</span>\n<iframe src=\"https://example.com/\"></iframe>"
+            },
+            {
+              "id": "m4",
+              "role": "user",
+              "content": "Check that"
+            }
+          ]
+        }
       },
       {
-        "id": "m7",
-        "role": "user",
-        "content": "Check that"
-      },
-      {
-        "id": "m8",
+        "id": "m5",
         "role": "assistant",
         "metadata": {
           "model_id": "function:function::_drive"
@@ -135,7 +153,7 @@
     ]
   },
   "exchange": {
-    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"exchange\",\"runId\":\"r-exchange\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"user\",\"content\":\"Count the orders\"},{\"id\":\"m4\",\"role\":\"assistant\",\"content\":\"Let me count.\",\"toolCalls\":[{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"count\",\"arguments\":\"{}\"}}]},{\"id\":\"m5\",\"role\":\"tool\",\"content\":\"21 rows\",\"toolCallId\":\"c2\"},{\"id\":\"m6\",\"role\":\"assistant\",\"content\":\"There are 21 orders.\"},{\"id\":\"m7\",\"role\":\"user\",\"content\":\"Use that count\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m8\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m8\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m8\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"exchange\",\"runId\":\"r-exchange\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"exchange\",\"runId\":\"r-exchange\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"paint\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m2\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m3\",\"role\":\"user\",\"content\":\"Count the orders\"},{\"id\":\"m4\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function:answer:\"},\"content\":\"Let me count.\",\"toolCalls\":[{\"id\":\"c2\",\"type\":\"function\",\"function\":{\"name\":\"count\",\"arguments\":\"{}\"}}]},{\"id\":\"m5\",\"role\":\"tool\",\"content\":\"21 rows\",\"toolCallId\":\"c2\"},{\"id\":\"m6\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function:answer:\"},\"content\":\"There are 21 orders.\"},{\"id\":\"m7\",\"role\":\"user\",\"content\":\"Use that count\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m8\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m8\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m8\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"exchange\",\"runId\":\"r-exchange\",\"outcome\":{\"type\":\"success\"}}\n\n",
     "stored": [
       {
         "id": "u1",
@@ -163,49 +181,58 @@
         "toolCallId": "c1"
       },
       {
-        "id": "m9",
-        "role": "user",
-        "content": "Count the orders"
-      },
-      {
-        "id": "m10",
-        "role": "assistant",
-        "metadata": {
-          "model_id": "function:function:answer:"
-        },
-        "content": "Let me count.",
-        "toolCalls": [
-          {
-            "id": "c2",
-            "type": "function",
-            "function": {
-              "name": "count",
-              "arguments": "{}"
+        "id": "m2",
+        "role": "activity",
+        "activityType": "pydantic_ai_enqueued_messages",
+        "content": {
+          "messages": [
+            {
+              "id": "m3",
+              "role": "user",
+              "content": "Count the orders"
+            },
+            {
+              "id": "m4",
+              "role": "assistant",
+              "metadata": {
+                "model_id": "function:function:answer:"
+              },
+              "content": "Let me count.",
+              "toolCalls": [
+                {
+                  "id": "c2",
+                  "type": "function",
+                  "function": {
+                    "name": "count",
+                    "arguments": "{}"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "m5",
+              "role": "tool",
+              "content": "21 rows",
+              "toolCallId": "c2"
+            },
+            {
+              "id": "m6",
+              "role": "assistant",
+              "metadata": {
+                "model_id": "function:function:answer:"
+              },
+              "content": "There are 21 orders."
+            },
+            {
+              "id": "m7",
+              "role": "user",
+              "content": "Use that count"
             }
-          }
-        ]
+          ]
+        }
       },
       {
-        "id": "m11",
-        "role": "tool",
-        "content": "21 rows",
-        "toolCallId": "c2"
-      },
-      {
-        "id": "m12",
-        "role": "assistant",
-        "metadata": {
-          "model_id": "function:function:answer:"
-        },
-        "content": "There are 21 orders."
-      },
-      {
-        "id": "m13",
-        "role": "user",
-        "content": "Use that count"
-      },
-      {
-        "id": "m14",
+        "id": "m8",
         "role": "assistant",
         "metadata": {
           "model_id": "function:function::_drive"

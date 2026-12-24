@@ -13,6 +13,7 @@ describe("parseMentionTriggers", () => {
 
   it.each([
     ["two characters", { ...PEOPLE, trigger: "@@" }],
+    ["an emoji of two code points", { ...PEOPLE, trigger: "\u{1F44D}\u{1F3FD}" }],
     ["the skills' slash", { ...PEOPLE, trigger: "/" }],
     ["a letter", { ...PEOPLE, trigger: "a" }],
     ["a digit", { ...PEOPLE, trigger: "7" }],
@@ -25,6 +26,11 @@ describe("parseMentionTriggers", () => {
     ["null", null],
   ])("drops an entry with %s and keeps the next", (_what, entry) => {
     expect(parseMentionTriggers([entry, PEOPLE])).toEqual([PEOPLE]);
+  });
+
+  it("keeps an emoji of one code point, though it is two UTF-16 units", () => {
+    const list = [{ ...PEOPLE, trigger: "\u{1F44D}" }];
+    expect(parseMentionTriggers(list)).toEqual(list);
   });
 
   it("keeps the first of two that share a character or a name", () => {

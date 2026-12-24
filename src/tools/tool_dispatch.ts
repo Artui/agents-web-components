@@ -48,7 +48,7 @@ export interface ToolDispatchHost {
   readonly navigate: () => ((path: string) => void) | null;
   /** The element's `approveWithEdits`. */
   readonly approveWithEdits: () => boolean;
-  /** The element's `locale`, read per card: an editable card draws dates and fractions in it. */
+  /** The element's `locale`, read per card: a card that asks draws dates and fractions in it. */
   readonly locale: () => string;
   /** The element's `approvalRenderer`. */
   readonly approvalRenderer: () => ApprovalRenderer | null;
@@ -176,6 +176,7 @@ export class ToolDispatch {
       // Into the turn's answer group: appending to the message list put the prompt after later streamed content.
       // A Stop while the card is open aborts the signal, declining it.
       const signal = this.#host.decision.open();
+      const displays = this.#host.tools.argumentDisplays(call.name);
       // Asking for as long as the prompt is open, so a step row reads "waiting for you".
       card.setAsking(true);
       this.#announceAwaitingDecision(1);
@@ -184,6 +185,10 @@ export class ToolDispatch {
         const decision = requestConfirmation(this.#host.transcript.ensureGroup(), request, {
           signal,
           strings: this.#host.strings(),
+          display: {
+            locale: this.#host.locale(),
+            ...(displays === undefined ? {} : { arguments: displays }),
+          },
           // Only where it can be honoured: see `#confirmationRule`.
           ...(rule === "destructive"
             ? { onAlwaysAllow: () => this.#sessionApproved.add(call.name) }

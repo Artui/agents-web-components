@@ -9,7 +9,14 @@ afterEach(() => {
 function staged(): { stage: HTMLElement; consent: ReturnType<typeof viewConsent> } {
   const stage = document.createElement("div");
   document.body.append(stage);
-  return { stage, consent: viewConsent(stage, () => DEFAULT_UI_STRINGS) };
+  return {
+    stage,
+    consent: viewConsent(
+      stage,
+      () => DEFAULT_UI_STRINGS,
+      () => "de",
+    ),
+  };
 }
 
 function click(stage: HTMLElement, which: "confirm" | "cancel"): void {
@@ -143,11 +150,37 @@ describe("viewConsent for a connector view's tool call", () => {
     );
     expect(card?.querySelector("i, b, script")).toBeNull();
     const detail = card?.querySelector<HTMLElement>(".confirm-args");
-    expect(JSON.parse(detail?.textContent ?? "")).toEqual({ id: "<script>x</script>" });
+    expect(detail?.querySelector("dt")?.textContent).toBe("Id");
+    expect(detail?.querySelector("dd")?.textContent).toBe("<script>x</script>");
     expect(detail?.hidden).toBe(false);
     click(stage, "cancel");
     expect(await allowed).toBe(false);
   });
+
+  it.each([
+    ["an app's", {}],
+    ["a connector's", { connector }],
+  ])(
+    "lists what %s tool call carries in the chat's locale, with the exact call under View raw",
+    (_, from) => {
+      const { stage, consent } = staged();
+      const args = { rate: 1.239, filter: { "<b>who</b>": "Ana" }, ids: [1, 2] };
+      void consent.ask({ method: "tools/call", name: "search", arguments: args, ...from });
+
+      const detail = stage.querySelector<HTMLElement>(".confirm-args");
+      expect([...stage.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
+        "Rate",
+        "Filter",
+        "<b>who</b>",
+        "Ids",
+      ]);
+      expect(stage.querySelector("dd")?.textContent).toBe("1,24");
+      expect(stage.querySelectorAll("ul > li")).toHaveLength(2);
+      stage.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+      expect(detail?.textContent).toBe(JSON.stringify(args, null, 2));
+      expect(stage.querySelector("b")).toBeNull();
+    },
+  );
 
   it("shows empty arguments too, so the card always names what the call carries", () => {
     const { stage, consent } = staged();

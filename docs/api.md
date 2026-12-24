@@ -191,10 +191,10 @@ paths.
 | `ToolPayloadFormatter` | type | Draws one region of a card's body (`AgUiChat.formatToolPayload`); `null` falls through to the built-in pretty-print. |
 | `ToolPayload` | type | The region being drawn: `arguments` (the parsed record) or `result` (the raw string and its outcome). |
 | `ToolCallCardOptions` | type | Per-card wiring beyond name / args / label / strings: `formatPayload`, `display` (a `PayloadDisplay`, read by the arguments region only) and `nestedResult` (how the result draws nested values, `count` or `expand`, asked as it is drawn). |
-| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale?, nested? }`, an `ArgumentDisplays` map, the `Intl` locale dates draw in, and whether nested values draw as a `count` or `expand` (a tool card's arguments and the approval card always expand). |
+| `PayloadDisplay` | type | How a card's arguments read: `{ arguments?, locale?, nested? }`, an `ArgumentDisplays` map, the `Intl` locale dates draw in, and whether nested values draw as a `count` or `expand` (a tool card's arguments, the approval card and the confirmation always expand). |
 | `requestConfirmation(host, request, options?)` | function | Append the inline confirmation card to the transcript. |
 | `ConfirmationRequest` | type | What the card displays. |
-| `ConfirmationOptions` | type | `{ signal?, strings?, onAlwaysAllow? }` — abort resolves the card as declined; `strings` localizes it; passing `onAlwaysAllow` is what adds the third button. |
+| `ConfirmationOptions` | type | `{ signal?, strings?, display?, onAlwaysAllow? }` — abort resolves the card as declined; `strings` localizes it; `display` (a `PayloadDisplay`) titles and formats the arguments, without which each reads under its own name; passing `onAlwaysAllow` is what adds the third button. |
 | `UiStrings` | type | The flat table of every user-facing string. |
 | `DEFAULT_UI_STRINGS` | const | The English defaults (the override floor). |
 | `mergeUiStrings(overrides)` | function | Merge a partial override over the defaults. |

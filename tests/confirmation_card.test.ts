@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { requestConfirmation } from "../src/ui/interrupts/confirmation_card.js";
+import { parseArgumentDisplays } from "../src/tools/parse_argument_displays.js";
+import {
+  type ConfirmationOptions,
+  requestConfirmation,
+} from "../src/ui/interrupts/confirmation_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 afterEach(() => {
@@ -12,6 +16,96 @@ function host(): HTMLDivElement {
   return el;
 }
 
+/** Each top-level argument the card lists, as its label and its value. */
+function rows(card: ParentNode | null): (string | null | undefined)[][] {
+  const drawn = card?.querySelectorAll(".confirm-args > .tool-call-fields > .tool-call-field");
+  return [...(drawn ?? [])].map((row) => [
+    row.querySelector("dt")?.textContent,
+    row.querySelector("dd")?.textContent,
+  ]);
+}
+
+describe("requestConfirmation's arguments", () => {
+  function ask(args: Record<string, unknown>, options?: ConfirmationOptions): HTMLElement {
+    const node = host();
+    void requestConfirmation(node, { toolName: "x", args }, options);
+    return node.querySelector(".confirm") as HTMLElement;
+  }
+
+  it("lists a flat call under its own names", () => {
+    const card = ask({ selector_or_label: "#title", value: "Hello" });
+    expect(rows(card)).toEqual([
+      ["Selector or label", "#title"],
+      ["Value", "Hello"],
+    ]);
+  });
+
+  it("opens a nested value as a group or a list", () => {
+    const card = ask({ filter: { name: "Ana" }, ids: [1, 2] });
+    expect(card.querySelector(".tool-call-field-group dt")?.textContent).toBe("Name");
+    expect(card.querySelector(".tool-call-field-group dd")?.textContent).toBe("Ana");
+    const items = card.querySelectorAll("ul.tool-call-field-items > li");
+    expect([...items].map((item) => item.textContent)).toEqual(["1", "2"]);
+  });
+
+  it("reads titles, choices and dates from the display, in its locale", () => {
+    const displays = parseArgumentDisplays({
+      day: { title: "Tag", format: "date" },
+      state: { oneOf: [{ const: "p", title: "Paid" }] },
+    });
+    const card = ask(
+      { day: "2026-08-14", state: "p", rate: 1.239 },
+      { display: { locale: "de", ...(displays === undefined ? {} : { arguments: displays }) } },
+    );
+    expect(rows(card)).toEqual([
+      ["Tag", "14.08.2026"],
+      ["State", "Paid"],
+      ["Rate", "1,24"],
+    ]);
+  });
+
+  it("shows the exact call under View raw, a hidden argument included, and the list again", () => {
+    const args = { note: "hi", trace: "t-1", rate: 1.239 };
+    const displays = parseArgumentDisplays({ trace: { "x-hidden": true } });
+    const card = ask(args, { display: displays === undefined ? {} : { arguments: displays } });
+    const region = card.querySelector(".confirm-args");
+    const toggle = card.querySelector<HTMLButtonElement>(".tool-call-raw-toggle");
+    expect(region?.textContent).not.toContain("t-1");
+    expect(toggle?.textContent).toBe("View raw");
+    expect(toggle?.getAttribute("part")).toBe("tool-card-raw-toggle");
+
+    toggle?.click();
+    expect(region?.textContent).toBe(JSON.stringify(args, null, 2));
+    expect(toggle?.textContent).toBe("Hide raw");
+    expect(toggle?.getAttribute("aria-pressed")).toBe("true");
+    toggle?.click();
+    expect(rows(card)).toHaveLength(2);
+  });
+
+  it("shows the exact call at once when every argument is hidden", () => {
+    const displays = parseArgumentDisplays({ trace: { "x-hidden": true } });
+    const card = ask(
+      { trace: "t-1" },
+      { display: displays === undefined ? {} : { arguments: displays } },
+    );
+    expect(card.querySelector(".confirm-args")?.textContent).toBe('{\n  "trace": "t-1"\n}');
+    expect(card.querySelector(".tool-call-raw-toggle")).toBeNull();
+  });
+
+  it("shows no region and no control without arguments", () => {
+    const card = ask({});
+    expect(card.querySelector<HTMLElement>(".confirm-args")?.hidden).toBe(true);
+    expect(card.querySelector(".tool-call-raw-toggle")).toBeNull();
+  });
+
+  it("shows a key and a value that look like HTML as written", () => {
+    const card = ask({ "<b>key</b>": "<img src=x onerror=alert(1)>" });
+    expect(rows(card)).toEqual([["<b>key</b>", "<img src=x onerror=alert(1)>"]]);
+    card.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+    expect(card.querySelector("b, img")).toBeNull();
+  });
+});
+
 describe("requestConfirmation (inline card)", () => {
   it("renders the tool name + args and resolves true on confirm", async () => {
     const node = host();
@@ -19,7 +113,7 @@ describe("requestConfirmation (inline card)", () => {
     const card = node.querySelector(".confirm");
     expect(card?.getAttribute("data-tool-name")).toBe("delete_user");
     expect(card?.querySelector(".confirm-body")?.textContent).toBe("Run “delete_user”?");
-    expect(card?.querySelector(".confirm-args")?.textContent).toContain('"id": 7');
+    expect(rows(card)).toEqual([["Id", "7"]]);
 
     node.querySelector<HTMLButtonElement>(".confirm-btn--confirm")?.click();
     expect(await decision).toBe(true);

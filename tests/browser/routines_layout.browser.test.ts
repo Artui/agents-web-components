@@ -311,7 +311,7 @@ describe("routines (real browser)", () => {
       await expect.poll(() => part(el, ".chat").hasAttribute("data-panel-view")).toBe(true);
       part(el, ".header-btn--new-routine").click();
       await settle();
-      const [monday, , , , , saturday] = all(el, "[part=routine-day]");
+      const [monday, , , , , saturday] = all(el, "[part~=routine-day]");
       const sat = (saturday as HTMLElement).querySelector("input") as HTMLInputElement;
       const box = sat.getBoundingClientRect();
       expect(box.width * box.height).toBeLessThanOrEqual(1);
@@ -342,7 +342,7 @@ describe("routines (real browser)", () => {
     );
     const el = mount("380px");
     await openForm(el, false);
-    for (const chip of all(el, "[part=routine-day]")) {
+    for (const chip of all(el, "[part~=routine-day]")) {
       const text = [...chip.childNodes].find((node) => node.nodeType === Node.TEXT_NODE) as Text;
       const range = document.createRange();
       range.selectNodeContents(text);
@@ -411,7 +411,7 @@ describe("routines (real browser)", () => {
     await openForm(el, true);
     expect(all(el, ".routine-time select")).toHaveLength(2);
     const [hour, minute] = all(el, ".routine-time select") as HTMLSelectElement[];
-    all(el, "[part=routine-day] input").at(-1)?.focus();
+    all(el, "[part~=routine-day] input").at(-1)?.focus();
     await userEvent.keyboard("{Tab}");
     expect(el.shadowRoot?.activeElement).toBe(hour);
     await userEvent.keyboard("1");

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
+import type { ClientTool } from "../src/tools/client_tool_registry.js";
 import fixture from "./fixtures/tool_arguments.json";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 
@@ -28,7 +29,7 @@ async function flush(): Promise<void> {
   }
 }
 
-async function run(calls: (emit: Emit) => void): Promise<ShadowRoot> {
+async function run(calls: (emit: Emit) => void, tool?: ClientTool): Promise<ShadowRoot> {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockResolvedValue({ json: () => Promise.resolve(fixture.catalog) }),
@@ -47,6 +48,9 @@ async function run(calls: (emit: Emit) => void): Promise<ShadowRoot> {
       },
     }).agent;
   document.body.appendChild(el);
+  if (tool !== undefined) {
+    el.registerTool(tool);
+  }
   await flush();
   const root = el.shadowRoot as ShadowRoot;
   const input = root.querySelector<HTMLTextAreaElement>(".input") as HTMLTextAreaElement;
@@ -136,5 +140,54 @@ describe("a gated call's approval form, under approveWithEdits", () => {
         },
       },
     ]);
+  });
+});
+
+describe("a client tool's confirmation", () => {
+  it("reads titles, choices, dates and fractions from the tool's own schema, in the chat's locale", async () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-start-open", "");
+    el.setAttribute("lang", "de");
+    el.agentFactory = () =>
+      makeFakeAgent({
+        script: (emit) => {
+          emit.runStart();
+          emit.toolCall("tc1", "book", { day: "2026-08-14", kind: "t", rate: 1.239, trace: "x9" });
+          emit.runEnd();
+        },
+      }).agent;
+    document.body.appendChild(el);
+    el.registerTool({
+      name: "book",
+      description: "book",
+      parameters: {
+        type: "object",
+        "x-destructive": true,
+        properties: {
+          day: { type: "string", format: "date", title: "Tag" },
+          kind: { oneOf: [{ const: "t", title: "Team" }] },
+          trace: { "x-hidden": true },
+        },
+      },
+      handler: () => "booked",
+    });
+    void el.sendMessage("go");
+    await flush();
+    const region = el.shadowRoot?.querySelector(".confirm-args");
+    const cells = [...(region?.querySelectorAll("dt, dd") ?? [])].map((cell) => cell.textContent);
+    expect(cells).toEqual(["Tag", "14.08.2026", "Kind", "Team", "Rate", "1,24"]);
+    el.shadowRoot?.querySelector<HTMLButtonElement>(".confirm > .tool-call-raw-toggle")?.click();
+    expect(region?.textContent).toContain('"trace": "x9"');
+  });
+
+  it("lists a call whose tool describes no argument under its own names", async () => {
+    const root = await run((emit) => emit.toolCall("tc1", "click_save", { row_ids: [1] }), {
+      name: "click_save",
+      description: "save",
+      parameters: { type: "object", "x-destructive": true },
+      handler: () => "saved",
+    });
+    expect(root.querySelector(".confirm-args dt")?.textContent).toBe("Row ids");
   });
 });

@@ -4,6 +4,7 @@ import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
 import { leaveSubagentStop } from "./leave_subagent_stop.js";
+import { rawPayloadToggle } from "./raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
 import { renderResultRows } from "./result_rows.js";
 
@@ -645,31 +646,7 @@ export class ToolCallCard {
       body.textContent = raw;
       return false;
     }
-    const showList = (): void => {
-      body.setAttribute("data-formatted", "true");
-      body.replaceChildren(list);
-    };
-    showList();
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "tool-call-raw-toggle";
-    toggle.setAttribute("part", "tool-card-raw-toggle");
-    toggle.setAttribute("aria-pressed", "false");
-    toggle.textContent = this.#strings.toolPayloadViewRaw;
-    toggle.addEventListener("click", () => {
-      const showRaw = toggle.getAttribute("aria-pressed") !== "true";
-      toggle.setAttribute("aria-pressed", String(showRaw));
-      toggle.textContent = showRaw
-        ? this.#strings.toolPayloadHideRaw
-        : this.#strings.toolPayloadViewRaw;
-      if (showRaw) {
-        body.removeAttribute("data-formatted");
-        body.textContent = raw;
-        return;
-      }
-      showList();
-    });
-    section.head.append(toggle);
+    section.head.append(rawPayloadToggle(body, list, raw, this.#strings));
     return false;
   }
 

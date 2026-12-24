@@ -232,6 +232,71 @@ const HOST_STYLES = `
   font: var(--_text-sm) / 1.45 var(--_code-font);
   white-space: pre-wrap;
 }
+/* The labelled list, in the card's own face: only the exact text is code. */
+.consent-arguments[data-formatted] {
+  font-family: inherit;
+  white-space: normal;
+}
+.consent .tool-call-raw-toggle {
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--_accent);
+  font: inherit;
+  font-size: var(--_text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.consent .tool-call-raw-toggle:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: 2px;
+}
+/* The list as the chat's tool card lays it out, whose stylesheet is not here:
+   the value column keeps a floor, so a long key cannot starve it. */
+.consent .tool-call-fields {
+  display: grid;
+  grid-template-columns: fit-content(20ch) minmax(8ch, 1fr);
+  gap: 2px 10px;
+  margin: 0;
+}
+.consent .tool-call-field {
+  display: contents;
+}
+.consent .tool-call-field-label,
+.consent .tool-call-field-item-label {
+  color: var(--_ink-3);
+  overflow-wrap: anywhere;
+}
+.consent .tool-call-field-value {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.consent [data-kind="empty"],
+.consent [data-kind="count"] {
+  color: var(--_ink-3);
+  font-style: italic;
+}
+.consent .tool-call-field--nested > * {
+  grid-column: 1 / -1;
+}
+.consent .tool-call-field--nested > .tool-call-field-label {
+  font-weight: 600;
+}
+.consent .tool-call-field--nested > .tool-call-field-value {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--_line);
+}
+.consent .tool-call-field-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.consent ul.tool-call-field-items {
+  padding-inline-start: 1.4em;
+  list-style: disc;
+}
 .consent-buttons {
   display: flex;
   flex-wrap: wrap;

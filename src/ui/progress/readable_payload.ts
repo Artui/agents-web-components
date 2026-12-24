@@ -1,7 +1,7 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { fillUiString } from "../fill_ui_string.js";
-import type { UiStrings } from "../ui_strings.js";
 import { argumentChoiceTitle } from "./argument_choice_title.js";
+import type { PayloadStrings } from "./payload_strings.js";
 import { prettifyToolName } from "./prettify_tool_name.js";
 
 /** What a value drew as, stamped on its cell so the shadow CSS can mute the words it chose. */
@@ -30,8 +30,7 @@ function formatNumber(value: number, locale: string | undefined): string {
 /** The words and kind one value draws as: a scalar as itself, anything nested as a count of what it holds. */
 function describeValue(
   value: unknown,
-  strings: UiStrings,
-  locale: string | undefined,
+  { strings, locale, written }: Drawing,
 ): { text: string; kind: ValueKind } {
   if (value === null || value === undefined || value === "") {
     return { text: strings.toolPayloadEmpty, kind: "empty" };
@@ -52,7 +51,7 @@ function describeValue(
   if (typeof value === "number") {
     return { text: formatNumber(value, locale), kind: "text" };
   }
-  return { text: String(value), kind: "text" };
+  return { text: written(String(value)), kind: "text" };
 }
 
 /** What a caller knows about the payload's keys beyond the payload itself. */
@@ -70,9 +69,11 @@ export interface PayloadDisplay {
 
 /** What every value of one payload is drawn with. */
 interface Drawing {
-  readonly strings: UiStrings;
+  readonly strings: PayloadStrings;
   readonly locale: string | undefined;
   readonly expand: boolean;
+  /** How a key or a string of the payload is written out. */
+  readonly written: (text: string) => string;
 }
 
 /** Where a value sits: the level of the row it belongs to, and the lists around it in that row. */
@@ -223,9 +224,7 @@ function fillCell(
   }
   const drawn = describeArgument(value, display, drawing.locale);
   const { text, kind } =
-    drawn === null
-      ? describeValue(value, drawing.strings, drawing.locale)
-      : { text: drawn, kind: "text" as const };
+    drawn === null ? describeValue(value, drawing) : { text: drawn, kind: "text" as const };
   cell.setAttribute("data-kind", kind);
   cell.textContent = text;
   return false;
@@ -250,7 +249,7 @@ function drawRows(
 
     const label = piece("dt", "tool-call-field-label");
     label.setAttribute("part", "tool-card-field-label");
-    label.textContent = argument.title ?? prettifyToolName(key);
+    label.textContent = argument.title ?? prettifyToolName(drawing.written(key));
 
     const cell = piece("dd", "tool-call-field-value");
     cell.setAttribute("part", "tool-card-field-value");
@@ -284,11 +283,15 @@ function drawRows(
  * through `Intl`, and a hidden key is left out (the raw view keeps it), so a
  * payload whose every key is hidden draws as an empty list, not as raw text. A
  * nested value with nothing left to show draws as its count.
+ *
+ * `written` rewrites each key before it is labelled, and each string value, for
+ * a caller that spells out characters a person cannot see.
  */
 export function renderReadablePayload(
   value: unknown,
-  strings: UiStrings,
+  strings: PayloadStrings,
   display: PayloadDisplay = {},
+  written: (text: string) => string = (text) => text,
 ): HTMLElement | null {
   if (!isNested(value) || Array.isArray(value) || Object.keys(value).length === 0) {
     return null;
@@ -300,6 +303,7 @@ export function renderReadablePayload(
       strings,
       locale: display.locale,
       expand: display.nested === "expand",
+      written,
     }),
   );
   return list;

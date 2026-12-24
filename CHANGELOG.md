@@ -14,9 +14,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing was sent has no such key. The mentions contract lists it as optional: a server may ignore it, and treats it
   as a claim from the browser, never as a grant. `contractVersion` stays 1.
   Host opt-in: none in the page. The server has to read the key for the menu to change.
+- **`requestConfirmation` takes a `display`**, a `PayloadDisplay`: the titles, formats and choice labels of the call's
+  arguments, and the locale. A host that calls it alone passes one to have them; without it each argument reads under
+  its own name.
+- **Parts for the rest of the connectors view, and for a chosen day of a routine**, where a page could only set
+  colour and size tokens. The add form and the tool switches share `editor-label`, `editor-hint`, `editor-error`,
+  `editor-switch`, `editor-switch-label` and `editor-switch-input` with the skill and routine forms, each with a
+  `connector-*` name beside it. A row's texts are `connector-name`, `connector-host`, `connector-meta` and
+  `connector-reason`; an input is `connector-name-input` and so on; a tool's texts are `connector-tool-name` and
+  `connector-tool-description`. States have parts of their own: `connector-row-off`, `connector-status-attention`,
+  `connector-status-refused`, `connector-input-invalid`, `connector-tool-off`, `connector-tool-removed`,
+  `connector-tag-changed`, `connector-tag-removed` and `routine-day-chosen`. They work the same on
+  `<ag-ui-connectors>` and `<ag-ui-routines>`. Every name is in the
+  [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots).
+  Host opt-in: none, and nothing looks different until a page styles one. A page that already styles a shared
+  `editor-*` part on `ag-ui-chat` now styles the connectors with it. A test that finds `[part="connector-shared"]`
+  or `[part="routine-day"]` by its exact attribute needs `[part~="connector-shared"]`, since the attribute can now
+  hold two names; a `::part()` rule needs no change.
 
 ### Changed
 
+- **The questions asked before a call runs list its arguments instead of showing JSON.** The confirmation of a
+  client-side tool, the question an MCP App or a connector's view asks before it runs a tool, and the one a saved
+  widget asks before an action draw the labelled list the tool card has, with nested values opened. The confirmation
+  reads the titles, date formats and choice labels of the tool's own schema, in the chat's locale. Each has the tool
+  card's View raw control, which shows the exact arguments, `x-hidden` ones included.
+  Host opt-in: none. A host sees a list where it saw JSON: a `::part(confirm-args)` or `::part(consent-arguments)` rule
+  still applies, now to a `div`, but one written for code, such as a font, also reaches the list, and a test that
+  parses that text as JSON presses View raw first. The parts inside are the tool card's (`tool-card-fields` and the
+  others), so a rule for those reaches these cards too. `WidgetStrings` has eight new keys, `toolPayloadViewRaw` and the
+  others the chat has under the same names: a page in another language adds them.
 - **The approval announcement is right for any number of actions.** A screen reader said "2 action is waiting for your
   approval". The default of `announceAwaitingDecision` is now `Waiting for your approval: {count}`. The key and the
   `{count}` token are the same, so a host's own string still applies.
@@ -47,6 +74,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start_session` card draws, live and after a reload, with the same needs-you wording once the list holds the thread
   waiting. A refusal draws none. Before a worker starts the work, the link opens an empty thread with no error.
   Host opt-in: none. A host that routes `ag-ui-open-thread` across agents now receives it from these cards too.
+
+### Fixed
+
+- **A text nested too deeply for the markdown parser is drawn as typed.** A few thousand `>` or `- ` in a row
+  overflowed the parser's stack, and the throw left the text undrawn: a delivery holding one lost all of itself,
+  the person's own line included. `renderMarkdown` now returns such a text as characters, with its line breaks, so
+  an answer, a delivery, a child's report, `<ag-ui-answer>` and A2UI text all draw it. Markup in it makes no element.
+  The thread list reads such a text as typed too, so a live run that ends in one no longer says that it failed.
+  Host opt-in: none.
+- **The link to a child session is as readable as a link in an answer.** The link on a tool card was drawn in the
+  raw accent in every theme, so a light `--ag-ui-accent` left it hard to read: 2.41:1 for `#79aec8` on the default
+  light panel. It now takes the text and underline colour each theme gives a link in an answer, so classic and code
+  still draw it in the accent. It stays underlined, and a child that waits on a person keeps the danger colour.
+  Host opt-in: none. A host that overrode this colour on `::part(child-session-link)` can drop the override.
+- **An emoji works as a mention trigger.** A server could offer one, and typing it opened nothing: an emoji of two
+  UTF-16 units was compared one unit at a time. A trigger is still one code point.
+  Host opt-in: none. A host owes nothing.
 
 ## [0.58.0] — 2026-12-24
 

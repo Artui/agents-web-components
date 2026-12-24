@@ -3,6 +3,7 @@ import type { A2uiHostCatalog } from "../src/a2ui/a2ui_host_catalog.js";
 import { validateBody } from "../src/conformance/validate.js";
 import { WIDGET_TAG } from "../src/constants.js";
 import { type ClientTool, ClientToolRegistry } from "../src/tools/client_tool_registry.js";
+import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import type { AgUiWidget } from "../src/widget/ag_ui_widget.js";
 import { applyOutcomes } from "../src/widget/apply_outcomes.js";
 import { consentCard } from "../src/widget/consent_card.js";
@@ -1896,6 +1897,57 @@ describe("WidgetClient", () => {
 });
 
 describe("consentCard", () => {
+  function ask(args: Record<string, unknown>): HTMLElement {
+    const consent = { token: "t", tool: "pay", arguments: args, prompt: null };
+    return consentCard(consent, DEFAULT_WIDGET_STRINGS, () => {});
+  }
+
+  it("lists the arguments, nested ones opened, with the exact call under View raw", () => {
+    const args = { due_date: "today", to: { name: "<b>Ana</b>" }, ids: [1, 2], rate: 1.239 };
+    const card = ask(args);
+    expect([...card.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
+      "Due date",
+      "To",
+      "Name",
+      "Ids",
+      "Rate",
+    ]);
+    expect(card.querySelector(".tool-call-field-group dd")?.textContent).toBe("<b>Ana</b>");
+    expect(card.querySelectorAll("ul > li")).toHaveLength(2);
+    const toggle = card.querySelector<HTMLButtonElement>(".tool-call-raw-toggle");
+    expect(toggle?.textContent).toBe("View raw");
+    toggle?.click();
+    expect(card.querySelector("#consent-arguments")?.textContent).toBe(
+      JSON.stringify(args, null, 2),
+    );
+    expect(card.querySelector("b")).toBeNull();
+  });
+
+  it("keeps apart two keys that differ in what cannot be seen", () => {
+    const card = ask({ to: 1, "to\u200b": 2, "to\\u200b": 3, "\u2028to": 4 });
+    expect([...card.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
+      "To",
+      String.raw`To\u200b`,
+      String.raw`To\u200b`,
+      String.raw`\u2028to`,
+    ]);
+    expect(card.querySelectorAll("dd")).toHaveLength(4);
+  });
+
+  it("shows a call with no arguments as one", () => {
+    const card = ask({});
+    expect(card.querySelector("#consent-arguments")?.textContent).toBe("{}");
+    expect(card.querySelector(".tool-call-raw-toggle")).toBeNull();
+  });
+
+  it("words the list as the chat does", () => {
+    expect(DEFAULT_UI_STRINGS).toMatchObject(
+      Object.fromEntries(
+        Object.entries(DEFAULT_WIDGET_STRINGS).filter(([key]) => key.startsWith("toolPayload")),
+      ),
+    );
+  });
+
   it("spells out what cannot be seen in the tool and the arguments", () => {
     const consent = {
       token: "t",
@@ -1905,7 +1957,13 @@ describe("consentCard", () => {
     };
     const card = consentCard(consent, DEFAULT_WIDGET_STRINGS, () => {});
     expect(card.querySelector("#consent-tool")?.textContent).toBe("It runs pay\\u200b with:");
-    const shown = card.querySelector("#consent-arguments")?.textContent ?? "";
+    const region = card.querySelector("#consent-arguments");
+    expect([...card.querySelectorAll("dd")].map((value) => value.textContent)).toEqual([
+      String.raw`a\u202eb\u2028`,
+      String.raw`\udb40\udc41`,
+    ]);
+    card.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
+    const shown = region?.textContent ?? "";
     expect(shown).toContain(String.raw`"a\u202eb\u2028"`);
     expect(JSON.parse(shown)).toEqual(consent.arguments);
   });
