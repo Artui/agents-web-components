@@ -190,7 +190,8 @@ Each row says its name, the first line of what it asks, its schedule in words (i
 own timezone, named when it is not the viewer's), its next run in the viewer's time ("your time"
 when the routine keeps another zone), or why it is paused, and its last result, which opens that
 run's thread, with the time that run started when the server sends it. The result is plain text when the
-server says that thread is not the viewer's (`canOpenThread: false`). A run still going, after
+server says that thread is not the viewer's (`canOpenThread: false`). Days and times are written in
+the language of the page, from the nearest `lang` attribute. A run still going, after
 Run now or as the list loaded, is asked after every few seconds until it settles, so its result
 lands without a reload; nothing is asked while the tab is hidden or once the view has closed. Pause or Resume and Run now act on the
 row. Delete is there too when the server says it can delete a routine (`canDelete` in its list;

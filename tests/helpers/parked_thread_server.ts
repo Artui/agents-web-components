@@ -20,6 +20,8 @@ export class ParkedThreadServer {
   listDownAfterProbe = false;
   /** Whether loading the thread answers `503`. */
   loadDown = false;
+  /** How long loading the thread takes, in milliseconds. */
+  loadDelay = 0;
   /** What the run log says of the thread's run: a page, `null` for no run, or `down`. */
   log: { readonly runId: string; readonly status: string } | null | "down" = {
     runId: "r3",
@@ -87,6 +89,9 @@ export class ParkedThreadServer {
             run_id: this.log.runId,
             status: this.log.status,
           });
+    }
+    if (this.loadDelay > 0) {
+      await new Promise((resolve) => setTimeout(resolve, this.loadDelay));
     }
     return url === `${THREADS}${PARKED}/` && !this.loadDown
       ? json(200, { messages: this.messages })

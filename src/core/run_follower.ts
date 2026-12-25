@@ -69,6 +69,11 @@ export class RunFollower {
   #page: RunProbe | null | undefined;
   /** The thread restored without knowing what its run waits on, until a check or a send. */
   #unknown: string | null = null;
+  /**
+   * What a list said while the chat was busy, with no run routes to ask later: a restore may yet
+   * end without its approvals, and the watch hands that list on only once.
+   */
+  #heard: { readonly threadId: string; readonly status: FollowedStatus } | null = null;
   #chain: Promise<void> = Promise.resolve();
   /** The check asked for last, until it is over. */
   #checking: { readonly threadId: string; readonly over: Promise<void> } | null = null;
@@ -97,6 +102,9 @@ export class RunFollower {
     ) {
       this.#again(threadId, status ?? "ended");
       return;
+    }
+    if (threadId !== null && this.#host.runs() === null && !this.#host.idle()) {
+      this.#heard = status === "running" ? null : { threadId, status: status ?? "ended" };
     }
     if (row === undefined || status === null) {
       this.#echo = null;
@@ -196,6 +204,11 @@ export class RunFollower {
   idled(): void {
     const threadId = this.#pending;
     this.#pending = null;
+    const heard = this.#heard;
+    this.#heard = null;
+    if (heard !== null && this.#unknown === heard.threadId) {
+      this.#again(heard.threadId, heard.status);
+    }
     if (threadId !== null) {
       this.#ask(threadId);
     }
@@ -306,7 +319,8 @@ export class RunFollower {
       return;
     }
     const page = await runs.probe(threadId);
-    if (page === null && this.#unknown === threadId) {
+    // No answer is no reason to wait for a list that may never change: the restore asks again.
+    if (!page && this.#unknown === threadId) {
       this.#again(threadId, "ended");
       return;
     }

@@ -1,6 +1,7 @@
 import { ICON_PLUS } from "../../constants.js";
 import { PollClock, type PollWait } from "../../core/poll_clock.js";
 import { fillUiString } from "../fill_ui_string.js";
+import { nearestLocale } from "../nearest_locale.js";
 import { headerButton } from "../shell/header_button.js";
 import type { PanelView } from "../shell/panel_view.js";
 import { buildRoutineForm } from "./build_routine_form.js";
@@ -18,7 +19,7 @@ import { scheduleInWords } from "./schedule_in_words.js";
 export interface RoutinesViewHost {
   /** The full-panel view the routines draw into. */
   readonly view: PanelView;
-  /** The element whose light-DOM children may fill the form's named slots. */
+  /** The element whose light-DOM children may fill the form's named slots, and whose language is drawn in. */
   readonly element: HTMLElement;
   readonly strings: () => RoutinesStrings;
   /** The prompt and a name the conversation on screen suggests, or `null` when it has none. */
@@ -285,11 +286,12 @@ export class RoutinesView {
     const schedule = document.createElement("span");
     schedule.className = "skill-row-desc routine-schedule";
     schedule.setAttribute("part", "routine-schedule");
-    schedule.textContent = scheduleInWords(routine.schedule, routine.timezone, strings);
+    const locale = nearestLocale(this.#host.element);
+    schedule.textContent = scheduleInWords(routine.schedule, routine.timezone, strings, locale);
     const next = document.createElement("span");
     next.className = "routine-next";
     next.setAttribute("part", "routine-next");
-    next.textContent = nextInWords(routine, strings);
+    next.textContent = nextInWords(routine, strings, locale);
     const meta = document.createElement("span");
     meta.className = "skill-row-meta";
     meta.setAttribute("part", "routine-meta");
@@ -298,7 +300,7 @@ export class RoutinesView {
     open.addEventListener("click", () => this.#edit(routine, null));
 
     const last = this.#last.get(routine.id);
-    const lastText = lastInWords(routine, last, strings);
+    const lastText = lastInWords(routine, last, strings, locale);
     const threadId = routine.canOpenThread ? (last?.threadId ?? routine.lastThreadId) : null;
     const result = document.createElement(threadId === null ? "span" : "button");
     result.className = "routine-last";
@@ -720,13 +722,13 @@ export class RoutinesView {
 }
 
 /** The next firing in the viewer's time, saying so when the routine keeps another zone. */
-function nextInWords(routine: Routine, strings: RoutinesStrings): string {
+function nextInWords(routine: Routine, strings: RoutinesStrings, locale: string): string {
   if (!routine.enabled || routine.nextFireAt === null) {
     return routine.pausedReason === ""
       ? strings.routinePaused
       : fillUiString(strings.routinePausedBecause, { reason: routine.pausedReason });
   }
-  const time = new Intl.DateTimeFormat(undefined, {
+  const time = new Intl.DateTimeFormat(locale, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -742,13 +744,14 @@ function lastInWords(
   routine: Routine,
   last: RoutineRun | null | undefined,
   strings: RoutinesStrings,
+  locale: string,
 ): string {
   const text = stateInWords(routine, last, strings);
   const started = last?.startedAt ?? null;
   if (started === null) {
     return text;
   }
-  const time = new Intl.DateTimeFormat(undefined, {
+  const time = new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     hour: "numeric",
