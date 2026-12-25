@@ -494,7 +494,7 @@ instead of executing and the run finishes on an AG-UI *interrupt*. The element t
 
 This uses the AG-UI protocol's own interrupt/resume mechanism (`RunAgentInput.resume[]`) — the
 wire stays vanilla AG-UI. A **Stop** while an approval card is open denies every open card and
-cancels the run. No configuration is needed on the client; the gate is enabled server-side.
+cancels the run, and the next message carries the declines, so the agent learns of them then. No configuration is needed on the client; the gate is enabled server-side.
 
 **A run can defer several calls, and each is answered on its own.** Importing three rows defers
 three `create_event` calls, and the wire takes a different answer for each. So every question is

@@ -6362,7 +6362,7 @@ export class AgUiChat extends HTMLElement {
     // The thread id alone cannot do it, because the store is still read live --
     // it has to be, since an adoption rescopes it under a run that keeps going.
     const tenure = this.#tenure;
-    const agent = this.#buildAgent(threadId, seed.endpoint, seed.initialMessages);
+    let agent = this.#buildAgent(threadId, seed.endpoint, seed.initialMessages);
     // A resumed run forgets the fork first, so this is the fork's own client.
     this.#history.fork?.prepare(agent);
     const { earlier } = seed;
@@ -6383,7 +6383,8 @@ export class AgUiChat extends HTMLElement {
               calls.knew(before);
               // The agent built here carries them itself, so a save must not add them again.
               follows = [];
-              return this.#buildAgent(threadId, this.endpoint, [...before, ...own]);
+              agent = this.#buildAgent(threadId, this.endpoint, [...before, ...own]);
+              return agent;
             },
           }),
       handlers: this.#reportingMissed(
@@ -6391,6 +6392,12 @@ export class AgUiChat extends HTMLElement {
         threadId,
         () => client.messages,
         approval,
+        () => {
+          // The agent refuses a request that leaves an interrupt of the last run unanswered, and
+          // keeps one a Stop or a failure ended. The next request answers its call in the history,
+          // as declined or not finished, which is all a restored conversation has to send too.
+          agent.pendingInterrupts = [];
+        },
       ),
       // The place is read here because the client asks for the tools first,
       // so the round's tools and context answer from the same read.
@@ -6457,6 +6464,7 @@ export class AgUiChat extends HTMLElement {
     threadId: string,
     messages: () => readonly Message[],
     approval: { readonly left: boolean; offered: boolean },
+    closeInterrupts: () => void,
   ): AgUiClientHandlers {
     const calls = this.#missedCalls;
     const conversation = this.#conversation;
@@ -6490,6 +6498,7 @@ export class AgUiChat extends HTMLElement {
         table.onCancelled();
       },
       onSettled: () => {
+        closeInterrupts();
         if (approval.left) {
           return;
         }

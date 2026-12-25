@@ -358,6 +358,7 @@ function emitter(s: AgentSubscriber, state: EmitState, agent: FakeAgentInternals
         outcome: "interrupt",
         interrupts,
       });
+      agent.holdInterrupts(interrupts);
     },
     state: (snapshot) => {
       agent.applyState(snapshot);
@@ -414,6 +415,7 @@ interface FakeAgentInternals {
   ): void;
   /** Append the assistant message a `TOOL_CALL_START` opens for a call. */
   appendToolCall(toolCallId: string, name: string, args: string): void;
+  holdInterrupts(interrupts: readonly Interrupt[]): void;
 }
 
 /** The subset of `RunAgentParameters` the fake records / hands to the script. */
@@ -513,10 +515,9 @@ export function makeFakeAgent(opts: FakeAgentOptions = {}): FakeAgentHandle {
     setState(next: Record<string, unknown>): void {
       applyState(next);
     },
-    // Interrupts a run finished on, mirroring @ag-ui/client's field. The client
-    // reads interrupts off the RUN_FINISHED event, not this — present only so
-    // the fake structurally resembles a real agent.
-    pendingInterrupts: [] as unknown[],
+    // The interrupts the last run finished on. Like the real client, a run that
+    // leaves one of them out of its `resume` is refused before it is sent.
+    pendingInterrupts: [] as readonly Interrupt[],
     addMessage(message: { id: string; role: string; content: string; toolCallId?: string }): void {
       messages.push(message);
     },
@@ -535,6 +536,17 @@ export function makeFakeAgent(opts: FakeAgentOptions = {}): FakeAgentHandle {
       if (opts.throwOnRun !== undefined) {
         throw opts.throwOnRun;
       }
+      const answered = (params.resume ?? []) as readonly { interruptId: string }[];
+      const open = agent.pendingInterrupts.filter(
+        ({ id }) => !answered.some(({ interruptId }) => interruptId === id),
+      );
+      if (open.length > 0) {
+        const ids = open.map(({ id }) => id).join(", ");
+        throw new Error(
+          `Thread has ${open.length} pending interrupt(s) not addressed by resume: ${ids}`,
+        );
+      }
+      agent.pendingInterrupts = [];
       const state: EmitState = { terminal: false, reasoning: "" };
       await opts.script?.(
         emitter(subscriber, state, {
@@ -542,6 +554,9 @@ export function makeFakeAgent(opts: FakeAgentOptions = {}): FakeAgentHandle {
           applyMessagesSnapshot,
           insertToolMessage,
           appendToolCall,
+          holdInterrupts: (interrupts) => {
+            agent.pendingInterrupts = interrupts;
+          },
         }),
         params,
       );

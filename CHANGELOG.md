@@ -36,6 +36,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. Setting `data-thread-status` again after the store, which the docs asked for, is no longer needed
   and does no harm.
 
+- **A message sent after Stop on an approval goes through.** It failed with `Thread has 1 pending interrupt(s) not
+  addressed by resume`, and so did every message after it until a reload. So did a message sent after an approval whose
+  resumed run failed. The call that was stopped does not run: the next message tells the agent `User declined the
+  action.`, or that the call did not finish where it had been approved before the Stop.
+
+  Where the server keeps parked runs, a reload between the Stop and the message offers the approval again, as before.
+
+  Host opt-in: none.
+
 ## [0.68.0] — 2026-12-25
 
 ### Added
