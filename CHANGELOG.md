@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **One very long word no longer holds the page.** The markdown parser looks for an e-mail address again at many places
+  of a word, and goes to its end each time: 64 KB of letters with `!@` after them held the page for about 11 seconds each
+  time the message was drawn, and 64 KB of `_ab_` repeated for over one. That look now counts towards the work a message
+  may take, so such a message is drawn as typed. A message around a long URL or 64 KB of base64 is formatted as before.
+
+  Host opt-in: none.
+
 ## [0.70.0] — 2026-12-25
 
 ### Fixed

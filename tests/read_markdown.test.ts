@@ -57,6 +57,14 @@ lazy
 ---
 `;
 
+/** 64 KB of `text` repeated. */
+const long = (text: string): string => text.repeat(65_536 / text.length);
+
+/** 64 KB as base64 writes them, in the alphabet for URLs, where one character in 64 is a `_`. */
+const BASE64_URL = Buffer.from(
+  Uint32Array.from({ length: 12_288 }, (_, index) => Math.imul(index + 1, 0x9e3779b1)).buffer,
+).toString("base64url");
+
 const docs = (): string[] =>
   readdirSync("docs")
     .filter((name) => name.endsWith(".md"))
@@ -106,6 +114,14 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["emphasis opened twice and closed once, over prose", `**a ${PROSE}b* `.repeat(300)],
     ["600 lines whose bold closes nothing", "**Name:**value and more text here\n".repeat(600)],
     ["a run of 6,000 marks", `${"*".repeat(6000)}a*`],
+    ["a message around 64 KB of base64", `**Key:** ${long("QUJD+/8=")}\n\n- ${SENTENCE}`],
+    ["a message around 64 KB of base64 for a URL", `**Key:** ${BASE64_URL}\n\n- ${SENTENCE}`],
+    [
+      "a message around a link of 64 KB",
+      `${SENTENCE} See https://example.com/a?${long("key_1=v&")}\n\n- ${SENTENCE}`,
+    ],
+    ["15,000 letters before an @ that makes no address", `${"a".repeat(15_000)}!@`],
+    ["20,000 addresses", "Write to some.one_else@example.com, or a!b@c_d. ".repeat(10_000)],
     ["a paragraph of 8,000 emphases", `${SENTENCE} It was *not* asleep. `.repeat(8000)],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
@@ -174,6 +190,11 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ],
     ["unclosed strikes, prose and a closing mark", `${"~~a ".repeat(1200)}${LONG_PROSE}a~~`],
     ["unclosed strikes, a closing mark and prose", `${"~~a ".repeat(1200)}a~~ ${LONG_PROSE}`],
+    ["64 KB of letters before an @ that makes no address", `${long("a")}!@`],
+    ["64 KB of emphasis in one word", long("_ab_")],
+    ["64 KB of http", long("http")],
+    ["a long domain that makes no address", `${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
+    ["a long domain after another address", `a@${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
     [
       "prose in 500 emphases, one in another",
       `${"*a _b ".repeat(250)}${LONG_PROSE}${"b_ a* ".repeat(250)}`,
