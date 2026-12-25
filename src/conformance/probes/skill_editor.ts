@@ -1,22 +1,67 @@
-import type { Probe, Route, RouteResult } from "../types.js";
+import type { Answer, Probe, ProbeContext, Route, RouteResult } from "../types.js";
+
+/** The keys of a skill that say where it is and where it may go. */
+interface PlacedSkill {
+  readonly scope?: unknown;
+  readonly scopes?: unknown;
+}
+
+function sends(route: Route, key: string): boolean {
+  const json = route.request?.json as Record<string, unknown> | undefined;
+  return json !== undefined && key in json;
+}
 
 function named(route: Route, name: string): Route {
-  const json = route.request?.json as Record<string, unknown> | undefined;
-  return json !== undefined && "name" in json
-    ? { ...route, request: { ...route.request, json: { ...json, name } } }
+  return sends(route, "name")
+    ? {
+        ...route,
+        request: { ...route.request, json: { ...(route.request?.json as object), name } },
+      }
     : route;
+}
+
+/** The scope to move the created skill to: the first it may go to that is not its own. */
+function otherScope({ scope, scopes }: PlacedSkill): string | undefined {
+  return Array.isArray(scopes) ? scopes.find((each) => each !== scope) : undefined;
+}
+
+/** A move answered with the skill where it was did not happen, whatever its status says. */
+async function moved(ctx: ProbeContext, route: Route, answer: Answer): Promise<RouteResult> {
+  const checked = await ctx.check(route, answer);
+  const asked = ctx.vars.get("scope");
+  const got = (answer.body as PlacedSkill | undefined)?.scope;
+  return checked.state === "pass" && got !== asked
+    ? { ...checked, state: "fail", reason: `asked for scope ${asked}, answered ${got}` }
+    : checked;
 }
 
 export const skillEditorProbe: Probe = async (ctx) => {
   // Writes touch only the skill this run creates, never one the config's `params` name.
   if (ctx.writes) {
     ctx.vars.delete("skill");
+    ctx.vars.delete("scope");
   }
   // No route deletes a skill and a server may hold each name once, so each run takes its own.
   const name = `agui-conformance-${crypto.randomUUID().slice(0, 8)}`;
   const results: RouteResult[] = [];
   for (const route of ctx.surface.routes) {
-    results.push(await ctx.route(named(route, name)));
+    if (sends(route, "scope")) {
+      // Unfilled, `{scope}` skips the move: a server older than it answers this PATCH 400, not 404.
+      results.push(await ctx.route(route, (sent, answer) => moved(ctx, sent, answer)));
+      continue;
+    }
+    results.push(
+      await ctx.route(named(route, name), async (sent, answer) => {
+        const checked = await ctx.check(sent, answer);
+        if (route.method === "POST" && checked.state === "pass") {
+          const scope = otherScope(answer.body as PlacedSkill);
+          if (scope !== undefined) {
+            ctx.vars.set("scope", scope);
+          }
+        }
+        return checked;
+      }),
+    );
   }
   return results;
 };

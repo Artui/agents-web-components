@@ -7,6 +7,7 @@ import {
   mutated,
   type Recorded,
   type Replay,
+  type Responder,
   startReplay,
 } from "./conformance/replay_server.js";
 
@@ -21,7 +22,7 @@ function recordings(): Map<string, Recorded> {
   return new Map([...djangoAgUiRecordings()].filter(([key]) => key.startsWith("skill-editor ")));
 }
 
-async function run(served: Map<string, Recorded>, writes = false) {
+async function run(served: Map<string, Recorded | Responder>, writes = false) {
   replay = await startReplay(served);
   const report = await probe(
     { urls: replay.urls, params: replay.params, writes },
@@ -35,7 +36,13 @@ describe("skillEditorProbe", () => {
   it("passes every recorded route under writes", async () => {
     const surface = await run(recordings(), true);
 
-    expect(surface.routes.map((route) => route.state)).toEqual(["pass", "pass", "pass", "pass"]);
+    expect(surface.routes.map((route) => route.state)).toEqual([
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "skipped",
+    ]);
   });
 
   it("only lists without writes", async () => {
@@ -43,6 +50,7 @@ describe("skillEditorProbe", () => {
 
     expect(surface.routes.map((route) => route.state)).toEqual([
       "pass",
+      "skipped",
       "skipped",
       "skipped",
       "skipped",
@@ -76,6 +84,84 @@ describe("skillEditorProbe", () => {
 
     expect(replay.requests.filter((request) => request.path.includes("someone-elses"))).toEqual([]);
     expect(replay.requests).toHaveLength(4);
+  });
+
+  /** A server whose create answers `placed`, and whose PATCH is a toggle or `move`'s answer. */
+  function placing(placed: object, move: (scope: string) => Recorded) {
+    const served = new Map<string, Recorded | Responder>(recordings());
+    const created = recordings().get("skill-editor POST ");
+    const toggled = recordings().get("skill-editor PATCH {skill}/") as Recorded;
+    served.set(
+      "skill-editor POST ",
+      mutated(created, (body: object) => Object.assign(body, placed)),
+    );
+    served.set("skill-editor PATCH {skill}/", (request) => {
+      const { scope } = JSON.parse(request.body) as { scope?: string };
+      return scope === undefined ? toggled : move(scope);
+    });
+    return served;
+  }
+  const older = () => ({ status: 400, body: { error: "enabled must be a boolean" } });
+  const answering = (scope: string) =>
+    mutated(recordings().get("skill-editor PATCH {skill}/"), (body: object) =>
+      Object.assign(body, { scope }),
+    );
+  const patches = () =>
+    (replay?.requests ?? [])
+      .filter((request) => request.method === "PATCH")
+      .map((request) => JSON.parse(request.body) as unknown);
+
+  it.each([
+    ["carry no scopes", {}],
+    ["carry no scopes but a scope", { scope: "personal" }],
+    ["may go nowhere", { scope: "personal", scopes: [] }],
+    ["may go only where they are", { scope: "personal", scopes: ["personal"] }],
+  ])("sends no move to a server whose skills %s, and passes it", async (_, placed) => {
+    const surface = await run(placing(placed, older), true);
+
+    expect(surface.state).toBe("pass");
+    expect(surface.routes.at(-1)).toMatchObject({
+      state: "skipped",
+      reason: "no value for {scope}",
+    });
+    expect(patches()).toEqual([{ enabled: false }]);
+  });
+
+  it("moves the skill it turned off to the first scope that is not its own", async () => {
+    const placed = { scope: "personal", scopes: ["personal", "shared", "team"] };
+    const surface = await run(placing(placed, answering), true);
+
+    expect(surface.routes.map((route) => route.state)).toEqual(Array(5).fill("pass"));
+    expect(patches()).toEqual([{ enabled: false }, { scope: "shared" }]);
+  });
+
+  it.each([
+    ["refused", older, "answered 400"],
+    ["answered where the skill was", () => answering("personal"), "asked for scope shared"],
+  ])("fails a move that is offered and %s", async (_, move, reason) => {
+    const surface = await run(placing({ scope: "personal", scopes: ["shared"] }, move), true);
+
+    expect(surface.routes.at(-1)?.state).toBe("fail");
+    expect(surface.routes.at(-1)?.reason).toContain(reason);
+  });
+
+  it("reads a move answered 404 as absent", async () => {
+    const gone = () => ({ status: 404, body: { error: "not found" } });
+    const surface = await run(placing({ scope: "personal", scopes: ["shared"] }, gone), true);
+
+    expect(surface.routes.at(-1)?.state).toBe("absent");
+    expect(surface.state).toBe("pass");
+  });
+
+  it("never moves to a scope the params name", async () => {
+    replay = await startReplay(placing({}, answering));
+
+    await probe(
+      { urls: replay.urls, params: { scope: "shared" }, writes: true },
+      { "skill-editor": skillEditorProbe },
+    );
+
+    expect(patches()).toEqual([{ enabled: false }]);
   });
 
   it("fails a recorded body without body", async () => {

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The skill editor contract names a move between scopes, and a scope on a create.** `PATCH <url><id>/` with
+  `{"scope"}` moves a stored skill, a skill's `scopes` lists where the caller may move it, the list's `createScopes`
+  lists where a create may put one, and the draft of a `POST` takes a `scope`. All are optional and `contractVersion`
+  stays 1. The component does not send them yet. `agui-conformance --writes` moves the skill it created, turned off, when
+  that skill's `scopes` offers another scope, and sends no move otherwise, so an older server passes as before.
+  [The contract](https://artui.github.io/agents-web-components/contract/skill-editor/#scopes) has the answers.
+  Host opt-in: none. A server adds the keys when its skills can move.
+
 ## [0.68.0] — 2026-12-25
 
 ### Added

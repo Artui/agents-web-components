@@ -24,7 +24,16 @@ const MAP = routeMap();
 
 // Routes defined ahead of any element that sends them, so there is nothing to pin them to;
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
-const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal"]);
+// The skill's move shares its method and path with the toggle, so its key names its body too.
+const MOVE = "skill-editor PATCH {skill}/ scope";
+const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal", MOVE]);
+
+function keyOf(name: string, route: Route): string {
+  const key = `${name} ${route.method} ${route.path}`;
+  return name === "skill-editor" && "scope" in ((route.request?.json as object) ?? {})
+    ? `${key} scope`
+    : key;
+}
 
 let replay: Replay | undefined;
 
@@ -378,7 +387,7 @@ describe("the route map", () => {
   const routes = new Map<string, Route>(
     surfaces
       .flatMap(([name, surface]) =>
-        surface.routes.map((route) => [`${name} ${route.method} ${route.path}`, route] as const),
+        surface.routes.map((route) => [keyOf(name, route), route] as const),
       )
       .filter(([key]) => !AHEAD.has(key)),
   );
@@ -458,9 +467,9 @@ describe("the route map", () => {
 
   it("holds the routes no element sends yet to routes the map has, beside the levels or optional", () => {
     for (const key of AHEAD) {
-      const [name = "", method, path] = key.split(" ");
+      const [name = ""] = key.split(" ");
       const surface = MAP.surfaces[name];
-      const found = surface?.routes.filter((r) => r.method === method && r.path === path) ?? [];
+      const found = surface?.routes.filter((route) => keyOf(name, route) === key) ?? [];
       expect(found).toHaveLength(1);
       expect(surface?.level === null || found[0]?.optional === true, key).toBe(true);
     }

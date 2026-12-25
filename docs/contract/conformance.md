@@ -46,7 +46,7 @@ message), then each configured surface's routes, in the route map's order. The r
 that later routes use for `{thread}` and `{run}`. Every other placeholder is captured from an
 earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit created) or taken
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
-answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{trigger}` for [mentions](mentions.md#the-conformance-kit) (taken from the trigger list unless given), `{delegation}` for the [delegation stop](thread-runs.md#stopping-a-delegation), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
+answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{trigger}` for [mentions](mentions.md#the-conformance-kit) (taken from the trigger list unless given), `{scope}` for the [move of a skill](skill-editor.md#scopes) (a scope the created skill's `scopes` offers, never `--param`), `{delegation}` for the [delegation stop](thread-runs.md#stopping-a-delegation), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
 each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. The
 fork's `threadId` is a fresh UUID too, one the kit keeps to delete the thread afterwards, never a thread id the fork's stream names. A
 route with a placeholder nobody filled reads `skipped`, naming it.
@@ -90,7 +90,9 @@ walk writes to the widget it saved, never to that one.
 Some of what it creates stays behind, because no route deletes it:
 
 - **One skill per run of the command**, left disabled. It is named `agui-conformance-` and eight
-  hex digits, fresh each time.
+  hex digits, fresh each time. On a server whose answer to the create lists `scopes`, the kit then
+  moves it to the first of them that is not its own, so it can stay behind, still disabled, where
+  others see it. Without `scopes`, or with none to go to, the move reads `skipped`.
 - **One routine per run of the command**, left disabled, only on a server without the
   [delete route](routines.md#deleting) or while its firing is still running. The kit deletes the
   routine it created at the end of the walk: `404` or `405` reads the route as absent, and `409`
