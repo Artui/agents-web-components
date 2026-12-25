@@ -643,6 +643,9 @@
         <div class="panel">
           <h2>Controls</h2>
           <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
             <div class="ctl wide">
               <span>sendMessage</span>
               <span class="inline">
@@ -919,6 +922,9 @@
         <div class="panel">
           <h2>Controls</h2>
           <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js: send List invoices, whose date is a moment"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
             <label class="ctl"
               ><span>Tool cards</span>
               <select id="cfg-tools">
@@ -1076,6 +1082,9 @@
         <div class="panel">
           <h2>Connectors</h2>
           <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
             <div class="ctl wide">
               <span>Open it</span>
               <button type="button" id="cn-open">chat.openConnectors()</button>
@@ -1366,6 +1375,9 @@
           <ol class="log" id="a2ui-errors" aria-label="A2UI errors"></ol>
           <p class="muted" id="a2ui-errors-empty">No A2UI error reported yet.</p>
           <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
             <label class="ctl check" title="data-capabilities-url names a document with maxContextChars: the chat remounts"
               ><span>The server caps context at 12,000 characters</span> <input type="checkbox" id="a2ui-cap"
             /></label>
@@ -1479,6 +1491,9 @@
         <div class="panel">
           <h2>Controls</h2>
           <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
             <label class="ctl"
               ><span>getPlace()</span>
               <select id="cfg-place">
@@ -1604,6 +1619,9 @@
         <div class="panel">
           <h2>The routine form's fields</h2>
           <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
             <label class="ctl check" title="slot=routine-time and slot=routine-timezone, each a plain select"
               ><span>Plug host selects into the slots</span> <input type="checkbox" id="rt-plugged"
             /></label>
@@ -1623,6 +1641,9 @@
         <div class="panel">
           <h2>The skill editor</h2>
           <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
             <div class="ctl wide">
               <span>Open it</span>
               <button type="button" id="skills-open">chat.openSkillEditor()</button>
@@ -1788,6 +1809,9 @@
         <div class="panel">
           <h2>A parent and its children</h2>
           <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
             <div class="ctl wide">
               <span>Open</span>
               <span class="inline">
@@ -1798,6 +1822,9 @@
             </div>
             <label class="ctl check" title="Call preventDefault() on ag-ui-open-thread, as a host routing threads across agents would"
               ><input type="checkbox" id="cs-route" /><span>Host takes ag-ui-open-thread</span></label
+            >
+            <label class="ctl check" title="A name for each agent id, set and cleared while the cards are on screen"
+              ><input type="checkbox" id="cs-names" /><span>chat.formatAgentName</span></label
             >
             <label class="ctl"
               ><span>Placement</span>
@@ -1822,6 +1849,17 @@
               approval, so its link reads "The researcher task needs you", in the danger colour,
               and the parent shows no approve button. Follow it: the approval is in the child's
               thread.
+            </li>
+            <li>
+              <strong>The mentioned agent (0.63.0).</strong> The third card handed its task to
+              @archivist, which runs on the configuration <code>assistant</code>: its link reads
+              "Open the archivist task", from the call's own arguments, after a reload too.
+            </li>
+            <li>
+              <strong>Names for agent ids (0.63.0).</strong> Tick chat.formatAgentName: the first two
+              links and the report's title and link change at once, the archivist's stays. Follow one
+              with the box above ticked: the event still holds the id. In "children-reports" one name
+              has markup in it, and shows it as text. Untick, and the ids are back.
             </li>
             <li>
               <strong>The breadcrumb.</strong> On a child, a line under the header reads "From

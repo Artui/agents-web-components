@@ -2374,10 +2374,12 @@ refused save shows the server's message (<code>{"error"}</code>) under the field
 <p>With a server whose skill policy that defines <code>scope(request, skill)</code>, each editor entry
 carries <code>scope</code>, and the row draws a badge after the skill's name: <strong>Personal</strong> for <code>"personal"</code>,
 <strong>Company</strong> for <code>"shared"</code>. An entry without <code>scope</code> (an older server, or a policy without the
-method) draws no badge, as before. The badge is the part <code>skill-scope</code>, with the value in
-<code>data-scope</code>, so a host can style each scope:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-scope</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--ag-ui-muted</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+method) draws no badge, as before. The badge is the part <code>skill-scope</code>, and also
+<code>skill-scope-&lt;value&gt;</code>, so a host can style each scope:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-scope</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">gray</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-scope-shared</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">teal</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
+<p>A space in a value is a <code>-</code> in the part's name: <code>"night shift"</code> is <code>skill-scope-night-shift</code>.</p>
 <p>The words are strings keyed <code>skillScope:&lt;value&gt;</code>. Override the two the component knows, or name a
 label for a scope your own policy returns; a scope with no label draws no badge, since its raw value
 may be an internal name rather than words for a user. The same keys work on <code>&lt;ag-ui-skills&gt;</code>'s

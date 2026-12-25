@@ -3211,7 +3211,9 @@ parts are <code>a2ui-text</code>, <code>a2ui-image</code>, <code>a2ui-icon</code
 <code>data-</code> attribute: <code>data-variant</code> on Text and Image, <code>data-fit</code> on Image,
 <code>data-justify</code> and <code>data-align</code> on Row and Column, <code>data-align</code> and
 <code>data-direction</code> on List, <code>data-axis</code> on Divider, and <code>data-unknown</code> on an Icon
-whose name has no glyph. A slot whose child has not arrived yet
+whose name has no glyph. These are for scripts and tests: a page's CSS cannot select
+a part by its attribute, so today it styles every variant of a component alike,
+through its part. A slot whose child has not arrived yet
 holds a hidden <code>a2ui-placeholder</code>. An <code>@accessibility</code> label or description
 lands on the component's native control where it has one (the <code>&lt;button&gt;</code>, the
 <code>&lt;input&gt;</code>), and on the component otherwise. Inside the inputs:</p>
@@ -3231,7 +3233,8 @@ lands on the component's native control where it has one (the <code>&lt;button&g
 <code>a2ui-save-fields</code>, <code>a2ui-save-label</code>, <code>a2ui-save-input</code>, <code>a2ui-save-group</code>,
 <code>a2ui-save-option</code>, <code>a2ui-save-note</code>, <code>a2ui-save-error</code>, <code>a2ui-save-offer</code>,
 <code>a2ui-save-buttons</code>, <code>a2ui-save-submit</code>, <code>a2ui-save-close</code> and
-<code>a2ui-save-status</code> inside it.</p>
+<code>a2ui-save-status</code> inside it; that last line, while it says why a save failed, is also
+<code>a2ui-save-status-failed</code>.</p>
 <p>The surfaces read the element's theme tokens, so a theme set on <code>&lt;ag-ui-chat&gt;</code>
 reaches them.</p>
 <h2 id="mcp-apps-views">MCP Apps views<a class="headerlink" href="#mcp-apps-views" title="Permanent link">&para;</a></h2>

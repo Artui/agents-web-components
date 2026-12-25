@@ -2430,6 +2430,8 @@ thread, so a reopened thread shows no row. With <code>data-editors="external"</c
 that connector; a sign-in there does not clear the chat's row, which goes with the thread view.
 The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt into.</p>
 <h2 id="parts">Parts<a class="headerlink" href="#parts" title="Permanent link">&para;</a></h2>
+<p>The <code>data-*</code> attributes named here are for scripts and tests: a page's CSS reaches a state by
+<a href="../theming/#parts-and-slots">its part name</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2463,8 +2465,8 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 <td>The row's status line.</td>
 </tr>
 <tr>
-<td><code>connector-status-attention</code>, <code>connector-status-refused</code></td>
-<td>Beside <code>connector-status</code>, while the connector asks for something (to connect, to review, to sign in again), and while its server is refused.</td>
+<td><code>connector-status-connected</code>, <code>connector-status-attention</code>, <code>connector-status-refused</code>, <code>connector-status-unreachable</code>, <code>connector-status-team-missing</code></td>
+<td>Beside <code>connector-status</code>: connected, by the caller's sign-in or the team's; asking for something (to connect, to review, to sign in again); its server refused; its server not answering; and waiting for an editor to connect the team's credential. A connector you may edit has none while it is off: its row is <code>connector-row-off</code>.</td>
 </tr>
 <tr>
 <td><code>connector-reason</code></td>
@@ -2595,8 +2597,8 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 <td>A tool's New, Changed, View changed or Removed tag.</td>
 </tr>
 <tr>
-<td><code>connector-tag-changed</code>, <code>connector-tag-removed</code></td>
-<td>Beside <code>connector-tag</code>, on those two.</td>
+<td><code>connector-tag-new</code>, <code>connector-tag-changed</code>, <code>connector-tag-view-changed</code>, <code>connector-tag-removed</code></td>
+<td>Beside <code>connector-tag</code>, for each of those.</td>
 </tr>
 <tr>
 <td><code>connector-seg</code></td>

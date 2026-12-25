@@ -2678,7 +2678,7 @@ detail do.</p>
 <li><strong>The entry rides after your <code>getContext</code>.</strong> It is appended to whatever <code>getContext</code> returns, so a
   host that replaces <code>getContext</code> still sends it.</li>
 <li><strong>The eye toggle withholds it.</strong> Pressing it leaves the chip in place, dashed and struck through
-  (<code>data-excluded</code> on the <code>place</code> part), and the next round sends no <code>place</code> entry. It withholds the
+  (the chip is then also the part <code>place-withheld</code>), and the next round sends no <code>place</code> entry. It withholds the
   page too: that round also drops the <code>page_map</code> entry, whatever <code>getContext</code> returned, and does not
   offer <code>read_page</code>. Tools you register yourself, such as <code>registerPageState</code>'s, stay as you
   registered them. The choice holds while the same place is read, lapses when a different place is

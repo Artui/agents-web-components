@@ -4302,7 +4302,7 @@ they are <code>printAll</code> for its button, <code>report</code> and <code>rep
 <td>What the agent drew; inside it are the <a href="../server-pushed-ui/#styling-a-surface">A2UI parts</a></td>
 </tr>
 <tr>
-<td><code>messages</code>, <code>withheld</code>, <code>unread</code>, <code>status</code></td>
+<td><code>messages</code>, <code>withheld</code>, <code>unread</code>, <code>status</code> (plus <code>status-failed</code> while it says that something failed)</td>
 <td>The lines under the surface</td>
 </tr>
 <tr>
@@ -4314,7 +4314,7 @@ they are <code>printAll</code> for its button, <code>report</code> and <code>rep
 <td>What Export asks: its heading, the line that data is missing, the label and the list of what to export, the formats and the button of each, and Cancel</td>
 </tr>
 <tr>
-<td><code>export-status</code></td>
+<td><code>export-status</code> (plus <code>export-status-failed</code>)</td>
 <td>The line that says what came of it</td>
 </tr>
 <tr>
@@ -4347,7 +4347,7 @@ passed on: style those in a list with the tokens.</p>
 <td>The Print all button above it</td>
 </tr>
 <tr>
-<td><code>widgets-messages</code>, <code>widgets-status</code>, <code>widgets-empty</code></td>
+<td><code>widgets-messages</code>, <code>widgets-status</code> (plus <code>widgets-status-failed</code> while the list could not be read), <code>widgets-empty</code></td>
 <td>What is said in place of it, or under it</td>
 </tr>
 <tr>
@@ -4363,7 +4363,7 @@ passed on: style those in a list with the tokens.</p>
 <td>What it asks, the line for a shared widget, and the two buttons</td>
 </tr>
 <tr>
-<td><code>delete-status</code></td>
+<td><code>delete-status</code> (plus <code>delete-status-failed</code>)</td>
 <td>The line under the header: on its way, or why the widget is still there</td>
 </tr>
 <tr>
@@ -4375,7 +4375,7 @@ passed on: style those in a list with the tokens.</p>
 <td>What it asks: who will see the widget, what to check, the line for a snapshot, and the two buttons</td>
 </tr>
 <tr>
-<td><code>share-status</code></td>
+<td><code>share-status</code> (plus <code>share-status-failed</code>)</td>
 <td>The line under the header: on its way, done, or why not</td>
 </tr>
 <tr>

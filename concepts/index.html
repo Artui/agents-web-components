@@ -2507,8 +2507,8 @@ words. Withholding is per run, so the
 mount-wide registry can stay complete. Hosts that leave <code>getTools</code> alone advertise the built-ins
 plus everything registered, which is precisely what dispatch could reach anyway.</p>
 <h2 id="stopping-a-run">Stopping a run<a class="headerlink" href="#stopping-a-run" title="Permanent link">&para;</a></h2>
-<p>While a run is in flight the <strong>Send button becomes Stop</strong> (same button, label/<code>aria-label</code> swap,
-<code>data-state="running"</code> for styling); clicking it — or pressing <strong>Escape</strong> in the composer (when
+<p>While a run is in flight the <strong>Send button becomes Stop</strong> (same button, label/<code>aria-label</code> swap;
+style it as <code>ag-ui-chat[data-running]::part(send)</code>); clicking it — or pressing <strong>Escape</strong> in the composer (when
 the skills palette is closed; the palette owns Escape while open) — calls <code>AgUiClient.cancel()</code>.
 AG-UI has no server-side cancel route: cancelling <strong>aborts the streaming request</strong>
 (<code>abortRun()</code>), and the server observes the disconnect. On cancel:</p>

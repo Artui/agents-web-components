@@ -844,6 +844,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Child sessions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-an-agent-is-called" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What an agent is called
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -868,6 +885,17 @@
     <span class="md-ellipsis">
       
         Editing in fields rather than JSON
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-card-drawn-before-the-tool-catalog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A card drawn before the tool catalog
       
     </span>
   </a>
@@ -2490,6 +2518,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Child sessions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-an-agent-is-called" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What an agent is called
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -2514,6 +2559,17 @@
     <span class="md-ellipsis">
       
         Editing in fields rather than JSON
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-card-drawn-before-the-tool-catalog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A card drawn before the tool catalog
       
     </span>
   </a>
@@ -2607,7 +2663,7 @@ mode, as it does in every card mode. Neither button takes focus when the group o
 <table>
 <thead>
 <tr>
-<th>State (<code>data-state</code> on the <code>tool-group</code> part)</th>
+<th>State (also the part <code>tool-group-&lt;state&gt;</code>)</th>
 <th>Label</th>
 <th>Mark</th>
 </tr>
@@ -2749,8 +2805,9 @@ card used to show, and back. Every key and value is set as text, never as markup
 <p>A call waiting on an approval shows its arguments in every display mode, so the approver reads
 this list too. Parts: <code>tool-card-section-head</code> (the heading row), <code>tool-card-raw-toggle</code>,
 <code>tool-card-fields</code> (the list), <code>tool-card-field</code> (one row), <code>tool-card-field-label</code>,
-<code>tool-card-field-value</code>; a value the card worded itself carries <code>data-kind</code> (<code>boolean</code>,
-<code>empty</code> or <code>count</code>, else <code>text</code>), and an opened one <code>group</code> or <code>list</code>.</p>
+<code>tool-card-field-value</code>; a value the card worded itself is also the part <code>tool-card-field-value-boolean</code>,
+<code>tool-card-field-value-empty</code> or <code>tool-card-field-value-count</code>. For a script or a test, <code>data-kind</code> holds the
+same word, <code>text</code> for any other value, and <code>group</code> or <code>list</code> for an opened one.</p>
 <h4 id="nested-objects-and-lists">Nested objects and lists<a class="headerlink" href="#nested-objects-and-lists" title="Permanent link">&para;</a></h4>
 <p>The arguments list opens what is nested in it, so a person approves a call they can read:</p>
 <ul>
@@ -2791,6 +2848,11 @@ are not blurred:</p>
 <p>A server tool's own card draws its arguments the same way from the moment an approval is asked on it,
 and keeps doing so after the answer: without <code>approveWithEdits</code> the approval card lists nothing, and
 the approver reads that list. Every other tool card, and every result, draws as described above.</p>
+<p>From that moment it also writes a control character as its <code>\u</code> escape, a tab and a line break aside, in
+the list, under View raw and in a string <code>formatToolPayload</code> returns for the question, as the approval
+card's own list does under <code>approveWithEdits</code>. The approval card's prompt and the labels of its edit fields
+write them out too, since a server puts the raw arguments in its prompt. The edit fields and the JSON field
+hold the real text, which is what an edit sends, and an <code>approvalRenderer</code> is handed the prompt as it came.</p>
 <p>A <code>date-time</code> argument is still shown in the reader's own time zone and without its seconds; View raw
 has the text the call sends.</p>
 <h4 id="what-the-server-says-about-each-argument">What the server says about each argument<a class="headerlink" href="#what-the-server-says-about-each-argument" title="Permanent link">&para;</a></h4>
@@ -2827,7 +2889,8 @@ the result region draws one row per record:</p>
 <li>a field whose role is <code>label</code> titles the row (a row without one is untitled);</li>
 <li>a field whose role is <code>handle</code> is left out: it is an identifier for other tools, never read out;</li>
 <li>every other field is a label/value pair as the readable list draws it, those with a <code>kind</code>
-  (<code>moment</code>, <code>duration</code>, <code>amount</code>, ...) first, their row stamped <code>data-kind</code>;</li>
+  (<code>moment</code>, <code>duration</code>, <code>amount</code>, ...) first, their row also the part
+  <code>tool-card-field-kind-&lt;kind&gt;</code>, such as <code>tool-card-field-kind-moment</code>;</li>
 <li>the payload's other keys (a page's <code>page</code>, <code>hasNext</code>) follow as the readable list.</li>
 </ul>
 <p>Roles drive layout only: a value is shown as the server sent it, so an ISO timestamp stays one,
@@ -2856,7 +2919,8 @@ alone. A region the host draws gets no View raw control, except where a
 <p>Both halves come through the same hook, told apart by <code>kind</code>: <code>arguments</code>
 carries the parsed record the call was made with, <code>result</code> the raw string the
 tool returned plus the outcome it settled on. A region a formatter took over is
-marked <code>data-formatted</code>, which relaxes the preformatted whitespace the default
+marked <code>data-formatted</code>, and is the part <code>tool-card-args-formatted</code> or <code>tool-card-result-formatted</code>
+beside its own. The mark relaxes the preformatted whitespace the default
 JSON block relies on — a table would otherwise inherit it as mangled cell
 spacing. Whitespace only: the card's face, frame and scroll cap stay, so one long
 payload still cannot stretch the transcript, and a host wanting different
@@ -2907,7 +2971,8 @@ list. The payload has two more fields there:</p>
 <li><strong>View raw stays</strong> beside what you draw, with the exact call. What you round or leave out is approved all the same.</li>
 <li><strong>A formatter that throws</strong> on a call's arguments is logged and the built-in list is drawn, on every card, so the
   person can still read the call and answer.</li>
-<li>A returned string has its control characters spelled out on the three questions; a node is placed as it is.</li>
+<li>A returned string has its control characters spelled out on the three questions, and on a server tool's card once an
+  approval is asked on it; a node is placed as it is.</li>
 <li><code>args</code> is a copy on those questions, so changing it changes nothing that is sent.</li>
 <li>Return a new node each time: a client tool's card and its confirmation are on screen together.</li>
 <li>When an approval is asked, what you return replaces what you drew before, so text typed into a field there is lost
@@ -3098,7 +3163,9 @@ line and a <code>task</code> record:</p>
 <code>truncated</code> beside it, and <code>source</code> says who acted: <code>user</code> for the controls below, <code>model</code> for
 the run itself. The row shows the server's <code>status</code> line ("researcher: steered by you"); the
 open question's text is drawn beside the Answer control, so only where the controls are. The panel's <code>data-phase</code> is the latest moment. What
-outlasts a moment is stamped on the <code>subagent</code> part for a host to style:</p>
+outlasts a moment is an attribute on the <code>subagent</code> part, for a script or a test to read. A page's CSS cannot
+select a part by its attribute, so there is no rule of its own for one of these states: a page styles the
+panel in every state, through <code>subagent</code> and the parts in it.</p>
 <table>
 <thead>
 <tr>
@@ -3283,7 +3350,7 @@ on a refusal too. When a focused Stop goes, focus moves to the folded row's head
 group to the panel's row (the panel itself while the child has called no tool and the row opens
 nothing). Focus elsewhere is left where it is.</p>
 <p>The two steps change no <code>data-phase</code>, since the delegation works on through both. Where a stop
-stands is on the <code>subagent</code> part:</p>
+stands is on the <code>subagent</code> part too, for a script or a test:</p>
 <table>
 <thead>
 <tr>
@@ -3332,7 +3399,9 @@ there.</p>
 <li><strong>A child that needs you.</strong> When the thread list the chat holds (the drawer's
   listing, or <code>data-thread-status</code>'s watch) shows the child's row <code>waiting</code>, the
   link reads <code>childSessionNeedsYou</code> ("The researcher task needs you") instead of
-  <code>childSessionOpen</code>, and carries <code>data-status</code>. It still only opens the child:
+  <code>childSessionOpen</code>, in the danger colour, and is also the part
+  <code>child-session-link-waiting</code>. A colour of yours on <code>child-session-link</code> replaces the danger
+  colour too, so give the waiting link its own in a rule after it. It still only opens the child:
   the parent never draws the child's approval or any control that answers it.</li>
 <li><strong>The breadcrumb.</strong> When the thread on screen is a child (a server that sends parents
   lists <code>parent</code> on its row, read onto <code>ThreadMeta.parent</code>), a line between the
@@ -3351,9 +3420,9 @@ there.</p>
   (<code>task_question</code>) as one titled <code>childQuestion</code> ("Question from helper"). The card's
   link reads <code>childSessionOpen</code> and opens <code>task.threadId</code> the way the card link does.
   Both arrive inside the run's enqueued-messages activity live, and as marked user
-  messages in server-held history; each draws the same. A failed report carries
-  <code>data-outcome="failed"</code>; style both through <code>child-report</code>, <code>child-report-body</code>,
-  <code>child-report-toggle</code> and <code>child-report-link</code>.</li>
+  messages in server-held history; each draws the same. Style both through <code>child-report</code>, <code>child-report-body</code>,
+  <code>child-report-toggle</code> and <code>child-report-link</code>; a question is also the part
+  <code>child-report-question</code>, and a report of a child that failed <code>child-report-failed</code>.</li>
 </ul>
 <p><strong>The body of a report or a question</strong> is drawn as
 <a href="../messages/#markdown-rendering">an answer's markdown</a> is, by the same sanitiser, with a copy
@@ -3364,6 +3433,27 @@ reads <code>childReportMore</code> ("Show more") or <code>childReportLess</code>
 <code>aria-expanded</code>. The title and the link stay in view. A report that fits, and every question, has
 no button. The cut follows the panel's width, an opened report stays open until it is closed or
 the transcript is drawn again, and a link past the cut opens the report when focus reaches it.</p>
+<h4 id="what-an-agent-is-called">What an agent is called<a class="headerlink" href="#what-an-agent-is-called" title="Permanent link">&para;</a></h4>
+<p>A receipt's <code>agent_id</code> and a report's <code>agentName</code> name the configuration an agent runs on, which is
+often a slug, and which several named agents may share. So the links and the titles above say:</p>
+<ul>
+<li><strong>the handle the person mentioned</strong>, on the link of a <code>delegate_to</code> card, read from the call's
+  <code>handle</code> argument, live and after a reload. A report or a question from the thread that card
+  started says it too, while the card is in the transcript. A call with no <code>handle</code> to read falls
+  back to the next line. A call approved with another handle (under <code>approveWithEdits</code>) says the
+  approved one only until the transcript is drawn again (a reload, the thread opened again, or a
+  Retry): neither the stored call nor the receipt holds it, so the proposed handle shows from then on;</li>
+<li><strong><code>formatAgentName</code></strong> for any other agent, given its id, where you set it;</li>
+<li><strong>the id</strong> otherwise.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"invoice-research-v2"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Invoice research"</span><span class="w"> </span><span class="p">};</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatAgentName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">agentId</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">names</span><span class="p">[</span><span class="nx">agentId</span><span class="p">]</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">agentId</span><span class="p">;</span>
+</code></pre></div>
+<p>It is not asked for a mentioned handle, which is already the name the person typed. Setting the property
+renames the links and the titles on screen, and <code>null</code> puts the ids back; when your names arrive late, set
+it again. What it returns is set as text, never as markup. If it throws, the console says so and the id
+stands; the id stands too for a blank name or anything but a string, a promise included.
+<code>data-agent-id</code> and the event below keep the id.</p>
 <p><strong>Opening a thread asks first.</strong> A link, a report's link or the breadcrumb dispatches
 <strong><code>ag-ui-open-thread</code></strong> (<code>OPEN_THREAD_EVENT</code>, detail <code>{ agentId, threadId }</code>,
 typed <code>OpenThreadDetail</code>), bubbling, composed and cancelable. <code>agentId</code> is the
@@ -3373,20 +3463,20 @@ chat cannot tell which agent it serves, so unless a listener calls
 letting go of a run in flight. A host whose child runs on another agent's mount
 takes the event, opens that thread where it lives, and prevents the default (under an
 <a href="../agents/#several-agents-under-one-provider"><code>&lt;ag-ui-agents&gt;</code> provider</a> that is done for a listed agent):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-open-thread"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="nx">openAgentThread</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-open-thread"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nx">openAgentThread</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">agentId</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="p">});</span>
 </code></pre></div>
-<p>Nothing to opt into. The breadcrumb and the needs-you wording wait for a list:
+<p>None of this but <code>formatAgentName</code> needs an opt-in. The breadcrumb and the needs-you wording wait for a list:
 after a reload straight onto a child under a remote store, that is the first
 drawer open, switch or <code>data-thread-status</code> tick.</p>
 <h2 id="editing-a-gated-call-before-approving-it">Editing a gated call before approving it<a class="headerlink" href="#editing-a-gated-call-before-approving-it" title="Permanent link">&para;</a></h2>
 <p>AG-UI's resume payload carries <code>editedArgs</code>, and the protocol gates it on the
 agent's own <code>approveWithEdits</code> capability. The approval card can offer it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approveWithEdits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// your server accepts editedArgs</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approveWithEdits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// your server accepts editedArgs</span>
 </code></pre></div>
 <p><strong>Off by default, and an assertion about your server rather than a
 negotiation</strong> — capabilities are not on the wire this component reads, so it
@@ -3423,6 +3513,12 @@ client tool's own <code>parameters.properties</code>) and no argument is nested,
 with no projection, has Edit as JSON alone. The list keeps the tool card's
 parts (<code>tool-card-fields</code>, <code>tool-card-field</code>), so a host's <code>::part</code> rule for them reaches it
 too; the form's own are listed under <a href="../theming/#parts-and-slots">Parts and slots</a>.</p>
+<h3 id="a-card-drawn-before-the-tool-catalog">A card drawn before the tool catalog<a class="headerlink" href="#a-card-drawn-before-the-tool-catalog" title="Permanent link">&para;</a></h3>
+<p>A card that is asking when the tool catalog lands is redrawn under it: titles, formats, choice labels
+and hidden arguments. The same holds for the confirmation card of a client tool whose schema describes
+no argument. What was typed in the JSON field stays. A field the person changed keeps its value under
+the new label; one whose argument turns out hidden is dropped, and that argument is sent as it was
+proposed. An answered card is not redrawn.</p>
 
 
 
