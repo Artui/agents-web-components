@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, THREADS_CHANGE_EVENT } from "../src/constants.js";
-import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type {
   ClientConversationStore,
   ThreadMeta,
@@ -10,6 +10,8 @@ import type {
 import { SessionStorageStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { ThreadsChangeDetail } from "../src/core/events/threads_change_detail.js";
+import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
+import { RunFollower } from "../src/core/run_follower.js";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
 
 defineChat();
@@ -119,6 +121,114 @@ describe("<ag-ui-chat> data-thread-status", () => {
     el.removeAttribute("data-thread-status");
     expect(watched.stops[1]).toHaveBeenCalledTimes(1);
     expect(watched.started).toHaveLength(2);
+  });
+
+  it("moves the watch to a store assigned while connected, and hears no more of the old one", () => {
+    const old = watchedStore();
+    const el = mount(old.store, "poll");
+    const next = watchedStore();
+    el.conversationStore = next.store;
+
+    expect(old.stops[0]).toHaveBeenCalledTimes(1);
+    expect(old.started).toEqual(["poll"]);
+    expect(next.started).toEqual(["poll"]);
+    next.hand([waiting]);
+    expect(el.unread).toBe(1);
+
+    el.remove();
+    expect(next.stops[0]).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the watch it has when the same store is assigned again", () => {
+    const watched = watchedStore();
+    const el = mount(watched.store, "poll");
+    el.conversationStore = watched.store;
+
+    expect(watched.started).toEqual(["poll"]);
+    expect(watched.stops[0]).not.toHaveBeenCalled();
+  });
+
+  it("stops the old store's watch for a store that cannot watch", () => {
+    const watched = watchedStore();
+    const el = mount(watched.store, "poll");
+    el.conversationStore = new SessionStorageStore("plain");
+
+    expect(watched.stops[0]).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts no watch for a store assigned without the attribute", () => {
+    const el = mount(watchedStore().store, null);
+    const next = watchedStore();
+    el.conversationStore = next.store;
+
+    expect(next.started).toEqual([]);
+  });
+
+  it("watches a store assigned while out of the page once, when it is back", () => {
+    const old = watchedStore();
+    const el = mount(old.store, "poll");
+    el.remove();
+    const next = watchedStore();
+    el.conversationStore = next.store;
+    expect(next.started).toEqual([]);
+
+    document.body.appendChild(el);
+    expect(next.started).toEqual(["poll"]);
+    expect(old.started).toEqual(["poll"]);
+  });
+
+  it("holds one watch through connecting and a change of user-key", async () => {
+    const lists = vi.fn(() => Promise.resolve(Response.json({ threads: [] })));
+    vi.stubGlobal("fetch", lists);
+    const watching = vi.spyOn(RemoteConversationStore.prototype, "watchThreads");
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-threads-url", "/agent/threads/");
+    el.setAttribute("data-thread-status", "poll");
+    el.setAttribute("user-key", "ada");
+    document.body.appendChild(el);
+    expect(watching).toHaveBeenCalledTimes(1);
+
+    el.setAttribute("user-key", "grace");
+    expect(watching).toHaveBeenCalledTimes(2);
+    expect(watching.mock.contexts[1]).toBe(el.conversationStore);
+    el.remove();
+    watching.mockRestore();
+  });
+
+  it("leaves a run log's poll alone when a store is assigned", () => {
+    const starting = vi.spyOn(RunFollower.prototype, "start");
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-threads-url", "/agent/threads/");
+    el.setAttribute("data-detach-runs", "");
+    el.setAttribute("data-poll-runs", "");
+    document.body.appendChild(el);
+    el.conversationStore = watchedStore().store;
+
+    expect(starting).toHaveBeenCalledTimes(1);
+    el.remove();
+    starting.mockRestore();
+  });
+
+  it("keeps the store an own, enumerable property, a subclass's own field included", () => {
+    const first = watchedStore();
+    class Redeclared extends AgUiChat {
+      override conversationStore: ClientConversationStore = first.store;
+    }
+    customElements.define("redeclared-chat", Redeclared);
+    const el = document.createElement("redeclared-chat") as Redeclared;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-thread-status", "poll");
+    expect(Object.keys(el)).toContain("conversationStore");
+    document.body.appendChild(el);
+    expect(Object.keys(el)).toContain("conversationStore");
+    expect(first.started).toEqual(["poll"]);
+
+    const next = watchedStore();
+    el.conversationStore = next.store;
+    expect(first.stops[0]).toHaveBeenCalledTimes(1);
+    expect(next.started).toEqual(["poll"]);
   });
 
   it("starts no watch from an attribute set while detached", () => {
