@@ -2277,7 +2277,21 @@ server, or a mount without a run store, lists none of them and nothing below hap
   there are no run routes and the watch has already handed on a list: the approval is asked for
   first. A store of your own says "could not ask" by rejecting
   <code>waitingInterrupts</code>; an empty list still means that nothing waits. With no
-  run routes, one already on offer stays all the same while your list says the thread is <code>waiting</code>.</li>
+  run routes, one already on offer stays all the same while your list says the thread is <code>waiting</code>.
+  A row's own <code>interrupts</code> count too: a list that names the approval on offer keeps it with no further
+  request.</li>
+<li><strong>An approval given too late approves nothing else.</strong> An approval can be answered on another page while
+  this one still shows it. The approval sent from here names only its own interrupt, so the server refuses
+  it (404, or 409 while a run goes on) and a newer approval of the thread keeps waiting. With no run
+  routes, the chat then loads the thread again: the old card goes, a newer approval is offered where the
+  store names it, and what the server said stays below, with no Retry, which would send the turn again.
+  A 404 from something else on the way, such as a proxy, looks the same. With a store that cannot say what
+  a thread waits on, the approval is then not offered again, not for a later list nor when the thread is
+  opened again, until it is opened where the server can say.
+  Whether a late decline is refused depends on the server. django-ag-ui up to 0.127.0 takes it and starts
+  a run that records the call as denied, so what becomes of a newer approval is up to that run. 0.128.0
+  refuses one for a call its record shows is not open, and the chat treats that as it does a refused
+  approval.</li>
 </ul>
 
 
