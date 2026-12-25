@@ -720,12 +720,41 @@ describe("RunFollower.approvalsUnknown", () => {
     expect(join).toHaveBeenCalledOnce();
   });
 
+  it("forgets a list that came during a restore the person left", async () => {
+    const { follow, join, state, listed } = following(null);
+    follow.restoring();
+    state.idle = false;
+    await listed("waiting");
+    follow.restoring();
+    follow.approvalsUnknown("t1");
+    state.idle = true;
+    follow.idled();
+
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it("leaves a list that came during a restore that drew nothing to the next one", async () => {
+    const { follow, join, state, listed } = following(null);
+    follow.restoring();
+    follow.approvalsUnknown("t1");
+    await listed("waiting");
+    state.idle = false;
+    await listed("waiting");
+    join.mock.lastCall?.[1]();
+    state.idle = true;
+    follow.idled();
+    expect(join).toHaveBeenCalledOnce();
+
+    await listed("waiting");
+    expect(join).toHaveBeenCalledTimes(2);
+  });
+
   it("restores nothing of a list that came for another thread", async () => {
     const { follow, join, state, listed } = following(null);
+    follow.restoring();
     state.idle = false;
     await listed("waiting");
     state.threadId = "t2";
-    follow.restoring();
     follow.approvalsUnknown("t2");
     state.idle = true;
     follow.idled();
