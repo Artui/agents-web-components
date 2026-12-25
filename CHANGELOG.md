@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A page's CSS can style the states of a sub-agent's panel and of a surface's components**, which it could see only
+  as attributes, and `::part()` cannot select one. Each is a second name beside the element's own:
+  - the panel and its line: `subagent-<state>` and `subagent-status-<state>`, for `running`, `waiting`, `finished`,
+    `failed`, `cancelled` and `unfinished`; `subagent-background` and `subagent-stopping` on the panel;
+    `subagent-cancel-force`, `subagent-stop-sending` and `tool-group-stop-sending` on the buttons; and
+    `subagent-step-running`, `subagent-step-done` and `subagent-step-failed` on the child's calls;
+  - A2UI: `a2ui-text-caption`, `a2ui-image-avatar`, `a2ui-icon-unknown`, `a2ui-button-control-primary`,
+    `a2ui-button-control-borderless`, `a2ui-choice-picker-option-chip`, `a2ui-choice-picker-option-selected`, `-invalid`
+    on `a2ui-text-field-input`, `a2ui-check-box-input` and `a2ui-choice-picker`, and `-error` and `-warning` on the
+    three inputs' messages.
+
+  They are listed for [sub-agents](https://artui.github.io/agents-web-components/tool-calls/#style-a-sub-agents-states)
+  and for [surfaces](https://artui.github.io/agents-web-components/server-pushed-ui/#styling-a-surface).
+  Host opt-in: none, and nothing looks different until a page styles one. Every attribute and part name stays. A test
+  that finds one of these elements by its exact attribute, `[part="subagent"]`, needs `[part~="subagent"]`; a `::part()`
+  rule needs no change.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added

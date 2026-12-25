@@ -53,7 +53,7 @@ export const textField: ComponentRenderer = (component, scope) => {
     }
   });
 
-  const touch = bindChecks(component, scope, message, control);
+  const touch = bindChecks(component, scope, message, control, "a2ui-text-field-input");
   control.addEventListener("input", () => {
     scope.write(component["value"], control.value);
     touch();

@@ -86,7 +86,7 @@ describe("A2UI inputs in a browser", () => {
       ],
     });
     const [red, blue] = drawn.node.querySelectorAll<HTMLElement>(
-      '[part="a2ui-choice-picker-option"]',
+      '[part~="a2ui-choice-picker-option"]',
     );
 
     await userEvent.click(red as HTMLElement);

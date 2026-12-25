@@ -114,6 +114,24 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "tool-group-done",
     "tool-group-error",
   ],
+  // subagent_panel #nameStates and #recordStep -- what the panel, its line and a step are drawn as.
+  subagent_panel: ["subagent", "subagent-status"]
+    .flatMap((own) =>
+      ["running", "waiting", "finished", "failed", "cancelled", "unfinished"].map(
+        (state) => `${own}-${state}`,
+      ),
+    )
+    .concat("subagent-step-done", "subagent-step-failed"),
+  // inputs/utils bindChecks(…, part) -- a message's severity, and the control it makes invalid.
+  a2ui_checks: [
+    ...["text-field", "check-box", "choice-picker"].flatMap((type) => [
+      `a2ui-${type}-message-error`,
+      `a2ui-${type}-message-warning`,
+    ]),
+    "a2ui-text-field-input-invalid",
+    "a2ui-check-box-input-invalid",
+    "a2ui-choice-picker-invalid",
+  ],
   checkpoint_menu: ["checkpoint-action", "checkpoint-resume", "checkpoint-fork"],
   // resize_handle createResizeHandle(grip, …) — one per edge and corner.
   resize_handle: [
@@ -237,7 +255,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 29, variable: 3 };
+const RUNTIME_ASSEMBLED = { template: 31, variable: 4 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -267,6 +285,9 @@ function literalParts(): string[] {
     for (const token of (match[1] ?? "").split(" ")) {
       found.add(token);
     }
+  }
+  for (const match of SOURCE.matchAll(/nameState\([^"`]+"([^"]+)"/g)) {
+    found.add(match[1] ?? "");
   }
   return [...found];
 }

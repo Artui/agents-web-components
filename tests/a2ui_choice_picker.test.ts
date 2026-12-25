@@ -31,7 +31,7 @@ function inputs(node: HTMLElement): HTMLInputElement[] {
 }
 
 function options(node: HTMLElement): HTMLElement[] {
-  return [...node.querySelectorAll<HTMLElement>('[part="a2ui-choice-picker-option"]')];
+  return [...node.querySelectorAll<HTMLElement>('[part~="a2ui-choice-picker-option"]')];
 }
 
 function choose(input: HTMLInputElement, checked = true): void {
@@ -167,7 +167,7 @@ describe("ChoicePicker", () => {
       functions: FUNCTIONS,
     });
     const root = drawn.byId("root");
-    const message = root.querySelector('[part="a2ui-choice-picker-message"]') as HTMLElement;
+    const message = root.querySelector('[part~="a2ui-choice-picker-message"]') as HTMLElement;
 
     expect(message.hidden).toBe(true);
     choose(inputs(root)[0] as HTMLInputElement, false);

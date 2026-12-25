@@ -33,7 +33,7 @@ describe("TextField", () => {
     const drawn = drawSurface({ components: [field()], data: { name: "Ada" } });
     const root = drawn.byId("root");
     const label = root.querySelector('[part="a2ui-text-field-label"]') as HTMLLabelElement;
-    const input = root.querySelector('[part="a2ui-text-field-input"]') as HTMLInputElement;
+    const input = root.querySelector('[part~="a2ui-text-field-input"]') as HTMLInputElement;
 
     expect(root.getAttribute("part")).toBe("a2ui-text-field");
     expect(root.dataset["variant"]).toBe("shortText");
@@ -139,7 +139,7 @@ describe("TextField", () => {
       functions: FUNCTIONS,
     });
     const input = drawn.node.querySelector("input") as HTMLInputElement;
-    const message = drawn.node.querySelector('[part="a2ui-text-field-message"]') as HTMLElement;
+    const message = drawn.node.querySelector('[part~="a2ui-text-field-message"]') as HTMLElement;
 
     expect(message.hidden).toBe(true);
     expect(input.hasAttribute("aria-invalid")).toBe(false);
@@ -167,7 +167,7 @@ describe("TextField", () => {
       functions: FUNCTIONS,
     });
     const input = drawn.node.querySelector("input") as HTMLInputElement;
-    const message = drawn.node.querySelector('[part="a2ui-text-field-message"]') as HTMLElement;
+    const message = drawn.node.querySelector('[part~="a2ui-text-field-message"]') as HTMLElement;
     type(input, "x");
 
     expect(message.textContent).toBe("Looks short.");
@@ -184,7 +184,7 @@ describe("TextField", () => {
     });
     const other = mixed.node.querySelector("input") as HTMLInputElement;
     type(other, "x");
-    const shown = mixed.node.querySelector('[part="a2ui-text-field-message"]') as HTMLElement;
+    const shown = mixed.node.querySelector('[part~="a2ui-text-field-message"]') as HTMLElement;
 
     expect(shown.textContent).toBe("Looks short.");
     expect(shown.dataset["severity"]).toBe("error");

@@ -1,6 +1,7 @@
 import { SUBAGENT_PHASE } from "../../constants.js";
 import type { TaskControlAction, TaskControlResult } from "../../core/task_controls.js";
 import { fillUiString } from "../fill_ui_string.js";
+import { nameState } from "../name_state.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { leaveSubagentStop } from "./leave_subagent_stop.js";
 
@@ -439,15 +440,16 @@ export class SubAgentPanel {
     const row = this.#stepRows.get(tool.toolCallId) ?? this.#createStep(tool);
     if (tool.ok === null) {
       row.removeAttribute("data-ok");
+      row.setAttribute("part", "subagent-step subagent-step-running");
       return;
     }
     row.setAttribute("data-ok", String(tool.ok));
+    row.setAttribute("part", `subagent-step subagent-step-${tool.ok ? "done" : "failed"}`);
   }
 
   #createStep(tool: SubAgentTool): HTMLDivElement {
     const row = document.createElement("div");
     row.className = "subagent-step";
-    row.setAttribute("part", "subagent-step");
     row.setAttribute("role", "listitem");
     row.setAttribute("data-tool-call-id", tool.toolCallId);
 
@@ -510,6 +512,27 @@ export class SubAgentPanel {
     if (!live || (this.#mode?.kind === "answer" && this.#mode.questionId !== question?.id)) {
       this.#closeReply();
     }
+    this.#nameStates();
+  }
+
+  /**
+   * Name what the panel draws as parts, since `::part()` takes no attribute selector. The panel
+   * and its line each take the state the glyph shows; a phase this client does not know is
+   * `running`, as the glyph spins for one.
+   */
+  #nameStates(): void {
+    const phase = this.element.getAttribute("data-phase") as string;
+    const settled = SETTLED.has(phase);
+    const waiting = this.element.hasAttribute("data-awaiting-answer");
+    const state = settled ? phase : waiting ? "waiting" : "running";
+    this.element.setAttribute("part", `subagent subagent-${state}`);
+    this.#status.setAttribute("part", `subagent-status subagent-status-${state}`);
+    const background = this.element.hasAttribute("data-background");
+    nameState(this.element, "subagent-background", background);
+    const stopping = !settled && (this.#stopAsked || this.#cancelAsked !== null);
+    nameState(this.element, "subagent-stopping", stopping);
+    nameState(this.#cancel, "subagent-cancel-force", this.#cancelAsked === "requested");
+    nameState(this.#stop, "subagent-stop-sending", this.#stopSending);
   }
 
   /** Say where a stop stands, for the enclosing group's folded row. */

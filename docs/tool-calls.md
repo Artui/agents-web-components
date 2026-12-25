@@ -520,8 +520,7 @@ A server may make the steps carry what was said, cut at 8000 characters with
 the run itself. The row shows the server's `status` line ("researcher: steered by you"); the
 open question's text is drawn beside the Answer control, so only where the controls are. The panel's `data-phase` is the latest moment. What
 outlasts a moment is an attribute on the `subagent` part, for a script or a test to read. A page's CSS cannot
-select a part by its attribute, so there is no rule of its own for one of these states: a page styles the
-panel in every state, through `subagent` and the parts in it.
+select a part by its attribute, so it reaches the states through [parts of their own](#style-a-sub-agents-states).
 
 | Attribute | Set |
 | --- | --- |
@@ -544,6 +543,33 @@ card. None of it is stored, as above: a restored thread shows the cards and no t
 The glyph follows: a cancelled task draws the card's `--ag-ui-tool-icon-declined` and an
 unfinished one its `--ag-ui-tool-icon-interrupted`, both muted, and an open question stops the
 spinner for a still ring in the accent colour.
+
+#### Style a sub-agent's states
+
+Each state is a second name on its element, there while the state lasts:
+
+| Part | On | While |
+| --- | --- | --- |
+| `subagent-running`, `subagent-waiting`, `subagent-finished`, `subagent-failed`, `subagent-cancelled`, `subagent-unfinished` | the panel | what its glyph shows; `waiting` is an open question |
+| `subagent-status-running`, `subagent-status-waiting`, `subagent-status-finished`, `subagent-status-failed`, `subagent-status-cancelled`, `subagent-status-unfinished` | the server's line | the same state |
+| `subagent-background` | the panel | from the moment the task left the foreground, and after it settles |
+| `subagent-stopping` | the panel | from an accepted stop or cancel until the task settles |
+| `subagent-cancel-force` | the Cancel button | it reads **Stop now** |
+| `subagent-stop-sending`, `tool-group-stop-sending` | Stop, in the panel and on the folded row | its request is in flight |
+| `subagent-step-running`, `subagent-step-done`, `subagent-step-failed` | one of the child's calls | how the call stands |
+
+```css
+ag-ui-chat::part(subagent-waiting) {
+  border-left: 3px solid orange;
+}
+ag-ui-chat::part(subagent-status-failed) {
+  color: crimson;
+}
+```
+
+The line has a colour of its own, so a `color` on the panel does not reach it: write that rule on
+`subagent-status-<state>`. The task's id, the server's `reason`, who acted and the retry count have
+no part, being values rather than states.
 
 #### Steer, answer and cancel
 

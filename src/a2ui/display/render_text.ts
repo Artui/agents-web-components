@@ -1,3 +1,4 @@
+import { nameState } from "../../ui/name_state.js";
 import { renderMarkdown } from "../../ui/transcript/render_markdown.js";
 import type { ComponentRenderer } from "../core/component_renderer.js";
 import { choice } from "./utils.js";
@@ -8,7 +9,9 @@ import { choice } from "./utils.js";
  */
 export const renderText: ComponentRenderer = (component, scope) => {
   const element = document.createElement("div");
-  element.dataset["variant"] = choice(component["variant"], ["body", "caption"], "body");
+  const variant = choice(component["variant"], ["body", "caption"], "body");
+  element.dataset["variant"] = variant;
+  nameState(element, "a2ui-text-caption", variant === "caption");
   scope.watch(component["text"], (value) => {
     element.innerHTML = renderMarkdown(textOf(value));
   });

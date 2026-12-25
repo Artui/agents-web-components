@@ -1,3 +1,4 @@
+import { nameState } from "../../ui/name_state.js";
 import type { ComponentRenderer } from "../core/component_renderer.js";
 import { asText, bindChecks } from "./utils.js";
 
@@ -17,7 +18,8 @@ export const choicePicker: ComponentRenderer = (component, scope) => {
   const exclusive = component["variant"] !== "multipleSelection";
   const root = document.createElement("fieldset");
   root.dataset["variant"] = exclusive ? "mutuallyExclusive" : "multipleSelection";
-  root.dataset["display"] = component["displayStyle"] === "chips" ? "chips" : "checkbox";
+  const chips = component["displayStyle"] === "chips";
+  root.dataset["display"] = chips ? "chips" : "checkbox";
   root.disabled = !scope.live;
 
   const legend = document.createElement("legend");
@@ -49,10 +51,11 @@ export const choicePicker: ComponentRenderer = (component, scope) => {
   const mark = (): void => {
     for (const { option, input } of choices) {
       option.toggleAttribute("data-selected", input.checked);
+      nameState(option, "a2ui-choice-picker-option-selected", input.checked);
     }
   };
 
-  const touch = bindChecks(component, scope, message, root);
+  const touch = bindChecks(component, scope, message, root, "a2ui-choice-picker");
   const options: readonly unknown[] = Array.isArray(component["options"])
     ? component["options"]
     : [];
@@ -66,6 +69,7 @@ export const choicePicker: ComponentRenderer = (component, scope) => {
     }
     const option = document.createElement("label");
     option.setAttribute("part", "a2ui-choice-picker-option");
+    nameState(option, "a2ui-choice-picker-option-chip", chips);
     const input = document.createElement("input");
     input.setAttribute("part", "a2ui-choice-picker-input");
     input.type = exclusive ? "radio" : "checkbox";

@@ -277,7 +277,11 @@ export class Surface {
   }
 
   #decorate(place: Place, element: Element, definition: A2uiComponent): void {
-    element.setAttribute("part", `a2ui-${kebab(definition.component)}`);
+    // A state the renderer named on the component itself follows the component's own name.
+    const own = `a2ui-${kebab(definition.component)}`;
+    const states = (element.getAttribute("part") ?? "").split(" ");
+    const named = [own, ...states.filter((name) => name.startsWith(`${own}-`))].join(" ");
+    element.setAttribute("part", named);
     element.setAttribute("data-a2ui-id", definition.id);
     const weight = definition["weight"];
     if (typeof weight === "number" && element instanceof HTMLElement) {
