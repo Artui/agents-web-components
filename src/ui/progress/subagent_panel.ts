@@ -232,6 +232,10 @@ export class SubAgentPanel {
   /** The open question, kept from its own step: the steps after it do not name it. */
   #openQuestion: { readonly id: string; readonly text: string | null } | null = null;
   #settled = false;
+  /** A question is open, mirrored in data-awaiting-answer; it may have come with no id. */
+  #waiting = false;
+  /** The task left the foreground, mirrored in data-background. */
+  #background = false;
   /** What the stream said of a cancel, mirrored in data-cancel. */
   #cancelAsked: "requested" | "forced" | null = null;
   /** The server said it can stop this delegation by its own id. */
@@ -383,6 +387,7 @@ export class SubAgentPanel {
     }
     if (SETTLED.has(update.phase)) {
       this.element.removeAttribute("data-awaiting-answer");
+      this.#waiting = false;
       this.#settled = true;
       this.#openQuestion = null;
     }
@@ -414,12 +419,15 @@ export class SubAgentPanel {
     }
     if (phase === SUBAGENT_PHASE.BACKGROUNDED) {
       this.element.setAttribute("data-background", task.reason ?? "");
+      this.#background = true;
     } else if (phase === SUBAGENT_PHASE.QUESTION) {
       this.element.setAttribute("data-awaiting-answer", "");
+      this.#waiting = true;
       this.#openQuestion =
         task.questionId === null ? null : { id: task.questionId, text: task.question };
     } else if (phase === SUBAGENT_PHASE.ANSWERED) {
       this.element.removeAttribute("data-awaiting-answer");
+      this.#waiting = false;
       this.#openQuestion = null;
     } else if (phase === SUBAGENT_PHASE.CANCEL_REQUESTED) {
       this.#cancelAsked = task.forced === true ? "forced" : "requested";
@@ -523,12 +531,10 @@ export class SubAgentPanel {
   #nameStates(): void {
     const phase = this.element.getAttribute("data-phase") as string;
     const settled = SETTLED.has(phase);
-    const waiting = this.element.hasAttribute("data-awaiting-answer");
-    const state = settled ? phase : waiting ? "waiting" : "running";
+    const state = settled ? phase : this.#waiting ? "waiting" : "running";
     this.element.setAttribute("part", `subagent subagent-${state}`);
     this.#status.setAttribute("part", `subagent-status subagent-status-${state}`);
-    const background = this.element.hasAttribute("data-background");
-    nameState(this.element, "subagent-background", background);
+    nameState(this.element, "subagent-background", this.#background);
     const stopping = !settled && (this.#stopAsked || this.#cancelAsked !== null);
     nameState(this.element, "subagent-stopping", stopping);
     nameState(this.#cancel, "subagent-cancel-force", this.#cancelAsked === "requested");
