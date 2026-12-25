@@ -26,7 +26,7 @@ describe("CheckBox", () => {
   it("draws a labelled checkbox holding the bound value", () => {
     const drawn = drawSurface({ components: [BOX], data: { terms: true } });
     const root = drawn.byId("root");
-    const input = root.querySelector('[part="a2ui-check-box-input"]') as HTMLInputElement;
+    const input = root.querySelector('[part~="a2ui-check-box-input"]') as HTMLInputElement;
 
     expect(root.getAttribute("part")).toBe("a2ui-check-box");
     expect(input.type).toBe("checkbox");
@@ -58,7 +58,7 @@ describe("CheckBox", () => {
       functions: FUNCTIONS,
     });
     const input = drawn.node.querySelector("input") as HTMLInputElement;
-    const message = drawn.node.querySelector('[part="a2ui-check-box-message"]') as HTMLElement;
+    const message = drawn.node.querySelector('[part~="a2ui-check-box-message"]') as HTMLElement;
 
     expect(message.hidden).toBe(true);
     toggle(input);

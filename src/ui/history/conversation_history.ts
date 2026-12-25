@@ -174,6 +174,11 @@ export interface ConversationHistoryHost {
    * and `data-threads-url`.
    */
   readonly runningOnServer: (threadId: string) => Promise<boolean> | null;
+  /**
+   * The store could not say what `threadId`'s run waits on. Whether it may be waiting, so that the
+   * next check restores the thread again: not when {@link runningOnServer} heard that it is over.
+   */
+  readonly approvalsUnknown: (threadId: string) => boolean;
   /** Join the run in flight on the thread on screen, through the conversation's own client. */
   readonly reattach: () => void;
   /** Offer the approvals the thread on screen's run is parked on, and resume it with the answers. */
@@ -1072,7 +1077,12 @@ export class ConversationHistory {
    *
    * With `inPlace` the conversation on screen stays until everything the restore
    * waits for has answered, then is cleared and replayed in one synchronous step.
-   * When no messages came it is left as it is.
+   * When no messages came, or the approvals are unknown, it is left as it is.
+   *
+   * **Approvals that could not be asked for are unknown, not none.** The calls the run may be
+   * parked on are then left open, neither answered nor offered, until a later restore learns
+   * more. A turn sent meanwhile moves the conversation on, so the client answers them as not
+   * finished in that request.
    */
   async rehydrate(reason: ThreadDetail["reason"] | null, inPlace?: InPlaceRestore): Promise<void> {
     // Claimed before awaiting, and checked by `#restoring` wherever the restore
@@ -1121,7 +1131,7 @@ export class ConversationHistory {
     // Beside the load too: the approvals a run parked on before this page
     // loaded, which the replay must leave open for the person to answer.
     const parked = asks
-      ? (store.waitingInterrupts?.(threadId).then(approvalsOnly, () => NO_APPROVALS) ?? null)
+      ? (store.waitingInterrupts?.(threadId).then(approvalsOnly, () => null) ?? null)
       : null;
     // What a host's send waits on, for a restore with no run to resume, and
     // the hold either kind takes. Taken before the load for the same reason
@@ -1161,12 +1171,13 @@ export class ConversationHistory {
           this.#host.element.removeAttribute("data-restoring");
         }
       }
-      let approvals = NO_APPROVALS;
+      let answered: readonly Interrupt[] | null = NO_APPROVALS;
       if (parked !== null) {
-        approvals = await parked;
+        answered = await parked;
       }
-      // Nothing on screen goes until this too has answered.
-      if (inPlace !== undefined) {
+      // Nothing on screen goes until this too has answered, and it may say that a run the
+      // approvals are unknown of is over.
+      if (inPlace !== undefined || answered === null) {
         await live;
       }
       // Stopped while the store answered. Going on drew the conversation being
@@ -1176,9 +1187,15 @@ export class ConversationHistory {
         this.#forgetStopped(store, threadId, checkpoint);
         return;
       }
+      const approvals = answered ?? NO_APPROVALS;
+      const unknown = answered === null && this.#host.approvalsUnknown(threadId);
       let drawn: (() => void) | null = null;
       let called: readonly string[] = [];
       if (inPlace !== undefined) {
+        if (unknown) {
+          inPlace.failed();
+          return;
+        }
         // Before the clear, which lets go of the conversation this is told against.
         called = this.#calledSince(messages ?? []);
         drawn = messages === null ? null : inPlace.clear();
@@ -1206,9 +1223,11 @@ export class ConversationHistory {
             metadata: { outcome: TOOL_OUTCOME.INTERRUPTED },
           }),
           new Set(
-            checkpoint === null
-              ? approvals.map(({ toolCallId }) => toolCallId as string)
-              : [checkpoint.toolCallId],
+            unknown
+              ? lastTurnCalls(messages)
+              : checkpoint === null
+                ? approvals.map(({ toolCallId }) => toolCallId as string)
+                : [checkpoint.toolCallId],
           ),
         );
         this.#restored = restored;
@@ -1731,6 +1750,15 @@ function isRestoredToolCall(value: unknown): value is RestoredToolCall {
 }
 
 const NO_APPROVALS: readonly Interrupt[] = [];
+
+/** The ids of the calls made since the last user turn, the only ones a run can still wait on. */
+function lastTurnCalls(messages: readonly Message[]): readonly string[] {
+  const asked = messages.map(({ role }) => role).lastIndexOf(MESSAGE_ROLE.USER);
+  return messages
+    .slice(asked + 1)
+    .flatMap(callsOf)
+    .map(({ id }) => id);
+}
 
 /**
  * The interrupts this element can answer for a run parked before the page

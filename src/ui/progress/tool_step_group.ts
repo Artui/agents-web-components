@@ -6,6 +6,7 @@ import {
   type ToolGroupDisplayMode,
 } from "../../constants.js";
 import { fillUiString } from "../fill_ui_string.js";
+import { nameState } from "../name_state.js";
 import type { UiStrings } from "../ui_strings.js";
 
 /** What a group says about itself, read by the shadow CSS from `data-state`. */
@@ -375,11 +376,13 @@ export class ToolStepGroup {
     }
     this.#stop.hidden = panel === null;
     // Not `disabled` while sending, which would drop the focus the press left.
-    if (panel?.getAttribute("data-stop") === "sending") {
+    const sending = panel?.getAttribute("data-stop") === "sending";
+    if (sending) {
       this.#stop.setAttribute("aria-disabled", "true");
     } else {
       this.#stop.removeAttribute("aria-disabled");
     }
+    nameState(this.#stop, "tool-group-stop-sending", sending);
     const agent = panel?.getAttribute("data-agent") ?? null;
     // The button draws a mark alone, so it is always named.
     const label =

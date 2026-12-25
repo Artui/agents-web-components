@@ -177,7 +177,7 @@ describe("<ag-ui-chat> restoring a thread parked on an approval", () => {
     expect(stored ?? "").not.toContain('"role":"tool"');
   });
 
-  it("restores as before when the store fails to say what the run waits on", async () => {
+  it("offers nothing, and does not say the run ended, when the store fails to say what it waits on", async () => {
     const sent = serve(listedAs("approval"));
     const el = hosted(hostStore(() => Promise.reject(new Error("down"))));
     await settle();
@@ -185,7 +185,7 @@ describe("<ag-ui-chat> restoring a thread parked on an approval", () => {
     await settle();
 
     expect(shadow(el).querySelector(".approval-btn--approve")).toBeNull();
-    expect(shadow(el).textContent).toContain("Not finished");
+    expect(shadow(el).textContent).not.toContain("Not finished");
     expect(el.running).toBe(false);
     expect(runs(sent)).toEqual([]);
   });

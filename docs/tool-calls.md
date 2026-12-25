@@ -230,9 +230,11 @@ are not blurred:
 - a `date-time` argument has its seconds: `10:00:07` where other cards read `10:00`, in the locale's
   own form. A fraction of a second is left out.
 
-A server tool's own card draws its arguments the same way from the moment an approval is asked on it,
-and keeps doing so after the answer: without `approveWithEdits` the approval card lists nothing, and
-the approver reads that list. Every other tool card, and every result, draws as described above.
+The call's own tool card draws its arguments the same way from the moment a person is asked, by an approval
+or by a client-side tool's confirmation, and keeps doing so after the answer or a Stop, as the record of what
+was asked. Without `approveWithEdits` the approval card lists nothing, and the approver reads that list; a
+`confirmationRenderer` may show less than the call, and that list is beside it. Every other tool card, and
+every result, draws as described above.
 
 From that moment it also writes a control character as its `\u` escape, a tab and a line break aside, in
 the list, under View raw and in a string `formatToolPayload` returns for the question, as the approval
@@ -334,10 +336,19 @@ second HTML channel into the transcript.
 
 #### On a card that asks
 
-The arguments go through `formatToolPayload` on these cards too: the confirmation of a client-side tool, the question
-an MCP App or a connector's view asks, and, through [its own property](widget.md#properties), a saved widget's question.
-A server tool's card is asked about its arguments a second time when an approval is asked on it. `null` leaves the exact
-list. The payload has two more fields there:
+`formatToolPayload` is asked about a call's arguments in each of these places:
+
+| Where | When | `asked` | `source` |
+| --- | --- | --- | --- |
+| The call's tool card | as it is drawn | absent | absent |
+| The same tool card | once more, when an approval or a client-side tool's confirmation is asked, also by your own `approvalRenderer` or `confirmationRenderer` | `true` | absent |
+| The confirmation card of a client-side tool | as it is drawn | `true` | absent |
+| The approval card, under [`approveWithEdits`](#editing-a-gated-call-before-approving-it) | as it is drawn | `true` | absent |
+| The question of an MCP App or a connector's view | as it is drawn | `true` | set |
+| A saved widget's question, through [its own property](widget.md#properties) | as it is drawn | `true` | set |
+
+A tool card whose list you declined asks again when the tool catalog changes that list, with `asked` as it then
+stands. A result is asked about on its tool card alone. `null` leaves the exact list. The payload's two more fields:
 
 | Field | When | Value |
 | --- | --- | --- |
@@ -357,15 +368,18 @@ chat.formatToolPayload = (payload) => {
 - **View raw stays** beside what you draw, with the exact call. What you round or leave out is approved all the same.
 - **A formatter that throws** on a call's arguments is logged and the built-in list is drawn, on every card, so the
   person can still read the call and answer.
-- A returned string has its control characters spelled out on the three questions, and on a server tool's card once an
-  approval is asked on it; a node is placed as it is.
-- `args` is a copy on those questions, so changing it changes nothing that is sent.
-- Return a new node each time: a client tool's card and its confirmation are on screen together.
-- When an approval is asked, what you return replaces what you drew before, so text typed into a field there is lost
-  unless you return the same node. Focus in a node that is replaced goes to View raw.
-- The approval card's own list, shown under `approveWithEdits`, is not offered. `approvalRenderer` replaces that card.
-- `confirmationRenderer` replaces the confirmation card, so what you return is not drawn there; the call's own tool
-  card still draws it.
+- Where `asked` is set, a returned string has its control characters spelled out, and `args` is a copy, so changing it
+  changes nothing that is sent. A node is placed as it is.
+- Return a new node each time: a call's tool card and the card that asks about it are on screen together, and one node
+  for both is left on the card that asks.
+- When a person is asked, what you return replaces what you drew on the tool card before, so text typed into a field
+  there is lost unless you return the same node. Focus in a node that is replaced goes to View raw.
+- **The tool card stays as it was asked about** once the question is answered or stopped: `asked` is not taken back, so
+  it still shows what the person decided on.
+- On the approval card you draw what is read, not what is edited. **Edit** and **Edit as JSON** stay under it and open
+  the card's own fields in its place; a control in your node changes nothing that is sent.
+- `approvalRenderer` and `confirmationRenderer` replace the card that asks, so what you return is not drawn there. The
+  call's own tool card is still told `asked: true`, since the person may read the call on it while your UI is open.
 
 A gated call carries the decision (`approved by you` / `declined by you`, part
 `tool-card-decision`, attribute `data-decision`) — from the client-side confirmation card and
@@ -520,8 +534,7 @@ A server may make the steps carry what was said, cut at 8000 characters with
 the run itself. The row shows the server's `status` line ("researcher: steered by you"); the
 open question's text is drawn beside the Answer control, so only where the controls are. The panel's `data-phase` is the latest moment. What
 outlasts a moment is an attribute on the `subagent` part, for a script or a test to read. A page's CSS cannot
-select a part by its attribute, so there is no rule of its own for one of these states: a page styles the
-panel in every state, through `subagent` and the parts in it.
+select a part by its attribute, so it reaches the states through [parts of their own](#style-a-sub-agents-states).
 
 | Attribute | Set |
 | --- | --- |
@@ -544,6 +557,33 @@ card. None of it is stored, as above: a restored thread shows the cards and no t
 The glyph follows: a cancelled task draws the card's `--ag-ui-tool-icon-declined` and an
 unfinished one its `--ag-ui-tool-icon-interrupted`, both muted, and an open question stops the
 spinner for a still ring in the accent colour.
+
+#### Style a sub-agent's states
+
+Each state is a second name on its element, there while the state lasts:
+
+| Part | On | While |
+| --- | --- | --- |
+| `subagent-running`, `subagent-waiting`, `subagent-finished`, `subagent-failed`, `subagent-cancelled`, `subagent-unfinished` | the panel | what its glyph shows; `waiting` is an open question |
+| `subagent-status-running`, `subagent-status-waiting`, `subagent-status-finished`, `subagent-status-failed`, `subagent-status-cancelled`, `subagent-status-unfinished` | the server's line | the same state |
+| `subagent-background` | the panel | from the moment the task left the foreground, and after it settles |
+| `subagent-stopping` | the panel | from an accepted stop or cancel until the task settles |
+| `subagent-cancel-force` | the Cancel button | it reads **Stop now** |
+| `subagent-stop-sending`, `tool-group-stop-sending` | Stop, in the panel and on the folded row | its request is in flight |
+| `subagent-step-running`, `subagent-step-done`, `subagent-step-failed` | one of the child's calls | how the call stands |
+
+```css
+ag-ui-chat::part(subagent-waiting) {
+  border-left: 3px solid orange;
+}
+ag-ui-chat::part(subagent-status-failed) {
+  color: crimson;
+}
+```
+
+The line has a colour of its own, so a `color` on the panel does not reach it: write that rule on
+`subagent-status-<state>`. The task's id, the server's `reason`, who acted and the retry count have
+no part, being values rather than states.
 
 #### Steer, answer and cancel
 
@@ -789,7 +829,8 @@ arguments as JSON in the list's place. Approving from the list sends the call as
 with nothing to list, whose every argument is `x-hidden`, has the field at once. `editedArgs` rides
 the resume payload **only when something actually changed**, so a server can tell
 "approved as proposed" from "approved, but like this" without diffing what it
-already sent. Unparseable JSON, or JSON that is not an object, keeps the card
+already sent. A host's [`formatToolPayload`](#on-a-card-that-asks) may draw the call in the list's place,
+with View raw above it; the two ways to edit stay. Unparseable JSON, or JSON that is not an object, keeps the card
 open with the reason on it rather than approving the original behind the user's
 back.
 

@@ -1,3 +1,4 @@
+import { nameState } from "../../ui/name_state.js";
 import type { ComponentRenderer } from "../core/component_renderer.js";
 
 const VARIANTS: readonly unknown[] = ["default", "primary", "borderless"];
@@ -10,11 +11,14 @@ const VARIANTS: readonly unknown[] = ["default", "primary", "borderless"];
  */
 export const button: ComponentRenderer = (component, scope) => {
   const root = document.createElement("div");
-  root.dataset["variant"] = VARIANTS.includes(component["variant"])
+  const variant = VARIANTS.includes(component["variant"])
     ? String(component["variant"])
     : "default";
+  root.dataset["variant"] = variant;
   const control = document.createElement("button");
   control.setAttribute("part", "a2ui-button-control");
+  nameState(control, "a2ui-button-control-primary", variant === "primary");
+  nameState(control, "a2ui-button-control-borderless", variant === "borderless");
   control.setAttribute("data-a2ui-control", "");
   control.type = "button";
   control.append(scope.child(component["child"]));

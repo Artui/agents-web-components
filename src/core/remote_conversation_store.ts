@@ -10,6 +10,7 @@ import {
   type ThreadsTransport,
 } from "./conversation_store.js";
 import { mintThread } from "./mint_thread.js";
+import type { PollWait } from "./poll_clock.js";
 import { threadTitleFrom } from "./thread_title_from.js";
 import { ThreadsWatch } from "./threads_watch.js";
 import { retryUnauthorized, withCredentials } from "./utils.js";
@@ -82,6 +83,7 @@ export class RemoteConversationStore implements ClientConversationStore {
   readonly #credentials: CredentialsProvider;
   readonly #cacheMessages: boolean;
   readonly #retryUnauthorized: () => boolean;
+  readonly #wait: PollWait | undefined;
   readonly #dropped = new Set<string>();
   readonly #renamed = new Map<string, string>();
   /** The `guides_offered` each thread's history last came with; absent where the server sent none. */
@@ -96,8 +98,10 @@ export class RemoteConversationStore implements ClientConversationStore {
   #active: string | null = null;
   /** The last list the server sent and its ETag, which a `304` confirms. */
   #listed: { readonly etag: string; readonly rows: readonly ServerThreadRow[] } | null = null;
-  /** Whether the last list carried status, so the server mounts the read route. */
-  #statusServed = false;
+  /** Whether the last list carried status, so the server mounts the read route; `null` before one. */
+  #statusServed: boolean | null = null;
+  /** Whether a restore went unanswered since a list was handed on: the next is, changed or not. */
+  #unanswered = false;
   /** Each thread read here, with the `updatedAt` it was read at: read until it moves on. */
   readonly #readAt = new Map<string, number>();
   /** Reads made before any list carried status, sent with the first one that does. */
@@ -126,6 +130,9 @@ export class RemoteConversationStore implements ClientConversationStore {
    * `401` goes once more with the headers read again. Every request this store
    * sends (the listing, the watch, a rename, a delete, a read mark) is safe to
    * repeat. Off by default.
+   *
+   * @param wait The wait between two polls of the watch: five seconds, unless
+   * the chat that made this store passes the one its `data-poll-interval` sets.
    */
   constructor(
     url: string,
@@ -134,6 +141,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     credentials: CredentialsProvider = () => undefined,
     cacheMessages = true,
     retryUnauthorized: () => boolean = () => false,
+    wait?: PollWait,
   ) {
     this.#url = url.endsWith("/") ? url : `${url}/`;
     this.#headers = headers;
@@ -141,6 +149,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     this.#credentials = credentials;
     this.#cacheMessages = cacheMessages;
     this.#retryUnauthorized = retryUnauthorized;
+    this.#wait = wait;
   }
 
   /** The store this one keeps the client-only state in: the thread pointer and checkpoints. */
@@ -241,7 +250,8 @@ export class RemoteConversationStore implements ClientConversationStore {
   }
 
   /**
-   * Keep the list fresh: `poll` asks every five seconds with the ETag, and
+   * Keep the list fresh: `poll` asks every five seconds, or as often as
+   * `data-poll-interval` says, with the ETag, and
    * `stream` follows the same URL as Server-Sent Events, which django-ag-ui
    * answers (0.84.0, under ASGI) with a frame each time the list changes.
    */
@@ -259,17 +269,20 @@ export class RemoteConversationStore implements ClientConversationStore {
       headers: this.#headers,
       credentials: this.#credentials,
       retryUnauthorized: this.#retryUnauthorized,
+      wait: this.#wait,
       poll: async () => {
         const rows = await this.#fetchThreads();
         const listed = this.#listed;
         if (rows === null) {
           return null;
         }
+        const unanswered = this.#unanswered;
+        this.#unanswered = false;
         if (listed === null) {
           handed = null;
           return rows;
         }
-        if (listed.etag === handed) {
+        if (listed.etag === handed && !unanswered) {
           return undefined;
         }
         handed = listed.etag;
@@ -277,10 +290,12 @@ export class RemoteConversationStore implements ClientConversationStore {
       },
       seen: (etag, rows) => {
         this.#seen(etag, rows);
+        this.#unanswered = false;
         handed = etag;
       },
       changed: (rows) => listener(this.#metasFrom(rows)),
-      etag: () => handed ?? null,
+      // A server sends no frame for the list a reconnect names, so none is named when it is owed.
+      etag: () => (this.#unanswered ? null : (handed ?? null)),
     });
     return watch.start();
   }
@@ -289,14 +304,21 @@ export class RemoteConversationStore implements ClientConversationStore {
    * The interrupts the server lists `threadId` as waiting on, asked again with
    * the ETag so a run answered elsewhere is not offered here. A server whose
    * listing carried no `status` has no run store, so it is not asked.
+   *
+   * Rejects when the list could not be read, unless the last one read carried no
+   * `status`. A watch then hands its next list on even if unchanged.
    */
   async waitingInterrupts(threadId: string): Promise<readonly Interrupt[]> {
     if (this.#listed !== null && !this.#statusServed) {
       return [];
     }
+    const rows = await this.#fetchThreads();
+    if (rows === null && this.#statusServed !== false) {
+      this.#unanswered = true;
+      throw new Error("The thread list could not be read, so what the run waits on is unknown.");
+    }
     // django-ag-ui lists interrupts only on a waiting row.
-    const row = (await this.#fetchThreads())?.find((listed) => listed.thread_id === threadId);
-    return row?.interrupts ?? [];
+    return rows?.find((listed) => listed.thread_id === threadId)?.interrupts ?? [];
   }
 
   #seen(etag: string | null, rows: readonly ServerThreadRow[]): void {
@@ -364,6 +386,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     }
     const response = await this.#get(`${this.#url}${encodeURIComponent(threadId)}/`);
     if (response === null || !response.ok) {
+      this.#unanswered = true;
       return null;
     }
     // A 200 whose body isn't JSON (a proxy's HTML error page, a truncated
@@ -374,6 +397,7 @@ export class RemoteConversationStore implements ClientConversationStore {
       guides_offered?: unknown;
     }>(response);
     if (body === null) {
+      this.#unanswered = true;
       return null;
     }
     // django-ag-ui 0.100.0 sends the union of the guides its runs offered; an older one, no key.

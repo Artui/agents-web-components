@@ -646,6 +646,7 @@ export function widgetsRoute(req, res, path) {
       json(res, unlisted, { error: "refused, as the page asked" });
       return true;
     }
+    const none = req.headers["x-demo-refuse-list"] === "empty";
     if (req.headers["x-demo-restore"] !== undefined) {
       for (const id of PINNED_AT_START.filter((id) => deleted.has(id))) {
         pinned.add(id);
@@ -656,7 +657,7 @@ export function widgetsRoute(req, res, path) {
     const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
     json(res, 200, {
       widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)]
-        .filter((id) => visible(id) && (!only || pinned.has(id)))
+        .filter((id) => !none && visible(id) && (!only || pinned.has(id)))
         .map(row),
       modes: { personal: ["live", "snapshot"], shared: ["live", "snapshot"] },
     });

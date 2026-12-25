@@ -3,6 +3,15 @@
 // name is the whole of the page's side. Each checkbox of the class "state-parts" puts
 // the sheet on the page and takes it off again.
 const MARK = {
+  "subagent-running": "#2563eb",
+  "subagent-waiting": "#d97706",
+  "subagent-finished": "#059669",
+  "subagent-failed": "#dc2626",
+  "subagent-cancelled": "#7c3aed",
+  "subagent-unfinished": "#6b7280",
+  "a2ui-text-field-input-invalid": "#dc2626",
+  "a2ui-button-control-primary": "#7c3aed",
+  "a2ui-choice-picker-option-selected": "#059669",
   "child-session-link-waiting": "#d97706",
   "child-report-question": "#2563eb",
   "child-report-failed": "#dc2626",

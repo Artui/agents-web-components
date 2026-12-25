@@ -1,7 +1,10 @@
 import type { AlwaysAllowOutcome } from "../../connectors/types.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { renderConnectorProvenance } from "../progress/connector_provenance.js";
+import { drawHostPayload } from "../progress/draw_host_payload.js";
+import { rawPayloadToggle } from "../progress/raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
+import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { type ApprovalFields, buildApprovalFields } from "./approval_fields.js";
 import { escapeControls } from "./escape_controls.js";
@@ -82,6 +85,16 @@ export interface ApprovalOptions {
   };
 }
 
+/** How `<ag-ui-chat>` hands the card its `formatToolPayload`. Not part of the public options. */
+interface FormattedCard {
+  /**
+   * Asked with {@link ApprovalOptions.onEdit} to draw the arguments in place of the labelled
+   * list, with View raw above them. Edit and Edit as JSON stay the card's own. Not asked about
+   * a call with no arguments, or one whose request has no `toolName`.
+   */
+  readonly formatPayload?: ToolPayloadFormatter;
+}
+
 /**
  * A fully custom renderer for a server-side-tool approval, set via
  * `AgUiChat.approvalRenderer`. Receives the {@link ApprovalRequest} and an
@@ -114,7 +127,7 @@ export type ApprovalRenderer = (
 export function requestApproval(
   host: Node & ParentNode,
   request: ApprovalRequest,
-  options: ApprovalOptions & RedrawableCard = {},
+  options: ApprovalOptions & RedrawableCard & FormattedCard = {},
 ): Promise<boolean> {
   const strings = options.strings ?? DEFAULT_UI_STRINGS;
   return new Promise<boolean>((resolve) => {
@@ -301,6 +314,34 @@ interface Editor {
   readonly redraw?: (display: PayloadDisplay) => void;
 }
 
+/**
+ * The arguments as the host's formatter draws them, under a View raw control, or `null` when
+ * it is not asked or declines. In the tool card's own region, so that its styles apply.
+ */
+function drawByHost(
+  { toolName, args }: ApprovalRequest,
+  original: string,
+  format: ToolPayloadFormatter | undefined,
+  strings: UiStrings,
+): HTMLElement | null {
+  if (format === undefined || toolName === undefined || original === "{}") {
+    return null;
+  }
+  const body = document.createElement("div");
+  body.className = "tool-call-args";
+  body.setAttribute("part", "tool-card-args");
+  // A copy, so that a formatter which changes it does not change the call.
+  const copy: NonNullable<typeof args> = JSON.parse(original);
+  const payload = { kind: "arguments" as const, toolName, args: copy, asked: true as const };
+  if (!drawHostPayload(body, format, payload, escapeControls)) {
+    return null;
+  }
+  // No class: a display of its own would keep it on screen when a mode hides it.
+  const root = document.createElement("div");
+  root.append(rawPayloadToggle(body, escapeControls(original), strings), body);
+  return root;
+}
+
 /** Which of `among` has focus, or `undefined`. */
 function focusedOf<T extends Element>(among: Iterable<T>): T | undefined {
   return [...among].find((node) => (node.getRootNode() as ShadowRoot).activeElement === node);
@@ -361,13 +402,15 @@ function replaceFields(
  * field shows at once. The list spells out control characters; the fields and the
  * JSON field hold the real text, which is what an edit sends.
  *
+ * The host's formatter may draw the call in the list's place, never an editing control.
+ *
  * A redraw under another projection keeps what the person typed: the JSON field is
  * not touched, and an edited field moves under its new label. A field now hidden is
  * dropped, edit and all, and its argument goes back as it came.
  */
 function buildEditor(
   request: ApprovalRequest,
-  options: ApprovalOptions,
+  options: ApprovalOptions & FormattedCard,
   strings: UiStrings,
 ): Editor | null {
   const { onEdit, display } = options;
@@ -420,8 +463,9 @@ function buildEditor(
   };
   // The rows rather than their containers, which opening a mode hides.
   const markup = (shown: HTMLElement, fields: ApprovalFields | null): string =>
-    shown.innerHTML + (fields?.root.innerHTML ?? "");
-  const first = drawList(display);
+    (hostDrawn === null ? shown.innerHTML : "") + (fields?.root.innerHTML ?? "");
+  const hostDrawn = drawByHost(request, original, options.formatPayload, strings);
+  const first = hostDrawn ?? drawList(display);
   if (first === null || first.childElementCount === 0) {
     root.append(field, error);
     return { root, commit: commitJson };
@@ -505,17 +549,20 @@ function buildEditor(
     }
   };
   const redraw = (next: PayloadDisplay): void => {
-    // Arguments that listed once list again, if only as an empty list.
-    const nextList = drawList(next) as HTMLElement;
+    // Only the built-in list reads a projection, so what the host drew stays. Arguments that
+    // listed once list again, if only as an empty list.
+    const nextList = hostDrawn ?? (drawList(next) as HTMLElement);
     const fresh = buildApprovalFields(args, next.arguments, strings);
     const nextDrawn = markup(nextList, fresh);
     if (nextDrawn === drawn) {
       return;
     }
     drawn = nextDrawn;
-    nextList.hidden = list.hidden;
-    list.replaceWith(nextList);
-    list = nextList;
+    if (nextList !== list) {
+      nextList.hidden = list.hidden;
+      list.replaceWith(nextList);
+      list = nextList;
+    }
     // The JSON field holds the real arguments, which no projection changes.
     if (!field.hidden) {
       return;

@@ -27,7 +27,7 @@ export const checkBox: ComponentRenderer = (component, scope) => {
     control.checked = toBoolean(value);
   });
 
-  const touch = bindChecks(component, scope, message, control);
+  const touch = bindChecks(component, scope, message, control, "a2ui-check-box-input");
   control.addEventListener("change", () => {
     scope.write(component["value"], control.checked);
     touch();

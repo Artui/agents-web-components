@@ -459,15 +459,39 @@ describe("RemoteConversationStore thread status", () => {
     expect(answered).toEqual([]);
   });
 
-  it("names none for a thread not waiting, not listed, or not listable", async () => {
+  it("names none for a thread not waiting or not listed", async () => {
     fetchMock
       .mockResolvedValueOnce(recordedList(recorded.listed))
-      .mockResolvedValueOnce(recordedList(recorded.listed))
-      .mockResolvedValueOnce(new Response(null, { status: 500 }));
+      .mockResolvedValueOnce(recordedList(recorded.listed));
 
     expect(await new RemoteConversationStore(URL_).waitingInterrupts("t-read")).toEqual([]);
     expect(await new RemoteConversationStore(URL_).waitingInterrupts("t-gone")).toEqual([]);
-    expect(await new RemoteConversationStore(URL_).waitingInterrupts("t-read")).toEqual([]);
+  });
+
+  it("rejects when the list could not be read, before one was and after one with a status", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(recordedList(recorded.listed))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const store = new RemoteConversationStore(URL_);
+
+    await expect(store.waitingInterrupts("t-approve")).rejects.toThrow("could not be read");
+    expect(await store.waitingInterrupts("t-approve")).toHaveLength(1);
+    await expect(store.waitingInterrupts("t-approve")).rejects.toThrow("could not be read");
+  });
+
+  it("names none when the list fails after one that carried no status and no ETag", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ threads: [{ thread_id: "t1", title: "A", updated_at: null }] }),
+        ),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    const store = new RemoteConversationStore(URL_);
+    await store.listThreads();
+
+    expect(await store.waitingInterrupts("t1")).toEqual([]);
   });
 
   it("does not ask a server whose listing carried no status", async () => {

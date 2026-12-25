@@ -1,3 +1,4 @@
+import { nameState } from "../../ui/name_state.js";
 import type { ComponentRenderer } from "../core/component_renderer.js";
 import { ICON_GLYPHS } from "./icon_glyphs.js";
 
@@ -26,6 +27,7 @@ export const renderIcon: ComponentRenderer = (component, scope) => {
     const [box, d] = glyphOf(value);
     svg.setAttribute("viewBox", box);
     element.toggleAttribute("data-unknown", d === null);
+    nameState(element, "a2ui-icon-unknown", d === null);
     if (d === null) {
       path.removeAttribute("d");
     } else {

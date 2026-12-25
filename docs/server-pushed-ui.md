@@ -723,8 +723,29 @@ parts are `a2ui-text`, `a2ui-image`, `a2ui-icon`, `a2ui-row`, `a2ui-column`,
 `data-justify` and `data-align` on Row and Column, `data-align` and
 `data-direction` on List, `data-axis` on Divider, and `data-unknown` on an Icon
 whose name has no glyph. These are for scripts and tests: a page's CSS cannot select
-a part by its attribute, so today it styles every variant of a component alike,
-through its part. A slot whose child has not arrived yet
+a part by its attribute. What a page gives a look of its own is a second part name:
+
+| Part | On |
+| --- | --- |
+| `a2ui-text-caption` | a Text whose variant is `caption` |
+| `a2ui-image-avatar` | an Image whose variant is `avatar` |
+| `a2ui-icon-unknown` | an Icon whose name has no glyph, so a page can hide the gap |
+| `a2ui-button-control-primary`, `a2ui-button-control-borderless` | the button of that variant |
+| `a2ui-choice-picker-option-chip` | an option of a ChoicePicker drawn as chips |
+| `a2ui-choice-picker-option-selected` | an option while it is chosen |
+| `a2ui-text-field-input-invalid`, `a2ui-check-box-input-invalid`, `a2ui-choice-picker-invalid` | the control while a check fails as an error, once the user has been at it |
+| `a2ui-text-field-message-error`, `a2ui-check-box-message-error`, `a2ui-choice-picker-message-error` | the message of a failing error |
+| `a2ui-text-field-message-warning`, `a2ui-check-box-message-warning`, `a2ui-choice-picker-message-warning` | the message when the first failing check is a warning and none is an error |
+
+```css
+ag-ui-chat::part(a2ui-button-control-primary) {
+  background: rebeccapurple;
+}
+```
+
+A rule on the plain name also beats the component's own look for the state, so write
+the state's rule after it. The rest repeats how the server laid the surface out (sizes,
+fit, alignment, direction) and has no part: change it in what the server sends. A slot whose child has not arrived yet
 holds a hidden `a2ui-placeholder`. An `@accessibility` label or description
 lands on the component's native control where it has one (the `<button>`, the
 `<input>`), and on the component otherwise. Inside the inputs:

@@ -1,8 +1,6 @@
 import type { ThreadMeta } from "./conversation_store.js";
 import type { DetachedRuns, RunProbe } from "./detached_runs.js";
-
-/** How often `data-poll-runs` asks the open thread's run log again. */
-const INTERVAL_MS = 5000;
+import type { PollWait } from "./poll_clock.js";
 
 /**
  * What a chat follows of a run: one going, one the server parked on a person, and one that is
@@ -16,7 +14,7 @@ export interface RunFollowerHost {
   readonly threadId: () => string | null;
   /** The run routes while `data-detach-runs` asks for them, else `null`. */
   readonly runs: () => DetachedRuns | null;
-  /** Whether the chat is free to join a run: nothing of its own in flight. */
+  /** Whether the chat is free to join a run: on the page, with nothing of its own in flight. */
   readonly idle: () => boolean;
   /**
    * Join the run on the thread on screen: follow one going, offer one parked, or draw one over.
@@ -34,7 +32,8 @@ export interface RunFollowerHost {
 /**
  * Joins a run the server started on the thread a chat shows, such as a parent
  * thread a child's report woke: when the thread watch lists that thread
- * ({@link listed}), or on a poll of its run log ({@link start}). A run that
+ * ({@link listed}), on a poll of its run log ({@link start}), or when the page
+ * asks ({@link check}). A run that
  * started and ended between two looks is over by the time it is found, and is
  * drawn if this chat has not drawn it: its page still names it, so the id tells.
  *
@@ -48,7 +47,9 @@ export interface RunFollowerHost {
  * probe goes through one chain, so a list never outruns that record.
  *
  * A join that drew nothing forgets what was marked for it, so the next poll, or
- * the next list the watch hands on, asks and draws.
+ * the next list the watch hands on, asks and draws. So does a restore that could
+ * not learn what a run waits on ({@link approvalsUnknown}), run routes or not:
+ * a list says by itself that a thread waits or no longer does.
  */
 export class RunFollower {
   readonly #host: RunFollowerHost;
@@ -64,10 +65,21 @@ export class RunFollower {
   /** The run last found going, and the one the chat connected to, whose end that stream reports. */
   #going: string | null = null;
   #connected: string | null = null;
+  /** What the run log answered the latest restore; `undefined` for no answer. */
+  #page: RunProbe | null | undefined;
+  /** The thread restored without knowing what its run waits on, until a check or a send. */
+  #unknown: string | null = null;
+  /**
+   * What a list said while the chat was busy, with no run routes to ask later: a restore may yet
+   * end without its approvals, and the watch hands that list on only once.
+   */
+  #heard: { readonly threadId: string; readonly status: FollowedStatus } | null = null;
   #chain: Promise<void> = Promise.resolve();
+  /** The check asked for last, until it is over. */
+  #checking: { readonly threadId: string; readonly over: Promise<void> } | null = null;
   /** The thread whose list rows may still echo a run this chat drove, until a list drops them. */
   #echo: string | null = null;
-  #warnedPoll = false;
+  #warnedRoutes = false;
   #warnedList = false;
 
   constructor(host: RunFollowerHost) {
@@ -82,6 +94,18 @@ export class RunFollower {
       this.#echo = null;
     }
     const status = followed(row?.status);
+    if (
+      threadId !== null &&
+      this.#unknown === threadId &&
+      this.#host.runs() === null &&
+      status !== "running"
+    ) {
+      this.#again(threadId, status ?? "ended");
+      return;
+    }
+    if (threadId !== null && this.#host.runs() === null && !this.#host.idle()) {
+      this.#heard = status === "running" ? null : { threadId, status: status ?? "ended" };
+    }
     if (row === undefined || status === null) {
       this.#echo = null;
       return;
@@ -100,7 +124,7 @@ export class RunFollower {
     if (this.#host.runs() === null) {
       this.#unjoinable(row.threadId);
     } else if (this.#host.idle()) {
-      this.#enqueue(() => this.#check(row.threadId, updatedAt));
+      this.#ask(row.threadId, updatedAt);
     } else {
       this.#pending = row.threadId;
     }
@@ -108,7 +132,25 @@ export class RunFollower {
 
   /** A restore is asking the run log: until it answers, a run found over may have ended before. */
   restoring(): void {
+    this.#heard = null;
     this.#known = null;
+    this.#page = undefined;
+    this.#unknown = null;
+  }
+
+  /**
+   * The latest restore, of `threadId`, could not ask which approvals its run waits on. Whether
+   * the run may be waiting, so that the next check restores the thread again whatever is marked
+   * of it: not when the run log said that it goes on or is over, or that there is none.
+   */
+  approvalsUnknown(threadId: string): boolean {
+    const status = this.#page === null ? "ended" : followed(this.#page?.status);
+    if (status !== null && status !== "waiting") {
+      return false;
+    }
+    this.#unknown = threadId;
+    this.#asked = null;
+    return true;
   }
 
   /**
@@ -120,6 +162,7 @@ export class RunFollower {
     if (this.#host.threadId() !== threadId) {
       return;
     }
+    this.#page = page;
     if (page?.status === "waiting") {
       this.ran(threadId, page.runId);
     } else if (page?.status === "running") {
@@ -150,9 +193,11 @@ export class RunFollower {
 
   /**
    * `runId` on `threadId`, once over, is not to be drawn again: a restore drew it, or the chat
-   * asked for it, and a redraw would take the notice of one that failed unstarted.
+   * asked for it, and a redraw would take the notice of one that failed unstarted. So
+   * approvals still unknown by then are not looked for again either.
    */
   drew(threadId: string, runId: string): void {
+    this.#unknown = null;
     this.#drawn.add(JSON.stringify([threadId, runId]));
   }
 
@@ -160,31 +205,63 @@ export class RunFollower {
   idled(): void {
     const threadId = this.#pending;
     this.#pending = null;
+    const heard = this.#heard;
+    this.#heard = null;
+    if (heard !== null && this.#unknown === heard.threadId) {
+      this.#again(heard.threadId, heard.status);
+    }
     if (threadId !== null) {
-      this.#enqueue(() => this.#check(threadId));
+      this.#ask(threadId);
     }
   }
 
-  /** Poll the thread on screen's run log until the function returned is called. */
-  start(): () => void {
-    if (this.#host.runs() === null && !this.#warnedPoll) {
-      this.#warnedPoll = true;
-      console.warn(
-        "<ag-ui-chat>: data-poll-runs does nothing without data-detach-runs, which gives the chat the run routes it polls.",
-      );
+  /** Poll the thread on screen's run log, `wait` apart, until the function returned is called. */
+  start(wait: PollWait): () => void {
+    if (this.#host.runs() === null) {
+      this.#noRoutes("data-poll-runs");
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = (): void => {
-      timer = setTimeout(() => {
+    const next = (): (() => void) =>
+      wait(() => {
         const threadId = this.#host.threadId();
         if (threadId !== null && this.#host.idle()) {
-          this.#enqueue(() => this.#check(threadId));
+          this.#askOnce(threadId);
         }
-        tick();
-      }, INTERVAL_MS);
-    };
-    tick();
-    return () => clearTimeout(timer);
+        cancel = next();
+      });
+    let cancel = next();
+    return () => cancel();
+  }
+
+  /**
+   * Make the check a poll makes, now. Resolves once the run log has answered, or failed to:
+   * `true` when it was asked, by this call or by a check already under way, and `false` when
+   * the chat is not idle, has no run routes or shows a thread nothing was sent in.
+   */
+  async check(): Promise<boolean> {
+    if (!this.#host.idle()) {
+      return false;
+    }
+    if (this.#host.runs() === null) {
+      this.#noRoutes("checkRuns()");
+      return false;
+    }
+    const threadId = this.#host.threadId();
+    if (threadId === null) {
+      return false;
+    }
+    await this.#askOnce(threadId);
+    return true;
+  }
+
+  /** What `asker` needs is not there: warn once, whichever of the two is used first. */
+  #noRoutes(asker: string): void {
+    if (this.#warnedRoutes) {
+      return;
+    }
+    this.#warnedRoutes = true;
+    console.warn(
+      `<ag-ui-chat>: ${asker} does nothing without data-detach-runs and data-threads-url, which give the chat the run routes it asks.`,
+    );
   }
 
   /** A list says the thread runs and the chat has no run routes: warn once, unless the chat ran it. */
@@ -201,8 +278,43 @@ export class RunFollower {
     );
   }
 
-  #enqueue(task: () => Promise<void>): void {
-    this.#chain = this.#chain.then(task);
+  /** Restore `threadId` once more, now that the server says how it stands without naming a run. */
+  #again(threadId: string, status: FollowedStatus): void {
+    if (this.#host.threadId() !== threadId || !this.#host.idle()) {
+      return;
+    }
+    this.#unknown = null;
+    this.#host.join(
+      status,
+      (ranSince = false) => {
+        if (!ranSince) {
+          this.#unknown = threadId;
+          // A list heard during a restore that drew nothing waits for the next one, or restores
+          // that keep failing would follow each other with a queued message held behind them.
+          this.#heard = null;
+        }
+      },
+      false,
+    );
+  }
+
+  /** Check `threadId` after any check before it. */
+  #ask(threadId: string, updatedAt?: number): Promise<void> {
+    const over = this.#chain.then(() => this.#check(threadId, updatedAt));
+    const checking = { threadId, over };
+    this.#checking = checking;
+    this.#chain = over.then(() => {
+      if (this.#checking === checking) {
+        this.#checking = null;
+      }
+    });
+    return over;
+  }
+
+  /** Check `threadId`, unless a check of it is under way: then that one. */
+  #askOnce(threadId: string): Promise<void> {
+    const checking = this.#checking;
+    return checking?.threadId === threadId ? checking.over : this.#ask(threadId);
   }
 
   async #check(threadId: string, updatedAt?: number): Promise<void> {
@@ -211,6 +323,11 @@ export class RunFollower {
       return;
     }
     const page = await runs.probe(threadId);
+    // No answer is no reason to wait for a list that may never change: the restore asks again.
+    if (!page && this.#unknown === threadId) {
+      this.#again(threadId, "ended");
+      return;
+    }
     const status = followed(page?.status);
     if (!page || status === null) {
       return;
@@ -222,9 +339,10 @@ export class RunFollower {
     }
     const { runId } = page;
     const own = this.#own;
-    const known = over(status)
+    const marked = over(status)
       ? this.#drawn.has(JSON.stringify([threadId, runId]))
       : own?.threadId === threadId && own.runId === runId;
+    const known = marked && this.#unknown !== threadId;
     // The thread is asked again after the probe: the person may have moved on, or sent.
     if (known || this.#host.threadId() !== threadId) {
       return;
@@ -233,6 +351,7 @@ export class RunFollower {
       this.#pending = threadId;
       return;
     }
+    this.#unknown = null;
     this.#own = { threadId, runId };
     // One going is drawn once its stream declares it, which an agent that cannot connect never sees.
     if (status === "running") {
@@ -252,6 +371,7 @@ export class RunFollower {
     const own = this.#own;
     const asked = this.#asked;
     const known = this.#known;
+    const unknown = this.#unknown;
     const drawn = new Set(this.#drawn);
     return (ranSince = false) => {
       if (!ranSince || this.#own?.runId === runId) {
@@ -259,6 +379,7 @@ export class RunFollower {
       }
       if (!ranSince) {
         this.#known = known;
+        this.#unknown = unknown;
       }
       this.#asked = asked;
       for (const run of this.#drawn) {

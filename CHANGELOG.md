@@ -7,6 +7,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.65.0] — 2026-12-25
+
+### Added
+
+- **A page's CSS can style the states of a sub-agent's panel and of a surface's components**, which it could see only
+  as attributes, and `::part()` cannot select one. Each is a second name beside the element's own:
+  - the panel and its line: `subagent-<state>` and `subagent-status-<state>`, for `running`, `waiting`, `finished`,
+    `failed`, `cancelled` and `unfinished`; `subagent-background` and `subagent-stopping` on the panel;
+    `subagent-cancel-force`, `subagent-stop-sending` and `tool-group-stop-sending` on the buttons; and
+    `subagent-step-running`, `subagent-step-done` and `subagent-step-failed` on the child's calls;
+  - A2UI: `a2ui-text-caption`, `a2ui-image-avatar`, `a2ui-icon-unknown`, `a2ui-button-control-primary`,
+    `a2ui-button-control-borderless`, `a2ui-choice-picker-option-chip`, `a2ui-choice-picker-option-selected`, `-invalid`
+    on `a2ui-text-field-input`, `a2ui-check-box-input` and `a2ui-choice-picker`, and `-error` and `-warning` on the
+    three inputs' messages. `<ag-ui-widgets>` passes these on from its cards.
+
+  They are listed for [sub-agents](https://artui.github.io/agents-web-components/tool-calls/#style-a-sub-agents-states)
+  and for [surfaces](https://artui.github.io/agents-web-components/server-pushed-ui/#styling-a-surface).
+  Host opt-in: none, and nothing looks different until a page styles one. Every attribute and part name stays. A test
+  that finds one of these elements by its exact attribute, `[part="subagent"]`, needs `[part~="subagent"]`; a `::part()`
+  rule needs no change.
+
+- **A page puts its own content in an empty widget list.** A child of `<ag-ui-widgets>` in the slot `empty` is shown in
+  place of "No widgets yet." or "No pinned widgets yet." while the list holds nothing: a link or a button, say. It is
+  not shown while the list is loading or after a read that failed or was refused. The sentence stays in the status
+  region, not seen, so a screen reader is still told the list is empty and your buttons are not announced from it. One
+  slot serves the pinned list and the whole one; your page knows which it has by its own `pinned` attribute.
+  Host opt-in: give a child with `slot="empty"`. With none the list reads and looks as before.
+
+- **`formatToolPayload` draws the arguments on an approval card that offers editing**, the one card that asks about a
+  call and never offered them. Under `approveWithEdits` it is asked with `asked: true`, as the other cards ask it, and
+  what it returns takes the place of the read-only list, under a View raw control with the exact call. Edit and Edit as
+  JSON stay, and open the card's own fields.
+  Host opt-in: none beyond a `formatToolPayload` already set, with `approveWithEdits`. Such a formatter is asked once
+  more per approval; `null` keeps the list as it was.
+
+- **A page sets how often a chat checks for runs, or asks for a check itself.** `data-poll-interval` is the seconds
+  between two checks, from 1 to 3600, for the run log under `data-poll-runs`, the list under
+  `data-thread-status="poll"` and a routine still running in the chat's routines view. Anything else keeps five seconds
+  and logs a console error, and a change applies to a wait already running. `checkRuns()` makes the check of
+  `data-poll-runs` at once, for a page with its own push channel: it needs `data-detach-runs` and `data-threads-url`
+  but not `data-poll-runs`, and resolves `true` when the server was asked, or `false` when nothing was sent, as while
+  the chat is busy. Two calls at once make one request. See
+  [the docs](https://artui.github.io/agents-web-components/concepts/#how-often-a-chat-checks-and-asking-for-a-check).
+  Host opt-in: set the attribute or call the method. With neither, checks stay five seconds apart. A server slower than
+  that to answer the run log is now asked again after it has answered, where polls used to queue up behind it.
+
+### Changed
+
+- **The tool card above a client tool's confirmation shows the call exactly while a person is asked, and after.** It
+  rounded `0.004` to `0` beside a confirmation that said `0.004`. From the moment the question opens, in the built-in
+  card or in a `confirmationRenderer`, the card draws its arguments as a server tool's does for an approval: numbers
+  unrounded, empty values in their own words, control characters spelled out. It stays so once the call is confirmed,
+  declined or stopped.
+  Host opt-in: none. An existing `formatToolPayload` is asked about that tool card a second time, with `asked: true`,
+  and what it returns replaces what it drew, so text typed into a field there is lost unless it returns the same node.
+  Return a new node per call, since the confirmation is drawn beside it. `args` is now a copy wherever `asked` is set,
+  on a server tool's card too.
+
+### Fixed
+
+- **A chat taken off the page no longer joins a run it was asking about.** A check of the run log answered after the
+  element left restored the thread into it. It now does nothing until the element is back.
+  Host opt-in: none.
+
+- **A failed request for the waiting approvals no longer reads as a run that ended.** When a waiting thread was opened,
+  or its run found parked, and the thread list could not be read, the card said "Not finished: the run ended or moved
+  on" and no Approve button came until the thread was opened again. The call now stays open, and the next check of
+  `data-thread-status` or `data-poll-runs` asks again and draws the approval, or says the call did not finish when the
+  run is over. A message sent meanwhile still goes out at once and answers the call as not finished; one typed while
+  the thread loads waits in the row when the thread list has already said that the approval can be asked for again. A
+  run with no approval waiting, and a server that lists no status, are drawn as before.
+  Host opt-in: none; a chat with neither attribute asks again when the thread is next opened. A host that calls
+  `RemoteConversationStore.waitingInterrupts` itself now gets a rejection, where it got an empty list, when the thread
+  list could not be read. A host's own store can reject to say the same; an empty list still means none.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added
@@ -3470,7 +3545,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.64.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.65.0...HEAD
+[0.65.0]: https://github.com/Artui/agents-web-components/compare/v0.64.0...v0.65.0
 [0.64.0]: https://github.com/Artui/agents-web-components/compare/v0.63.0...v0.64.0
 [0.63.0]: https://github.com/Artui/agents-web-components/compare/v0.62.0...v0.63.0
 [0.62.0]: https://github.com/Artui/agents-web-components/compare/v0.61.0...v0.62.0

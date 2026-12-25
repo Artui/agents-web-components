@@ -22,7 +22,7 @@ describe("Image", () => {
     });
     const image = drawn.byId("root") as HTMLImageElement;
     expect(image.tagName).toBe("IMG");
-    expect(image.getAttribute("part")).toBe("a2ui-image");
+    expect(image.getAttribute("part")).toBe("a2ui-image a2ui-image-avatar");
     expect(image.getAttribute("src")).toBe("https://example.com/a.png");
     expect(image.hidden).toBe(false);
     expect(image.dataset["fit"]).toBe("cover");

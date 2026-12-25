@@ -8,6 +8,13 @@ import { ChildSessionLink } from "../../src/ui/progress/child_session_link.js";
 import type { ChildSessionMessage } from "../../src/ui/progress/child_session_message.js";
 import { renderChildSessionMessage } from "../../src/ui/progress/child_session_report.js";
 import { renderResultRows } from "../../src/ui/progress/result_rows.js";
+import {
+  SubAgentPanel,
+  type SubAgentStep,
+  type SubAgentTask,
+  type SubAgentUpdate,
+} from "../../src/ui/progress/subagent_panel.js";
+import { ToolStepGroup } from "../../src/ui/progress/tool_step_group.js";
 import { DEFAULT_UI_STRINGS } from "../../src/ui/ui_strings.js";
 import {
   type AgUiWidget,
@@ -16,6 +23,7 @@ import {
   WIDGET_TAG,
   WIDGETS_TAG,
 } from "../../src/widget.js";
+import { drawSurface } from "../helpers/a2ui_surface.js";
 import {
   CUSTOMERS,
   CUSTOMERS_TABLE,
@@ -52,6 +60,28 @@ function reached(el: Element, selector: string): Element[] {
   sheet.remove();
   return found;
 }
+
+/** The states a surface's components name, which a widget list passes on. */
+const SURFACE_STATES: readonly string[] = [
+  "a2ui-text-caption",
+  "a2ui-image-avatar",
+  "a2ui-icon-unknown",
+  "a2ui-button-control-primary",
+  "a2ui-button-control-borderless",
+  "a2ui-choice-picker-option-chip",
+  "a2ui-choice-picker-option-selected",
+  "a2ui-choice-picker-invalid",
+  "a2ui-choice-picker-message-error",
+  "a2ui-choice-picker-message-warning",
+  "a2ui-check-box-input-invalid",
+  "a2ui-check-box-message-error",
+  "a2ui-check-box-message-warning",
+  "a2ui-text-field-input-invalid",
+  "a2ui-text-field-message-error",
+  "a2ui-text-field-message-warning",
+];
+
+const SMALL = { id: "small", component: "Text", text: "Small", variant: "caption" };
 
 /** `nodes` in a shadow root of their own, on a `div` a page can write a rule for. */
 function hosted(...nodes: readonly Node[]): HTMLElement {
@@ -245,7 +275,7 @@ describe("the line that says what came of it, on a widget", () => {
   beforeEach(() => {
     defineWidgets();
     broken = new Set();
-    const detail = exportWidget([CUSTOMERS_TABLE], { customers: CUSTOMERS });
+    const detail = exportWidget([CUSTOMERS_TABLE, SMALL], { customers: CUSTOMERS });
     vi.stubGlobal("fetch", async (url: string, { method = "GET" }: RequestInit = {}) => {
       const refreshing = url.endsWith("refresh/");
       const kind = url === EXPORT_URL ? "list" : refreshing ? "refresh" : method;
@@ -340,6 +370,18 @@ describe("the line that says what came of it, on a widget", () => {
     await vi.waitFor(() => expect(failed()).toEqual([]));
   });
 
+  it("is not the only state the list passes on: a surface's are too, and its plain parts are not", async () => {
+    const [el, card] = await mount<AgUiWidgets>(WIDGETS_TAG);
+    const at = (name: string) => reached(el, `${WIDGETS_TAG}::part(${name})`);
+    expect(find(card, "a2ui-text")).not.toBeNull();
+    expect(at("a2ui-text-caption")).toEqual([find(card, "a2ui-text-caption")]);
+    expect(at("a2ui-text")).toEqual([]);
+    const every = document.createElement("p");
+    every.setAttribute("part", SURFACE_STATES.join(" "));
+    find(card, "surface")?.replaceChildren(every);
+    expect(SURFACE_STATES.filter((name) => at(name)[0] !== every)).toEqual([]);
+  });
+
   it("is reached under the list while the list cannot be read", async () => {
     const [el] = await mount<AgUiWidgets>(WIDGETS_TAG);
     const failed = () => reached(el, `${WIDGETS_TAG}::part(widgets-status-failed)`);
@@ -351,4 +393,278 @@ describe("the line that says what came of it, on a widget", () => {
     await el.reload();
     expect(failed()).toEqual([]);
   });
+});
+
+const STEP: SubAgentUpdate = {
+  phase: "started",
+  delegationId: "d1",
+  agent: "helper",
+  status: null,
+  tool: null,
+  task: null,
+};
+const TASK: SubAgentTask = {
+  taskId: "t1",
+  reason: null,
+  questionId: null,
+  forced: null,
+  attempt: null,
+  message: null,
+  question: null,
+  answer: null,
+  source: null,
+  truncated: false,
+};
+
+/** The states of a sub-agent's panel a page's rule reaches, on the panel and on its line. */
+function panelStates(host: HTMLElement, panel: SubAgentPanel): string[] {
+  const states = ["running", "waiting", "finished", "failed", "cancelled", "unfinished"];
+  const on = (own: string, node: Element | null) =>
+    states.filter((state) => {
+      const found = reached(host, `div::part(${own}-${state})`);
+      expect(found.every((each) => each === node)).toBe(true);
+      return found.length > 0;
+    });
+  const panelOwn = on("subagent", panel.element);
+  expect(on("subagent-status", panel.element.querySelector(".subagent-status"))).toEqual(panelOwn);
+  expect(reached(host, "div::part(subagent)")).toEqual([panel.element]);
+  return panelOwn;
+}
+
+it("names what a sub-agent's panel is doing, on the panel and on its line", () => {
+  const panel = new SubAgentPanel();
+  const host = hosted(panel.element);
+  const say = (phase: SubAgentStep, task: Partial<SubAgentTask> | null = null) => {
+    panel.report({ ...STEP, phase, task: task === null ? null : { ...TASK, ...task } });
+    return panelStates(host, panel);
+  };
+  expect(panelStates(host, panel)).toEqual([]);
+  expect(say("started")).toEqual(["running"]);
+  expect(say("question", { questionId: "q1" })).toEqual(["waiting"]);
+  // Steered with the question still open: the glyph still waits, and so does the name.
+  expect(say("steered", {})).toEqual(["waiting"]);
+  expect(say("answered", { questionId: "q1" })).toEqual(["running"]);
+  // A phase this client does not know spins, as its glyph does.
+  expect(say("resting" as SubAgentStep)).toEqual(["running"]);
+  expect(say("question", { questionId: "q2" })).toEqual(["waiting"]);
+  for (const end of ["finished", "failed", "cancelled", "unfinished"] as const) {
+    expect(say(end)).toEqual([end]);
+  }
+});
+
+it("names a task in the background, and one asked to stop until it settles", () => {
+  const panel = new SubAgentPanel();
+  const host = hosted(panel.element);
+  const is = (state: string) => reached(host, `div::part(subagent-${state})`).length === 1;
+  panel.report(STEP);
+  expect([is("background"), is("stopping")]).toEqual([false, false]);
+  panel.report({ ...STEP, phase: "backgrounded", task: TASK });
+  expect([is("background"), is("stopping")]).toEqual([true, false]);
+  panel.report({ ...STEP, phase: "cancel_requested", task: { ...TASK, forced: false } });
+  expect([is("background"), is("stopping"), is("running")]).toEqual([true, true, true]);
+  panel.report({ ...STEP, phase: "cancelled" });
+  expect([is("background"), is("stopping"), is("cancelled")]).toEqual([true, false, true]);
+
+  const stopped = new SubAgentPanel();
+  const other = hosted(stopped.element);
+  stopped.report({ ...STEP, phase: "stop_requested" });
+  expect(reached(other, "div::part(subagent-stopping)")).toEqual([stopped.element]);
+});
+
+it("names the Cancel that stops at once, and a Stop whose request is out", async () => {
+  let answer: (result: { ok: true }) => void = () => {};
+  const port = {
+    available: () => true,
+    send: async () => ({ ok: true }) as const,
+    stop: () =>
+      new Promise<{ ok: true }>((resolve) => {
+        answer = resolve;
+      }),
+  };
+  const task = new SubAgentPanel(DEFAULT_UI_STRINGS, port);
+  const host = hosted(task.element);
+  const force = () => reached(host, "div::part(subagent-cancel-force)");
+  task.report({ ...STEP, phase: "backgrounded", task: TASK });
+  expect(force()).toEqual([]);
+  task.report({ ...STEP, phase: "cancel_requested", task: { ...TASK, forced: false } });
+  expect(force()).toEqual([task.element.querySelector(".subagent-cancel")]);
+
+  const panel = new SubAgentPanel(DEFAULT_UI_STRINGS, port);
+  const card = document.createElement("div");
+  card.setAttribute("data-status", "pending");
+  const region = document.createElement("div");
+  region.className = "tool-call-subagent";
+  region.append(panel.element);
+  card.append(region);
+  const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+  const grouped = hosted(group.element);
+  group.add(card, "delegate");
+  panel.report({ ...STEP, phase: "stoppable" });
+  const sending = () => [
+    ...reached(grouped, "div::part(tool-group-stop-sending)"),
+    ...reached(grouped, "div::part(subagent-stop-sending)"),
+  ];
+  group.refresh();
+  expect(sending()).toEqual([]);
+  const stop = panel.element.querySelector(".subagent-stop") as HTMLButtonElement;
+  stop.click();
+  group.refresh();
+  expect(sending()).toEqual([group.element.querySelector(".tool-group-stop"), stop]);
+  answer({ ok: true });
+  await vi.waitFor(() => expect(stop.hasAttribute("aria-disabled")).toBe(false));
+  group.refresh();
+  expect(sending()).toEqual([]);
+});
+
+it("names how each call of a sub-agent went", () => {
+  const panel = new SubAgentPanel();
+  const host = hosted(panel.element);
+  const call = (toolCallId: string, ok: boolean | null) =>
+    panel.report({ ...STEP, phase: "tool_call", tool: { toolCallId, name: "search", ok } });
+  const rows = (state: string) =>
+    reached(host, `div::part(subagent-step-${state})`).map((row) =>
+      row.getAttribute("data-tool-call-id"),
+    );
+  for (const id of ["a", "b", "c"]) {
+    call(id, null);
+  }
+  expect(rows("running")).toEqual(["a", "b", "c"]);
+  call("b", true);
+  call("c", false);
+  expect([rows("running"), rows("done"), rows("failed")]).toEqual([["a"], ["b"], ["c"]]);
+  expect(reached(host, "div::part(subagent-step)")).toHaveLength(3);
+});
+
+it("names the kinds of a surface's components a page gives a look of its own", () => {
+  const drawn = drawSurface({
+    components: [
+      {
+        id: "root",
+        component: "Column",
+        children: ["body", "small", "face", "wide", "known", "none", "go", "main", "bare"],
+      },
+      { id: "body", component: "Text", text: "Body" },
+      { id: "small", component: "Text", text: "Small", variant: "caption" },
+      {
+        id: "face",
+        component: "Image",
+        url: "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
+        variant: "avatar",
+      },
+      { id: "wide", component: "Image", url: "data:image/gif;base64,R0lGODlhAQABAAAAACw=" },
+      { id: "known", component: "Icon", name: "check" },
+      { id: "none", component: "Icon", name: { "@path": "/icon" } },
+      { id: "go", component: "Button", child: "go-text" },
+      { id: "go-text", component: "Text", text: "Go" },
+      { id: "main", component: "Button", child: "main-text", variant: "primary" },
+      { id: "main-text", component: "Text", text: "Main" },
+      { id: "bare", component: "Button", child: "bare-text", variant: "borderless" },
+      { id: "bare-text", component: "Text", text: "Bare" },
+    ],
+    data: { icon: "no-such-icon" },
+  });
+  const host = hosted(drawn.node);
+  const at = (part: string) => reached(host, `div::part(${part})`);
+  const control = (id: string) => drawn.byId(id).querySelector("button");
+  expect(at("a2ui-text-caption")).toEqual([drawn.byId("small")]);
+  expect(at("a2ui-image-avatar")).toEqual([drawn.byId("face")]);
+  expect(at("a2ui-icon-unknown")).toEqual([drawn.byId("none")]);
+  expect(at("a2ui-button-control-primary")).toEqual([control("main")]);
+  expect(at("a2ui-button-control-borderless")).toEqual([control("bare")]);
+  expect(at("a2ui-image")).toHaveLength(2);
+  expect(at("a2ui-text")).toHaveLength(5);
+  expect(at("a2ui-button-control")).toHaveLength(3);
+  drawn.model.set("/icon", "check");
+  expect(at("a2ui-icon-unknown")).toEqual([]);
+  expect(at("a2ui-icon")).toHaveLength(2);
+});
+
+it("names a chosen option, and one drawn as a chip", () => {
+  const picker = (id: string, displayStyle?: string) => ({
+    id,
+    component: "ChoicePicker",
+    options: [
+      { label: "One", value: "one" },
+      { label: "Two", value: "two" },
+    ],
+    value: { "@path": `/${id}` },
+    displayStyle,
+  });
+  const drawn = drawSurface({
+    components: [
+      { id: "root", component: "Column", children: ["list", "chips"] },
+      picker("list"),
+      picker("chips", "chips"),
+    ],
+    data: { list: ["one"], chips: [] },
+  });
+  const host = hosted(drawn.node);
+  const at = (part: string) =>
+    reached(host, `div::part(a2ui-choice-picker-option${part})`).map((node) => node.textContent);
+  expect(at("-selected")).toEqual(["One"]);
+  expect(at("-chip")).toEqual(["One", "Two"]);
+  (drawn.byId("list").querySelectorAll("input")[1] as HTMLInputElement).click();
+  expect(at("-selected")).toEqual(["Two"]);
+  expect(at("")).toEqual(["One", "Two", "One", "Two"]);
+});
+
+it("names an input's failing check by how bad it is, and the control it makes invalid", () => {
+  const checks = [
+    {
+      condition: { "@call": "required", args: { value: { "@path": "/name" } } },
+      message: "Needed.",
+    },
+  ];
+  const drawn = drawSurface({
+    components: [
+      { id: "root", component: "Column", children: ["field", "box", "pick"] },
+      { id: "field", component: "TextField", value: { "@path": "/text" }, "@checks": checks },
+      { id: "box", component: "CheckBox", value: { "@path": "/on" }, "@checks": checks },
+      {
+        id: "pick",
+        component: "ChoicePicker",
+        options: [{ label: "One", value: "one" }],
+        value: { "@path": "/pick" },
+        "@checks": checks,
+      },
+    ],
+    data: { text: "", on: false, pick: [], name: "" },
+  });
+  const host = hosted(drawn.node);
+  const invalid = () =>
+    ["text-field-input", "check-box-input", "choice-picker"].flatMap((own) =>
+      reached(host, `div::part(a2ui-${own}-invalid)`),
+    );
+  const messages = (state: string) =>
+    ["text-field", "check-box", "choice-picker"].flatMap((own) =>
+      reached(host, `div::part(a2ui-${own}-message${state})`),
+    );
+  // Quiet until the user has been at each.
+  expect([invalid(), messages("-error")]).toEqual([[], []]);
+  const field = drawn.byId("field").querySelector("input") as HTMLInputElement;
+  field.dispatchEvent(new Event("blur"));
+  const box = drawn.byId("box").querySelector("input") as HTMLInputElement;
+  const pick = drawn.byId("pick").querySelector("input") as HTMLInputElement;
+  box.click();
+  pick.click();
+  expect(invalid()).toEqual([field, box, drawn.byId("pick")]);
+  expect(messages("-error")).toEqual(messages(""));
+  expect(messages("-error")).toHaveLength(3);
+  expect(messages("-warning")).toEqual([]);
+  drawn.model.set("/name", "Ada");
+  expect([invalid(), messages("-error"), messages("-warning")]).toEqual([[], [], []]);
+});
+
+it("tells an input's warning from an error, and leaves its control valid", () => {
+  const drawn = drawSurface({
+    components: [
+      { id: "root", component: "TextField", "@checks": [{ condition: { "@call": "warn" } }] },
+    ],
+    functions: { warn: () => ({ valid: false, severity: "warning", message: "Looks short." }) },
+  });
+  const host = hosted(drawn.node);
+  drawn.node.querySelector("input")?.dispatchEvent(new Event("blur"));
+  expect(reached(host, "div::part(a2ui-text-field-message-warning)")).toHaveLength(1);
+  expect(reached(host, "div::part(a2ui-text-field-message-error)")).toEqual([]);
+  expect(reached(host, "div::part(a2ui-text-field-input-invalid)")).toEqual([]);
 });

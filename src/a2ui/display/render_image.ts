@@ -1,3 +1,4 @@
+import { nameState } from "../../ui/name_state.js";
 import type { A2uiComponent } from "../core/a2ui_component.js";
 import type { SurfaceScope } from "../core/surface_scope.js";
 import { safeUrl } from "../safe_url.js";
@@ -24,6 +25,7 @@ export function renderImage(
   const variant = choice(component["variant"], VARIANTS, "mediumFeature");
   element.dataset["variant"] = variant;
   element.dataset["fit"] = choice(component["fit"], FITS, variant === "header" ? "cover" : "fill");
+  nameState(element, "a2ui-image-avatar", variant === "avatar");
   element.alt = "";
   element.decoding = "async";
   element.referrerPolicy = "no-referrer";

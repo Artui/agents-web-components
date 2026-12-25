@@ -116,9 +116,9 @@ export type ToolPayload =
       readonly args: Record<string, unknown>;
       /**
        * Set where a person is asked to approve this call: on each card that asks, and on the
-       * tool card an approval sits on, which asks the formatter again then. What is rounded
-       * or left out here, they may approve without having read it. View raw stays beside
-       * what the host draws, with the exact call.
+       * call's own tool card, which asks the formatter again then and stays so once answered.
+       * What is rounded or left out here, they may approve without having read it. View raw
+       * stays beside what the host draws, with the exact call. `args` is then a copy.
        */
       readonly asked?: true;
       /** Who makes the call. Absent, the agent does; set, `toolName` is not one of the host's own. */
@@ -570,17 +570,20 @@ export class ToolCallCard {
     }
     const displays = this.#argumentDisplays;
     try {
+      const raw = JSON.stringify(this.args, null, 2);
       this.#redraw(this.#argsSection, () => {
         const hostDrawn = this.#renderPayload(
           this.#argsSection,
           {
             kind: "arguments",
             toolName: this.#name,
-            args: this.args,
-            ...(this.#exactArguments ? { asked: true } : {}),
+            // A copy once asked: a formatter that changes it must not change the call being approved.
+            ...(this.#exactArguments
+              ? { args: JSON.parse(raw) as Record<string, unknown>, asked: true }
+              : { args: this.args }),
           },
           this.args,
-          JSON.stringify(this.args, null, 2),
+          raw,
           {
             ...(displays === undefined ? {} : { arguments: displays }),
             ...this.#locale,
