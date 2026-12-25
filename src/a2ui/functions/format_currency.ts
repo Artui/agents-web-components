@@ -3,7 +3,7 @@ import { toBoolean } from "../core/to_boolean.js";
 import { numberArg, stringArg } from "./utils.js";
 
 /** `formatCurrency`: `value` in the ISO 4217 `currency` through `Intl.NumberFormat`, with `decimals` and `grouping`. */
-export const formatCurrency: A2uiFunction = (args) => {
+export const formatCurrency: A2uiFunction = (args, { locale }) => {
   const options: Intl.NumberFormatOptions = {
     style: "currency",
     currency: stringArg(args["currency"], "currency"),
@@ -14,5 +14,5 @@ export const formatCurrency: A2uiFunction = (args) => {
     options.minimumFractionDigits = decimals;
     options.maximumFractionDigits = decimals;
   }
-  return new Intl.NumberFormat(undefined, options).format(numberArg(args["value"], "value"));
+  return new Intl.NumberFormat(locale, options).format(numberArg(args["value"], "value"));
 };

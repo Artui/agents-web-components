@@ -25,11 +25,13 @@ interface Drawn {
  * surface being typed into keeps its values. `controlFor` is asked for what
  * stands under the message's surfaces once one of them drew; while it answers
  * with the element already there, a redraw replaces the surfaces around it.
+ * `locale` is the language the catalog's functions write in.
  */
 export function a2uiRenderer(
   catalogs: OperationsOptions["catalogs"],
   onAction: (action: UserAction) => void,
   onError: (message: A2uiErrorMessage) => void,
+  locale: () => string | undefined,
   controlFor: (messageId: string) => HTMLElement | null = () => null,
 ): ActivityRenderer {
   const drawn = new WeakMap<Node, Drawn>();
@@ -51,6 +53,7 @@ export function a2uiRenderer(
       catalogs,
       functions: BASIC_FUNCTIONS,
       live,
+      locale,
       nextId,
       onAction,
       onError: (error) => {

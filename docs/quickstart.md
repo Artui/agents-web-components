@@ -274,7 +274,8 @@ from the conversation's user messages, or `null` before anything is said. An
 
 `colorScheme` is the scheme the panel is drawn in now (`"light"` or `"dark"`); a change of the
 `theme` attribute fires `ag-ui-theme` with `{ scheme }`. `locale` is the nearest `lang` attribute,
-looked for past any shadow root the element is in, else the browser's language.
+looked for past any shadow root the element is in, else the browser's language, which also stands in for
+a value that is no language tag, such as `de_DE`.
 `tokenValues(names)` returns the values the panel computes for the custom properties `names` (a
 colour resolved in the current scheme), leaving out any it does not declare. `./mcp-apps` hands a view the theme through these three.
 

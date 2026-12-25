@@ -76,6 +76,7 @@ export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => v
       void chat.run(actionRequest(action, randomRunId()));
     },
     onError,
+    () => chat.locale,
     saves?.controlFor,
   );
   chat.registerActivityRenderer({

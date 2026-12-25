@@ -1,4 +1,5 @@
 import { fillUiString } from "../fill_ui_string.js";
+import { nearestLocale } from "../nearest_locale.js";
 import { prettifyToolName } from "../progress/prettify_tool_name.js";
 import type { GrantableTool, RoutineDraft } from "./routines_client.js";
 import type { RoutinesStrings } from "./routines_strings.js";
@@ -28,7 +29,7 @@ export interface RoutineForm {
  * falling back to the built-in fields. The form writes the routine's values
  * into the host's plugged controls and reads its data-routine-minute-step as
  * it is built; without `host` it does so a microtask later, from the shadow
- * root it was shown in.
+ * root it was shown in, and names the weekdays in the browser's language.
  */
 export function buildRoutineForm(
   draft: RoutineDraft,
@@ -120,6 +121,7 @@ export function buildRoutineForm(
   const days = document.createElement("div");
   days.className = "routine-days";
   const held = draft.schedule.kind === "weekly" ? draft.schedule.weekdays : [0, 1, 2, 3, 4];
+  const locale = host === null ? undefined : nearestLocale(host);
   const dayBoxes = [0, 1, 2, 3, 4, 5, 6].map((day) => {
     const chip = document.createElement("label");
     chip.className = "routine-day";
@@ -133,7 +135,7 @@ export function buildRoutineForm(
     };
     box.addEventListener("change", paint);
     paint();
-    chip.append(box, weekdayName(day));
+    chip.append(box, weekdayName(day, locale));
     days.append(chip);
     return box;
   });

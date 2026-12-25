@@ -14,4 +14,6 @@ export interface FunctionContext {
    * without it.
    */
   readonly userActivation: boolean;
+  /** The language to write numbers and names in, as `Intl` takes it; `undefined` is the browser's. */
+  readonly locale: string | undefined;
 }

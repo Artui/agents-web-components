@@ -443,7 +443,7 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.skills.bundle.js": { minified: 33_000, gzip: 10_000 },
   "dist/agents-web-components.answer.bundle.js": { minified: 117_000, gzip: 40_000 },
   "dist/agents-web-components.connectors.bundle.js": { minified: 56_000, gzip: 16_000 },
-  "dist/agents-web-components.widget.bundle.js": { minified: 242_000, gzip: 81_000 },
+  "dist/agents-web-components.widget.bundle.js": { minified: 250_000, gzip: 81_000 },
 };
 
 /**

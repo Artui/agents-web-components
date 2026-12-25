@@ -26,6 +26,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that finds one of these elements by its exact attribute, `[part="subagent"]`, needs `[part~="subagent"]`; a `::part()`
   rule needs no change.
 
+### Fixed
+
+- **Dates, numbers and weekdays outside the tool cards follow the page's language**, the nearest `lang` attribute, as
+  the tool and approval cards do; they followed the browser's, so a German page in an English browser had German text
+  around English dates. It covers when a widget was saved, read or printed, the date `data-print-page-header` prints,
+  the weekdays in the routine form, and what a surface's `formatNumber`, `formatCurrency`, `formatDate` and `pluralize`
+  write, in the chat and in a widget. Times stay in the viewer's time zone.
+  A `lang` that is no language tag (`de_DE`) counts as none everywhere, `<ag-ui-chat>`'s `locale` included, which gave
+  it back as written: a fraction on a tool card then drew unformatted.
+  Host opt-in: none, but a page whose `lang` is not its viewer's browser language reads differently, and a page that
+  says `lang="en"` around text in another language now gets English dates in it: set `lang` to the language of the text.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added

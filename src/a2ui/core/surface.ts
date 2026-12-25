@@ -23,6 +23,8 @@ export interface SurfaceOptions {
   readonly components: Readonly<Record<string, ComponentRenderer>>;
   readonly functions: Readonly<Record<string, A2uiFunction>>;
   readonly live: boolean;
+  /** Read at each call for {@link FunctionContext.locale}; absent, functions write in the browser's. */
+  readonly locale?: () => string | undefined;
   readonly onAction: (action: UserAction) => void;
   /** Each distinct error once per surface, in the order it was found. */
   readonly onError: (error: A2uiError) => void;
@@ -231,6 +233,7 @@ export class Surface {
       call: (inner, innerArgs) =>
         this.#call(place, { "@call": inner, args: innerArgs }, userActivation, code),
       userActivation,
+      locale: this.#options.locale?.(),
     };
     try {
       return fn(args, context);

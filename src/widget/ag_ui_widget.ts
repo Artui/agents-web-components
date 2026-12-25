@@ -452,7 +452,12 @@ export class AgUiWidget extends HTMLElement {
       lines: () => (still() ? this.#onPaper() : []),
       signal: () => this.#life.signal,
     };
-    return printOnPaper(shown.detail.title, [item], this.getAttribute(PAGE_HEADER));
+    return printOnPaper(
+      shown.detail.title,
+      [item],
+      this.getAttribute(PAGE_HEADER),
+      nearestLocale(this),
+    );
   }
 
   /**
@@ -640,6 +645,7 @@ export class AgUiWidget extends HTMLElement {
     const options: OperationsOptions = {
       catalogs: this.#renderers,
       functions: BASIC_FUNCTIONS,
+      locale: () => nearestLocale(this),
       live: detail.live,
       gate,
       nextId: this.#nextId,
@@ -1170,7 +1176,7 @@ export class AgUiWidget extends HTMLElement {
       savedAt === null
         ? ""
         : fillUiString(detail?.savedBy ? strings.savedBy : strings.savedAt, {
-            time: timeInWords(savedAt),
+            time: timeInWords(savedAt, nearestLocale(this)),
             name: detail?.savedBy ?? "",
           });
     const frozen = detail?.live ? detail.frozen.map((path) => this.#nameOf(path)) : [];
@@ -1228,7 +1234,7 @@ export class AgUiWidget extends HTMLElement {
     const at = (this.#readAt ?? new Date()).toISOString();
     time.dateTime = at;
     time.textContent = fillUiString(this.#readAt === null ? strings.printedAt : strings.readAt, {
-      time: timeInWords(at),
+      time: timeInWords(at, nearestLocale(this)),
     });
     const failed = part("p", "failed");
     failed.textContent = this.#stale && strings[this.#stale];
