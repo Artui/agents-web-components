@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import type { ToolPayloadFormatter } from "../../src/ui/progress/tool_call_card.js";
 import { makeFakeAgent } from "../helpers/fake_agent.js";
 
 const MARKUP_TITLE = '<img src="x" data-pwned="label">Room';
@@ -59,6 +60,7 @@ async function settle(): Promise<void> {
 async function mount(
   display: string | null = "full",
   args: Record<string, unknown> = ARGS,
+  format: ToolPayloadFormatter | null = null,
 ): Promise<ShadowRoot> {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: () => Promise.resolve(CATALOG) }));
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
@@ -71,6 +73,7 @@ async function mount(
   el.setAttribute("data-tools-url", "/agent/tools/");
   el.style.setProperty("--ag-ui-width", "240px");
   el.approveWithEdits = true;
+  el.formatToolPayload = format;
   el.agentFactory = () =>
     makeFakeAgent({
       script: (emit, params) => {
@@ -170,6 +173,37 @@ describe("the approval form at a 240px panel", () => {
       }
       expect(getComputedStyle(one(root, ".approval .tool-call-fields")).display).toBe("none");
       expect(getComputedStyle(one(root, ".approval-modes")).display).toBe("none");
+    },
+  );
+
+  it.each(["full", "compact", "inline"])(
+    "holds what a host's formatter draws, and its View raw, inside the card under %s, until Edit opens",
+    async (display) => {
+      const root = await mount(display, ARGS, (payload) => {
+        if (payload.kind !== "arguments") {
+          return null;
+        }
+        const wide = document.createElement("div");
+        wide.style.width = "900px";
+        wide.textContent = "The host's own";
+        return wide;
+      });
+      const card = one(root, ".approval").getBoundingClientRect();
+      const region = one(root, ".approval .tool-call-args");
+      const toggle = one(root, ".approval .tool-call-raw-toggle");
+      for (const drawn of [region, toggle]) {
+        expect(inside(drawn.getBoundingClientRect(), card), drawn.className).toBe(true);
+        expect(drawn.getBoundingClientRect().height).toBeGreaterThan(0);
+      }
+      expect(getComputedStyle(region).whiteSpace).toBe("normal");
+      toggle.click();
+      expect(getComputedStyle(region).whiteSpace).toBe("pre-wrap");
+      expect(inside(region.getBoundingClientRect(), card)).toBe(true);
+
+      one(root, ".approval-mode--fields").click();
+      await settle();
+      expect(region.getBoundingClientRect().height).toBe(0);
+      expect(toggle.getBoundingClientRect().height).toBe(0);
     },
   );
 

@@ -53,7 +53,7 @@ export interface ToolDispatchHost {
   readonly approveWithEdits: () => boolean;
   /** The element's `locale`, read per card: a card that asks draws dates and fractions in it. */
   readonly locale: () => string;
-  /** The element's `formatToolPayload`, asked by the card that confirms a call. */
+  /** The element's `formatToolPayload`, asked by the cards that confirm or approve a call. */
   readonly formatToolPayload: ToolPayloadFormatter;
   /** The element's `approvalRenderer`. */
   readonly approvalRenderer: () => ApprovalRenderer | null;
@@ -211,6 +211,9 @@ export class ToolDispatch {
         return decision;
       };
       const renderer = this.#host.confirmationRenderer();
+      // Whoever asks: beside a host's dialog this card is the only list the chat draws. Before
+      // the confirmation, so a formatter that returns one node for both leaves it on the question.
+      card.showExactArguments();
       // Asking for as long as the prompt is open, so a step row reads "waiting for you".
       card.setAsking(true);
       this.#announceAwaitingDecision(1);
@@ -359,6 +362,7 @@ export class ToolDispatch {
                     editedArgs = args;
                   },
                   display,
+                  formatPayload: this.#host.formatToolPayload,
                   ...redrawable,
                 }),
               )
