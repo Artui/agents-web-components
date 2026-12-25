@@ -1,9 +1,10 @@
 import { ICON_VOICE } from "../../constants.js";
 import type { TranscribeHandler } from "../../core/transcribe_audio.js";
 import { fillUiString } from "../fill_ui_string.js";
+import { nameState } from "../name_state.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 
-/** Lifecycle of the mic button, reflected on its `data-state` for CSS. */
+/** Lifecycle of the mic button, reflected on its `data-state` and, but for `idle`, in its part names. */
 type VoiceState = "idle" | "recording" | "transcribing";
 
 /**
@@ -38,9 +39,10 @@ export interface VoiceInputOptions {
  *
  * Click to start recording, which prompts for mic permission, and again to stop
  * and transcribe. The button reflects its `idle` / `recording` / `transcribing`
- * state on `data-state` for theming and is exposed as `part="voice-button"`; a
- * capture or transcription failure returns it to idle and surfaces the message
- * on its tooltip.
+ * state on `data-state` and is exposed as `part="voice-button"`, with
+ * `voice-button-recording` or `voice-button-transcribing` beside it for a page's
+ * CSS while that lasts; a capture or transcription failure returns it to idle and
+ * surfaces the message on its tooltip.
  *
  * Pure DOM. The host mounts {@link element} in the input row.
  */
@@ -262,6 +264,8 @@ export class VoiceInput {
   #setState(state: VoiceState): void {
     this.#state = state;
     this.element.dataset["state"] = state;
+    nameState(this.element, "voice-button-recording", state === "recording");
+    nameState(this.element, "voice-button-transcribing", state === "transcribing");
     const label = this.#labelFor(state);
     this.element.title = label;
     this.element.setAttribute("aria-label", label);
