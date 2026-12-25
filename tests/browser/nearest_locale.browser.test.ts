@@ -8,6 +8,7 @@ import { buildRoutineForm } from "../../src/ui/routines/build_routine_form.js";
 import { DEFAULT_UI_STRINGS } from "../../src/ui/ui_strings.js";
 import type { AgUiWidget } from "../../src/widget/ag_ui_widget.js";
 import { defineWidget } from "../../src/widget/define_widget.js";
+import recorded from "../fixtures/routines.json";
 import { type Emit, makeFakeAgent } from "../helpers/fake_agent.js";
 
 /**
@@ -148,6 +149,63 @@ function weekdays(): string[] {
   return [...form.querySelectorAll(".routine-day")].map((day) => day.textContent ?? "");
 }
 
+const NEXT_AT = "2026-12-01T09:00:00Z";
+const LAST_AT = "2026-10-06T07:30:00Z";
+const nextIn = (locale: string | undefined) =>
+  inLocale(
+    locale,
+    {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: VIEWER_ZONE,
+    },
+    new Date(NEXT_AT),
+  );
+const lastIn = (locale: string | undefined) =>
+  inLocale(
+    locale,
+    {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: VIEWER_ZONE,
+    },
+    new Date(LAST_AT),
+  );
+
+/** One routine's schedule, next run and last run, as the chat's routines view lists them. */
+async function routineRow(): Promise<string[]> {
+  const routine = {
+    ...recorded.answers.created.body,
+    id: "1",
+    schedule: { kind: "weekly", weekdays: [0, 2], at: "18:05" },
+    timezone: VIEWER_ZONE,
+    enabled: true,
+    nextFireAt: NEXT_AT,
+  };
+  const run = { runId: "r", threadId: "t", state: "finished", startedAt: LAST_AT };
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
+    Response.json(
+      String(input).includes("/runs") ? { runs: [run] } : { routines: [routine], grantable: [] },
+    ),
+  );
+  const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+  chat.setAttribute("endpoint", "/agent/");
+  chat.setAttribute("placement", "embedded");
+  chat.setAttribute("data-routines-url", "/routines/");
+  document.body.append(chat);
+  await vi.waitUntil(() => chat.shadowRoot !== null);
+  chat.openRoutines();
+  const read = (part: string) =>
+    chat.shadowRoot?.querySelector(`[part~="${part}"]`)?.textContent ?? "";
+  await vi.waitUntil(() => read("routine-last").includes(","));
+  return ["routine-schedule", "routine-next", "routine-last"].map(read);
+}
+
 /** The date the page's own box prints, from the sheet a print puts on the page. */
 async function printedDate(element: AgUiWidget): Promise<string> {
   void element.print();
@@ -187,6 +245,17 @@ describe("a page whose lang is not the browser's", () => {
     document.documentElement.lang = "de";
     expect(weekdays()).toEqual(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]);
   });
+
+  it("lists a routine's schedule, next run and last run in the page's language", async () => {
+    document.documentElement.lang = "de";
+    const [schedule, next, last] = await routineRow();
+    expect.soft(schedule).toBe("Mo und Mi at 18:05");
+    expect.soft(next).toBe(`Next ${nextIn("de")}`);
+    expect.soft(last).toBe(`Finished, ${lastIn("de")}`);
+    // The premise: the browser writes both another way.
+    expect(nextIn("de")).not.toBe(nextIn(undefined));
+    expect(lastIn("de")).not.toBe(lastIn(undefined));
+  });
 });
 
 describe.each([null, "", "de_DE", "not a language"])("a page whose lang is %j", (lang) => {
@@ -205,5 +274,13 @@ describe.each([null, "", "de_DE", "not a language"])("a page whose lang is %j", 
       inLocale(undefined, { dateStyle: "medium" }, new Date()),
     );
     expect(weekdays()).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+  });
+
+  it("lists a routine in the browser's language", async () => {
+    expect((await routineRow()).map((line) => line.replace(/\s/g, " "))).toEqual([
+      "Mon and Wed at 6:05 PM",
+      `Next ${nextIn(undefined)}`.replace(/\s/g, " "),
+      `Finished, ${lastIn(undefined)}`.replace(/\s/g, " "),
+    ]);
   });
 });
