@@ -346,6 +346,18 @@ describe("ToolCallCard.showExactArguments, over control characters", () => {
     expect(region(drawn).textContent).toBe(String.raw`pay\u007fee`);
   });
 
+  it("writes them as escapes in the line naming its connector, which stays where it was", () => {
+    const connector = { id: "1", name: "Mail\u202eevil", host: "a\u200b.example", editable: true };
+    const drawn = new ToolCallCard("t", {}, "T", DEFAULT_UI_STRINGS, { metadata: { connector } });
+    const line = () => drawn.element.querySelector(".tool-call-head + .connector-provenance");
+    expect(line()?.textContent).toBe("From Mail\u202eevil (a\u200b.example), your connector");
+    drawn.showExactArguments();
+    expect(line()?.textContent).toBe(
+      String.raw`From Mail\u202eevil (a\u200b.example), your connector`,
+    );
+    expect(drawn.element.querySelectorAll(".connector-provenance")).toHaveLength(1);
+  });
+
   it("leaves the result of an asked call as it came", () => {
     const drawn = card(undefined, ARGS);
     drawn.showExactArguments();

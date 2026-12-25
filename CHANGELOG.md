@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`PollWait`, the type of a `RemoteConversationStore`'s `wait`, can be imported from the package.** `wait`, the last
+  parameter of the constructor, sets the time between two polls of the thread list for a store you build yourself. On an
+  element without a `data-threads-url`, `data-poll-interval` does not reach such a store. The parameter is not new, and
+  [the docs](https://artui.github.io/agents-web-components/durability/#who-the-stored-conversation-belongs-to-user-key)
+  now show it.
+
+  Host opt-in: none. Nothing changes for a host that does not pass `wait`.
+
+### Fixed
+
+- **A small table of very many columns and rows can no longer hold the page.** The markdown parser fills each row of a
+  table out to the width of its header, so a header of 1,500 columns over 1,500 rows of a single `|`, 9 KB in all, was
+  2 million cells and took over 7 seconds to draw. The cells now count towards the work a message may take, and one
+  whose tables have more than about 150,000 in all is drawn as typed, and reads as typed in a thread's preview. The most
+  that any of 9,000 markdown files held was 4,410.
+  Host opt-in: none.
+
+- **A long run of unclosed emphasis can no longer hold the page.** For each `**`, `__` or `~~` left open the markdown
+  parser goes over every mark after it, so 40 KB of `**a *b* ` repeated took 6 seconds to read and 64 KB took 15. That
+  matching now counts towards the work a message may take, as does the text inside emphasis for each level it is nested,
+  so such a message is drawn as typed, from about 8 KB of the worst of them, and reads as typed in a thread's preview.
+  9,000 markdown files read as they did before.
+  Host opt-in: none.
+
+## [0.67.0] — 2026-12-25
+
+### Added
+
 - **A page's CSS can style the states of the composer's controls, a code block's Copy button and an approval's edit
   fields**, which it could see only as attributes. Each is a second name beside the element's own:
   - `voice-button-recording` and `voice-button-transcribing` on the mic button;
@@ -21,14 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on the plain name also beats the component's colour for the state, so write the rule for the state after it. A test
   that finds one of these elements by its exact attribute, `[part="approval-field"]`, needs `[part~="approval-field"]`;
   a `::part()` rule needs no change.
-
-- **`PollWait`, the type of a `RemoteConversationStore`'s `wait`, can be imported from the package.** `wait`, the last
-  parameter of the constructor, sets the time between two polls of the thread list for a store you build yourself. On an
-  element without a `data-threads-url`, `data-poll-interval` does not reach such a store. The parameter is not new, and
-  [the docs](https://artui.github.io/agents-web-components/durability/#who-the-stored-conversation-belongs-to-user-key)
-  now show it.
-
-  Host opt-in: none. Nothing changes for a host that does not pass `wait`.
 
 ### Fixed
 
@@ -47,6 +67,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Long runs of overlapping emphasis are not covered and stay slow. What reaches the limit is
   [in the docs](https://artui.github.io/agents-web-components/messages/#markdown-rendering).
   Host opt-in: none.
+
+## [0.66.0] — 2026-12-25
+
+### Added
+
+- **`ag-ui-missed-calls` tells a page of the calls that no `ag-ui-run-finished` lists**, so a page that refetches when
+  the agent changed something no longer misses them: what a run did before it waited for an approval, the approved
+  call itself, what a run did when its approval was answered elsewhere while its thread is on screen, and what one did
+  after the chat lost it. `detail` is `{ threadId, tools }` (`MissedCallsDetail`, and `MISSED_CALLS_EVENT` for the
+  name), with `tools` as in `ag-ui-run-finished` and never empty. A call that ran is listed once across the two
+  events, also after a reload, with one exception: a page can hear twice of a call that was still open when its run
+  was cut off, by a lost connection, a switch of thread or a Stop. `ag-ui-run-finished` lists it then, perhaps before
+  it wrote anything, so it is listed once more when it has run. A listener has to stand that; one that refetches does.
+  See [the docs](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story). Host opt-in: a
+  page that refetches on `ag-ui-run-finished` adds the same listener for `ag-ui-missed-calls`. Without it the page
+  hears what it heard, and stays stale after these calls as before. No run gets a second `ag-ui-run-finished` for
+  them.
+
+### Fixed
 
 - **Dates, numbers and weekdays outside the tool cards follow the page's language**, the nearest `lang` attribute, as
   the tool and approval cards do; they followed the browser's, so a German page in an English browser had German text
@@ -76,31 +115,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A blank or unseen value reads as something on every card that asks about a call.** A string of only spaces or line
   breaks drew as an empty cell; it now reads as its JSON text, quotes included: `" "`, `"\n"`. Characters that do not
   show, or that turn the text around them, were written as escapes on a saved widget's consent card only; a
-  confirmation, an approval (its prompt, there and in the inbox, and its field labels too) and an MCP App's or
-  connector's question (the message, link and names it quotes too) now write them the same way, View raw included, as
-  does the tool card of a call once a person is asked about it. Text that uses them on purpose shows them too: a
-  family emoji reads with `\u200d` between its faces, an emoji drawn in color by a variation selector is followed by
-  `\ufe0f`, and Arabic, Hebrew and Persian text shows its direction marks (`\u200f`) and zero-width non-joiners
-  (`\u200c`). What is sent is unchanged, edit fields hold the real text, and a tool card nobody is asked about draws
-  as before. Host opt-in: none.
+  confirmation, an approval (its prompt, there and in the inbox, its thread's title in the inbox, its field labels,
+  its connector and the tool of Always allow too) and an MCP App's or connector's question (the message, link and
+  names it quotes too) now write them the same way, View raw included, as does the tool card of a call once a person
+  is asked about it. Text that uses them on purpose shows them too: a family emoji reads with `\u200d` between its
+  faces, an emoji drawn in color by a variation selector is followed by `\ufe0f`, and Arabic, Hebrew and Persian text
+  shows its direction marks (`\u200f`) and zero-width non-joiners (`\u200c`). What is sent is unchanged, edit fields
+  hold the real text, and a tool card nobody is asked about draws as before. Host opt-in: none.
 
 - **A result whose row label is an object or a list opens.** Such a label could throw as the row's title was written,
   leaving the result with nothing to open; it is now titled by its JSON text. A card redrawn under a tool catalog that
   lands late also keeps its View raw control when that redraw fails, where the control went and the old rows stayed.
   Host opt-in: none.
 
-- **A small table of very many columns and rows can no longer hold the page.** The markdown parser fills each row of a
-  table out to the width of its header, so a header of 1,500 columns over 1,500 rows of a single `|`, 9 KB in all, was
-  2 million cells and took over 7 seconds to draw. The cells now count towards the work a message may take, and one
-  whose tables have more than about 150,000 in all is drawn as typed, and reads as typed in a thread's preview. The most
-  that any of 9,000 markdown files held was 4,410.
+- **An approval answered elsewhere leaves the chat.** Answered in another tab or an inbox, it stayed on offer with the
+  composer on Stop until the person pressed it. The chat now takes it away at the next check of `data-thread-status`,
+  `data-poll-runs` or `checkRuns()`, and draws the run that went on. A check that cannot learn what the thread waits
+  on changes nothing. `checkRuns()` resolves `true` while the chat only offers an approval, where it said `false`.
+  Host opt-in: none, for a chat that checks for runs.
+
+- **An approval given here just after one given elsewhere no longer sends the person's message again.** The server
+  refuses the second answer while the run goes on, and under `data-detach-runs` the chat took that for a refused
+  message: once the run was over it sent the turn again, and the agent did the whole of it twice. The chat now follows
+  the run that goes on, and sends nothing.
   Host opt-in: none.
 
-- **A long run of unclosed emphasis can no longer hold the page.** For each `**`, `__` or `~~` left open the markdown
-  parser goes over every mark after it, so 40 KB of `**a *b* ` repeated took 6 seconds to read and 64 KB took 15. That
-  matching now counts towards the work a message may take, as does the text inside emphasis for each level it is nested,
-  so such a message is drawn as typed, from about 8 KB of the worst of them, and reads as typed in a thread's preview.
-  9,000 markdown files read as they did before.
+- **A run whose connection dropped part way is drawn once it is over.** Under `data-detach-runs` the server finishes
+  such a run, but the chat kept the "connection lost" message until the thread was opened again. The next check now
+  draws what the run stored in its place, and `ag-ui-run-finished` still fires once, as `"failed"`.
+  Host opt-in: none.
+
+- **A run left and joined again no longer lists its calls twice.** Its log is replayed from the start, so the second
+  `ag-ui-run-finished` named the calls the first had. It now lists only the later ones, and may list none. A call that
+  was still open when the run was left is listed again once it has run.
   Host opt-in: none.
 
 ## [0.65.0] — 2026-12-25
@@ -3641,7 +3688,9 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.65.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.67.0...HEAD
+[0.67.0]: https://github.com/Artui/agents-web-components/compare/v0.66.0...v0.67.0
+[0.66.0]: https://github.com/Artui/agents-web-components/compare/v0.65.0...v0.66.0
 [0.65.0]: https://github.com/Artui/agents-web-components/compare/v0.64.0...v0.65.0
 [0.64.0]: https://github.com/Artui/agents-web-components/compare/v0.63.0...v0.64.0
 [0.63.0]: https://github.com/Artui/agents-web-components/compare/v0.62.0...v0.63.0

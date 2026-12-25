@@ -290,6 +290,8 @@ export class ToolCallCard {
   /** The argument displays last asked for, so {@link showExactArguments} can redraw under them. */
   #argumentDisplays: ArgumentDisplays | undefined;
   #exactArguments = false;
+  /** Redraw the line naming the call's connector with its unseen characters as escapes. */
+  readonly #escapeProvenance: () => void;
   /**
    * The settled result as last drawn, kept so a late catalog can redraw it:
    * null until a non-blank result settles, and once the host's formatter drew it.
@@ -393,6 +395,11 @@ export class ToolCallCard {
 
     // Beside the head rather than in the body, so every display mode shows whose tool this is.
     const provenance = renderConnectorProvenance(options.metadata, strings);
+    this.#escapeProvenance = () => {
+      provenance?.replaceWith(
+        renderConnectorProvenance(options.metadata, strings, escapeUnseen) as HTMLElement,
+      );
+    };
     this.element.append(
       head,
       ...(provenance === null ? [] : [provenance]),
@@ -553,12 +560,14 @@ export class ToolCallCard {
 
   /**
    * Draw the arguments unrounded, empty and blank values written out and each character a person
-   * cannot see as its escape, from now on: a person is asked to approve this call, and may read only this.
+   * cannot see as its escape, the connector's line included, from now on: a person is asked to
+   * approve this call, and may read only this.
    * The host's formatter is asked again, told so, even over a region it drew. Never throws, as {@link refreshArguments}.
    */
   showExactArguments(): void {
     if (!this.#exactArguments) {
       this.#exactArguments = true;
+      this.#escapeProvenance();
       this.#redrawArguments();
     }
   }

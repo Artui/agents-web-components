@@ -108,6 +108,7 @@ paths.
 | `EditorSkill` | type | A stored skill as the skill editor endpoint serves it. |
 | `EditorSkillDraft` | type | What the skill editor sends to create or replace one. |
 | `RunFinishedDetail` / `ToolRun` | type | `ag-ui-run-finished` detail: the tools an interaction ran, which side ran them, and how it ended. |
+| `MissedCallsDetail` | type | `ag-ui-missed-calls` detail: the thread, and the calls that ran on it that no `ag-ui-run-finished` lists, or that one listed before they had run. |
 | `RunErrorDetail` | type | Why a run failed: `{ message, code?, status? }`, the `error` of a failed run-finished detail and what `formatRunError` is handed. |
 | `CustomAgentDetail` | type | `ag-ui-custom` detail: an AG-UI `CUSTOM` event's `name` and `value`, verbatim. |
 | `InvalidateDetail` | type | `ag-ui-invalidate` detail: the resource `keys` that moved, and the `reason`. |
@@ -255,6 +256,7 @@ paths.
 | `UNREAD_EVENT` | The unread-count CustomEvent name (`ag-ui-unread`). |
 | `THEME_EVENT` | The theme-change CustomEvent name (`ag-ui-theme`), `detail` `{ scheme }`. |
 | `RUN_FINISHED_EVENT` | The interaction-finished CustomEvent name (`ag-ui-run-finished`). |
+| `MISSED_CALLS_EVENT` | The CustomEvent name for calls that no interaction-finished event lists as run (`ag-ui-missed-calls`); see [Host seams](host-seams.md#host-seams-the-spa-story). |
 | `CUSTOM_AGENT_EVENT` | The agent-`CUSTOM` CustomEvent name (`ag-ui-custom`). |
 | `INVALIDATE_EVENT` | The resource-invalidation CustomEvent name (`ag-ui-invalidate`). |
 | `FEEDBACK_EVENT` | The message-rating CustomEvent name (`ag-ui-feedback`). |

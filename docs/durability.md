@@ -268,6 +268,7 @@ none of them holds a message:
 | `agents-web-components:theme` | both | the colour scheme the theme toggle chose | on that toggle |
 | `agents-web-components:size`, `:launcher`, `:dock` | both | where the panel and launcher sit and how big the panel is | after a drag or resize |
 | `agents-web-components.open-threads` | `sessionStorage` | the ids and titles of the open thread tabs (`ThreadTabs`), per principal | once a host opens a tab or a stored set is found |
+| `agents-web-components.told-calls` | `sessionStorage` | the thread and call ids of the last 200 calls the page heard of in [an event](host-seams.md#host-seams-the-spa-story), per principal | when an event lists a call that ran |
 
 Each key carries the element's namespace after its name (`:<id>` or `@<namespace>`). The layout and
 theme keys hold no conversation and nothing a person typed. The open-threads key does hold thread
