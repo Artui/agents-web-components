@@ -1,4 +1,11 @@
-import { Lexer, type Token, Tokenizer, type Tokens, type TokensList } from "marked";
+import {
+  Lexer,
+  type MarkedOptions,
+  type Token,
+  Tokenizer,
+  type Tokens,
+  type TokensList,
+} from "marked";
 
 /** What going over a line costs beside its characters. All work here is in characters read once. */
 const LINE = 50;
@@ -55,12 +62,27 @@ const ADDRESS_END = /[^a-zA-Z0-9.!#$%&'*+/=?_`{|}~-]|$/;
 const ADDRESS = 1 / 5;
 
 /**
+ * A run of spaces that is slow to read whole, and the length of the pieces it is cut into. The parser's
+ * rule for text looks for a line's end from each space of a run, over the rest of it. A run before a
+ * line's end is left whole: it is read fast, and is no text.
+ */
+const LONG_RUN = /(?<! ) {1000,}(?![ \n])/g;
+const PIECE = 1000;
+
+/**
+ * What a cut in a run costs, for each character the run has after it: the parser's other rules are tried
+ * there too, and read those spaces again. Measured in Chromium, 1 MB of spaces takes about 0.4 s.
+ */
+const CUT = 1 / 20;
+
+/**
  * The most work a text may be to read. Of 9,078 markdown files, 92 MB in all, the most any took was
  * 6.8 million, for one of 911 KB.
  *
  * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
  * within about half a second, a word that may be an address within about a second, strikes beside emoji
- * within a second and a half, and a table is drawn within about a second. Nothing else is bounded.
+ * within a second and a half, a run of spaces within half a second, and a table is drawn within about a
+ * second. Nothing else is bounded.
  */
 const MAX_WORK = 30_000_000;
 
@@ -127,6 +149,32 @@ function isBare(line: string, indent: number): boolean {
     line.trim() !== "" &&
     line.replace(TAB_STOP, "    ").search(/[^ ]/) < indent
   );
+}
+
+/**
+ * Charges for the cuts, and gives an extension of the parser that ends a text at every {@link PIECE} of
+ * each {@link LONG_RUN} in `src`, and joins it to the next. Null when there is no such run. It finds no
+ * syntax of its own, since the parser reads `_a@b.c` otherwise beside an extension that does, or a rule
+ * for text of ours.
+ */
+function cutLongRuns(src: string, spend: Spend): NonNullable<MarkedOptions["extensions"]> | null {
+  /** How many characters there are after each cut, in order. */
+  const cuts = [...src.matchAll(LONG_RUN)].flatMap(({ 0: run, index }) => {
+    spend((run.length ** 2 / PIECE / 2) * CUT);
+    return Array.from(
+      { length: run.length / PIECE },
+      (_, piece) => src.length - index - piece * PIECE,
+    );
+  });
+  let at = 0;
+  const start = (rest: string): number => {
+    while ((cuts[at] ?? 0) > rest.length) {
+      at += 1;
+    }
+    const cut = cuts[at];
+    return cut === undefined ? -1 : rest.length - cut;
+  };
+  return cuts.length === 0 ? null : { renderers: {}, childTokens: {}, startInline: [start] };
 }
 
 class MeteredTokenizer extends Tokenizer {
@@ -307,7 +355,10 @@ class MeteredLexer extends Lexer {
     this.#tokenizer.spend(src.length * INLINE);
     const outer = this.#tokenizer.address;
     this.#tokenizer.address = NO_ADDRESS;
+    const { extensions = null } = this.options;
+    this.options.extensions = cutLongRuns(src, this.#tokenizer.spend);
     const read = super.inlineTokens(src, tokens);
+    this.options.extensions = extensions;
     this.#tokenizer.address = outer;
     return read;
   }

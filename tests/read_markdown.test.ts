@@ -65,6 +65,9 @@ const BASE64_URL = Buffer.from(
   Uint32Array.from({ length: 12_288 }, (_, index) => Math.imul(index + 1, 0x9e3779b1)).buffer,
 ).toString("base64url");
 
+/** Under the length at which marked itself takes long over a run of them. */
+const SPACES = " ".repeat(2000);
+
 const docs = (): string[] =>
   readdirSync("docs")
     .filter((name) => name.endsWith(".md"))
@@ -96,6 +99,18 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     expect(tokenizer.inlineText).toBe(own.inlineText);
     expect(tokenizer.rules.inline.url).toBe(own.rules.inline.url);
     expect(tokenizer.rules.inline.text).toBe(own.rules.inline.text);
+  });
+
+  // marked 18.4.3 and later link `_a@b.c` whole beside an extension that finds syntax, too.
+  it("has marked cut a long run of spaces, and only there, with no syntax of its own", () => {
+    const seen: (string[] | null)[] = [];
+    vi.spyOn(Lexer.prototype, "inlineTokens").mockImplementation(function (this: Lexer) {
+      const { extensions } = this.options;
+      seen.push(extensions ? Object.keys(extensions) : null);
+      return [];
+    });
+    readMarkdown(`a${SPACES}b\n\na b\n\na${SPACES}\nb`);
+    expect(seen).toEqual([["renderers", "childTokens", "startInline"], null, null]);
   });
 
   it.each([
@@ -147,9 +162,41 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ],
     ["15,000 letters before an @ that makes no address", `${"a".repeat(15_000)}!@`],
     ["20,000 addresses", "Write to some.one_else@example.com, or a!b@c_d. ".repeat(10_000)],
+    [
+      "columns aligned with spaces",
+      "name    size      state\na.txt   12 KB     done\n".repeat(500),
+    ],
+    [
+      "columns aligned in a table",
+      "| a      | b          |\n|--------|------------|\n| **x**  | y          |",
+    ],
+    ["a run of spaces in a line", `**a**${SPACES}*b*`],
+    [
+      "a run of spaces in emphasis, a link and code",
+      `**a${SPACES}b** [c${SPACES}d](e) \`f${SPACES}g\``,
+    ],
+    ["a run of spaces before a line's end", `a${SPACES}\nb  \nc \nd`],
+    ["a run of spaces before the text's end", `- a${SPACES}`],
+    ["a space before a line's end after a mark", "**a** \n_b_   \n`c`  \n d"],
+    [
+      "runs about as long as a piece",
+      [999, 1000, 1001, 2500].map((count) => `*a*${" ".repeat(count)}`).join("b"),
+    ],
+    ["runs before a line's end and after it", `a${SPACES}\n${SPACES}b${SPACES}c \nd`],
+    ["an address after a run of spaces", `a${SPACES}_a@b.c éwww.a.b@${SPACES}https://a.b`],
+    ["emphasis with a run in it and one after", `**a${SPACES}_b${SPACES}c_ d** ~~e~~${SPACES}_f_`],
+    ["runs of spaces and tabs in turn", "a  \t  \t \nb \t  c".repeat(200)],
     ["a paragraph of 8,000 emphases", `${SENTENCE} It was *not* asleep. `.repeat(8000)],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
+  });
+
+  // marked itself takes minutes for this one.
+  it("reads 800 KB of spaces in one line, and formats what is around them", () => {
+    const run = " ".repeat(800 * 1024);
+    expect(Parser.parse(readMarkdown(`**a**${run}*b*`))).toBe(
+      `<p><strong>a</strong>${run}<em>b</em></p>\n`,
+    );
   });
 
   it.each([
@@ -218,6 +265,7 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["64 KB of letters before an @ that makes no address", `${long("a")}!@`],
     ["64 KB of emphasis in one word", long("_ab_")],
     ["64 KB of http", long("http")],
+    ["1 MB of spaces in one line", `a${" ".repeat(1024 * 1024)}b`],
     ["a long domain that makes no address", `${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
     ["a long domain after another address", `a@${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
     [

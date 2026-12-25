@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.72.0] — 2026-12-25
+
+### Fixed
+
+- **A long run of spaces in one line no longer holds the page.** The markdown parser looked for the line's end again
+  from every space of the run: 64 KB of spaces between two letters held the page for about 0.7 seconds each time the
+  message was drawn, and 256 KB for over five. The chat now has it read such a run in pieces, so 256 KB takes under
+  a tenth of a second and the message stays formatted.
+
+  Host opt-in: none.
+
 ## [0.71.0] — 2026-12-25
 
 ### Fixed
@@ -3787,7 +3798,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.71.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.72.0...HEAD
+[0.72.0]: https://github.com/Artui/agents-web-components/compare/v0.71.0...v0.72.0
 [0.71.0]: https://github.com/Artui/agents-web-components/compare/v0.70.0...v0.71.0
 [0.70.0]: https://github.com/Artui/agents-web-components/compare/v0.69.0...v0.70.0
 [0.69.0]: https://github.com/Artui/agents-web-components/compare/v0.68.0...v0.69.0

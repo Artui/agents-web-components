@@ -51,10 +51,18 @@ What reaches it, about:
 - one word of 17,000 letters with `!@` after them, 24 KB of `_ab_` repeated, 45 KB of a path like `some_long_name/`
   repeated, or 200 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
   formatted;
+- 15,000 spaces or tabs in a row right after the `-` or `*` that starts a list;
+- 900 KB of spaces in a row within a line;
 - 3 MB of ordinary markdown.
 
-The limit covers nested blocks, lines under a bullet, tables, emphasis and the look for an e-mail address, and not every
-text the parser is slow on. A URL that ends in 128 KB of `_`, `*` or `)` still holds the page for about 5 seconds.
+The limit covers nested blocks, lines under a bullet, tables, emphasis, runs of spaces and the look for an e-mail address,
+and not every text the parser is slow on. A URL that ends in 128 KB of `_`, `*` or `)` still holds the page for about 5
+seconds.
+
+A long run of spaces within a line's text is formatted too, up to about 900 KB. With line breaks kept, the parser looks
+for a line's end from each space of a run, and reads the rest of the run every time. The component has it read a run of
+1,000 or more in pieces, so a line with 256 KB of spaces is drawn in about a tenth of a second, whether the run is in a
+sentence, in emphasis, in a link, in a table's cell or at the line's end. Tabs were never slow.
 
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.
