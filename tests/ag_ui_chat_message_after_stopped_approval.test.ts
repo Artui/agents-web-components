@@ -127,6 +127,27 @@ function serve(...runs: readonly StreamEvent[][]): Posted[] {
   return posted;
 }
 
+/** Keep the next run's stream open after its last event, as a server slow to close it does. */
+function holdOpen(): void {
+  const answer = fetch;
+  let held = false;
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const response = await answer(url, init);
+    if (init?.method !== "POST" || held) {
+      return response;
+    }
+    held = true;
+    const sent = new Uint8Array(await response.arrayBuffer());
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(sent);
+        init.signal?.addEventListener("abort", () => controller.error(init.signal?.reason));
+      },
+    });
+    return new Response(body, { headers: response.headers });
+  });
+}
+
 /** What a request says became of each call, and the turns around them. */
 function told(request: Posted | undefined): string[] {
   return (request?.messages ?? []).map(({ role, content, toolCallId, toolCalls }) =>
@@ -310,6 +331,47 @@ describe("a message after an approval nobody answered", () => {
       cancelled("int-x"),
       cancelled("int-x"),
     ]);
+  });
+
+  it("cancels one whose stream was still open, so that no card had been offered", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"]), answers("Answer to: hello"));
+    holdOpen();
+    const el = mount();
+    void el.sendMessage("deploy");
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(shadow(el).querySelector(".approval-btn--approve")).toBeNull();
+    await el.stop();
+    await el.sendMessage("hello");
+
+    expect(posted[1]?.resume).toEqual(cancelled("int-x"));
+    expect(shadow(el).textContent).toContain("Answer to: hello");
+  });
+
+  it("still cancels it after a Stop on the request that carried it, before that run started", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"]), answers("One"), answers("Two"));
+    const el = mount();
+    void el.sendMessage("deploy");
+    await offered(el);
+    await el.stop();
+    const answer = fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (init?.method !== "POST") {
+        return answer(url, init);
+      }
+      void answer(url, init);
+      return new Promise((_, reject) => {
+        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    });
+    void el.sendMessage("hello");
+    await vi.waitFor(() => expect(posted).toHaveLength(2));
+    await el.stop();
+    vi.stubGlobal("fetch", answer);
+    await el.sendMessage("again");
+
+    expect(posted[1]?.resume).toEqual(cancelled("int-x"));
+    expect(posted[2]?.resume).toEqual(cancelled("int-x"));
   });
 
   it("sends none when the stopped turn is retried", async () => {

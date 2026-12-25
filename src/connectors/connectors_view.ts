@@ -96,8 +96,6 @@ export class ConnectorsView {
   #signOutControls: SignOutControls | null = null;
   /** That screen's other buttons that wait while the connector is signed out of. */
   #afterSignOut: HTMLButtonElement[] = [];
-  /** What the list says once drawn, since a refusal can land while it is still loading. */
-  #listSays = "";
   /** Drawing a test that answered under an open question, for when it closes. */
   #held: (() => void) | null = null;
 
@@ -226,7 +224,6 @@ export class ConnectorsView {
 
   #showList(announce = "", id?: string): void {
     this.#enter("list");
-    this.#listSays = announce;
     this.#then(this.#api.available(), (answer) => {
       const asked = answer.ok ? answer.value.find((entry) => entry.id === id) : undefined;
       if (asked !== undefined) {
@@ -262,7 +259,7 @@ export class ConnectorsView {
               footer: [this.#addButton("skill-editor-btn skill-editor-btn--block")],
             },
       );
-      this.#host.view.announce(this.#listSays);
+      this.#host.view.announce(announce);
       for (const entry of answer.value) {
         if (readOnly(entry)) {
           continue;
@@ -372,8 +369,8 @@ export class ConnectorsView {
       const act = button("skill-editor-btn skill-editor-btn--ghost", action[0]);
       act.setAttribute("part", "editor-button connector-action");
       act.addEventListener("click", action[1]);
-      // Turn on is a write too.
-      if (status === "off" && this.#signingOut.has(entry.id)) {
+      // Turn on is a write and Connect a sign-in; Review only opens the screen.
+      if (action[0] !== strings.connectorReview && this.#signingOut.has(entry.id)) {
         act.classList.add("connector-write");
         act.setAttribute("aria-disabled", "true");
       }
@@ -659,6 +656,10 @@ export class ConnectorsView {
 
   /** Open the authorization page now, inside the click, and wait for it. */
   #connect(entry: ListedConnector): void {
+    // The sign-out still on its way would drop the new sign-in.
+    if (this.#signingOut.has(entry.id)) {
+      return;
+    }
     this.#wait(entry, window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES));
   }
 
@@ -963,13 +964,16 @@ export class ConnectorsView {
       if (!here && this.#screen !== "list") {
         return;
       }
+      const said = answer.ok
+        ? fill(this.#strings.connectorSignedOut, entry)
+        : this.#refused(answer);
+      if (!here) {
+        // Read again after a refusal too: its rows waited for the answer.
+        this.#showList(said);
+        return;
+      }
       if (answer.ok) {
-        const said = fill(this.#strings.connectorSignedOut, entry);
-        if (here) {
-          this.#showDetail({ ...entry, authorized: false }, said);
-        } else {
-          this.#showList(said);
-        }
+        this.#showDetail({ ...entry, authorized: false }, said);
         return;
       }
       this.#paintWaits();
@@ -977,8 +981,7 @@ export class ConnectorsView {
       if (question?.hidden === false) {
         this.#closeQuestion(question);
       }
-      this.#listSays = this.#refused(answer);
-      this.#host.view.announce(this.#listSays);
+      this.#host.view.announce(said);
     });
   }
 
@@ -1051,6 +1054,7 @@ export class ConnectorsView {
         connect.setAttribute("part", "editor-button connector-action");
         connect.addEventListener("click", () => this.#connect(entry));
         body.push(notice(fill(strings.connectorSignInAgainBody, entry)));
+        this.#afterSignOut.push(connect);
         footer.push(connect);
       } else {
         footer.push(this.#tools(entry, test, body));

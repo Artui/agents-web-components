@@ -945,6 +945,15 @@ export class AgUiClient {
     }
   }
 
+  /** Have the next request answer, as cancelled, each interrupt a Stop closed that names no tool call. */
+  #cancelUnnamed(interrupts: readonly Interrupt[]): void {
+    const ids = interrupts.flatMap(({ id, toolCallId }) => (toolCallId === undefined ? [id] : []));
+    // None leaves the ones still owed: a run stopped before it started has not carried them.
+    if (ids.length > 0) {
+      this.#stoppedUnnamed = ids;
+    }
+  }
+
   /**
    * Answer, as declined, every approval that Stop closed as declined.
    *
@@ -1093,6 +1102,7 @@ export class AgUiClient {
       // Cancelled mid-stream: don't execute the tool calls collected before the
       // abort.
       if (this.#cancelled) {
+        this.#cancelUnnamed(runState.interrupts);
         return;
       }
       // The stream resolved without RUN_FINISHED / RUN_ERROR, so the transport
@@ -1126,9 +1136,7 @@ export class AgUiClient {
         const responses = await this.#resolveInterrupts(runState.interrupts);
         if (this.#cancelled) {
           this.#answerStoppedApprovals(runState.interrupts, responses);
-          this.#stoppedUnnamed = runState.interrupts.flatMap(({ id, toolCallId }) =>
-            toolCallId === undefined ? [id] : [],
-          );
+          this.#cancelUnnamed(runState.interrupts);
           return;
         }
         resume = buildResumeArray(runState.interrupts, responses);

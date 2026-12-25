@@ -2201,15 +2201,50 @@ describe("<ag-ui-connectors>", () => {
       await flush();
     });
 
-    it("leaves a list row's other button free while Sign out is unanswered", async () => {
+    it("holds Connect while Sign out is unanswered, on the screen and in the list", async () => {
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
       tests.set("1", VIEWS.needsSignInTest);
       const el = await screen(PERSONAL);
       const answer = hold("DELETE /c/1/authorize/");
       byText(el, "Sign out").click();
-      await back(el);
-      expect(byText(el, "Connect").hasAttribute("aria-disabled")).toBe(false);
+      for (const visit of [async () => {}, () => back(el)]) {
+        await visit();
+        expect(waits(el, "Connect")).toBe("true");
+        byText(el, "Connect").click();
+      }
+      expect(open).not.toHaveBeenCalled();
+      rows = [entry({ ...PERSONAL, authorized: false })];
       answer();
       await flush();
+      byText(el, "Connect").click();
+      expect(open).toHaveBeenCalledTimes(1);
+      open.mockRestore();
+    });
+
+    it("leaves a row's Review free while Sign out is unanswered", async () => {
+      rows = [VIEWED];
+      tests.set("1", VIEWS.viewTest);
+      const el = await mounted();
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Review").click();
+      byText(el, "Sign out").click();
+      await back(el);
+      expect(byText(el, "Review").hasAttribute("aria-disabled")).toBe(false);
+      answer();
+      await flush();
+    });
+
+    it("frees the list's Turn on when the server refuses the sign-out", async () => {
+      const el = await screen({ ...PERSONAL, enabled: false });
+      replies.set("DELETE /c/1/authorize/", A.notFound);
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      await back(el);
+      expect(waits(el, "Turn on")).toBe("true");
+      answer();
+      await flush();
+      expect(status(el)).toBe("not found");
+      expect(waits(el, "Turn on")).toBeNull();
     });
 
     it("forgets a write from before a reset, so the next caller can sign out", async () => {
