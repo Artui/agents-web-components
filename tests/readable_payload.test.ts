@@ -350,3 +350,33 @@ describe("renderReadablePayload with labels that would not tell two keys apart",
     expect(labels(list)).toEqual(['"y_id"', '"yId"']);
   });
 });
+
+describe("a string of only white space", () => {
+  const value = { one: " ", many: " \t\r\n", wide: "\u00a0", none: "", text: " a " };
+
+  const cells = (exact: boolean) =>
+    [
+      ...(renderReadablePayload(value, DEFAULT_UI_STRINGS, { exact })?.querySelectorAll("dd") ??
+        []),
+    ].map((cell) => [cell.textContent, cell.getAttribute("data-kind")]);
+
+  it("draws as its JSON text where the list asks, and an empty one keeps its words", () => {
+    expect(cells(true)).toEqual([
+      ['" "', "text"],
+      [String.raw`" \t\r\n"`, "text"],
+      ['"\u00a0"', "text"],
+      [DEFAULT_UI_STRINGS.toolPayloadEmptyText, "empty"],
+      [" a ", "text"],
+    ]);
+  });
+
+  it("draws as it came on any other list", () => {
+    expect(cells(false)).toEqual([
+      [" ", "text"],
+      [" \t\r\n", "text"],
+      ["\u00a0", "text"],
+      [DEFAULT_UI_STRINGS.toolPayloadEmpty, "empty"],
+      [" a ", "text"],
+    ]);
+  });
+});
