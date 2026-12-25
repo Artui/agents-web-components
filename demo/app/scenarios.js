@@ -560,10 +560,10 @@ export const SCENARIOS = [
   {
     slug: "server-started-runs-poll",
     group: "Conversation",
-    title: "A run the server starts, found by data-poll-runs",
+    title: "A run the server starts, found by data-poll-runs or checkRuns()",
     since: "0.16.0",
     summary:
-      "The same server run, with no thread watch: data-poll-runs asks the open thread's run log every five seconds and joins a run it did not start.",
+      "The same server run, with no thread watch: data-poll-runs asks the open thread's run log every five seconds, or as often as data-poll-interval says, and joins a run it did not start. chat.checkRuns() asks at once, with the timer or without it.",
     prompts: [
       ["Ask to be reported back to", "Answer, then report back"],
       ["Ask for a report too short to see start", "Answer, then report in brief"],

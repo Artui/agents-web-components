@@ -40,6 +40,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none beyond a `formatToolPayload` already set, with `approveWithEdits`. Such a formatter is asked once
   more per approval; `null` keeps the list as it was.
 
+- **A page sets how often a chat checks for runs, or asks for a check itself.** `data-poll-interval` is the seconds
+  between two checks, from 1 to 3600, for the run log under `data-poll-runs`, the list under
+  `data-thread-status="poll"` and a routine still running in the chat's routines view. Anything else keeps five seconds
+  and logs a console error, and a change applies to a wait already running. `checkRuns()` makes the check of
+  `data-poll-runs` at once, for a page with its own push channel: it needs `data-detach-runs` and `data-threads-url`
+  but not `data-poll-runs`, and resolves `true` when the server was asked, or `false` when nothing was sent, as while
+  the chat is busy. Two calls at once make one request. See
+  [the docs](https://artui.github.io/agents-web-components/concepts/#how-often-a-chat-checks-and-asking-for-a-check).
+  Host opt-in: set the attribute or call the method. With neither, checks stay five seconds apart. A server slower than
+  that to answer the run log is now asked again after it has answered, where polls used to queue up behind it.
+
 ### Changed
 
 - **The tool card above a client tool's confirmation shows the call exactly while a person is asked, and after.** It
@@ -54,6 +65,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A chat taken off the page no longer joins a run it was asking about.** A check of the run log answered after the
+  element left restored the thread into it. It now does nothing until the element is back.
+  Host opt-in: none.
+
 - **A failed request for the waiting approvals no longer reads as a run that ended.** When a waiting thread was opened,
   or its run found parked, and the thread list could not be read, the card said "Not finished: the run ended or moved
   on" and no Approve button came until the thread was opened again. The call now stays open, and the next check of
@@ -63,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none; a chat with neither attribute asks again when the thread is next opened. A host that calls
   `RemoteConversationStore.waitingInterrupts` itself now gets a rejection, where it got an empty list, when the thread
   list could not be read. A host's own store can reject to say the same; an empty list still means none.
+
 - **Dates, numbers and weekdays outside the tool cards follow the page's language**, the nearest `lang` attribute, as
   the tool and approval cards do; they followed the browser's, so a German page in an English browser had German text
   around English dates. It covers when a widget was saved, read or printed, the date `data-print-page-header` prints,
@@ -72,6 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it back as written: a fraction on a tool card then drew unformatted.
   Host opt-in: none, but a page whose `lang` is not its viewer's browser language reads differently, and a page that
   says `lang="en"` around text in another language now gets English dates in it: set `lang` to the language of the text.
+
 - **Two keys of one object no longer share a label in a payload's list.** `user_id` and `userId` both read `User id`,
   so a person asked to agree could not tell which value was which without View raw. Where two keys of one object get
   the same label, or a key's label is blank, as an empty key's was, those rows now show the key as JSON writes it:

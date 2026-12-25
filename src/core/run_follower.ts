@@ -1,8 +1,6 @@
 import type { ThreadMeta } from "./conversation_store.js";
 import type { DetachedRuns, RunProbe } from "./detached_runs.js";
-
-/** How often `data-poll-runs` asks the open thread's run log again. */
-const INTERVAL_MS = 5000;
+import type { PollWait } from "./poll_clock.js";
 
 /**
  * What a chat follows of a run: one going, one the server parked on a person, and one that is
@@ -16,7 +14,7 @@ export interface RunFollowerHost {
   readonly threadId: () => string | null;
   /** The run routes while `data-detach-runs` asks for them, else `null`. */
   readonly runs: () => DetachedRuns | null;
-  /** Whether the chat is free to join a run: nothing of its own in flight. */
+  /** Whether the chat is free to join a run: on the page, with nothing of its own in flight. */
   readonly idle: () => boolean;
   /**
    * Join the run on the thread on screen: follow one going, offer one parked, or draw one over.
@@ -34,7 +32,8 @@ export interface RunFollowerHost {
 /**
  * Joins a run the server started on the thread a chat shows, such as a parent
  * thread a child's report woke: when the thread watch lists that thread
- * ({@link listed}), or on a poll of its run log ({@link start}). A run that
+ * ({@link listed}), on a poll of its run log ({@link start}), or when the page
+ * asks ({@link check}). A run that
  * started and ended between two looks is over by the time it is found, and is
  * drawn if this chat has not drawn it: its page still names it, so the id tells.
  *
@@ -71,9 +70,11 @@ export class RunFollower {
   /** The thread restored without knowing what its run waits on, until a check or a send. */
   #unknown: string | null = null;
   #chain: Promise<void> = Promise.resolve();
+  /** The check asked for last, until it is over. */
+  #checking: { readonly threadId: string; readonly over: Promise<void> } | null = null;
   /** The thread whose list rows may still echo a run this chat drove, until a list drops them. */
   #echo: string | null = null;
-  #warnedPoll = false;
+  #warnedRoutes = false;
   #warnedList = false;
 
   constructor(host: RunFollowerHost) {
@@ -115,7 +116,7 @@ export class RunFollower {
     if (this.#host.runs() === null) {
       this.#unjoinable(row.threadId);
     } else if (this.#host.idle()) {
-      this.#enqueue(() => this.#check(row.threadId, updatedAt));
+      this.#ask(row.threadId, updatedAt);
     } else {
       this.#pending = row.threadId;
     }
@@ -196,30 +197,57 @@ export class RunFollower {
     const threadId = this.#pending;
     this.#pending = null;
     if (threadId !== null) {
-      this.#enqueue(() => this.#check(threadId));
+      this.#ask(threadId);
     }
   }
 
-  /** Poll the thread on screen's run log until the function returned is called. */
-  start(): () => void {
-    if (this.#host.runs() === null && !this.#warnedPoll) {
-      this.#warnedPoll = true;
-      console.warn(
-        "<ag-ui-chat>: data-poll-runs does nothing without data-detach-runs, which gives the chat the run routes it polls.",
-      );
+  /** Poll the thread on screen's run log, `wait` apart, until the function returned is called. */
+  start(wait: PollWait): () => void {
+    if (this.#host.runs() === null) {
+      this.#noRoutes("data-poll-runs");
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = (): void => {
-      timer = setTimeout(() => {
+    const next = (): (() => void) =>
+      wait(() => {
         const threadId = this.#host.threadId();
         if (threadId !== null && this.#host.idle()) {
-          this.#enqueue(() => this.#check(threadId));
+          this.#askOnce(threadId);
         }
-        tick();
-      }, INTERVAL_MS);
-    };
-    tick();
-    return () => clearTimeout(timer);
+        cancel = next();
+      });
+    let cancel = next();
+    return () => cancel();
+  }
+
+  /**
+   * Make the check a poll makes, now. Resolves once the run log has answered, or failed to:
+   * `true` when it was asked, by this call or by a check already under way, and `false` when
+   * the chat is not idle, has no run routes or shows a thread nothing was sent in.
+   */
+  async check(): Promise<boolean> {
+    if (!this.#host.idle()) {
+      return false;
+    }
+    if (this.#host.runs() === null) {
+      this.#noRoutes("checkRuns()");
+      return false;
+    }
+    const threadId = this.#host.threadId();
+    if (threadId === null) {
+      return false;
+    }
+    await this.#askOnce(threadId);
+    return true;
+  }
+
+  /** What `asker` needs is not there: warn once, whichever of the two is used first. */
+  #noRoutes(asker: string): void {
+    if (this.#warnedRoutes) {
+      return;
+    }
+    this.#warnedRoutes = true;
+    console.warn(
+      `<ag-ui-chat>: ${asker} does nothing without data-detach-runs and data-threads-url, which give the chat the run routes it asks.`,
+    );
   }
 
   /** A list says the thread runs and the chat has no run routes: warn once, unless the chat ran it. */
@@ -253,8 +281,23 @@ export class RunFollower {
     );
   }
 
-  #enqueue(task: () => Promise<void>): void {
-    this.#chain = this.#chain.then(task);
+  /** Check `threadId` after any check before it. */
+  #ask(threadId: string, updatedAt?: number): Promise<void> {
+    const over = this.#chain.then(() => this.#check(threadId, updatedAt));
+    const checking = { threadId, over };
+    this.#checking = checking;
+    this.#chain = over.then(() => {
+      if (this.#checking === checking) {
+        this.#checking = null;
+      }
+    });
+    return over;
+  }
+
+  /** Check `threadId`, unless a check of it is under way: then that one. */
+  #askOnce(threadId: string): Promise<void> {
+    const checking = this.#checking;
+    return checking?.threadId === threadId ? checking.over : this.#ask(threadId);
   }
 
   async #check(threadId: string, updatedAt?: number): Promise<void> {

@@ -1529,7 +1529,12 @@ function screen(el: AgUiChat): string {
   return shadow(el).querySelector(".messages")?.innerHTML ?? "";
 }
 
-/** The two ways a chat follows, each with a check of the open thread that a test asks for. */
+async function check(): Promise<void> {
+  void document.querySelector<AgUiChat>(ELEMENT_TAG)?.checkRuns();
+  await settle();
+}
+
+/** The three ways a chat follows, each with a check of the open thread that a test asks for. */
 const FOLLOWING = [
   {
     by: "data-thread-status",
@@ -1559,6 +1564,14 @@ const FOLLOWING = [
     lookAgain: poll,
     lookParked: poll,
     lookRunning: poll,
+  },
+  {
+    by: "checkRuns()",
+    attrs: { "data-detach-runs": "" },
+    look: check,
+    lookAgain: check,
+    lookParked: check,
+    lookRunning: check,
   },
 ];
 

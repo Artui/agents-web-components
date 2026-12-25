@@ -10,6 +10,7 @@ import {
   type ThreadsTransport,
 } from "./conversation_store.js";
 import { mintThread } from "./mint_thread.js";
+import type { PollWait } from "./poll_clock.js";
 import { threadTitleFrom } from "./thread_title_from.js";
 import { ThreadsWatch } from "./threads_watch.js";
 import { retryUnauthorized, withCredentials } from "./utils.js";
@@ -82,6 +83,7 @@ export class RemoteConversationStore implements ClientConversationStore {
   readonly #credentials: CredentialsProvider;
   readonly #cacheMessages: boolean;
   readonly #retryUnauthorized: () => boolean;
+  readonly #wait: PollWait | undefined;
   readonly #dropped = new Set<string>();
   readonly #renamed = new Map<string, string>();
   /** The `guides_offered` each thread's history last came with; absent where the server sent none. */
@@ -128,6 +130,9 @@ export class RemoteConversationStore implements ClientConversationStore {
    * `401` goes once more with the headers read again. Every request this store
    * sends (the listing, the watch, a rename, a delete, a read mark) is safe to
    * repeat. Off by default.
+   *
+   * @param wait The wait between two polls of the watch: five seconds, unless
+   * the chat that made this store passes the one its `data-poll-interval` sets.
    */
   constructor(
     url: string,
@@ -136,6 +141,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     credentials: CredentialsProvider = () => undefined,
     cacheMessages = true,
     retryUnauthorized: () => boolean = () => false,
+    wait?: PollWait,
   ) {
     this.#url = url.endsWith("/") ? url : `${url}/`;
     this.#headers = headers;
@@ -143,6 +149,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     this.#credentials = credentials;
     this.#cacheMessages = cacheMessages;
     this.#retryUnauthorized = retryUnauthorized;
+    this.#wait = wait;
   }
 
   /** The store this one keeps the client-only state in: the thread pointer and checkpoints. */
@@ -243,7 +250,8 @@ export class RemoteConversationStore implements ClientConversationStore {
   }
 
   /**
-   * Keep the list fresh: `poll` asks every five seconds with the ETag, and
+   * Keep the list fresh: `poll` asks every five seconds, or as often as
+   * `data-poll-interval` says, with the ETag, and
    * `stream` follows the same URL as Server-Sent Events, which django-ag-ui
    * answers (0.84.0, under ASGI) with a frame each time the list changes.
    */
@@ -261,6 +269,7 @@ export class RemoteConversationStore implements ClientConversationStore {
       headers: this.#headers,
       credentials: this.#credentials,
       retryUnauthorized: this.#retryUnauthorized,
+      wait: this.#wait,
       poll: async () => {
         const rows = await this.#fetchThreads();
         const listed = this.#listed;

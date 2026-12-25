@@ -1,4 +1,5 @@
 import { ICON_PLUS } from "../../constants.js";
+import { PollClock, type PollWait } from "../../core/poll_clock.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { headerButton } from "../shell/header_button.js";
 import type { PanelView } from "../shell/panel_view.js";
@@ -26,10 +27,9 @@ export interface RoutinesViewHost {
   readonly onOpenThread: (threadId: string) => void;
   /** Leave the view for the conversation. */
   readonly onClose: () => void;
+  /** The wait before a running firing's routine is asked again; five seconds when not given. */
+  readonly wait?: PollWait;
 }
-
-/** How often a running firing's routine is asked again, while the tab shows. */
-const RUN_POLL_MS = 5000;
 
 /**
  * The caller's routines, drawn into a {@link PanelView}: each with its
@@ -58,7 +58,9 @@ export class RoutinesView {
   #rows = new Map<string, HTMLElement>();
   #question: HTMLElement | null = null;
   #add: HTMLElement | null = null;
-  #poll: ReturnType<typeof setInterval> | null = null;
+  readonly #wait: PollWait;
+  /** Cancels the wait before the next round of asking, while there is one. */
+  #poll: (() => void) | null = null;
   /** Whether a round of asking is out, so a slow one is not overtaken by the next. */
   #asked = false;
   readonly #shown = (): void => this.#visibility();
@@ -70,6 +72,7 @@ export class RoutinesView {
 
   constructor(host: RoutinesViewHost) {
     this.#host = host;
+    this.#wait = host.wait ?? new PollClock().wait;
   }
 
   /** Whether the view is showing. */
@@ -618,15 +621,17 @@ export class RoutinesView {
     }
     document.addEventListener("visibilitychange", this.#shown);
     if (this.#poll === null && !document.hidden) {
-      this.#poll = setInterval(() => void this.#askAgain(), RUN_POLL_MS);
+      this.#poll = this.#wait(() => {
+        this.#poll = null;
+        void this.#askAgain();
+        this.#startPolling();
+      });
     }
   }
 
   #pausePolling(): void {
-    if (this.#poll !== null) {
-      clearInterval(this.#poll);
-      this.#poll = null;
-    }
+    this.#poll?.();
+    this.#poll = null;
   }
 
   #stopPolling(): void {
