@@ -13,6 +13,8 @@
 // - GET  /detached/threads/<id>/events/      the run log: JSON with limit=1 (the
 //                                            probe), an SSE replay otherwise
 // - POST /detached/threads/<id>/cancel/      records a cancel, 202 or 404
+// - POST /detached/threads/<id>/answer/      the demo's own: approves what the
+//                                            thread waits on, as another tab would
 //
 // A run lives in this process, not in its request: each answer is appended to
 // the thread's log on a timer, and a request only tails the log. So a client
@@ -28,7 +30,7 @@ import { randomUUID } from "node:crypto";
 
 const AGENT = "/detached/agent/";
 const QUEUED_AGENT = "/detached/queued/agent/";
-const THREADS = /^\/detached\/threads\/(?:([^/]+)\/(events\/|cancel\/)?)?$/;
+const THREADS = /^\/detached\/threads\/(?:([^/]+)\/(events\/|cancel\/|answer\/)?)?$/;
 // Slow on purpose: long enough to switch away mid-answer and come back.
 const CHUNK_MS = 600;
 const CANCEL_LANDS_MS = 3000;
@@ -59,6 +61,49 @@ const REPORT = [
 
 // Over in little more than a second, so it starts and ends between two of the chat's checks.
 const BRIEF_REPORT = ["A child reported back in brief: this run was over before the chat looked."];
+
+/** A server call as a run's log and its messages hold it, with its result when it ran. */
+function called(name, args, result) {
+  const id = randomUUID();
+  const call = { id, type: "function", function: { name, arguments: JSON.stringify(args) } };
+  return {
+    id,
+    name,
+    events: [
+      { type: "TOOL_CALL_START", toolCallId: id, toolCallName: name },
+      { type: "TOOL_CALL_ARGS", toolCallId: id, delta: call.function.arguments },
+      { type: "TOOL_CALL_END", toolCallId: id },
+      ...(result === undefined ? [] : [resultOf(id, result)]),
+    ],
+    messages: [
+      { id: randomUUID(), role: "assistant", toolCalls: [call] },
+      ...(result === undefined ? [] : [{ id: randomUUID(), role: "tool", toolCallId: id, content: result }]),
+    ],
+  };
+}
+
+function resultOf(toolCallId, content) {
+  return { type: "TOOL_CALL_RESULT", messageId: randomUUID(), toolCallId, content, role: "tool" };
+}
+
+/** A run that writes a note and then waits for an approval: its log ends on the interrupt. */
+function deletion() {
+  const asks = called("delete_invoice", { target: "invoice-7" });
+  return [called("add_note", { text: "Deleting invoice 7" }, "noted"), { ...asks, asks: true }];
+}
+
+/** What the run goes on to do once `toolCallId` was answered: a call more, when it was approved. */
+function answered(toolCallId, approved) {
+  const content = approved ? "deleted invoice-7" : "declined";
+  const metadata = approved ? {} : { metadata: { outcome: "denied" } };
+  const result = {
+    events: [{ ...resultOf(toolCallId, content), ...metadata }],
+    messages: [{ id: randomUUID(), role: "tool", toolCallId, content, ...metadata }],
+  };
+  return approved
+    ? [result, called("send_receipt", { target: "invoice-7" }, "sent"), "Deleted, ", "and the receipt ", "is sent."]
+    : [result, "Invoice 7 ", "stays."];
+}
 
 /** What the server answers by itself after a turn that asks to be reported back to, else `null`. */
 function reportFor(asked) {
@@ -110,7 +155,8 @@ function end(run, row) {
   clearInterval(run.timer);
   row.messages = [
     ...run.input,
-    { id: run.messageId, role: "assistant", content: run.text },
+    ...run.added,
+    ...(run.text === "" ? [] : [{ id: run.messageId, role: "assistant", content: run.text }]),
   ];
   row.updatedAt = Date.now();
   for (const res of run.tails) {
@@ -140,7 +186,7 @@ function tail(run, res, from) {
 }
 
 /** Start a run; `res` is `null` for one the server starts by itself, which nobody streams. */
-function startRun(res, body, queued = false, answer = ANSWER) {
+function startRun(res, body, queued = false, script = ANSWER) {
   const threadId = body.threadId;
   const row = thread(threadId);
   if (row.run !== null && !row.run.done) {
@@ -154,17 +200,32 @@ function startRun(res, body, queued = false, answer = ANSWER) {
     });
     return;
   }
+  const given = body.resume?.[0];
+  const waiting = row.run?.asked ?? null;
+  if (given !== undefined && (waiting === null || given.interruptId !== waiting.id)) {
+    json(res, 404, { error: "no call is held for that approval", thread_id: threadId });
+    return;
+  }
   const input = Array.isArray(body.messages) ? body.messages : [];
   const asked = input.filter((message) => message.role === "user").at(-1);
   if (row.messages.length === 0 && typeof asked?.content === "string" && asked.content !== "") {
     row.title = asked.content.slice(0, 60);
   }
+  const steps =
+    given !== undefined
+      ? answered(waiting.toolCallId, given.payload?.approved === true)
+      : /delete invoice 7/i.test(asked?.content ?? "") && res !== null
+        ? deletion()
+        : script;
   const run = {
     runId: randomUUID(),
     messageId: randomUUID(),
     input,
     log: [],
     tails: new Set(),
+    // The messages of its calls, and the approval it ended waiting for.
+    added: [],
+    asked: null,
     text: "",
     done: false,
     detach: body.forwardedProps?.detach === true,
@@ -176,25 +237,61 @@ function startRun(res, body, queued = false, answer = ANSWER) {
   row.messages = input;
   row.updatedAt = Date.now();
   append(run, { type: "RUN_STARTED", threadId, runId: run.runId });
-  append(run, { type: "TEXT_MESSAGE_START", messageId: run.messageId, role: "assistant" });
   let next = 0;
+  let speaking = false;
+  const speak = () => {
+    speaking = true;
+    append(run, { type: "TEXT_MESSAGE_START", messageId: run.messageId, role: "assistant" });
+  };
+  if (typeof steps[0] === "string") {
+    speak();
+  }
   run.timer = setInterval(() => {
     const cancelled = run.cancelAt !== null && Date.now() >= run.cancelAt;
-    if (!cancelled && next < answer.length) {
-      run.text += answer[next];
-      append(run, { type: "TEXT_MESSAGE_CONTENT", messageId: run.messageId, delta: answer[next] });
+    if (!cancelled && next < steps.length) {
+      const step = steps[next];
       next += 1;
+      if (typeof step === "string") {
+        if (!speaking) {
+          speak();
+        }
+        run.text += step;
+        append(run, { type: "TEXT_MESSAGE_CONTENT", messageId: run.messageId, delta: step });
+        return;
+      }
+      for (const event of step.events) {
+        append(run, event);
+      }
+      run.added.push(...step.messages);
+      if (step.asks === true) {
+        run.asked = {
+          id: `int-${step.id}`,
+          reason: "tool_call",
+          message: step.name,
+          toolCallId: step.id,
+          metadata: { destructive: true, kind: "approval" },
+        };
+      }
       return;
     }
-    append(run, { type: "TEXT_MESSAGE_END", messageId: run.messageId });
+    if (speaking) {
+      append(run, { type: "TEXT_MESSAGE_END", messageId: run.messageId });
+    }
     append(run, {
       type: "RUN_FINISHED",
       threadId,
       runId: run.runId,
-      ...(cancelled ? {} : { outcome: { type: "success" } }),
+      ...(cancelled
+        ? {}
+        : {
+            outcome:
+              run.asked === null
+                ? { type: "success" }
+                : { type: "interrupt", interrupts: [run.asked] },
+          }),
     });
     end(run, row);
-    const report = answer === ANSWER ? reportFor(asked?.content ?? "") : null;
+    const report = script === ANSWER ? reportFor(asked?.content ?? "") : null;
     if (!cancelled && report !== null) {
       setTimeout(() => {
         const woken = { threadId, messages: row.messages, forwardedProps: { detach: true } };
@@ -213,6 +310,25 @@ function startRun(res, body, queued = false, answer = ANSWER) {
   tail(run, res, 0);
 }
 
+function statusOf({ run }) {
+  if (run === null || (run.done && run.asked === null)) {
+    return "idle";
+  }
+  return run.done ? "waiting" : "running";
+}
+
+/** Approve what the thread waits on from somewhere else: the server goes on by itself. */
+function answer(res, threadId, row) {
+  const asked = row === undefined || statusOf(row) !== "waiting" ? null : row.run.asked;
+  if (asked === null) {
+    json(res, 404, { error: "the thread waits on nothing", thread_id: threadId });
+    return;
+  }
+  const resume = [{ interruptId: asked.id, status: "resolved", payload: { approved: true } }];
+  const forwardedProps = { detach: true };
+  startRun(res, { threadId, messages: row.messages, resume, forwardedProps }, true);
+}
+
 /** The probe: one JSON page of the log, read by the element for its status. */
 function probe(res, threadId, row) {
   if (row?.run == null) {
@@ -223,7 +339,7 @@ function probe(res, threadId, row) {
   json(res, 200, {
     thread_id: threadId,
     run_id: run.runId,
-    status: run.done ? "idle" : "running",
+    status: statusOf(row),
     events: [{ seq: 1, event: run.log[0] }],
     after: 1,
     done: false,
@@ -289,7 +405,10 @@ export function detachedRoute(req, res, path) {
         title: listed.title,
         updated_at: new Date(listed.updatedAt).toISOString(),
         preview: "",
-        status: listed.run !== null && !listed.run.done ? "running" : "idle",
+        status: statusOf(listed),
+        ...(statusOf(listed) === "waiting"
+          ? { interrupts: [listed.run.asked], run_id: listed.run.runId }
+          : {}),
       }));
     json(res, 200, { threads: rows });
   } else if (route === "events/" && req.method === "GET") {
@@ -302,6 +421,8 @@ export function detachedRoute(req, res, path) {
     }
   } else if (route === "cancel/" && req.method === "POST") {
     cancel(res, threadId, row);
+  } else if (route === "answer/" && req.method === "POST") {
+    answer(res, threadId, row);
   } else if (route === undefined && req.method === "GET") {
     if (row === undefined) {
       json(res, 404, { error: "no such thread" });

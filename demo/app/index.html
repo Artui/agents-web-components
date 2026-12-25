@@ -1971,6 +1971,45 @@
         </div>
       </section>
 
+      <section data-scenario="approval-elsewhere" hidden>
+        <div class="panel">
+          <h2>Somewhere else, and what the page hears</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>As another tab would</span>
+              <span class="inline">
+                <button type="button" id="ae-approve">Approve it elsewhere</button>
+                <output id="ae-said">-</output>
+              </span>
+            </div>
+          </div>
+          <ol class="log" id="ae-log" aria-label="Calls the page hears of"></ol>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The approval leaves by itself.</strong> Ask for the deletion, wait for the
+              card, then press <em>Approve it elsewhere</em>. Within five seconds the buttons go, the
+              run that went on is drawn to its end, and Stop is Send again.
+            </li>
+            <li>
+              <strong>Each call once.</strong> The log then holds <em>add_note</em>,
+              <em>delete_invoice</em> and <em>send_receipt</em>, one time each across both events.
+              Approve in the chat instead and it does too, under one <em>ag-ui-run-finished</em>.
+            </li>
+            <li>
+              <strong>Also after a reload.</strong> Ask, and reload while the card waits: the log now
+              names <em>add_note</em>, which no event had listed. Reload again: it stays empty.
+            </li>
+            <li>
+              <strong>Both at the same moment.</strong> Press <em>Approve it elsewhere</em>, then
+              Approve in the card at once: the chat follows the run that is already going.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="child-sessions" hidden>
         <div class="panel">
           <h2>A parent and its children</h2>

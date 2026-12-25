@@ -921,6 +921,25 @@ describe("a connector's call: its provenance line and Always allow", () => {
     expect(card.querySelector(".approval-always")).toBeNull();
   });
 
+  it("writes the unseen characters of the connector and the tool as escapes", async () => {
+    const node = host();
+    const connector = { id: "1", name: "Mail\u202eevil", host: "a\u200b.example", editable: true };
+    const { save } = always(Promise.reject(new Error("offline")));
+    const alwaysAllow = { tool: "se\u200bnd", save };
+    void requestApproval(node, {}, { metadata: { connector }, alwaysAllow });
+    expect(node.querySelector(".connector-provenance")?.textContent).toBe(
+      String.raw`From Mail\u202eevil (a\u200b.example), your connector`,
+    );
+    expect(node.querySelector(".approval-always")?.textContent).toBe(
+      String.raw`Always allow se\u200bnd`,
+    );
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await settled();
+    expect(node.textContent).toContain(String.raw`se\u200bnd`);
+    expect(node.textContent).not.toMatch(/[\u200b\u202e]/);
+  });
+
   it("offers Always allow beside the line, unticked, before the buttons", () => {
     const node = host();
     void requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow: always() });

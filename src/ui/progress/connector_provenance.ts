@@ -14,11 +14,13 @@ import type { UiStrings } from "../ui_strings.js";
  * (`connectorProvenanceShared`). A connector missing its id, name or host is no
  * connector: a line without a name or a host says nothing a person could check.
  * The template fills `{name}` and `{host}`, and the result is set as text, never
- * markup, since both are the user's own input and the remote server's.
+ * markup, since both are the user's own input and the remote server's. `written`
+ * rewrites both, for a card that asks about the call.
  */
 export function renderConnectorProvenance(
   metadata: unknown,
   strings: Pick<UiStrings, "connectorProvenance" | "connectorProvenanceShared">,
+  written: (text: string) => string = (text) => text,
 ): HTMLElement | null {
   const connector = (metadata as { readonly connector?: unknown } | null | undefined)?.connector;
   if (typeof connector !== "object" || connector === null) {
@@ -34,6 +36,6 @@ export function renderConnectorProvenance(
   line.setAttribute("data-connector-id", id);
   const template =
     editable === true ? strings.connectorProvenance : strings.connectorProvenanceShared;
-  line.textContent = fillUiString(template, { name, host });
+  line.textContent = fillUiString(template, { name: written(name), host: written(host) });
   return line;
 }
