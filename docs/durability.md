@@ -184,7 +184,7 @@ chat.conversationStore = new RemoteConversationStore(
   () => false, // retryUnauthorized
   everyThirtySeconds,
 );
-chat.setAttribute("data-thread-status", "poll"); // after the store, which this starts watching
+chat.setAttribute("data-thread-status", "poll");
 ```
 
 A `PollWait` is given `run`, which makes the next poll, and no duration. It calls `run` once, when
@@ -194,9 +194,11 @@ after each poll, a failed one too, so the time a request takes comes on top of y
 does not pause for a hidden tab. Under `data-thread-status="stream"`, `wait` counts only where the
 server answers with JSON: a dropped stream is opened again after five seconds.
 
-Assigning a store starts no watch: the element starts one as it connects, and when
-`data-thread-status` is set. Leave `data-threads-url` off this element. Where it is set, connecting
-wraps your store in one the element makes, which polls as `data-poll-interval` says.
+The two lines can come in either order, before the element connects or after. While it is
+connected, the watch `data-thread-status` asks for is on the store it has: assigning another stops
+the old store's watch and starts one on the new store. The conversation on screen stays as it is.
+Leave `data-threads-url` off this element. Where it is set, connecting wraps your store in one the
+element makes, which polls as `data-poll-interval` says.
 
 `RemoteConversationStore.local` *(read-only)* is the store it keeps the client-only state in (the
 thread pointer and the navigation checkpoint): the third constructor argument, a

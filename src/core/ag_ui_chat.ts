@@ -577,7 +577,8 @@ export class AgUiChat extends HTMLElement {
   /**
    * Persistence for the conversation + navigation checkpoint. Defaults to
    * per-tab `sessionStorage` so the chat survives full page reloads; inject a
-   * server-backed store for cross-tab/device durability.
+   * server-backed store for cross-tab/device durability. One assigned while the
+   * element is connected takes over the watch `data-thread-status` asks for.
    */
   conversationStore: ClientConversationStore = new SessionStorageStore();
 
@@ -2487,7 +2488,7 @@ export class AgUiChat extends HTMLElement {
     this.#reference.heldFor(this.userKey);
     // Namespace the built-in default store too (a host-injected store is used
     // verbatim). Must precede #wireThreadStore, which wraps the current store.
-    this.conversationStore = this.#storage.scopeStore(this.#unwrappedStore(), this.userKey);
+    this.#holdStore(this.#storage.scopeStore(this.#unwrappedStore(), this.userKey));
     // Back on another namespace -- another agent, id or endpoint -- the client
     // stopped on the way out is the last one's: its stopped run saves a moment
     // from now, and read live that save would land under this namespace, the
@@ -2926,16 +2927,36 @@ export class AgUiChat extends HTMLElement {
         this.#pollClock.wait,
       );
       this.#threadStore = { remote, inner };
-      this.conversationStore = remote;
+      this.#holdStore(remote);
     }
     this.#watchThreads();
   }
 
   /**
-   * Watch the store's thread list while connected, as `data-thread-status`
-   * asks (`poll` or `stream`), handing each list on in
-   * {@link THREADS_CHANGE_EVENT} and counting what it lists unread.
+   * Set {@link conversationStore} without starting a watch, which the caller does once, and hear
+   * a host assign it from here on.
+   *
+   * The property is redefined on the instance rather than declared as an accessor, so that it
+   * stays the own field a host and a subclass see, and a subclass's own field is heard too.
    */
+  #holdStore(store: ClientConversationStore): void {
+    let held = store;
+    Object.defineProperty(this, "conversationStore", {
+      configurable: true,
+      enumerable: true,
+      get: () => held,
+      set: (next: ClientConversationStore) => {
+        const changed = next !== held;
+        held = next;
+        // Connecting starts the watch itself, over the store it settles on.
+        if (changed && this.#connected) {
+          this.#watchStore();
+        }
+      },
+    });
+  }
+
+  /** Watch the thread list, and poll the open thread's run log as `data-poll-runs` asks. */
   #watchThreads(): void {
     this.#stopWatch();
     if (!this.isConnected) {
@@ -2944,6 +2965,17 @@ export class AgUiChat extends HTMLElement {
     if (this.hasAttribute("data-poll-runs")) {
       this.#unpoll = this.#follower.start(this.#pollClock.wait);
     }
+    this.#watchStore();
+  }
+
+  /**
+   * Watch the store's thread list, in place of any watch under way, as
+   * `data-thread-status` asks (`poll` or `stream`), handing each list on in
+   * {@link THREADS_CHANGE_EVENT} and counting what it lists unread.
+   */
+  #watchStore(): void {
+    this.#unwatch?.();
+    this.#unwatch = null;
     const transport = this.getAttribute("data-thread-status");
     const store = this.conversationStore;
     if (transport !== "poll" && transport !== "stream") {
@@ -4465,7 +4497,7 @@ export class AgUiChat extends HTMLElement {
     if (store === null) {
       return;
     }
-    this.conversationStore = store;
+    this.#holdStore(store);
     this.#wireThreadStore();
   }
 

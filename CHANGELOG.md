@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A `conversationStore` assigned to a connected chat is the one it watches.** With `data-thread-status` set, the chat
+  went on polling the store it had, or holding its stream, and took the thread list, the tabs' titles and the unread
+  count from there. It now stops that watch and starts one on the store assigned. Assigning the store it already has
+  changes nothing.
+
+  Host opt-in: none. Setting `data-thread-status` again after the store, which the docs asked for, is no longer needed
+  and does no harm.
+
 ## [0.68.0] — 2026-12-25
 
 ### Added
