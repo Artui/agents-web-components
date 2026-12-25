@@ -6,7 +6,8 @@ export interface MissedCallsDetail {
   readonly threadId: string;
   /**
    * Calls that ran and that no {@link RUN_FINISHED_EVENT} lists, in the order the thread
-   * stores them. Never empty, and never a call an earlier event of either kind listed as run.
+   * stores them; never empty. Also a call that a run cut off listed while it was still open, once
+   * it ran, since the first event may have come before it wrote anything.
    */
   readonly tools: readonly ToolRun[];
 }

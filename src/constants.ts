@@ -101,7 +101,7 @@ export const RUN_FINISHED_EVENT = "ag-ui-run-finished";
 
 /**
  * Calls ran that no {@link RUN_FINISHED_EVENT} lists, such as one approved in another
- * tab. `detail` is {@link MissedCallsDetail}: a host refetches on it as on a run's end.
+ * tab, or that one listed before they had run. `detail` is {@link MissedCallsDetail}: a host refetches on it as on a run's end.
  */
 export const MISSED_CALLS_EVENT = "ag-ui-missed-calls";
 

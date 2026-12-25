@@ -2,8 +2,9 @@
 const KEPT = 200;
 
 /**
- * The calls the page was told of, by thread and id, kept in the tab: a thread opened
- * again, or reloaded, while its run waits or goes on names none of them twice.
+ * The calls the page was told of that had run by then, by thread and id, kept in the tab: a
+ * thread opened again, or reloaded, while its run waits or goes on names none of them twice.
+ * One listed while still open is not kept, so it is listed again once it ran.
  */
 export class ToldCalls {
   readonly #read: () => string | null;

@@ -1076,13 +1076,9 @@ export class AgUiChat extends HTMLElement {
     threadId: () => this.#sentThread(),
     runs: () => this.#detachedRuns(),
     idle: () => this.isConnected && !this.#busy() && this.#joined === null,
-    offering: () =>
-      this.isConnected &&
-      this.#offer !== null &&
-      this.#sending === null &&
-      this.#history.continuation === null,
+    offering: () => this.#offer !== null && this.#sending === null,
     answeredElsewhere: (threadId) => this.#answeredElsewhere(threadId),
-    leftOpen: () => this.#leftOpen.length > 0,
+    leftOpen: () => this.#missedCalls.leftOpen,
     join: (status, forget, heard) => this.#joinServerRun(status, forget, heard),
   });
   /** The calls each thread's page was told of, whichever event did; one record a principal. */
@@ -1093,10 +1089,6 @@ export class AgUiChat extends HTMLElement {
   #offer: Offer | null = null;
   /** The end of an offer that was left, which closes the decision it shares with the next. */
   #offerLeft: Promise<unknown> | null = null;
-  /** The calls the person was asked to approve in the run on screen. */
-  #asked: readonly string[] = [];
-  /** The calls whose approval was still open when the end of their run was reported. */
-  #leftOpen: readonly string[] = [];
   /** A {@link newChat} asked for before the element connected, to start at connect. */
   #newChatOnConnect = false;
   /**
@@ -1715,9 +1707,7 @@ export class AgUiChat extends HTMLElement {
         return {
           release: () => {
             this.#releaseHold(hold);
-            if (this.#restoreHold?.hold === hold) {
-              this.#tellOfWaitingRun();
-            }
+            this.#tellOfWaitingRun();
           },
           held: () => this.#sending === hold,
         };
@@ -1742,7 +1732,6 @@ export class AgUiChat extends HTMLElement {
           // it parked, and a host sees the run from the moment it is joined.
           // A host's send waiting on the restore has taken its hold over.
           const waited = this.#sending !== this.#restoreHold?.hold;
-          this.#missedCalls.opened(this.#history.restored, true);
           this.#setRunning(true);
           this.#follower.connecting();
           const run = client.reattach();
@@ -3037,12 +3026,10 @@ export class AgUiChat extends HTMLElement {
   ): void {
     const { threadId, restored } = this.#history;
     if (heard === "before") {
-      this.#missedCalls.knew(restored);
-      return;
+      this.#missedCalls.opened(restored, false);
     }
-    // Reported already, by the Stop or the refused answer that left its approval open.
-    const reported = MissedCalls.lastTurnMade(restored, this.#leftOpen);
-    this.#leftOpen = [];
+    // By the Stop or the refused answer that left its approval open.
+    const reported = this.#missedCalls.endReported(restored);
     if (heard === "news" && !reported) {
       const shown = MissedCalls.idsIn(before);
       const added = MissedCalls.idsIn(restored).filter((id) => !shown.includes(id));
@@ -3057,7 +3044,7 @@ export class AgUiChat extends HTMLElement {
     this.#emitMissed(threadId, this.#missedCalls.take(threadId, restored));
   }
 
-  /** The latest restore is over: a run it found waiting may have written something first. */
+  /** A restore is over: a run it found waiting may have written something first. */
   #tellOfWaitingRun(): void {
     const { threadId, restored } = this.#history;
     if (this.#offer !== null || this.#follower.found(threadId) === "waiting") {
@@ -3108,8 +3095,7 @@ export class AgUiChat extends HTMLElement {
       this.#offerLeft = null;
       return left.then(() => this.#offerApprovals(interrupts, leave));
     }
-    this.#leftOpen = [];
-    this.#asked = [...this.#asked, ...interrupts.flatMap(({ toolCallId }) => toolCallId ?? [])];
+    this.#missedCalls.asks(interrupts.flatMap(({ toolCallId }) => toolCallId ?? []));
     const answers = this.#dispatch.resolveInterrupts(interrupts);
     const offer: Offer = {
       interrupts,
@@ -3146,7 +3132,7 @@ export class AgUiChat extends HTMLElement {
       clear: () => {
         // A run sent once a Stop let go of the restore's hold is not to be dropped under it, nor
         // one the person's own answer is resuming.
-        if (this.#runsStarted !== started || (this.#running && this.#offer !== offer)) {
+        if (this.#runsStarted !== started || this.#offer !== offer) {
           return null;
         }
         const putBack = holdPlace(this.#messages);
@@ -4829,8 +4815,6 @@ export class AgUiChat extends HTMLElement {
   #dropConversation(): void {
     this.#detachConversation();
     this.#missedCalls = new MissedCalls(this.#toldCalls);
-    this.#asked = [];
-    this.#leftOpen = [];
     // Every change of thread comes through here, and the rows offered were for the one left.
     this.#mentionsMenu.close();
     this.#history.forgetRestored();
@@ -6463,25 +6447,19 @@ export class AgUiChat extends HTMLElement {
       },
       onCancelled: () => {
         cut = true;
-        if (!left()) {
-          table.onCancelled();
-        }
+        table.onCancelled();
       },
       onSettled: () => {
         if (left()) {
           return;
         }
         const held = messages();
-        // For a thread that had not loaded when its run was joined.
+        // For a run joined as its thread was opened.
         calls.opened(held, true);
         calls.tell(threadId, held, listed);
         const missed = calls.take(threadId, held);
-        listed.clear();
         // Before the settle, which may look for a run at once.
-        if (calls === this.#missedCalls) {
-          this.#leftOpen = cut ? MissedCalls.open(held, this.#asked) : [];
-          this.#asked = [];
-        }
+        calls.ended(held, cut);
         cut = false;
         table.onSettled();
         this.#emitMissed(threadId, missed);

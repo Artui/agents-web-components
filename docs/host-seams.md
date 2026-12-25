@@ -179,7 +179,8 @@ as the thread opened, whether one had. It does not fire for a load that fails; t
 run fires. If the chat connected to a run and lost it, that was reported as `"failed"` then, and the
 later redraw does not fire it again: the calls the run made after that are in `ag-ui-missed-calls`.
 
-**`ag-ui-missed-calls`** *(event)*: calls ran that no `ag-ui-run-finished` lists.
+**`ag-ui-missed-calls`** *(event)*: calls ran that no `ag-ui-run-finished` lists, or that one
+listed before they had run.
 `detail: { threadId, tools }` (typed `MissedCallsDetail`), with `tools` as above and never empty. It
 says nothing of a run's end, so a page that counts runs or shows a notice stays with
 `ag-ui-run-finished`, which fires as often as before; one that refetches listens to both. A chat that
@@ -200,12 +201,17 @@ It lists a call once it has run, as soon as the chat knows of it:
 It leaves out a call that was declined, one that never finished, a capability load, and every call of a
 run that ended before the thread was opened.
 
-**Each call that ran is listed once across both events**, told by its id. The chat keeps the ids it
-listed for the tab, per [`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key), so
-that holds after a reload, and for a thread left and opened again while its run goes on: such a run ends
-with a second `ag-ui-run-finished`, which lists only what the first did not. **One call can come twice**:
-a run cut off while the call was still open (a lost connection, a switch, a Stop) lists it at once, and it
-is listed again when it turns out to have run, since the first event may have come before the write.
+**A page can hear of one call twice, so write a listener that stands it.** A run can be cut off while a
+call is still open: by a lost connection, a switch of thread or a Stop. That run's `ag-ui-run-finished`
+lists the call at once, and may come before the call wrote anything, so what the page refetches then can
+still be old. If the call turns out to have run, a later event lists it once more. A listener that
+refetches needs nothing for this. One that counts calls, or shows a notice for each, counts such a call
+twice, since `tools` has no ids to tell it by.
+
+**Every other call that ran is listed once across both events.** The chat keeps the ids it listed for the
+tab, per [`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key), so that holds after
+a reload, and for a thread left and opened again while its run goes on: such a run ends with a second
+`ag-ui-run-finished`, which lists only what the first did not.
 
 **An approval answered elsewhere leaves the chat by itself**, with nothing for the page to do, at the next
 check of `data-thread-status`, `data-poll-runs` or `checkRuns()`. A check that cannot learn what the

@@ -149,21 +149,42 @@ describe("MissedCalls", () => {
     expect(ids(missed.take("t1", messages))).toEqual(["c1"]);
   });
 
-  it("names the calls that have not run", () => {
-    const messages = [made("c1"), answered("c1"), made("c2"), made("c3"), answered("c3", "denied")];
-
-    expect(MissedCalls.open(messages, ["c1", "c2", "c3"])).toEqual(["c2", "c3"]);
-  });
-
   it("names every call made, run or not", () => {
     expect(MissedCalls.idsIn([made("c1"), answered("c1"), made("c2")])).toEqual(["c1", "c2"]);
   });
 
-  it("knows a call of the last turn from one of a turn before", () => {
-    const messages = [asks("First"), made("c1"), asks("Second"), made("c2")];
+  describe("ended", () => {
+    const asked = [asks("First"), made("c1"), answered("c1"), made("c2"), made("c3")];
 
-    expect(MissedCalls.lastTurnMade(messages, ["c2"])).toBe(true);
-    expect(MissedCalls.lastTurnMade(messages, ["c1"])).toBe(false);
-    expect(MissedCalls.lastTurnMade(messages, [])).toBe(false);
+    it("leaves open the approvals of a run cut off before they ran, until its end is asked for", () => {
+      const missed = calls();
+      missed.asks(["c2", "c3"]);
+      missed.ended([...asked, answered("c3")], true);
+
+      expect(missed.leftOpen).toBe(true);
+      expect(missed.endReported(asked)).toBe(true);
+      expect(missed.leftOpen).toBe(false);
+      expect(missed.endReported(asked)).toBe(false);
+    });
+
+    it.each([
+      ["of a run that was not cut off", ["c2"], asked, false],
+      ["that ran", ["c1"], asked, true],
+    ] as const)("leaves open no approval %s", (_, callIds, messages, cut) => {
+      const missed = calls();
+      missed.asks(callIds);
+      missed.ended(messages, cut);
+
+      expect(missed.leftOpen).toBe(false);
+    });
+
+    it("does not take a later turn's run for the one it reported", () => {
+      const missed = calls();
+      missed.asks(["c2"]);
+      missed.ended(asked, true);
+
+      expect(missed.endReported([...asked, asks("Second"), made("c4")])).toBe(false);
+      expect(missed.leftOpen).toBe(false);
+    });
   });
 });

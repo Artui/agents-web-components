@@ -23,6 +23,10 @@ export class MissedCalls {
   #before: Set<string> | null = null;
   /** The calls a run streamed to this chat, so after the thread was opened. */
   readonly #streamed = new Set<string>();
+  /** The calls the person was last asked to approve, until the end of their run is reported. */
+  #asked: readonly string[] = [];
+  /** Those of them that had not run when a run cut off was reported as ended. */
+  #leftOpen: readonly string[] = [];
 
   constructor(told: ToldCalls) {
     this.#told = told;
@@ -78,21 +82,35 @@ export class MissedCalls {
     return missed;
   }
 
-  /** Which of `callIds` have not run, as `messages` tell. */
-  static open(messages: readonly Message[], callIds: readonly string[]): readonly string[] {
+  /** The person is asked to approve `callIds`. */
+  asks(callIds: readonly string[]): void {
+    this.#leftOpen = [];
+    this.#asked = callIds;
+  }
+
+  /** The end of the run that made the last of `messages` is reported, `cut` off here or not. */
+  ended(messages: readonly Message[], cut: boolean): void {
     const ran = new Set(ranIn(messages).map(({ id }) => id));
-    return callIds.filter((id) => !ran.has(id));
+    this.#leftOpen = cut ? this.#asked.filter((id) => !ran.has(id)) : [];
+    this.#asked = [];
+  }
+
+  /** Whether a run was reported as ended with its approval open, so that it may yet go on. */
+  get leftOpen(): boolean {
+    return this.#leftOpen.length > 0;
+  }
+
+  /** Whether the last turn of `messages` is of that run, now over; asked once, as it forgets it. */
+  endReported(messages: readonly Message[]): boolean {
+    const turn = messages.slice(withoutLastTurn(messages).length);
+    const reported = turn.flatMap(callsOf).some(({ id }) => this.#leftOpen.includes(id));
+    this.#leftOpen = [];
+    return reported;
   }
 
   /** The ids of the calls `messages` made, run or not. */
   static idsIn(messages: readonly Message[]): readonly string[] {
     return messages.flatMap(callsOf).map(({ id }) => id);
-  }
-
-  /** Whether the last turn of `messages` made one of `callIds`. */
-  static lastTurnMade(messages: readonly Message[], callIds: readonly string[]): boolean {
-    const turn = messages.slice(withoutLastTurn(messages).length);
-    return turn.flatMap(callsOf).some(({ id }) => callIds.includes(id));
   }
 }
 
@@ -123,9 +141,10 @@ function callsOf(message: Message): readonly RanCall[] {
     return [];
   }
   return toolCalls.flatMap((call: StoredCall | null) => {
-    const id = call?.id;
+    // Not checked: a call with no id has no answer that names it.
+    const id = call?.id as string;
     const name = call?.function?.name;
-    if (typeof id !== "string" || typeof name !== "string") {
+    if (typeof name !== "string") {
       return [];
     }
     const args = argsOf(call?.function?.arguments);

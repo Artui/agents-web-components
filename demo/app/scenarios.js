@@ -581,7 +581,7 @@ export const SCENARIOS = [
     title: "An approval answered elsewhere, and the calls no run's end lists",
     since: "0.66.0",
     summary:
-      "The server writes a note, then asks before it deletes an invoice. Answer it from the panel, as another tab or the inbox would: the approval leaves the chat by itself and the run that goes on is drawn. ag-ui-run-finished lists the calls of the run that ended; ag-ui-missed-calls lists the ones it does not, each once.",
+      "The server writes a note, then asks before it deletes an invoice. Answer it from the panel, as another tab or the inbox would: the approval leaves the chat by itself and the run that goes on is drawn. ag-ui-run-finished lists the calls of the run that ended; ag-ui-missed-calls lists the ones it does not.",
     prompts: [["Ask for the deletion", "Please delete invoice 7"]],
     attrs: {
       endpoint: "/detached/agent/",
