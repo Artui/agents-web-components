@@ -180,4 +180,5 @@ server, or a mount without a run store, lists none of them and nothing below hap
   until the thread is opened again. One typed while the thread loads waits in the row instead when
   there are no run routes and the watch has already handed on a list: the approval is asked for
   first. A store of your own says "could not ask" by rejecting
-  `waitingInterrupts`; an empty list still means that nothing waits.
+  `waitingInterrupts`; an empty list still means that nothing waits. With no
+  run routes, one already on offer stays all the same while your list says the thread is `waiting`.

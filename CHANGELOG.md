@@ -22,19 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that finds one of these elements by its exact attribute, `[part="approval-field"]`, needs `[part~="approval-field"]`;
   a `::part()` rule needs no change.
 
-- **`ag-ui-missed-calls` tells a page of the calls that no `ag-ui-run-finished` lists**, so a page that refetches when
-  the agent changed something no longer misses them: what a run did before it waited for an approval, the approved
-  call itself, what a run did when its approval was answered elsewhere while its thread is on screen, and what one did
-  after the chat lost it. `detail` is `{ threadId, tools }` (`MissedCallsDetail`, and `MISSED_CALLS_EVENT` for the
-  name), with `tools` as in `ag-ui-run-finished` and never empty. A call that ran is listed once across the two
-  events, also after a reload, with one exception: a page can hear twice of a call that was still open when its run
-  was cut off, by a lost connection, a switch of thread or a Stop. `ag-ui-run-finished` lists it then, perhaps before
-  it wrote anything, so it is listed once more when it has run. A listener has to stand that; one that refetches does.
-  See [the docs](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story). Host opt-in: a
-  page that refetches on `ag-ui-run-finished` adds the same listener for `ag-ui-missed-calls`. Without it the page
-  hears what it heard, and stays stale after these calls as before. No run gets a second `ag-ui-run-finished` for
-  them.
-
 ### Fixed
 
 - **A delegated task keeps the name of the agent the person approved.** When a `delegate_to` call was approved with
@@ -52,6 +39,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Long runs of overlapping emphasis are not covered and stay slow. What reaches the limit is
   [in the docs](https://artui.github.io/agents-web-components/messages/#markdown-rendering).
   Host opt-in: none.
+
+## [0.66.0] — 2026-12-25
+
+### Added
+
+- **`ag-ui-missed-calls` tells a page of the calls that no `ag-ui-run-finished` lists**, so a page that refetches when
+  the agent changed something no longer misses them: what a run did before it waited for an approval, the approved
+  call itself, what a run did when its approval was answered elsewhere while its thread is on screen, and what one did
+  after the chat lost it. `detail` is `{ threadId, tools }` (`MissedCallsDetail`, and `MISSED_CALLS_EVENT` for the
+  name), with `tools` as in `ag-ui-run-finished` and never empty. A call that ran is listed once across the two
+  events, also after a reload, with one exception: a page can hear twice of a call that was still open when its run
+  was cut off, by a lost connection, a switch of thread or a Stop. `ag-ui-run-finished` lists it then, perhaps before
+  it wrote anything, so it is listed once more when it has run. A listener has to stand that; one that refetches does.
+  See [the docs](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story). Host opt-in: a
+  page that refetches on `ag-ui-run-finished` adds the same listener for `ag-ui-missed-calls`. Without it the page
+  hears what it heard, and stays stale after these calls as before. No run gets a second `ag-ui-run-finished` for
+  them.
+
+### Fixed
 
 - **Dates, numbers and weekdays outside the tool cards follow the page's language**, the nearest `lang` attribute, as
   the tool and approval cards do; they followed the browser's, so a German page in an English browser had German text
@@ -3654,7 +3660,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.65.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.66.0...HEAD
+[0.66.0]: https://github.com/Artui/agents-web-components/compare/v0.65.0...v0.66.0
 [0.65.0]: https://github.com/Artui/agents-web-components/compare/v0.64.0...v0.65.0
 [0.64.0]: https://github.com/Artui/agents-web-components/compare/v0.63.0...v0.64.0
 [0.63.0]: https://github.com/Artui/agents-web-components/compare/v0.62.0...v0.63.0
