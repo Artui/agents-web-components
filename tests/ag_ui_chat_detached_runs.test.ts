@@ -1894,6 +1894,48 @@ describe.each(FOLLOWING)(
       expect(loads(server)).toBe(1);
     });
 
+    it.each([
+      [
+        "the stream said",
+        [
+          () =>
+            sse(
+              [
+                { type: "RUN_STARTED", threadId: "t4", runId: "r8" },
+                { type: "RUN_ERROR", message: "the model is down" },
+              ]
+                .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+                .join(""),
+            ),
+        ],
+      ],
+      [
+        "came of the round after it",
+        [
+          () => sse(recorded.toolRound.replaceAll('"t3"', '"t4"')),
+          () => json(500, { error: "the model is down" }),
+        ],
+      ],
+    ])("is not the chat's own run whose failure %s, whose notice stays", async (_, starts) => {
+      quietAgentErrors();
+      const { el, server } = await opened();
+      el.registerTool({
+        name: "pick_colour",
+        description: "Let the person pick a colour.",
+        parameters: { type: "object", properties: {} },
+        handler: () => "blue",
+      });
+      server.starts.push(...starts);
+      composerSend(el, "And another");
+      await settle();
+      expect(failedText(el)).toContain("the model is down");
+      const own = /"runId":\s*"([^"]+)"/.exec(recorded.toolRound)?.[1] ?? "";
+      endServerRun(server, starts.length === 1 ? "r8" : own);
+      await way.look(server, 1);
+
+      expect(failedText(el)).toContain("the model is down");
+    });
+
     it("is not the chat's own run that failed before it said it started, whose notice stays", async () => {
       quietAgentErrors();
       const { el, server } = await opened();
@@ -2513,6 +2555,19 @@ describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
     expect(ends).toEqual([]);
   });
 
+  it("tells the page the same of a run that waits on what this chat cannot offer", async () => {
+    const chat = await opened(resumed.before);
+    stand(chat.server, resumed.parked);
+    chat.server.listing = [{ ...resumed.parked.row, interrupts: [] }];
+    await way.look(chat.server, "e1");
+    await way.look(chat.server, "e2");
+
+    expect(approveButton(chat.el)).toBeNull();
+    expect(chat.el.running).toBe(false);
+    expect(names(chat.calls)).toEqual(["add_note"]);
+    expect(chat.ends).toEqual([]);
+  });
+
   it("tells the page of the call approved here, beside the run's end", async () => {
     const { el, server, ends, calls } = await foundWaiting();
     server.starts.push(() => sse(resumed.resumedRun));
@@ -3015,6 +3070,27 @@ describe("a call that a run's end and the event for missed calls could both list
     await settle();
 
     expect(heard).toEqual(["stopped: send_receipt", EARLIER, "completed: send_receipt"]);
+  });
+
+  it("is not drawn in the thread opened since by a stream that outlived its own", async () => {
+    const { el, server } = await joinedUpTo(9);
+    await el.switchThread("t2");
+    await settle();
+    let replay: Live | undefined;
+    server.replays.push(() => {
+      // No signal, so leaving the thread does not end it.
+      replay = live(undefined, replayCut(5)[0]);
+      return replay.response;
+    });
+    await el.switchThread("t4");
+    await settle();
+    await el.switchThread("t2");
+    await settle();
+    replay?.push(replayCut(5)[1]);
+    replay?.end();
+    await settle();
+
+    expect(shadow(el).querySelectorAll("[data-tool-name]")).toHaveLength(0);
   });
 
   it("is in no event when its run ended before the thread was opened", async () => {
