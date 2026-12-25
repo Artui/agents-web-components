@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that finds one of these elements by its exact attribute, `[part="approval-field"]`, needs `[part~="approval-field"]`;
   a `::part()` rule needs no change.
 
+- **`PollWait`, the type of a `RemoteConversationStore`'s `wait`, can be imported from the package.** `wait`, the last
+  parameter of the constructor, sets the time between two polls of the thread list for a store you build yourself, which
+  `data-poll-interval` does not reach. The parameter is not new, and
+  [the docs](https://artui.github.io/agents-web-components/durability/#who-the-stored-conversation-belongs-to-user-key)
+  now show it.
+
+  Host opt-in: none. Nothing changes for a host that does not pass `wait`.
+
 ### Fixed
 
 - **A delegated task keeps the name of the agent the person approved.** When a `delegate_to` call was approved with

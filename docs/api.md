@@ -139,6 +139,7 @@ paths.
 | `MemoryStore` | class | Conversation store held in page memory: writes nothing to `sessionStorage` or `localStorage`; `clear()` with no argument empties it. |
 | `RemoteConversationStore` | class | Server-backed store over a `data-threads-url` endpoint; its read-only `local` is the store holding the thread pointer and checkpoints. |
 | `ClientConversationStore` | type | The persistence seam. |
+| `PollWait` | type | The last argument of `new RemoteConversationStore()`, `(run: () => void) => () => void`: calls `run` when the next poll is due, and returns what cancels the wait; see [Durability](durability.md#who-the-stored-conversation-belongs-to-user-key). |
 | `ThreadTab` | type | One open thread in `tabs` (`{ threadId, title }`). |
 | `TabsDetail` | type | `ag-ui-tabs` event detail (`{ tabs, reason }`). |
 | `ThreadMeta` | type | A thread-drawer row (`{ threadId, title, updatedAt, preview, unread?, status?, reason?, interrupts?, parent?, routine? }`, `routine` `{ id, name }` on a thread a routine started); see [Thread status](threads.md#thread-status), [Child sessions](tool-calls.md#child-sessions) and [Routines](skills.md#routines). |

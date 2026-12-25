@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { SessionStorageStore } from "../src/core/conversation_store.js";
+import { defineChat } from "../src/core/define_chat.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
+import type { PollWait } from "../src/index.js";
+
+defineChat();
 
 const fetchMock = vi.fn();
 
@@ -475,5 +480,101 @@ describe("RemoteConversationStore with an async header source", () => {
     store.renameThread("t1", "Trip");
     await settle();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("a chat given a RemoteConversationStore built with its own wait", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    document.body.innerHTML = "";
+    fetchMock.mockReset().mockResolvedValue(ok({ threads: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** A store as a host builds one, and a wait that is over only when the test calls `run`. */
+  function built() {
+    const runs: (() => void)[] = [];
+    const cancel = vi.fn();
+    const wait: PollWait = (run) => {
+      runs.push(run);
+      return cancel;
+    };
+    const store = new RemoteConversationStore(
+      "https://x/threads/",
+      () => ({}),
+      new SessionStorageStore(),
+      () => "same-origin",
+      true,
+      () => false,
+      wait,
+    );
+    return { store, runs, cancel };
+  }
+
+  function chatElement(attributes: Record<string, string> = {}): AgUiChat {
+    const chat = document.createElement("ag-ui-chat") as AgUiChat;
+    for (const [name, value] of Object.entries({
+      endpoint: "/agent/",
+      "data-poll-interval": "1",
+      ...attributes,
+    })) {
+      chat.setAttribute(name, value);
+    }
+    return chat;
+  }
+
+  const listings = (url: string): number =>
+    fetchMock.mock.calls.filter(([called]) => called === url).length;
+
+  it("waits as the store says between polls, whatever data-poll-interval says", async () => {
+    const { store, runs, cancel } = built();
+    const chat = chatElement();
+    chat.conversationStore = store;
+    chat.setAttribute("data-thread-status", "poll");
+    document.body.append(chat);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(listings("https://x/threads/")).toBe(1);
+    expect(runs).toHaveLength(1);
+
+    runs[0]?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(listings("https://x/threads/")).toBe(2);
+    expect(runs).toHaveLength(2);
+
+    expect(cancel).not.toHaveBeenCalled();
+    chat.remove();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("polls on data-poll-interval instead where the element has a data-threads-url", async () => {
+    const { store, runs } = built();
+    const chat = chatElement({ "data-threads-url": "https://x/own/" });
+    chat.conversationStore = store;
+    chat.setAttribute("data-thread-status", "poll");
+    document.body.append(chat);
+
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(listings("https://x/own/")).toBeGreaterThan(2);
+    expect(runs).toHaveLength(0);
+  });
+
+  it("is not watched when assigned after the watch started, until the attribute is set", async () => {
+    const { store, runs } = built();
+    const chat = chatElement({ "data-thread-status": "poll" });
+    document.body.append(chat);
+    chat.conversationStore = store;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(runs).toHaveLength(0);
+
+    chat.setAttribute("data-thread-status", "poll");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(runs).toHaveLength(1);
   });
 });
