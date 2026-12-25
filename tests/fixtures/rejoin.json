@@ -1,0 +1,265 @@
+{
+  "generator": "scripts/record_rejoin_fixture.py",
+  "djangoAgUi": "0.128.0",
+  "canonicalized": [
+    "uuid ids",
+    "timestamps"
+  ],
+  "firstTurn": {
+    "live": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-first\",\"runId\":\"t-first-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-1\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-1\",\"delta\":\"Let me think.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-2\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-2\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"toolCallName\":\"draw_sales\",\"parentMessageId\":\"id-2\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-draw\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-3\",\"toolCallId\":\"call-draw\",\"content\":\"drawn\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"timestamp\":0,\"messageId\":\"chart-sales\",\"activityType\":\"chart\",\"content\":{\"kind\":\"bar\",\"labels\":[\"Q1\",\"Q2\"],\"series\":[{\"label\":\"Sales\",\"points\":[3,5]}],\"title\":\"Sales\"},\"replace\":true}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-4\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-4\",\"delta\":\"Now the words.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-5\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-5\",\"delta\":\"partial answer\"}\n\n",
+    "replay": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-first\",\"runId\":\"t-first-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-t-first-2\",\"role\":\"user\",\"content\":\"Tell me the rest\"},{\"id\":\"id-1\",\"role\":\"reasoning\",\"content\":\"\"},{\"id\":\"id-2\",\"role\":\"assistant\",\"content\":\"\",\"toolCalls\":[]},{\"id\":\"id-3\",\"toolCallId\":\"call-draw\",\"role\":\"tool\",\"content\":\"drawn\"},{\"id\":\"chart-sales\",\"role\":\"activity\",\"activityType\":\"chart\",\"content\":{\"kind\":\"bar\",\"labels\":[\"Q1\",\"Q2\"],\"series\":[{\"label\":\"Sales\",\"points\":[3,5]}],\"title\":\"Sales\"}}],\"metadata\":{\"@ag-ui/client\":{\"authoritativeActivityTypes\":[]}}}\n\nid: 2\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\nid: 3\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-1\",\"role\":\"reasoning\"}\n\nid: 4\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-1\",\"delta\":\"Let me think.\"}\n\nid: 5\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\nid: 6\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\nid: 7\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-2\",\"role\":\"assistant\"}\n\nid: 8\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-2\"}\n\nid: 9\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"toolCallName\":\"draw_sales\",\"parentMessageId\":\"id-2\"}\n\nid: 10\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"delta\":\"{}\"}\n\nid: 11\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-draw\"}\n\nid: 12\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-3\",\"toolCallId\":\"call-draw\",\"content\":\"drawn\",\"role\":\"tool\"}\n\nid: 13\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"timestamp\":0,\"messageId\":\"chart-sales\",\"activityType\":\"chart\",\"content\":{\"kind\":\"bar\",\"labels\":[\"Q1\",\"Q2\"],\"series\":[{\"label\":\"Sales\",\"points\":[3,5]}],\"title\":\"Sales\"},\"replace\":true}\n\nid: 14\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\nid: 15\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-4\",\"role\":\"reasoning\"}\n\nid: 16\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-4\",\"delta\":\"Now the words.\"}\n\nid: 17\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\nid: 18\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\nid: 19\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-5\",\"role\":\"assistant\"}\n\nid: 20\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-5\",\"delta\":\"partial answer and the rest\"}\n\nid: 21\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-5\"}\n\nid: 22\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-first\",\"runId\":\"t-first-2\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "ended": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-first\",\"runId\":\"t-first-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-t-first-2\",\"role\":\"user\",\"content\":\"Tell me the rest\"},{\"id\":\"id-1\",\"role\":\"reasoning\",\"content\":\"\"},{\"id\":\"id-2\",\"role\":\"assistant\",\"content\":\"\",\"toolCalls\":[]},{\"id\":\"id-3\",\"toolCallId\":\"call-draw\",\"role\":\"tool\",\"content\":\"drawn\"},{\"id\":\"chart-sales\",\"role\":\"activity\",\"activityType\":\"chart\",\"content\":{\"kind\":\"bar\",\"labels\":[\"Q1\",\"Q2\"],\"series\":[{\"label\":\"Sales\",\"points\":[3,5]}],\"title\":\"Sales\"}}],\"metadata\":{\"@ag-ui/client\":{\"authoritativeActivityTypes\":[]}}}\n\nid: 2\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\nid: 3\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-1\",\"role\":\"reasoning\"}\n\nid: 4\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-1\",\"delta\":\"Let me think.\"}\n\nid: 5\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\nid: 6\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\nid: 7\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-2\",\"role\":\"assistant\"}\n\nid: 8\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-2\"}\n\nid: 9\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"toolCallName\":\"draw_sales\",\"parentMessageId\":\"id-2\"}\n\nid: 10\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"delta\":\"{}\"}\n\nid: 11\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-draw\"}\n\nid: 12\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-3\",\"toolCallId\":\"call-draw\",\"content\":\"drawn\",\"role\":\"tool\"}\n\nid: 13\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"timestamp\":0,\"messageId\":\"chart-sales\",\"activityType\":\"chart\",\"content\":{\"kind\":\"bar\",\"labels\":[\"Q1\",\"Q2\"],\"series\":[{\"label\":\"Sales\",\"points\":[3,5]}],\"title\":\"Sales\"},\"replace\":true}\n\nid: 14\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\nid: 15\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-4\",\"role\":\"reasoning\"}\n\nid: 16\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-4\",\"delta\":\"Now the words.\"}\n\nid: 17\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\nid: 18\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\nid: 19\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-5\",\"role\":\"assistant\"}\n\nid: 20\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-5\",\"delta\":\"partial answer and the rest\"}\n\nid: 21\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-5\"}\n\nid: 22\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-first\",\"runId\":\"t-first-2\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "stored": [
+      {
+        "id": "u-t-first-2",
+        "role": "user",
+        "content": "Tell me the rest"
+      },
+      {
+        "id": "id-1",
+        "role": "reasoning",
+        "content": "Let me think."
+      },
+      {
+        "id": "id-2",
+        "role": "assistant",
+        "toolCalls": [
+          {
+            "id": "call-draw",
+            "type": "function",
+            "function": {
+              "name": "draw_sales",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "id-3",
+        "role": "tool",
+        "content": "drawn",
+        "toolCallId": "call-draw"
+      },
+      {
+        "id": "id-4",
+        "role": "reasoning",
+        "content": "Now the words."
+      },
+      {
+        "id": "id-5",
+        "role": "assistant",
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "content": "partial answer and the rest"
+      }
+    ]
+  },
+  "secondTurn": {
+    "drew": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-second\",\"runId\":\"t-second-1\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-6\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-6\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-6\",\"delta\":\"Let me think.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-6\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-6\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-7\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-7\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"toolCallName\":\"draw_sales\",\"parentMessageId\":\"id-7\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-draw\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-8\",\"toolCallId\":\"call-draw\",\"content\":\"drawn\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"timestamp\":0,\"messageId\":\"chart-sales\",\"activityType\":\"chart\",\"content\":{\"kind\":\"bar\",\"labels\":[\"Q1\",\"Q2\"],\"series\":[{\"label\":\"Sales\",\"points\":[3,5]}],\"title\":\"Sales\"},\"replace\":true}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-9\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-9\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-9\",\"delta\":\"Now the words.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-9\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-9\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-10\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-10\",\"delta\":\"partial answer\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-10\",\"delta\":\" and the rest\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-10\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-second\",\"runId\":\"t-second-1\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "live": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-second\",\"runId\":\"t-second-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-11\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-11\",\"delta\":\"Let me think.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-12\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-12\",\"delta\":\"partial answer\"}\n\n",
+    "replay": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-second\",\"runId\":\"t-second-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-t-second-1\",\"role\":\"user\",\"content\":\"Draw it\"},{\"id\":\"id-6\",\"role\":\"reasoning\",\"content\":\"Let me think.\"},{\"id\":\"id-7\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-draw\",\"type\":\"function\",\"function\":{\"name\":\"draw_sales\",\"arguments\":\"{}\"}}]},{\"id\":\"id-8\",\"role\":\"tool\",\"content\":\"drawn\",\"toolCallId\":\"call-draw\"},{\"id\":\"id-9\",\"role\":\"reasoning\",\"content\":\"Now the words.\"},{\"id\":\"id-10\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function::stream\"},\"content\":\"partial answer and the rest\"},{\"id\":\"u-t-second-2\",\"role\":\"user\",\"content\":\"Tell me the rest\"}]}\n\nid: 2\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\nid: 3\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-11\",\"role\":\"reasoning\"}\n\nid: 4\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-11\",\"delta\":\"Let me think.\"}\n\nid: 5\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\nid: 6\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\nid: 7\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-12\",\"role\":\"assistant\"}\n\nid: 8\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-12\",\"delta\":\"partial answer and the rest\"}\n\nid: 9\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-12\"}\n\nid: 10\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-second\",\"runId\":\"t-second-2\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "ended": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-second\",\"runId\":\"t-second-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-t-second-1\",\"role\":\"user\",\"content\":\"Draw it\"},{\"id\":\"id-6\",\"role\":\"reasoning\",\"content\":\"Let me think.\"},{\"id\":\"id-7\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-draw\",\"type\":\"function\",\"function\":{\"name\":\"draw_sales\",\"arguments\":\"{}\"}}]},{\"id\":\"id-8\",\"role\":\"tool\",\"content\":\"drawn\",\"toolCallId\":\"call-draw\"},{\"id\":\"id-9\",\"role\":\"reasoning\",\"content\":\"Now the words.\"},{\"id\":\"id-10\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function::stream\"},\"content\":\"partial answer and the rest\"},{\"id\":\"u-t-second-2\",\"role\":\"user\",\"content\":\"Tell me the rest\"}]}\n\nid: 2\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\nid: 3\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-11\",\"role\":\"reasoning\"}\n\nid: 4\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-11\",\"delta\":\"Let me think.\"}\n\nid: 5\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\nid: 6\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-11\"}\n\nid: 7\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-12\",\"role\":\"assistant\"}\n\nid: 8\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-12\",\"delta\":\"partial answer and the rest\"}\n\nid: 9\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-12\"}\n\nid: 10\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-second\",\"runId\":\"t-second-2\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "stored": [
+      {
+        "id": "u-t-second-1",
+        "role": "user",
+        "content": "Draw it"
+      },
+      {
+        "id": "id-6",
+        "role": "reasoning",
+        "content": "Let me think."
+      },
+      {
+        "id": "id-7",
+        "role": "assistant",
+        "toolCalls": [
+          {
+            "id": "call-draw",
+            "type": "function",
+            "function": {
+              "name": "draw_sales",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "id-8",
+        "role": "tool",
+        "content": "drawn",
+        "toolCallId": "call-draw"
+      },
+      {
+        "id": "id-9",
+        "role": "reasoning",
+        "content": "Now the words."
+      },
+      {
+        "id": "id-10",
+        "role": "assistant",
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "content": "partial answer and the rest"
+      },
+      {
+        "id": "u-t-second-2",
+        "role": "user",
+        "content": "Tell me the rest"
+      },
+      {
+        "id": "id-11",
+        "role": "reasoning",
+        "content": "Let me think."
+      },
+      {
+        "id": "id-12",
+        "role": "assistant",
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "content": "partial answer and the rest"
+      }
+    ]
+  },
+  "elsewhere": {
+    "drew": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-else\",\"runId\":\"t-else-1\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-13\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-13\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-13\",\"delta\":\"Let me think.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-13\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-13\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-14\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-14\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"toolCallName\":\"draw_sales\",\"parentMessageId\":\"id-14\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-draw\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-15\",\"toolCallId\":\"call-draw\",\"content\":\"drawn\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"timestamp\":0,\"messageId\":\"chart-sales\",\"activityType\":\"chart\",\"content\":{\"kind\":\"bar\",\"labels\":[\"Q1\",\"Q2\"],\"series\":[{\"label\":\"Sales\",\"points\":[3,5]}],\"title\":\"Sales\"},\"replace\":true}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-16\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-16\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-16\",\"delta\":\"Now the words.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-16\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-16\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-17\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-17\",\"delta\":\"partial answer\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-17\",\"delta\":\" and the rest\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-17\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-else\",\"runId\":\"t-else-1\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "live": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-else\",\"runId\":\"t-else-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-18\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-18\",\"delta\":\"Let me think.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-19\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-19\",\"delta\":\"partial answer\"}\n\n",
+    "replay": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-else\",\"runId\":\"t-else-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-t-else-1\",\"role\":\"user\",\"content\":\"Draw it\"},{\"id\":\"id-13\",\"role\":\"reasoning\",\"content\":\"Let me think.\"},{\"id\":\"id-14\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-draw\",\"type\":\"function\",\"function\":{\"name\":\"draw_sales\",\"arguments\":\"{}\"}}]},{\"id\":\"id-15\",\"role\":\"tool\",\"content\":\"drawn\",\"toolCallId\":\"call-draw\"},{\"id\":\"id-16\",\"role\":\"reasoning\",\"content\":\"Now the words.\"},{\"id\":\"id-17\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function::stream\"},\"content\":\"partial answer and the rest\"},{\"id\":\"u-t-else-2\",\"role\":\"user\",\"content\":\"Tell me the rest\"}]}\n\nid: 2\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\nid: 3\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-18\",\"role\":\"reasoning\"}\n\nid: 4\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-18\",\"delta\":\"Let me think.\"}\n\nid: 5\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\nid: 6\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\nid: 7\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-19\",\"role\":\"assistant\"}\n\nid: 8\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-19\",\"delta\":\"partial answer and the rest\"}\n\nid: 9\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-19\"}\n\nid: 10\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-else\",\"runId\":\"t-else-2\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "ended": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-else\",\"runId\":\"t-else-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-t-else-1\",\"role\":\"user\",\"content\":\"Draw it\"},{\"id\":\"id-13\",\"role\":\"reasoning\",\"content\":\"Let me think.\"},{\"id\":\"id-14\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-draw\",\"type\":\"function\",\"function\":{\"name\":\"draw_sales\",\"arguments\":\"{}\"}}]},{\"id\":\"id-15\",\"role\":\"tool\",\"content\":\"drawn\",\"toolCallId\":\"call-draw\"},{\"id\":\"id-16\",\"role\":\"reasoning\",\"content\":\"Now the words.\"},{\"id\":\"id-17\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function::stream\"},\"content\":\"partial answer and the rest\"},{\"id\":\"u-t-else-2\",\"role\":\"user\",\"content\":\"Tell me the rest\"}]}\n\nid: 2\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\nid: 3\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-18\",\"role\":\"reasoning\"}\n\nid: 4\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-18\",\"delta\":\"Let me think.\"}\n\nid: 5\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\nid: 6\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-18\"}\n\nid: 7\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-19\",\"role\":\"assistant\"}\n\nid: 8\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-19\",\"delta\":\"partial answer and the rest\"}\n\nid: 9\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-19\"}\n\nid: 10\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-else\",\"runId\":\"t-else-2\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "stored": [
+      {
+        "id": "u-t-else-1",
+        "role": "user",
+        "content": "Draw it"
+      },
+      {
+        "id": "id-13",
+        "role": "reasoning",
+        "content": "Let me think."
+      },
+      {
+        "id": "id-14",
+        "role": "assistant",
+        "toolCalls": [
+          {
+            "id": "call-draw",
+            "type": "function",
+            "function": {
+              "name": "draw_sales",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "id-15",
+        "role": "tool",
+        "content": "drawn",
+        "toolCallId": "call-draw"
+      },
+      {
+        "id": "id-16",
+        "role": "reasoning",
+        "content": "Now the words."
+      },
+      {
+        "id": "id-17",
+        "role": "assistant",
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "content": "partial answer and the rest"
+      },
+      {
+        "id": "u-t-else-2",
+        "role": "user",
+        "content": "Tell me the rest"
+      },
+      {
+        "id": "id-18",
+        "role": "reasoning",
+        "content": "Let me think."
+      },
+      {
+        "id": "id-19",
+        "role": "assistant",
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "content": "partial answer and the rest"
+      }
+    ]
+  },
+  "failed": {
+    "drew": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-failed\",\"runId\":\"t-failed-1\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-20\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-20\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-20\",\"delta\":\"Let me think.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-20\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-20\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-21\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-21\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"toolCallName\":\"draw_sales\",\"parentMessageId\":\"id-21\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-draw\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-draw\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-22\",\"toolCallId\":\"call-draw\",\"content\":\"drawn\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"timestamp\":0,\"messageId\":\"chart-sales\",\"activityType\":\"chart\",\"content\":{\"kind\":\"bar\",\"labels\":[\"Q1\",\"Q2\"],\"series\":[{\"label\":\"Sales\",\"points\":[3,5]}],\"title\":\"Sales\"},\"replace\":true}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-23\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-23\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-23\",\"delta\":\"Now the words.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-23\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-23\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-24\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-24\",\"delta\":\"partial answer\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-24\",\"delta\":\" and the rest\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-24\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t-failed\",\"runId\":\"t-failed-1\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "live": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-failed\",\"runId\":\"t-failed-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-25\",\"role\":\"reasoning\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-25\",\"delta\":\"Let me think.\"}\n\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-26\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-26\",\"delta\":\"partial answer\"}\n\n",
+    "replay": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-failed\",\"runId\":\"t-failed-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-t-failed-1\",\"role\":\"user\",\"content\":\"Draw it\"},{\"id\":\"id-20\",\"role\":\"reasoning\",\"content\":\"Let me think.\"},{\"id\":\"id-21\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-draw\",\"type\":\"function\",\"function\":{\"name\":\"draw_sales\",\"arguments\":\"{}\"}}]},{\"id\":\"id-22\",\"role\":\"tool\",\"content\":\"drawn\",\"toolCallId\":\"call-draw\"},{\"id\":\"id-23\",\"role\":\"reasoning\",\"content\":\"Now the words.\"},{\"id\":\"id-24\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function::stream\"},\"content\":\"partial answer and the rest\"},{\"id\":\"u-t-failed-2\",\"role\":\"user\",\"content\":\"Tell me the rest\"}]}\n\nid: 2\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\nid: 3\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-25\",\"role\":\"reasoning\"}\n\nid: 4\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-25\",\"delta\":\"Let me think.\"}\n\nid: 5\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\nid: 6\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\nid: 7\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-26\",\"role\":\"assistant\"}\n\nid: 8\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-26\",\"delta\":\"partial answer\"}\n\nid: 9\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-26\"}\n\nid: 10\ndata: {\"type\":\"RUN_ERROR\",\"timestamp\":0,\"message\":\"The run failed. The failure has been recorded.\",\"code\":\"error\"}\n\n",
+    "ended": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t-failed\",\"runId\":\"t-failed-2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-t-failed-1\",\"role\":\"user\",\"content\":\"Draw it\"},{\"id\":\"id-20\",\"role\":\"reasoning\",\"content\":\"Let me think.\"},{\"id\":\"id-21\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-draw\",\"type\":\"function\",\"function\":{\"name\":\"draw_sales\",\"arguments\":\"{}\"}}]},{\"id\":\"id-22\",\"role\":\"tool\",\"content\":\"drawn\",\"toolCallId\":\"call-draw\"},{\"id\":\"id-23\",\"role\":\"reasoning\",\"content\":\"Now the words.\"},{\"id\":\"id-24\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function::stream\"},\"content\":\"partial answer and the rest\"},{\"id\":\"u-t-failed-2\",\"role\":\"user\",\"content\":\"Tell me the rest\"}]}\n\nid: 2\ndata: {\"type\":\"REASONING_START\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\nid: 3\ndata: {\"type\":\"REASONING_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-25\",\"role\":\"reasoning\"}\n\nid: 4\ndata: {\"type\":\"REASONING_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-25\",\"delta\":\"Let me think.\"}\n\nid: 5\ndata: {\"type\":\"REASONING_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\nid: 6\ndata: {\"type\":\"REASONING_END\",\"timestamp\":0,\"messageId\":\"id-25\"}\n\nid: 7\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-26\",\"role\":\"assistant\"}\n\nid: 8\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-26\",\"delta\":\"partial answer\"}\n\nid: 9\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream\"},\"messageId\":\"id-26\"}\n\nid: 10\ndata: {\"type\":\"RUN_ERROR\",\"timestamp\":0,\"message\":\"The run failed. The failure has been recorded.\",\"code\":\"error\"}\n\n",
+    "stored": [
+      {
+        "id": "u-t-failed-1",
+        "role": "user",
+        "content": "Draw it"
+      },
+      {
+        "id": "id-20",
+        "role": "reasoning",
+        "content": "Let me think."
+      },
+      {
+        "id": "id-21",
+        "role": "assistant",
+        "toolCalls": [
+          {
+            "id": "call-draw",
+            "type": "function",
+            "function": {
+              "name": "draw_sales",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "id-22",
+        "role": "tool",
+        "content": "drawn",
+        "toolCallId": "call-draw"
+      },
+      {
+        "id": "id-23",
+        "role": "reasoning",
+        "content": "Now the words."
+      },
+      {
+        "id": "id-24",
+        "role": "assistant",
+        "metadata": {
+          "model_id": "function:function::stream"
+        },
+        "content": "partial answer and the rest"
+      },
+      {
+        "id": "u-t-failed-2",
+        "role": "user",
+        "content": "Tell me the rest"
+      },
+      {
+        "id": "id-26",
+        "role": "assistant",
+        "content": "partial answer"
+      }
+    ]
+  },
+  "logless": "data: {\"type\":\"RUN_ERROR\",\"message\":\"the run ended without finishing\",\"code\":\"interrupted\"}\n\n",
+  "neverRan": {
+    "status": 404,
+    "body": {
+      "error": "the thread has no run",
+      "thread_id": "t-never"
+    }
+  }
+}

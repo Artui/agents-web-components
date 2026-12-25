@@ -45,13 +45,22 @@ const CLOSER_TILDE = 1 / 2;
 /** What a try at opening emphasis costs, for each character of the run of marks it starts at. */
 const OPENER_MARK = 1 / 3;
 
+/** Where a run of the characters an e-mail address may have before its `@` ends. */
+const ADDRESS_END = /[^a-zA-Z0-9.!#$%&'*+/=?_`{|}~-]|$/;
+
+/**
+ * What looking for an e-mail address costs, for each character it goes over. Measured in Chromium, one
+ * takes 1 to 5 nanoseconds.
+ */
+const ADDRESS = 1 / 5;
+
 /**
  * The most work a text may be to read. Of 9,078 markdown files, 92 MB in all, the most any took was
  * 6.8 million, for one of 911 KB.
  *
  * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
- * within about half a second, strikes beside emoji within a second and a half, and a table is drawn
- * within about a second. Nothing else is bounded.
+ * within about half a second, a word that may be an address within about a second, strikes beside emoji
+ * within a second and a half, and a table is drawn within about a second. Nothing else is bounded.
  */
 const MAX_WORK = 30_000_000;
 
@@ -65,6 +74,17 @@ interface Look {
 
 /** Before the first look in a text: it stops before any place in it, so the next has to be measured. */
 const NO_LOOK: Look = { after: Number.POSITIVE_INFINITY, lines: 0 };
+
+/** How far a look for an e-mail address goes, as how many characters there are after each end. */
+interface AddressLook {
+  /** After what may be the name before its `@`. */
+  readonly name: number;
+  /** After what may be the domain too, or after the name where no `@` follows it. */
+  readonly after: number;
+}
+
+/** Before the first look in a text, as {@link NO_LOOK} is. */
+const NO_ADDRESS: AddressLook = { name: Number.POSITIVE_INFINITY, after: 0 };
 
 /** Takes `work` from what is left, and throws once nothing is. */
 type Spend = (work: number) => void;
@@ -117,6 +137,8 @@ class MeteredTokenizer extends Tokenizer {
   #item = 0;
   /** The last look for a heading's underline in the text being read. */
   look = NO_LOOK;
+  /** The last look for an e-mail address in the text being read. */
+  address = NO_ADDRESS;
   /** What each text now taken for its emphasis, links and code costs beside its characters. */
   cell = 0;
 
@@ -132,6 +154,10 @@ class MeteredTokenizer extends Tokenizer {
    * Emphasis is charged by its rules too: for each mark that may open some, the parser goes over the
    * marks after it until one closes it. An `emStrong` or `del` of ours would make the parser prepare
    * every text for them, one without a mark included.
+   *
+   * The look for an e-mail address is charged there too: 18.4.0 tries that rule at each place it looks
+   * from. 18.4.2 and later look only once, and 18.4.3 and later link `_a@b.c` otherwise once `url` or
+   * `inlineText` is ours, the method or the rule.
    */
   watchRules(): void {
     const { block, inline, other } = this.rules;
@@ -152,8 +178,9 @@ class MeteredTokenizer extends Tokenizer {
       inline: {
         ...inline,
         // Tried at each mark of a run in turn, and reads to the run's end every time.
-        emStrongLDelim: watched(inline.emStrongLDelim, (_src, found) => {
+        emStrongLDelim: watched(inline.emStrongLDelim, (src, found) => {
           this.spend(found.length * OPENER_MARK);
+          this.#lookForAddress(src);
         }),
         emStrongRDelimAst: closer(inline.emStrongRDelimAst, "*", CLOSER_MARK),
         emStrongRDelimUnd: closer(inline.emStrongRDelimUnd, "_", CLOSER_MARK),
@@ -176,6 +203,20 @@ class MeteredTokenizer extends Tokenizer {
           }),
       },
     };
+  }
+
+  /**
+   * Charges for a look for an e-mail address at the start of `src`, which goes to the end of the word. A
+   * long word is cut at each `_` or `http` in it, and at every letter where an `@` follows that makes no
+   * address, and is looked at again from there.
+   */
+  #lookForAddress(src: string): void {
+    if (src.length <= this.address.name) {
+      const end = src.search(ADDRESS_END);
+      const domain = src[end] === "@" ? 1 + src.slice(end + 1).search(ADDRESS_END) : 0;
+      this.address = { name: src.length - end, after: src.length - end - domain };
+    }
+    this.spend((src.length - this.address.after) * ADDRESS);
   }
 
   /**
@@ -264,7 +305,11 @@ class MeteredLexer extends Lexer {
   /** Called for each text once its blocks are read, and again for what each emphasis or link in it holds. */
   override inlineTokens(src: string, tokens?: Token[]): Token[] {
     this.#tokenizer.spend(src.length * INLINE);
-    return super.inlineTokens(src, tokens);
+    const outer = this.#tokenizer.address;
+    this.#tokenizer.address = NO_ADDRESS;
+    const read = super.inlineTokens(src, tokens);
+    this.#tokenizer.address = outer;
+    return read;
   }
 }
 

@@ -33,7 +33,8 @@ quoted attribute that follows an HTML comment or a `<style>`, it takes the tag a
 **A message that takes too much work to read or draw is drawn as typed too**, and stays as typed in a thread's preview.
 The markdown parser reads a nested block again at every level, and the lines under a bullet again at every
 line. For each mark that may open emphasis it goes over the marks after it, until one closes it, and it fills
-each row of a table out to the width of its header. So a short message could hold the page for seconds. The
+each row of a table out to the width of its header. It looks for an e-mail address again at each `_` of a word, and
+goes to the word's end each time. So a short message could hold the page for seconds. The
 limit counts work and not time, so a message is drawn the same on every machine. Of 9,000 markdown files, the
 one that took the most took under a quarter of it.
 What reaches it, about:
@@ -47,11 +48,13 @@ What reaches it, about:
 - 750 lines of `**Name:**value and more text here` with no blank line between them: with no space after it, the second
   `**` closes nothing;
 - 14,000 `*` or `_` in a row, with one after them that closes emphasis;
+- one word of 17,000 letters with `!@` after them, 24 KB of `_ab_` repeated, 45 KB of a path like `some_long_name/`
+  repeated, or 200 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
+  formatted;
 - 3 MB of ordinary markdown.
 
-The limit covers nested blocks, lines under a bullet, tables and emphasis, and not every text the parser is slow on. The
-look for an e-mail address is not covered, in a long text with no space in it: 64,000 letters with `!@` after them
-still hold the page for about 11 seconds, and 64 KB of `_ab_` repeated for about 3.
+The limit covers nested blocks, lines under a bullet, tables, emphasis and the look for an e-mail address, and not every
+text the parser is slow on. A URL that ends in 128 KB of `_`, `*` or `)` still holds the page for about 5 seconds.
 
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.

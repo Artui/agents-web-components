@@ -132,8 +132,9 @@ const lines = (count: number, line: string): string =>
 /** 64 KB or more of `text` repeated. */
 const long = (text: string): string => `"${text}".repeat(${Math.ceil(65_536 / text.length)})`;
 
-// The parser reads a nested block again at every level, and the marks after each unclosed emphasis,
-// and fills in the cells a row leaves out. Read to the end and drawn, each takes 6 s or more.
+// The parser reads a nested block again at every level, the marks after each unclosed emphasis, and a
+// long word at each place an address may start, and fills in the cells a row leaves out. Read to the
+// end and drawn, each takes over 5 s, but for 64 KB of emphasis in one word, which takes over 1 s.
 const SLOW = [
   ["30 lines, each quoted one level less", lines(30, `">".repeat(30 - index) + " a"`)],
   ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
@@ -148,6 +149,9 @@ const SLOW = [
   ["unclosed emphasis in underscores", long("__a _b_ ")],
   ["unclosed strikes", `${long("~~a ~b~ ")}.repeat(2)`],
   ["a run of marks", `${long("*")} + "a*"`],
+  ["a long word before an @", `${long("a")} + "!@"`],
+  ["emphasis in one long word", long("_ab_")],
+  ["twice as much of it", `${long("_ab_")}.repeat(2)`],
 ] as const;
 
 describe("a message the parser is slow to read", () => {

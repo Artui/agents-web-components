@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Marked, Parser } from "marked";
-import { describe, expect, it } from "vitest";
+import { Lexer, Marked, Parser, Tokenizer } from "marked";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readMarkdown } from "../src/ui/transcript/read_markdown.js";
 
 const plain = new Marked({ gfm: true, breaks: true });
@@ -57,6 +57,14 @@ lazy
 ---
 `;
 
+/** 64 KB of `text` repeated. */
+const long = (text: string): string => text.repeat(65_536 / text.length);
+
+/** 64 KB as base64 writes them, in the alphabet for URLs, where one character in 64 is a `_`. */
+const BASE64_URL = Buffer.from(
+  Uint32Array.from({ length: 12_288 }, (_, index) => Math.imul(index + 1, 0x9e3779b1)).buffer,
+).toString("base64url");
+
 const docs = (): string[] =>
   readdirSync("docs")
     .filter((name) => name.endsWith(".md"))
@@ -65,6 +73,31 @@ const docs = (): string[] =>
 // The texts are sized to the limit, and a CI runner under coverage takes over 5 seconds for some. How
 // long the page may take is tested in render_markdown_hang.test.ts.
 describe("readMarkdown", { timeout: 20_000 }, () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each(["_a@b.c", "__a@b.c", "x_ _a@b.c", "(_a@b.c)", "_a@b.c_", "a_b@c.d", "éwww.a.b@"])(
+    "reads the address in %s as marked does",
+    (text) => {
+      expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
+    },
+  );
+
+  // marked 18.4.2 and later link `éwww.a.b@`, and 18.4.3 and later link `_a@b.c` whole, once one of these
+  // is not its own. The version locked here does not, so the texts above read right either way.
+  it("leaves marked its own rules and methods for an address", () => {
+    const reading = vi.spyOn(Lexer.prototype, "inlineTokens");
+    readMarkdown("a");
+    const { tokenizer } = reading.mock.contexts[0] as unknown as { tokenizer: Tokenizer };
+    const own = new Tokenizer();
+    new Lexer({ gfm: true, breaks: true, tokenizer: own });
+    expect(tokenizer.url).toBe(own.url);
+    expect(tokenizer.inlineText).toBe(own.inlineText);
+    expect(tokenizer.rules.inline.url).toBe(own.rules.inline.url);
+    expect(tokenizer.rules.inline.text).toBe(own.rules.inline.text);
+  });
+
   it.each([
     ["a long answer with nested lists", SECTION.repeat(150)],
     ["a list 100 levels deep", lines(100, (index) => `${"  ".repeat(index)}- ${SENTENCE}`)],
@@ -106,6 +139,14 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["emphasis opened twice and closed once, over prose", `**a ${PROSE}b* `.repeat(300)],
     ["600 lines whose bold closes nothing", "**Name:**value and more text here\n".repeat(600)],
     ["a run of 6,000 marks", `${"*".repeat(6000)}a*`],
+    ["a message around 64 KB of base64", `**Key:** ${long("QUJD+/8=")}\n\n- ${SENTENCE}`],
+    ["a message around 64 KB of base64 for a URL", `**Key:** ${BASE64_URL}\n\n- ${SENTENCE}`],
+    [
+      "a message around a link of 64 KB",
+      `${SENTENCE} See https://example.com/a?${long("key_1=v&")}\n\n- ${SENTENCE}`,
+    ],
+    ["15,000 letters before an @ that makes no address", `${"a".repeat(15_000)}!@`],
+    ["20,000 addresses", "Write to some.one_else@example.com, or a!b@c_d. ".repeat(10_000)],
     ["a paragraph of 8,000 emphases", `${SENTENCE} It was *not* asleep. `.repeat(8000)],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
@@ -174,6 +215,11 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ],
     ["unclosed strikes, prose and a closing mark", `${"~~a ".repeat(1200)}${LONG_PROSE}a~~`],
     ["unclosed strikes, a closing mark and prose", `${"~~a ".repeat(1200)}a~~ ${LONG_PROSE}`],
+    ["64 KB of letters before an @ that makes no address", `${long("a")}!@`],
+    ["64 KB of emphasis in one word", long("_ab_")],
+    ["64 KB of http", long("http")],
+    ["a long domain that makes no address", `${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
+    ["a long domain after another address", `a@${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
     [
       "prose in 500 emphases, one in another",
       `${"*a _b ".repeat(250)}${LONG_PROSE}${"b_ a* ".repeat(250)}`,

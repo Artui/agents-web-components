@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.71.0] — 2026-12-25
+
+### Fixed
+
+- **The look for an e-mail address in a very long word no longer holds the page.** The markdown parser looks for an
+  e-mail address again at many places of a word, and goes to its end each time: 64 KB of letters with `!@` after them
+  held the page for about 11 seconds each time the message was drawn, and 64 KB of `_ab_` repeated for over one. That
+  look now counts towards the work a message may take, so such a message is drawn as typed. A message around 64 KB of
+  base64, or of an ordinary URL, is formatted as before.
+
+  Host opt-in: none.
+
+- **A chat that joins a run starts its history over from the replay's snapshot.** With `data-detach-runs`, the messages
+  the chat already held were merged with the snapshot's, so the next request and the next save could carry them out of
+  order, or with messages the screen no longer showed. The history is now what the screen shows. A replay that fails, is
+  stopped or is cut off before its snapshot leaves the conversation as it was, and so does one without a snapshot, which
+  adds its run. What the snapshot lacks of earlier turns, such as a chart, an A2UI surface or an app view the server
+  pushed and does not store, or the reasoning of a failed run, was already gone from the screen after a join. It now
+  leaves the saved conversation too, so Retry no longer brings it back, and neither does a reload from a store of your
+  own. The run that is joined is sent whole and loses nothing. [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none, and no newer server is needed.
+
 ## [0.70.0] — 2026-12-25
 
 ### Fixed
@@ -3764,7 +3787,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.70.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.71.0...HEAD
+[0.71.0]: https://github.com/Artui/agents-web-components/compare/v0.70.0...v0.71.0
 [0.70.0]: https://github.com/Artui/agents-web-components/compare/v0.69.0...v0.70.0
 [0.69.0]: https://github.com/Artui/agents-web-components/compare/v0.68.0...v0.69.0
 [0.68.0]: https://github.com/Artui/agents-web-components/compare/v0.67.0...v0.68.0
