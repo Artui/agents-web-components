@@ -1,7 +1,8 @@
 import type { Answer, Probe, ProbeContext, Route, RouteResult } from "../types.js";
 
-/** The keys of a skill that say where it is and where it may go. */
+/** The keys of a skill that say whether it is on, where it is and where it may go. */
 interface PlacedSkill {
+  readonly enabled?: unknown;
   readonly scope?: unknown;
   readonly scopes?: unknown;
 }
@@ -20,9 +21,11 @@ function named(route: Route, name: string): Route {
     : route;
 }
 
-/** The scope to move the created skill to: the first it may go to that is not its own. */
-function otherScope({ scope, scopes }: PlacedSkill): string | undefined {
-  return Array.isArray(scopes) ? scopes.find((each) => each !== scope) : undefined;
+/** The scope to move the created skill to, once it is off: the first it may go to that is not its own. */
+function otherScope(skill: PlacedSkill | undefined): string | undefined {
+  return skill?.enabled === false && Array.isArray(skill.scopes)
+    ? skill.scopes.find((each) => each !== skill.scope)
+    : undefined;
 }
 
 /** A move answered with the skill where it was did not happen, whatever its status says. */
@@ -53,11 +56,10 @@ export const skillEditorProbe: Probe = async (ctx) => {
     results.push(
       await ctx.route(named(route, name), async (sent, answer) => {
         const checked = await ctx.check(sent, answer);
-        if (route.method === "POST" && checked.state === "pass") {
-          const scope = otherScope(answer.body as PlacedSkill);
-          if (scope !== undefined) {
-            ctx.vars.set("scope", scope);
-          }
+        // Undefined while the skill is on: it is not moved to where others would see it.
+        const scope = otherScope(answer.body as PlacedSkill | undefined);
+        if (scope !== undefined) {
+          ctx.vars.set("scope", scope);
         }
         return checked;
       }),

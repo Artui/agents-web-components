@@ -2,7 +2,8 @@
 // service worker has to carry (streams, uploads, a sign-in window, shared state, hanging
 // up), and that no request leaves the demo's own path. The scenarios themselves are
 // `HOSTED=1 node demo/check-reset.mjs`. Run it after `make demo-pages`.
-import { cp, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { rmSync } from "node:fs";
+import { cp, mkdtemp, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, firefox, webkit } from "playwright";
@@ -15,6 +16,8 @@ const ORIGIN = `http://demo.localhost:${PORT}`;
 const BASE = `${ORIGIN}/agents-web-components/demo/`;
 // A copy, since one check publishes a release over it.
 const DIR = await mkdtemp(join(tmpdir(), "pages-demo-"));
+// On every way out, a refused port and an interrupt included.
+process.once("exit", () => rmSync(DIR, { recursive: true, force: true }));
 await cp("build/pages-demo", DIR, { recursive: true });
 const stopServer = await startDemoServer("demo/pages/static-server.mjs", PORT, { env: { DEMO_DIR: DIR } });
 
@@ -275,7 +278,6 @@ await check("the first visit after a release loads, under the old worker", async
 
 await browser.close();
 stopServer();
-await rm(DIR, { recursive: true, force: true });
 if (failures.length > 0) {
   console.error([...new Set(failures)].join("\n"));
   process.exit(1);

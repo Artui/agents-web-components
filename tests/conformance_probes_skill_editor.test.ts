@@ -86,18 +86,24 @@ describe("skillEditorProbe", () => {
     expect(replay.requests).toHaveLength(4);
   });
 
-  /** A server whose create answers `placed`, and whose PATCH is a toggle or `move`'s answer. */
-  function placing(placed: object, move: (scope: string) => Recorded) {
+  /** A server whose skill is `placed`, and whose PATCH is `toggle`'s answer or `move`'s. */
+  function placing(
+    placed: object,
+    move: (scope: string) => Recorded,
+    toggle: (toggled: Recorded) => Recorded = (toggled) => toggled,
+  ) {
     const served = new Map<string, Recorded | Responder>(recordings());
     const created = recordings().get("skill-editor POST ");
-    const toggled = recordings().get("skill-editor PATCH {skill}/") as Recorded;
+    const toggled = mutated(recordings().get("skill-editor PATCH {skill}/"), (body: object) =>
+      Object.assign(body, placed),
+    );
     served.set(
       "skill-editor POST ",
       mutated(created, (body: object) => Object.assign(body, placed)),
     );
     served.set("skill-editor PATCH {skill}/", (request) => {
       const { scope } = JSON.parse(request.body) as { scope?: string };
-      return scope === undefined ? toggled : move(scope);
+      return scope === undefined ? toggle(toggled) : move(scope);
     });
     return served;
   }
@@ -133,6 +139,21 @@ describe("skillEditorProbe", () => {
 
     expect(surface.routes.map((route) => route.state)).toEqual(Array(5).fill("pass"));
     expect(patches()).toEqual([{ enabled: false }, { scope: "shared" }]);
+  });
+
+  it.each<[string, (toggled: Recorded) => Recorded]>([
+    ["answered 500", () => ({ status: 500, body: { error: "no" } })],
+    ["answered with no body", () => ({ status: 500, body: undefined })],
+    [
+      "answered with the skill still on",
+      (toggled) => mutated(toggled, (body: object) => Object.assign(body, { enabled: true })),
+    ],
+  ])("never moves a skill whose turning off was %s", async (_, toggle) => {
+    const placed = { scope: "personal", scopes: ["shared"] };
+    const surface = await run(placing(placed, answering, toggle), true);
+
+    expect(surface.routes.at(-1)?.state).toBe("skipped");
+    expect(patches()).toEqual([{ enabled: false }]);
   });
 
   it.each([
