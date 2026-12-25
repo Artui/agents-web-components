@@ -1,0 +1,566 @@
+{
+  "generator": "scripts/record_resumed_run_fixture.py",
+  "djangoAgUi": "0.125.0",
+  "djangoSpecAgents": "0.67.0",
+  "agUiProtocol": "1.0.0",
+  "canonicalized": [
+    "uuid ids",
+    "timestamps, order kept"
+  ],
+  "before": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Please look at invoice 7",
+      "updated_at": "2026-01-01T00:00:00.000000+00:00",
+      "preview": "It is unpaid.",
+      "parent": null,
+      "routine": null,
+      "status": "idle",
+      "last_read_at": null
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r6",
+        "status": "idle",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r6",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r6",
+                "messages": [
+                  {
+                    "id": "u-r6",
+                    "role": "user",
+                    "content": "Please look at invoice 7"
+                  }
+                ],
+                "tools": [],
+                "context": []
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r6",
+            "role": "user",
+            "content": "Please look at invoice 7"
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-0",
+                "type": "function",
+                "function": {
+                  "name": "look_up",
+                  "arguments": "{\"invoice\":\"invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-2",
+            "role": "tool",
+            "content": "invoice-7 is unpaid",
+            "toolCallId": "call-0"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "metadata": {
+              "model_id": "function:function::stream_fn"
+            },
+            "content": "It is unpaid."
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "parkedRun": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r7\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-4\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-4\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-1\",\"toolCallName\":\"add_note\",\"parentMessageId\":\"id-4\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-1\",\"delta\":\"{\\\"text\\\": \\\"Deleting invoice-7\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-5\",\"toolCallId\":\"call-1\",\"content\":\"noted\",\"role\":\"tool\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-6\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-6\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-2\",\"toolCallName\":\"delete_invoice\",\"parentMessageId\":\"id-6\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-2\",\"delta\":\"{\\\"target\\\": \\\"invoice-7\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-2\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r7\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"int-call-2\",\"reason\":\"tool_call\",\"message\":\"Approve delete_invoice({\\\"target\\\":\\\"invoice-7\\\"})?\",\"toolCallId\":\"call-2\",\"responseSchema\":{\"properties\":{\"approved\":{\"type\":\"boolean\"},\"editedArgs\":{\"type\":\"object\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"approved\"],\"type\":\"object\"}}]}}\n\n",
+  "parked": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Please look at invoice 7",
+      "updated_at": "2026-01-01T00:00:01.000000+00:00",
+      "preview": "Please delete invoice 7",
+      "parent": null,
+      "routine": null,
+      "status": "waiting",
+      "last_read_at": null,
+      "interrupts": [
+        {
+          "id": "int-call-2",
+          "reason": "tool_call",
+          "message": "delete_invoice",
+          "toolCallId": "call-2",
+          "metadata": {
+            "destructive": true,
+            "kind": "approval"
+          }
+        }
+      ],
+      "run_id": "r7"
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r7",
+        "status": "waiting",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r7",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r7",
+                "messages": [
+                  {
+                    "id": "u-r7",
+                    "role": "user",
+                    "content": "Please delete invoice 7"
+                  }
+                ],
+                "tools": [],
+                "context": []
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r6",
+            "role": "user",
+            "content": "Please look at invoice 7"
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-0",
+                "type": "function",
+                "function": {
+                  "name": "look_up",
+                  "arguments": "{\"invoice\":\"invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-2",
+            "role": "tool",
+            "content": "invoice-7 is unpaid",
+            "toolCallId": "call-0"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "metadata": {
+              "model_id": "function:function::stream_fn"
+            },
+            "content": "It is unpaid."
+          },
+          {
+            "id": "u-r7",
+            "role": "user",
+            "content": "Please delete invoice 7"
+          },
+          {
+            "id": "id-4",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-1",
+                "type": "function",
+                "function": {
+                  "name": "add_note",
+                  "arguments": "{\"text\":\"Deleting invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-5",
+            "role": "tool",
+            "content": "noted",
+            "toolCallId": "call-1"
+          },
+          {
+            "id": "id-6",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-2",
+                "type": "function",
+                "function": {
+                  "name": "delete_invoice",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "resumeSent": [
+    {
+      "interruptId": "int-call-2",
+      "status": "resolved",
+      "payload": {
+        "approved": true
+      }
+    }
+  ],
+  "resumedRun": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r8\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-7\",\"toolCallId\":\"call-2\",\"content\":\"deleted invoice-7\",\"role\":\"tool\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-8\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-8\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-3\",\"toolCallName\":\"send_receipt\",\"parentMessageId\":\"id-8\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-3\",\"delta\":\"{\\\"target\\\": \\\"invoice-7\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-3\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-9\",\"toolCallId\":\"call-3\",\"content\":\"sent for invoice-7\",\"role\":\"tool\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-10\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-10\",\"delta\":\"Deleted,\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-10\",\"delta\":\" and the receipt is sent.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"id-10\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r8\",\"outcome\":{\"type\":\"success\"}}\n\n",
+  "resumedReplay": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r8\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"u-r6\",\"role\":\"user\",\"content\":\"Please look at invoice 7\"},{\"id\":\"id-1\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-0\",\"type\":\"function\",\"function\":{\"name\":\"look_up\",\"arguments\":\"{\\\"invoice\\\":\\\"invoice-7\\\"}\"}}]},{\"id\":\"id-2\",\"role\":\"tool\",\"content\":\"invoice-7 is unpaid\",\"toolCallId\":\"call-0\"},{\"id\":\"id-3\",\"role\":\"assistant\",\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"content\":\"It is unpaid.\"},{\"id\":\"u-r7\",\"role\":\"user\",\"content\":\"Please delete invoice 7\"},{\"id\":\"id-4\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"add_note\",\"arguments\":\"{\\\"text\\\":\\\"Deleting invoice-7\\\"}\"}}]},{\"id\":\"id-5\",\"role\":\"tool\",\"content\":\"noted\",\"toolCallId\":\"call-1\"},{\"id\":\"id-6\",\"role\":\"assistant\",\"toolCalls\":[{\"id\":\"call-2\",\"type\":\"function\",\"function\":{\"name\":\"delete_invoice\",\"arguments\":\"{\\\"target\\\":\\\"invoice-7\\\"}\"}}]}]}\n\nid: 2\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-7\",\"toolCallId\":\"call-2\",\"content\":\"deleted invoice-7\",\"role\":\"tool\"}\n\nid: 3\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-8\",\"role\":\"assistant\"}\n\nid: 4\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-8\"}\n\nid: 5\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-3\",\"toolCallName\":\"send_receipt\",\"parentMessageId\":\"id-8\"}\n\nid: 6\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-3\",\"delta\":\"{\\\"target\\\": \\\"invoice-7\\\"}\"}\n\nid: 7\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-3\"}\n\nid: 8\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"messageId\":\"id-9\",\"toolCallId\":\"call-3\",\"content\":\"sent for invoice-7\",\"role\":\"tool\"}\n\nid: 9\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-10\",\"role\":\"assistant\"}\n\nid: 10\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-10\",\"delta\":\"Deleted, and the receipt is sent.\"}\n\nid: 11\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"id-10\"}\n\nid: 12\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r8\",\"outcome\":{\"type\":\"success\"}}\n\n",
+  "running": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Please look at invoice 7",
+      "updated_at": "2026-01-01T00:00:01.000000+00:00",
+      "preview": "Please delete invoice 7",
+      "parent": null,
+      "routine": null,
+      "status": "running",
+      "last_read_at": null
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r8",
+        "status": "running",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r8",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r8",
+                "messages": [],
+                "tools": [],
+                "context": [],
+                "resume": [
+                  {
+                    "interruptId": "int-call-2",
+                    "status": "resolved",
+                    "payload": {
+                      "approved": true
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r6",
+            "role": "user",
+            "content": "Please look at invoice 7"
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-0",
+                "type": "function",
+                "function": {
+                  "name": "look_up",
+                  "arguments": "{\"invoice\":\"invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-2",
+            "role": "tool",
+            "content": "invoice-7 is unpaid",
+            "toolCallId": "call-0"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "metadata": {
+              "model_id": "function:function::stream_fn"
+            },
+            "content": "It is unpaid."
+          },
+          {
+            "id": "u-r7",
+            "role": "user",
+            "content": "Please delete invoice 7"
+          },
+          {
+            "id": "id-4",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-1",
+                "type": "function",
+                "function": {
+                  "name": "add_note",
+                  "arguments": "{\"text\":\"Deleting invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-5",
+            "role": "tool",
+            "content": "noted",
+            "toolCallId": "call-1"
+          },
+          {
+            "id": "id-6",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-2",
+                "type": "function",
+                "function": {
+                  "name": "delete_invoice",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "after": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Please look at invoice 7",
+      "updated_at": "2026-01-01T00:00:02.000000+00:00",
+      "preview": "Deleted, and the receipt is sent.",
+      "parent": null,
+      "routine": null,
+      "status": "idle",
+      "last_read_at": null
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r8",
+        "status": "idle",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r8",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r8",
+                "messages": [],
+                "tools": [],
+                "context": [],
+                "resume": [
+                  {
+                    "interruptId": "int-call-2",
+                    "status": "resolved",
+                    "payload": {
+                      "approved": true
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r6",
+            "role": "user",
+            "content": "Please look at invoice 7"
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-0",
+                "type": "function",
+                "function": {
+                  "name": "look_up",
+                  "arguments": "{\"invoice\":\"invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-2",
+            "role": "tool",
+            "content": "invoice-7 is unpaid",
+            "toolCallId": "call-0"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "metadata": {
+              "model_id": "function:function::stream_fn"
+            },
+            "content": "It is unpaid."
+          },
+          {
+            "id": "u-r7",
+            "role": "user",
+            "content": "Please delete invoice 7"
+          },
+          {
+            "id": "id-4",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-1",
+                "type": "function",
+                "function": {
+                  "name": "add_note",
+                  "arguments": "{\"text\":\"Deleting invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-5",
+            "role": "tool",
+            "content": "noted",
+            "toolCallId": "call-1"
+          },
+          {
+            "id": "id-6",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-2",
+                "type": "function",
+                "function": {
+                  "name": "delete_invoice",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-7",
+            "role": "tool",
+            "content": "deleted invoice-7",
+            "toolCallId": "call-2"
+          },
+          {
+            "id": "id-8",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-3",
+                "type": "function",
+                "function": {
+                  "name": "send_receipt",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-9",
+            "role": "tool",
+            "content": "sent for invoice-7",
+            "toolCallId": "call-3"
+          },
+          {
+            "id": "id-10",
+            "role": "assistant",
+            "metadata": {
+              "model_id": "function:function::stream_fn"
+            },
+            "content": "Deleted, and the receipt is sent."
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "answeredWhileRunning": {
+    "status": 409,
+    "body": {
+      "error": "the thread has a run in progress",
+      "thread_id": "t4",
+      "run_id": "r8"
+    }
+  },
+  "answeredAfter": {
+    "status": 404,
+    "body": {
+      "error": "no call is held for that approval",
+      "calls": [
+        "call-2"
+      ],
+      "thread_id": "t4"
+    }
+  }
+}

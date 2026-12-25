@@ -1616,6 +1616,25 @@ function mount(pathname, restart) {
       `${asked} at ${new Date().toLocaleTimeString()}: ${asked ? "the server was asked" : "nothing was sent"}`;
   }, { signal });
 
+  // ── An approval answered elsewhere ───────────────────────────────────────────
+
+  if (scenario?.slug === "approval-elsewhere") {
+    for (const name of ["ag-ui-run-finished", "ag-ui-missed-calls"]) {
+      chat.addEventListener(name, ({ detail }) => {
+        const line = document.createElement("li");
+        const calls = detail.tools.map((tool) => tool.name).join(", ") || "no calls";
+        const outcome = detail.outcome === undefined ? "" : ` (${detail.outcome})`;
+        line.textContent = `${name}${outcome}: ${calls}`;
+        $("ae-log").append(line);
+      }, { signal });
+    }
+    $("ae-approve").addEventListener("click", async () => {
+      const url = `/detached/threads/${encodeURIComponent(chat.threadId)}/answer/`;
+      const { ok } = await fetch(url, { method: "POST" });
+      $("ae-said").textContent = ok ? "approved, away from this page" : "nothing waits here";
+    }, { signal });
+  }
+
   // ── Child sessions ───────────────────────────────────────────────────────────
 
   $("cs-parent").addEventListener("click", () => void chat.switchThread("children-parent"), { signal });

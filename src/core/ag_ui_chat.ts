@@ -1,5 +1,5 @@
 import type { AbstractAgent } from "@ag-ui/client";
-import type { Context, Message, Tool } from "@ag-ui/core";
+import type { Context, Interrupt, Message, Tool } from "@ag-ui/core";
 import { ConnectRow } from "../connectors/connect_row.js";
 import { CONNECT_ROW_STYLES } from "../connectors/connect_row_styles.js";
 import type { ConnectorsPanel } from "../connectors/connectors_panel.js";
@@ -16,6 +16,7 @@ import {
   ICON_RESTORE,
   MAXIMIZE_EVENT,
   MESSAGE_ROLE,
+  MISSED_CALLS_EVENT,
   OPEN_EDITOR_EVENT,
   PAGE_MAP_CONTEXT,
   RUN_FINISHED_EVENT,
@@ -30,6 +31,7 @@ import {
   THREAD_TITLE_EVENT,
   THREADS_CHANGE_EVENT,
   TOGGLE_EVENT,
+  TOLD_CALLS_KEY,
   TOOL_DISPLAY,
   TOOL_GROUP_DISPLAY,
   type ToolGroupDisplayMode,
@@ -129,7 +131,12 @@ import { ActivityRegistry } from "./activity_registry.js";
 import type { ActivityRenderContext } from "./activity_render_context.js";
 import type { ActivityRenderer } from "./activity_renderer.js";
 import { adapterActivities } from "./adapter_activities.js";
-import { AgUiClient, type AgUiRunRequest } from "./agui_client.js";
+import {
+  AgUiClient,
+  type AgUiClientHandlers,
+  type AgUiRunRequest,
+  type InterruptResponse,
+} from "./agui_client.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type AttachmentRef } from "./attachment.js";
 import {
@@ -151,6 +158,7 @@ import type { BarHeightDetail } from "./events/bar_height_detail.js";
 import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { DockWidthDetail } from "./events/dock_width_detail.js";
 import type { MaximizeDetail } from "./events/maximize_detail.js";
+import type { MissedCallsDetail } from "./events/missed_calls_detail.js";
 import type { OpenEditorDetail } from "./events/open_editor_detail.js";
 import type { RunFinishedDetail } from "./events/run_finished_detail.js";
 import type { StateDetail } from "./events/state_detail.js";
@@ -160,12 +168,14 @@ import type { ThreadDetail } from "./events/thread_detail.js";
 import type { ThreadTitleDetail } from "./events/thread_title_detail.js";
 import type { ThreadsChangeDetail } from "./events/threads_change_detail.js";
 import type { ToggleDetail } from "./events/toggle_detail.js";
+import type { ToolRun } from "./events/tool_run.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
 import { LazyFeature } from "./lazy_feature.js";
 import type { MentionRef } from "./mention.js";
 import type { MessageActionsProvider } from "./message_actions_provider.js";
 import type { MessageFooterRenderer } from "./message_footer_renderer.js";
 import type { MessageRole } from "./message_role.js";
+import { MissedCalls } from "./missed_calls.js";
 import { PollClock } from "./poll_clock.js";
 import { readFlag } from "./read_flag.js";
 import { readJsonAttribute } from "./read_json_attribute.js";
@@ -174,13 +184,14 @@ import { readPollMs } from "./read_poll_ms.js";
 import { readStallMs } from "./read_stall_ms.js";
 import { RemoteConversationStore } from "./remote_conversation_store.js";
 import type { RunErrorFormatter } from "./run_error_formatter.js";
-import { type FollowedStatus, RunFollower } from "./run_follower.js";
+import { type FollowedStatus, type Heard, RunFollower } from "./run_follower.js";
 import { RunHandlers } from "./run_handlers.js";
 import type { SendMessageOptions } from "./send_message_options.js";
 import { StorageScope } from "./storage_scope.js";
 import { TaskControls } from "./task_controls.js";
 import { type ThreadTab, ThreadTabs } from "./thread_tabs.js";
 import { threadTitleFrom } from "./thread_title_from.js";
+import { ToldCalls } from "./told_calls.js";
 import type { TranscribeHandler } from "./transcribe_audio.js";
 import type { UploadHandler } from "./upload_attachment.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
@@ -249,6 +260,13 @@ type SurfaceName =
   | "transcribe"
   | "connectors"
   | "mentions";
+
+/** An approval being offered. */
+interface Offer {
+  readonly interrupts: readonly Interrupt[];
+  /** Stop offering it, and end the run that asked without a word. */
+  readonly leave: () => void;
+}
 
 /** One capabilities document read, held by the chat for the URL it was read from. */
 interface HeldCapabilities {
@@ -1058,8 +1076,19 @@ export class AgUiChat extends HTMLElement {
     threadId: () => this.#sentThread(),
     runs: () => this.#detachedRuns(),
     idle: () => this.isConnected && !this.#busy() && this.#joined === null,
-    join: (status, forget, news) => this.#joinServerRun(status, forget, news),
+    offering: () => this.#offer !== null && this.#sending === null,
+    answeredElsewhere: (threadId) => this.#answeredElsewhere(threadId),
+    leftOpen: () => this.#missedCalls.leftOpen,
+    join: (status, forget, heard) => this.#joinServerRun(status, forget, heard),
   });
+  /** The calls each thread's page was told of, whichever event did; one record a principal. */
+  #toldCalls = this.#newToldCalls();
+  /** What of the thread on screen no event has listed; a new one for each thread opened. */
+  #missedCalls = new MissedCalls(this.#toldCalls);
+  /** The approvals the person is being asked for, and how to stop asking without ending a run. */
+  #offer: Offer | null = null;
+  /** The end of an offer that was left, which closes the decision it shares with the next. */
+  #offerLeft: Promise<unknown> | null = null;
   /** A {@link newChat} asked for before the element connected, to start at connect. */
   #newChatOnConnect = false;
   /**
@@ -1246,10 +1275,10 @@ export class AgUiChat extends HTMLElement {
   });
   /** The open threads (tabs), kept per tab under the conversation's namespace. */
   readonly #tabs = new ThreadTabs({
-    read: () => sessionStorage.getItem(this.#tabsKey(this.userKey)),
-    write: (value) => writeStoredItem(this.#tabsKey(this.userKey), value, this.#tabsWriteFailure),
+    read: () => this.#readForPrincipal(TABS_KEY),
+    write: (value) => this.#writeForPrincipal(TABS_KEY, value),
   });
-  readonly #tabsWriteFailure: WriteFailureReport = { reported: false };
+  readonly #principalWriteFailure: WriteFailureReport = { reported: false };
   /** The untouched thread a new chat is leaving, whose tab the new one takes over. */
   #untouchedTab: string | null = null;
   /**
@@ -1676,7 +1705,10 @@ export class AgUiChat extends HTMLElement {
         this.#sending = hold;
         this.#restoreHold = restored === null ? null : { hold, restored };
         return {
-          release: () => this.#releaseHold(hold),
+          release: () => {
+            this.#releaseHold(hold);
+            this.#tellOfWaitingRun();
+          },
           held: () => this.#sending === hold,
         };
       },
@@ -1700,6 +1732,7 @@ export class AgUiChat extends HTMLElement {
           // it parked, and a host sees the run from the moment it is joined.
           // A host's send waiting on the restore has taken its hold over.
           const waited = this.#sending !== this.#restoreHold?.hold;
+          this.#missedCalls.opened(this.#history.restored, true);
           this.#setRunning(true);
           this.#follower.connecting();
           const run = client.reattach();
@@ -2933,8 +2966,9 @@ export class AgUiChat extends HTMLElement {
    *
    * Resolves once the server has answered, before what it found is drawn:
    * `true` when it was asked, and `false`, with nothing sent, while the chat is
-   * busy, out of the page, without those attributes, or on a thread nothing was
-   * sent in. A call during a check of the same thread waits for that one.
+   * busy with more than an approval it offers, out of the page, without those
+   * attributes, or on a thread nothing was sent in. A call during a check of the
+   * same thread waits for that one.
    */
   checkRuns(): Promise<boolean> {
     return this.#follower.check();
@@ -2955,34 +2989,130 @@ export class AgUiChat extends HTMLElement {
    * is restored instead, which draws what the run stored and offers the
    * approvals it waits on, as opening the thread would.
    *
-   * One over that is `news` is reported as the end of any run is, once it is drawn.
+   * One over that is `news` is reported as the end of any run is, once it is drawn. The calls
+   * no event lists then go in {@link MISSED_CALLS_EVENT}.
    */
-  #joinServerRun(status: FollowedStatus, forget: (ranSince: boolean) => void, news: boolean): void {
-    if (status !== "running") {
-      const { threadId } = this.#history;
+  #joinServerRun(status: FollowedStatus, forget: (ranSince: boolean) => void, heard: Heard): void {
+    const { threadId } = this.#history;
+    const before = this.#messagesOnScreen();
+    if (heard !== "before") {
+      this.#missedCalls.opened(before, false);
+    }
+    // An offered approval leaves with the redraw, which then follows a run still going.
+    if (status !== "running" || this.#offer !== null) {
       this.#restoreInPlace(forget, (called) => {
-        this.#follower.joined(threadId);
-        if (news && status !== "waiting") {
-          this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
-            threadId,
-            // This page's own tools ran in a page like it, which is not the server.
-            tools: called.map((name) => ({
-              name,
-              side: this.#tools.has(name) ? "client" : "server",
-            })),
-            invalidated: [],
-            outcome: status === "failed" ? "failed" : "completed",
-          });
+        // The restore asked again: a run going, or waiting, when it was found may be over.
+        const now = runOver(status) ? status : (this.#follower.found(threadId) ?? status);
+        this.#follower.joined(threadId, now === "running");
+        if (runOver(now)) {
+          this.#tellOfEndedRun(now, called, before, heard);
         }
       });
       return;
     }
     const client = this.#ensureClient();
     if (client.canReattach) {
+      this.#missedCalls.opened(before, true);
       this.#setRunning(true);
       this.#follower.connecting();
       void client.reattach();
     }
+  }
+
+  /** A run found over is drawn: `called` names what it added to `before`. */
+  #tellOfEndedRun(
+    status: "ended" | "failed",
+    called: readonly string[],
+    before: readonly Message[],
+    heard: Heard,
+  ): void {
+    const { threadId, restored } = this.#history;
+    if (heard === "before") {
+      this.#missedCalls.opened(restored, false);
+    }
+    // By the Stop or the refused answer that left its approval open.
+    const reported = this.#missedCalls.endReported(restored);
+    if (heard === "news" && !reported) {
+      const shown = MissedCalls.idsIn(before);
+      const added = MissedCalls.idsIn(restored).filter((id) => !shown.includes(id));
+      this.#missedCalls.tell(threadId, restored, new Set(added));
+      this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
+        threadId,
+        tools: called.map((name) => this.#toolRun(name)),
+        invalidated: [],
+        outcome: status === "failed" ? "failed" : "completed",
+      });
+    }
+    this.#emitMissed(threadId, this.#missedCalls.take(threadId, restored));
+  }
+
+  /** A restore is over: a run it found waiting may have written something first. */
+  #tellOfWaitingRun(): void {
+    const { threadId, restored } = this.#history;
+    if (this.#offer !== null || this.#follower.found(threadId) === "waiting") {
+      this.#missedCalls.opened(restored, true);
+      this.#emitMissed(threadId, this.#missedCalls.take(threadId, restored));
+    }
+  }
+
+  #emitMissed(threadId: string, missed: readonly { readonly name: string }[]): void {
+    if (missed.length > 0) {
+      this.#emit<MissedCallsDetail>(MISSED_CALLS_EVENT, {
+        threadId,
+        tools: missed.map(({ name }) => this.#toolRun(name)),
+      });
+    }
+  }
+
+  /** A call another page or the server ran: this page's own tools ran in a page like it. */
+  #toolRun(name: string): ToolRun {
+    return { name, side: this.#tools.has(name) ? "client" : "server" };
+  }
+
+  #messagesOnScreen(): readonly Message[] {
+    return this.#client?.messages ?? this.#history.restored;
+  }
+
+  /**
+   * Whether the server says `threadId` no longer waits on what this chat offers. A request that
+   * failed says nothing, so the offer stays; a store that cannot say leaves it to the run log.
+   */
+  async #answeredElsewhere(threadId: string): Promise<boolean> {
+    const offered = this.#offer?.interrupts ?? [];
+    const waiting = await this.conversationStore.waitingInterrupts?.(threadId).catch(() => offered);
+    return waiting?.some(({ id }) => offered.some((interrupt) => interrupt.id === id)) !== true;
+  }
+
+  /**
+   * Ask the person for `interrupts`, remembering how to take the question back: the cards
+   * close, and `leave` ends the run that asked with nothing drawn, saved or reported, since the
+   * restore that takes its place shows the run that went on.
+   */
+  #offerApprovals(
+    interrupts: readonly Interrupt[],
+    leave: () => void,
+  ): Promise<Record<string, InterruptResponse>> {
+    const left = this.#offerLeft;
+    if (left !== null) {
+      this.#offerLeft = null;
+      return left.then(() => this.#offerApprovals(interrupts, leave));
+    }
+    this.#missedCalls.asks(interrupts.flatMap(({ toolCallId }) => toolCallId ?? []));
+    const answers = this.#dispatch.resolveInterrupts(interrupts);
+    this.#offer = {
+      interrupts,
+      leave: () => {
+        this.#offer = null;
+        this.#offerLeft = answers;
+        leave();
+        this.#decision.abort();
+      },
+    };
+    const over = (): void => {
+      this.#offer = null;
+    };
+    answers.then(over, over);
+    return answers;
   }
 
   /**
@@ -2998,11 +3128,16 @@ export class AgUiChat extends HTMLElement {
     const started = this.#runsStarted;
     void this.#history.rehydrate(null, {
       clear: () => {
-        // A run sent once a Stop let go of the restore's hold is not to be dropped under it.
+        // A run sent once a Stop let go of the restore's hold is not to be dropped under it, nor
+        // one the person's own answer is resuming.
         if (this.#runsStarted !== started) {
           return null;
         }
         const putBack = holdPlace(this.#messages);
+        if (this.#offer !== null) {
+          this.#offer.leave();
+          this.#showRunning(false);
+        }
         this.#detachConversation();
         return () => {
           if (putBack()) {
@@ -4248,6 +4383,9 @@ export class AgUiChat extends HTMLElement {
       // is a transcript the next key-less mount would happily adopt.
       SessionStorageStore.adopt(previous, next);
       this.#moveTabs(previousKey, nextKey);
+      const told = this.#principalKeyFor(TOLD_CALLS_KEY, previousKey);
+      this.#toldCalls.adopt(sessionStorage.getItem(told));
+      sessionStorage.removeItem(told);
       if (live) {
         this.#rescopeStore(next);
         // The catalog is per caller now: the anonymous one may hide stored skills.
@@ -4260,7 +4398,10 @@ export class AgUiChat extends HTMLElement {
     // previous principal does is written anywhere. See #tenure.
     this.#tenure = {};
     SessionStorageStore.purge(previous);
-    sessionStorage.removeItem(this.#tabsKey(previousKey));
+    this.#toldCalls.close();
+    this.#toldCalls = this.#newToldCalls();
+    sessionStorage.removeItem(this.#principalKeyFor(TOLD_CALLS_KEY, previousKey));
+    sessionStorage.removeItem(this.#principalKeyFor(TABS_KEY, previousKey));
     // At once, so nothing saved before the rescope writes the previous tabs under the next key.
     this.#loadTabs();
     if (live) {
@@ -4671,6 +4812,7 @@ export class AgUiChat extends HTMLElement {
   /** {@link #resetConversation} short of the attachment tray, which a fork keeps. */
   #dropConversation(): void {
     this.#detachConversation();
+    this.#missedCalls = new MissedCalls(this.#toldCalls);
     // Every change of thread comes through here, and the rows offered were for the one left.
     this.#mentionsMenu.close();
     this.#history.forgetRestored();
@@ -5523,20 +5665,36 @@ export class AgUiChat extends HTMLElement {
     this.#retitleTab(this.#titled.threadId, this.#titled.title);
   }
 
-  /** The storage key of the open threads under `principal`'s conversation namespace. */
-  #tabsKey(principal: string): string {
+  /** The storage key of what `base` names, under `principal`'s conversation namespace. */
+  #principalKeyFor(base: string, principal: string): string {
     const namespace = this.#storage.conversationNamespace(principal);
-    return namespace === "" ? TABS_KEY : `${TABS_KEY}@${namespace}`;
+    return namespace === "" ? base : `${base}@${namespace}`;
+  }
+
+  #readForPrincipal(base: string): string | null {
+    return sessionStorage.getItem(this.#principalKeyFor(base, this.userKey));
+  }
+
+  #writeForPrincipal(base: string, value: string): void {
+    writeStoredItem(this.#principalKeyFor(base, this.userKey), value, this.#principalWriteFailure);
   }
 
   /** Move the open threads to a principal adopting the conversation, over any stray. */
   #moveTabs(previousKey: string, nextKey: string): void {
-    const stored = sessionStorage.getItem(this.#tabsKey(previousKey));
+    const previous = this.#principalKeyFor(TABS_KEY, previousKey);
+    const stored = sessionStorage.getItem(previous);
     if (stored === null) {
       return;
     }
-    writeStoredItem(this.#tabsKey(nextKey), stored, this.#tabsWriteFailure);
-    sessionStorage.removeItem(this.#tabsKey(previousKey));
+    writeStoredItem(this.#principalKeyFor(TABS_KEY, nextKey), stored, this.#principalWriteFailure);
+    sessionStorage.removeItem(previous);
+  }
+
+  #newToldCalls(): ToldCalls {
+    return new ToldCalls(
+      () => this.#readForPrincipal(TOLD_CALLS_KEY),
+      (value) => this.#writeForPrincipal(TOLD_CALLS_KEY, value),
+    );
   }
 
   /** The title of `threadId` if it is the thread on screen, else `""`. */
@@ -5663,20 +5821,13 @@ export class AgUiChat extends HTMLElement {
    */
   #setRunning(running: boolean): void {
     const settled = this.#running && !running;
-    this.#running = running;
-    this.#syncMakeRoutine();
     // The send that asked for this run is covered from here until it settles,
     // so its hold ends now, and a host's follow-up from run-finished is heard.
     if (running) {
       this.#sending = null;
       this.#runsStarted += 1;
     }
-    const label = running ? this.#strings.stop : this.#strings.send;
-    this.#send.title = label;
-    this.#send.setAttribute("aria-label", label);
-    this.#send.dataset["state"] = running ? "running" : "idle";
-    // For a host's CSS, as `data-empty` is: the same state, on the element.
-    this.toggleAttribute("data-running", running);
+    this.#showRunning(running);
     if (settled) {
       // Resolved here, so a waiter's continuation runs after the run-finished
       // event the same settle dispatches.
@@ -5686,6 +5837,18 @@ export class AgUiChat extends HTMLElement {
       this.#flushQueued();
       this.#applyDeferredCapabilities();
     }
+  }
+
+  /** {@link #setRunning} short of what a run's start and end set off. */
+  #showRunning(running: boolean): void {
+    this.#running = running;
+    this.#syncMakeRoutine();
+    const label = running ? this.#strings.stop : this.#strings.send;
+    this.#send.title = label;
+    this.#send.setAttribute("aria-label", label);
+    this.#send.dataset["state"] = running ? "running" : "idle";
+    // For a host's CSS, as `data-empty` is: the same state, on the element.
+    this.toggleAttribute("data-running", running);
   }
 
   /** Let go of `hold` if it is still the one held, and send what queued behind it. */
@@ -6058,6 +6221,7 @@ export class AgUiChat extends HTMLElement {
       // Read where the request is made, which says why nothing was sent when
       // there is no endpoint to send to.
       const connected = this.endpoint !== "";
+      this.#missedCalls.opened(this.#messagesOnScreen(), false);
       await this.#client_send(start);
       return connected;
     } finally {
@@ -6166,7 +6330,10 @@ export class AgUiChat extends HTMLElement {
     this.#history.fork?.prepare(agent);
     const { earlier } = seed;
     let follows = seed.follows;
-    return new AgUiClient({
+    const calls = this.#missedCalls;
+    let left = false;
+    let offered = false;
+    const client: AgUiClient = new AgUiClient({
       agent,
       repeats: seed.restored === true,
       ...(earlier === undefined
@@ -6177,12 +6344,18 @@ export class AgUiChat extends HTMLElement {
               if (before === null) {
                 return null;
               }
+              calls.knew(before);
               // The agent built here carries them itself, so a save must not add them again.
               follows = [];
               return this.#buildAgent(threadId, this.endpoint, [...before, ...own]);
             },
           }),
-      handlers: this.#runHandlers.forClient(threadId),
+      handlers: this.#reportingMissed(
+        this.#runHandlers.forClient(threadId),
+        threadId,
+        () => client.messages,
+        { left: () => left, offered: () => offered },
+      ),
       // The place is read here because the client asks for the tools first,
       // so the round's tools and context answer from the same read.
       getTools: () => {
@@ -6191,13 +6364,19 @@ export class AgUiChat extends HTMLElement {
       },
       getContext: () => this.#dispatch.buildContext(),
       executeTool: (call) => this.#dispatch.execute(call),
-      resolveInterrupts: (interrupts) => this.#dispatch.resolveInterrupts(interrupts),
+      resolveInterrupts: (interrupts) => {
+        offered = true;
+        return this.#offerApprovals(interrupts, () => {
+          left = true;
+          client.cancel();
+        });
+      },
       // Every client saves the whole conversation, since a store keeps one list
       // per thread: a continuation writes the one it continues ahead of its own.
       // Every save reaches the store through here, so this is the one tenure
       // gate for them, `onSaved` (the next client's seed) included.
       onPersist: (messages) => {
-        if (tenure !== this.#tenure) {
+        if (tenure !== this.#tenure || left) {
           return;
         }
         const conversation = [...follows, ...messages];
@@ -6225,6 +6404,71 @@ export class AgUiChat extends HTMLElement {
       // that can rejoin or stop a run that outlived its connection.
       detach: () => this.#detachedRuns() !== null,
     });
+    return client;
+  }
+
+  /**
+   * `table`, telling the page after each run's end of the calls that end did not list, and
+   * saying nothing of a run whose offer was `left`. A run joined again replays its calls from
+   * the start: one the page was told of is drawn, and not listed a second time.
+   *
+   * A 409 after an approval was `offered` refuses the answer, not the turn, which the server took:
+   * sent again once the run that goes on is over, it would have the agent do it all twice.
+   */
+  #reportingMissed(
+    table: AgUiClientHandlers,
+    threadId: string,
+    messages: () => readonly Message[],
+    { left, offered }: { readonly left: () => boolean; readonly offered: () => boolean },
+  ): AgUiClientHandlers {
+    const calls = this.#missedCalls;
+    const conversation = this.#conversation;
+    const listed = new Set<string>();
+    let cut = false;
+    return {
+      ...table,
+      onToolCall: (call) => {
+        if (conversation === this.#conversation && this.#toldCalls.has(threadId, call.id)) {
+          this.#transcript.hidePending();
+          this.#transcript.settleThoughts();
+          this.#transcript.cardFor(call);
+          return;
+        }
+        calls.streams(call.id);
+        listed.add(call.id);
+        table.onToolCall(call);
+      },
+      onTurnRefused: (...turn) => {
+        if (!offered()) {
+          table.onTurnRefused?.(...turn);
+        }
+      },
+      onError: (message, info) => {
+        cut = true;
+        this.#follower.lost(threadId);
+        table.onError(message, info);
+      },
+      onCancelled: () => {
+        cut = true;
+        table.onCancelled();
+      },
+      onSettled: () => {
+        if (left()) {
+          return;
+        }
+        const held = messages();
+        // For a Retry, which nothing told of the turns before it.
+        calls.opened(held, true);
+        calls.tell(threadId, held, listed);
+        const missed = calls.take(threadId, held);
+        listed.clear();
+        // Before the settle, which may look for a run at once.
+        calls.ended(held, cut);
+        cut = false;
+        table.onSettled();
+        this.#emitMissed(threadId, missed);
+      },
+    };
   }
 
   /** One agent of the thread's, sending to `endpoint` and starting from `initialMessages`. */
@@ -6260,8 +6504,10 @@ export class AgUiChat extends HTMLElement {
         this.#follower.drew(threadId, input.runId);
       },
       onRunStartedEvent: ({ event }) => {
-        this.#follower.ran(threadId, event.runId);
+        this.#follower.streams(threadId, event.runId);
       },
+      onRunFinishedEvent: () => this.#follower.ended(),
+      onRunErrorEvent: () => this.#follower.ended(),
     });
     return agent;
   }
@@ -6421,4 +6667,8 @@ function fillSlotFallback(button: HTMLElement, html: string): void {
 function compactionRemoved(content: unknown): number | null {
   const removed = (content as { removed?: unknown } | null | undefined)?.removed;
   return typeof removed === "number" ? removed : null;
+}
+
+function runOver(status: FollowedStatus): status is "ended" | "failed" {
+  return status === "ended" || status === "failed";
 }

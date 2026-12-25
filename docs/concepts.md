@@ -246,15 +246,17 @@ channel.addEventListener("message", () => chat.checkRuns());
 
 It needs `data-detach-runs` and `data-threads-url`, and not `data-poll-runs`: with it the timer goes on
 as it was, without it the page's calls are the only checks. What it finds is joined, offered or drawn
-as a poll's is, an approval whose request failed included. It returns a `Promise<boolean>`, which
-resolves once the server has answered or failed to, before what it found is drawn:
+as a poll's is, an approval whose request failed included, and an approval answered elsewhere leaves the
+chat. It returns a `Promise<boolean>`, which resolves once the server has answered or failed to, before
+what it found is drawn:
 
 - `true` when the server was asked. A call during a check of the same thread sends nothing and waits
   for that one, whose answer may be from just before the change you heard of. Where that matters, call
   again once it resolves.
-- `false` when nothing was sent: the chat is busy (a run, a send or a restore of its own), is not on the
-  page, or shows a thread nothing was sent in. A call made while the chat is busy is not kept for later;
-  `ag-ui-run-finished` says when to call again.
+- `false` when nothing was sent: the chat is busy (a run, a send or a restore of its own, but not a
+  run that only waits for an approval it offers), is not on the page, or shows a thread nothing was
+  sent in. A call made while the chat is busy is not kept for later; `ag-ui-run-finished` says when to
+  call again.
 - `false`, with one console warning, without `data-detach-runs` or `data-threads-url`: there is no run
   log to ask.
 
