@@ -16,8 +16,8 @@ are runtime dependencies.
 **A message whose HTML nests too deep, or leaves too many formatting tags open, is drawn as typed**,
 because a browser takes time quadratic in either and can hang or crash the tab. The whole message is
 then one paragraph of characters with its line breaks, none of its markdown formatted, its code fences
-included. So is a text nested past what the markdown parser can read, or whose nested blocks
-are too slow for it, as below. The two limits on the HTML:
+included. So is a text nested past what the markdown parser can read, or one that takes it too much
+work, as below. The two limits on the HTML:
 
 - **1,000 elements open at once.** An element whose end tag is left out or comes out of order counts as
   still open (an `<li>`, `<p>`, `<dt>` or `<dd>` is closed by the next of its kind), and every
@@ -30,20 +30,26 @@ What a code fence or a code span holds is text and counts for nothing, so a long
 draws as a listing. The count errs towards more: where it cannot be sure a tag ended, as with a `>` in a
 quoted attribute that follows an HTML comment or a `<style>`, it takes the tag as never closed.
 
-**A message whose nested blocks are too slow to read is drawn as typed too**, and stays as typed in a thread's preview.
+**A message that takes too much work to read or draw is drawn as typed too**, and stays as typed in a thread's preview.
 The markdown parser reads a nested block again at every level, and the lines under a bullet again at every
-line, so a short message could hold the page for seconds. The limit counts work and not time, so a message is
-drawn the same on every machine. Of 3,580 markdown files, the one that took the most took about a fifth of it.
+line. For each mark that may open emphasis it goes over the marks after it, until one closes it, and it fills
+each row of a table out to the width of its header. So a short message could hold the page for seconds. The
+limit counts work and not time, so a message is drawn the same on every machine. Of 9,000 markdown files, the
+one that took the most took under a quarter of it.
 What reaches it, about:
 
 - a list 420 levels deep, one item on each line;
 - 1,800 lines of 70 characters under one bullet, indented or not, with no blank line and not in a code fence;
 - 17 lines quoted one level less each, from `>` 17 times down to one;
 - a quote of 2,700 lines where every other line is a bullet and the next has no `>`;
+- tables of 150,000 cells in all, with those a short row leaves out: 380 columns over as many rows of one `|`;
+- 8 KB of unclosed emphasis with more inside, as `**a *b* ` or `__a _b_ ` repeated, or 15 KB of `~~a ~b~ `;
+- 14,000 `*` or `_` in a row, with one after them that closes emphasis;
 - 3 MB of ordinary markdown.
 
-The limit covers nested blocks and lines under a bullet, and not every text the parser is slow on. A long run
-of emphasis that overlaps is not covered: 40 KB of `**a *b* ` repeated still holds the page for about 6 seconds.
+The limit covers nested blocks, lines under a bullet, tables and emphasis, and not every text the parser is slow on. The
+look for an e-mail address is not covered: a word of 64,000 letters with `!@` after it still holds the page for
+about 11 seconds.
 
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.

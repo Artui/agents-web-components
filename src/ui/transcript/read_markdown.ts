@@ -6,6 +6,13 @@ const LINE = 50;
 /** What looking for emphasis, links and code costs, for each character. */
 const INLINE = 5;
 
+/**
+ * What a table's cell costs beside its text, one that a row leaves out included: the parser adds it, so
+ * a header of 1,500 columns over 1,500 lines of `|` is 2 million cells. Most of it is the page's work.
+ * Measured in Chromium, a cell takes 3.4 to 7 microseconds to write out, sanitise and lay out.
+ */
+const CELL = 200;
+
 /** The bullets and quote marks a line starts with, and of those the bullets a rule is made of. */
 const MARKERS = /^(?:(?:[-*+>]|\d{1,9}[.)])[ \t]*)+/;
 const BULLETS = /^(?:[-*][ \t]+)+/;
@@ -15,6 +22,9 @@ const BULLETS = /^(?:[-*][ \t]+)+/;
  * it: at one, or where another block starts. A bullet with a tab after it does not stop it, nor do
  * three backticks with another on their line, which are code in a sentence. It also stops at a table
  * and at an HTML tag. Those are left out here, so lines before one are charged for more than they cost.
+ *
+ * What it costs depends on the version of marked. 6,000 pairs of a line and one of such backticks under
+ * a bullet take 18.4.0 about 2 s. 18.0.9, 18.3.0 and 18.4.4 take under 0.1 s, and are charged the same.
  */
 const TITLE_END =
   /\n(?:[ \t]*\n| {0,3}(?:(?:[-*+]|\d{1,9}[.)]) |>|#{1,6}\s|`{3,}(?=[^`\n]*(?:\n|$))|~{3}|<!--|(?:(?:=+|-+)[ \t]*|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})(?:\n|$)))/;
@@ -23,12 +33,24 @@ const TITLE_END =
 const TAB_STOP = / {4}| {0,3}\t/g;
 
 /**
- * The most work a text may be to read. Of 3,580 markdown files, 52 MB in all, the most any took was
- * 6.3 million, for a changelog of 812 KB.
+ * What a look for the next mark that may close emphasis costs, and for each character it goes over: of
+ * text, of `*` or `_`, and of anything after the first `~~`. Measured in Chromium and Node, a look takes
+ * 60 to 100 nanoseconds, and a character of these about 1, 40 and 12.
+ */
+const CLOSER = 4;
+const CLOSER_TEXT = 1 / 16;
+const CLOSER_MARK = 2;
+const CLOSER_TILDE = 1 / 2;
+
+/** What a try at opening emphasis costs, for each character of the run of marks it starts at. */
+const OPENER_MARK = 1 / 3;
+
+/**
+ * The most work a text may be to read. Of 9,078 markdown files, 92 MB in all, the most any took was
+ * 6.8 million, for one of 911 KB.
  *
- * Measured in Chromium, nested blocks and lines under a bullet are read, or given up on, within
- * about half a second. Nothing else is bounded: matching a long run of overlapping emphasis is
- * quadratic and not counted.
+ * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
+ * within about half a second, and a table is drawn within about a second. Nothing else is bounded.
  */
 const MAX_WORK = 30_000_000;
 
@@ -60,12 +82,17 @@ function overLines(src: string): number {
   return src.length + countLines(src) * LINE;
 }
 
-/** One of the parser's rules, which tells `seen` what it was tried on and what it found there. */
-function watched(rule: RegExp, seen: (src: string, found: string) => void): RegExp {
+/**
+ * One of the parser's rules, which tells `seen` what it was tried on and what it found there, and for a
+ * rule that goes on from its last match, how many characters it read to find it.
+ */
+function watched(rule: RegExp, seen: (src: string, found: string, read: number) => void): RegExp {
   const watching = new RegExp(rule);
+  const { exec } = watching;
   watching.exec = (src) => {
-    const found = rule.exec(src);
-    seen(src, found?.[0] ?? "");
+    const from = watching.lastIndex;
+    const found = exec.call(watching, src);
+    seen(src, found?.[0] ?? "", (found === null ? src.length : watching.lastIndex) - from);
     return found;
   };
   return watching;
@@ -89,6 +116,8 @@ class MeteredTokenizer extends Tokenizer {
   #item = 0;
   /** The last look for a heading's underline in the text being read. */
   look = NO_LOOK;
+  /** What each text now taken for its emphasis, links and code costs beside its characters. */
+  cell = 0;
 
   constructor(spend: Spend) {
     super();
@@ -98,9 +127,18 @@ class MeteredTokenizer extends Tokenizer {
   /**
    * Charges for the lines the parser takes into a quote or an item as its own rules take them. A
    * scan of ours for where those end would go over the same lines again for each list.
+   *
+   * Emphasis is charged by its rules too: for each mark that may open some, the parser goes over the
+   * marks after it until one closes it. An `emStrong` or `del` of ours would make the parser prepare
+   * every text for them, one without a mark included.
    */
   watchRules(): void {
-    const { block, other } = this.rules;
+    const { block, inline, other } = this.rules;
+    const closer = (rule: RegExp, mark: string, cost: number): RegExp =>
+      watched(rule, (_src, found, read) => {
+        const text = found.endsWith(mark) ? 0 : found.length;
+        this.spend(CLOSER + text * CLOSER_TEXT + (read - text) * cost);
+      });
     this.rules = {
       ...this.rules,
       block: {
@@ -109,6 +147,16 @@ class MeteredTokenizer extends Tokenizer {
           this.quote = overLines(found);
           this.spend(this.quote / 16);
         }),
+      },
+      inline: {
+        ...inline,
+        // Tried at each mark of a run in turn, and reads to the run's end every time.
+        emStrongLDelim: watched(inline.emStrongLDelim, (_src, found) => {
+          this.spend(found.length * OPENER_MARK);
+        }),
+        emStrongRDelimAst: closer(inline.emStrongRDelimAst, "*", CLOSER_MARK),
+        emStrongRDelimUnd: closer(inline.emStrongRDelimUnd, "_", CLOSER_MARK),
+        delRDelim: closer(inline.delRDelim, "~", CLOSER_TILDE),
       },
       other: {
         ...other,
@@ -150,6 +198,14 @@ class MeteredTokenizer extends Tokenizer {
     const bullets = BULLETS.exec(src)?.[0].length ?? 0;
     this.spend(markers * 2 + bullets ** 2 / 8);
     return super.list(src);
+  }
+
+  /** The parser has each cell read by {@link MeteredLexer.inline}, which charges for it there. */
+  override table(src: string): Tokens.Table | undefined {
+    this.cell = CELL;
+    const read = super.table(src);
+    this.cell = 0;
+    return read;
   }
 
   /**
@@ -200,8 +256,14 @@ class MeteredLexer extends Lexer {
   }
 
   override inline(src: string, tokens?: Token[]): Token[] {
-    this.#tokenizer.spend(src.length * INLINE);
+    this.#tokenizer.spend(this.#tokenizer.cell);
     return super.inline(src, tokens);
+  }
+
+  /** Called for each text once its blocks are read, and again for what each emphasis or link in it holds. */
+  override inlineTokens(src: string, tokens?: Token[]): Token[] {
+    this.#tokenizer.spend(src.length * INLINE);
+    return super.inlineTokens(src, tokens);
   }
 }
 

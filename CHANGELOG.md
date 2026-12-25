@@ -89,6 +89,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lands late also keeps its View raw control when that redraw fails, where the control went and the old rows stayed.
   Host opt-in: none.
 
+- **A small table of very many columns and rows can no longer hold the page.** The markdown parser fills each row of a
+  table out to the width of its header, so a header of 1,500 columns over 1,500 rows of a single `|`, 9 KB in all, was
+  2 million cells and took over 7 seconds to draw. The cells now count towards the work a message may take, and one
+  whose tables have more than about 150,000 in all is drawn as typed, and reads as typed in a thread's preview. The most
+  that any of 9,000 markdown files held was 4,410.
+  Host opt-in: none.
+
+- **A long run of unclosed emphasis can no longer hold the page.** For each `**`, `__` or `~~` left open the markdown
+  parser goes over every mark after it, so 40 KB of `**a *b* ` repeated took 6 seconds to read and 64 KB took 15. That
+  matching now counts towards the work a message may take, as does the text inside emphasis for each level it is nested,
+  so such a message is drawn as typed, from about 8 KB of the worst of them, and reads as typed in a thread's preview.
+  9,000 markdown files read as they did before.
+  Host opt-in: none.
+
 ## [0.65.0] — 2026-12-25
 
 ### Added
