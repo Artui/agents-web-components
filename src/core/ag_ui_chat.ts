@@ -1085,11 +1085,8 @@ export class AgUiChat extends HTMLElement {
     leftOpen: () => this.#leftOpen.length > 0,
     join: (status, forget, heard) => this.#joinServerRun(status, forget, heard),
   });
-  /** The calls each thread's page was told of, whichever event did. */
-  readonly #toldCalls = new ToldCalls(
-    () => this.#storage.readScopedItem(TOLD_CALLS_KEY),
-    (value) => this.#storage.writeSession(TOLD_CALLS_KEY, value),
-  );
+  /** The calls each thread's page was told of, whichever event did; one record a principal. */
+  #toldCalls = this.#newToldCalls();
   /** What of the thread on screen no event has listed; a new one for each thread opened. */
   #missedCalls = new MissedCalls(this.#toldCalls);
   /** The approvals the person is being asked for, and how to stop asking without ending a run. */
@@ -1286,10 +1283,10 @@ export class AgUiChat extends HTMLElement {
   });
   /** The open threads (tabs), kept per tab under the conversation's namespace. */
   readonly #tabs = new ThreadTabs({
-    read: () => sessionStorage.getItem(this.#tabsKey(this.userKey)),
-    write: (value) => writeStoredItem(this.#tabsKey(this.userKey), value, this.#tabsWriteFailure),
+    read: () => this.#readForPrincipal(TABS_KEY),
+    write: (value) => this.#writeForPrincipal(TABS_KEY, value),
   });
-  readonly #tabsWriteFailure: WriteFailureReport = { reported: false };
+  readonly #principalWriteFailure: WriteFailureReport = { reported: false };
   /** The untouched thread a new chat is leaving, whose tab the new one takes over. */
   #untouchedTab: string | null = null;
   /**
@@ -2979,8 +2976,9 @@ export class AgUiChat extends HTMLElement {
    *
    * Resolves once the server has answered, before what it found is drawn:
    * `true` when it was asked, and `false`, with nothing sent, while the chat is
-   * busy with more than an approval it offers, out of the page, without those attributes, or on a thread nothing was
-   * sent in. A call during a check of the same thread waits for that one.
+   * busy with more than an approval it offers, out of the page, without those
+   * attributes, or on a thread nothing was sent in. A call during a check of the
+   * same thread waits for that one.
    */
   checkRuns(): Promise<boolean> {
     return this.#follower.check();
@@ -4401,6 +4399,9 @@ export class AgUiChat extends HTMLElement {
       // is a transcript the next key-less mount would happily adopt.
       SessionStorageStore.adopt(previous, next);
       this.#moveTabs(previousKey, nextKey);
+      const told = this.#principalKeyFor(TOLD_CALLS_KEY, previousKey);
+      this.#toldCalls.adopt(sessionStorage.getItem(told));
+      sessionStorage.removeItem(told);
       if (live) {
         this.#rescopeStore(next);
         // The catalog is per caller now: the anonymous one may hide stored skills.
@@ -4413,8 +4414,10 @@ export class AgUiChat extends HTMLElement {
     // previous principal does is written anywhere. See #tenure.
     this.#tenure = {};
     SessionStorageStore.purge(previous);
-    this.#toldCalls.forget();
-    sessionStorage.removeItem(this.#tabsKey(previousKey));
+    this.#toldCalls.close();
+    this.#toldCalls = this.#newToldCalls();
+    sessionStorage.removeItem(this.#principalKeyFor(TOLD_CALLS_KEY, previousKey));
+    sessionStorage.removeItem(this.#principalKeyFor(TABS_KEY, previousKey));
     // At once, so nothing saved before the rescope writes the previous tabs under the next key.
     this.#loadTabs();
     if (live) {
@@ -5680,20 +5683,36 @@ export class AgUiChat extends HTMLElement {
     this.#retitleTab(this.#titled.threadId, this.#titled.title);
   }
 
-  /** The storage key of the open threads under `principal`'s conversation namespace. */
-  #tabsKey(principal: string): string {
+  /** The storage key of what `base` names, under `principal`'s conversation namespace. */
+  #principalKeyFor(base: string, principal: string): string {
     const namespace = this.#storage.conversationNamespace(principal);
-    return namespace === "" ? TABS_KEY : `${TABS_KEY}@${namespace}`;
+    return namespace === "" ? base : `${base}@${namespace}`;
+  }
+
+  #readForPrincipal(base: string): string | null {
+    return sessionStorage.getItem(this.#principalKeyFor(base, this.userKey));
+  }
+
+  #writeForPrincipal(base: string, value: string): void {
+    writeStoredItem(this.#principalKeyFor(base, this.userKey), value, this.#principalWriteFailure);
   }
 
   /** Move the open threads to a principal adopting the conversation, over any stray. */
   #moveTabs(previousKey: string, nextKey: string): void {
-    const stored = sessionStorage.getItem(this.#tabsKey(previousKey));
+    const previous = this.#principalKeyFor(TABS_KEY, previousKey);
+    const stored = sessionStorage.getItem(previous);
     if (stored === null) {
       return;
     }
-    writeStoredItem(this.#tabsKey(nextKey), stored, this.#tabsWriteFailure);
-    sessionStorage.removeItem(this.#tabsKey(previousKey));
+    writeStoredItem(this.#principalKeyFor(TABS_KEY, nextKey), stored, this.#principalWriteFailure);
+    sessionStorage.removeItem(previous);
+  }
+
+  #newToldCalls(): ToldCalls {
+    return new ToldCalls(
+      () => this.#readForPrincipal(TOLD_CALLS_KEY),
+      (value) => this.#writeForPrincipal(TOLD_CALLS_KEY, value),
+    );
   }
 
   /** The title of `threadId` if it is the thread on screen, else `""`. */
@@ -6326,6 +6345,7 @@ export class AgUiChat extends HTMLElement {
     let follows = seed.follows;
     const calls = this.#missedCalls;
     let left = false;
+    let offered = false;
     const client: AgUiClient = new AgUiClient({
       agent,
       repeats: seed.restored === true,
@@ -6347,7 +6367,7 @@ export class AgUiChat extends HTMLElement {
         this.#runHandlers.forClient(threadId),
         threadId,
         () => client.messages,
-        () => left,
+        { left: () => left, offered: () => offered },
       ),
       // The place is read here because the client asks for the tools first,
       // so the round's tools and context answer from the same read.
@@ -6357,11 +6377,13 @@ export class AgUiChat extends HTMLElement {
       },
       getContext: () => this.#dispatch.buildContext(),
       executeTool: (call) => this.#dispatch.execute(call),
-      resolveInterrupts: (interrupts) =>
-        this.#offerApprovals(interrupts, () => {
+      resolveInterrupts: (interrupts) => {
+        offered = true;
+        return this.#offerApprovals(interrupts, () => {
           left = true;
           client.cancel();
-        }),
+        });
+      },
       // Every client saves the whole conversation, since a store keeps one list
       // per thread: a continuation writes the one it continues ahead of its own.
       // Every save reaches the store through here, so this is the one tenure
@@ -6400,25 +6422,43 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * `table`, telling the page after each run's end of the calls that end did not list, and
-   * saying nothing of a run whose offer was `left`.
+   * saying nothing of a run whose offer was `left`. A run joined again replays its calls from
+   * the start: one the page was told of is drawn, and not listed a second time.
+   *
+   * A 409 after an approval was `offered` refuses the answer, not the turn, which the server took:
+   * sent again once the run that goes on is over, it would have the agent do it all twice.
    */
   #reportingMissed(
     table: AgUiClientHandlers,
     threadId: string,
     messages: () => readonly Message[],
-    left: () => boolean,
+    { left, offered }: { readonly left: () => boolean; readonly offered: () => boolean },
   ): AgUiClientHandlers {
     const calls = this.#missedCalls;
+    const conversation = this.#conversation;
     const listed = new Set<string>();
     let cut = false;
     return {
       ...table,
       onToolCall: (call) => {
+        if (conversation === this.#conversation && this.#toldCalls.has(threadId, call.id)) {
+          this.#transcript.hidePending();
+          this.#transcript.settleThoughts();
+          this.#transcript.cardFor(call);
+          return;
+        }
+        calls.streams(call.id);
         listed.add(call.id);
         table.onToolCall(call);
       },
+      onTurnRefused: (...turn) => {
+        if (!offered()) {
+          table.onTurnRefused?.(...turn);
+        }
+      },
       onError: (message, info) => {
         cut = true;
+        this.#follower.lost(threadId);
         table.onError(message, info);
       },
       onCancelled: () => {
@@ -6482,8 +6522,10 @@ export class AgUiChat extends HTMLElement {
         this.#follower.drew(threadId, input.runId);
       },
       onRunStartedEvent: ({ event }) => {
-        this.#follower.ran(threadId, event.runId);
+        this.#follower.streams(threadId, event.runId);
       },
+      onRunFinishedEvent: () => this.#follower.ended(),
+      onRunErrorEvent: () => this.#follower.ended(),
     });
     return agent;
   }

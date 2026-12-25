@@ -87,6 +87,8 @@ export class RunFollower {
   /** The run last found going, and the one the chat connected to, whose end that stream reports. */
   #going: string | null = null;
   #connected: string | null = null;
+  /** The run whose stream the chat reads, until that stream says it is over. */
+  #streamed: string | null = null;
   /** What the run log answered the latest restore; `undefined` for no answer. */
   #page: RunProbe | null | undefined;
   /** The thread restored without knowing what its run waits on, until a check or a send. */
@@ -253,6 +255,30 @@ export class RunFollower {
     this.drew(threadId, runId);
   }
 
+  /** The chat's stream declared `runId` on `threadId`: its own, and unfinished until {@link ended}. */
+  streams(threadId: string, runId: string): void {
+    this.ran(threadId, runId);
+    this.#streamed = runId;
+  }
+
+  /** The stream the chat reads said how its run ended. */
+  ended(): void {
+    this.#streamed = null;
+  }
+
+  /**
+   * The chat's run on `threadId` failed here. One whose stream had not ended it may go on at the
+   * server, so once it is over it is drawn, for what it did after the chat lost it.
+   */
+  lost(threadId: string): void {
+    const own = this.#own;
+    if (own?.threadId === threadId && own.runId === this.#streamed) {
+      this.#drawn.delete(JSON.stringify([threadId, own.runId]));
+      this.#connected = own.runId;
+      this.#streamed = null;
+    }
+  }
+
   /**
    * `runId` on `threadId`, once over, is not to be drawn again: a restore drew it, or the chat
    * asked for it, and a redraw would take the notice of one that failed unstarted. So
@@ -404,7 +430,7 @@ export class RunFollower {
       ? this.#drawn.has(JSON.stringify([threadId, runId]))
       : own?.threadId === threadId && own.runId === runId;
     const known = marked && this.#unknown !== threadId;
-    if (!known && status === "running" && this.#host.leftOpen()) {
+    if (status === "running" && this.#host.leftOpen()) {
       return;
     }
     if (!known && this.#host.offering() && !(await this.#host.answeredElsewhere(threadId))) {

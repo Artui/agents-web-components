@@ -21,6 +21,8 @@ export class MissedCalls {
   readonly #told: ToldCalls;
   /** The calls that ran before the thread was opened, in a run already over; `null` until known. */
   #before: Set<string> | null = null;
+  /** The calls a run streamed to this chat, so after the thread was opened. */
+  readonly #streamed = new Set<string>();
 
   constructor(told: ToldCalls) {
     this.#told = told;
@@ -37,12 +39,22 @@ export class MissedCalls {
     }
   }
 
-  /** The calls of `messages` ran before the thread was opened, so no event is owed for them. */
+  /**
+   * The calls of `messages` ran before the thread was opened, so no event is owed for them.
+   * Not one a run streamed here, as on a thread that was empty when it was opened.
+   */
   knew(messages: readonly Message[]): void {
     this.#before ??= new Set();
     for (const { id } of ranIn(messages)) {
-      this.#before.add(id);
+      if (!this.#streamed.has(id)) {
+        this.#before.add(id);
+      }
     }
+  }
+
+  /** A run streamed the call to this chat. */
+  streams(callId: string): void {
+    this.#streamed.add(callId);
   }
 
   /** An event listed `listed`: those that `messages` say have run are not listed again. */

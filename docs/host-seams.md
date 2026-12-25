@@ -147,12 +147,15 @@ stale. Approve a server-side booking on a calendar and the row exists while the 
 showing the week it loaded.
 
 ```js
-chat.addEventListener("ag-ui-run-finished", (e) => {
+const refetch = (e) => {
   // A "client" tool ran in your own handler, so you already know what it did.
   if (e.detail.tools.some((tool) => tool.side === "server")) {
     void refetchBoard();
   }
-});
+};
+chat.addEventListener("ag-ui-run-finished", refetch);
+// The calls no run's end lists, below: one approved in another tab, say.
+chat.addEventListener("ag-ui-missed-calls", refetch);
 ```
 
 It fires **once per interaction**, not once per tool round, and it fires on completion, error and
@@ -174,20 +177,41 @@ between two checks, and fires once that run is on screen. The event differs from
 It does not fire for a run that ended before the thread was opened, nor when the server did not say,
 as the thread opened, whether one had. It does not fire for a load that fails; the retry that draws the
 run fires. If the chat connected to a run and lost it, that was reported as `"failed"` then, and the
-later redraw reports nothing more: a call the run made after that is in no event.
+later redraw does not fire it again: the calls the run made after that are in `ag-ui-missed-calls`.
 
-**A run found waiting for an approval is listed only in part**, whether the chat found it while
-following the server's runs or by opening the thread. Nothing fires while it waits, although it may
-have written something first.
+**`ag-ui-missed-calls`** *(event)*: calls ran that no `ag-ui-run-finished` lists.
+`detail: { threadId, tools }` (typed `MissedCallsDetail`), with `tools` as above and never empty. It
+says nothing of a run's end, so a page that counts runs or shows a notice stays with
+`ag-ui-run-finished`, which fires as often as before; one that refetches listens to both. A chat that
+does not follow its server's runs fires it too, for what a thread's approval did.
 
-- Answered here, its event's `tools` holds only the calls made after the answer: neither the approved
-  call nor those before it.
-- Answered elsewhere, the chat still offers the approval and fires nothing until the person presses
-  Stop. That fires `"stopped"` with no `tools`. If the run is then found over, a second event lists
-  only the calls that were not on screen.
+It lists a call once it has run, as soon as the chat knows of it:
 
-The listener above skips an event that names no server call. A page that must not miss these writes
-refetches on every event, whatever `tools` holds.
+- **What a run did before it waited for an approval**, when the chat finds the run waiting, by following
+  the server's runs or by opening the thread. A run this chat drives lists such calls at its end instead.
+- **A call approved in the chat, when the run was found waiting.** It comes beside that run's
+  `ag-ui-run-finished`, which lists the calls made after the answer.
+- **What a run did when its approval was answered elsewhere**: the approved call and those before it. The
+  approval leaves the chat, the run that went on is drawn, and its end lists the calls made after the
+  answer. If the person pressed Stop first, the run's one end was `"stopped"`, and every call no end
+  listed comes here once the run is found over.
+- **What a run did after the chat lost it**, once the run is found over.
+
+It leaves out a call that was declined, one that never finished, a capability load, and every call of a
+run that ended before the thread was opened.
+
+**Each call that ran is listed once across both events**, told by its id. The chat keeps the ids it
+listed for the tab, per [`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key), so
+that holds after a reload, and for a thread left and opened again while its run goes on: such a run ends
+with a second `ag-ui-run-finished`, which lists only what the first did not. **One call can come twice**:
+a run cut off while the call was still open (a lost connection, a switch, a Stop) lists it at once, and it
+is listed again when it turns out to have run, since the first event may have come before the write.
+
+**An approval answered elsewhere leaves the chat by itself**, with nothing for the page to do, at the next
+check of `data-thread-status`, `data-poll-runs` or `checkRuns()`. A check that cannot learn what the
+thread waits on leaves the approval where it is. An answer pressed here at the same moment goes to the
+server, which refuses the second: the chat then follows the run that goes on, or draws the one that is
+over at the next check, with `"failed"` as that run's one end.
 
 A run a switch stopped reports `outcome: "stopped"` whichever thread is on screen when it does,
 so a listener that marks attention or counts completions tells a cancelled run's late event from a

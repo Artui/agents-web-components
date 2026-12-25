@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { ThreadMeta } from "../src/core/conversation_store.js";
 import type { DetachedRuns, RunProbe } from "../src/core/detached_runs.js";
 import { PollClock } from "../src/core/poll_clock.js";
@@ -802,6 +802,246 @@ describe("RunFollower.approvalsUnknown", () => {
     restore(follow, page);
     follow.drew("t1", "r4");
     await listed("waiting");
+
+    expect(join).not.toHaveBeenCalled();
+  });
+});
+
+describe("RunFollower.lost", () => {
+  /** A follower on `t1`, whose log names `r1` over, once `during` its stream said something. */
+  async function afterStream(during: (follow: RunFollower) => void): Promise<unknown[][]> {
+    const { follow, join } = follower({
+      runs: () =>
+        ({
+          probe: () => Promise.resolve({ runId: "r1", status: "idle" }),
+        }) as unknown as DetachedRuns,
+    });
+    during(follow);
+    await follow.check();
+    await follow.check();
+    return join.mock.calls.map(([status, , heard]) => [status, heard]);
+  }
+
+  it("draws a run once it is over whose stream was lost part way", async () => {
+    const joined = await afterStream((follow) => {
+      follow.streams("t1", "r1");
+      follow.lost("t1");
+    });
+
+    expect(joined).toEqual([["ended", "lost"]]);
+  });
+
+  it("draws it too when another thread's run, left behind, failed first", async () => {
+    const joined = await afterStream((follow) => {
+      follow.streams("t1", "r1");
+      follow.lost("t2");
+      follow.lost("t1");
+    });
+
+    expect(joined).toEqual([["ended", "lost"]]);
+  });
+
+  it.each<[string, (follow: RunFollower) => void]>([
+    ["is still read", (follow) => follow.streams("t1", "r1")],
+    [
+      "had said how the run ended",
+      (follow) => {
+        follow.streams("t1", "r1");
+        follow.ended();
+        follow.lost("t1");
+      },
+    ],
+    [
+      "was another thread's",
+      (follow) => {
+        follow.streams("t1", "r1");
+        follow.lost("t2");
+      },
+    ],
+    [
+      "was for a run before the one a restore found waiting",
+      (follow) => {
+        follow.streams("t1", "r0");
+        follow.ran("t1", "r1");
+        follow.lost("t1");
+      },
+    ],
+  ])("draws nothing over the chat's run when its stream %s", async (_, during) => {
+    expect(await afterStream(during)).toEqual([]);
+  });
+
+  it("does not join a lost run while it goes on", async () => {
+    const { follow, join } = follower();
+    follow.streams("t1", "r1");
+    follow.lost("t1");
+    await follow.check();
+
+    expect(join).not.toHaveBeenCalled();
+  });
+});
+
+describe("RunFollower while the chat offers an approval", () => {
+  /** A chat that offers what `r1` asked for, on a server that answers with `state`. */
+  function offering(state: {
+    threadId?: string;
+    runs?: boolean;
+    offering?: boolean;
+    elsewhere?: boolean;
+    leftOpen?: boolean;
+    page?: RunProbe;
+  }): ReturnType<typeof follower> & { asked: Mock<RunFollowerHost["answeredElsewhere"]> } {
+    const asked = vi.fn((_: string) => Promise.resolve(state.elsewhere ?? true));
+    const made = follower({
+      threadId: () => state.threadId ?? "t1",
+      runs: () =>
+        state.runs === false
+          ? null
+          : ({
+              probe: () => Promise.resolve(state.page ?? { runId: "r2", status: "running" }),
+            } as unknown as DetachedRuns),
+      idle: () => false,
+      offering: () => state.offering ?? true,
+      answeredElsewhere: asked,
+      leftOpen: () => state.leftOpen ?? false,
+    });
+    made.follow.restored("t1", { runId: "r1", status: "waiting" });
+    return { ...made, asked };
+  }
+
+  it("joins a later run once the server no longer waits on it", async () => {
+    const { follow, join } = offering({});
+
+    expect(await follow.check()).toBe(true);
+    expect(join.mock.calls).toEqual([["running", expect.any(Function), "news"]]);
+  });
+
+  it("asks nothing more while the log names the run that asked", async () => {
+    const { follow, join, asked } = offering({ page: { runId: "r1", status: "waiting" } });
+    await follow.check();
+
+    expect(asked).not.toHaveBeenCalled();
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it("marks nothing while the server still waits on it, so the next look asks again", async () => {
+    const state = { elsewhere: false };
+    const { follow, join } = offering(state);
+    await follow.check();
+    expect(join).not.toHaveBeenCalled();
+    state.elsewhere = true;
+    await follow.check();
+
+    expect(join).toHaveBeenCalledOnce();
+  });
+
+  it("does not ask about an approval once the chat is idle", async () => {
+    const state = { offering: false };
+    const { follow, asked, join } = offering(state);
+    expect(await follow.check()).toBe(false);
+
+    const idle = follower({ answeredElsewhere: asked });
+    await idle.follow.check();
+    expect(idle.join).toHaveBeenCalledOnce();
+    expect(asked).not.toHaveBeenCalled();
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["running", 0],
+    ["idle", 1],
+  ])(
+    "leaves a run found %s after a Stop left its approval open for %i joins",
+    async (status, joins) => {
+      const { follow, join } = offering({ leftOpen: true, page: { runId: "r2", status } });
+      await follow.check();
+
+      expect(join).toHaveBeenCalledTimes(joins);
+    },
+  );
+
+  describe("with no run routes", () => {
+    it.each([
+      ["idle", "ended"],
+      ["failed", "failed"],
+      ["running", "running"],
+      ["waiting", "waiting"],
+    ])("asks on a list that says %s", async (status, joined) => {
+      const { follow, join } = offering({ runs: false });
+      follow.listed([row("waiting")]);
+      await flush();
+      join.mockClear();
+      follow.listed([row(status)]);
+      await flush();
+
+      expect(join.mock.calls).toEqual([[joined, expect.any(Function), "news"]]);
+    });
+
+    it("asks nothing on a list without the thread, nor on one that may name the run that asked", async () => {
+      const { follow, asked } = offering({ runs: false });
+      follow.listed([]);
+      follow.listed([row("running")]);
+      await flush();
+      expect(asked).not.toHaveBeenCalled();
+
+      follow.listed([row("waiting")]);
+      follow.listed([row("running")]);
+      await flush();
+      expect(asked).toHaveBeenCalledTimes(2);
+    });
+
+    it.each<[string, Parameters<typeof offering>[0], Parameters<typeof offering>[0]]>([
+      ["the server still waits on it", { elsewhere: false }, {}],
+      ["the person moved on meanwhile", {}, { threadId: "t2" }],
+      ["the person answered it meanwhile", {}, { offering: false }],
+    ])("joins nothing when %s", async (_, first, then) => {
+      const state: Parameters<typeof offering>[0] = { runs: false, ...first };
+      const { follow, join, asked } = offering(state);
+      follow.listed([row("idle")]);
+      Object.assign(state, then);
+      await flush();
+
+      expect(asked).toHaveBeenCalledOnce();
+      expect(join).not.toHaveBeenCalled();
+    });
+
+    it("draws the run it went on with once a list says that is over", () => {
+      const { follow, join } = follower({ runs: () => null });
+      follow.joined("t1", true);
+      follow.listed([row("idle")]);
+      expect(join.mock.calls).toEqual([["ended", expect.any(Function), "news"]]);
+
+      // The restore it set off drew nothing, so the next list sets off another.
+      follow.restoring();
+      join.mock.lastCall?.[1]();
+      follow.listed([{ ...row("idle"), updatedAt: 1 }]);
+      expect(join).toHaveBeenCalledTimes(2);
+      expect(join.mock.lastCall?.[2]).toBe("news");
+    });
+
+    it("owes no news of a run on a thread opened again since", () => {
+      const { follow, join } = follower({ runs: () => null });
+      follow.joined("t1", true);
+      follow.restoring();
+      follow.approvalsUnknown("t1");
+      follow.listed([row("idle")]);
+
+      expect(join.mock.calls).toEqual([["ended", expect.any(Function), "before"]]);
+    });
+
+    it("restores nothing again after a join of one that is over", () => {
+      const { follow, join } = follower({ runs: () => null });
+      follow.joined("t1", false);
+      follow.listed([row("idle")]);
+
+      expect(join).not.toHaveBeenCalled();
+    });
+  });
+
+  it("restores nothing again for a run that goes on, which the run routes follow", async () => {
+    const { follow, join } = follower();
+    follow.ran("t1", "r1");
+    follow.joined("t1", true);
+    await follow.check();
 
     expect(join).not.toHaveBeenCalled();
   });

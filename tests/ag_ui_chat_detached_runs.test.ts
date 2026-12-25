@@ -2412,6 +2412,36 @@ function names(heard: readonly { readonly tools: readonly ToolRun[] }[]): string
   return heard.flatMap(({ tools }) => tools.map(({ name }) => name));
 }
 
+/** `t4` once the resumed run waits in turn, on a call of its own: the recorded rows, renamed. */
+function parkedAgain(): Standing {
+  const { row, page, detail } = JSON.parse(
+    JSON.stringify(resumed.parked)
+      .replaceAll("call-2", "call-9")
+      .replaceAll("delete_invoice", "send_email")
+      .replaceAll('"r7"', '"r8"'),
+  ) as typeof resumed.parked;
+  const { messages } = resumed.after.detail.body;
+  const answered = messages.findIndex((message) => message.toolCallId === "call-2") + 1;
+  const [asked] = detail.body.messages.slice(-1);
+  return {
+    row: { ...row, updated_at: "2026-01-01T00:00:02.000000+00:00" },
+    page,
+    detail: {
+      ...detail,
+      body: {
+        ...detail.body,
+        messages: [...messages.slice(0, answered), { ...asked, id: "id-8" }],
+      },
+    },
+  } as Standing;
+}
+
+function emailButton(el: AgUiChat): HTMLButtonElement | null {
+  return shadow(el).querySelector<HTMLButtonElement>(
+    '[data-tool-name="send_email"] .approval-btn--approve',
+  );
+}
+
 /** The ways a chat follows, each looking at the thread as the server now lists it. */
 const LOOKING = [
   {
@@ -2596,5 +2626,497 @@ describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
     expect(ends).toHaveLength(1);
     expect(transcriptText(el)).toContain("the receipt is sent.");
     expect(names(calls)).toEqual(["add_note", "delete_invoice", "send_receipt"]);
+  });
+
+  it("takes an approval the chat's own run asked for off the chat, and lists its calls once", async () => {
+    const { el, server, ends, calls } = await opened(resumed.before);
+    server.starts.push(() => sse(resumed.parkedRun));
+    void el.sendMessage("Please delete invoice 7");
+    await settle();
+    expect(approveButton(el)).not.toBeNull();
+    stand(server, resumed.parked);
+    await way.look(server, "e1");
+    expect(approveButton(el)).not.toBeNull();
+    stand(server, resumed.after);
+    await way.look(server, "e2");
+    await way.look(server, "e3");
+
+    expect(approveButton(el)).toBeNull();
+    expect(el.running).toBe(false);
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
+    expect(names(ends)).toEqual(["send_receipt"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("lists every call of the chat's own run once when it was the first on its thread", async () => {
+    const { el, server } = mount(way.attrs);
+    const ends = finishes(el);
+    const calls = missed(el);
+    await el.switchThread("t4");
+    await settle();
+    server.starts.push(() => sse(resumed.parkedRun));
+    void el.sendMessage("Please delete invoice 7");
+    await settle();
+    stand(server, resumed.parked);
+    await way.look(server, "e1");
+    stand(server, resumed.after);
+    // As recorded, without the run before this one.
+    const { messages } = resumed.after.detail.body;
+    server.stored.set("t4", messages.slice(messages.findIndex(({ id }) => id === "u-r7")));
+    await way.look(server, "e2");
+    await way.look(server, "e3");
+
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
+    expect(names(ends)).toEqual(["send_receipt"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("follows the run an answer given elsewhere started, when one given here is refused for it", async () => {
+    const { el, server, ends, calls } = await foundWaiting();
+    stand(server, resumed.running);
+    const { status, body } = resumed.answeredWhileRunning;
+    server.starts.push(() => json(status, body));
+    server.replays.push(() => {
+      stand(server, resumed.after);
+      return sse(resumed.resumedReplay);
+    });
+    approveButton(el)?.click();
+    await settle();
+    await way.look(server, "e3");
+
+    expect(transcriptText(el)).toContain("the receipt is sent.");
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
+    expect(names(ends)).toEqual(["send_receipt"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("does not send the person's turn again when the answer to its approval is refused so", async () => {
+    const { el, server, ends, calls } = await opened(resumed.before);
+    server.starts.push(() => sse(resumed.parkedRun));
+    void el.sendMessage("Please delete invoice 7");
+    await settle();
+    stand(server, resumed.running);
+    const { status, body } = resumed.answeredWhileRunning;
+    server.starts.push(
+      () => json(status, body),
+      () => sse(finishedRun("r9", "deleted once more", "t4")),
+    );
+    server.replays.push(() => {
+      stand(server, resumed.after);
+      return sse(resumed.resumedReplay);
+    });
+    approveButton(el)?.click();
+    await settle();
+    await way.look(server, "e1");
+
+    expect(server.starts_()).toHaveLength(2);
+    expect(el.running).toBe(false);
+    expect(count(el, "Please delete invoice 7")).toBe(1);
+    expect(count(el, "the receipt is sent.")).toBe(1);
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
+    expect([...names(ends), ...names(calls)].sort()).toEqual([
+      "add_note",
+      "delete_invoice",
+      "send_receipt",
+    ]);
+  });
+
+  it("goes by the answer given here when one given elsewhere is still being looked for", async () => {
+    const { el, server, ends, calls } = await foundWaiting();
+    stand(server, resumed.after);
+    const load = server.holdLoad("t4");
+    await way.look(server, "e3");
+    expect(approveButton(el)).not.toBeNull();
+    server.starts.push(() => sse(resumed.resumedRun));
+    approveButton(el)?.click();
+    load();
+    await settle();
+    await way.look(server, "e4");
+
+    expect(count(el, "the receipt is sent.")).toBe(1);
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
+    expect(names(ends)).toEqual(["send_receipt"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("offers the next approval of a run answered elsewhere, which Stop then ends", async () => {
+    const { el, server, ends, calls } = await foundWaiting();
+    stand(server, parkedAgain());
+    await way.look(server, "e3");
+    await way.look(server, "e4");
+
+    expect(approveButton(el)).toBeNull();
+    expect(emailButton(el)).not.toBeNull();
+    expect(el.running).toBe(true);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+    expect(ends).toEqual([]);
+    void el.stop();
+    await settle();
+
+    expect(el.running).toBe(false);
+    expect(emailButton(el)?.disabled).toBe(true);
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["stopped"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("sends the answer to that next approval alone", async () => {
+    const { el, server } = await foundWaiting();
+    stand(server, parkedAgain());
+    await way.look(server, "e3");
+    server.starts.push(() => sse(finishedRun("r9", "All sent.", "t4")));
+    emailButton(el)?.click();
+    await settle();
+
+    expect(server.starts_().map((body) => body["resume"])).toEqual([
+      [{ interruptId: "int-call-9", status: "resolved", payload: { approved: true } }],
+    ]);
+    expect(transcriptText(el)).toContain("All sent.");
+  });
+});
+
+describe("a run that waits for an approval, with a thread watch and no run routes", () => {
+  async function opened(at: Standing): Promise<{
+    el: AgUiChat;
+    server: Server;
+    ends: RunFinishedDetail[];
+    calls: MissedCallsDetail[];
+  }> {
+    const { el, server } = mount({ "data-thread-status": "stream" });
+    const ends = finishes(el);
+    const calls = missed(el);
+    stand(server, at);
+    await el.switchThread("t4");
+    await settle();
+    return { el, server, ends, calls };
+  }
+
+  async function list(server: Server, etag: string): Promise<void> {
+    listRow(server, server.listing[0], etag);
+    await settle();
+  }
+
+  it("leaves once a list says it is over, and its calls are listed once", async () => {
+    const { el, server, ends, calls } = await opened(resumed.parked);
+    await list(server, "e1");
+    expect(approveButton(el)).not.toBeNull();
+    stand(server, resumed.after);
+    await list(server, "e2");
+    await list(server, "e3");
+
+    expect(approveButton(el)).toBeNull();
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
+    expect(names(ends)).toEqual(["send_receipt"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+    expect(server.to("events/")).toEqual([]);
+  });
+
+  it("leaves once a list says it goes on, and is drawn when one says it is over", async () => {
+    const { el, server, ends, calls } = await opened(resumed.parked);
+    await list(server, "e1");
+    stand(server, resumed.running);
+    await list(server, "e2");
+    expect(approveButton(el)).toBeNull();
+    expect(el.running).toBe(false);
+    expect(ends).toEqual([]);
+    stand(server, resumed.after);
+    await list(server, "e3");
+    await list(server, "e4");
+
+    expect(transcriptText(el)).toContain("the receipt is sent.");
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
+    expect(names(ends)).toEqual(["send_receipt"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("stays while a list may still name the chat's own run before it waited", async () => {
+    const { el, server } = await opened(resumed.before);
+    server.starts.push(() => sse(resumed.parkedRun));
+    void el.sendMessage("Please delete invoice 7");
+    await settle();
+    const asked = (): number => server.calls.filter(({ url }) => url === THREADS).length;
+    stand(server, { ...resumed.parked, row: resumed.running.row });
+    const before = asked();
+    await list(server, "e1");
+    expect(asked()).toBe(before);
+    stand(server, resumed.parked);
+    await list(server, "e2");
+    expect(approveButton(el)).not.toBeNull();
+
+    stand(server, resumed.running);
+    await list(server, "e3");
+    expect(approveButton(el)).toBeNull();
+  });
+});
+
+describe("a call that a run's end and the event for missed calls could both list", () => {
+  /** Up to the frame before `id`, and the rest: call-3's result is frame 8. */
+  function replayCut(id: number): [string, string] {
+    const at = resumed.resumedReplay.indexOf(`id: ${id}\n`);
+    return [resumed.resumedReplay.slice(0, at), resumed.resumedReplay.slice(at)];
+  }
+
+  /** What the page hears of `el`, in order: each event's kind and the calls it lists. */
+  function heardBy(el: AgUiChat, heard: string[] = []): string[] {
+    el.addEventListener(RUN_FINISHED_EVENT, (event) => {
+      const { outcome, tools } = (event as CustomEvent<RunFinishedDetail>).detail;
+      heard.push(`${outcome}: ${tools.map(({ name }) => name).join(" ")}`);
+    });
+    el.addEventListener(MISSED_CALLS_EVENT, (event) => {
+      const { tools } = (event as CustomEvent<MissedCallsDetail>).detail;
+      heard.push(`missed: ${tools.map(({ name }) => name).join(" ")}`);
+    });
+    return heard;
+  }
+
+  /** A chat following the resumed run, held just before frame `id`. */
+  async function joinedUpTo(
+    id: number,
+    attrs: Record<string, string> = { "data-detach-runs": "" },
+  ): Promise<{ el: AgUiChat; server: Server; heard: string[]; replay: () => Live }> {
+    const { el, server } = mount(attrs);
+    const heard = heardBy(el);
+    stand(server, resumed.running);
+    let replay: Live | undefined;
+    server.replays.push((init) => {
+      replay = live(init, replayCut(id)[0]);
+      return replay.response;
+    });
+    await el.switchThread("t4");
+    await settle();
+    expect(el.running).toBe(true);
+    return { el, server, heard, replay: () => replay as Live };
+  }
+
+  /** The run goes on to its end, and its log is replayed from the start to whoever joins it. */
+  function goesOnToItsEnd(server: Server): void {
+    server.replays.push(() => {
+      stand(server, resumed.after);
+      return sse(resumed.resumedReplay);
+    });
+  }
+
+  /** The page is loaded again: a new element, with the storage the tab had at that moment. */
+  async function reload(el: AgUiChat, heard: string[]): Promise<AgUiChat> {
+    const stored = Object.entries(sessionStorage);
+    const next = el.cloneNode() as AgUiChat;
+    vi.spyOn(el, "dispatchEvent").mockReturnValue(true);
+    el.remove();
+    await settle();
+    sessionStorage.clear();
+    for (const [key, value] of stored) {
+      sessionStorage.setItem(key, value);
+    }
+    heardBy(next, heard);
+    document.body.appendChild(next);
+    await settle();
+    return next;
+  }
+
+  const EARLIER = "missed: add_note delete_invoice";
+
+  it("is listed once when its thread is left and opened again while the run goes on", async () => {
+    const { el, server, heard } = await joinedUpTo(9);
+    await el.switchThread("t2");
+    await settle();
+    goesOnToItsEnd(server);
+    await el.switchThread("t4");
+    await settle();
+
+    expect(heard).toEqual(["stopped: send_receipt", EARLIER, "completed: "]);
+    const cards = [...shadow(el).querySelectorAll("[data-tool-name]")];
+    expect(cards.map((card) => card.getAttribute("data-tool-name"))).toEqual([
+      "look_up",
+      "add_note",
+      "delete_invoice",
+      "send_receipt",
+    ]);
+  });
+
+  it("is listed once when the element is taken out and put back while the run goes on", async () => {
+    const { el, server, heard } = await joinedUpTo(9);
+    el.remove();
+    await settle();
+    goesOnToItsEnd(server);
+    document.body.appendChild(el);
+    await settle();
+
+    expect(heard).toEqual(["stopped: send_receipt", EARLIER, "completed: "]);
+  });
+
+  it("is listed once when the page is loaded again before the run's end", async () => {
+    const { el, server, heard } = await joinedUpTo(9);
+    goesOnToItsEnd(server);
+    await reload(el, heard);
+
+    expect(heard).toEqual(["completed: send_receipt", EARLIER]);
+  });
+
+  it("is listed once when the page is loaded again after the chat lost the run", async () => {
+    quietAgentErrors();
+    const { el, server, heard, replay } = await joinedUpTo(9);
+    replay().end();
+    await settle();
+    goesOnToItsEnd(server);
+    await reload(el, heard);
+
+    expect(heard).toEqual(["failed: send_receipt", EARLIER, "completed: "]);
+  });
+
+  it("is listed once when the page is loaded again while the run waits", async () => {
+    const { el, server } = mount();
+    const heard = heardBy(el);
+    stand(server, resumed.parked);
+    await el.switchThread("t4");
+    await settle();
+    expect(heard).toEqual(["missed: add_note"]);
+    const next = await reload(el, heard);
+    expect(approveButton(next)).not.toBeNull();
+    expect(heard).toEqual(["missed: add_note"]);
+
+    server.starts.push(() => sse(resumed.resumedRun));
+    approveButton(next)?.click();
+    await settle();
+    expect(heard.slice(1)).toEqual(["completed: send_receipt", "missed: delete_invoice"]);
+  });
+
+  it("is listed when the run made it after the chat lost its stream part way", async () => {
+    quietAgentErrors();
+    const { el, server, heard, replay } = await joinedUpTo(5);
+    replay().end();
+    await settle();
+    expect(heard).toEqual(["failed: ", EARLIER]);
+    await check();
+    expect(heard).toHaveLength(2);
+    stand(server, resumed.after);
+    await check();
+    await check();
+
+    expect(transcriptText(el)).toContain("the receipt is sent.");
+    expect(heard).toEqual(["failed: ", EARLIER, "missed: send_receipt"]);
+  });
+
+  it("is listed again once it ran, when a run cut off listed it while it was open", async () => {
+    quietAgentErrors();
+    const { server, heard, replay } = await joinedUpTo(8);
+    replay().end();
+    await settle();
+    stand(server, resumed.after);
+    await check();
+
+    expect(heard).toEqual(["failed: send_receipt", EARLIER, "missed: send_receipt"]);
+  });
+
+  it("is listed again once it ran, when leaving its thread listed it while it was open", async () => {
+    const { el, server, heard } = await joinedUpTo(8);
+    await el.switchThread("t2");
+    await settle();
+    goesOnToItsEnd(server);
+    await el.switchThread("t4");
+    await settle();
+
+    expect(heard).toEqual(["stopped: send_receipt", EARLIER, "completed: send_receipt"]);
+  });
+
+  it("is in no event when its run ended before the thread was opened", async () => {
+    const { el, server } = mount();
+    const heard = heardBy(el);
+    stand(server, resumed.after);
+    await el.switchThread("t4");
+    await settle();
+    await check();
+    server.starts.push(() => sse(finishedRun("r9", "anything else?", "t4")));
+    await el.sendMessage("Thanks");
+    await settle();
+
+    expect(heard).toEqual(["completed: "]);
+  });
+
+  describe("when the person signed in changes", () => {
+    /** A chat of `ada`'s whose page was told of the call made before the wait. */
+    async function told(attrs: Record<string, string>): Promise<{
+      el: AgUiChat;
+      server: Server;
+      heard: string[];
+    }> {
+      const { el, server } = mount({ "data-detach-runs": "", ...attrs });
+      const heard = heardBy(el);
+      stand(server, resumed.parked);
+      await el.switchThread("t4");
+      await settle();
+      expect(heard).toEqual(["missed: add_note"]);
+      heard.length = 0;
+      return { el, server, heard };
+    }
+
+    const kept = (): [string, string][] =>
+      Object.entries(sessionStorage).filter(([key]) => key.includes("told-calls"));
+
+    it("hides none from the next one, and keeps none of the last one's", async () => {
+      const { el, heard } = await told({ "user-key": "ada" });
+      expect(kept()).toHaveLength(1);
+      el.setAttribute("user-key", "grace");
+      await settle();
+      expect(kept()).toEqual([]);
+      heard.length = 0;
+      await el.switchThread("t4");
+      await settle();
+
+      expect(heard).toEqual(["missed: add_note"]);
+      expect(kept().map(([key]) => key)).toEqual([expect.stringContaining("#grace")]);
+    });
+
+    it("hides none from someone else the page is loaded for", async () => {
+      const { el, heard } = await told({ "user-key": "ada" });
+      const other = el.cloneNode() as AgUiChat;
+      el.remove();
+      await settle();
+      other.setAttribute("user-key", "grace");
+      heardBy(other, heard);
+      heard.length = 0;
+      document.body.appendChild(other);
+      await other.switchThread("t4");
+      await settle();
+
+      expect(heard).toEqual(["missed: add_note"]);
+    });
+
+    it("keeps nothing a run of the last one's says once the next one is there", async () => {
+      const { el, server, heard } = await joinedUpTo(9, {
+        "data-detach-runs": "",
+        "user-key": "ada",
+      });
+      server.running.clear();
+      server.stored.clear();
+      el.setAttribute("user-key", "grace");
+      await settle();
+
+      expect(heard).toEqual(["stopped: send_receipt", EARLIER]);
+      expect(kept()).toEqual([]);
+    });
+
+    it("lists none twice to someone whose key came after the page", async () => {
+      const { el, heard } = await told({});
+      el.setAttribute("user-key", "ada");
+      await el.switchThread("t4");
+      await settle();
+      expect(approveButton(el)).not.toBeNull();
+      expect(heard).toEqual([]);
+      expect(kept().map(([key]) => key)).toEqual([expect.stringContaining("#ada")]);
+
+      // The same again: the page is loaded without the key, which then comes.
+      const next = el.cloneNode() as AgUiChat;
+      next.removeAttribute("user-key");
+      el.remove();
+      await settle();
+      heardBy(next, heard);
+      document.body.appendChild(next);
+      await settle();
+      heard.length = 0;
+      next.setAttribute("user-key", "ada");
+      await next.switchThread("t4");
+      await settle();
+      expect(approveButton(next)).not.toBeNull();
+      expect(heard).toEqual([]);
+    });
   });
 });

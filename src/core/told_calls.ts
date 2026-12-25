@@ -7,7 +7,7 @@ const KEPT = 200;
  */
 export class ToldCalls {
   readonly #read: () => string | null;
-  readonly #write: (value: string) => void;
+  #write: (value: string) => void;
   #calls: Set<string> | null = null;
 
   constructor(read: () => string | null, write: (value: string) => void) {
@@ -23,18 +23,25 @@ export class ToldCalls {
     if (callIds.length === 0) {
       return;
     }
-    const calls = this.#loaded();
-    for (const callId of callIds) {
-      calls.add(JSON.stringify([threadId, callId]));
-    }
-    this.#calls = new Set([...calls].slice(-KEPT));
-    this.#write(JSON.stringify([...this.#calls]));
+    const added = callIds.map((callId) => JSON.stringify([threadId, callId]));
+    this.#keep([...this.#loaded(), ...added]);
   }
 
-  /** Another principal took over: the threads were not theirs. */
-  forget(): void {
-    this.#calls = new Set();
-    this.#write("[]");
+  /** The person's key became known: `stored`, kept without it, joins what that key holds. */
+  adopt(stored: string | null): void {
+    this.#keep([...stringsOf(this.#read()), ...stringsOf(stored), ...(this.#calls ?? [])]);
+  }
+
+  /** The next principal keeps calls of their own, so nothing a late run adds here is written. */
+  close(): void {
+    this.#write = () => undefined;
+  }
+
+  #keep(calls: readonly string[]): void {
+    this.#calls = new Set([...new Set(calls)].slice(-KEPT));
+    if (this.#calls.size > 0) {
+      this.#write(JSON.stringify([...this.#calls]));
+    }
   }
 
   #loaded(): Set<string> {

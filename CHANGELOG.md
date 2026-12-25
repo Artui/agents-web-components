@@ -51,6 +51,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: set the attribute or call the method. With neither, checks stay five seconds apart. A server slower than
   that to answer the run log is now asked again after it has answered, where polls used to queue up behind it.
 
+- **`ag-ui-missed-calls` tells a page of the calls that no `ag-ui-run-finished` lists**, so a page that refetches when
+  the agent changed something no longer misses them: what a run did before it waited for an approval, the approved
+  call itself, what a run did when its approval was answered elsewhere, and what one did after the chat lost it.
+  `detail` is `{ threadId, tools }` (`MissedCallsDetail`, and `MISSED_CALLS_EVENT` for the name), with `tools` as in
+  `ag-ui-run-finished` and never empty. A call that ran is listed once across the two events, also after a reload; one
+  that a cut-off run listed while it was still open is listed again once it ran. See
+  [the docs](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story).
+  Host opt-in: a page that refetches on `ag-ui-run-finished` adds the same listener for `ag-ui-missed-calls`. Without
+  it the page hears what it heard, and stays stale after these calls as before. No run gets a second
+  `ag-ui-run-finished` for them.
+
 ### Changed
 
 - **The tool card above a client tool's confirmation shows the call exactly while a person is asked, and after.** It
@@ -97,6 +108,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   included, and the arguments an approval, a confirmation, a widget's consent card and an MCP app's consent card list.
   A catalog's `title` is never changed, two that are equal included; a key that would read as a sibling's title shows
   itself. Other rows look as before, and the approval card's Edit form is unchanged. Host opt-in: none.
+
+- **An approval answered elsewhere leaves the chat.** Answered in another tab or an inbox, it stayed on offer with the
+  composer on Stop until the person pressed it. The chat now takes it away at the next check of `data-thread-status`,
+  `data-poll-runs` or `checkRuns()`, and draws the run that went on. A check that cannot learn what the thread waits
+  on changes nothing. `checkRuns()` resolves `true` while the chat only offers an approval, where it said `false`.
+  Host opt-in: none, for a chat that checks for runs.
+
+- **An approval given here just after one given elsewhere no longer sends the person's message again.** The server
+  refuses the second answer while the run goes on, and under `data-detach-runs` the chat took that for a refused
+  message: once the run was over it sent the turn again, and the agent did the whole of it twice. The chat now follows
+  the run that goes on, and sends nothing.
+  Host opt-in: none.
+
+- **A run whose connection dropped part way is drawn once it is over.** Under `data-detach-runs` the server finishes
+  such a run, but the chat kept the "connection lost" message until the thread was opened again. The next check now
+  draws what the run stored in its place, and `ag-ui-run-finished` still fires once, as `"failed"`.
+  Host opt-in: none.
+
+- **A run left and joined again no longer lists its calls twice.** Its log is replayed from the start, so the second
+  `ag-ui-run-finished` named the calls the first had. It now lists only the later ones, and may list none.
+  Host opt-in: none.
 
 ## [0.64.0] — 2026-12-24
 
