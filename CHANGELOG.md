@@ -97,6 +97,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A catalog's `title` is never changed, two that are equal included; a key that would read as a sibling's title shows
   itself. Other rows look as before, and the approval card's Edit form is unchanged. Host opt-in: none.
 
+- **A tool's result still shows when `formatToolPayload` throws on it.** The card said the call had finished and offered
+  nothing to open. Calls and text after it in a restored transcript could be left undrawn, and a client-side tool that
+  had run was reported to the agent as failed, with the formatter's error. The error is now logged and the built-in
+  result is drawn, as is already done for a call's arguments. Host opt-in: none.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added

@@ -268,6 +268,9 @@ Per argument:
   [the tools contract](contract/tools.md#nested-arguments)). A nested key it does not describe reads
   under its prettified name.
 
+Where two labels in one object would read alike, or one would be blank, a key with no `title` is labelled with the
+exact key instead, as JSON writes it.
+
 A malformed `arguments` costs only itself: the entry keeps its label. The result region never
 reads them, since a result's keys are not arguments; it reads the entry's `result` instead.
 
@@ -366,8 +369,9 @@ chat.formatToolPayload = (payload) => {
 ```
 
 - **View raw stays** beside what you draw, with the exact call. What you round or leave out is approved all the same.
-- **A formatter that throws** on a call's arguments is logged and the built-in list is drawn, on every card, so the
-  person can still read the call and answer.
+- **A formatter that throws** is logged and the built-in rendering is drawn, as if it had returned `null`. On a call's
+  arguments that is so on every card, so the person can still read the call and answer. On a result the tool card
+  draws its rows, list or raw text, and opens as usual; the run and a restored transcript carry on.
 - Where `asked` is set, a returned string has its control characters spelled out, and `args` is a copy, so changing it
   changes nothing that is sent. A node is placed as it is.
 - Return a new node each time: a call's tool card and the card that asks about it are on screen together, and one node
