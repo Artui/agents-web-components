@@ -26,6 +26,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that finds one of these elements by its exact attribute, `[part="subagent"]`, needs `[part~="subagent"]`; a `::part()`
   rule needs no change.
 
+### Fixed
+
+- **Two keys of one object no longer share a label in a payload's list.** `user_id` and `userId` both read `User id`,
+  so a person asked to agree could not tell which value was which without View raw. Where two keys of one object get
+  the same label, or a key's label is blank, as an empty key's was, those rows now show the key as JSON writes it:
+  `"user_id"`, `"userId"`, `""`. This applies to every such list: a tool card's arguments and result, result rows
+  included, and the arguments an approval, a confirmation, a widget's consent card and an MCP app's consent card list.
+  A catalog's `title` is never changed, two that are equal included; a key that would read as a sibling's title shows
+  itself. Other rows look as before, and the approval card's Edit form is unchanged. Host opt-in: none.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added
