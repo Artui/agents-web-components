@@ -3586,12 +3586,14 @@ the transcript is drawn again, and a link past the cut opens the report when foc
 <p>A receipt's <code>agent_id</code> and a report's <code>agentName</code> name the configuration an agent runs on, which is
 often a slug, and which several named agents may share. So the links and the titles above say:</p>
 <ul>
-<li><strong>the handle the person mentioned</strong>, on the link of a <code>delegate_to</code> card, read from the call's
-  <code>handle</code> argument, live and after a reload. A report or a question from the thread that card
-  started says it too, while the card is in the transcript. A call with no <code>handle</code> to read falls
-  back to the next line. A call approved with another handle (under <code>approveWithEdits</code>) says the
-  approved one only until the transcript is drawn again (a reload, the thread opened again, or a
-  Retry): neither the stored call nor the receipt holds it, so the proposed handle shows from then on;</li>
+<li><strong>the handle of the mentioned agent the work went to</strong>, on the link of a <code>delegate_to</code> card, live
+  and after a reload. It is read from the receipt's <code>handle</code>, which django-spec-agents sends from
+  0.67.0 on, so a call approved with another handle (under <code>approveWithEdits</code>) keeps the approved one.
+  A report or a question from the thread that card started says it too, while the card is in the
+  transcript. For a receipt with no <code>handle</code> the call's own argument is read, and with neither the
+  next line applies. The stored call holds the handle first proposed, so with an older server an
+  approved change shows only until the transcript is drawn again (a reload, the thread opened again,
+  or a Retry);</li>
 <li><strong><code>formatAgentName</code></strong> for any other agent, given its id, where you set it;</li>
 <li><strong>the id</strong> otherwise.</li>
 </ul>

@@ -2441,7 +2441,8 @@ are runtime dependencies.</p>
 <p><strong>A message whose HTML nests too deep, or leaves too many formatting tags open, is drawn as typed</strong>,
 because a browser takes time quadratic in either and can hang or crash the tab. The whole message is
 then one paragraph of characters with its line breaks, none of its markdown formatted, its code fences
-included. So is a text nested past what the markdown parser can read. The two limits on the HTML:</p>
+included. So is a text nested past what the markdown parser can read, or whose nested blocks
+are too slow for it, as below. The two limits on the HTML:</p>
 <ul>
 <li><strong>1,000 elements open at once.</strong> An element whose end tag is left out or comes out of order counts as
   still open (an <code>&lt;li&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;dt&gt;</code> or <code>&lt;dd&gt;</code> is closed by the next of its kind), and every
@@ -2453,6 +2454,20 @@ included. So is a text nested past what the markdown parser can read. The two li
 <p>What a code fence or a code span holds is text and counts for nothing, so a long HTML listing in a fence
 draws as a listing. The count errs towards more: where it cannot be sure a tag ended, as with a <code>&gt;</code> in a
 quoted attribute that follows an HTML comment or a <code>&lt;style&gt;</code>, it takes the tag as never closed.</p>
+<p><strong>A message whose nested blocks are too slow to read is drawn as typed too</strong>, and stays as typed in a thread's preview.
+The markdown parser reads a nested block again at every level, and the lines under a bullet again at every
+line, so a short message could hold the page for seconds. The limit counts work and not time, so a message is
+drawn the same on every machine. Of 3,580 markdown files, the one that took the most took about a fifth of it.
+What reaches it, about:</p>
+<ul>
+<li>a list 420 levels deep, one item on each line;</li>
+<li>1,800 lines of 70 characters under one bullet, indented or not, with no blank line and not in a code fence;</li>
+<li>17 lines quoted one level less each, from <code>&gt;</code> 17 times down to one;</li>
+<li>a quote of 2,700 lines where every other line is a bullet and the next has no <code>&gt;</code>;</li>
+<li>3 MB of ordinary markdown.</li>
+</ul>
+<p>The limit covers nested blocks and lines under a bullet, and not every text the parser is slow on. A long run
+of emphasis that overlaps is not covered: 40 KB of <code>**a *b*</code> repeated still holds the page for about 6 seconds.</p>
 <p>An animated 3-dot "thinking" indicator (<code>role="status"</code>, with an aria-label) appears before the
 first token and between tool rounds, honouring <code>prefers-reduced-motion</code>. It has no public API.</p>
 <h3 id="links-in-an-answer">Links in an answer<a class="headerlink" href="#links-in-an-answer" title="Permanent link">&para;</a></h3>
