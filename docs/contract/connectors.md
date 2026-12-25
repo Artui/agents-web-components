@@ -32,7 +32,7 @@ host's [headers and credentials](../authentication.md); every write is a JSON bo
 | `POST <url><id>/test/` with `{}` | `200` a test; `409`, `422` or `502` with a condition word | tools screen |
 | `GET <url><id>/authorize/` | `302` to the provider; the popup is pointed here | Connect |
 | `POST <url><id>/authorize/` with `{"token"}` | `200 {"id", "authorized"}` | a token preset |
-| `DELETE <url><id>/authorize/` | `204` | sign out the caller's own credential |
+| `DELETE <url><id>/authorize/` | `204`; `403` when the credential is shared and the caller may not edit | Sign out: the caller's own credential, or everyone's where it is shared |
 
 A refusal carries `{"error": "<message>"}`, plus `field` when it is about one request field and
 `status`, a **condition word** (not the HTTP status): `needs_sign_in` (`409`: the server holds a
