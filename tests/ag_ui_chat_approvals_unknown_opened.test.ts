@@ -325,6 +325,42 @@ describe.each(WATCHING)("a waiting thread whose list fails once, under $by", (wa
   });
 });
 
+const WITHOUT_RUN_ROUTES = WATCHING.filter(({ attrs }) => attrs["data-detach-runs"] === undefined);
+
+describe.each(WITHOUT_RUN_ROUTES)("a message typed while such a thread loads, under $by", (way) => {
+  it("stays in the row beside the approval, and goes out after it is answered", async () => {
+    const server = new ParkedThreadServer();
+    server.loadDelay = 7000;
+    const el = await mounted(way.attrs, server);
+    server.listDown = true;
+    const opening = el.switchThread(PARKED);
+    await settle();
+    server.listDown = false;
+    await way.check(server);
+    send(el, "And the next one");
+    await vi.advanceTimersByTimeAsync(20_000);
+    await opening;
+    await settle();
+
+    const chips = () =>
+      [...(el.shadowRoot?.querySelectorAll(".queued-chip") ?? [])].map((c) => c.textContent);
+    expect(parkedCard(el).buttons).toEqual(["Deny", "Approve"]);
+    expect(chips()).toEqual(["And the next one"]);
+    expect(server.starts()).toHaveLength(0);
+
+    [...(el.shadowRoot?.querySelectorAll<HTMLButtonElement>(".approval-btn") ?? [])]
+      .find((button) => button.textContent === "Approve")
+      ?.click();
+    await vi.advanceTimersByTimeAsync(20_000);
+    await settle();
+    expect(chips()).toEqual([]);
+    expect(server.starts()[0]?.["resume"]).toBeDefined();
+    expect(server.starts().at(-1)?.["messages"]).toContainEqual(
+      expect.objectContaining({ role: "user", content: "And the next one" }),
+    );
+  });
+});
+
 describe.each(WATCHING.filter(({ attrs }) => attrs["data-detach-runs"] !== undefined))(
   "a waiting thread whose run log fails at the next check, under $by",
   (way) => {

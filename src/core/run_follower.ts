@@ -132,6 +132,7 @@ export class RunFollower {
 
   /** A restore is asking the run log: until it answers, a run found over may have ended before. */
   restoring(): void {
+    this.#heard = null;
     this.#known = null;
     this.#page = undefined;
     this.#unknown = null;

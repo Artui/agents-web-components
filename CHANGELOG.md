@@ -73,8 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or its run found parked, and the thread list could not be read, the card said "Not finished: the run ended or moved
   on" and no Approve button came until the thread was opened again. The call now stays open, and the next check of
   `data-thread-status` or `data-poll-runs` asks again and draws the approval, or says the call did not finish when the
-  run is over. A message sent meanwhile still goes out at once and answers the call as not finished. A run with no
-  approval waiting, and a server that lists no status, are drawn as before.
+  run is over. A message sent meanwhile still goes out at once and answers the call as not finished; one typed while
+  the thread loads waits in the row when the thread list has already said that the approval can be asked for again. A
+  run with no approval waiting, and a server that lists no status, are drawn as before.
   Host opt-in: none; a chat with neither attribute asks again when the thread is next opened. A host that calls
   `RemoteConversationStore.waitingInterrupts` itself now gets a rejection, where it got an empty list, when the thread
   list could not be read. A host's own store can reject to say the same; an empty list still means none.
