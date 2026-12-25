@@ -8,6 +8,13 @@ import type { PollWait } from "./poll_clock.js";
  */
 export type FollowedStatus = "running" | "waiting" | "ended" | "failed";
 
+/**
+ * What the page has heard of a run found parked or over: nothing, so its end is `news`; its
+ * end, when the chat joined it and `lost` it; or nothing that is owed, since it may have ended
+ * `before` the thread was opened.
+ */
+export type Heard = "news" | "lost" | "before";
+
 /** What a {@link RunFollower} needs from the element it follows runs for. */
 export interface RunFollowerHost {
   /** The thread on screen, or `null` while it is one nothing was sent in. */
@@ -16,16 +23,27 @@ export interface RunFollowerHost {
   readonly runs: () => DetachedRuns | null;
   /** Whether the chat is free to join a run: on the page, with nothing of its own in flight. */
   readonly idle: () => boolean;
+  /** Whether what keeps the chat from being idle is only an approval the person has not answered. */
+  readonly offering: () => boolean;
+  /**
+   * Whether the server says `threadId` no longer waits on the approval offered: `false` while
+   * it does, and when it could not be asked.
+   */
+  readonly answeredElsewhere: (threadId: string) => Promise<boolean>;
+  /**
+   * Whether the chat reported the end of a run whose approval it left open, by a Stop say. A run
+   * found going then may be that one, answered elsewhere, so it is drawn once it is over.
+   */
+  readonly leftOpen: () => boolean;
   /**
    * Join the run on the thread on screen: follow one going, offer one parked, or draw one over.
    * `forget` is for a join that drew nothing: see {@link RunFollower}. `ranSince` says the
-   * chat started a run of its own meanwhile, whose marks stay. `news` is whether the run is
-   * known to have ended after the thread was opened, with no stream of the chat's to report it.
+   * chat started a run of its own meanwhile, whose marks stay.
    */
   readonly join: (
     status: FollowedStatus,
     forget: (ranSince?: boolean) => void,
-    news: boolean,
+    heard: Heard,
   ) => void;
 }
 
@@ -50,6 +68,10 @@ export interface RunFollowerHost {
  * the next list the watch hands on, asks and draws. So does a restore that could
  * not learn what a run waits on ({@link approvalsUnknown}), run routes or not:
  * a list says by itself that a thread waits or no longer does.
+ *
+ * An approval the chat offers does not hold the checks off, since it may be answered
+ * elsewhere. Another run on the thread, or a list that no longer says it waits, is a reason
+ * to ask what the thread waits on; only an answer without that approval takes it away.
  */
 export class RunFollower {
   readonly #host: RunFollowerHost;
@@ -74,6 +96,8 @@ export class RunFollower {
    * end without its approvals, and the watch hands that list on only once.
    */
   #heard: { readonly threadId: string; readonly status: FollowedStatus } | null = null;
+  /** The thread drawn while its answered run went on, with no run routes to follow it by. */
+  #goesOn: string | null = null;
   #chain: Promise<void> = Promise.resolve();
   /** The check asked for last, until it is over. */
   #checking: { readonly threadId: string; readonly over: Promise<void> } | null = null;
@@ -94,6 +118,10 @@ export class RunFollower {
       this.#echo = null;
     }
     const status = followed(row?.status);
+    if (threadId !== null && this.#host.runs() === null && this.#host.offering()) {
+      this.#listedWhileOffering(threadId, status);
+      return;
+    }
     if (
       threadId !== null &&
       this.#unknown === threadId &&
@@ -123,11 +151,33 @@ export class RunFollower {
     }
     if (this.#host.runs() === null) {
       this.#unjoinable(row.threadId);
-    } else if (this.#host.idle()) {
+    } else if (this.#free()) {
       this.#ask(row.threadId, updatedAt);
     } else {
       this.#pending = row.threadId;
     }
+  }
+
+  /**
+   * A list while the chat offers an approval and has no run routes. One that says `running` may
+   * still echo the run that parked, until a list says the thread waits.
+   */
+  #listedWhileOffering(threadId: string, status: FollowedStatus | null): void {
+    if (status === "waiting") {
+      this.#echo = null;
+    }
+    if (status === null || (status === "running" && this.#echo === threadId)) {
+      return;
+    }
+    this.#chain = this.#chain.then(async () => {
+      if (
+        (await this.#host.answeredElsewhere(threadId)) &&
+        this.#host.threadId() === threadId &&
+        this.#host.offering()
+      ) {
+        this.#host.join(status, () => undefined, "news");
+      }
+    });
   }
 
   /** A restore is asking the run log: until it answers, a run found over may have ended before. */
@@ -135,6 +185,12 @@ export class RunFollower {
     this.#known = null;
     this.#page = undefined;
     this.#unknown = null;
+    this.#goesOn = null;
+  }
+
+  /** How the latest restore, of `threadId`, found its run, or `null` when it did not learn. */
+  found(threadId: string): FollowedStatus | null {
+    return this.#host.threadId() === threadId ? followed(this.#page?.status) : null;
   }
 
   /**
@@ -177,9 +233,16 @@ export class RunFollower {
     this.#connected = this.#going;
   }
 
-  /** What a join drew of `threadId` is on screen, up to the run it was for. */
-  joined(threadId: string): void {
+  /**
+   * What a join drew of `threadId` is on screen, up to the run it was for. One that `goesOn`
+   * with no run routes to follow it by is drawn again by the list that says it is over.
+   */
+  joined(threadId: string, goesOn: boolean): void {
     this.#known = threadId;
+    if (goesOn && this.#host.runs() === null) {
+      this.#unknown = threadId;
+      this.#goesOn = threadId;
+    }
   }
 
   /** `runId` on `threadId` is the chat's own (its stream declared it, or a restore drew it): never joined. */
@@ -222,7 +285,7 @@ export class RunFollower {
     const next = (): (() => void) =>
       wait(() => {
         const threadId = this.#host.threadId();
-        if (threadId !== null && this.#host.idle()) {
+        if (threadId !== null && this.#free()) {
           this.#askOnce(threadId);
         }
         cancel = next();
@@ -234,10 +297,11 @@ export class RunFollower {
   /**
    * Make the check a poll makes, now. Resolves once the run log has answered, or failed to:
    * `true` when it was asked, by this call or by a check already under way, and `false` when
-   * the chat is not idle, has no run routes or shows a thread nothing was sent in.
+   * the chat is busy with more than an approval it offers, has no run routes or shows a
+   * thread nothing was sent in.
    */
   async check(): Promise<boolean> {
-    if (!this.#host.idle()) {
+    if (!this.#free()) {
       return false;
     }
     if (this.#host.runs() === null) {
@@ -250,6 +314,10 @@ export class RunFollower {
     }
     await this.#askOnce(threadId);
     return true;
+  }
+
+  #free(): boolean {
+    return this.#host.idle() || this.#host.offering();
   }
 
   /** What `asker` needs is not there: warn once, whichever of the two is used first. */
@@ -282,15 +350,17 @@ export class RunFollower {
     if (this.#host.threadId() !== threadId || !this.#host.idle()) {
       return;
     }
+    const goesOn = this.#goesOn;
     this.#unknown = null;
     this.#host.join(
       status,
       (ranSince = false) => {
         if (!ranSince) {
           this.#unknown = threadId;
+          this.#goesOn = goesOn;
         }
       },
-      false,
+      goesOn === threadId ? "news" : "before",
     );
   }
 
@@ -328,22 +398,28 @@ export class RunFollower {
     if (!page || status === null) {
       return;
     }
-    const news = this.#known === threadId && this.#connected !== page.runId;
-    const forget = this.#remember(threadId, page.runId);
-    if (over(status) && updatedAt !== undefined) {
-      this.#asked = { threadId, updatedAt };
-    }
     const { runId } = page;
     const own = this.#own;
     const marked = over(status)
       ? this.#drawn.has(JSON.stringify([threadId, runId]))
       : own?.threadId === threadId && own.runId === runId;
     const known = marked && this.#unknown !== threadId;
+    if (!known && status === "running" && this.#host.leftOpen()) {
+      return;
+    }
+    if (!known && this.#host.offering() && !(await this.#host.answeredElsewhere(threadId))) {
+      return;
+    }
+    const heard = this.#heardOf(threadId, runId);
+    const forget = this.#remember(threadId, runId);
+    if (over(status) && updatedAt !== undefined) {
+      this.#asked = { threadId, updatedAt };
+    }
     // The thread is asked again after the probe: the person may have moved on, or sent.
     if (known || this.#host.threadId() !== threadId) {
       return;
     }
-    if (!this.#host.idle()) {
+    if (!this.#free()) {
       this.#pending = threadId;
       return;
     }
@@ -355,7 +431,14 @@ export class RunFollower {
     } else {
       this.drew(threadId, runId);
     }
-    this.#host.join(status, forget, news);
+    this.#host.join(status, forget, heard);
+  }
+
+  #heardOf(threadId: string, runId: string): Heard {
+    if (this.#connected === runId) {
+      return "lost";
+    }
+    return this.#known === threadId ? "news" : "before";
   }
 
   /**

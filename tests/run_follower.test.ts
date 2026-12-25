@@ -25,6 +25,9 @@ function follower(overrides: Partial<RunFollowerHost> = {}): {
     threadId: () => "t1",
     runs: () => runs,
     idle: () => true,
+    offering: () => false,
+    answeredElsewhere: () => Promise.resolve(false),
+    leftOpen: () => false,
     join,
     ...overrides,
   };
@@ -152,7 +155,7 @@ describe("RunFollower", () => {
     page.runId = "r5";
     follow.listed([row("waiting")]);
     await flush();
-    expect(join).toHaveBeenCalledWith("waiting", expect.any(Function), true);
+    expect(join).toHaveBeenCalledWith("waiting", expect.any(Function), "news");
   });
 
   describe("a run that is over", () => {
@@ -185,13 +188,17 @@ describe("RunFollower", () => {
       await flush();
 
       const followed = status === "idle" ? "ended" : status;
-      expect(join.mock.calls).toEqual([[followed, expect.any(Function), true]]);
+      expect(join.mock.calls).toEqual([[followed, expect.any(Function), "news"]]);
     });
 
     it.each([
-      ["the log had no run as the thread opened", null, true],
-      ["the log named a run going as the thread opened", { runId: "r6", status: "running" }, true],
-      ["the log did not answer as the thread opened", undefined, false],
+      ["the log had no run as the thread opened", null, "news"],
+      [
+        "the log named a run going as the thread opened",
+        { runId: "r6", status: "running" },
+        "news",
+      ],
+      ["the log did not answer as the thread opened", undefined, "before"],
     ])("is news or not: %s", async (_, page, news) => {
       const { follow, join } = over();
       follow.restored("t1", page);
@@ -202,8 +209,8 @@ describe("RunFollower", () => {
     });
 
     it.each([
-      ["no run of the chat's own came meanwhile", false, false],
-      ["one did", true, true],
+      ["no run of the chat's own came meanwhile", false, "before"],
+      ["one did", true, "news"],
     ])("is as much news as before a join that drew nothing, when %s", async (_, ranSince, news) => {
       const { follow, join, page } = over();
       follow.listed([row("idle")]);
@@ -217,7 +224,7 @@ describe("RunFollower", () => {
       follow.listed([{ ...row("idle"), updatedAt: 1 }]);
       await flush();
 
-      expect(join.mock.calls.map(([, , was]) => was)).toEqual([false, news]);
+      expect(join.mock.calls.map(([, , was]) => was)).toEqual(["before", news]);
     });
 
     it("is still news when a late answer is for a thread left since", async () => {
@@ -227,12 +234,12 @@ describe("RunFollower", () => {
       follow.listed([row("idle")]);
       await flush();
 
-      expect(join.mock.lastCall?.[2]).toBe(true);
+      expect(join.mock.lastCall?.[2]).toBe("news");
     });
 
     it.each([
-      ["did not connect to it", false, true],
-      ["connected to it", true, false],
+      ["did not connect to it", false, "news"],
+      ["connected to it", true, "lost"],
     ])("found going first is news when the chat %s", async (_, connects, news) => {
       const { follow, join, page } = over();
       follow.restored("t1", null);
@@ -253,12 +260,12 @@ describe("RunFollower", () => {
       const { follow, join, page } = over();
       follow.listed([row("idle")]);
       await flush();
-      follow.joined("t1");
+      follow.joined("t1", false);
       page.runId = "r8";
       follow.listed([{ ...row("idle"), updatedAt: 1 }]);
       await flush();
 
-      expect(join.mock.calls.map(([, , news]) => news)).toEqual([false, true]);
+      expect(join.mock.calls.map(([, , heard]) => heard)).toEqual(["before", "news"]);
     });
 
     it("is not drawn when the chat's stream declared it, a restore drew it or the chat asked for it", async () => {
@@ -631,7 +638,7 @@ describe("RunFollower.approvalsUnknown", () => {
       follow.approvalsUnknown("t1");
       await listed(status);
       const joined = status === "idle" ? "ended" : status;
-      expect(join.mock.calls).toEqual([[joined, expect.any(Function), false]]);
+      expect(join.mock.calls).toEqual([[joined, expect.any(Function), "before"]]);
 
       join.mock.lastCall?.[1](true);
       await listed(status);
@@ -645,7 +652,7 @@ describe("RunFollower.approvalsUnknown", () => {
     follow.approvalsUnknown("t1");
     follow.listed([]);
 
-    expect(join.mock.calls).toEqual([["ended", expect.any(Function), false]]);
+    expect(join.mock.calls).toEqual([["ended", expect.any(Function), "before"]]);
   });
 
   it("restores again on a list alone when the join drew nothing", async () => {
@@ -739,7 +746,7 @@ describe("RunFollower.approvalsUnknown", () => {
     restore(follow, undefined);
     await listed("waiting");
 
-    expect(join.mock.calls).toEqual([["ended", expect.any(Function), false]]);
+    expect(join.mock.calls).toEqual([["ended", expect.any(Function), "before"]]);
   });
 
   it("restores nothing on a list alone once a later restore learned what the run waits on", async () => {

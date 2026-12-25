@@ -11,7 +11,12 @@
 
 import { HttpAgent, type Message } from "@ag-ui/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_TAG, RUN_FINISHED_EVENT, THREAD_EVENT } from "../src/constants.js";
+import {
+  ELEMENT_TAG,
+  MISSED_CALLS_EVENT,
+  RUN_FINISHED_EVENT,
+  THREAD_EVENT,
+} from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type {
   ClientConversationStore,
@@ -19,10 +24,13 @@ import type {
 } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { DetachedHttpAgent } from "../src/core/detached_http_agent.js";
+import type { MissedCallsDetail } from "../src/core/events/missed_calls_detail.js";
 import type { RunFinishedDetail } from "../src/core/events/run_finished_detail.js";
+import type { ToolRun } from "../src/core/events/tool_run.js";
 import type { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import recorded from "./fixtures/detached_runs.json";
 import queued from "./fixtures/queued_start.json";
+import resumed from "./fixtures/resumed_run.json";
 import listedRows from "./fixtures/thread_status.json";
 import { MentionsServer } from "./helpers/mentions_server.js";
 
@@ -2373,5 +2381,220 @@ describe("data-poll-runs", () => {
     el.remove();
     await vi.advanceTimersByTimeAsync(5000);
     expect(server.to("events/").length).toBe(1);
+  });
+});
+
+/** How the server said `t4` stood at one point of the recorded run that waits. */
+type Standing =
+  | typeof resumed.before
+  | typeof resumed.parked
+  | typeof resumed.running
+  | typeof resumed.after;
+
+/** From now on the server answers about `t4` as it did at `at`. */
+function stand(server: Server, at: Standing): void {
+  server.running.add("t4");
+  server.listing = [at.row];
+  server.pages.set("t4", at.page.body);
+  server.stored.set("t4", at.detail.body.messages);
+}
+
+/** Every call the page is told of outside a run's end, by name and side, one list an event. */
+function missed(el: AgUiChat): MissedCallsDetail[] {
+  const heard: MissedCallsDetail[] = [];
+  el.addEventListener(MISSED_CALLS_EVENT, (event) =>
+    heard.push((event as CustomEvent<MissedCallsDetail>).detail),
+  );
+  return heard;
+}
+
+function names(heard: readonly { readonly tools: readonly ToolRun[] }[]): string[] {
+  return heard.flatMap(({ tools }) => tools.map(({ name }) => name));
+}
+
+/** The ways a chat follows, each looking at the thread as the server now lists it. */
+const LOOKING = [
+  {
+    by: "data-thread-status=stream",
+    attrs: { "data-detach-runs": "", "data-thread-status": "stream" },
+    look: async (server: Server, etag: string): Promise<void> => {
+      listRow(server, server.listing[0], etag);
+      await settle();
+    },
+  },
+  {
+    by: "data-thread-status=poll",
+    attrs: { "data-detach-runs": "", "data-thread-status": "poll" },
+    look: poll,
+  },
+  { by: "data-poll-runs", attrs: { "data-detach-runs": "", "data-poll-runs": "" }, look: poll },
+  { by: "checkRuns()", attrs: { "data-detach-runs": "" }, look: check },
+];
+
+describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A chat that opened `t4` as it stood at `at`, with what its page has heard since. */
+  async function opened(at: Standing): Promise<{
+    el: AgUiChat;
+    server: Server;
+    ends: RunFinishedDetail[];
+    calls: MissedCallsDetail[];
+  }> {
+    const { el, server } = mount(way.attrs);
+    const ends = finishes(el);
+    const calls = missed(el);
+    stand(server, at);
+    await el.switchThread("t4");
+    await settle();
+    return { el, server, ends, calls };
+  }
+
+  /** The same, with the run found waiting by a look after the thread was opened at rest. */
+  async function foundWaiting(): Promise<Awaited<ReturnType<typeof opened>>> {
+    const chat = await opened(resumed.before);
+    await way.look(chat.server, "e1");
+    stand(chat.server, resumed.parked);
+    await way.look(chat.server, "e2");
+    expect(approveButton(chat.el)).not.toBeNull();
+    return chat;
+  }
+
+  it("tells the page what the run did before it waited, once, and not what an ended run did", async () => {
+    const { server, ends, calls } = await foundWaiting();
+    await way.look(server, "e3");
+
+    expect(calls).toEqual([{ threadId: "t4", tools: [{ name: "add_note", side: "server" }] }]);
+    expect(ends).toEqual([]);
+  });
+
+  it("tells the page the same of a run already waiting when its thread is opened", async () => {
+    const { el, server, ends, calls } = await opened(resumed.parked);
+    await way.look(server, "e1");
+
+    expect(approveButton(el)).not.toBeNull();
+    expect(names(calls)).toEqual(["add_note"]);
+    expect(ends).toEqual([]);
+  });
+
+  it("tells the page of the call approved here, beside the run's end", async () => {
+    const { el, server, ends, calls } = await foundWaiting();
+    server.starts.push(() => sse(resumed.resumedRun));
+    approveButton(el)?.click();
+    await settle();
+    stand(server, resumed.after);
+    await way.look(server, "e3");
+
+    expect(server.starts_()[0]?.["resume"]).toEqual(resumed.resumeSent);
+    expect(ends).toEqual([
+      {
+        threadId: "t4",
+        tools: [{ name: "send_receipt", side: "server" }],
+        invalidated: [],
+        outcome: "completed",
+      },
+    ]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("takes an approval answered elsewhere off the chat once its run is over", async () => {
+    const { el, server, ends, calls } = await foundWaiting();
+    stand(server, resumed.after);
+    await way.look(server, "e3");
+    await way.look(server, "e4");
+
+    expect(approveButton(el)).toBeNull();
+    expect(el.running).toBe(false);
+    expect(transcriptText(el)).toContain("the receipt is sent.");
+    expect(ends).toHaveLength(1);
+    expect(ends[0]).toMatchObject({ outcome: "completed", tools: [{ name: "send_receipt" }] });
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("follows the run an answer given elsewhere resumed", async () => {
+    const { el, server, ends, calls } = await foundWaiting();
+    stand(server, resumed.running);
+    let replay: Live | undefined;
+    const cut = resumed.resumedReplay.indexOf("id: 9\n");
+    server.replays.push((init) => {
+      replay = live(init, resumed.resumedReplay.slice(0, cut));
+      return replay.response;
+    });
+    await way.look(server, "e3");
+
+    expect(approveButton(el)).toBeNull();
+    expect(el.running).toBe(true);
+    expect(ends).toEqual([]);
+    replay?.push(resumed.resumedReplay.slice(cut));
+    replay?.end();
+    await settle();
+    stand(server, resumed.after);
+    await way.look(server, "e4");
+
+    expect(el.running).toBe(false);
+    expect(ends).toHaveLength(1);
+    expect(names(ends)).toEqual(["send_receipt"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("keeps the approval while what the run waits on cannot be asked", async () => {
+    const { el, server, ends } = await foundWaiting();
+    stand(server, resumed.after);
+    const answer = server.handle;
+    let refuse = true;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      refuse && url === THREADS && new Headers(init?.headers).get("accept") !== "text/event-stream"
+        ? json(503, {})
+        : answer(url, init),
+    );
+    await way.look(server, "e3");
+    expect(approveButton(el)).not.toBeNull();
+    expect(el.running).toBe(true);
+    expect(ends).toEqual([]);
+
+    refuse = false;
+    await way.look(server, "e4");
+    expect(approveButton(el)).toBeNull();
+    expect(ends).toHaveLength(1);
+  });
+
+  it("reports one end for a run stopped here after it was approved elsewhere", async () => {
+    const { el, server, ends, calls } = await foundWaiting();
+    stand(server, resumed.running);
+    void el.stop();
+    await settle();
+    expect(ends).toEqual([{ threadId: "t4", tools: [], invalidated: [], outcome: "stopped" }]);
+
+    await way.look(server, "e3");
+    expect(el.running).toBe(false);
+    stand(server, resumed.after);
+    await way.look(server, "e4");
+    await way.look(server, "e5");
+
+    expect(transcriptText(el)).toContain("the receipt is sent.");
+    expect(ends).toHaveLength(1);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice", "send_receipt"]);
+  });
+
+  it("reports one end when the answer given here comes after one given elsewhere", async () => {
+    quietAgentErrors();
+    const { el, server, ends, calls } = await foundWaiting();
+    stand(server, resumed.after);
+    const { status, body } = resumed.answeredAfter;
+    server.starts.push(() => json(status, body));
+    approveButton(el)?.click();
+    await settle();
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["failed"]);
+    await way.look(server, "e3");
+
+    expect(ends).toHaveLength(1);
+    expect(transcriptText(el)).toContain("the receipt is sent.");
+    expect(names(calls)).toEqual(["add_note", "delete_invoice", "send_receipt"]);
   });
 });

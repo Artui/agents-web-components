@@ -100,6 +100,12 @@ export const ATTACHMENT_EVENT = "ag-ui-attachments";
 export const RUN_FINISHED_EVENT = "ag-ui-run-finished";
 
 /**
+ * Calls ran that no {@link RUN_FINISHED_EVENT} lists, such as one approved in another
+ * tab. `detail` is {@link MissedCallsDetail}: a host refetches on it as on a run's end.
+ */
+export const MISSED_CALLS_EVENT = "ag-ui-missed-calls";
+
+/**
  * The conversation on screen changed: a new chat, a thread switched to, the
  * active thread deleted, the stored thread restored, or a `user-key` change
  * handing the element to another principal. `detail` is {@link ThreadDetail}.
@@ -904,6 +910,9 @@ export const TABS_EVENT = "ag-ui-tabs";
 
 /** The per-tab `sessionStorage` key base of a chat's open threads. */
 export const TABS_KEY: `${typeof STORAGE_ROOT}.open-threads` = `${STORAGE_ROOT}.open-threads`;
+
+/** The per-tab `sessionStorage` key base of the calls a chat told its page of. */
+export const TOLD_CALLS_KEY: `${typeof STORAGE_ROOT}.told-calls` = `${STORAGE_ROOT}.told-calls`;
 
 /** The Custom Element tag name registered by {@link defineInbox}. */
 export const INBOX_TAG = "ag-ui-inbox";
