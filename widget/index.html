@@ -1252,6 +1252,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#following-a-delete-or-a-share" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Following a delete or a share
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#as-pins-change" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2819,6 +2830,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#following-a-delete-or-a-share" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Following a delete or a share
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#as-pins-change" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3155,6 +3177,10 @@ server nothing and keeps the focus.</p>
 <td>The formats you write, beside CSV and TSV. See <a href="#a-format-of-your-own">A format of your own</a>.</td>
 </tr>
 <tr>
+<td><code>shared</code></td>
+<td>Only read: whether others see the widget too, as its fetch said or <a href="#sharing">a list on the page</a> has moved it since. <code>null</code> while no widget is shown.</td>
+</tr>
+<tr>
 <td><code>formatToolPayload</code></td>
 <td>Draws the arguments on the question before an action that writes; <code>null</code> keeps the list. The chat's <a href="../tool-calls/#on-a-card-that-asks">property of this name</a>, with <code>source: {kind: "widget", id}</code>.</td>
 </tr>
@@ -3234,8 +3260,9 @@ the same waits, and not while the page is hidden. It says "Could not load the wi
 with Try again under it, and cards that are there already stay while it tries. Pressing Try again asks at once,
 in place of a try that waits, and the count starts over. A page that calls <code>reload()</code> while a try waits sends
 nothing: the try comes in its time and the promise resolves at once. Called when no try waits, <code>reload()</code> asks at
-once and starts the count over. Another <code>data-widgets-url</code>, a change of <code>pinned</code>, and a pin elsewhere on the
-page that the list does not show yet, also read at once in place of the try. Each card goes on as above by itself.</p>
+once and starts the count over. Another <code>data-widgets-url</code>, a change of <code>pinned</code>, and a pin or a share elsewhere
+on the page that the list does not show yet, also read at once in place of the try. Each card goes on as above by
+itself.</p>
 <h3 id="what-the-viewer-sees">What the viewer sees<a class="headerlink" href="#what-the-viewer-sees" title="Permanent link">&para;</a></h3>
 <p>Each part of a widget's data ends a refresh in one of these ways. One part never changes another.</p>
 <table>
@@ -3861,9 +3888,11 @@ keeps an open question open.</p>
 <p>To have no button, write the attribute. A server template can do it with no script:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">pinned</span> <span class="na">data-delete-button</span><span class="o">=</span><span class="s">"false"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>A widget deleted from the list is not taken off the rest of the page. The same one drawn in an
-<code>&lt;ag-ui-widget&gt;</code> says "This widget could not be found." at its next refresh, and a snapshot stays until the
-page is loaded again. Another list shows it until it is read again, with <code>reload()</code>.</p>
+<p>The page hears <a href="#following-a-delete-or-a-share"><code>ag-ui-widget-deleted</code></a> once the widget is gone, and the rest of
+the page follows it. Another list of the same <code>data-widgets-url</code> drops its card, and the same widget drawn in an
+<code>&lt;ag-ui-widget&gt;</code> empties and says "This widget could not be found.", with nothing asked of the server. One of
+another URL does not follow. Neither does another tab: there the widget is found gone at the next refresh or
+read, and a snapshot stays until the page is loaded again.</p>
 <h3 id="sharing">Sharing<a class="headerlink" href="#sharing" title="Permanent link">&para;</a></h3>
 <p>A widget is personal, seen by the person who saved it, or shared, seen by everyone your server shows
 shared widgets to. A shared one says "Shared" beside the title of its card in the list. The mark is there
@@ -3946,7 +3975,33 @@ question is the only review it gets.</p>
 <p>To have no such button, write the attribute:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">data-share-button</span><span class="o">=</span><span class="s">"false"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Another list on the page shows the change once it is read again, with <code>reload()</code>.</p>
+<p>The page hears <a href="#following-a-delete-or-a-share"><code>ag-ui-widget-shared</code></a> once the server has kept a move. Another list
+of the same <code>data-widgets-url</code> that shows the widget reads itself again, once.</p>
+<p>An <code>&lt;ag-ui-widget&gt;</code> by itself draws no mark. Its <a href="#properties"><code>shared</code></a> says whether others
+see the widget, and follows such a move.</p>
+<h3 id="following-a-delete-or-a-share">Following a delete or a share<a class="headerlink" href="#following-a-delete-or-a-share" title="Permanent link">&para;</a></h3>
+<p>Two events tell your page what its viewer changed in a list, so that it can drop a copy of its own, log the
+action or show a message:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-deleted"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="sb">`[data-widget-link="</span><span class="si">${</span><span class="nx">CSS</span><span class="p">.</span><span class="nx">escape</span><span class="p">(</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">)</span><span class="si">}</span><span class="sb">"]`</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="nx">remove</span><span class="p">();</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="p">});</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-shared"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="w">  </span><span class="nx">showMessage</span><span class="p">(</span><span class="nx">detail</span><span class="p">.</span><span class="nx">shared</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Shared with your team."</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Only you see it now."</span><span class="p">);</span>
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="p">});</span>
+</code></pre></div>
+<ul>
+<li>Each is fired once for a change, however many elements show the widget, and cannot be prevented. To have no
+  such change, take <a href="#deleting">the button</a> off or have the server refuse it.</li>
+<li>One case can tell a delete twice: the same widget is being deleted from two lists at the same time, and the
+  second list reads itself again without the widget before the first one's answer comes. Write a handler that a second
+  event for the same <code>id</code> does no harm.</li>
+<li>A delete is told on a <code>204</code>, and on a <code>404</code>, where the widget was gone already. A share is told on its <code>200</code>.
+  One that is refused or not answered fires <code>ag-ui-widget-error</code> alone. A share answered with a <code>404</code> fires none of
+  these: the card goes, and nobody deleted the widget here.</li>
+<li>When your page hears one, the list's <code>widgets</code> has the change. The list a widget was deleted from is not
+  read again, so it fires no <code>ag-ui-widgets-loaded</code>, and the <code>count</code> of the last one is out of date.</li>
+<li>A change whose answer comes after the list left the page, or was given another URL, fires nothing.</li>
+</ul>
 <h3 id="as-pins-change">As pins change<a class="headerlink" href="#as-pins-change" title="Permanent link">&para;</a></h3>
 <p>Unpin a card in the pinned list and it goes, once the server has kept that. Focus moves from it to the
 next card, and a screen reader hears "Open invoices is no longer pinned."</p>
@@ -4006,19 +4061,19 @@ take <code>{title}</code>.</p>
 surface gets a "Save as a widget" button. See
 <a href="../server-pushed-ui/#saving-a-surface-as-a-widget">saving a surface as a widget</a>. The chat then
 fires <code>ag-ui-widget-saved</code> with the new id, which is all this element needs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"widget-id"</span><span class="p">,</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-saved"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"widget-id"</span><span class="p">,</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="p">});</span>
 </code></pre></div>
 <p><a href="../contract/widgets/#saving">The contract</a> has the request, for a page that sends its own.</p>
 <h2 id="your-own-components">Your own components<a class="headerlink" href="#your-own-components" title="Permanent link">&para;</a></h2>
 <p>A widget drawn in a chat with <a href="../server-pushed-ui/#a-hosts-own-components">components of your own</a>
 needs the same ones here. Set <code>catalog</code> to the object you give <code>registerA2ui</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineWidget</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/widget"</span><span class="p">;</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">myCatalog</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./my-catalog.js"</span><span class="p">;</span>
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>
-<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="nx">defineWidget</span><span class="p">();</span>
-<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">myCatalog</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineWidget</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/widget"</span><span class="p">;</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">myCatalog</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./my-catalog.js"</span><span class="p">;</span>
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="nx">defineWidget</span><span class="p">();</span>
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">myCatalog</span><span class="p">;</span>
 </code></pre></div>
 <p>Set it in the same task as <code>defineWidget()</code>, or before you insert the element: a later change
 fetches the widget again. It throws on a catalog <code>registerA2ui</code> would refuse. Keep the renderers of
@@ -4026,13 +4081,13 @@ every <code>catalogId</code> a widget was saved under; one saved under another i
 <h3 id="charts">Charts<a class="headerlink" href="#charts" title="Permanent link">&para;</a></h3>
 <p>A widget draws a chart when its catalog has the Chart component. It is off by default here as in the
 chat, and one catalog serves both:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">chartComponent</span><span class="p">,</span><span class="w"> </span><span class="nx">defineWidget</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/widget"</span><span class="p">;</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="nx">defineWidget</span><span class="p">();</span>
-<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="w">  </span><span class="nx">catalogId</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://example.com/a2ui/v1/catalog.json"</span><span class="p">,</span><span class="w"> </span><span class="c1">// the id given to registerA2ui</span>
-<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="w">  </span><span class="p">...</span><span class="nx">chartComponent</span><span class="p">(),</span>
-<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="p">};</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">chartComponent</span><span class="p">,</span><span class="w"> </span><span class="nx">defineWidget</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/widget"</span><span class="p">;</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="nx">defineWidget</span><span class="p">();</span>
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="w">  </span><span class="nx">catalogId</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://example.com/a2ui/v1/catalog.json"</span><span class="p">,</span><span class="w"> </span><span class="c1">// the id given to registerA2ui</span>
+<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="w">  </span><span class="p">...</span><span class="nx">chartComponent</span><span class="p">(),</span>
+<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="p">};</span>
 </code></pre></div>
 <p>Set it on <code>&lt;ag-ui-widgets&gt;</code> the same way. Only a chart the agent drew <a href="../server-pushed-ui/#a-chart-that-can-be-saved">with this
 component</a> can be saved: one from the <code>render_chart</code>
@@ -4058,18 +4113,18 @@ its control disabled while <code>allowed</code> is <code>false</code>. Without i
 nothing when the action is unbound or another one is on its way. In a chat it is always <code>true</code>.</p>
 <h3 id="data-to-export">Data to export<a class="headerlink" href="#data-to-export" title="Permanent link">&para;</a></h3>
 <p>A renderer that shows data can offer it for <a href="#exporting">Export</a>, with <code>scope.offer(read)</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nx">Table</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">rows</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">scope</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">key</span><span class="o">:</span><span class="w"> </span><span class="s2">"number"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Invoice"</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">key</span><span class="o">:</span><span class="w"> </span><span class="s2">"total"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Total"</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="w">  </span><span class="p">];</span>
-<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="w">  </span><span class="nx">scope</span><span class="p">.</span><span class="nx">offer</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
-<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="w">    </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">scope</span><span class="p">.</span><span class="nx">resolve</span><span class="p">(</span><span class="nx">title</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">""</span><span class="p">),</span>
-<a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="w">    </span><span class="nx">columns</span><span class="p">,</span>
-<a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="w">    </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="nx">scope</span><span class="p">.</span><span class="nx">resolve</span><span class="p">(</span><span class="nx">rows</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">[],</span>
-<a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="w">  </span><span class="p">}));</span>
-<a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">drawTable</span><span class="p">(</span><span class="nx">columns</span><span class="p">,</span><span class="w"> </span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">scope</span><span class="p">);</span>
-<a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a><span class="p">},</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nx">Table</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">rows</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">scope</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">key</span><span class="o">:</span><span class="w"> </span><span class="s2">"number"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Invoice"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">key</span><span class="o">:</span><span class="w"> </span><span class="s2">"total"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Total"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="w">  </span><span class="p">];</span>
+<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a><span class="w">  </span><span class="nx">scope</span><span class="p">.</span><span class="nx">offer</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="w">    </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">scope</span><span class="p">.</span><span class="nx">resolve</span><span class="p">(</span><span class="nx">title</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">""</span><span class="p">),</span>
+<a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a><span class="w">    </span><span class="nx">columns</span><span class="p">,</span>
+<a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a><span class="w">    </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="nx">scope</span><span class="p">.</span><span class="nx">resolve</span><span class="p">(</span><span class="nx">rows</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">[],</span>
+<a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a><span class="w">  </span><span class="p">}));</span>
+<a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">drawTable</span><span class="p">(</span><span class="nx">columns</span><span class="p">,</span><span class="w"> </span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">scope</span><span class="p">);</span>
+<a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a><span class="p">},</span>
 </code></pre></div>
 <p><code>read</code> is called when somebody exports, and whenever the surface's data changes, to know whether there is
 anything to export, so keep it quick and have it read what is there now. Return <code>null</code> when there is none. A row's
@@ -4112,6 +4167,16 @@ carries the widget's data.</p>
 <td><code>{id, pinned}</code></td>
 </tr>
 <tr>
+<td><code>ag-ui-widget-deleted</code></td>
+<td>A widget was <a href="#deleting">deleted</a> from a list.</td>
+<td><code>{id}</code></td>
+</tr>
+<tr>
+<td><code>ag-ui-widget-shared</code></td>
+<td>A widget was <a href="#sharing">shared or taken back</a> from a list.</td>
+<td><code>{id, shared}</code>; <code>shared</code> is <code>false</code> once it was taken back</td>
+</tr>
+<tr>
 <td><code>ag-ui-widgets-loaded</code></td>
 <td>A <a href="#what-the-list-says">list</a> was read and its cards are there.</td>
 <td><code>{count, widgets}</code>; <code>widgets</code> has the <code>{id, title, shared}</code> of each</td>
@@ -4129,12 +4194,13 @@ carries the widget's data.</p>
 </tbody>
 </table>
 <p>The names are exported as <code>WIDGET_LOADED_EVENT</code>, <code>WIDGET_REFRESHED_EVENT</code>, <code>WIDGET_ACTED_EVENT</code>,
-<code>WIDGET_PINNED_EVENT</code>, <code>WIDGETS_LOADED_EVENT</code>, <code>CHAT_ABOUT_EVENT</code> and <code>WIDGET_ERROR_EVENT</code>, and the details as
-the types <code>WidgetLoadedDetail</code>, <code>WidgetRefreshedDetail</code>, <code>WidgetActedDetail</code>, <code>WidgetPinnedDetail</code>,
-<code>WidgetsLoadedDetail</code>, <code>WidgetReference</code> and <code>WidgetErrorDetail</code>. <code>ListedWidget</code> is one entry of <code>widgets</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-error"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">warn</span><span class="p">(</span><span class="s2">"widget"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">during</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">status</span><span class="p">);</span>
-<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="p">});</span>
+<code>WIDGET_PINNED_EVENT</code>, <code>WIDGET_DELETED_EVENT</code>, <code>WIDGET_SHARED_EVENT</code>, <code>WIDGETS_LOADED_EVENT</code>, <code>CHAT_ABOUT_EVENT</code> and
+<code>WIDGET_ERROR_EVENT</code>, and the details as the types <code>WidgetLoadedDetail</code>, <code>WidgetRefreshedDetail</code>, <code>WidgetActedDetail</code>,
+<code>WidgetPinnedDetail</code>, <code>WidgetDeletedDetail</code>, <code>WidgetSharedDetail</code>, <code>WidgetsLoadedDetail</code>, <code>WidgetReference</code> and
+<code>WidgetErrorDetail</code>. <code>ListedWidget</code> is one entry of <code>widgets</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widget-error"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">warn</span><span class="p">(</span><span class="s2">"widget"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">during</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">status</span><span class="p">);</span>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="p">});</span>
 </code></pre></div>
 <h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
 <table>
@@ -4244,17 +4310,17 @@ do:</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">Authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="k">await</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">freshAccessToken</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">Authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="k">await</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">freshAccessToken</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
 <p>With cookies and CSRF, as in Django, attributes are enough:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widget</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">widget-id</span><span class="o">=</span><span class="s">"42"</span> <span class="na">data-csrf-cookie</span><span class="o">=</span><span class="s">"csrftoken"</span><span class="p">&gt;</span>
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="p">&lt;/</span><span class="nt">ag-ui-widget</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widget</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">widget-id</span><span class="o">=</span><span class="s">"42"</span> <span class="na">data-csrf-cookie</span><span class="o">=</span><span class="s">"csrftoken"</span><span class="p">&gt;</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="p">&lt;/</span><span class="nt">ag-ui-widget</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>See <a href="../authentication/">Authenticating requests</a> for another origin.</p>
 <h2 id="text-and-styling">Text and styling<a class="headerlink" href="#text-and-styling" title="Permanent link">&para;</a></h2>
 <p><code>strings</code> takes any of the keys of <code>WidgetStrings</code> and keeps the English for the rest. Keep the
 <code>{time}</code>, <code>{name}</code>, <code>{names}</code>, <code>{count}</code>, <code>{seconds}</code>, <code>{tool}</code> and <code>{title}</code> a text holds.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">refresh</span><span class="o">:</span><span class="w"> </span><span class="s2">"Atualizar"</span><span class="p">,</span><span class="w"> </span><span class="nx">savedBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Guardado {time} por {name}"</span><span class="w"> </span><span class="p">};</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">refresh</span><span class="o">:</span><span class="w"> </span><span class="s2">"Atualizar"</span><span class="p">,</span><span class="w"> </span><span class="nx">savedBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Guardado {time} por {name}"</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
 <p>The list of arguments in <a href="#consent">the question before an action</a> has the chat's own words, under the
 same keys: <code>toolPayloadViewRaw</code>, <code>toolPayloadHideRaw</code>, <code>toolPayloadYes</code>, <code>toolPayloadNo</code>,
@@ -4389,52 +4455,52 @@ passed on: style those in a list with the tokens.</p>
 </tbody>
 </table>
 <p>Columns are at least 320px wide. Change that on the grid:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">widgets</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">widgets</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <h3 id="your-own-pin">Your own pin<a class="headerlink" href="#your-own-pin" title="Permanent link">&para;</a></h3>
 <p><code>pin-icon</code> holds the pin inside its button, and is <code>pin-icon-pinned</code> too while the widget is pinned, since
 <code>::part()</code> takes no attribute selector. To draw another icon, leave the built-in pin undrawn with <code>fill</code> and
 <code>stroke</code>, and paint yours through a CSS mask, which takes the button's text colour:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nt">ag-ui-widget</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon</span><span class="o">),</span>
-<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="w">  </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mf">1.1</span><span class="kt">em</span><span class="p">;</span>
-<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a><span class="w">  </span><span class="k">fill</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
-<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a><span class="w">  </span><span class="k">stroke</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
-<a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a><span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="kc">currentColor</span><span class="p">;</span>
-<a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a><span class="w">  </span><span class="k">mask</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/star-outline.svg"</span><span class="p">)</span><span class="w"> </span><span class="kc">center</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">contain</span><span class="w"> </span><span class="kc">no-repeat</span><span class="p">;</span>
-<a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a><span class="p">}</span>
-<a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a>
-<a id="__codelineno-27-10" name="__codelineno-27-10" href="#__codelineno-27-10"></a><span class="nt">ag-ui-widget</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon-pinned</span><span class="o">),</span>
-<a id="__codelineno-27-11" name="__codelineno-27-11" href="#__codelineno-27-11"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon-pinned</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-27-12" name="__codelineno-27-12" href="#__codelineno-27-12"></a><span class="w">  </span><span class="k">mask-image</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/star.svg"</span><span class="p">);</span>
-<a id="__codelineno-27-13" name="__codelineno-27-13" href="#__codelineno-27-13"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="nt">ag-ui-widget</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon</span><span class="o">),</span>
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="w">  </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mf">1.1</span><span class="kt">em</span><span class="p">;</span>
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="w">  </span><span class="k">fill</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="w">  </span><span class="k">stroke</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a><span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="kc">currentColor</span><span class="p">;</span>
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a><span class="w">  </span><span class="k">mask</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/star-outline.svg"</span><span class="p">)</span><span class="w"> </span><span class="kc">center</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">contain</span><span class="w"> </span><span class="kc">no-repeat</span><span class="p">;</span>
+<a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a><span class="p">}</span>
+<a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>
+<a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a><span class="nt">ag-ui-widget</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon-pinned</span><span class="o">),</span>
+<a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a><span class="nt">ag-ui-widgets</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">pin-icon-pinned</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-28-12" name="__codelineno-28-12" href="#__codelineno-28-12"></a><span class="w">  </span><span class="k">mask-image</span><span class="p">:</span><span class="w"> </span><span class="nb">url</span><span class="p">(</span><span class="s2">"/static/star.svg"</span><span class="p">);</span>
+<a id="__codelineno-28-13" name="__codelineno-28-13" href="#__codelineno-28-13"></a><span class="p">}</span>
 </code></pre></div>
 <p>Give the two states two shapes, as the built-in pin does, so that colour is not all that tells them apart.
 The button keeps its name: nothing drawn in the icon's part is read out.</p>
 <h3 id="your-own-mark-on-a-shared-card">Your own mark on a shared card<a class="headerlink" href="#your-own-mark-on-a-shared-card" title="Permanent link">&para;</a></h3>
 <p>An element of yours can stand in place of the word "Shared": an icon, a link to who can see the widget, their
 avatars. Make it a child of the list, in the slot <code>shared-mark-</code> followed by the widget's id:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span><span class="p">&gt;</span>
-<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">slot</span><span class="o">=</span><span class="s">"shared-mark-5"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/widgets/5/readers/"</span><span class="p">&gt;</span>Finance team<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
-<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span><span class="p">&gt;</span>
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">slot</span><span class="o">=</span><span class="s">"shared-mark-5"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/widgets/5/readers/"</span><span class="p">&gt;</span>Finance team<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>A page that does not know the ids beforehand reads them from the event the list fires each time it is drawn, or
 from the list's <code>widgets</code> when its code may run later than that:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widgets"</span><span class="p">);</span>
-<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a><span class="nx">list</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widgets-loaded"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">shared</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">widgets</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`shared-mark-</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
-<a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">shared</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">[...</span><span class="nx">list</span><span class="p">.</span><span class="nx">children</span><span class="p">].</span><span class="nx">some</span><span class="p">((</span><span class="nx">each</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">each</span><span class="p">.</span><span class="nx">slot</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">slot</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a><span class="w">      </span><span class="k">continue</span><span class="p">;</span>
-<a id="__codelineno-29-7" name="__codelineno-29-7" href="#__codelineno-29-7"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-29-8" name="__codelineno-29-8" href="#__codelineno-29-8"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s2">"a"</span><span class="p">);</span>
-<a id="__codelineno-29-9" name="__codelineno-29-9" href="#__codelineno-29-9"></a><span class="w">    </span><span class="nx">link</span><span class="p">.</span><span class="nx">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">slot</span><span class="p">;</span>
-<a id="__codelineno-29-10" name="__codelineno-29-10" href="#__codelineno-29-10"></a><span class="w">    </span><span class="nx">link</span><span class="p">.</span><span class="nx">href</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`/widgets/</span><span class="si">${</span><span class="nb">encodeURIComponent</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="si">}</span><span class="sb">/readers/`</span><span class="p">;</span>
-<a id="__codelineno-29-11" name="__codelineno-29-11" href="#__codelineno-29-11"></a><span class="w">    </span><span class="nx">link</span><span class="p">.</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Who sees this"</span><span class="p">;</span>
-<a id="__codelineno-29-12" name="__codelineno-29-12" href="#__codelineno-29-12"></a><span class="w">    </span><span class="nx">link</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"aria-label"</span><span class="p">,</span><span class="w"> </span><span class="sb">`Who sees </span><span class="si">${</span><span class="nx">title</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
-<a id="__codelineno-29-13" name="__codelineno-29-13" href="#__codelineno-29-13"></a><span class="w">    </span><span class="nx">list</span><span class="p">.</span><span class="nx">append</span><span class="p">(</span><span class="nx">link</span><span class="p">);</span>
-<a id="__codelineno-29-14" name="__codelineno-29-14" href="#__codelineno-29-14"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-29-15" name="__codelineno-29-15" href="#__codelineno-29-15"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widgets"</span><span class="p">);</span>
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="nx">list</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-widgets-loaded"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">shared</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">widgets</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`shared-mark-</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">shared</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">[...</span><span class="nx">list</span><span class="p">.</span><span class="nx">children</span><span class="p">].</span><span class="nx">some</span><span class="p">((</span><span class="nx">each</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">each</span><span class="p">.</span><span class="nx">slot</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">slot</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="w">      </span><span class="k">continue</span><span class="p">;</span>
+<a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">createElement</span><span class="p">(</span><span class="s2">"a"</span><span class="p">);</span>
+<a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a><span class="w">    </span><span class="nx">link</span><span class="p">.</span><span class="nx">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">slot</span><span class="p">;</span>
+<a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a><span class="w">    </span><span class="nx">link</span><span class="p">.</span><span class="nx">href</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`/widgets/</span><span class="si">${</span><span class="nb">encodeURIComponent</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="si">}</span><span class="sb">/readers/`</span><span class="p">;</span>
+<a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a><span class="w">    </span><span class="nx">link</span><span class="p">.</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Who sees this"</span><span class="p">;</span>
+<a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a><span class="w">    </span><span class="nx">link</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"aria-label"</span><span class="p">,</span><span class="w"> </span><span class="sb">`Who sees </span><span class="si">${</span><span class="nx">title</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a><span class="w">    </span><span class="nx">list</span><span class="p">.</span><span class="nx">append</span><span class="p">(</span><span class="nx">link</span><span class="p">);</span>
+<a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a><span class="p">});</span>
 </code></pre></div>
 <ul>
 <li>It takes the place of the word and of its rounded background, and of nothing else in the card's top row. A

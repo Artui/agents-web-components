@@ -988,8 +988,26 @@
             <label class="ctl check" title="Read at the next call, no remount"
               ><span>Own arguments (formatToolPayload)</span> <input type="checkbox" id="ap-format"
             /></label>
+            <label class="ctl" title="Sets confirmationRenderer; read at the next call, no remount"
+              ><span>Confirmation asked by</span>
+              <select id="ap-confirm">
+                <option value="card" selected>the chat's card</option>
+                <option value="dialog">this page's dialog</option>
+                <option value="broken">a dialog that fails to open</option>
+              </select></label
+            >
           </div>
         </div>
+        <dialog class="panel" id="ap-dialog" aria-labelledby="ap-dialog-question" style="margin: auto">
+          <h2>This page's own dialog</h2>
+          <p id="ap-dialog-question" style="white-space: pre-line" tabindex="-1" autofocus></p>
+          <div class="controls">
+            <button type="button" value="yes">Publish</button>
+            <button type="button" value="always">Publish, and stop asking</button>
+            <button type="button" value="no">Not now</button>
+            <button type="button" value="stop">Stop the run</button>
+          </div>
+        </dialog>
         <div class="notes">
           <h2>What to look at</h2>
           <ul>
@@ -1013,6 +1031,15 @@
               <strong>The host's own arguments (0.60.0).</strong> Tick
               <em>Own arguments</em> and publish the digest: the host draws them on the card and on
               the confirmation, where it is told a person is asked, and View raw still has the call.
+            </li>
+            <li>
+              <strong>The host's own confirmation (0.64.0).</strong> Set <em>Confirmation asked by</em> to
+              this page's dialog and publish the digest: the chat draws no card, its row reads
+              <em>waiting for you</em>, and the dialog's answer runs or declines the call. Escape is
+              Not now, and no key answers it as it opens. <em>Stop the run</em> closes the dialog and
+              declines the call. After <em>Publish, and stop asking</em>, type <em>publish the
+              digest</em> again: it runs unasked. With a dialog that fails to open, the chat's own
+              card asks.
             </li>
             <li>
               <strong>A question on several lines.</strong> The approval card and the confirmation
@@ -1432,6 +1459,54 @@
               <strong>Errors go to the host.</strong> <em>Broken surface</em> speaks protocol
               version 0.9: the surface draws a notice, no run starts, and the error lands in the
               list above.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="widget-changes" hidden>
+        <!-- In sight while a card further down is deleted or shared. -->
+        <div class="panel" style="position: sticky; top: 60px; z-index: 1">
+          <h2>What this page keeps</h2>
+          <div class="controls">
+            <div class="ctl wide"><span>Its own menu</span><output id="wx-menu">-</output></div>
+            <div class="ctl wide"><span>The one by itself is shared</span><output id="wx-alone">-</output></div>
+          </div>
+          <ol class="log" id="wx-log" style="margin-top: 12px; max-height: 5em; overflow: auto"></ol>
+        </div>
+        <div class="panel">
+          <h2>A list</h2>
+          <div id="wx-list"></div>
+        </div>
+        <div class="panel">
+          <h2>One of them by itself</h2>
+          <div id="wx-widget"></div>
+        </div>
+        <div class="panel">
+          <h2>Another list</h2>
+          <div id="wx-other"></div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>A delete.</strong> Delete <em>Invoices at the end of October</em> in the first list. The log
+              says <code>ag-ui-widget-deleted</code> once, the title leaves the page's own menu, and the
+              card leaves the other list too, with no request but the delete.
+            </li>
+            <li>
+              <strong>A share.</strong> Share or stop sharing <em>The year in charts</em>, then take that back. Each is one
+              <code>ag-ui-widget-shared</code> that says which in <code>shared</code>. The mark
+              changes in both lists, and the line above reads the widget's own <code>shared</code>.
+            </li>
+            <li>
+              <strong>The widget by itself.</strong> Delete <em>The year in charts</em>: the one that stands by
+              itself says "This widget could not be found." at once.
+            </li>
+            <li>
+              <strong>A refusal.</strong> Delete <em>Payment reminders</em>, which this server refuses: the log has
+              <code>ag-ui-widget-error</code> and neither of the two, and the menu keeps it. Reload the
+              page to have every widget back.
             </li>
           </ul>
         </div>

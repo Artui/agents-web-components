@@ -2479,24 +2479,36 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
   inbox's own <code>justNow</code> ... <code>weeksAgo</code> strings (<code>{n}</code> is the count), cut as <code>&lt;ag-ui-threads&gt;</code>
   cuts its times. It is written again once a minute, and when a hidden page is shown. Without the
   attribute nothing changes.</li>
-<li><strong><code>renderRow(row)</code></strong>, a property, draws a row's content yourself: it is handed the
+<li><strong><code>formatRelativeTime</code></strong>, a property, words those times yourself, with the chat's
+  <code>RelativeTimeFormatter</code> type (epoch milliseconds in, the text out): for plural forms or an
+  absolute date, which a <code>{n}</code> string cannot hold. The inbox does not read the chat's, so give both
+  the same function to word a time alike. Setting it redraws nothing: rows already drawn pick it up
+  by the next minute's update, and <code>null</code> (the default) returns to the strings, as <code>undefined</code> does.
+  A row whose time the function throws for says it in the strings, as every row does under any other
+  value that is not a function, and the console warns once, not again while that value stays set. A row the server
+  sent with no <code>updated_at</code> passes <code>NaN</code>, which <code>Intl</code> refuses with a <code>RangeError</code>, so check for it to
+  say something of your own there:</li>
+</ul>
+<p><div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">date</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Intl</span><span class="p">.</span><span class="nx">DateTimeFormat</span><span class="p">(</span><span class="s2">"pl"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dateStyle</span><span class="o">:</span><span class="w"> </span><span class="s2">"medium"</span><span class="w"> </span><span class="p">});</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">inbox</span><span class="p">.</span><span class="nx">formatRelativeTime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nb">Number</span><span class="p">.</span><span class="nb">isFinite</span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">date</span><span class="p">.</span><span class="nx">format</span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">);</span>
+</code></pre></div>
+- <strong><code>renderRow(row)</code></strong>, a property, draws a row's content yourself: it is handed the
   <code>InboxItem</code> (its <code>threadId</code>, <code>agentId</code>, <code>title</code>, <code>updatedAt</code>, <code>interrupts</code>) and the node it
   returns goes inside the row's button in place of the mark, title, agent, time and summary, so
   the row still opens its conversation on a click and keeps its Approve and Deny. Return <code>null</code> to
   draw the built-in row; set the property to <code>null</code> to stop. Since the node sits inside a button,
-  give it no controls of its own, and a time in it is yours to keep current.</li>
-<li><strong>Slots.</strong> A child with <strong><code>slot="icon"</code></strong> replaces the badge's tray (an <code>&lt;svg&gt;</code> or <code>&lt;img&gt;</code> there
+  give it no controls of its own, and a time in it is yours to keep current.
+- <strong>Slots.</strong> A child with <strong><code>slot="icon"</code></strong> replaces the badge's tray (an <code>&lt;svg&gt;</code> or <code>&lt;img&gt;</code> there
   is drawn at the tray's 20px; the tray is the fallback, so your navbar's own icon set can supply
   the mark). <strong><code>slot="empty"</code></strong> replaces the empty text, which stays its fallback. A child in
   <strong><code>slot="footer"</code></strong> sits under the list, in the badge's popover and in the list variant: a "See
   all" link to your own page, say. It gets a rule above it and the rows' inset, and a link takes
   the popover's text colour with no underline until hovered, all of which your own styles override, and keyboard focus can reach it without closing the popover. Nothing is in
-  the footer by default.</li>
-</ul>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">agents</span><span class="o">=</span><span class="s">"home"</span> <span class="na">data-row-detail</span><span class="p">&gt;</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon"</span> <span class="na">viewBox</span><span class="o">=</span><span class="s">"0 0 24 24"</span><span class="p">&gt;&lt;</span><span class="nt">use</span> <span class="na">href</span><span class="o">=</span><span class="s">"/icons.svg#bell"</span><span class="p">&gt;&lt;/</span><span class="nt">use</span><span class="p">&gt;&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">slot</span><span class="o">=</span><span class="s">"footer"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/needs-you/"</span><span class="p">&gt;</span>See all<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;</span>
+  the footer by default.</p>
+<p><div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">agents</span><span class="o">=</span><span class="s">"home"</span> <span class="na">data-row-detail</span><span class="p">&gt;</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon"</span> <span class="na">viewBox</span><span class="o">=</span><span class="s">"0 0 24 24"</span><span class="p">&gt;&lt;</span><span class="nt">use</span> <span class="na">href</span><span class="o">=</span><span class="s">"/icons.svg#bell"</span><span class="p">&gt;&lt;/</span><span class="nt">use</span><span class="p">&gt;&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">slot</span><span class="o">=</span><span class="s">"footer"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/needs-you/"</span><span class="p">&gt;</span>See all<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;</span>
 </code></pre></div>
 - <strong>Picking a row</strong> fires <strong><code>ag-ui-inbox-select</code></strong> (<code>INBOX_SELECT_EVENT</code>, detail
   <code>{ agentId, threadId }</code>, bubbling, composed and cancelable) and closes the popover, then calls

@@ -3115,6 +3115,11 @@ paths.</p>
 <td><code>{ signal?, strings?, display?, formatPayload?, onAlwaysAllow? }</code> — abort resolves the card as declined; <code>strings</code> localizes it; <code>display</code> (a <code>PayloadDisplay</code>) titles and formats the arguments, without which each reads under its own name; <code>formatPayload</code> (a <code>ToolPayloadFormatter</code>) draws them itself; passing <code>onAlwaysAllow</code> is what adds the third button.</td>
 </tr>
 <tr>
+<td><code>ConfirmationRenderer</code></td>
+<td>type</td>
+<td>Replace the built-in confirmation card outright (<code>AgUiChat.confirmationRenderer</code>): <code>(request, { signal, onAlwaysAllow? }) =&gt; Promise&lt;boolean&gt;</code>, where only <code>true</code> runs the call. See <a href="../concepts/#your-own-confirmation-confirmationrenderer">your own confirmation</a>.</td>
+</tr>
+<tr>
 <td><code>UiStrings</code></td>
 <td>type</td>
 <td>The flat table of every user-facing string.</td>

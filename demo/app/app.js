@@ -578,9 +578,10 @@ function mount(pathname, restart) {
       description: "Publish the weekly digest. Destructive: asks for confirmation.",
       parameters: {
         type: "object",
-        // The titles, the date and the choice are what the question lists; View raw keeps the hidden id.
+        // The titles, the dates and the choice are what the question lists, a time with its seconds; View raw keeps the hidden id.
         properties: {
           send_on: { type: "string", format: "date", title: "Send on" },
+          articles_until: { type: "string", format: "date-time", title: "Articles until" },
           audience: { oneOf: [{ const: "team", title: "The whole team" }] },
           filter: { type: "object", title: "Articles about" },
           request_id: { type: "string", "x-hidden": true },
@@ -591,6 +592,43 @@ function mount(pathname, restart) {
       },
       handler: async () => "published",
     });
+    // This page's dialog in place of the confirmation card. Anything but `true` declines.
+    const askInDialog = (request, { signal: stopped, onAlwaysAllow }) =>
+      new Promise((resolve) => {
+        const dialog = $("ap-dialog");
+        const answered = new AbortController();
+        const answer = (value) => {
+          answered.abort();
+          dialog.close();
+          resolve(value);
+        };
+        $("ap-dialog-question").textContent = request.message ?? `Run ${request.toolName}?`;
+        // Absent where the chat cannot honour it, as when confirmPredicate gated the call.
+        dialog.querySelector("[value=always]").hidden = onAlwaysAllow === undefined;
+        const press = ({ target }) => {
+          if (target.value === "stop") {
+            chat.stop();
+          } else if (target.value === "always") {
+            onAlwaysAllow();
+            answer(true);
+          } else if (target.value !== undefined) {
+            answer(target.value === "yes");
+          }
+        };
+        dialog.addEventListener("click", press, { signal: answered.signal });
+        dialog.addEventListener("cancel", () => answer(false), { signal: answered.signal });
+        stopped.addEventListener("abort", () => answer(false), { signal: answered.signal });
+        dialog.showModal();
+      });
+    const chooseConfirmation = () => {
+      chat.confirmationRenderer = {
+        card: null,
+        dialog: askInDialog,
+        broken: () => Promise.reject(new Error("the dialog did not open")),
+      }[$("ap-confirm").value];
+    };
+    $("ap-confirm").addEventListener("change", chooseConfirmation, { signal });
+    chooseConfirmation();
   }
 
   $("save").addEventListener("click", () => {
@@ -1189,6 +1227,66 @@ function mount(pathname, restart) {
       attributeFilter: ["part"],
     });
     census();
+  }
+
+  // ── Deleting and sharing widgets ─────────────────────────────────────────────
+
+  if (on("widget-changes")) {
+    void (async () => {
+      const { chartComponent: widgetChart, defineWidgets } = await import("/agents-web-components/demo/widget.bundle.js");
+      // What was deleted or shared here is back each time the scenario opens.
+      await fetch("/agents-web-components/demo/widgets/", { headers: { "X-Demo-Restore": "1" } });
+      if (signal.aborted) {
+        return;
+      }
+      defineWidgets();
+      const catalog = withChart(widgetChart());
+      const add = (tag, into, attrs) => {
+        const element = document.createElement(tag);
+        for (const [name, value] of Object.entries({ "data-widgets-url": "/agents-web-components/demo/widgets/", ...attrs })) {
+          element.setAttribute(name, value);
+        }
+        element.catalog = catalog;
+        element.headers = { "X-CSRFToken": "demo-token" };
+        $(into).append(element);
+        return element;
+      };
+      const list = add("ag-ui-widgets", "wx-list", {});
+      const alone = add("ag-ui-widget", "wx-widget", { "widget-id": "months" });
+      add("ag-ui-widgets", "wx-other", {});
+
+      // The page's own copy: filled once from the list, then kept by the two events alone.
+      const menu = new Map();
+      const draw = () => {
+        const entries = [...menu.values()].map(({ title, shared }) => (shared ? `${title} (shared)` : title));
+        $("wx-menu").textContent = `${menu.size}: ${entries.join(", ")}`;
+        $("wx-alone").textContent = String(alone.shared);
+      };
+      list.addEventListener(
+        "ag-ui-widgets-loaded",
+        ({ detail }) => {
+          for (const widget of detail.widgets) {
+            menu.set(widget.id, widget);
+          }
+          draw();
+        },
+        { signal, once: true },
+      );
+      alone.addEventListener("ag-ui-widget-loaded", draw, { signal });
+      const hear = (type, change) =>
+        document.addEventListener(
+          type,
+          ({ detail }) => {
+            $("wx-log").prepend(el("li", {}, `${type} ${JSON.stringify(detail)}`));
+            change(detail);
+            draw();
+          },
+          { signal },
+        );
+      hear("ag-ui-widget-deleted", ({ id }) => menu.delete(id));
+      hear("ag-ui-widget-shared", ({ id, shared }) => menu.set(id, { ...menu.get(id), shared }));
+      hear("ag-ui-widget-error", () => {});
+    })();
   }
 
   // ── MCP Apps ─────────────────────────────────────────────────────────────────

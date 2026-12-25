@@ -2778,7 +2778,7 @@ when the jump button shows instead. It also says in its status region that a car
 approval or a confirmation, <code>announceAwaitingAnswer</code> for a question (<a href="../i18n/">strings</a>).</p>
 <p>A host that calls <code>requestApproval</code>, <code>requestConfirmation</code> or <code>requestQuestion</code> itself gets the same
 focus rule and nothing more. The card announces nothing and never scrolls itself into view, so
-scroll to it and announce it yourself. A host's own <code>approvalRenderer</code> or
+scroll to it and announce it yourself. A host's own <code>approvalRenderer</code>, <code>confirmationRenderer</code> or
 <code>askUserRenderer</code> decides where focus goes in what it draws.</p>
 <h3 id="readable-arguments-and-results">Readable arguments and results<a class="headerlink" href="#readable-arguments-and-results" title="Permanent link">&para;</a></h3>
 <p>With no configuration, a card draws the arguments, and a result that parses to a JSON object,
@@ -2843,7 +2843,9 @@ are not blurred:</p>
   digits: a server that needs more sends the value as a string;</li>
 <li><code>null</code> reads as <code>toolPayloadEmpty</code> ("None"), an empty string as <code>toolPayloadEmptyText</code>
   ("Empty text"), an empty list as <code>toolPayloadEmptyList</code> ("Empty list") and an empty object as
-  <code>toolPayloadEmptyObject</code> ("Empty object"), at every depth.</li>
+  <code>toolPayloadEmptyObject</code> ("Empty object"), at every depth;</li>
+<li>a <code>date-time</code> argument has its seconds: <code>10:00:07</code> where other cards read <code>10:00</code>, in the locale's
+  own form. A fraction of a second is left out.</li>
 </ul>
 <p>A server tool's own card draws its arguments the same way from the moment an approval is asked on it,
 and keeps doing so after the answer: without <code>approveWithEdits</code> the approval card lists nothing, and
@@ -2853,8 +2855,9 @@ the list, under View raw and in a string <code>formatToolPayload</code> returns 
 card's own list does under <code>approveWithEdits</code>. The approval card's prompt and the labels of its edit fields
 write them out too, since a server puts the raw arguments in its prompt. The edit fields and the JSON field
 hold the real text, which is what an edit sends, and an <code>approvalRenderer</code> is handed the prompt as it came.</p>
-<p>A <code>date-time</code> argument is still shown in the reader's own time zone and without its seconds; View raw
-has the text the call sends.</p>
+<p>A <code>date-time</code> argument is still shown in the reader's own time zone; View raw has the text the call
+sends, with its offset and any fraction of a second. A view's question reads no
+<a href="#what-the-server-says-about-each-argument">argument displays</a>, so it lists that text as it is sent.</p>
 <h4 id="what-the-server-says-about-each-argument">What the server says about each argument<a class="headerlink" href="#what-the-server-says-about-each-argument" title="Permanent link">&para;</a></h4>
 <p>The arguments list reads more of the tool's schema when it has it: a client tool's own
 <code>parameters.properties</code>, else the <code>arguments</code> projection on the <code>data-tools-url</code> catalog's
@@ -2978,6 +2981,8 @@ list. The payload has two more fields there:</p>
 <li>When an approval is asked, what you return replaces what you drew before, so text typed into a field there is lost
   unless you return the same node. Focus in a node that is replaced goes to View raw.</li>
 <li>The approval card's own list, shown under <code>approveWithEdits</code>, is not offered. <code>approvalRenderer</code> replaces that card.</li>
+<li><code>confirmationRenderer</code> replaces the confirmation card, so what you return is not drawn there; the call's own tool
+  card still draws it.</li>
 </ul>
 <p>A gated call carries the decision (<code>approved by you</code> / <code>declined by you</code>, part
 <code>tool-card-decision</code>, attribute <code>data-decision</code>) — from the client-side confirmation card and

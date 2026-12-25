@@ -7,10 +7,12 @@ import {
   chartComponent,
   defineWidgets,
   WIDGET_ACTED_EVENT,
+  WIDGET_DELETED_EVENT,
   WIDGET_ERROR_EVENT,
   WIDGET_LOADED_EVENT,
   WIDGET_PINNED_EVENT,
   WIDGET_REFRESHED_EVENT,
+  WIDGET_SHARED_EVENT,
   WIDGETS_LOADED_EVENT,
 } from "/agents-web-components/demo/widget.bundle.js";
 import { withChart } from "/agents-web-components/demo/app/host-catalog.js";
@@ -55,7 +57,9 @@ for (const type of [
   WIDGET_LOADED_EVENT,
   WIDGET_REFRESHED_EVENT,
   WIDGET_ACTED_EVENT,
+  WIDGET_DELETED_EVENT,
   WIDGET_PINNED_EVENT,
+  WIDGET_SHARED_EVENT,
   WIDGET_ERROR_EVENT,
   WIDGETS_LOADED_EVENT,
   CHAT_ABOUT_EVENT,

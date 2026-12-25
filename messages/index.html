@@ -2505,11 +2505,11 @@ the producer can report the problem and the client cannot.</p>
 drawn; an <code>activity_type</code> this component does not know is ignored, which is what
 the open field is for.</p>
 <h2 id="localizing-the-timestamps">Localizing the timestamps<a class="headerlink" href="#localizing-the-timestamps" title="Permanent link">&para;</a></h2>
-<p>There is <strong>no <code>Intl</code> anywhere in this component</strong>. The relative timestamps in the
-thread drawer and checkpoint panel (<code>"5m ago"</code>, <code>"2d ago"</code>) are deliberately
-locale-neutral: a component that guessed a locale would disagree with the page
-it is embedded in, and being wrong in a second language is worse than being
-neutral in one.</p>
+<p>The relative timestamps in the thread drawer and checkpoint panel (<code>"5m ago"</code>,
+<code>"2d ago"</code>) come from the component's strings, <strong>without <code>Intl</code></strong>. They are
+deliberately locale-neutral: a component that guessed a locale would disagree
+with the page it is embedded in, and being wrong in a second language is worse
+than being neutral in one.</p>
 <p>That is a good default and a bad requirement, so it is replaceable:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">rtf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Intl</span><span class="p">.</span><span class="nx">RelativeTimeFormat</span><span class="p">(</span><span class="s2">"de"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">numeric</span><span class="o">:</span><span class="w"> </span><span class="s2">"auto"</span><span class="w"> </span><span class="p">});</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatRelativeTime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
