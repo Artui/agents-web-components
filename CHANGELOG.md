@@ -65,6 +65,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A delegated task keeps the name of the agent the person approved.** When a `delegate_to` call was approved with
+  another handle, a reload, a thread opened again or a Retry named the agent first proposed, on the link and on what
+  the agent sent back. The handle is now read from the call's receipt, which holds the agent the work went to.
+  Host opt-in: none. It needs a server that sends the receipt's `handle`, as django-spec-agents does from 0.67.0; with
+  an older one the name is read from the call, as before.
+
 - **A chat taken off the page no longer joins a run it was asking about.** A check of the run log answered after the
   element left restored the thread into it. It now does nothing until the element is back.
   Host opt-in: none.

@@ -92,7 +92,7 @@ function hosted(...nodes: readonly Node[]): HTMLElement {
 }
 
 it("names a child session's link while the child waits on a person, and only then", () => {
-  const receipt = { agentId: "helper", threadId: "c1", runId: null };
+  const receipt = { agentId: "helper", threadId: "c1", handle: null };
   const link = new ChildSessionLink(receipt, null, () => {});
   const host = hosted(link.element);
   const waiting = () => reached(host, "div::part(child-session-link-waiting)");

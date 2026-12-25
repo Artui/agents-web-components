@@ -22,6 +22,8 @@ import { makeFakeAgent } from "./helpers/fake_agent.js";
 defineChat();
 
 const STORED = fixture.stored as unknown as readonly Message[];
+/** The same task, which the person approved for `writer`: only the receipt says so. */
+const APPROVED = fixture.approvedForAnother as unknown as readonly Message[];
 /** The thread the recorded call started, and the one the recorded `start_session` receipt names. */
 const DELEGATED = "child-1";
 const STARTED = "child-thread-1";
@@ -95,6 +97,14 @@ function text(el: AgUiChat, selector: string): (string | null)[] {
 const links = (el: AgUiChat) => text(el, ".child-session-link");
 const reports = (el: AgUiChat) => text(el, ".child-report-title, .child-report-link");
 
+/** `messages` as a server of before the receipt held a `handle` stored them. */
+function older(messages: readonly Message[]): readonly Message[] {
+  const content = DELEGATE_RECEIPT_CONTENT.replace(DELEGATE_THREAD_ID, DELEGATED);
+  return messages.map((message) =>
+    message.role === "tool" && message.toolCallId === "c1" ? { ...message, content } : message,
+  );
+}
+
 /** The recorded thread, its call's arguments replaced by `args`. */
 function calledWith(args: string): readonly Message[] {
   const recorded = '"{\\"handle\\":\\"researcher\\",\\"task\\":\\"Check the March invoices\\"}"';
@@ -162,6 +172,22 @@ describe("a link to work handed to a mentioned agent", () => {
     expect(reports(el)).toEqual(["Report from researcher", "Open the researcher task"]);
   });
 
+  it("shows the handle the work was given to after a reload, not the one proposed", async () => {
+    const el = await reloaded(APPROVED);
+    expect(links(el)).toEqual(["Open the writer task"]);
+    expect(reports(el)).toEqual(["Report from writer", "Open the writer task"]);
+  });
+
+  it("shows the proposed handle where an older server's receipt names none", async () => {
+    const el = await reloaded(older(APPROVED));
+    expect(links(el)).toEqual(["Open the researcher task"]);
+    expect(reports(el)).toEqual(["Report from researcher", "Open the researcher task"]);
+  });
+
+  it("shows the receipt's handle where the call's arguments cannot be read", async () => {
+    expect(links(await reloaded(calledWith("{")))).toEqual(["Open the researcher task"]);
+  });
+
   it("shows the handle while the agent waits on a person", async () => {
     const held = store(STORED);
     const el = mount(held);
@@ -173,12 +199,12 @@ describe("a link to work handed to a mentioned agent", () => {
   });
 
   it.each([
-    ["no handle", '{"task":"x"}'],
-    ["a blank one", '{"handle":"  ","task":"x"}'],
-    ["one that is no text", '{"handle":7,"task":"x"}'],
-    ["arguments that are no JSON", '{"handle":"resea'],
-  ])("shows the agent id where the call has %s", async (_, args) => {
-    const el = await reloaded(calledWith(args));
+    ["has none", '{"task":"x"}'],
+    ["has a blank one", '{"handle":"  ","task":"x"}'],
+    ["has one that is no text", '{"handle":7,"task":"x"}'],
+    ["has arguments that are no JSON", '{"handle":"resea'],
+  ])("shows the agent id where the receipt has no handle and the call %s", async (_, args) => {
+    const el = await reloaded(older(calledWith(args)));
     expect(links(el)).toEqual(["Open the assistant task"]);
     expect(reports(el)).toEqual(["Report from assistant", "Open the assistant task"]);
   });

@@ -52,9 +52,16 @@ async function drawnAsText(root: ShadowRoot): Promise<void> {
   expect("agentNameRan" in window).toBe(false);
 }
 
-it("draws the handle a model's call names as text", async () => {
+it("draws the handle a receipt names as text", async () => {
+  const stored = JSON.stringify(fixture.stored);
+  const named = JSON.stringify(JSON.stringify(HOSTILE)).slice(1, -1);
+  await drawnAsText((await chat(stored.replaceAll('\\"researcher\\"', () => named))).root);
+});
+
+it("draws the handle a model's call names as text, where the receipt names none", async () => {
   const args = JSON.stringify({ handle: HOSTILE, task: "x" });
-  const stored = fixture.stored.map((message) =>
+  const unnamed = JSON.stringify(fixture.stored).replaceAll("handle", "agent");
+  const stored = (JSON.parse(unnamed) as typeof fixture.stored).map((message) =>
     message.id === "m0"
       ? {
           ...message,
@@ -70,7 +77,7 @@ it("draws the handle a model's call names as text", async () => {
 
 it("draws the name a host's formatAgentName gives as text", async () => {
   // No handle, so each name is the hook's to give.
-  const { root, el } = await chat(JSON.stringify(fixture.stored).replace("handle", "agent"));
+  const { root, el } = await chat(JSON.stringify(fixture.stored).replaceAll("handle", "agent"));
   el.formatAgentName = () => HOSTILE;
   await drawnAsText(root);
 });
