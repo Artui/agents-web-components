@@ -519,8 +519,12 @@ export const SCENARIOS = [
     title: "Runs that outlive their connection",
     since: "0.8.0",
     summary:
-      "With data-detach-runs and data-threads-url, a thread switch lets go of a run instead of stopping it, opening the thread again joins it, Stop posts the thread's cancel, and a Send the server refuses while the run holds the thread waits for it.",
-    prompts: [["Ask for a slow answer", "Tell me something slowly"]],
+      "With data-detach-runs and data-threads-url, a thread switch lets go of a run instead of stopping it, opening the thread again joins it, Stop posts the thread's cancel, and a Send the server refuses while the run holds the thread waits for it. Ask for a slow or a failed rejoin, then switch away and back mid-answer: the replay comes four seconds late, or not at all the first time, and the conversation stays on screen (0.71.0).",
+    prompts: [
+      ["Ask for a slow answer", "Tell me something slowly"],
+      ["Ask for a slow rejoin", "Tell me something, and rejoin slowly"],
+      ["Ask for a failed rejoin", "Tell me something; the first rejoin fails"],
+    ],
     attrs: {
       endpoint: "/agents-web-components/demo/detached/agent/",
       "data-threads-url": "/agents-web-components/demo/detached/threads/",
