@@ -515,8 +515,9 @@ export function makeFakeAgent(opts: FakeAgentOptions = {}): FakeAgentHandle {
     setState(next: Record<string, unknown>): void {
       applyState(next);
     },
-    // The interrupts the last run finished on. Like the real client, a run that
-    // leaves one of them out of its `resume` is refused before it is sent.
+    // The interrupts the last run finished on. Like the real client, only a `RUN_FINISHED`
+    // replaces them, so a run that failed keeps them, and a run that leaves one of them out of its
+    // `resume` is refused before it is sent.
     pendingInterrupts: [] as readonly Interrupt[],
     addMessage(message: { id: string; role: string; content: string; toolCallId?: string }): void {
       messages.push(message);
@@ -546,7 +547,6 @@ export function makeFakeAgent(opts: FakeAgentOptions = {}): FakeAgentHandle {
           `Thread has ${open.length} pending interrupt(s) not addressed by resume: ${ids}`,
         );
       }
-      agent.pendingInterrupts = [];
       const state: EmitState = { terminal: false, reasoning: "" };
       await opts.script?.(
         emitter(subscriber, state, {
@@ -570,6 +570,7 @@ export function makeFakeAgent(opts: FakeAgentOptions = {}): FakeAgentHandle {
           event: { type: EventType.RUN_FINISHED, threadId: "thread", runId: "run" },
           outcome: "success",
         });
+        agent.pendingInterrupts = [];
         dispatch(subscriber, "onRunFinalized", {});
       }
       return {};

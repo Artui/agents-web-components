@@ -281,6 +281,7 @@ export const CONNECTORS_STYLES = `
 }
 
 .connector-sign-out[aria-disabled="true"],
+.connector-write[aria-disabled="true"],
 .connector-question .skill-editor-btn[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;

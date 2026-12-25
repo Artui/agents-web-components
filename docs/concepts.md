@@ -103,7 +103,9 @@ AG-UI has no server-side cancel route: cancelling **aborts the streaming request
   question, and the call's tool card keeps the answer (`data-decision="declined"`). Likewise an open
   **approval card** is denied, and the next request carries that decline as the call's result; a
   call already approved when Stop lands was declined by nobody, so it is answered as not finished
-  instead. An open **question card** (`ask_user`)
+  instead. An interrupt that names no tool call has no result to carry either answer, so the next
+  request's `resume` answers it as `cancelled`, approved or not; a reload, a Retry or a change
+  of conversation before then drops that answer. An open **question card** (`ask_user`)
   resolves with an empty answer. Reloading the page while a card is open does not decline it,
   because nobody answered: the call comes back not finished; see
   [MPA durability](durability.md#mpa-durability-surviving-full-page-reloads).

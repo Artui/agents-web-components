@@ -9,7 +9,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import { AgUiClient, type AgUiClientHandlers } from "../src/core/agui_client.js";
+import { createHttpAgent } from "../src/core/create_http_agent.js";
 import { defineChat } from "../src/core/define_chat.js";
+import { makeFakeAgent } from "./helpers/fake_agent.js";
 import { shownThread } from "./helpers/shown_thread.js";
 
 defineChat();
@@ -64,6 +67,25 @@ function asksToDelete(targets: readonly string[]): StreamEvent[] {
   ];
 }
 
+/** A run that asks about `ids` and names no tool call for any, after those `gated` by one. */
+function asksWithoutCalls(ids: readonly string[], gated: readonly string[] = []): StreamEvent[] {
+  const [start, ...events] = asksToDelete(gated);
+  const finished = events.pop() as { outcome: { interrupts: StreamEvent[] } };
+  const unnamed = ids.map((id) => ({
+    id,
+    reason: "confirmation",
+    message: `Approve ${id}?`,
+    metadata: { "x-confirm": "Go on?" },
+  }));
+  const interrupts = [...finished.outcome.interrupts, ...unnamed];
+  const outcome = { type: "interrupt", interrupts };
+  return [start as StreamEvent, ...events, { ...finished, outcome }];
+}
+
+function cancelled(...ids: readonly string[]): Posted["resume"] {
+  return ids.map((interruptId) => ({ interruptId, status: "cancelled" }));
+}
+
 function answers(text: string): StreamEvent[] {
   return [
     { type: "RUN_STARTED", threadId: "t1", runId: "r2", protocolVersion: "1.0" },
@@ -92,6 +114,10 @@ function serve(...runs: readonly StreamEvent[][]): Posted[] {
       }
       posted.push({ ...(JSON.parse(String(init.body)) as Posted), url: String(url) });
       const events = runs[posted.length - 1] ?? [];
+      // A run with no events is one the server refuses before it starts.
+      if (events.length === 0) {
+        return Promise.resolve(new Response("refused", { status: 500 }));
+      }
       const body = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
       return Promise.resolve(
         new Response(body, { headers: { "Content-Type": "text/event-stream" } }),
@@ -99,6 +125,27 @@ function serve(...runs: readonly StreamEvent[][]): Posted[] {
     }),
   );
   return posted;
+}
+
+/** Keep the next run's stream open after its last event, as a server slow to close it does. */
+function holdOpen(): void {
+  const answer = fetch;
+  let held = false;
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const response = await answer(url, init);
+    if (init?.method !== "POST" || held) {
+      return response;
+    }
+    held = true;
+    const sent = new Uint8Array(await response.arrayBuffer());
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(sent);
+        init.signal?.addEventListener("abort", () => controller.error(init.signal?.reason));
+      },
+    });
+    return new Response(body, { headers: response.headers });
+  });
 }
 
 /** What a request says became of each call, and the turns around them. */
@@ -231,5 +278,196 @@ describe("a message after an approval nobody answered", () => {
     expect(posted.map(({ url }) => url)).toEqual(["/agent/fork/r0/", "/agent/", "/agent/"]);
     expect(told(posted[2])).toContain(`tool call-a ${DECLINED}`);
     expect(shadow(el).textContent).toContain("Answer to: hello");
+  });
+
+  it("answers a stopped interrupt that names no call as cancelled, once", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"]), answers("One"), answers("Two"));
+    const el = mount();
+    void el.sendMessage("deploy");
+    await offered(el);
+    await el.stop();
+    await el.sendMessage("hello");
+    await el.sendMessage("again");
+
+    expect(posted.map(({ resume }) => resume)).toEqual([undefined, cancelled("int-x"), undefined]);
+    expect(shadow(el).textContent).toContain("Two");
+  });
+
+  it("cancels one that was approved before the Stop too", async () => {
+    const posted = serve(asksWithoutCalls(["int-x", "int-y"]), answers("Answer to: hello"));
+    const el = mount();
+    void el.sendMessage("deploy");
+    await offered(el, 2);
+    approveFirst(el);
+    await el.stop();
+    await el.sendMessage("hello");
+
+    expect(posted[1]?.resume).toEqual(cancelled("int-x", "int-y"));
+  });
+
+  it("sends only the interrupt that names no call when another names one", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"], ["a"]), answers("Answer to: hello"));
+    const el = mount();
+    void el.sendMessage("delete and deploy");
+    await offered(el, 2);
+    await el.stop();
+    await el.sendMessage("hello");
+
+    expect(posted[1]?.resume).toEqual(cancelled("int-x"));
+    expect(told(posted[1])).toContain(`tool call-a ${DECLINED}`);
+  });
+
+  it("answers it again when the request that carried it was refused", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"]), [], answers("Answer to: again"));
+    const el = mount();
+    void el.sendMessage("deploy");
+    await offered(el);
+    await el.stop();
+    await el.sendMessage("hello");
+    await el.sendMessage("again");
+
+    expect(posted.map(({ resume }) => resume)).toEqual([
+      undefined,
+      cancelled("int-x"),
+      cancelled("int-x"),
+    ]);
+  });
+
+  it("cancels one whose stream was still open, so that no card had been offered", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"]), answers("Answer to: hello"));
+    holdOpen();
+    const el = mount();
+    void el.sendMessage("deploy");
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(shadow(el).querySelector(".approval-btn--approve")).toBeNull();
+    await el.stop();
+    await el.sendMessage("hello");
+
+    expect(posted[1]?.resume).toEqual(cancelled("int-x"));
+    expect(shadow(el).textContent).toContain("Answer to: hello");
+  });
+
+  it("still cancels it after a Stop on the request that carried it, before that run started", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"]), answers("One"), answers("Two"));
+    const el = mount();
+    void el.sendMessage("deploy");
+    await offered(el);
+    await el.stop();
+    const answer = fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (init?.method !== "POST") {
+        return answer(url, init);
+      }
+      void answer(url, init);
+      return new Promise((_, reject) => {
+        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    });
+    void el.sendMessage("hello");
+    await vi.waitFor(() => expect(posted).toHaveLength(2));
+    await el.stop();
+    vi.stubGlobal("fetch", answer);
+    await el.sendMessage("again");
+
+    expect(posted[1]?.resume).toEqual(cancelled("int-x"));
+    expect(posted[2]?.resume).toEqual(cancelled("int-x"));
+  });
+
+  it("sends none when the stopped turn is retried", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"]), answers("Answer to: deploy"));
+    const el = mount();
+    void el.sendMessage("deploy");
+    await offered(el);
+    await el.stop();
+    await el.retryLastTurn();
+
+    expect(posted).toHaveLength(2);
+    expect(posted[1]?.resume).toBeUndefined();
+    expect(shadow(el).textContent).toContain("Answer to: deploy");
+  });
+});
+
+describe("a replay after a Stop on an interrupt that names no call", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("carries no answer, and leaves it for the next request", async () => {
+    const posted = serve(asksWithoutCalls(["int-x"]), answers("Answer to: hello"));
+    const post = fetch;
+    const replay = answers("Replayed");
+    const body = replay.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      init?.method === "POST"
+        ? post(url, init)
+        : Promise.resolve(new Response(body, { headers: { "Content-Type": "text/event-stream" } })),
+    );
+    const agent = createHttpAgent({
+      endpoint: "/agent/",
+      threadId: "t1",
+      eventsUrl: "/agent/threads/t1/events/",
+    });
+    const connect = vi.spyOn(agent, "connectAgent");
+    const started = vi.fn();
+    const client: AgUiClient = new AgUiClient({
+      agent,
+      handlers: new Proxy({} as AgUiClientHandlers, {
+        get: (_target, name) => (name === "onRunStart" ? started : () => {}),
+      }),
+      resolveInterrupts: () => {
+        client.cancel();
+        return Promise.resolve({ "int-x": { status: "cancelled" as const } });
+      },
+    });
+
+    await client.send("deploy");
+    await client.reattach();
+    await client.send("hello");
+
+    expect(started).toHaveBeenCalledTimes(3);
+    expect(connect.mock.calls[0]?.[0]).not.toHaveProperty("resume");
+    expect(posted[1]?.resume).toEqual(cancelled("int-x"));
+  });
+});
+
+/** The fake agent other tests drive approvals with has to refuse what the real client refuses. */
+describe("makeFakeAgent", () => {
+  const gate = { id: "int-x", reason: "confirmation" };
+  const answer = { resume: [{ interruptId: "int-x", status: "resolved" }] };
+
+  it("refuses a message after a resumed run that failed", async () => {
+    let round = 0;
+    const { agent } = makeFakeAgent({
+      script: (emit) => {
+        round += 1;
+        if (round === 1) {
+          emit.interrupt([gate]);
+        } else {
+          emit.error("The run failed.");
+        }
+      },
+    });
+    await agent.runAgent({}, {});
+    await agent.runAgent(answer as never, {});
+
+    await expect(agent.runAgent({}, {})).rejects.toThrow("pending interrupt");
+  });
+
+  it("takes one after a resumed run that finished", async () => {
+    let round = 0;
+    const { agent } = makeFakeAgent({
+      script: (emit) => {
+        round += 1;
+        if (round === 1) {
+          emit.interrupt([gate]);
+        }
+      },
+    });
+    await agent.runAgent({}, {});
+    await agent.runAgent(answer as never, {});
+
+    await expect(agent.runAgent({}, {})).resolves.toBeDefined();
   });
 });

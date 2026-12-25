@@ -487,6 +487,9 @@ export class AgUiClient {
   // again just before each request, so a cancel from host code the round
   // itself runs is not sent anyway.
   #cancelled = false;
+  // Interrupts a Stop closed that name no tool call, so no message in the history can answer them:
+  // the next request's `resume` does, until a run starts.
+  #stoppedUnnamed: readonly string[] = [];
 
   constructor(config: AgUiClientConfig) {
     this.#agent = config.agent;
@@ -692,6 +695,8 @@ export class AgUiClient {
     // the agent holds, because the agent does not hold this one yet.
     this.#onPersist(kept);
     this.#agent.setMessages(kept);
+    // The stopped reply is dropped with its question, so the retry asks afresh.
+    this.#stoppedUnnamed = [];
     return kept;
   }
 
@@ -940,6 +945,15 @@ export class AgUiClient {
     }
   }
 
+  /** Have the next request answer, as cancelled, each interrupt a Stop closed that names no tool call. */
+  #cancelUnnamed(interrupts: readonly Interrupt[]): void {
+    const ids = interrupts.flatMap(({ id, toolCallId }) => (toolCallId === undefined ? [id] : []));
+    // None leaves the ones still owed: a run stopped before it started has not carried them.
+    if (ids.length > 0) {
+      this.#stoppedUnnamed = ids;
+    }
+  }
+
   /**
    * Answer, as declined, every approval that Stop closed as declined.
    *
@@ -1042,6 +1056,9 @@ export class AgUiClient {
       };
       if (resume !== undefined) {
         params.resume = resume;
+      } else if (!replay && this.#stoppedUnnamed.length > 0) {
+        const status = "cancelled";
+        params.resume = this.#stoppedUnnamed.map((interruptId) => ({ interruptId, status }));
       }
       // Only the first round answers the action; the rest are this client's.
       const first = round === 0 ? action?.request : undefined;
@@ -1069,6 +1086,9 @@ export class AgUiClient {
       const onStarted = round === 0 ? action?.onStarted : undefined;
       const started = (): void => {
         this.#started = true;
+        if (!replay) {
+          this.#stoppedUnnamed = [];
+        }
         onStarted?.();
       };
       this.#asked = true;
@@ -1082,6 +1102,7 @@ export class AgUiClient {
       // Cancelled mid-stream: don't execute the tool calls collected before the
       // abort.
       if (this.#cancelled) {
+        this.#cancelUnnamed(runState.interrupts);
         return;
       }
       // The stream resolved without RUN_FINISHED / RUN_ERROR, so the transport
@@ -1115,6 +1136,7 @@ export class AgUiClient {
         const responses = await this.#resolveInterrupts(runState.interrupts);
         if (this.#cancelled) {
           this.#answerStoppedApprovals(runState.interrupts, responses);
+          this.#cancelUnnamed(runState.interrupts);
           return;
         }
         resume = buildResumeArray(runState.interrupts, responses);

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.69.0] — 2026-12-25
+
 ### Added
 
 - **The skill editor contract names a move between scopes, and a scope on a create.** `PATCH <url><id>/` with
@@ -48,7 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A message sent after Stop on an approval goes through.** It failed with `Thread has 1 pending interrupt(s) not
   addressed by resume`, and so did every message after it until a reload. So did a message sent after an approval whose
   resumed run failed. The call that was stopped does not run: the next message tells the agent `User declined the
-  action.`, or that the call did not finish where it had been approved before the Stop.
+  action.`, or that the call did not finish where it had been approved before the Stop. An interrupt that names no
+  `toolCallId` has no call to answer, so the next message's `resume` answers it as `cancelled`, approved or not.
 
   Where the server keeps parked runs, a reload between the Stop and the message offers the approval again, as before.
 
@@ -3756,7 +3759,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.68.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.69.0...HEAD
+[0.69.0]: https://github.com/Artui/agents-web-components/compare/v0.68.0...v0.69.0
 [0.68.0]: https://github.com/Artui/agents-web-components/compare/v0.67.0...v0.68.0
 [0.67.0]: https://github.com/Artui/agents-web-components/compare/v0.66.0...v0.67.0
 [0.66.0]: https://github.com/Artui/agents-web-components/compare/v0.65.0...v0.66.0
