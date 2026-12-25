@@ -527,13 +527,16 @@ export class AgUiInbox extends HTMLElement {
     mark.setAttribute("aria-hidden", "true");
     const title = document.createElement("span");
     title.className = "title";
-    title.textContent = item.title === "" ? strings.untitled : item.title;
+    // An approval is answered in this row, so what names its thread hides nothing either.
+    const approval = kindOf(item.interrupts[0] as Interrupt) === "approval";
+    const name = approval ? escapeUnseen(item.title) : item.title;
+    title.textContent = name === "" ? strings.untitled : name;
     if (agentName !== "") {
-      const name = document.createElement("span");
-      name.className = "agent";
-      name.setAttribute("part", "agent");
-      name.textContent = ` · ${agentName}`;
-      title.append(name);
+      const agent = document.createElement("span");
+      agent.className = "agent";
+      agent.setAttribute("part", "agent");
+      agent.textContent = ` · ${agentName}`;
+      title.append(agent);
     }
     main.append(mark, title);
     if (this.rowDetail) {
