@@ -23,8 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a `::part()` rule needs no change.
 
 - **`PollWait`, the type of a `RemoteConversationStore`'s `wait`, can be imported from the package.** `wait`, the last
-  parameter of the constructor, sets the time between two polls of the thread list for a store you build yourself, which
-  `data-poll-interval` does not reach. The parameter is not new, and
+  parameter of the constructor, sets the time between two polls of the thread list for a store you build yourself. On an
+  element without a `data-threads-url`, `data-poll-interval` does not reach such a store. The parameter is not new, and
   [the docs](https://artui.github.io/agents-web-components/durability/#who-the-stored-conversation-belongs-to-user-key)
   now show it.
 
