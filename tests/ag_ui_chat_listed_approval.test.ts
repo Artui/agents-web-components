@@ -431,6 +431,21 @@ describe("an answer to an approval the server no longer waits for, with no run r
     expect(retry(chat.el)).not.toBeNull();
   });
 
+  it("keeps Retry when what is refused is the turn sent again, and not an answer", async () => {
+    const chat = await hosted();
+    chat.stand(stale.second);
+    const loads = chat.loads();
+    chat.server.starts.push(() => json(400, {}), refusal);
+    approve(chat.el, "delete_invoice")?.click();
+    await settle();
+    (retry(chat.el) as HTMLButtonElement).click();
+    await settle();
+
+    expect(chat.server.posts).toHaveLength(3);
+    expect(chat.loads()).toBe(loads);
+    expect(retry(chat.el)).not.toBeNull();
+  });
+
   it("keeps the Retry of a later round when the approval named no call", async () => {
     const chat = mount({});
     chat.el.registerTool({
@@ -596,7 +611,7 @@ describe("a decline of an approval the server no longer waits for, with no run r
     expect(card(chat.el, "delete_invoice")).toBe("declined");
   });
 
-  // The status and body recorded for a late approval, which a server refusing a decline sends too.
+  // The answer recorded for a late approval. One to a decline has the same status, which is all the chat reads.
   it.each(SILENT_STORES)(
     "takes the old card away where the server refuses it, when the store %s",
     async (_, waits) => {
