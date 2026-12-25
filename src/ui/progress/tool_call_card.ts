@@ -512,8 +512,8 @@ export class ToolCallCard {
    * over a region the host's formatter drew, which stays the host's. A reader
    * viewing the raw text keeps it, with the toggle now returning to the rows.
    *
-   * Never throws: the transcript refreshes every card in one pass, so a host
-   * formatter that throws here is logged and the next card still redraws.
+   * Never throws: the transcript refreshes every card in one pass, so a built-in
+   * drawing that fails under the new description is logged and the next card still redraws.
    */
   refreshResult(): void {
     const result = this.#result;

@@ -3,9 +3,8 @@ import type { ToolPayload, ToolPayloadFormatter } from "./tool_call_card.js";
 /**
  * Let the host's formatter fill `body`, and say whether it did; `null` declines.
  *
- * A formatter that throws on arguments is logged and counts as declining. A tool card draws
- * them before anyone is asked, so a throw there would leave no card to read the call on or
- * to ask from. On a result it throws on.
+ * A formatter that throws is logged and counts as declining, so the built-in drawing follows:
+ * a throw would leave a person no card to read or answer the call on, or hide its result.
  * `written` is applied to a returned string, never to what is in a returned node.
  */
 export function drawHostPayload(
@@ -22,10 +21,7 @@ export function drawHostPayload(
     body.replaceChildren(typeof drawn === "string" ? written(drawn) : drawn);
     return true;
   } catch (error) {
-    if (payload.kind !== "arguments") {
-      throw error;
-    }
-    console.error("ag-ui-chat: formatToolPayload failed on the arguments of a call", error);
+    console.error(`ag-ui-chat: formatToolPayload failed on the ${payload.kind} of a call`, error);
     return false;
   }
 }
