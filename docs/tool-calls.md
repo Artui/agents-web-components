@@ -227,6 +227,8 @@ are not blurred:
 - `null` reads as `toolPayloadEmpty` ("None"), an empty string as `toolPayloadEmptyText`
   ("Empty text"), an empty list as `toolPayloadEmptyList` ("Empty list") and an empty object as
   `toolPayloadEmptyObject` ("Empty object"), at every depth;
+- a string of nothing but spaces and line breaks reads as its JSON text, quotes included: `" "`, or
+  `"\n"` for a line break;
 - a `date-time` argument has its seconds: `10:00:07` where other cards read `10:00`, in the locale's
   own form. A fraction of a second is left out.
 
@@ -236,11 +238,17 @@ was asked. Without `approveWithEdits` the approval card lists nothing, and the a
 `confirmationRenderer` may show less than the call, and that list is beside it. Every other tool card, and
 every result, draws as described above.
 
-From that moment it also writes a control character as its `\u` escape, a tab and a line break aside, in
-the list, under View raw and in a string `formatToolPayload` returns for the question, as the approval
-card's own list does under `approveWithEdits`. The approval card's prompt and the labels of its edit fields
-write them out too, since a server puts the raw arguments in its prompt. The edit fields and the JSON field
-hold the real text, which is what an edit sends, and an `approvalRenderer` is handed the prompt as it came.
+From that moment it also writes a character a person cannot see, or one that turns the text around it, as
+its `\u` escape, a tab and a line break aside: a control, a zero-width space or joiner, a direction mark, a
+line separator. It does so in the list, under View raw and in a string `formatToolPayload` returns for the
+question, as each card that asks does. The approval card's prompt and the labels of its edit fields write them
+out too, since a server puts the raw arguments in its prompt. The edit fields and the JSON field hold the
+real text, which is what an edit sends, and an `approvalRenderer` is handed the prompt as it came.
+
+Text that uses these characters on purpose shows them too. A family emoji reads as its three faces with
+`\u200d` between them, an emoji drawn in color by a variation selector is followed by `\ufe0f`, and a line
+of Arabic, Hebrew or Persian shows its direction marks (`\u200f`) and zero-width non-joiners (`\u200c`)
+where they stand. What is sent is unchanged.
 
 A `date-time` argument is still shown in the reader's own time zone; View raw has the text the call
 sends, with its offset and any fraction of a second. A view's question reads no
@@ -269,7 +277,7 @@ Per argument:
   under its prettified name.
 
 Where two labels in one object would read alike, or one would be blank, a key with no `title` is labelled with the
-exact key instead, as JSON writes it.
+exact key instead, as JSON writes it. The approval card's edit fields are labelled by the same rule.
 
 A malformed `arguments` costs only itself: the entry keeps its label. The result region never
 reads them, since a result's keys are not arguments; it reads the entry's `result` instead.
@@ -372,8 +380,9 @@ chat.formatToolPayload = (payload) => {
 - **A formatter that throws** is logged and the built-in rendering is drawn, as if it had returned `null`. On a call's
   arguments that is so on every card, so the person can still read the call and answer. On a result the tool card
   draws its rows, list or raw text, and opens as usual; the run and a restored transcript carry on.
-- Where `asked` is set, a returned string has its control characters spelled out, and `args` is a copy, so changing it
-  changes nothing that is sent. A node is placed as it is.
+- Where `asked` is set, a returned string has the characters a person cannot see
+  [spelled out](#exact-values-on-the-cards-that-ask), and `args` is a copy, so changing it changes nothing that is
+  sent. A node is placed as it is.
 - Return a new node each time: a call's tool card and the card that asks about it are on screen together, and one node
   for both is left on the card that asks.
 - When a person is asked, what you return replaces what you drew on the tool card before, so text typed into a field
@@ -847,7 +856,7 @@ When the tool has an argument projection (the catalog's `arguments`, see
 [What the server says about each argument](#what-the-server-says-about-each-argument), or a
 client tool's own `parameters.properties`) and no argument is nested, the list has two buttons:
 
-- **Edit** opens a field per argument, labelled by its `title`. The projection carries no
+- **Edit** opens a field per argument, labelled as its row in the list is. The projection carries no
   type, so the field follows the value: a boolean is a checkbox, a number a number field, a
   value among the argument's `oneOf` choices a select over their titles that sends the
   choice's `const`, a `YYYY-MM-DD` day under `format: date` a date field, and anything else a

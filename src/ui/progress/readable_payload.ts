@@ -1,8 +1,8 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { argumentChoiceTitle } from "./argument_choice_title.js";
+import { labelKeys } from "./label_keys.js";
 import type { PayloadStrings } from "./payload_strings.js";
-import { prettifyToolName } from "./prettify_tool_name.js";
 
 /** What a value drew as, stamped on its cell so the shadow CSS can mute the words it chose. */
 type ValueKind = "text" | "boolean" | "empty" | "count" | "group" | "list";
@@ -88,7 +88,12 @@ function describeValue(value: unknown, drawing: Drawing): { text: string; kind: 
     const format = drawing.exact ? writeExactNumber : formatNumber;
     return { text: format(value, locale), kind: "text" };
   }
-  return { text: written(String(value)), kind: "text" };
+  const text = String(value);
+  // Spaces and line breaks alone draw as an empty cell, so their JSON text stands for them.
+  return {
+    text: written(drawing.exact && text.trim() === "" ? JSON.stringify(text) : text),
+    kind: "text",
+  };
 }
 
 /** What a caller knows about the payload's keys beyond the payload itself. */
@@ -104,7 +109,8 @@ export interface PayloadDisplay {
   readonly nested?: "count" | "expand";
   /**
    * For a card that asks about a call: a number is not rounded, a `date-time` argument has its
-   * seconds, and an empty string, list and object each read as their own words, not as null does.
+   * seconds, an empty string, list and object each read as their own words, not as null does,
+   * and a string of only white space reads as its JSON text, quotes included.
    */
   readonly exact?: boolean;
 }
@@ -298,45 +304,6 @@ function fillCell(
   }
   cell.textContent = text;
   return false;
-}
-
-/**
- * Each key's label: its title, else its prettified name. A label made from a key that is blank or
- * that another row also has gives way to the key as JSON writes it. A title stays as it is.
- */
-function labelKeys(
-  keys: readonly string[],
-  displays: ArgumentDisplays | undefined,
-  written: Drawing["written"],
-): ReadonlyMap<string, string> {
-  const labels = new Map<string, string>();
-  const untitled = new Set<string>();
-  for (const key of keys) {
-    const title = displays?.get(key)?.title;
-    if (title === undefined) {
-      untitled.add(key);
-    }
-    labels.set(key, title ?? prettifyToolName(written(key)));
-  }
-  // Again after a change: another key can be spelled like the JSON one now reads.
-  let changed = true;
-  while (changed) {
-    changed = false;
-    const seen = new Set<string>();
-    const shared = new Set<string>();
-    for (const label of labels.values()) {
-      (seen.has(label) ? shared : seen).add(label);
-    }
-    for (const key of untitled) {
-      const label = labels.get(key) as string;
-      if (label.trim() === "" || shared.has(label)) {
-        labels.set(key, written(JSON.stringify(key)));
-        untitled.delete(key);
-        changed = true;
-      }
-    }
-  }
-  return labels;
 }
 
 /** One row per shown key of a record, at ``level``. */

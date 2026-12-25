@@ -239,8 +239,9 @@ argument, with Agree and Decline. The arguments are a labelled list with nested 
 decimal sign of the nearest `lang` attribute, else of the browser's language, and tells apart "None", "Empty text", "Empty list" and
 "Empty object". It counts what is nested past its depth instead of opening it: it opens three levels of fields, the
 call's own being the first (an object below them reads "Fields (2)"), and three lists inside one
-another (a fourth reads "Items (1)"). Control, invisible and direction-changing characters are
-written out as escapes in both, a tab and a line break aside.
+another (a fourth reads "Items (1)"). A string of nothing but spaces and line breaks reads as its JSON
+text, quotes included. Control, invisible and direction-changing characters are written out as escapes in
+both, a tab and a line break aside.
 Set `argumentDisplays` to give the arguments titles, formats and choice labels, or to leave one out of the list, and
 `formatToolPayload` to draw them yourself. Under either, View raw still shows every argument.
 

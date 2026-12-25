@@ -659,6 +659,12 @@ const TOOL_CATALOG = [
     },
   },
   {
+    // The gated call of blank and unseen values: a projection, so that Edit offers its fields.
+    name: "send_note",
+    summary: "Send a note",
+    arguments: { subject: { title: "Subject" } },
+  },
+  {
     // The gated call whose arguments nest: titles, a date, choice labels and a
     // hidden key inside an object and a list, as django-spec-agents projects them.
     name: "register_group",
@@ -677,6 +683,16 @@ const TOOL_CATALOG = [
     },
   },
 ];
+
+// Blank strings, a family emoji held together by zero-width joiners, Hebrew with a right-to-left
+// mark, and a zero-width space nobody sees: what the cards that ask write out.
+const UNSEEN_NOTE = {
+  subject: " ",
+  footer: "\n",
+  byline: "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}",
+  greeting: "\u05e9\u05dc\u05d5\u05dd\u200f!",
+  reference: "INV\u200b-42",
+};
 
 function emitToolCall(res, id, name, args, parentMessageId) {
   emit(res, { type: "TOOL_CALL_START", toolCallId: id, toolCallName: name, parentMessageId });
@@ -1334,6 +1350,15 @@ async function handleAgent(res, body, host) {
     emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
     res.end();
     return;
+  } else if (/\bodd note\b/i.test(prompt)) {
+    // Values a person could not read as sent, and two keys whose labels would read alike.
+    const call = id("call");
+    const args = { user_id: 41, userId: 42, "": "a key with no name", ...UNSEEN_NOTE };
+    emitToolCall(res, call, "send_note", args, id("msg"));
+    const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message: "Send this note?" }];
+    emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+    res.end();
+    return;
   } else if (/\bpublish the digest\b/i.test(prompt)) {
     if (isFollowUp) {
       await streamText(res, id("msg"), ["The digest question is answered."]);
@@ -1353,6 +1378,7 @@ async function handleAgent(res, body, host) {
           intro_note: "",
           excluded_tags: [],
           overrides: {},
+          ...UNSEEN_NOTE,
           request_id: "req-90",
         },
         id("msg"),
