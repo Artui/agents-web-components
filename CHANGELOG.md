@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.71.0] — 2026-12-25
+
 ### Fixed
 
 - **The look for an e-mail address in a very long word no longer holds the page.** The markdown parser looks for an
@@ -3785,7 +3787,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.70.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.71.0...HEAD
+[0.71.0]: https://github.com/Artui/agents-web-components/compare/v0.70.0...v0.71.0
 [0.70.0]: https://github.com/Artui/agents-web-components/compare/v0.69.0...v0.70.0
 [0.69.0]: https://github.com/Artui/agents-web-components/compare/v0.68.0...v0.69.0
 [0.68.0]: https://github.com/Artui/agents-web-components/compare/v0.67.0...v0.68.0
