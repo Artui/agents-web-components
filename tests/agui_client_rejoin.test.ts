@@ -1,7 +1,7 @@
 /**
  * What the history holds once a run is joined, over the real `HttpAgent`: the client merges a
  * snapshot into the messages it has, which the fake agent does not. The streams are django-ag-ui
- * 0.127.0's, recorded by `scripts/record_rejoin_fixture.py`.
+ * 0.128.0's, recorded by `scripts/record_rejoin_fixture.py`.
  */
 
 import type { Message } from "@ag-ui/core";

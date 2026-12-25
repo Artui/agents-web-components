@@ -1,6 +1,6 @@
 {
   "generator": "scripts/record_rejoin_fixture.py",
-  "djangoAgUi": "0.127.0",
+  "djangoAgUi": "0.128.0",
   "canonicalized": [
     "uuid ids",
     "timestamps"
