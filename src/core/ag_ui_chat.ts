@@ -6395,7 +6395,8 @@ export class AgUiChat extends HTMLElement {
         () => {
           // The agent refuses a request that leaves an interrupt of the last run unanswered, and
           // keeps one a Stop or a failure ended. The next request answers its call in the history,
-          // as declined or not finished, which is all a restored conversation has to send too.
+          // as declined or not finished, which is all a restored conversation has to send too. One that
+          // names no call is cancelled by the client's `resume`.
           agent.pendingInterrupts = [];
         },
       ),
