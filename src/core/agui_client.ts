@@ -32,6 +32,9 @@ import { answerUnansweredCalls } from "./utils.js";
  */
 const RELEASE_RETRY_MS = 250;
 
+/** The type of an event that writes to the conversation, a snapshot of it aside. */
+const MESSAGE_EVENT = /^(TEXT_MESSAGE|TOOL_CALL|REASONING|ACTIVITY)_/;
+
 /** A tool call surfaced to the host by {@link AgUiClient}. */
 export interface AgUiToolCall {
   readonly id: string;
@@ -615,7 +618,9 @@ export class AgUiClient {
    * request.
    *
    * The agent's `connectAgent()` replays the run from its first event, so the
-   * replay's opening `MESSAGES_SNAPSHOT` is handed on as authoritative. Call it
+   * replay's opening `MESSAGES_SNAPSHOT` is handed on as authoritative, and the
+   * history starts over from it. Until it arrives the history is kept, so a
+   * replay that fails or is stopped first, or has none, loses nothing. Call it
    * only when {@link canReattach}; {@link cancel} stops it, locally.
    */
   async reattach(): Promise<void> {
@@ -1214,9 +1219,13 @@ export class AgUiClient {
     let runId: string | undefined;
     // The replay's opening snapshot is the conversation it joins; any later one is a run's own.
     let opened = !replay;
+    let wrote = false;
     let queuedOpened = replay;
     const agent = this.#agent;
     return {
+      onEvent({ event }) {
+        wrote ||= MESSAGE_EVENT.test(event.type);
+      },
       onRunInitialized() {
         h.onRunStart();
       },
@@ -1349,9 +1358,14 @@ export class AgUiClient {
         if (queuedOpening) {
           return { stopPropagation: true };
         }
+        // The client merges a snapshot into what it holds, which leaves this page's own order and
+        // the messages the snapshot lacks. A replay sends its run whole after its opening one, so
+        // the history starts over with the screen: here and no sooner, since a replay may fail
+        // first or have none. A snapshot the run sent later lacks what was replayed before it.
+        const startsOver = !opened && !wrote;
         h.onMessagesSnapshot(event.messages as readonly Message[], !opened);
         opened = true;
-        return undefined;
+        return startsOver ? { messages: [] } : undefined;
       },
       // Emitted after the client has written the patched messages, which is the
       // first moment the result exists. Only the ids marked above are looked at,

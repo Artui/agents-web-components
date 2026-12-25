@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A chat that joins a run starts its history over from the replay's snapshot.** With `data-detach-runs`, the messages
+  the chat already held were merged with the snapshot's, so the next request and the next save could carry them out of
+  order, or with messages the screen no longer showed. The history is now what the screen shows. A replay that fails, is
+  stopped or is cut off before its snapshot leaves the conversation as it was, and so does one without a snapshot, which
+  adds its run. A message the server does not store, such as a chart it pushed, was already gone from the screen after a
+  join; it now leaves the saved conversation too, so Retry no longer brings it back, and neither does a reload from a
+  store of your own. [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none, and no newer server is needed.
+
 ## [0.70.0] — 2026-12-25
 
 ### Fixed
