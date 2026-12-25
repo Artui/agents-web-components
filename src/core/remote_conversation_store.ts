@@ -131,8 +131,9 @@ export class RemoteConversationStore implements ClientConversationStore {
    * sends (the listing, the watch, a rename, a delete, a read mark) is safe to
    * repeat. Off by default.
    *
-   * @param wait The wait between two polls of the watch: five seconds, unless
-   * the chat that made this store passes the one its `data-poll-interval` sets.
+   * @param wait The wait between two polls of the watch, five seconds unless
+   * given. A chat passes the stores it makes the one its `data-poll-interval`
+   * sets; that attribute does not reach a store a host builds.
    */
   constructor(
     url: string,
@@ -250,8 +251,8 @@ export class RemoteConversationStore implements ClientConversationStore {
   }
 
   /**
-   * Keep the list fresh: `poll` asks every five seconds, or as often as
-   * `data-poll-interval` says, with the ETag, and
+   * Keep the list fresh: `poll` asks with the ETag, and again after each
+   * `wait` this store was built with (five seconds without one), and
    * `stream` follows the same URL as Server-Sent Events, which django-ag-ui
    * answers (0.84.0, under ASGI) with a frame each time the list changes.
    */

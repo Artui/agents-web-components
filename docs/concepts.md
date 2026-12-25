@@ -235,7 +235,8 @@ something turns it on, and five seconds apart unless `data-poll-interval` says o
 - **It starts no timer**, and does not cover a stream: under `data-thread-status="stream"` a dropped
   stream is opened again after five seconds as before, since no list comes while it is down.
 - **It is the chat's.** The inbox of `<ag-ui-agents>`, an `<ag-ui-routines>` of its own and a
-  store you made yourself keep their own waits.
+  store you made yourself keep their own waits, the last unless the element has a
+  `data-threads-url`: it then wraps your store in one of its own, which this attribute sets.
 
 **`checkRuns()`** makes the check of `data-poll-runs` now, for a page that hears of a run through a
 channel of its own:

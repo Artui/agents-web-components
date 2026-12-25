@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.68.0] — 2026-12-25
+
+### Added
+
+- **`PollWait`, the type of a `RemoteConversationStore`'s `wait`, can be imported from the package.** `wait`, the last
+  parameter of the constructor, sets the time between two polls of the thread list for a store you build yourself. On an
+  element without a `data-threads-url`, `data-poll-interval` does not reach such a store. The parameter is not new, and
+  [the docs](https://artui.github.io/agents-web-components/durability/#who-the-stored-conversation-belongs-to-user-key)
+  now show it.
+
+  Host opt-in: none. Nothing changes for a host that does not pass `wait`.
+
+### Fixed
+
+- **A small table of very many columns and rows can no longer hold the page.** The markdown parser fills each row of a
+  table out to the width of its header, so a header of 1,500 columns over 1,500 rows of a single `|`, 9 KB in all, was
+  2 million cells and took over 7 seconds to draw. The cells now count towards the work a message may take, and one
+  whose tables have more than about 150,000 in all is drawn as typed, and reads as typed in a thread's preview. The most
+  that any of 9,000 markdown files held was 4,410.
+  Host opt-in: none.
+
+- **A long run of unclosed emphasis can no longer hold the page.** For each `**`, `__` or `~~` left open the markdown
+  parser goes over every mark after it, so 40 KB of `**a *b* ` repeated took 6 seconds to read and 64 KB took 15. That
+  matching now counts towards the work a message may take, as does the text inside emphasis for each level it is nested,
+  so such a message is drawn as typed, from about 8 KB of the worst of them, and reads as typed in a thread's preview.
+  9,000 markdown files read as they did before.
+  Host opt-in: none.
+
 ## [0.67.0] — 2026-12-25
 
 ### Added
@@ -3662,7 +3690,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.67.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.68.0...HEAD
+[0.68.0]: https://github.com/Artui/agents-web-components/compare/v0.67.0...v0.68.0
 [0.67.0]: https://github.com/Artui/agents-web-components/compare/v0.66.0...v0.67.0
 [0.66.0]: https://github.com/Artui/agents-web-components/compare/v0.65.0...v0.66.0
 [0.65.0]: https://github.com/Artui/agents-web-components/compare/v0.64.0...v0.65.0

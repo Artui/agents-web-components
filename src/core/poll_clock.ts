@@ -2,7 +2,10 @@ import { readPollMs } from "./read_poll_ms.js";
 
 const DEFAULT_MS = 5000;
 
-/** Calls `run` once, when the wait between two checks is over; the function returned cancels it. */
+/**
+ * Calls `run` once, when the wait between two checks is over; the function returned cancels it,
+ * and may be called after `run` has been.
+ */
 export type PollWait = (run: () => void) => () => void;
 
 /**
