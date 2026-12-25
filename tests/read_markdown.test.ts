@@ -10,6 +10,7 @@ const lines = (count: number, line: (index: number) => string): string =>
   Array.from({ length: count }, (_, index) => line(index)).join("\n");
 
 const SENTENCE = "The **quick** brown fox [jumps](https://example.com) over `the` lazy dog.";
+const WORDS = "Check that the setting is on and that the worker restarts afterwards";
 const LOG = "2026-01-01 12:00:00 INFO the worker finished job 7 in 12 ms";
 
 /** One section of a long answer: a list of three levels, steps with code, a table and a quote. */
@@ -68,7 +69,36 @@ describe("readMarkdown", () => {
     ["20,000 lines of a log", lines(20_000, () => LOG)],
     ["the same after a list", `- a\n\n${lines(20_000, () => LOG)}`],
     ["10,000 numbered items", lines(10_000, (index) => `${index + 1}. ${SENTENCE}`)],
+    // Most of the work a text may take, so that a lower limit fails here.
+    ["1,800 lines of a log under a bullet", `- the log\n${lines(1800, () => LOG)}`],
+    ["10,000 lists of one item, each with another bullet", "- a\n+ b\n".repeat(10_000)],
+    ["5,000 steps with bullets", "1. Step\n\n- one\n- two\n\n".repeat(5000)],
+    ["bullets and code", "- Step\n```\ncode here\nmore code\n```\n".repeat(2000)],
+    ["headings and short bullets", "### Part\n- one\n- two\n".repeat(4000)],
+    ["headings and long bullets", `### Section\n- ${SENTENCE}\n- ${SENTENCE}\n`.repeat(2000)],
+    ["steps, a line and bullets", `1. Step\n${WORDS}\n- ${WORDS}\n- ${WORDS}\n`.repeat(1500)],
+    ["an empty quote", ">\n\na"],
+    ["quotes and headings", "> a note\n### Part\n".repeat(3000)],
+    ["quotes and bullets", "> a note\n- one\n- two\n".repeat(3000)],
+    ["20,000 lines of code indented by tabs", `- a\n${`\n\t\t${LOG}`.repeat(20_000)}`],
+    ["bullets with a tab, each after a line", "b\n-\t<div>\n".repeat(2200)],
+    ["3,000 paragraphs, each before a bullet", `${SENTENCE}\n\n- ${SENTENCE}\n\n`.repeat(3000)],
+    ["2,000 quoted lines, each before a line", `> ${SENTENCE}\n${SENTENCE}\n`.repeat(2000)],
+    ["20,000 blank lines under a bullet", `- ${WORDS.repeat(3000)}\n${"\n  b\n".repeat(20_000)}`],
   ])("reads %s as marked does", (_name, text) => {
+    expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
+  });
+
+  it.each([
+    ["bullets", "- # b", 5000],
+    ["steps", "1. # b", 5000],
+    ["quotes", "> # b", 2000],
+    ["headings", "# b", 5000],
+    ["code", "```\n  b\n  ```", 5000],
+    ["code in tildes", "~~~\n  b\n  ~~~", 5000],
+    ["lines under it", "===", 5000],
+  ])("reads text and %s in turn under one bullet as marked does", (_name, block, count) => {
+    const text = `- a\n${`  text\n  ${block}\n`.repeat(count)}`;
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
   });
 
@@ -90,6 +120,14 @@ describe("readMarkdown", () => {
     ["a line after many bullets", `${"- ".repeat(700)}a\nb`],
     ["text under one bullet", `- a\n${lines(3000, () => LOG)}`],
     ["text under 40 bullets", `${"- ".repeat(40)}a\n${lines(1300, () => LOG)}`],
+    ["2,200 lines of a log under a bullet", `- the log\n${lines(2200, () => LOG)}`],
+    ["short lines after a long one", `- ${"a ".repeat(500_000)}\n${"b\n".repeat(2500)}`],
+    ["a line after many bullets of two kinds", `${"- + ".repeat(3000)}a\nb`],
+    ["more bullets with a tab, each after a line", "b\n-\t<div>\n".repeat(5000)],
+    ["quoted headings, each before a line", "> # b\na\n".repeat(6000)],
+    ["quoted bullets, each before a line", "> - a\nb\n".repeat(5000)],
+    ["double quotes, each before a line", "> > a\nb\n> # h\n".repeat(5000)],
+    ["quoted lines, each before a line", "> a\nb\n".repeat(20_000)],
   ])("gives up on %s", (_name, text) => {
     expect(() => readMarkdown(text)).toThrow(new RangeError("The text takes too long to read"));
   });

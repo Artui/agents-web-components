@@ -134,6 +134,7 @@ const SLOW = [
   ["30 lines, each quoted one level less", lines(30, `">".repeat(30 - index) + " a"`)],
   ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
   ["a log under a bullet", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(20000)`],
+  ["100,000 lines of it", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(100000)`],
   ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
 ] as const;
 
@@ -165,6 +166,28 @@ describe("a message the parser is slow to read", () => {
         return lib.markdownToText(text) === text.replace(/\\s+/g, " ").trim();
       })()`;
       expect(await answer(preview)).toBe(true);
+    },
+    20_000,
+  );
+});
+
+/** Texts the parser reads fast, in which each list ends where the next one starts. */
+const LISTS = [
+  ["60,000 lists of one item", `"- a\\n+ b\\n".repeat(30000)`, 60_000],
+  ["15,000 steps with bullets", `"1. Step\\n\\n- one\\n- two\\n\\n".repeat(15000)`, 45_000],
+] as const;
+
+describe("a long message of many short lists", () => {
+  it.each(LISTS)(
+    "draws %s as lists, and the page still answers",
+    async (_name, text, items) => {
+      const counted = `(() => {
+        const bubble = document.createElement("div");
+        bubble.innerHTML = lib.renderMarkdown(${text});
+        document.body.append(bubble);
+        return bubble.querySelectorAll("li").length;
+      })()`;
+      expect(await answer(counted)).toBe(items);
     },
     20_000,
   );
