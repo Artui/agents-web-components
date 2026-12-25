@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, WIDGET_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
-import { viewConsent } from "../src/mcp_apps/view_consent.js";
+import { type McpAppConsentRequest, viewConsent } from "../src/mcp_apps/view_consent.js";
 import type { ToolPayloadFormatter } from "../src/ui/progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import type { AgUiWidget } from "../src/widget/ag_ui_widget.js";
@@ -106,7 +106,8 @@ async function approving({ formatter, message = "Approve send?" }: Drawn = {}) {
   return { ...drawn, card: drawn.root.querySelector(".approval") as HTMLElement };
 }
 
-async function viewAsks(connector?: { name: string; host: string }): Promise<HTMLElement> {
+/** The card on which a view asks for `request`. */
+function viewCard(request: McpAppConsentRequest): HTMLElement {
   const stage = document.createElement("div");
   document.body.append(stage);
   const consent = viewConsent(
@@ -114,13 +115,13 @@ async function viewAsks(connector?: { name: string; host: string }): Promise<HTM
     () => DEFAULT_UI_STRINGS,
     () => "en",
   );
-  void consent.ask({
-    method: "tools/call",
-    name: "send",
-    arguments: ARGS,
-    ...(connector === undefined ? {} : { connector }),
-  });
+  void consent.ask(request);
   return stage.querySelector(".confirm") as HTMLElement;
+}
+
+async function viewAsks(connector?: { name: string; host: string }): Promise<HTMLElement> {
+  const call = { method: "tools/call", name: "send", arguments: ARGS } as const;
+  return viewCard(connector === undefined ? call : { ...call, connector });
 }
 
 async function widgetAsks(): Promise<HTMLElement> {
@@ -235,6 +236,40 @@ describe("an approval's prompt and what a formatter returns for the question", (
       expect(card.querySelector(at)?.textContent).not.toMatch(/\u200b|\u200d|\u200f|\u202e/);
     },
   );
+});
+
+describe("what a view's question says beside the arguments", () => {
+  const connector = { name: "Lin\u200bear", host: "linear.app" };
+
+  it.each<[string, McpAppConsentRequest, string[]]>([
+    [
+      "the message it would send",
+      { method: "ui/message", text: "pay\u200b100 to a\u202eb\nnow" },
+      [DEFAULT_UI_STRINGS.mcpAppConfirmMessage, `${String.raw`pay\u200b100 to a\u202eb`}\nnow`],
+    ],
+    [
+      "the tool it would run",
+      { method: "tools/call", name: "se\u202end", arguments: {} },
+      [String.raw`se\u202end`],
+    ],
+    [
+      "the connector and its tool",
+      { method: "tools/call", name: "se\u202end", arguments: {}, connector },
+      [String.raw`se\u202end`, String.raw`Lin\u200bear`],
+    ],
+    [
+      "the link it would open",
+      { method: "ui/open-link", url: "https://a.example/pay\u202e?to=b", connector },
+      [String.raw`https://a.example/pay\u202e?to=b`, String.raw`Lin\u200bear`],
+    ],
+  ])("writes the unseen characters of %s as escapes", (_, request, written) => {
+    const card = viewCard(request);
+
+    for (const text of written) {
+      expect(card.textContent).toContain(text);
+    }
+    expect(card.textContent).not.toMatch(/[\u200b\u202e]/);
+  });
 });
 
 describe("what is sent", () => {

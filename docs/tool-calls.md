@@ -241,9 +241,11 @@ every result, draws as described above.
 From that moment it also writes a character a person cannot see, or one that turns the text around it, as
 its `\u` escape, a tab and a line break aside: a control, a zero-width space or joiner, a direction mark, a
 line separator. It does so in the list, under View raw and in a string `formatToolPayload` returns for the
-question, as each card that asks does. The approval card's prompt and the labels of its edit fields write them
-out too, since a server puts the raw arguments in its prompt. The edit fields and the JSON field hold the
-real text, which is what an edit sends, and an `approvalRenderer` is handed the prompt as it came.
+question, as each card that asks does. The approval card's prompt, which the inbox shows too, and the labels
+of its edit fields write them out too, since a server puts the raw arguments in its prompt, and so does
+everything a view's question quotes: the message it would send, the link it would open, and the names of the
+tool and its connector. The edit fields and the JSON field hold the real text, which is what an edit sends,
+and an `approvalRenderer` is handed the prompt as it came.
 
 Text that uses these characters on purpose shows them too. A family emoji reads as its three faces with
 `\u200d` between them, an emoji drawn in color by a variation selector is followed by `\ufe0f`, and a line

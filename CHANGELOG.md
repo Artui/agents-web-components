@@ -37,12 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A blank or unseen value reads as something on every card that asks about a call.** A string of only spaces or line
   breaks drew as an empty cell; it now reads as its JSON text, quotes included: `" "`, `"\n"`. Characters that do not
   show, or that turn the text around them, were written as escapes on a saved widget's consent card only; a
-  confirmation, an approval (its prompt and field labels too) and an MCP App's or connector's question now write them
-  the same way, View raw included, as does the tool card of a call once a person is asked about it. Text that uses them
-  on purpose shows them too: a family emoji reads with `\u200d` between its faces, an emoji drawn in color by a
-  variation selector is followed by `\ufe0f`, and Arabic, Hebrew and Persian text shows its direction marks
-  (`\u200f`) and zero-width non-joiners (`\u200c`). What is sent is unchanged, edit fields hold the real text, and a
-  tool card nobody is asked about draws as before. Host opt-in: none.
+  confirmation, an approval (its prompt, there and in the inbox, and its field labels too) and an MCP App's or
+  connector's question (the message, link and names it quotes too) now write them the same way, View raw included, as
+  does the tool card of a call once a person is asked about it. Text that uses them on purpose shows them too: a
+  family emoji reads with `\u200d` between its faces, an emoji drawn in color by a variation selector is followed by
+  `\ufe0f`, and Arabic, Hebrew and Persian text shows its direction marks (`\u200f`) and zero-width non-joiners
+  (`\u200c`). What is sent is unchanged, edit fields hold the real text, and a tool card nobody is asked about draws
+  as before. Host opt-in: none.
 
 - **A result whose row label is an object or a list opens.** Such a label could throw as the row's title was written,
   leaving the result with nothing to open; it is now titled by its JSON text. A card redrawn under a tool catalog that
