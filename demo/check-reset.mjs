@@ -6,13 +6,13 @@
 // moving between scenarios by the sidebar and Back and Forward, loads a page:
 // the demo is one document that mounts each scenario in place.
 //
-// Serves the demo itself on a spare port; run it after `pnpm build`
+// Serves the demo itself on port 5199, or PORT, and refuses one that is taken; run it after `pnpm build`
 // (`make demo-check` does both). BROWSER=webkit runs it in WebKit, and HOSTED=1 runs it
 // on the demo as it is published, built by `make demo-pages`. Exits non-zero
 // naming each scenario that fails.
-import { spawn } from "node:child_process";
 import { chromium, webkit } from "playwright";
 import { SCENARIOS } from "./app/scenarios.js";
+import { startDemoServer } from "./start-demo-server.mjs";
 
 const PORT = Number(process.env.PORT ?? 5199);
 const HOSTED = process.env.HOSTED === "1";
@@ -20,19 +20,9 @@ const ROOT = HOSTED ? "/agents-web-components/demo/" : "/";
 // Hosted, under a name that is not localhost: there the Connectors scenario would look for
 // its sandbox proxy on a second loopback name, which the published demo does not have.
 const BASE = `http://${HOSTED ? "demo.localhost" : "127.0.0.1"}:${PORT}${ROOT}`;
-const server = spawn(process.execPath, [HOSTED ? "demo/pages/static-server.mjs" : "demo/mock-server.mjs"], {
-  env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1" },
-  stdio: "ignore",
+const stopServer = await startDemoServer(HOSTED ? "demo/pages/static-server.mjs" : "demo/mock-server.mjs", PORT, {
+  env: { HOST: "127.0.0.1" },
 });
-for (let i = 0; ; i += 1) {
-  try {
-    await fetch(`http://127.0.0.1:${PORT}${ROOT}`);
-    break;
-  } catch (error) {
-    if (i > 50) throw error;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-}
 
 const browser = await (process.env.BROWSER === "webkit" ? webkit : chromium).launch();
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
@@ -165,7 +155,7 @@ await shows("Forward", last.slug);
 await stayed("Back and Forward");
 
 await browser.close();
-server.kill();
+stopServer();
 if (failures.length > 0) {
   console.error(failures.join("\n"));
   process.exit(1);
