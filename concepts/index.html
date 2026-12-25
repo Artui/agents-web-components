@@ -2705,7 +2705,8 @@ something turns it on, and five seconds apart unless <code>data-poll-interval</c
 <li><strong>It starts no timer</strong>, and does not cover a stream: under <code>data-thread-status="stream"</code> a dropped
   stream is opened again after five seconds as before, since no list comes while it is down.</li>
 <li><strong>It is the chat's.</strong> The inbox of <code>&lt;ag-ui-agents&gt;</code>, an <code>&lt;ag-ui-routines&gt;</code> of its own and a
-  store you made yourself keep their own waits.</li>
+  store you made yourself keep their own waits, the last unless the element has a
+  <code>data-threads-url</code>: it then wraps your store in one of its own, which this attribute sets.</li>
 </ul>
 <p><strong><code>checkRuns()</code></strong> makes the check of <code>data-poll-runs</code> now, for a page that hears of a run through a
 channel of its own:</p>

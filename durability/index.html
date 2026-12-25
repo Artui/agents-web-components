@@ -2387,6 +2387,40 @@ thing being kept off the client. Constructing the store yourself takes the same 
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="c1">// cacheMessages</span>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">);</span>
 </code></pre></div>
+<p>The last argument, <code>wait</code>, is how a store you build sets the time between two polls of the thread
+list. Such a store does not read <code>data-poll-interval</code>, which reaches only the stores the element
+makes, and without a <code>wait</code> it polls every five seconds:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="kr">type</span><span class="w"> </span><span class="nx">PollWait</span><span class="p">,</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nx">RemoteConversationStore</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nx">SessionStorageStore</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="kd">const</span><span class="w"> </span><span class="nx">everyThirtySeconds</span><span class="o">:</span><span class="w"> </span><span class="kt">PollWait</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">run</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">timer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">run</span><span class="p">,</span><span class="w"> </span><span class="mf">30</span><span class="nx">_000</span><span class="p">);</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">clearTimeout</span><span class="p">(</span><span class="nx">timer</span><span class="p">);</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">};</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">conversationStore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">RemoteConversationStore</span><span class="p">(</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">  </span><span class="s2">"/agent/threads/"</span><span class="p">,</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">  </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">token</span><span class="w"> </span><span class="p">}),</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">  </span><span class="ow">new</span><span class="w"> </span><span class="nx">SessionStorageStore</span><span class="p">(),</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">  </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s2">"same-origin"</span><span class="p">,</span>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">  </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="c1">// cacheMessages</span>
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="w">  </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="c1">// retryUnauthorized</span>
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">  </span><span class="nx">everyThirtySeconds</span><span class="p">,</span>
+<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="p">);</span>
+<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"data-thread-status"</span><span class="p">,</span><span class="w"> </span><span class="s2">"poll"</span><span class="p">);</span><span class="w"> </span><span class="c1">// after the store, which this starts watching</span>
+</code></pre></div>
+<p>A <code>PollWait</code> is given <code>run</code>, which makes the next poll, and no duration. It calls <code>run</code> once, when
+its wait is over, and returns a function that cancels the wait. The watch calls that function when
+it stops, which can be after <code>run</code> was called. It polls at once when it starts and calls <code>wait</code>
+after each poll, a failed one too, so the time a request takes comes on top of yours. The watch
+does not pause for a hidden tab. Under <code>data-thread-status="stream"</code>, <code>wait</code> counts only where the
+server answers with JSON: a dropped stream is opened again after five seconds.</p>
+<p>Assigning a store starts no watch: the element starts one as it connects, and when
+<code>data-thread-status</code> is set. Leave <code>data-threads-url</code> off this element. Where it is set, connecting
+wraps your store in one the element makes, which polls as <code>data-poll-interval</code> says.</p>
 <p><code>RemoteConversationStore.local</code> <em>(read-only)</em> is the store it keeps the client-only state in (the
 thread pointer and the navigation checkpoint): the third constructor argument, a
 <code>SessionStorageStore</code> by default. A host wrapping the chat's store reads it to reach what the
@@ -2415,9 +2449,9 @@ across a reload until it has an <code>id</code>.</p>
 and any script on the origin can read it. A host that cannot accept that assigns a <code>MemoryStore</code>,
 which keeps the conversation in the page's memory and writes nothing to <code>sessionStorage</code> or
 <code>localStorage</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">MemoryStore</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">conversationStore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MemoryStore</span><span class="p">();</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">MemoryStore</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">conversationStore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MemoryStore</span><span class="p">();</span>
 </code></pre></div>
 <p><strong>What a reload loses.</strong> Everything the store holds: the transcript, the history drawer, the thread
 pointer and any navigation checkpoint. After a reload the chat opens on a new, empty thread, and an
@@ -2427,8 +2461,8 @@ default store, or a server-backed one, if you rely on that.</p>
 <p><strong>A sign-out with no <code>user-key</code>.</strong> The element purges a conversation when <code>user-key</code> changes,
 but a <code>MemoryStore</code> is yours: it is never replaced or purged for you, and a host that does not set
 <code>user-key</code> has no change to react to. On sign-out, empty it and drop what is on screen:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">store</span><span class="p">.</span><span class="nx">clear</span><span class="p">();</span><span class="w"> </span><span class="c1">// every thread, checkpoint and the active pointer</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">reload</span><span class="p">();</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">store</span><span class="p">.</span><span class="nx">clear</span><span class="p">();</span><span class="w"> </span><span class="c1">// every thread, checkpoint and the active pointer</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">reload</span><span class="p">();</span>
 </code></pre></div>
 <p>Then discard the store, or the element, with the page. <code>clear(threadId)</code> forgets one thread, as it
 does on any store.</p>
@@ -2481,7 +2515,7 @@ none of them holds a message:</p>
 theme keys hold no conversation and nothing a person typed. The open-threads key does hold thread
 titles, which derive from the first message, so a host that opens tabs and treats titles as
 sensitive removes it on sign-out:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">sessionStorage</span><span class="p">.</span><span class="nx">removeItem</span><span class="p">(</span><span class="s2">"agents-web-components.open-threads"</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">sessionStorage</span><span class="p">.</span><span class="nx">removeItem</span><span class="p">(</span><span class="s2">"agents-web-components.open-threads"</span><span class="p">);</span>
 </code></pre></div>
 <p>(Include the <code>@&lt;namespace&gt;</code> suffix if the element has an <code>id</code>, <code>user-key</code> or agent scope.) A
 <code>RemoteConversationStore</code> keeps its thread pointer and checkpoint in its <code>local</code> store, a
@@ -2491,7 +2525,7 @@ from; pass a <code>MemoryStore</code> as its third argument to keep those off th
 <p>When the server persists run checkpoints (a step store), a run
 that stopped part-way can be <strong>continued</strong> rather than restarted. Point the
 component at the run index and a checkpoints button (an arrow turning back) appears in the header:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-runs-url</span><span class="o">=</span><span class="s">"/agent/runs/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-runs-url</span><span class="o">=</span><span class="s">"/agent/runs/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The panel lists runs the server marked <strong>continuable</strong> — those with a saved
 snapshot to seed from. A run that never reached a provider-valid boundary has
