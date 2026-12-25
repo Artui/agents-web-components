@@ -159,6 +159,23 @@ const CARD_PARTS = [
   "share-status-failed",
   "share-refused",
   "shared-mark",
+  // Of a surface, its states only: a token reaches every component, and never a state.
+  "a2ui-text-caption",
+  "a2ui-image-avatar",
+  "a2ui-icon-unknown",
+  "a2ui-button-control-primary",
+  "a2ui-button-control-borderless",
+  "a2ui-choice-picker-option-chip",
+  "a2ui-choice-picker-option-selected",
+  "a2ui-choice-picker-invalid",
+  "a2ui-choice-picker-message-error",
+  "a2ui-choice-picker-message-warning",
+  "a2ui-check-box-input-invalid",
+  "a2ui-check-box-message-error",
+  "a2ui-check-box-message-warning",
+  "a2ui-text-field-input-invalid",
+  "a2ui-text-field-message-error",
+  "a2ui-text-field-message-warning",
 ].join(", ");
 
 /** What each state says under the cards; `drawn` says only that there are none. */

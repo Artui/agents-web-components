@@ -1067,8 +1067,9 @@ It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and fo
 | `tool-card-raw-toggle`, `tool-card-fields`, `tool-card-field`, `tool-card-field-label`, `tool-card-field-value`, `tool-card-field-group`, `tool-card-field-items`, `tool-card-field-item`, `tool-card-field-item-label` | The arguments in that question and their View raw control, under [the names a chat's tool card gives them](tool-calls.md#readable-arguments-and-results) |
 
 The list has the parts below of its own, and passes on each card's parts above, so
-`ag-ui-widgets::part(title)` styles the title of every card. The A2UI parts inside `surface` are not
-passed on: style those in a list with the tokens.
+`ag-ui-widgets::part(title)` styles the title of every card. Of the A2UI parts inside `surface` it
+passes on only [the states](server-pushed-ui.md#styling-a-surface), such as `a2ui-text-caption`: style the
+components themselves in a list with the tokens.
 
 | Parts | What they are |
 | --- | --- |

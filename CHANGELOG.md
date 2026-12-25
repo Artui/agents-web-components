@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A2UI: `a2ui-text-caption`, `a2ui-image-avatar`, `a2ui-icon-unknown`, `a2ui-button-control-primary`,
     `a2ui-button-control-borderless`, `a2ui-choice-picker-option-chip`, `a2ui-choice-picker-option-selected`, `-invalid`
     on `a2ui-text-field-input`, `a2ui-check-box-input` and `a2ui-choice-picker`, and `-error` and `-warning` on the
-    three inputs' messages.
+    three inputs' messages. `<ag-ui-widgets>` passes these on from its cards.
 
   They are listed for [sub-agents](https://artui.github.io/agents-web-components/tool-calls/#style-a-sub-agents-states)
   and for [surfaces](https://artui.github.io/agents-web-components/server-pushed-ui/#styling-a-surface).
