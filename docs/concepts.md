@@ -161,6 +161,15 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   host's `sendMessage()` made while that restore is in flight waits for the joined run to end and
   then goes out, ahead of any turn the composer parked; a Stop during the joined run drops it
   (`false`).
+- **The history starts over with the screen.** At the replay's opening snapshot the messages the
+  chat holds are replaced by the snapshot's, so the next request and the next save carry the
+  conversation the server sent, in its order. What the snapshot lacks of earlier turns leaves the
+  history then, as it leaves the screen: a [chart](server-pushed-ui.md), a surface or an app view
+  the server pushed and does not store, or the reasoning of a failed run. The joined run is
+  replayed whole. Until
+  the snapshot arrives both stay as they were: a replay that is refused, stopped or cut off first
+  loses nothing, and one with no opening snapshot adds its run to the conversation. A replay that
+  fails after the snapshot leaves what it had sent, on screen and in the history alike.
 - **A run the server starts on the thread on screen is joined too, when the host asks.** A
   server can start a run on a thread by itself: a child session's report wakes its parent
   thread, for example. Two opt-ins let a chat already showing that thread follow it, each needing

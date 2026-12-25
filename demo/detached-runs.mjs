@@ -52,6 +52,9 @@ const ANSWER = [
   "That is the whole answer.",
 ];
 
+// How long a replay asked for slowly waits, so the thread can be watched meanwhile.
+const LATE_REPLAY_MS = 4000;
+
 const WAKE_MS = 4000;
 const REPORT = [
   "A child reported back, ",
@@ -229,6 +232,8 @@ function startRun(res, body, queued = false, script = ANSWER) {
     text: "",
     done: false,
     detach: body.forwardedProps?.detach === true,
+    // Whether a replay of it was refused already, for the prompt that asks for that.
+    refused: false,
     cancelAt: null,
     origin: queued ? null : res,
     timer: null,
@@ -349,10 +354,26 @@ function probe(res, threadId, row) {
 /**
  * The replay: the run's start, the conversation as it stands, then the rest
  * of the log, followed live. The snapshot carries the run's own user turn,
- * which django-ag-ui's replay does not yet.
+ * which django-ag-ui's replay does not yet. A prompt that asks for it has the
+ * replay come late, or fail the first time.
  */
 function replay(res, row) {
   const { run } = row;
+  const asked = run.input.filter((message) => message.role === "user").at(-1)?.content ?? "";
+  if (/rejoin fails/i.test(asked) && !run.refused) {
+    // Once, so opening the thread again joins the run.
+    run.refused = true;
+    setTimeout(() => json(res, 503, { error: "the run log is out of reach" }), LATE_REPLAY_MS);
+    return;
+  }
+  if (/rejoin slowly/i.test(asked)) {
+    setTimeout(() => sendReplay(res, run), LATE_REPLAY_MS);
+    return;
+  }
+  sendReplay(res, run);
+}
+
+function sendReplay(res, run) {
   openStream(res);
   write(res, run.log[0]);
   write(res, { type: "MESSAGES_SNAPSHOT", messages: run.input });
