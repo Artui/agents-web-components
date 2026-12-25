@@ -16,6 +16,14 @@ function fieldOf(display: ResultDisplay, key: string): { role: string; kind?: st
   return Object.hasOwn(display.fields, key) ? display.fields[key] : undefined;
 }
 
+/** A label's value as a title. An object or a list is its JSON text: `String` can throw on one. */
+function writeTitle(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
 /** One row: its label as the title, then every other non-handle field, kinded ones first. */
 function renderRow(
   row: Record<string, unknown>,
@@ -35,7 +43,7 @@ function renderRow(
       continue;
     }
     if (field?.role === LABEL_ROLE && title === null) {
-      title = value === null || value === undefined ? "" : String(value);
+      title = writeTitle(value);
       continue;
     }
     (field?.kind === undefined ? plain : kinded).push([key, value]);

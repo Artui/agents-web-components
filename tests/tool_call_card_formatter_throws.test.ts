@@ -78,18 +78,38 @@ describe("ToolCallCard under a formatter that throws on a result", () => {
     expect(error.mock.calls).toEqual([[LOGGED, expect.any(Error)]]);
   });
 
-  it("logs a built-in redraw that fails, rather than throwing", () => {
+  it("keeps the rows and View raw when the built-in redraw fails, and logs rather than throws", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { drawn, body, land } = card(() => null);
-    // A label with its own `toString` key that is no function cannot be written as a title.
-    drawn.settle("done", '{"items":[{"number":{"toString":1}}]}');
-    land();
+    let display: ResultDisplay | undefined;
+    let fail = false;
+    const drawn = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      resultDisplay: () => display,
+      // Read in the middle of a redraw, so a throw here fails it part way.
+      nestedResult: () => {
+        if (fail) {
+          throw new Error("boom");
+        }
+        return "count";
+      },
+    });
+    drawn.settle("done", '{"items":[{"number":"INV-1"}]}');
+    const body = drawn.element.querySelector(".tool-call-result") as HTMLElement;
+    const before = body.innerHTML;
+    display = INVOICES;
+    fail = true;
 
     expect(() => drawn.refreshResult()).not.toThrow();
 
-    expect(body().querySelector(".tool-call-field")).not.toBeNull();
+    expect(body.innerHTML).toBe(before);
+    const toggles = drawn.element.querySelectorAll<HTMLButtonElement>(
+      ".tool-call-section--result .tool-call-raw-toggle",
+    );
+    expect(toggles).toHaveLength(1);
+    expect(body.getAttribute("data-formatted")).toBe("true");
+    toggles[0]?.click();
+    expect(body.textContent).toContain('"number": "INV-1"');
     expect(error.mock.calls).toEqual([
-      ["ag-ui-chat: a tool card's result could not be redrawn", expect.any(TypeError)],
+      ["ag-ui-chat: a tool card's result could not be redrawn", expect.any(Error)],
     ]);
   });
 });

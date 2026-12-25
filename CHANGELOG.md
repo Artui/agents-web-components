@@ -57,12 +57,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `"user_id"`, `"userId"`, `""`. This applies to every such list: a tool card's arguments and result, result rows
   included, and the arguments an approval, a confirmation, a widget's consent card and an MCP app's consent card list.
   A catalog's `title` is never changed, two that are equal included; a key that would read as a sibling's title shows
-  itself. Other rows look as before, and the approval card's Edit form is unchanged. Host opt-in: none.
+  itself. The fields of the approval card's Edit form are labelled by the same rule. Other rows look as before. Host
+  opt-in: none.
 
 - **A tool's result still shows when `formatToolPayload` throws on it.** The card said the call had finished and offered
   nothing to open. Calls and text after it in a restored transcript could be left undrawn, and a client-side tool that
   had run was reported to the agent as failed, with the formatter's error. The error is now logged and the built-in
   result is drawn, as is already done for a call's arguments. Host opt-in: none.
+
+- **A blank or unseen value reads as something on every card that asks about a call.** A string of only spaces or line
+  breaks drew as an empty cell; it now reads as its JSON text, quotes included: `" "`, `"\n"`. Characters that do not
+  show, or that turn the text around them, were written as escapes on a saved widget's consent card only; a
+  confirmation, an approval (its prompt, there and in the inbox, and its field labels too) and an MCP App's or
+  connector's question (the message, link and names it quotes too) now write them the same way, View raw included, as
+  does the tool card of a call once a person is asked about it. Text that uses them on purpose shows them too: a
+  family emoji reads with `\u200d` between its faces, an emoji drawn in color by a variation selector is followed by
+  `\ufe0f`, and Arabic, Hebrew and Persian text shows its direction marks (`\u200f`) and zero-width non-joiners
+  (`\u200c`). What is sent is unchanged, edit fields hold the real text, and a tool card nobody is asked about draws
+  as before. Host opt-in: none.
+
+- **A result whose row label is an object or a list opens.** Such a label could throw as the row's title was written,
+  leaving the result with nothing to open; it is now titled by its JSON text. A card redrawn under a tool catalog that
+  lands late also keeps its View raw control when that redraw fails, where the control went and the old rows stayed.
+  Host opt-in: none.
 
 ## [0.65.0] — 2026-12-25
 

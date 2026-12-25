@@ -1,4 +1,5 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
+import { escapeUnseen } from "../ui/interrupts/escape_unseen.js";
 import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import type { ToolPayloadFormatter, ToolPayloadSource } from "../ui/progress/tool_call_card.js";
 import type { UiStrings } from "../ui/ui_strings.js";
@@ -82,22 +83,28 @@ function card(
   let raw: HTMLButtonElement | null = null;
   if (request.method === "ui/message") {
     body.textContent = strings.mcpAppConfirmMessage;
-    detail.textContent = request.text;
+    detail.textContent = escapeUnseen(request.text);
   } else if (request.method === "ui/open-link") {
     const { name, host } = request.connector;
     const linkHost = new URL(request.url).host;
-    body.textContent = fillUiString(strings.connectorViewConfirmLink, { name, host, linkHost });
-    detail.textContent = request.url;
+    body.textContent = fillUiString(strings.connectorViewConfirmLink, {
+      name: escapeUnseen(name),
+      host,
+      linkHost,
+    });
+    detail.textContent = escapeUnseen(request.url);
   } else if (request.connector !== undefined) {
     const { name, host } = request.connector;
     body.textContent = fillUiString(strings.connectorViewConfirmTool, {
-      name,
+      name: escapeUnseen(name),
       host,
-      tool: request.name,
+      tool: escapeUnseen(request.name),
     });
     raw = list(request, { kind: "connector", name, host });
   } else {
-    body.textContent = fillUiString(strings.mcpAppConfirmTool, { tool: request.name });
+    body.textContent = fillUiString(strings.mcpAppConfirmTool, {
+      tool: escapeUnseen(request.name),
+    });
     raw = list(request, { kind: "mcp-app" });
     detail.hidden = Object.keys(request.arguments).length === 0;
   }
@@ -119,7 +126,8 @@ function card(
  * may act. One card at a time, in the order the view asked; nothing is focused,
  * so a keystroke meant for the composer cannot answer it. A tool's arguments are
  * what the host's `format` draws, or a labelled list in `locale`, with View raw for
- * the exact call.
+ * the exact call. Each character a person cannot see in what the view or its server wrote is
+ * its escape on the card; what `request` sends is unchanged.
  */
 export function viewConsent(
   stage: HTMLElement,

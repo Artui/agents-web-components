@@ -1,8 +1,8 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { nameState } from "../name_state.js";
-import { prettifyToolName } from "../progress/prettify_tool_name.js";
+import { labelKeys } from "../progress/label_keys.js";
 import type { UiStrings } from "../ui_strings.js";
-import { escapeControls } from "./escape_controls.js";
+import { escapeUnseen } from "./escape_unseen.js";
 
 /** What a field now holds, or null when it holds nothing its argument can take. */
 type FieldRead = { readonly value: unknown } | null;
@@ -196,17 +196,15 @@ export function buildApprovalFields(
   root.className = "approval-fields";
   root.setAttribute("part", "approval-fields");
   const fields = new Map<string, Entry>();
-  for (const [key, value] of Object.entries(args)) {
+  const keys = Object.keys(args).filter((key) => displays.get(key)?.hidden !== true);
+  for (const [key, label] of labelKeys(keys, displays, escapeUnseen)) {
+    const value = args[key];
     const display = displays.get(key) ?? {};
-    if (display.hidden === true) {
-      continue;
-    }
     const kept = previous?.edited(key);
     const field = kept?.field ?? fieldFor(value, display, strings);
     if (field === null) {
       return null;
     }
-    const label = display.title ?? prettifyToolName(escapeControls(key));
     const row = document.createElement("label");
     row.className = "approval-field";
     row.setAttribute("part", `approval-field approval-field-kind-${field.kind}`);
