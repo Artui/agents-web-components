@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Marked, Parser } from "marked";
-import { describe, expect, it } from "vitest";
+import { Lexer, Marked, Parser, Tokenizer } from "marked";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readMarkdown } from "../src/ui/transcript/read_markdown.js";
 
 const plain = new Marked({ gfm: true, breaks: true });
@@ -73,6 +73,31 @@ const docs = (): string[] =>
 // The texts are sized to the limit, and a CI runner under coverage takes over 5 seconds for some. How
 // long the page may take is tested in render_markdown_hang.test.ts.
 describe("readMarkdown", { timeout: 20_000 }, () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each(["_a@b.c", "__a@b.c", "x_ _a@b.c", "(_a@b.c)", "_a@b.c_", "a_b@c.d"])(
+    "reads the address in %s as marked does",
+    (text) => {
+      expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
+    },
+  );
+
+  // marked 18.4.3 and later look for an address another way, and link `_a@b.c` whole, once one of these
+  // is not its own. The version locked here does not, so the texts above read right either way.
+  it("leaves marked its own rules and methods for an address", () => {
+    const reading = vi.spyOn(Lexer.prototype, "inlineTokens");
+    readMarkdown("a");
+    const { tokenizer } = reading.mock.contexts[0] as unknown as { tokenizer: Tokenizer };
+    const own = new Tokenizer();
+    new Lexer({ gfm: true, breaks: true, tokenizer: own });
+    expect(tokenizer.url).toBe(own.url);
+    expect(tokenizer.inlineText).toBe(own.inlineText);
+    expect(tokenizer.rules.inline.url).toBe(own.rules.inline.url);
+    expect(tokenizer.rules.inline.text).toBe(own.rules.inline.text);
+  });
+
   it.each([
     ["a long answer with nested lists", SECTION.repeat(150)],
     ["a list 100 levels deep", lines(100, (index) => `${"  ".repeat(index)}- ${SENTENCE}`)],

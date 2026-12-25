@@ -154,6 +154,10 @@ class MeteredTokenizer extends Tokenizer {
    * Emphasis is charged by its rules too: for each mark that may open some, the parser goes over the
    * marks after it until one closes it. An `emStrong` or `del` of ours would make the parser prepare
    * every text for them, one without a mark included.
+   *
+   * The look for an e-mail address is charged there too: 18.4.0 tries that rule at each place it looks
+   * from. 18.4.2 and later look only once, and 18.4.3 and later link `_a@b.c` otherwise once `url` or
+   * `inlineText` is ours, the method or the rule.
    */
   watchRules(): void {
     const { block, inline, other } = this.rules;
@@ -174,8 +178,9 @@ class MeteredTokenizer extends Tokenizer {
       inline: {
         ...inline,
         // Tried at each mark of a run in turn, and reads to the run's end every time.
-        emStrongLDelim: watched(inline.emStrongLDelim, (_src, found) => {
+        emStrongLDelim: watched(inline.emStrongLDelim, (src, found) => {
           this.spend(found.length * OPENER_MARK);
+          this.#lookForAddress(src);
         }),
         emStrongRDelimAst: closer(inline.emStrongRDelimAst, "*", CLOSER_MARK),
         emStrongRDelimUnd: closer(inline.emStrongRDelimUnd, "_", CLOSER_MARK),
@@ -198,6 +203,20 @@ class MeteredTokenizer extends Tokenizer {
           }),
       },
     };
+  }
+
+  /**
+   * Charges for a look for an e-mail address at the start of `src`, which goes to the end of the word. A
+   * long word is cut at each `_` or `http` in it, and at every letter where an `@` follows that makes no
+   * address, and is looked at again from there.
+   */
+  #lookForAddress(src: string): void {
+    if (src.length <= this.address.name) {
+      const end = src.search(ADDRESS_END);
+      const domain = src[end] === "@" ? 1 + src.slice(end + 1).search(ADDRESS_END) : 0;
+      this.address = { name: src.length - end, after: src.length - end - domain };
+    }
+    this.spend((src.length - this.address.after) * ADDRESS);
   }
 
   /**
@@ -245,21 +264,6 @@ class MeteredTokenizer extends Tokenizer {
     this.spend((src.length - after) / 5 + lines * 3);
     this.look = { after, lines: lines - 1 };
     return super.lheading(src);
-  }
-
-  /**
-   * Tried wherever nothing else starts. The parser looks there for an e-mail address, here and in its
-   * rule for links, and each look goes to the end of the word. A long word is cut at each `_` or
-   * `http` in it, and at every letter where an `@` follows that makes no address.
-   */
-  override inlineText(src: string): Tokens.Text | undefined {
-    if (src.length <= this.address.name) {
-      const end = src.search(ADDRESS_END);
-      const domain = src[end] === "@" ? 1 + src.slice(end + 1).search(ADDRESS_END) : 0;
-      this.address = { name: src.length - end, after: src.length - end - domain };
-    }
-    this.spend((src.length - this.address.after) * ADDRESS);
-    return super.inlineText(src);
   }
 }
 
