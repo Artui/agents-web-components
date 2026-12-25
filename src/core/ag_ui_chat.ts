@@ -1687,6 +1687,7 @@ export class AgUiChat extends HTMLElement {
           }) ?? null
         );
       },
+      approvalsUnknown: (threadId) => this.#follower.approvalsUnknown(threadId),
       reattach: () => {
         const client = this.#ensureClient();
         if (client.canReattach) {

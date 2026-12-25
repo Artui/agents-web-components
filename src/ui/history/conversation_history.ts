@@ -174,6 +174,11 @@ export interface ConversationHistoryHost {
    * and `data-threads-url`.
    */
   readonly runningOnServer: (threadId: string) => Promise<boolean> | null;
+  /**
+   * The store could not say what `threadId`'s run waits on. Whether it may be waiting, so that the
+   * next check restores the thread again: not when {@link runningOnServer} heard that it is over.
+   */
+  readonly approvalsUnknown: (threadId: string) => boolean;
   /** Join the run in flight on the thread on screen, through the conversation's own client. */
   readonly reattach: () => void;
   /** Offer the approvals the thread on screen's run is parked on, and resume it with the answers. */
@@ -1183,7 +1188,7 @@ export class ConversationHistory {
         return;
       }
       const approvals = answered ?? NO_APPROVALS;
-      const unknown = answered === null;
+      const unknown = answered === null && this.#host.approvalsUnknown(threadId);
       let drawn: (() => void) | null = null;
       let called: readonly string[] = [];
       if (inPlace !== undefined) {
