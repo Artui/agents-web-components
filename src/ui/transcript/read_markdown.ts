@@ -56,8 +56,9 @@ const ADDRESS = 1 / 5;
 
 /**
  * Where the parser's rule for text looks for spaces before a line's end: at each space of a run, reading
- * the rest of the run every time. The rule also looks for them after each other character, `[^ ](?= *\n)`,
- * and that finds the same end first, so without this look it matches the same.
+ * the rest of the run every time. The rule also looks for them after its first mark or character,
+ * `(?= *\n)`, and after each other one, `[^ ](?= *\n)`. Those find the same end first, so without this look
+ * it matches the same.
  */
 const SPACES_BEFORE_END = "| *\\n|";
 
