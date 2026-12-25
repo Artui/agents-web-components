@@ -16,7 +16,8 @@ are runtime dependencies.
 **A message whose HTML nests too deep, or leaves too many formatting tags open, is drawn as typed**,
 because a browser takes time quadratic in either and can hang or crash the tab. The whole message is
 then one paragraph of characters with its line breaks, none of its markdown formatted, its code fences
-included. So is a text nested past what the markdown parser can read. The two limits on the HTML:
+included. So is a text nested past what the markdown parser can read, or
+too slow for it, as below. The two limits on the HTML:
 
 - **1,000 elements open at once.** An element whose end tag is left out or comes out of order counts as
   still open (an `<li>`, `<p>`, `<dt>` or `<dd>` is closed by the next of its kind), and every
@@ -28,6 +29,16 @@ included. So is a text nested past what the markdown parser can read. The two li
 What a code fence or a code span holds is text and counts for nothing, so a long HTML listing in a fence
 draws as a listing. The count errs towards more: where it cannot be sure a tag ended, as with a `>` in a
 quoted attribute that follows an HTML comment or a `<style>`, it takes the tag as never closed.
+
+**A message too slow to read is drawn as typed too**, and stays as typed in a thread's preview. The markdown
+parser reads a nested block again at every level, so a short message could hold the page for seconds. The limit counts work and not time, so a message is drawn the same on every machine.
+It is far above what an answer holds: of 3,551 markdown files, the slowest took a fifth of it. What
+reaches it, about:
+
+- a list 390 levels deep, one item on each line;
+- 1,500 lines of 70 characters under one bullet, with no blank line and not in a code fence;
+- 18 lines quoted one level less each, from `>` 18 times down to one;
+- 3 MB of ordinary markdown.
 
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.
