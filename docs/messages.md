@@ -50,12 +50,13 @@ What reaches it, about:
 - 14,000 `*` or `_` in a row, with one after them that closes emphasis;
 - one word of 17,000 letters with `!@` after them, or 24 KB of `_ab_` repeated. A word of base64 or a URL reads
   fast at 64 KB, and the message around it is formatted;
+- 15,000 spaces or tabs in a row right after a `-` or `*` bullet;
 - 3 MB of ordinary markdown.
 
 The limit covers nested blocks, lines under a bullet, tables, emphasis and the look for an e-mail address, and not every
 text the parser is slow on.
 
-A long run of spaces in one line needs no limit. With line breaks kept, the parser looks for a line's end from each
+A long run of spaces within a line's text needs no limit. With line breaks kept, the parser looks for a line's end from each
 space and reads the rest of the run every time. The component has it look once for each run, so a line with 256 KB of spaces reads at
 once and is formatted, whether the run is in a sentence, in emphasis, in a link, in a table's cell or at the line's end.
 Tabs were never slow.
