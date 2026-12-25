@@ -2475,10 +2475,17 @@ What reaches it, about:</p>
 <li>one word of 17,000 letters with <code>!@</code> after them, 24 KB of <code>_ab_</code> repeated, 45 KB of a path like <code>some_long_name/</code>
   repeated, or 200 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
   formatted;</li>
+<li>15,000 spaces or tabs in a row right after the <code>-</code> or <code>*</code> that starts a list;</li>
+<li>900 KB of spaces in a row within a line;</li>
 <li>3 MB of ordinary markdown.</li>
 </ul>
-<p>The limit covers nested blocks, lines under a bullet, tables, emphasis and the look for an e-mail address, and not every
-text the parser is slow on. A URL that ends in 128 KB of <code>_</code>, <code>*</code> or <code>)</code> still holds the page for about 5 seconds.</p>
+<p>The limit covers nested blocks, lines under a bullet, tables, emphasis, runs of spaces and the look for an e-mail address,
+and not every text the parser is slow on. A URL that ends in 128 KB of <code>_</code>, <code>*</code> or <code>)</code> still holds the page for about 5
+seconds.</p>
+<p>A long run of spaces within a line's text is formatted too, up to about 900 KB. With line breaks kept, the parser looks
+for a line's end from each space of a run, and reads the rest of the run every time. The component has it read a run of
+1,000 or more in pieces, so a line with 256 KB of spaces is drawn in about a tenth of a second, whether the run is in a
+sentence, in emphasis, in a link, in a table's cell or at the line's end. Tabs were never slow.</p>
 <p>An animated 3-dot "thinking" indicator (<code>role="status"</code>, with an aria-label) appears before the
 first token and between tool rounds, honouring <code>prefers-reduced-motion</code>. It has no public API.</p>
 <h3 id="links-in-an-answer">Links in an answer<a class="headerlink" href="#links-in-an-answer" title="Permanent link">&para;</a></h3>
