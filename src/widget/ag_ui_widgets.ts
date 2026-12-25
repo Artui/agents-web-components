@@ -35,7 +35,16 @@ import type {
   WidgetStringsInput,
   WidgetsLoadedDetail,
 } from "./types.js";
-import { button, inTime, isOfMount, part, requestAs, UNANSWERED, write } from "./utils.js";
+import {
+  button,
+  inTime,
+  isOfMount,
+  markFailed,
+  part,
+  requestAs,
+  UNANSWERED,
+  write,
+} from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
@@ -88,6 +97,7 @@ const CARD_PARTS = [
   "withheld",
   "unread",
   "status",
+  "status-failed",
   "retry",
   "frozen",
   "consent",
@@ -124,6 +134,7 @@ const CARD_PARTS = [
   "export-cancel",
   "export-format",
   "export-status",
+  "export-status-failed",
   "delete",
   "delete-question",
   "delete-prompt",
@@ -131,6 +142,7 @@ const CARD_PARTS = [
   "delete-cancel",
   "delete-agree",
   "delete-status",
+  "delete-status-failed",
   "share",
   "share-question",
   "share-prompt",
@@ -140,6 +152,7 @@ const CARD_PARTS = [
   "share-cancel",
   "share-agree",
   "share-status",
+  "share-status-failed",
   "share-refused",
   "shared-mark",
 ].join(", ");
@@ -793,6 +806,7 @@ export class AgUiWidgets extends HTMLElement {
     const left = this.#left;
     write(this.#heard, left && fillUiString(strings[left.said], { title: left.row.title }));
     this.#messages.toggleAttribute("data-failed", failed);
+    markFailed(this.#status, "widgets-status", failed);
     this.#retry.textContent = strings.retry;
     if (!failed && this.#root.activeElement === this.#retry) {
       this.#messages.focus();

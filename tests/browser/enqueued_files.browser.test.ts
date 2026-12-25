@@ -18,6 +18,7 @@ import type {
 } from "../../src/core/conversation_store.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import fixture from "../fixtures/enqueued_files.json";
+import split from "../fixtures/enqueued_files_split.json";
 import { ENDPOINT, replay, shadow } from "../helpers/recorded_wire.js";
 
 interface Recorded {
@@ -149,11 +150,21 @@ describe("a model's file in the messages a run took in", () => {
     expect(heard).toEqual([]);
   });
 
-  // The server keeps this delivery as messages of its own, so the reload draws the file from there.
-  it.each(WAYS)("shows once when its model also said something, %s", async (_, open) => {
+  it.each(WAYS)("stays among them when its model also said something, %s", async (_, open) => {
     const el = await open(fixture.worded);
 
+    expect(delivered(el)).toEqual([
+      expect.stringContaining("message message--assistant"),
+      "model-file",
+      "message message--user",
+      "enqueued-messages-note",
+    ]);
+    expect(texts(el, ".enqueued-messages .message--assistant").map((t) => t?.trim())).toEqual([
+      "Here you are.",
+    ]);
     expect(texts(el, ".messages .model-file-name")).toEqual(["image.png"]);
+    const [image] = all<HTMLImageElement>(el, ".enqueued-messages img") as [HTMLImageElement];
+    await expect.poll(() => image.naturalWidth).toBe(96);
   });
 
   it("leaves the removal notice once the server has cleaned it out", async () => {
@@ -192,4 +203,23 @@ describe("a model's file in the messages a run took in", () => {
       }
     },
   );
+});
+
+describe("a thread stored before django-ag-ui 0.120.0, with a model's text and file apart", () => {
+  it("draws the file once, among the thread's own messages", async () => {
+    const el = await mount(split.worded.stored);
+
+    expect(all(el, ".enqueued-messages")).toEqual([]);
+    expect(texts(el, ".messages .message--assistant").map((t) => t?.trim())).toEqual([
+      "Here you are.",
+      "Done.",
+    ]);
+    expect(texts(el, ".messages .message--user")).toEqual([
+      "hi",
+      "Use that picture in the summary",
+    ]);
+    expect(texts(el, ".messages .model-file-name")).toEqual(["image.png"]);
+    const [image] = all<HTMLImageElement>(el, ".messages .model-file img") as [HTMLImageElement];
+    await expect.poll(() => image.naturalWidth).toBe(96);
+  });
 });

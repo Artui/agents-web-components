@@ -64,6 +64,7 @@ describe("renderChildSessionMessage", () => {
       },
       DEFAULT_UI_STRINGS,
       false,
+      "helper",
     );
     expect(card.querySelector(".child-report-body")?.textContent).toBe("all done");
     expect(card.querySelector(".child-report-body")?.getAttribute("part")).toBe(
@@ -81,6 +82,7 @@ describe("renderChildSessionMessage", () => {
       { origin: "task_output", agentName: "helper", threadId: "", body: "all done", outcome: "ok" },
       DEFAULT_UI_STRINGS,
       false,
+      "helper",
     );
     const toggle = card.querySelector<HTMLButtonElement>(".child-report-toggle");
     toggle?.click();
@@ -94,6 +96,7 @@ describe("renderChildSessionMessage", () => {
       { origin: "task_question", agentName: "helper", threadId: "", body: "which?", outcome: null },
       DEFAULT_UI_STRINGS,
       false,
+      "helper",
     );
     expect(card.querySelector(".child-report-link")).toBeNull();
     expect(card.hasAttribute("data-outcome")).toBe(false);

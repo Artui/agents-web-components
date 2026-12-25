@@ -26,8 +26,10 @@ from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 from pydantic_ai.toolsets import FunctionToolset
 
 # Run from the repository root:
-#   uv run --no-project --with 'django-ag-ui==0.118.0' \
+#   uv run --no-project --with 'django-ag-ui==0.124.0' \
 #       python scripts/record_enqueued_files_fixture.py
+# enqueued_files_split.json is this script's output under 0.118.0, which stored a delivery whose model
+# also said something as separate messages. Threads saved then stay so: keep that file as it is.
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 OUT = FIXTURES / "enqueued_files.json"
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"

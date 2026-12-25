@@ -21,7 +21,7 @@ async function flush(): Promise<void> {
 
 function badges(el: Element): (string | null)[] {
   return [...(el.shadowRoot as ShadowRoot).querySelectorAll(".skill-row")].map(
-    (row) => row.querySelector("[part='skill-scope']")?.textContent ?? null,
+    (row) => row.querySelector("[part~='skill-scope']")?.textContent ?? null,
   );
 }
 

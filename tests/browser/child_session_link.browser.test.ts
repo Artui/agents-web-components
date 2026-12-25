@@ -189,6 +189,17 @@ describe("the child-session link's colour (real browser)", () => {
     expect(drawn(el, LINK)).toEqual([DANGER, DANGER, "underline"]);
   });
 
+  it("takes a page's colour, and for a waiting child the one of the later rule", async () => {
+    const el = await mount("", true);
+    const color = () => getComputedStyle(find(el, LINK)).color;
+    const sheet = document.createElement("style");
+    document.body.append(sheet);
+    sheet.textContent = `ag-ui-chat::part(child-session-link) { color: rgb(1, 2, 3); }`;
+    expect(color()).toBe("rgb(1, 2, 3)");
+    sheet.textContent += `ag-ui-chat::part(child-session-link-waiting) { color: rgb(4, 5, 6); }`;
+    expect(color()).toBe("rgb(4, 5, 6)");
+  });
+
   it.each(THEMES)("thickens its underline on hover under %j", async (theme) => {
     const el = await mount(theme);
     const link = find(el, LINK);

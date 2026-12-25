@@ -46,7 +46,7 @@ async function open(
   await flush();
   const badges = () =>
     [...view.element.querySelectorAll(".skill-row")].map((row) => {
-      const badge = row.querySelector<HTMLElement>("[part='skill-scope']");
+      const badge = row.querySelector<HTMLElement>("[part~='skill-scope']");
       return badge === null ? null : [badge.dataset["scope"], badge.textContent];
     });
   return { view, stub, badges };
@@ -65,7 +65,7 @@ describe("the skill editor's scope badge", () => {
     const { view } = await open([PERSONAL as EditorSkill]);
     const name = view.element.querySelector(".skill-row-name") as HTMLElement;
     expect(name.textContent).toBe("/weekly-report");
-    expect(name.nextElementSibling?.getAttribute("part")).toBe("skill-scope");
+    expect(name.nextElementSibling?.getAttribute("part")).toBe("skill-scope skill-scope-personal");
   });
 
   it("draws nothing for a skill the server gave no scope", async () => {

@@ -1,6 +1,7 @@
 import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
 import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import type { ResultDisplay } from "../../tools/parse_result_display.js";
+import { escapeControls } from "../interrupts/escape_controls.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
 import { drawHostPayload } from "./draw_host_payload.js";
@@ -275,6 +276,8 @@ export class ToolCallCard {
    * still exist when the user is asked to approve, edit or deny the call.
    */
   readonly args: Record<string, unknown>;
+  /** What the person approved in place of {@link args}; only the approval that edits them knows it. */
+  approvedArgs: Record<string, unknown> | undefined;
   /** The raw tool name, kept for the payloads handed to {@link ToolPayloadFormatter}. */
   readonly #name: string;
   readonly #formatPayload: ToolPayloadFormatter | null;
@@ -549,9 +552,9 @@ export class ToolCallCard {
   }
 
   /**
-   * Draw the arguments unrounded, each empty value in its own words, from now on: a person is
-   * asked to approve this call, and this list may be all they read. The host's formatter is
-   * asked again, told so, even over a region it drew. Never throws, as {@link refreshArguments}.
+   * Draw the arguments unrounded, each empty value in its own words and each control character
+   * as its escape, from now on: a person is asked to approve this call, and may read only this.
+   * The host's formatter is asked again, told so, even over a region it drew. Never throws, as {@link refreshArguments}.
    */
   showExactArguments(): void {
     if (!this.#exactArguments) {
@@ -684,10 +687,17 @@ export class ToolCallCard {
     rows?: ResultDisplay,
   ): boolean {
     const { body } = section;
-    if (this.#formatPayload !== null && drawHostPayload(body, this.#formatPayload, payload)) {
+    const asked = payload.kind === "arguments" && payload.asked === true;
+    // Absent, each of the two that draws leaves the text as it came.
+    const written = asked ? escapeControls : undefined;
+    const exact = asked ? escapeControls(raw) : raw;
+    if (
+      this.#formatPayload !== null &&
+      drawHostPayload(body, this.#formatPayload, payload, written)
+    ) {
       markPayload(body, true);
-      if (payload.kind === "arguments" && payload.asked === true) {
-        section.head.append(rawPayloadToggle(body, raw, this.#strings));
+      if (asked) {
+        section.head.append(rawPayloadToggle(body, exact, this.#strings));
       }
       return true;
     }
@@ -695,14 +705,14 @@ export class ToolCallCard {
       (rows === undefined
         ? null
         : renderResultRows(value, rows, this.#strings, display.locale, display.nested)) ??
-      renderReadablePayload(value, this.#strings, display);
+      renderReadablePayload(value, this.#strings, display, written);
     if (list === null) {
-      body.textContent = raw;
+      body.textContent = exact;
       markPayload(body, false);
       return false;
     }
     body.replaceChildren(list);
-    section.head.append(rawPayloadToggle(body, raw, this.#strings));
+    section.head.append(rawPayloadToggle(body, exact, this.#strings));
     return false;
   }
 

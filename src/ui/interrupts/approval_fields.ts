@@ -1,6 +1,7 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { prettifyToolName } from "../progress/prettify_tool_name.js";
 import type { UiStrings } from "../ui_strings.js";
+import { escapeControls } from "./escape_controls.js";
 
 /** What a field now holds, or null when it holds nothing its argument can take. */
 type FieldRead = { readonly value: unknown } | null;
@@ -10,6 +11,13 @@ interface Field {
   readonly kind: "text" | "number" | "checkbox" | "select" | "date";
   readonly control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
   readonly read: () => FieldRead;
+}
+
+/** A field in a form, with its label and what it showed before anyone touched it. */
+interface Entry {
+  readonly field: Field;
+  readonly label: string;
+  readonly shown: string;
 }
 
 /** What the form read: the edited arguments, or the first field that refused. */
@@ -24,6 +32,8 @@ export interface ApprovalFields {
   readonly focus: () => void;
   /** The arguments as the fields now say, in the call's key order; marks a refusing field invalid. */
   readonly read: () => ApprovalFieldsRead;
+  /** The field of `key` if the person has changed it, for a form built over this one to keep. */
+  readonly edited: (key: string) => Entry | undefined;
 }
 
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -158,11 +168,15 @@ function fieldFor(value: unknown, display: ArgumentDisplay, strings: UiStrings):
  * argument's choices a select over their titles, a calendar day under a `date`
  * format a date field, anything else text. A hidden argument gets no field, and
  * a field left alone, reads back as it came. Every label and choice lands as a text node.
+ *
+ * Over a `previous` form, a field the person changed moves here with its control, under
+ * the new label. Ask that form to build only what builds without it, or it loses controls.
  */
 export function buildApprovalFields(
   args: Record<string, unknown>,
   displays: ArgumentDisplays | undefined,
   strings: UiStrings,
+  previous?: ApprovalFields,
 ): ApprovalFields | null {
   if (displays === undefined) {
     return null;
@@ -170,17 +184,18 @@ export function buildApprovalFields(
   const root = document.createElement("div");
   root.className = "approval-fields";
   root.setAttribute("part", "approval-fields");
-  const fields = new Map<string, { field: Field; label: string; shown: string }>();
+  const fields = new Map<string, Entry>();
   for (const [key, value] of Object.entries(args)) {
     const display = displays.get(key) ?? {};
     if (display.hidden === true) {
       continue;
     }
-    const field = fieldFor(value, display, strings);
+    const kept = previous?.edited(key);
+    const field = kept?.field ?? fieldFor(value, display, strings);
     if (field === null) {
       return null;
     }
-    const label = display.title ?? prettifyToolName(key);
+    const label = display.title ?? prettifyToolName(escapeControls(key));
     const row = document.createElement("label");
     row.className = "approval-field";
     row.setAttribute("part", "approval-field");
@@ -194,7 +209,7 @@ export function buildApprovalFields(
     field.control.setAttribute("part", "approval-field-input");
     row.append(text, field.control);
     root.append(row);
-    fields.set(key, { field, label, shown: stateOf(field.control) });
+    fields.set(key, { field, label, shown: kept?.shown ?? stateOf(field.control) });
   }
   const [first] = fields.values();
   if (first === undefined) {
@@ -203,6 +218,12 @@ export function buildApprovalFields(
   return {
     root,
     focus: () => first.field.control.focus(),
+    edited: (key) => {
+      const entry = fields.get(key);
+      return entry !== undefined && stateOf(entry.field.control) !== entry.shown
+        ? entry
+        : undefined;
+    },
     read: () => {
       for (const { field } of fields.values()) {
         field.control.removeAttribute("aria-invalid");

@@ -125,12 +125,15 @@ refused save shows the server's message (`{"error"}`) under the field its `"fiel
 With a server whose skill policy that defines `scope(request, skill)`, each editor entry
 carries `scope`, and the row draws a badge after the skill's name: **Personal** for `"personal"`,
 **Company** for `"shared"`. An entry without `scope` (an older server, or a policy without the
-method) draws no badge, as before. The badge is the part `skill-scope`, with the value in
-`data-scope`, so a host can style each scope:
+method) draws no badge, as before. The badge is the part `skill-scope`, and also
+`skill-scope-<value>`, so a host can style each scope:
 
 ```css
-ag-ui-chat::part(skill-scope) { color: var(--ag-ui-muted); }
+ag-ui-chat::part(skill-scope) { color: gray; }
+ag-ui-chat::part(skill-scope-shared) { color: teal; }
 ```
+
+A space in a value is a `-` in the part's name: `"night shift"` is `skill-scope-night-shift`.
 
 The words are strings keyed `skillScope:<value>`. Override the two the component knows, or name a
 label for a scope your own policy returns; a scope with no label draws no badge, since its raw value

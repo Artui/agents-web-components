@@ -3,8 +3,10 @@ import { fillUiString } from "../fill_ui_string.js";
 import { renderConnectorProvenance } from "../progress/connector_provenance.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
-import { buildApprovalFields } from "./approval_fields.js";
+import { type ApprovalFields, buildApprovalFields } from "./approval_fields.js";
+import { escapeControls } from "./escape_controls.js";
 import { focusWhenFree } from "./focus_when_free.js";
+import type { RedrawableCard } from "./redrawable_card.js";
 
 /** What the inline approval card displays for one server-side-tool interrupt. */
 export interface ApprovalRequest {
@@ -112,7 +114,7 @@ export type ApprovalRenderer = (
 export function requestApproval(
   host: Node & ParentNode,
   request: ApprovalRequest,
-  options: ApprovalOptions = {},
+  options: ApprovalOptions & RedrawableCard = {},
 ): Promise<boolean> {
   const strings = options.strings ?? DEFAULT_UI_STRINGS;
   return new Promise<boolean>((resolve) => {
@@ -129,7 +131,11 @@ export function requestApproval(
     const body = document.createElement("div");
     body.className = "approval-body";
     body.setAttribute("part", "approval-body");
-    body.textContent = request.message ?? strings.approvalPrompt;
+    // A server writes the call's raw arguments into its prompt.
+    body.textContent =
+      typeof request.message === "string"
+        ? escapeControls(request.message)
+        : strings.approvalPrompt;
 
     const provenance = renderConnectorProvenance(options.metadata, strings);
     const always = buildAlwaysAllow(provenance, options, strings);
@@ -179,6 +185,15 @@ export function requestApproval(
       actions,
     );
     host.appendChild(card);
+    const redraw = editor?.redraw;
+    if (redraw !== undefined) {
+      options.onDrawn?.((display) => {
+        // An answered card is the record of what was answered.
+        if (!settled) {
+          redraw(display);
+        }
+      });
+    }
     if (options.signal?.aborted === true) {
       // The run was cancelled before the card could ask; record the denial.
       close(false);
@@ -277,6 +292,65 @@ function refuse(error: HTMLElement, message: string, control: HTMLElement): fals
   return false;
 }
 
+/** The editable-arguments region of an approval card. */
+interface Editor {
+  readonly root: HTMLElement;
+  /** Send what was edited; false when it cannot be read, and the card stays open. */
+  readonly commit: () => boolean;
+  /** Draw the list, and the fields if any, under another `display`; absent with no list. */
+  readonly redraw?: (display: PayloadDisplay) => void;
+}
+
+/** Which of `among` has focus, or `undefined`. */
+function focusedOf<T extends Element>(among: Iterable<T>): T | undefined {
+  return [...among].find((node) => (node.getRootNode() as ShadowRoot).activeElement === node);
+}
+
+/** Put focus on the card, never a button, when a redraw took what held it. */
+function holdFocus(root: HTMLElement): void {
+  (root.parentElement as HTMLElement).focus({ preventScroll: true });
+}
+
+/** The row of `key` in a field form, whatever characters the key holds. */
+function fieldRow(form: ApprovalFields, key: string | undefined): HTMLElement | undefined {
+  return [...form.root.querySelectorAll<HTMLElement>(".approval-field")].find(
+    (row) => row.dataset["key"] === key,
+  );
+}
+
+/**
+ * Put what `build` returns where `shown` is, with the caret or focus in the same
+ * argument's field. A field that is gone leaves focus on the card.
+ */
+function replaceFields(
+  root: HTMLElement,
+  shown: ApprovalFields,
+  build: () => ApprovalFields,
+): ApprovalFields {
+  const held = focusedOf(shown.root.querySelectorAll<HTMLInputElement>(".approval-field-input"));
+  const key = held?.closest<HTMLElement>(".approval-field")?.dataset["key"];
+  // Null on a control with no caret, and undefined on a select.
+  const start = held?.selectionStart;
+  const end = held?.selectionEnd;
+  const direction = held?.selectionDirection;
+  // Built only now: a control it takes over loses focus as it moves.
+  const next = build();
+  shown.root.replaceWith(next.root);
+  if (held === undefined) {
+    return next;
+  }
+  const control = fieldRow(next, key)?.querySelector<HTMLInputElement>(".approval-field-input");
+  if (control === null || control === undefined) {
+    holdFocus(root);
+    return next;
+  }
+  control.focus({ preventScroll: true });
+  if (typeof start === "number" && typeof control.selectionStart === "number") {
+    control.setSelectionRange(start, end as number, direction as "none");
+  }
+  return next;
+}
+
 /**
  * The editable-arguments region, or `null` when this card does not offer one.
  *
@@ -284,13 +358,18 @@ function refuse(error: HTMLElement, message: string, control: HTMLElement): fals
  * empty values exact, and Edit as JSON opens the JSON field. With an argument
  * projection (`options.display.arguments`) and a flat call, Edit opens a field per
  * argument too. With nothing to list (no argument, or every one hidden) the JSON
- * field shows at once.
+ * field shows at once. The list spells out control characters; the fields and the
+ * JSON field hold the real text, which is what an edit sends.
+ *
+ * A redraw under another projection keeps what the person typed: the JSON field is
+ * not touched, and an edited field moves under its new label. A field now hidden is
+ * dropped, edit and all, and its argument goes back as it came.
  */
 function buildEditor(
   request: ApprovalRequest,
   options: ApprovalOptions,
   strings: UiStrings,
-): { root: HTMLElement; commit: () => boolean } | null {
+): Editor | null {
   const { onEdit, display } = options;
   const args = request.args;
   if (onEdit === undefined || args === undefined) {
@@ -335,14 +414,20 @@ function buildEditor(
     return true;
   };
 
-  const asked: PayloadDisplay = { ...display, nested: "expand", exact: true };
-  const list = renderReadablePayload(args, strings, asked);
-  const form = buildApprovalFields(args, display?.arguments, strings);
-  if (list === null || list.childElementCount === 0) {
+  const drawList = (shown: PayloadDisplay | undefined): HTMLElement | null => {
+    const asked: PayloadDisplay = { ...shown, nested: "expand", exact: true };
+    return renderReadablePayload(args, strings, asked, escapeControls);
+  };
+  // The rows rather than their containers, which opening a mode hides.
+  const markup = (shown: HTMLElement, fields: ApprovalFields | null): string =>
+    shown.innerHTML + (fields?.root.innerHTML ?? "");
+  const first = drawList(display);
+  if (first === null || first.childElementCount === 0) {
     root.append(field, error);
     return { root, commit: commitJson };
   }
 
+  let list = first;
   const modes = document.createElement("div");
   modes.className = "approval-modes";
   modes.setAttribute("part", "approval-modes");
@@ -350,6 +435,8 @@ function buildEditor(
   editJson.setAttribute("part", "approval-mode approval-mode-json");
   modes.append(editJson);
   field.hidden = true;
+  const editFields = modeButton("fields", strings.approvalEditFields);
+  editFields.setAttribute("part", "approval-mode approval-mode-fields");
 
   // Approving from the list sends the call as proposed; a mode, once opened, stays.
   let commit = (): boolean => true;
@@ -363,29 +450,94 @@ function buildEditor(
   editJson.addEventListener("click", () => open(field, () => field.focus(), commitJson));
   root.append(list, modes, field, error);
 
-  if (form !== null) {
-    const editFields = modeButton("fields", strings.approvalEditFields);
-    editFields.setAttribute("part", "approval-mode approval-mode-fields");
-    form.root.hidden = true;
-    editFields.addEventListener("click", () =>
-      open(form.root, form.focus, () => {
-        const read = form.read();
-        if ("invalid" in read) {
-          return refuse(
-            error,
-            fillUiString(strings.approvalFieldInvalid, { field: read.invalid }),
-            read.control,
-          );
-        }
-        error.hidden = true;
-        if (JSON.stringify(read.args) !== JSON.stringify(args)) {
-          onEdit(read.args);
-        }
-        return true;
-      }),
+  let form: ApprovalFields | null = null;
+  const offerFields = (next: ApprovalFields | null): void => {
+    form?.root.remove();
+    form = next;
+    if (next === null) {
+      editFields.remove();
+      return;
+    }
+    next.root.hidden = true;
+    // Only when absent: moving the button would take focus from it.
+    if (editFields.parentElement === null) {
+      modes.prepend(editFields);
+    }
+    modes.after(next.root);
+  };
+  const commitFields = (): boolean => {
+    const read = (form as ApprovalFields).read();
+    if ("invalid" in read) {
+      return refuse(
+        error,
+        fillUiString(strings.approvalFieldInvalid, { field: read.invalid }),
+        read.control,
+      );
+    }
+    error.hidden = true;
+    if (JSON.stringify(read.args) !== JSON.stringify(args)) {
+      onEdit(read.args);
+    }
+    return true;
+  };
+  editFields.addEventListener("click", () => {
+    const offered = form as ApprovalFields;
+    open(offered.root, offered.focus, commitFields);
+  });
+  offerFields(buildApprovalFields(args, display?.arguments, strings));
+  let drawn = markup(list, form);
+
+  /** Move what was typed in the open form `shown` into one built under `displays`. */
+  const redrawOpenFields = (shown: ApprovalFields, displays: PayloadDisplay): void => {
+    const next = replaceFields(
+      root,
+      shown,
+      () => buildApprovalFields(args, displays.arguments, strings, shown) as ApprovalFields,
     );
-    modes.prepend(editFields);
-    modes.after(form.root);
-  }
-  return { root, commit: () => commit() };
+    form = next;
+    if (!error.hidden) {
+      const read = next.read();
+      if ("invalid" in read) {
+        error.textContent = fillUiString(strings.approvalFieldInvalid, { field: read.invalid });
+      } else {
+        error.hidden = true;
+      }
+    }
+  };
+  const redraw = (next: PayloadDisplay): void => {
+    // Arguments that listed once list again, if only as an empty list.
+    const nextList = drawList(next) as HTMLElement;
+    const fresh = buildApprovalFields(args, next.arguments, strings);
+    const nextDrawn = markup(nextList, fresh);
+    if (nextDrawn === drawn) {
+      return;
+    }
+    drawn = nextDrawn;
+    nextList.hidden = list.hidden;
+    list.replaceWith(nextList);
+    list = nextList;
+    // The JSON field holds the real arguments, which no projection changes.
+    if (!field.hidden) {
+      return;
+    }
+    if (form !== null && !form.root.hidden) {
+      // With no form to build, the open one stays: it holds what the person typed.
+      if (fresh !== null) {
+        redrawOpenFields(form, next);
+      }
+      return;
+    }
+    const held = focusedOf(modes.children);
+    offerFields(fresh);
+    if (nextList.childElementCount === 0) {
+      nextList.hidden = true;
+      modes.hidden = true;
+      field.hidden = false;
+      commit = commitJson;
+    }
+    if (held !== undefined && (modes.hidden || !held.isConnected)) {
+      holdFocus(root);
+    }
+  };
+  return { root, commit: () => commit(), redraw };
 }

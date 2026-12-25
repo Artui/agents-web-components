@@ -108,6 +108,12 @@ export class PaletteList {
     this.#active = index;
     this.#rows.forEach(({ item }, at) => {
       item.setAttribute("aria-selected", at === index ? "true" : "false");
+      const own = (item.getAttribute("part") ?? "").replace(" skill-item-active", "");
+      if (at === index) {
+        item.setAttribute("part", `${own} skill-item-active`);
+      } else {
+        item.setAttribute("part", own);
+      }
     });
     const item = this.#rows[index]?.item ?? null;
     if (item !== null) {

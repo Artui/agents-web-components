@@ -722,7 +722,9 @@ parts are `a2ui-text`, `a2ui-image`, `a2ui-icon`, `a2ui-row`, `a2ui-column`,
 `data-` attribute: `data-variant` on Text and Image, `data-fit` on Image,
 `data-justify` and `data-align` on Row and Column, `data-align` and
 `data-direction` on List, `data-axis` on Divider, and `data-unknown` on an Icon
-whose name has no glyph. A slot whose child has not arrived yet
+whose name has no glyph. These are for scripts and tests: a page's CSS cannot select
+a part by its attribute, so today it styles every variant of a component alike,
+through its part. A slot whose child has not arrived yet
 holds a hidden `a2ui-placeholder`. An `@accessibility` label or description
 lands on the component's native control where it has one (the `<button>`, the
 `<input>`), and on the component otherwise. Inside the inputs:
@@ -742,7 +744,8 @@ The control that [saves a surface](#saving-a-surface-as-a-widget) is an
 `a2ui-save-fields`, `a2ui-save-label`, `a2ui-save-input`, `a2ui-save-group`,
 `a2ui-save-option`, `a2ui-save-note`, `a2ui-save-error`, `a2ui-save-offer`,
 `a2ui-save-buttons`, `a2ui-save-submit`, `a2ui-save-close` and
-`a2ui-save-status` inside it.
+`a2ui-save-status` inside it; that last line, while it says why a save failed, is also
+`a2ui-save-status-failed`.
 
 The surfaces read the element's theme tokens, so a theme set on `<ag-ui-chat>`
 reaches them.

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { AlwaysAllowOutcome } from "../src/connectors/types.js";
 import type { ArgumentDisplay, ArgumentDisplays } from "../src/tools/parse_argument_displays.js";
+import { fillUiString } from "../src/ui/fill_ui_string.js";
 import { requestApproval } from "../src/ui/interrupts/approval_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import recorded from "./fixtures/connectors.json";
@@ -105,6 +106,151 @@ describe("the values an approval card lists", () => {
       { onEdit: () => {}, display: { locale } },
     );
     expect(ASKED_VALUES.drawn(node)).toEqual(drawn);
+  });
+});
+
+describe("control characters in a call the card lists", () => {
+  // None of these draws as anything, and JSON leaves the DEL and the C1 ones as they are.
+  const ARGS = {
+    "no\u0085te": "pay\u007fee\u001b",
+    typed: "\\u200b \\u0085",
+    amount: 1,
+  };
+  const NESTED = {
+    meta: { "k\u009f": "v\u0085" },
+    tags: ["a\u007f", ["b\r"]],
+    rows: [{ "c\u0000": "d\u0090" }],
+  };
+
+  function open(args: Record<string, unknown>): {
+    node: HTMLElement;
+    seen: Record<string, unknown>[];
+    approve: () => void;
+  } {
+    const node = host();
+    const seen: Record<string, unknown>[] = [];
+    void requestApproval(
+      node,
+      { toolName: "pay", args },
+      { onEdit: (edited) => seen.push(edited), display: { arguments: new Map() } },
+    );
+    const approve = () => node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    return { node, seen, approve };
+  }
+
+  const texts = (node: HTMLElement, selector: string) =>
+    [...node.querySelectorAll(`.approval-edit > .tool-call-fields ${selector}`)].map(
+      (each) => each.textContent,
+    );
+
+  it("lists each one in a key and in a value as its escape", () => {
+    const { node } = open(ARGS);
+
+    expect(texts(node, ".tool-call-field-label")).toEqual([
+      String.raw`No\u0085te`,
+      "Typed",
+      "Amount",
+    ]);
+    // Text that already reads as an escape lists as it is, so the list alone does not tell them apart.
+    expect(texts(node, "[data-kind]")).toEqual([
+      String.raw`pay\u007fee\u001b`,
+      String.raw`\u200b \u0085`,
+      "1",
+    ]);
+  });
+
+  it("does so in nested values and in the items of lists", () => {
+    const list = open(NESTED).node.querySelector(".approval-edit > .tool-call-fields");
+
+    for (const escaped of [
+      String.raw`K\u009f`,
+      String.raw`v\u0085`,
+      String.raw`a\u007f`,
+      String.raw`b\u000d`,
+      String.raw`C\u0000`,
+      String.raw`d\u0090`,
+    ]) {
+      expect(list?.textContent).toContain(escaped);
+    }
+    expect(list?.textContent).not.toMatch(/\p{Cc}/u);
+  });
+
+  it("labels a field of the form with the escape, and names it so when it refuses", () => {
+    const { node, seen, approve } = open({ "no\u007fte": 1 });
+    node.querySelector<HTMLButtonElement>(".approval-mode--fields")?.click();
+    const input = node.querySelector(".approval-field-input") as HTMLInputElement;
+    const label = String.raw`No\u007fte`;
+    expect(node.querySelector(".approval-field-label")?.textContent).toBe(label);
+
+    input.value = "";
+    approve();
+
+    expect(node.querySelector(".approval-error")?.textContent).toBe(
+      fillUiString(DEFAULT_UI_STRINGS.approvalFieldInvalid, { field: label }),
+    );
+    expect(node.querySelector(".approval-field")?.getAttribute("data-key")).toBe("no\u007fte");
+
+    input.value = "2";
+    approve();
+
+    expect(seen).toStrictEqual([{ "no\u007fte": 2 }]);
+  });
+
+  it("spells them in the prompt, which a server writes from the raw arguments", () => {
+    const node = host();
+    const request = { message: 'Approve pay({"to":"no\u007fte"})?', toolName: "pay" };
+
+    void requestApproval(node, request);
+
+    expect(node.querySelector(".approval-body")?.textContent).toBe(
+      String.raw`Approve pay({"to":"no\u007fte"})?`,
+    );
+    expect(request.message).toBe('Approve pay({"to":"no\u007fte"})?');
+  });
+
+  it("asks in its own words when a host's store holds a null prompt", () => {
+    const node = host();
+    const stored = JSON.parse('{"message":null,"toolName":"pay"}');
+
+    void requestApproval(node, stored);
+
+    expect(node.querySelector(".approval-body")?.textContent).toBe("Approve this action?");
+  });
+
+  it("approves a call left alone as it was proposed", () => {
+    const { seen, approve } = open(ARGS);
+
+    approve();
+
+    expect(seen).toEqual([]);
+  });
+
+  it("sends the original characters beside a field that was edited", () => {
+    const { node, seen, approve } = open(ARGS);
+    node.querySelector<HTMLButtonElement>(".approval-mode--fields")?.click();
+    const [note, typed, amount] = [
+      ...node.querySelectorAll<HTMLInputElement>(".approval-field-input"),
+    ];
+    expect([note?.value, typed?.value]).toEqual(["pay\u007fee\u001b", "\\u200b \\u0085"]);
+
+    (amount as HTMLInputElement).value = "2";
+    approve();
+
+    expect(seen).toStrictEqual([
+      { "no\u0085te": "pay\u007fee\u001b", typed: "\\u200b \\u0085", amount: 2 },
+    ]);
+  });
+
+  it("sends the original characters from the JSON field", () => {
+    const { node, seen, approve } = open({ ...ARGS, ...NESTED });
+    node.querySelector<HTMLButtonElement>(".approval-mode--json")?.click();
+    const field = node.querySelector(".approval-args") as HTMLTextAreaElement;
+    expect(field.value).toBe(JSON.stringify({ ...ARGS, ...NESTED }, null, 2));
+
+    field.value = field.value.replace('"amount": 1', '"amount": 2');
+    approve();
+
+    expect(seen).toStrictEqual([{ ...ARGS, ...NESTED, amount: 2 }]);
   });
 });
 

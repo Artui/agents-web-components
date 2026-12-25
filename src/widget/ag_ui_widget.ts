@@ -55,7 +55,16 @@ import type {
   WidgetStrings,
   WidgetStringsInput,
 } from "./types.js";
-import { button, inTime, isOfMount, part, pointerTokens, requestAs, UNANSWERED } from "./utils.js";
+import {
+  button,
+  inTime,
+  isOfMount,
+  markFailed,
+  part,
+  pointerTokens,
+  requestAs,
+  UNANSWERED,
+} from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 import { WIDGET_STYLES } from "./widget_styles.js";
@@ -1255,10 +1264,9 @@ export class AgUiWidget extends HTMLElement {
       this.#status.textContent = text;
     }
     this.#status.hidden = text === "";
-    this.#messages.toggleAttribute(
-      "data-failed",
-      FAILURES.has(message?.key) || !this.#retry.hidden,
-    );
+    const failed = FAILURES.has(message?.key) || !this.#retry.hidden;
+    this.#messages.toggleAttribute("data-failed", failed);
+    markFailed(this.#status, "status", failed);
   }
 
   get #id(): string {

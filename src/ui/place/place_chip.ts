@@ -146,8 +146,12 @@ export class PlaceChip {
     const action = shared ? this.#strings.placeStopSharing : this.#strings.placeShareAgain;
     // ::part() takes no attribute selector, so the state is a part name, stated for the parts check.
     if (shared) {
+      this.element.setAttribute("part", "place");
+      this.barElement.setAttribute("part", "bar-place");
       this.#toggleIcon.setAttribute("part", "place-toggle-icon place-toggle-icon-shared");
     } else {
+      this.element.setAttribute("part", "place place-withheld");
+      this.barElement.setAttribute("part", "bar-place bar-place-withheld");
       this.#toggleIcon.setAttribute("part", "place-toggle-icon place-toggle-icon-withheld");
     }
     this.#toggleIcon.innerHTML = shared ? ICON_PLACE_SHARED : ICON_PLACE_WITHHELD;

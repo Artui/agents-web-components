@@ -26,6 +26,7 @@ import { registerMcpApps } from "/mcp-apps.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
 import { withChart } from "/app/host-catalog.js";
 import { DEMO_ROOT, GROUPS, SCENARIOS, scenarioFor } from "/app/scenarios.js";
+import { bindStateStyles } from "/app/state-styles.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -1208,6 +1209,10 @@ function mount(pathname, restart) {
     $("mcp-out").textContent = 'registerMcpApps(chat, { url: "/mcp-apps/" }) from /mcp-apps.bundle.js';
   }
 
+  // ── States named as parts ────────────────────────────────────────────────────
+
+  bindStateStyles(signal);
+
   // ── The place chip ───────────────────────────────────────────────────────────
 
   // The select stands in for the host's router: changing it changes what
@@ -1494,6 +1499,15 @@ function mount(pathname, restart) {
   $("cs-parent").addEventListener("click", () => void chat.switchThread("children-parent"), { signal });
   $("cs-offsite").addEventListener("click", () => void chat.switchThread("children-offsite"), { signal });
   $("cs-reports").addEventListener("click", () => void chat.switchThread("children-reports"), { signal });
+  const agentNames = {
+    researcher: "Invoice research",
+    "supplier-check": "Supplier desk",
+    "ledger-check": "Ledger desk",
+    "risk-review": "Risk <b>review</b>",
+  };
+  $("cs-names").addEventListener("change", () => {
+    chat.formatAgentName = $("cs-names").checked ? (agentId) => agentNames[agentId] ?? agentId : null;
+  }, { signal });
   $("cs-placement").addEventListener("change", (event) => {
     chat.setAttribute("placement", event.target.value);
   }, { signal });

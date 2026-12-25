@@ -91,6 +91,7 @@ import { parseSheetDetents } from "../ui/placement/parse_sheet_detents.js";
 import { enableSheetGesture } from "../ui/placement/sheet_gesture.js";
 import { SmallViewport } from "../ui/placement/small_viewport.js";
 import { type Surface, surfaceFor } from "../ui/placement/surface_for.js";
+import type { AgentNameFormatter } from "../ui/progress/agent_display_name.js";
 import { ChildSessions } from "../ui/progress/child_sessions.js";
 import { DeferredSubAgents } from "../ui/progress/deferred_subagents.js";
 import { RunAnnouncer } from "../ui/progress/run_announcer.js";
@@ -751,11 +752,13 @@ export class AgUiChat extends HTMLElement {
       this.#loaded({ styles });
     },
   });
+  #formatAgentName: AgentNameFormatter | null = null;
   /** Child sessions: the link in a card that started one, the breadcrumb back to a parent. */
   readonly #childSessions = new ChildSessions({
     element: this,
     transcript: () => this.#messagesWrap,
     strings: () => this.#strings,
+    formatAgentName: () => this.#formatAgentName,
     activeThread: () => this.#history.threadId,
     open: (threadId) => this.#switchThread(threadId).catch(() => undefined),
   });
@@ -1202,7 +1205,12 @@ export class AgUiChat extends HTMLElement {
     updateEmptyState: () => this.#transcript.updateEmptyState(),
     follow: () => this.#transcript.follow(),
     request: (url) => this.request(url),
-    catalogLoaded: () => this.#transcript.refreshResults(),
+    catalogLoaded: () => {
+      this.#transcript.refreshResults();
+      this.#dispatch.redrawOpenCards();
+      // A card that asks sits below its call and can grow.
+      this.#transcript.follow();
+    },
   });
   /** The assistant answer currently streaming into the transcript. */
   readonly #stream = new AnswerStream({
@@ -1468,6 +1476,7 @@ export class AgUiChat extends HTMLElement {
     for (const registration of adapterActivities(
       () => this.#strings,
       () => this.allowImages,
+      (message, allowImages) => this.#childSessions.report(message, allowImages),
     )) {
       this.registerActivityRenderer(registration);
     }
@@ -1933,6 +1942,31 @@ export class AgUiChat extends HTMLElement {
     // A continuation in flight is that client while it runs: its next round
     // sends what it holds, and the getter reads it back from there.
     this.#liveClient()?.setState(this.#sharedState);
+  }
+
+  /**
+   * Turn an agent's id into the name a person knows it by, on the link to a child
+   * session and in the title and the link of a child's report or question.
+   *
+   * A server's id names the configuration an agent runs on, which is often a slug.
+   * A task handed to an agent the person mentioned shows the handle they typed, and
+   * this is not asked for it. The name is set as text. `null` (the default) shows the
+   * id, as do a hook that throws and a blank name.
+   *
+   * ```js
+   * chat.formatAgentName = (agentId) => names[agentId] ?? agentId;
+   * ```
+   *
+   * Setting it renames what is on screen at once, so set it again when names arrive
+   * late. `data-agent-id` and `ag-ui-open-thread` keep the id.
+   */
+  get formatAgentName(): AgentNameFormatter | null {
+    return this.#formatAgentName;
+  }
+
+  set formatAgentName(format: AgentNameFormatter | null) {
+    this.#formatAgentName = format ?? null;
+    this.#childSessions.renamed();
   }
 
   /**

@@ -67,7 +67,7 @@ mode, as it does in every card mode. Neither button takes focus when the group o
 
 Under `grouped` the row reads, by state:
 
-| State (`data-state` on the `tool-group` part) | Label | Mark |
+| State (also the part `tool-group-<state>`) | Label | Mark |
 | --- | --- | --- |
 | `running` | "Working through 3 steps", and the running step's label as a note | spinner |
 | `waiting` | "3 steps", with "1 waiting for you" | accent dot |
@@ -180,8 +180,9 @@ card used to show, and back. Every key and value is set as text, never as markup
 A call waiting on an approval shows its arguments in every display mode, so the approver reads
 this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw-toggle`,
 `tool-card-fields` (the list), `tool-card-field` (one row), `tool-card-field-label`,
-`tool-card-field-value`; a value the card worded itself carries `data-kind` (`boolean`,
-`empty` or `count`, else `text`), and an opened one `group` or `list`.
+`tool-card-field-value`; a value the card worded itself is also the part `tool-card-field-value-boolean`,
+`tool-card-field-value-empty` or `tool-card-field-value-count`. For a script or a test, `data-kind` holds the
+same word, `text` for any other value, and `group` or `list` for an opened one.
 
 #### Nested objects and lists
 
@@ -231,6 +232,12 @@ A server tool's own card draws its arguments the same way from the moment an app
 and keeps doing so after the answer: without `approveWithEdits` the approval card lists nothing, and
 the approver reads that list. Every other tool card, and every result, draws as described above.
 
+From that moment it also writes a control character as its `\u` escape, a tab and a line break aside, in
+the list, under View raw and in a string `formatToolPayload` returns for the question, as the approval
+card's own list does under `approveWithEdits`. The approval card's prompt and the labels of its edit fields
+write them out too, since a server puts the raw arguments in its prompt. The edit fields and the JSON field
+hold the real text, which is what an edit sends, and an `approvalRenderer` is handed the prompt as it came.
+
 A `date-time` argument is still shown in the reader's own time zone and without its seconds; View raw
 has the text the call sends.
 
@@ -271,7 +278,8 @@ the result region draws one row per record:
 - a field whose role is `label` titles the row (a row without one is untitled);
 - a field whose role is `handle` is left out: it is an identifier for other tools, never read out;
 - every other field is a label/value pair as the readable list draws it, those with a `kind`
-  (`moment`, `duration`, `amount`, ...) first, their row stamped `data-kind`;
+  (`moment`, `duration`, `amount`, ...) first, their row also the part
+  `tool-card-field-kind-<kind>`, such as `tool-card-field-kind-moment`;
 - the payload's other keys (a page's `page`, `hasNext`) follow as the readable list.
 
 Roles drive layout only: a value is shown as the server sent it, so an ISO timestamp stays one,
@@ -305,7 +313,8 @@ chat.formatToolPayload = (payload) => {
 Both halves come through the same hook, told apart by `kind`: `arguments`
 carries the parsed record the call was made with, `result` the raw string the
 tool returned plus the outcome it settled on. A region a formatter took over is
-marked `data-formatted`, which relaxes the preformatted whitespace the default
+marked `data-formatted`, and is the part `tool-card-args-formatted` or `tool-card-result-formatted`
+beside its own. The mark relaxes the preformatted whitespace the default
 JSON block relies on — a table would otherwise inherit it as mangled cell
 spacing. Whitespace only: the card's face, frame and scroll cap stay, so one long
 payload still cannot stretch the transcript, and a host wanting different
@@ -345,7 +354,8 @@ chat.formatToolPayload = (payload) => {
 - **View raw stays** beside what you draw, with the exact call. What you round or leave out is approved all the same.
 - **A formatter that throws** on a call's arguments is logged and the built-in list is drawn, on every card, so the
   person can still read the call and answer.
-- A returned string has its control characters spelled out on the three questions; a node is placed as it is.
+- A returned string has its control characters spelled out on the three questions, and on a server tool's card once an
+  approval is asked on it; a node is placed as it is.
 - `args` is a copy on those questions, so changing it changes nothing that is sent.
 - Return a new node each time: a client tool's card and its confirmation are on screen together.
 - When an approval is asked, what you return replaces what you drew before, so text typed into a field there is lost
@@ -504,7 +514,9 @@ A server may make the steps carry what was said, cut at 8000 characters with
 `truncated` beside it, and `source` says who acted: `user` for the controls below, `model` for
 the run itself. The row shows the server's `status` line ("researcher: steered by you"); the
 open question's text is drawn beside the Answer control, so only where the controls are. The panel's `data-phase` is the latest moment. What
-outlasts a moment is stamped on the `subagent` part for a host to style:
+outlasts a moment is an attribute on the `subagent` part, for a script or a test to read. A page's CSS cannot
+select a part by its attribute, so there is no rule of its own for one of these states: a page styles the
+panel in every state, through `subagent` and the parts in it.
 
 | Attribute | Set |
 | --- | --- |
@@ -623,7 +635,7 @@ group to the panel's row (the panel itself while the child has called no tool an
 nothing). Focus elsewhere is left where it is.
 
 The two steps change no `data-phase`, since the delegation works on through both. Where a stop
-stands is on the `subagent` part:
+stands is on the `subagent` part too, for a script or a test:
 
 | Attribute | Set |
 | --- | --- |
@@ -667,7 +679,9 @@ there.
 - **A child that needs you.** When the thread list the chat holds (the drawer's
   listing, or `data-thread-status`'s watch) shows the child's row `waiting`, the
   link reads `childSessionNeedsYou` ("The researcher task needs you") instead of
-  `childSessionOpen`, and carries `data-status`. It still only opens the child:
+  `childSessionOpen`, in the danger colour, and is also the part
+  `child-session-link-waiting`. A colour of yours on `child-session-link` replaces the danger
+  colour too, so give the waiting link its own in a rule after it. It still only opens the child:
   the parent never draws the child's approval or any control that answers it.
 - **The breadcrumb.** When the thread on screen is a child (a server that sends parents
   lists `parent` on its row, read onto `ThreadMeta.parent`), a line between the
@@ -686,9 +700,9 @@ there.
   (`task_question`) as one titled `childQuestion` ("Question from helper"). The card's
   link reads `childSessionOpen` and opens `task.threadId` the way the card link does.
   Both arrive inside the run's enqueued-messages activity live, and as marked user
-  messages in server-held history; each draws the same. A failed report carries
-  `data-outcome="failed"`; style both through `child-report`, `child-report-body`,
-  `child-report-toggle` and `child-report-link`.
+  messages in server-held history; each draws the same. Style both through `child-report`, `child-report-body`,
+  `child-report-toggle` and `child-report-link`; a question is also the part
+  `child-report-question`, and a report of a child that failed `child-report-failed`.
 
 **The body of a report or a question** is drawn as
 [an answer's markdown](messages.md#markdown-rendering) is, by the same sanitiser, with a copy
@@ -700,6 +714,31 @@ reads `childReportMore` ("Show more") or `childReportLess` ("Show less") and car
 `aria-expanded`. The title and the link stay in view. A report that fits, and every question, has
 no button. The cut follows the panel's width, an opened report stays open until it is closed or
 the transcript is drawn again, and a link past the cut opens the report when focus reaches it.
+
+#### What an agent is called
+
+A receipt's `agent_id` and a report's `agentName` name the configuration an agent runs on, which is
+often a slug, and which several named agents may share. So the links and the titles above say:
+
+- **the handle the person mentioned**, on the link of a `delegate_to` card, read from the call's
+  `handle` argument, live and after a reload. A report or a question from the thread that card
+  started says it too, while the card is in the transcript. A call with no `handle` to read falls
+  back to the next line. A call approved with another handle (under `approveWithEdits`) says the
+  approved one only until the transcript is drawn again (a reload, the thread opened again, or a
+  Retry): neither the stored call nor the receipt holds it, so the proposed handle shows from then on;
+- **`formatAgentName`** for any other agent, given its id, where you set it;
+- **the id** otherwise.
+
+```js
+const names = { "invoice-research-v2": "Invoice research" };
+chat.formatAgentName = (agentId) => names[agentId] ?? agentId;
+```
+
+It is not asked for a mentioned handle, which is already the name the person typed. Setting the property
+renames the links and the titles on screen, and `null` puts the ids back; when your names arrive late, set
+it again. What it returns is set as text, never as markup. If it throws, the console says so and the id
+stands; the id stands too for a blank name or anything but a string, a promise included.
+`data-agent-id` and the event below keep the id.
 
 **Opening a thread asks first.** A link, a report's link or the breadcrumb dispatches
 **`ag-ui-open-thread`** (`OPEN_THREAD_EVENT`, detail `{ agentId, threadId }`,
@@ -720,7 +759,7 @@ chat.addEventListener("ag-ui-open-thread", (event) => {
 });
 ```
 
-Nothing to opt into. The breadcrumb and the needs-you wording wait for a list:
+None of this but `formatAgentName` needs an opt-in. The breadcrumb and the needs-you wording wait for a list:
 after a reload straight onto a child under a remote store, that is the first
 drawer open, switch or `data-thread-status` tick.
 
@@ -772,3 +811,11 @@ A call with a nested argument, a `null` for an argument described as an object o
 with no projection, has Edit as JSON alone. The list keeps the tool card's
 parts (`tool-card-fields`, `tool-card-field`), so a host's `::part` rule for them reaches it
 too; the form's own are listed under [Parts and slots](theming.md#parts-and-slots).
+
+### A card drawn before the tool catalog
+
+A card that is asking when the tool catalog lands is redrawn under it: titles, formats, choice labels
+and hidden arguments. The same holds for the confirmation card of a client tool whose schema describes
+no argument. What was typed in the JSON field stays. A field the person changed keeps its value under
+the new label; one whose argument turns out hidden is dropped, and that argument is sent as it was
+proposed. An answered card is not redrawn.

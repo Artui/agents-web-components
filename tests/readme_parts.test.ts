@@ -54,6 +54,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "tool-card-field-item-count",
     "tool-card-field-item-boolean",
   ],
+  // result_rows renderRow — the catalog's kind of a row's field; any other word of a server's is its own.
+  result_rows: ["tool-card-field-kind-moment", "tool-card-field-kind-duration"],
   // ag_ui_chat #appendNotice(icon, text, kind).
   run_notice: [
     "run-notice",
@@ -160,9 +162,34 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "connector-seg-button",
     "connector-seg-button-pressed",
     "connector-input-invalid",
+    "connector-status-attention",
+    "connector-status-refused",
+    "connector-status-unreachable",
+    "connector-status-connected",
+    "connector-status-team-missing",
+    "connector-tag",
+    "connector-tag-new",
+    "connector-tag-changed",
+    "connector-tag-view-changed",
+    "connector-tag-removed",
     "citation-quote",
     "citation-quote-content",
     "citation-quote-marker",
+    "child-report",
+    "child-report-question",
+    "child-report-failed",
+    "skill-item-active",
+    "skill-scope",
+    "skill-scope-personal",
+    "skill-scope-shared",
+  ],
+  // widget/utils markFailed(line, name, failed) -- the line that says what came of it.
+  "widget markFailed()": [
+    "status-failed",
+    "widgets-status-failed",
+    "export-status-failed",
+    "delete-status-failed",
+    "share-status-failed",
   ],
   // ag_ui_threads #row: mark mark-<status>, one per row the store marks.
   "#row mark": ["mark", "mark-running", "mark-waiting", "mark-failed", "mark-unread"],
@@ -210,7 +237,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 23, variable: 2 };
+const RUNTIME_ASSEMBLED = { template: 29, variable: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

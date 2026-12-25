@@ -85,8 +85,8 @@ plus everything registered, which is precisely what dispatch could reach anyway.
 
 ## Stopping a run
 
-While a run is in flight the **Send button becomes Stop** (same button, label/`aria-label` swap,
-`data-state="running"` for styling); clicking it — or pressing **Escape** in the composer (when
+While a run is in flight the **Send button becomes Stop** (same button, label/`aria-label` swap;
+style it as `ag-ui-chat[data-running]::part(send)`); clicking it — or pressing **Escape** in the composer (when
 the skills palette is closed; the palette owns Escape while open) — calls `AgUiClient.cancel()`.
 AG-UI has no server-side cancel route: cancelling **aborts the streaming request**
 (`abortRun()`), and the server observes the disconnect. On cancel:

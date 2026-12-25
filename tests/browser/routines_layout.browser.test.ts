@@ -222,9 +222,9 @@ describe("routines (real browser)", () => {
 
       part(el, "[part~='routine-delete-agree']").click();
       await expect
-        .poll(() => all(el, "[part='routine-delete-status'][data-failed]").length)
+        .poll(() => all(el, "[part~='routine-delete-status'][data-failed]").length)
         .toBe(1);
-      const status = part(el, "[part='routine-delete-status']");
+      const status = part(el, "[part~='routine-delete-status']");
       expect(
         inside(status.getBoundingClientRect(), part(el, ".routine-row").getBoundingClientRect()),
       ).toBe(true);

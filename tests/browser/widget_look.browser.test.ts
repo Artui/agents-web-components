@@ -52,7 +52,7 @@ function answer(status: number, content: unknown): Response {
 }
 
 const part = (element: AgUiWidget, name: string) =>
-  element.shadowRoot?.querySelector(`[part="${name}"]`) as HTMLElement;
+  element.shadowRoot?.querySelector(`[part~="${name}"]`) as HTMLElement;
 
 async function mount(
   content: unknown,

@@ -200,10 +200,10 @@ describe("where a card's buttons are", () => {
       vi.stubGlobal("fetch", async () => new Response("{}", { status: 403 }));
       agree.click();
       await vi.waitFor(() => expect(part(card, `${each}-question`).hidden).toBe(true));
-      expect(next("header")).toBe(`${each}-status`);
+      expect(next("header")).toBe(`${each}-status ${each}-status-failed`);
       expect(part(card, `${each}-status`).textContent).not.toBe("");
       list.removeAttribute("data-header-buttons");
-      expect(next("footer")).toBe(`${each}-status`);
+      expect(next("footer")).toBe(`${each}-status ${each}-status-failed`);
     },
   );
 

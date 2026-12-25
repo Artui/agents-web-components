@@ -4,6 +4,7 @@ import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { fillAskedArguments } from "./fill_asked_arguments.js";
 import { focusWhenFree } from "./focus_when_free.js";
+import type { RedrawableCard } from "./redrawable_card.js";
 
 /** What the inline confirmation card displays. */
 export interface ConfirmationRequest {
@@ -84,7 +85,7 @@ export interface ConfirmationOptions {
 export function requestConfirmation(
   host: Node & ParentNode,
   request: ConfirmationRequest,
-  options: ConfirmationOptions = {},
+  options: ConfirmationOptions & RedrawableCard = {},
 ): Promise<boolean> {
   const strings = options.strings ?? DEFAULT_UI_STRINGS;
   return new Promise<boolean>((resolve) => {
@@ -105,10 +106,13 @@ export function requestConfirmation(
     const args = document.createElement("div");
     args.className = "confirm-args";
     args.setAttribute("part", "confirm-args");
-    const raw = fillAskedArguments(args, strings, {
+    const asked = {
       toolName: request.toolName,
       args: request.args,
       rawPart: "confirm-raw-toggle",
+    };
+    let raw = fillAskedArguments(args, strings, {
+      ...asked,
       display: options.display,
       format: options.formatPayload,
     });
@@ -155,6 +159,33 @@ export function requestConfirmation(
     actions.append(cancel, ...(always === null ? [] : [always]), confirm);
     card.append(body, ...(raw === null ? [] : [raw]), args, actions);
     host.appendChild(card);
+    // Only the built-in list reads a projection; what the host's formatter drew stays.
+    if (args.querySelector(":scope > .tool-call-fields") !== null) {
+      let drawn = args.innerHTML;
+      options.onDrawn?.((display) => {
+        const next = document.createElement("div");
+        fillAskedArguments(next, strings, { ...asked, display });
+        if (next.innerHTML === drawn) {
+          return;
+        }
+        drawn = next.innerHTML;
+        const toggle = raw as HTMLButtonElement;
+        const viewingRaw = toggle.getAttribute("aria-pressed") === "true";
+        const focused = (card.getRootNode() as ShadowRoot).activeElement === toggle;
+        raw = fillAskedArguments(args, strings, { ...asked, display });
+        if (raw === null) {
+          toggle.remove();
+        } else {
+          toggle.replaceWith(raw);
+          if (viewingRaw) {
+            raw.click();
+          }
+        }
+        if (focused) {
+          (raw ?? card).focus({ preventScroll: true });
+        }
+      });
+    }
     if (options.signal?.aborted === true) {
       // The run was cancelled before the card could ask; record the decline.
       close(false);

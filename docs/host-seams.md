@@ -504,7 +504,7 @@ chat.getPlace = () => ({
 - **The entry rides after your `getContext`.** It is appended to whatever `getContext` returns, so a
   host that replaces `getContext` still sends it.
 - **The eye toggle withholds it.** Pressing it leaves the chip in place, dashed and struck through
-  (`data-excluded` on the `place` part), and the next round sends no `place` entry. It withholds the
+  (the chip is then also the part `place-withheld`), and the next round sends no `place` entry. It withholds the
   page too: that round also drops the `page_map` entry, whatever `getContext` returned, and does not
   offer `read_page`. Tools you register yourself, such as `registerPageState`'s, stay as you
   registered them. The choice holds while the same place is read, lapses when a different place is

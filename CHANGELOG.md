@@ -7,6 +7,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.63.0] — 2026-12-24
+
+### Added
+
+- **Parts for more of the states a page could see only as an attribute**, which `::part()` cannot select. Each is a
+  second name beside the element's own, there while the state lasts:
+  - `child-session-link-waiting` while the child waits on a person, `child-report-question` and `child-report-failed`;
+  - `place-withheld` and `bar-place-withheld` while the user withholds the place;
+  - `skill-item-active` on the row the keys are on, in the `/` menu and the mentions menu;
+  - `skill-scope-personal` and `skill-scope-shared`, or `skill-scope-<value>` for a scope of the server's own;
+  - `tool-card-field-kind-moment` and `tool-card-field-kind-duration`, or `tool-card-field-kind-<kind>` for a kind of the
+    server's own, on a field of a list result's titled row;
+  - `connector-status-connected`, `connector-status-unreachable` and `connector-status-team-missing`, with
+    `connector-tag-new` and `connector-tag-view-changed`;
+  - on a line that says what failed: `status-failed`, `export-status-failed`, `delete-status-failed`,
+    `share-status-failed`, `widgets-status-failed`, `routine-delete-status-failed` and `a2ui-save-status-failed`.
+    `<ag-ui-widgets>` passes on those of its cards.
+
+  Every name is in the [parts table](https://artui.github.io/agents-web-components/theming/#parts-and-slots). Send while
+  it is Stop needs none: `ag-ui-chat[data-running]::part(send)`.
+  Host opt-in: none, and nothing looks different until a page styles one. Your rule on the plain name also beats the
+  component's colour for the state, so write the rule for the state after it. A test that finds one of these elements by
+  its exact attribute, `[part="skill-scope"]`, needs `[part~="skill-scope"]`; a `::part()` rule needs no change.
+- **`formatAgentName`: a host's own name for an agent**, where the chat showed the id its server sent: on the link of a
+  card that started a child session, and in the title and the link of a child's report or question. It is a function
+  from the agent id to a name, set as text, typed `AgentNameFormatter`. Setting it renames what is on screen, and `null`
+  puts the ids back. `data-agent-id` and the detail of `ag-ui-open-thread` keep the id. See
+  [What an agent is called](https://artui.github.io/agents-web-components/tool-calls/#what-an-agent-is-called).
+  Host opt-in: yes, `chat.formatAgentName = (agentId) => names[agentId] ?? agentId`. A host that sets none sees the ids,
+  as before.
+
+### Fixed
+
+- **The link to an agent a person mentioned names that agent.** After a mention of @researcher, the `delegate_to` card
+  could read "Open the assistant task": it showed the configuration the agent runs on. It now shows the handle from the
+  call's own arguments, live and after a reload, and so do the title and the link of a report or a question that comes
+  back from that thread while the card is in the transcript. A call with no handle to read shows the id, as before.
+  A call approved with another handle (under `approveWithEdits`) shows the approved one only until the transcript
+  is drawn again (a reload, the thread opened again, or a Retry): neither the stored call nor the receipt holds it, so
+  the proposed handle shows then.
+  Host opt-in: none. A test that reads the text of these finds the handle where it found the id.
+- **A card that asks before the tool catalog arrives takes its titles once it does, and hides what it should.** The
+  approval card under `approveWithEdits` kept the raw argument names, with no Edit for a flat call, and showed an
+  argument marked `x-hidden` until it was answered; the confirmation card did the same for a client tool whose own
+  schema describes no argument. What was typed in the JSON field stays, as do focus and the caret. A field the person
+  changed keeps its value under the new label; one whose argument turns out hidden is dropped, and that argument is
+  sent as it was proposed. An answered card is left as it was answered.
+  Host opt-in: none.
+- **A control character in a server tool's arguments shows on the approval card and on the tool card it sits on**, as
+  its `\u` escape. It drew as nothing, so a person could approve text that was not what they read. So it does in the
+  approval card's prompt, which a server writes with the raw arguments in it, and in the labels of its edit fields; an
+  `approvalRenderer` is handed the prompt as it came. A tool card spells
+  them out from the moment an approval is asked on it, in its list, under View raw and in a string `formatToolPayload`
+  returns for that question; other tool cards and every result draw as before. What is sent is unchanged: the edit
+  fields and the JSON field hold the real text.
+  Host opt-in: none. A host that compares the text of these cards sees the escapes.
+- **A message of very many nested or unclosed HTML tags no longer hangs the browser tab.** Browsers take time
+  quadratic in how deep HTML nests, so 100,000 `<div>` or `<b>` in one message held the page for over 10 seconds, and
+  40,000 `<template>` crashed the tab. They also open an unclosed formatting tag, such as `<b>`, `<code>` or `<a>`,
+  again in every later paragraph or list item, attributes and all: 250 different ones before 1,000 paragraphs, 14 KB of
+  text, held the page for 6 seconds, and one of 100,000 characters before 25,000 paragraphs crashed the tab.
+  `renderMarkdown` now returns such a text as characters, with its line breaks, as it does one nested too deeply for
+  the markdown parser. The limits are 1,000 elements open at once, and for the unclosed formatting tags the square of
+  their number at each tag, 2,000,000 in all: 3 of them in a message of 220,000 tags, 20 in one of 5,000. More than
+  three alike count as three. An answer holds a few dozen elements open, and elements closed in order, one beside
+  another, do not add up, except `<template>`, which counts closed or not. An end tag left out or out of order counts
+  its element as still open, though a browser might close it: a table of 400 rows of two cells with no `</td>`, or 100
+  list items of `<a href=...><b>text</a></b>`, each with its own address, is drawn as typed. So does an unfenced tag
+  that is never closed, such as `<name>`, count.
+  Host opt-in: none.
+- **The docs no longer offer an attribute on these parts as something a page's CSS can select.** `data-scope`,
+  `data-excluded`, `data-outcome` and the others stay on their elements for scripts and tests, and each page names the
+  part instead. A page with a rule such as `::part(skill-scope)[data-scope="shared"]`, which never matched, writes
+  `::part(skill-scope-shared)`.
+  Host opt-in: none.
+- **The line under a surface's save form is not marked as a failure once it is empty.** After a refused save, pressing
+  Save with no title cleared the line and left `data-failed` on it.
+  Host opt-in: none.
+
 ## [0.62.0] — 2026-12-24
 
 ### Added
@@ -3346,7 +3425,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.62.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.63.0...HEAD
+[0.63.0]: https://github.com/Artui/agents-web-components/compare/v0.62.0...v0.63.0
 [0.62.0]: https://github.com/Artui/agents-web-components/compare/v0.61.0...v0.62.0
 [0.61.0]: https://github.com/Artui/agents-web-components/compare/v0.60.0...v0.61.0
 [0.60.0]: https://github.com/Artui/agents-web-components/compare/v0.59.0...v0.60.0

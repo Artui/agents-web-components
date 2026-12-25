@@ -168,6 +168,28 @@ const spacer = (transcript: HTMLElement, where: "prepend" | "append") => {
 };
 
 describe("saving a surface from the chat", () => {
+  it("names its last line while it says that a save failed, and not once it is empty", async () => {
+    const { root, find, finish, open } = await drawn({ status: 403, saved: { error: "No." } });
+    const sheet = document.createElement("style");
+    sheet.textContent = `
+      ag-ui-chat::part(a2ui-save-status) { scroll-margin-top: 41px; }
+      ag-ui-chat::part(a2ui-save-status-failed) { border-top: 3px solid; }`;
+    document.body.append(sheet);
+    const status = () => getComputedStyle(find("-status"));
+    await finish();
+    await open();
+    expect([status().scrollMarginTop, status().borderTopWidth]).toEqual(["41px", "0px"]);
+    await userEvent.click(find("-submit"));
+    await vi.waitUntil(() => find("-status").hasAttribute("data-failed"));
+    expect([status().scrollMarginTop, status().borderTopWidth]).toEqual(["41px", "3px"]);
+
+    const title = root.querySelector('[part~="a2ui-save-input"]') as HTMLInputElement;
+    await userEvent.clear(title);
+    await userEvent.click(find("-submit"));
+    expect(find("-status").textContent).toBe("");
+    expect([status().scrollMarginTop, status().borderTopWidth]).toEqual(["41px", "0px"]);
+  });
+
   it("centres each radio on the first line of its words, wrapped or not", async () => {
     const { root, finish, open } = await drawn();
     await finish();
