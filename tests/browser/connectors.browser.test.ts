@@ -487,12 +487,14 @@ describe("connectors (real browser)", () => {
   });
 
   it.each([
-    ["380px", "640px"],
-    ["240px", "640px"],
-    ["240px", "420px"],
+    ["380px", "640px", "system-ui"],
+    ["240px", "640px", "system-ui"],
+    ["240px", "420px", "system-ui"],
+    // As wide as the fonts CI's Linux falls back to.
+    ["240px", "420px", "Verdana"],
   ])(
-    "asks before signing everyone out, all of the question in sight over the footer at %s by %s",
-    async (width, height) => {
+    "asks before signing everyone out, all of the question in sight over the footer at %s by %s in %s",
+    async (width, height, font) => {
       const linear = recorded.answers.reviewed.body;
       vi.stubGlobal(
         "fetch",
@@ -512,6 +514,7 @@ describe("connectors (real browser)", () => {
       );
       const el = mount(width);
       el.style.setProperty("--ag-ui-height", height);
+      el.style.setProperty("--ag-ui-font", font);
       await toolsScreen(el);
       const question = q(el, ".connector-question");
       expect(getComputedStyle(question).display).toBe("none");
@@ -521,8 +524,6 @@ describe("connectors (real browser)", () => {
 
       const body = q(el, ".panel-view-body").getBoundingClientRect();
       const box = question.getBoundingClientRect();
-      expect(box.top).toBeGreaterThanOrEqual(body.top - 1);
-      expect(box.bottom).toBeLessThanOrEqual(body.bottom + 1);
       const parts = [...question.children] as HTMLElement[];
       expect(parts.map((part) => part.getAttribute("part"))).toEqual([
         "connector-sign-out-prompt",
@@ -533,6 +534,9 @@ describe("connectors (real browser)", () => {
       for (const part of parts) {
         const rect = part.getBoundingClientRect();
         const name = part.textContent ?? "";
+        // What is read and pressed, since the shortest panel may cut the box's own padding.
+        expect(rect.top, name).toBeGreaterThanOrEqual(body.top);
+        expect(rect.bottom, name).toBeLessThanOrEqual(body.bottom);
         expect(part.scrollWidth, name).toBeLessThanOrEqual(part.clientWidth);
         expect(rect.left, name).toBeGreaterThanOrEqual(box.left);
         expect(rect.right, name).toBeLessThanOrEqual(box.right);
