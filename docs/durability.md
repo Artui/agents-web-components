@@ -159,6 +159,45 @@ chat.conversationStore = new RemoteConversationStore(
 );
 ```
 
+The last argument, `wait`, is how a store you build sets the time between two polls of the thread
+list. Such a store does not read `data-poll-interval`, which reaches only the stores the element
+makes, and without a `wait` it polls every five seconds:
+
+```ts
+import {
+  type PollWait,
+  RemoteConversationStore,
+  SessionStorageStore,
+} from "@artooi/agents-web-components";
+
+const everyThirtySeconds: PollWait = (run) => {
+  const timer = setTimeout(run, 30_000);
+  return () => clearTimeout(timer);
+};
+
+chat.conversationStore = new RemoteConversationStore(
+  "/agent/threads/",
+  () => ({ "X-CSRFToken": token }),
+  new SessionStorageStore(),
+  () => "same-origin",
+  true, // cacheMessages
+  () => false, // retryUnauthorized
+  everyThirtySeconds,
+);
+chat.setAttribute("data-thread-status", "poll"); // after the store, which this starts watching
+```
+
+A `PollWait` is given `run`, which makes the next poll, and no duration. It calls `run` once, when
+its wait is over, and returns a function that cancels the wait. The watch calls that function when
+it stops, which can be after `run` was called. It polls at once when it starts and calls `wait`
+after each poll, a failed one too, so the time a request takes comes on top of yours. The watch
+does not pause for a hidden tab. Under `data-thread-status="stream"`, `wait` counts only where the
+server answers with JSON: a dropped stream is opened again after five seconds.
+
+Assigning a store starts no watch: the element starts one as it connects, and when
+`data-thread-status` is set. Leave `data-threads-url` off this element. Where it is set, connecting
+wraps your store in one the element makes, which polls as `data-poll-interval` says.
+
 `RemoteConversationStore.local` *(read-only)* is the store it keeps the client-only state in (the
 thread pointer and the navigation checkpoint): the third constructor argument, a
 `SessionStorageStore` by default. A host wrapping the chat's store reads it to reach what the
