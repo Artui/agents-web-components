@@ -564,11 +564,19 @@ function mount(pathname, restart) {
   if (scenario?.slug === "approvals") {
     // One node a call, as the card and its confirmation are on screen together.
     chat.formatToolPayload = (payload) => {
-      if (!$("ap-format").checked || payload.kind !== "arguments" || payload.toolName !== "publish_digest") {
+      if (!$("ap-format").checked || payload.kind !== "arguments") {
+        return null;
+      }
+      const line = document.createElement("strong");
+      if (payload.toolName === "create_event") {
+        const { title, day, start_hour: hour } = payload.args;
+        line.textContent = `${title}, ${day} at ${hour}:00${payload.asked ? ", if you approve" : ""}`;
+        return line;
+      }
+      if (payload.toolName !== "publish_digest") {
         return null;
       }
       const { send_on: day, open_rate_goal: goal } = payload.args;
-      const line = document.createElement("strong");
       line.textContent = payload.asked
         ? `Goes out on ${day}, with a goal of exactly ${goal}`
         : `Goes out on ${day}, goal about ${Math.round(goal * 100)}%`;

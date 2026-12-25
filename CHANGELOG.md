@@ -33,6 +33,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   slot serves the pinned list and the whole one; your page knows which it has by its own `pinned` attribute.
   Host opt-in: give a child with `slot="empty"`. With none the list reads and looks as before.
 
+- **`formatToolPayload` draws the arguments on an approval card that offers editing**, the one card that asks about a
+  call and never offered them. Under `approveWithEdits` it is asked with `asked: true`, as the other cards ask it, and
+  what it returns takes the place of the read-only list, under a View raw control with the exact call. Edit and Edit as
+  JSON stay, and open the card's own fields.
+  Host opt-in: none beyond a `formatToolPayload` already set, with `approveWithEdits`. Such a formatter is asked once
+  more per approval; `null` keeps the list as it was.
+
+### Changed
+
+- **The tool card above a client tool's confirmation shows the call exactly while a person is asked, and after.** It
+  rounded `0.004` to `0` beside a confirmation that said `0.004`. From the moment the question opens, in the built-in
+  card or in a `confirmationRenderer`, the card draws its arguments as a server tool's does for an approval: numbers
+  unrounded, empty values in their own words, control characters spelled out. It stays so once the call is confirmed,
+  declined or stopped.
+  Host opt-in: none. An existing `formatToolPayload` is asked about that tool card a second time, with `asked: true`,
+  and what it returns replaces what it drew, so text typed into a field there is lost unless it returns the same node.
+  Return a new node per call, since the confirmation is drawn beside it. `args` is now a copy wherever `asked` is set,
+  on a server tool's card too.
+
 ### Fixed
 
 - **A failed request for the waiting approvals no longer reads as a run that ended.** When a waiting thread was opened,

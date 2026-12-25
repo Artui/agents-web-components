@@ -35,6 +35,12 @@ export const APPROVAL_STYLES: string = `
 
 /* Wraps so that in a narrow card, where the card sits inside a tool card,
    Approve drops under Deny rather than pushing Deny out of the card. */
+.approval .tool-call-raw-toggle {
+  display: block;
+  margin-inline-start: auto;
+  font-size: 12px;
+}
+
 .approval-actions {
   display: flex;
   flex-wrap: wrap;
