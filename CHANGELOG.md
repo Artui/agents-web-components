@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dates, numbers and weekdays outside the tool cards follow the page's language**, the nearest `lang` attribute, as
+  the tool and approval cards do; they followed the browser's, so a German page in an English browser had German text
+  around English dates. It covers when a widget was saved, read or printed, the date `data-print-page-header` prints,
+  the schedule, next run and last run of each routine, the weekdays in the routine form, and what a surface's
+  `formatNumber`, `formatCurrency`, `formatDate` and `pluralize` write, in the chat and in a widget. Times stay in the
+  viewer's time zone.
+  A `lang` that is no language tag (`de_DE`) counts as none everywhere, `<ag-ui-chat>`'s `locale` included, which gave
+  it back as written: a fraction on a tool card then drew unformatted.
+  Host opt-in: none, but a page whose `lang` is not its viewer's browser language reads differently, and a page that
+  says `lang="en"` around text in another language now gets English dates in it: set `lang` to the language of the text.
+
+- **Two keys of one object no longer share a label in a payload's list.** `user_id` and `userId` both read `User id`,
+  so a person asked to agree could not tell which value was which without View raw. Where two keys of one object get
+  the same label, or a key's label is blank, as an empty key's was, those rows now show the key as JSON writes it:
+  `"user_id"`, `"userId"`, `""`. This applies to every such list: a tool card's arguments and result, result rows
+  included, and the arguments an approval, a confirmation, a widget's consent card and an MCP app's consent card list.
+  A catalog's `title` is never changed, two that are equal included; a key that would read as a sibling's title shows
+  itself. Other rows look as before, and the approval card's Edit form is unchanged. Host opt-in: none.
+
+- **A tool's result still shows when `formatToolPayload` throws on it.** The card said the call had finished and offered
+  nothing to open. Calls and text after it in a restored transcript could be left undrawn, and a client-side tool that
+  had run was reported to the agent as failed, with the formatter's error. The error is now logged and the built-in
+  result is drawn, as is already done for a call's arguments. Host opt-in: none.
+
+## [0.65.0] — 2026-12-25
+
 ### Added
 
 - **A page's CSS can style the states of a sub-agent's panel and of a surface's components**, which it could see only
@@ -73,35 +101,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or its run found parked, and the thread list could not be read, the card said "Not finished: the run ended or moved
   on" and no Approve button came until the thread was opened again. The call now stays open, and the next check of
   `data-thread-status` or `data-poll-runs` asks again and draws the approval, or says the call did not finish when the
-  run is over. A message sent meanwhile still goes out at once and answers the call as not finished. A run with no
-  approval waiting, and a server that lists no status, are drawn as before.
+  run is over. A message sent meanwhile still goes out at once and answers the call as not finished; one typed while
+  the thread loads waits in the row when the thread list has already said that the approval can be asked for again. A
+  run with no approval waiting, and a server that lists no status, are drawn as before.
   Host opt-in: none; a chat with neither attribute asks again when the thread is next opened. A host that calls
   `RemoteConversationStore.waitingInterrupts` itself now gets a rejection, where it got an empty list, when the thread
   list could not be read. A host's own store can reject to say the same; an empty list still means none.
-
-- **Dates, numbers and weekdays outside the tool cards follow the page's language**, the nearest `lang` attribute, as
-  the tool and approval cards do; they followed the browser's, so a German page in an English browser had German text
-  around English dates. It covers when a widget was saved, read or printed, the date `data-print-page-header` prints,
-  the schedule, next run and last run of each routine, the weekdays in the routine form, and what a surface's
-  `formatNumber`, `formatCurrency`, `formatDate` and `pluralize` write, in the chat and in a widget. Times stay in the
-  viewer's time zone.
-  A `lang` that is no language tag (`de_DE`) counts as none everywhere, `<ag-ui-chat>`'s `locale` included, which gave
-  it back as written: a fraction on a tool card then drew unformatted.
-  Host opt-in: none, but a page whose `lang` is not its viewer's browser language reads differently, and a page that
-  says `lang="en"` around text in another language now gets English dates in it: set `lang` to the language of the text.
-
-- **Two keys of one object no longer share a label in a payload's list.** `user_id` and `userId` both read `User id`,
-  so a person asked to agree could not tell which value was which without View raw. Where two keys of one object get
-  the same label, or a key's label is blank, as an empty key's was, those rows now show the key as JSON writes it:
-  `"user_id"`, `"userId"`, `""`. This applies to every such list: a tool card's arguments and result, result rows
-  included, and the arguments an approval, a confirmation, a widget's consent card and an MCP app's consent card list.
-  A catalog's `title` is never changed, two that are equal included; a key that would read as a sibling's title shows
-  itself. Other rows look as before, and the approval card's Edit form is unchanged. Host opt-in: none.
-
-- **A tool's result still shows when `formatToolPayload` throws on it.** The card said the call had finished and offered
-  nothing to open. Calls and text after it in a restored transcript could be left undrawn, and a client-side tool that
-  had run was reported to the agent as failed, with the formatter's error. The error is now logged and the built-in
-  result is drawn, as is already done for a call's arguments. Host opt-in: none.
 
 ## [0.64.0] — 2026-12-24
 
@@ -3566,7 +3571,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.64.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.65.0...HEAD
+[0.65.0]: https://github.com/Artui/agents-web-components/compare/v0.64.0...v0.65.0
 [0.64.0]: https://github.com/Artui/agents-web-components/compare/v0.63.0...v0.64.0
 [0.63.0]: https://github.com/Artui/agents-web-components/compare/v0.62.0...v0.63.0
 [0.62.0]: https://github.com/Artui/agents-web-components/compare/v0.61.0...v0.62.0

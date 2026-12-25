@@ -177,5 +177,7 @@ server, or a mount without a run store, lists none of them and nothing below hap
   already says the run is over, nothing is unknown.
   A message sent meanwhile goes out at once and moves the conversation on: the call is answered
   as not finished in that request, the card then says so, and the approval is not looked for again
-  until the thread is opened again. A store of your own says "could not ask" by rejecting
+  until the thread is opened again. One typed while the thread loads waits in the row instead when
+  there are no run routes and the watch has already handed on a list: the approval is asked for
+  first. A store of your own says "could not ask" by rejecting
   `waitingInterrupts`; an empty list still means that nothing waits.
