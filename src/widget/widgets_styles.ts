@@ -29,8 +29,20 @@ export const WIDGETS_STYLES = `
   outline: 2px solid var(--_ring);
   outline-offset: 2px;
 }
-/* Heard, not seen: the card that goes is what shows. */
-.heard {
+.empty-slot {
+  display: block;
+}
+/* With the page's content shown the region takes no room, so its ring is drawn around that. */
+.messages.emptied:focus-visible {
+  outline: none;
+}
+.messages.emptied:focus-visible + .empty-slot {
+  outline: 2px solid var(--_ring);
+  outline-offset: 2px;
+}
+/* Heard, not seen: of a card that goes, that it is gone shows; of a sentence, the page's content. */
+.heard,
+.replaced {
   position: absolute;
   inset: 0 auto auto 0;
   width: 1px;

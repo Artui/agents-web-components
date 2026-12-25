@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A page puts its own content in an empty widget list.** A child of `<ag-ui-widgets>` in the slot `empty` is shown in
+  place of "No widgets yet." or "No pinned widgets yet." while the list holds nothing: a link or a button, say. It is
+  not shown while the list is loading or after a read that failed or was refused. The sentence stays in the status
+  region, not seen, so a screen reader is still told the list is empty and your buttons are not announced from it. One
+  slot serves the pinned list and the whole one; your page knows which it has by its own `pinned` attribute.
+  Host opt-in: give a child with `slot="empty"`. With none the list reads and looks as before.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added
