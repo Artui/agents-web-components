@@ -17,6 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [The contract](https://artui.github.io/agents-web-components/contract/skill-editor/#scopes) has the answers.
   Host opt-in: none. A server adds the keys when its skills can move.
 
+### Fixed
+
+- **An approval card no longer offers an Always allow that the server will refuse.** A person who may edit a connector
+  but may not always allow one of its tools was offered the box, and ticking it saved nothing. A server can now send
+  `canAlwaysAllow: false` in the call's connector metadata, and the card then says "Every call to this tool asks you
+  first." where the box would be, in the part `approval-always-asks`. It is an optional key of
+  [the connectors contract](https://artui.github.io/agents-web-components/contract/connectors/#in-the-run), which stays
+  at version 1.
+  Host opt-in: none for the page, but the server has to send the key, and without it the card is as before. If you
+  translate the chat's strings, add `approvalToolAsks`, or the line reads in English.
+
 ## [0.68.0] — 2026-12-25
 
 ### Added

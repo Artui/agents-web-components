@@ -148,7 +148,7 @@
       "additionalProperties": true
     },
     "connectorRef": {
-      "description": "The connector named on a tool call's metadata, on an approval interrupt, and in a connectors_need_connect row. editable and sharedCredential are absent from servers before django-ag-ui 0.94.0.",
+      "description": "The connector named on a tool call's metadata, on an approval interrupt, and in a connectors_need_connect row. editable and sharedCredential are absent from servers before django-ag-ui 0.94.0. canAlwaysAllow is for the call's own tool, on a tool call and its interrupt: false says the caller may not always allow it, and absent leaves that to the write.",
       "type": "object",
       "required": ["id", "name", "host"],
       "properties": {
@@ -156,7 +156,8 @@
         "name": { "type": "string" },
         "host": { "type": "string" },
         "editable": { "type": "boolean" },
-        "sharedCredential": { "type": "boolean" }
+        "sharedCredential": { "type": "boolean" },
+        "canAlwaysAllow": { "type": "boolean" }
       },
       "additionalProperties": true
     },

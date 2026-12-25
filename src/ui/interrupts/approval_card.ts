@@ -73,8 +73,8 @@ export interface ApprovalOptions {
   metadata?: unknown;
   /**
    * Offer "Always allow `tool`" on a connector's call, beside that line; not
-   * drawn without one, nor for a connector whose `editable` is `false`, whose
-   * card says instead that each of its calls asks.
+   * drawn without one, nor for a connector whose `editable` or `canAlwaysAllow`
+   * is `false`, whose card says instead that each such call asks.
    * Approving with the box ticked calls `save` with the connector's id, and the
    * card resolves at once rather than waiting on it: a write that is refused or
    * fails shows a line in the box's place, never holds or loses the approval.
@@ -149,8 +149,8 @@ export function requestApproval(
       typeof request.message === "string" ? escapeUnseen(request.message) : strings.approvalPrompt;
 
     const provenance = renderConnectorProvenance(options.metadata, strings, escapeUnseen);
-    const always = buildAlwaysAllow(provenance, options, strings);
-    const asks = readOnlyConnector(provenance, options) ? asksLine(strings) : null;
+    const asks = buildAsksLine(provenance, options, strings);
+    const always = asks === null ? buildAlwaysAllow(provenance, options, strings) : null;
     const editor = buildEditor(request, options, strings);
 
     const actions = document.createElement("div");
@@ -215,9 +215,9 @@ export function requestApproval(
 }
 
 /**
- * The Always allow box, or `null` without a connector line, an `alwaysAllow`
- * option, or with a connector the caller may not edit. `settle` runs the write
- * when the call is approved with the box ticked, and disables the box.
+ * The Always allow box, or `null` without a connector line or an `alwaysAllow`
+ * option. `settle` runs the write when the call is approved with the box
+ * ticked, and disables the box.
  */
 function buildAlwaysAllow(
   provenance: HTMLElement | null,
@@ -225,7 +225,7 @@ function buildAlwaysAllow(
   strings: UiStrings,
 ): { root: HTMLElement; settle: (approved: boolean) => void } | null {
   const { alwaysAllow } = options;
-  if (provenance === null || alwaysAllow === undefined || readOnlyConnector(provenance, options)) {
+  if (provenance === null || alwaysAllow === undefined) {
     return null;
   }
   const id = provenance.dataset["connectorId"] as string;
@@ -267,23 +267,30 @@ function buildAlwaysAllow(
 }
 
 /**
- * Whether the card names a connector the caller may not edit (`editable: false`,
- * a conforming server): its stored always-allow is never honoured for the
- * caller, so the card offers none. An older server's connector, with no
- * `editable`, keeps the box.
+ * The line in the box's place, or `null` where the box may be offered: a
+ * connector the caller may not edit (`editable: false`), or a tool the caller
+ * may not always allow (`canAlwaysAllow: false`). Only a literal `false` counts,
+ * so an older server, which sends neither key, keeps the box.
  */
-function readOnlyConnector(provenance: HTMLElement | null, options: ApprovalOptions): boolean {
-  const connector = (options.metadata as { connector?: { editable?: unknown } } | undefined)
-    ?.connector;
-  return provenance !== null && connector?.editable === false;
-}
-
-/** The line in a read-only connector's card where the Always allow box would be. */
-function asksLine(strings: UiStrings): HTMLElement {
+function buildAsksLine(
+  provenance: HTMLElement | null,
+  options: ApprovalOptions,
+  strings: UiStrings,
+): HTMLElement | null {
+  if (provenance === null) {
+    return null;
+  }
+  const { connector } = options.metadata as {
+    readonly connector: { readonly editable?: unknown; readonly canAlwaysAllow?: unknown };
+  };
+  const shared = connector.editable === false;
+  if (!shared && connector.canAlwaysAllow !== false) {
+    return null;
+  }
   const line = document.createElement("div");
   line.className = "approval-always-asks";
   line.setAttribute("part", "approval-always-asks");
-  line.textContent = strings.approvalSharedAsks;
+  line.textContent = shared ? strings.approvalSharedAsks : strings.approvalToolAsks;
   return line;
 }
 

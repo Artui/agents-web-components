@@ -602,6 +602,20 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
     expect(connectorCalls()).toEqual([]);
   });
 
+  it("offers no box for a tool the run says may not be always allowed", async () => {
+    gate("linear__delete_issue");
+    const outcome = (finish as { outcome: { interrupts: Record<string, unknown>[] } }).outcome;
+    const metadata = { connector: { ...CONNECTOR.connector, canAlwaysAllow: false } };
+    outcome.interrupts = [{ ...(outcome.interrupts[0] as object), metadata }];
+    const el = await asked();
+    const card = q(el, ".tool-call .approval");
+    expect(card.querySelector(".approval-always")).toBeNull();
+    expect(card.querySelector(".approval-always-asks")?.textContent).toBe(
+      "Every call to this tool asks you first.",
+    );
+    expect(connectorCalls()).toEqual([]);
+  });
+
   it("names the connector with no box when the chat has no connectors URL", async () => {
     gate("linear__delete_issue");
     const el = await asked({});

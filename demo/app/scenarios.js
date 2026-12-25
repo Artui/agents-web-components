@@ -340,6 +340,7 @@ export const SCENARIOS = [
       ["A view needing sign-in", "show a stamped connector view needing sign-in"],
       ["Always allow a connector's call", "approve a connector's call"],
       ["A refused Always allow", "merge with a connector's call"],
+      ["A tool that always asks", "ask about a connector's call that always asks"],
       ["A shared connector's call", "ask about a shared connector's call"],
       ["An unconnected connector", "work with an unconnected connector"],
     ],

@@ -99,6 +99,14 @@ describe("connectors.schema.json against the recorded django-ag-ui bodies", () =
     }
   });
 
+  it("takes a call's canAlwaysAllow, which no recorded body has yet, as a boolean only", () => {
+    const { connector } = recorded.toolCallStart.metadata;
+    expect(connector).not.toHaveProperty("canAlwaysAllow");
+    expect(check("connectorRef", { ...connector, canAlwaysAllow: false })).toBeNull();
+    expect(check("connectorRef", { ...connector, canAlwaysAllow: true })).toBeNull();
+    expect(check("connectorRef", { ...connector, canAlwaysAllow: "false" })).not.toBeNull();
+  });
+
   it("holds the stale-review and sign-in refusals apart by field and status word", () => {
     const stale = (viewAnswers["staleReview"] as { body: Record<string, unknown> }).body;
     const signIn = (viewAnswers["needsSignInTest"] as { body: Record<string, unknown> }).body;
