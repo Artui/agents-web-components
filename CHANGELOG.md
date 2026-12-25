@@ -18,8 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An approval already answered on another page leaves once its answer is refused.** Without `data-detach-runs`, and
   with a store that cannot say what a thread waits on, the card stayed with its buttons after the server refused the
   answer, and Retry sent the person's whole message again. The chat now loads the thread again, which takes the card
-  away, and keeps what the server said, without Retry. When the list's row names a newer approval, the old one leaves
-  before anyone answers it. The refused answer never approved the newer one.
+  away, and keeps what the server said, without Retry. A refused approval never approved a newer one. Whether a late
+  decline is refused depends on the server. Where the store can say what waits, the old card leaves before anyone
+  answers it, once a list shows that the thread waits on something else.
 
   Host opt-in: none.
 

@@ -397,5 +397,151 @@
         "guides_offered": []
       }
     }
+  },
+  "lateDecline": {
+    "resumeSent": [
+      {
+        "interruptId": "int-call-2",
+        "status": "cancelled"
+      }
+    ],
+    "answer": {
+      "status": 200,
+      "stream": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r9\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"metadata\":{\"outcome\":\"denied\"},\"messageId\":\"id-6\",\"toolCallId\":\"call-2\",\"content\":\"Cancelled by user.\",\"role\":\"tool\",\"outcome\":\"denied\"}\n\ndata: {\"type\":\"REASONING_ENCRYPTED_VALUE\",\"timestamp\":0,\"subtype\":\"message\",\"entityId\":\"id-6\",\"encryptedValue\":\"{\\\"pydantic_ai\\\": {\\\"outcome\\\": \\\"denied\\\"}}\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-7\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-7\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-3\",\"toolCallName\":\"send_receipt\",\"parentMessageId\":\"id-7\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-3\",\"delta\":\"{\\\"target\\\": \\\"invoice-7\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-3\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r9\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"int-call-3\",\"reason\":\"tool_call\",\"message\":\"Approve send_receipt({\\\"target\\\":\\\"invoice-7\\\"})?\",\"toolCallId\":\"call-3\",\"responseSchema\":{\"properties\":{\"approved\":{\"type\":\"boolean\"},\"editedArgs\":{\"type\":\"object\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"approved\"],\"type\":\"object\"}}]}}\n\n"
+    },
+    "after": {
+      "row": {
+        "thread_id": "t4",
+        "title": "Please delete invoice 7",
+        "updated_at": "2026-01-01T00:00:02.000000+00:00",
+        "preview": "Please delete invoice 7",
+        "parent": null,
+        "routine": null,
+        "status": "waiting",
+        "last_read_at": null,
+        "interrupts": [
+          {
+            "id": "int-call-3",
+            "reason": "tool_call",
+            "message": "send_receipt",
+            "toolCallId": "call-3",
+            "metadata": {
+              "destructive": true,
+              "kind": "approval"
+            }
+          }
+        ],
+        "run_id": "r9"
+      },
+      "page": {
+        "status": 200,
+        "body": {
+          "thread_id": "t4",
+          "run_id": "r9",
+          "status": "waiting",
+          "events": [
+            {
+              "seq": 1,
+              "event": {
+                "type": "RUN_STARTED",
+                "timestamp": 0,
+                "threadId": "t4",
+                "runId": "r9",
+                "protocolVersion": "1.0",
+                "input": {
+                  "threadId": "t4",
+                  "runId": "r9",
+                  "messages": [],
+                  "tools": [],
+                  "context": [],
+                  "resume": [
+                    {
+                      "interruptId": "int-call-2",
+                      "status": "cancelled"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "after": 1,
+          "done": false
+        }
+      },
+      "detail": {
+        "status": 200,
+        "body": {
+          "thread_id": "t4",
+          "messages": [
+            {
+              "id": "u-r7",
+              "role": "user",
+              "content": "Please delete invoice 7"
+            },
+            {
+              "id": "id-8",
+              "role": "assistant",
+              "toolCalls": [
+                {
+                  "id": "call-1",
+                  "type": "function",
+                  "function": {
+                    "name": "add_note",
+                    "arguments": "{\"text\":\"Deleting invoice-7\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "id-9",
+              "role": "tool",
+              "content": "noted",
+              "toolCallId": "call-1"
+            },
+            {
+              "id": "id-10",
+              "role": "assistant",
+              "toolCalls": [
+                {
+                  "id": "call-2",
+                  "type": "function",
+                  "function": {
+                    "name": "delete_invoice",
+                    "arguments": "{\"target\":\"invoice-7\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "id-6",
+              "role": "tool",
+              "content": "Cancelled by user.",
+              "toolCallId": "call-2",
+              "error": "Cancelled by user.",
+              "encryptedValue": "{\"pydantic_ai\": {\"outcome\": \"denied\"}}",
+              "metadata": {
+                "outcome": "denied"
+              },
+              "outcome": "denied"
+            },
+            {
+              "id": "id-7",
+              "role": "assistant",
+              "toolCalls": [
+                {
+                  "id": "call-3",
+                  "type": "function",
+                  "function": {
+                    "name": "send_receipt",
+                    "arguments": "{\"target\":\"invoice-7\"}"
+                  }
+                }
+              ]
+            }
+          ],
+          "guides_offered": []
+        }
+      }
+    }
   }
 }

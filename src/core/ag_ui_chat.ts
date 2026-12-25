@@ -291,7 +291,7 @@ interface HeldCapabilities {
 const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
 
 /** How a server refuses an answer to an approval it does not wait on: unknown, or a run goes on. */
-const ANSWER_REFUSALS: readonly (number | undefined)[] = [400, 404, 409];
+const ANSWER_REFUSALS: readonly (number | undefined)[] = [404, 409];
 
 const SERVER_PLACEHOLDER_TITLE = "New conversation";
 
@@ -3119,8 +3119,9 @@ export class AgUiChat extends HTMLElement {
   /**
    * Whether the server says `threadId` no longer waits on what this chat offers. A list that
    * names it in `listed` settles that with no request. Any other may be older than the offer, so
-   * the store is asked. A request that failed says nothing, so the offer stays; a store that
-   * cannot say leaves it to the run log, or to the list, which keeps it while it names nothing.
+   * the store is asked. A request that failed says nothing, so the offer stays. Where the store
+   * cannot say, a list that says the thread waits keeps it whatever it names, and only a list
+   * that says otherwise, or the run log, ends it.
    */
   async #answeredElsewhere(
     threadId: string,
@@ -3133,7 +3134,7 @@ export class AgUiChat extends HTMLElement {
       return false;
     }
     const asked = await this.conversationStore.waitingInterrupts?.(threadId).catch(() => offered);
-    const waiting = asked?.length ? asked : (listed ?? []);
+    const waiting = asked ?? [];
     return waiting.length === 0 ? listed === undefined : !names(waiting);
   }
 
@@ -6541,7 +6542,9 @@ export class AgUiChat extends HTMLElement {
           (message) => message.role === "tool" && approval.calls.includes(message.toolCallId),
         );
         const status = info?.status;
-        if (approval.offered && !taken && ANSWER_REFUSALS.includes(status)) {
+        // An interrupt that names no call gets no result to know a taken answer by.
+        const known = approval.calls.length > 0;
+        if (approval.offered && known && !taken && ANSWER_REFUSALS.includes(status)) {
           refused = status;
         }
         this.#follower.lost(threadId);

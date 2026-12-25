@@ -2,12 +2,13 @@
  * An approval on offer in a chat with a thread watch and no run routes: what a list costs, and
  * what an answer the server no longer waits for does. The bodies are what
  * `scripts/record_stale_approval_fixture.py` recorded from a real mount, whose thread asks for a
- * second approval once the first is answered elsewhere.
+ * second approval once the first is answered elsewhere. `lateDecline` is what django-ag-ui
+ * 0.126.0 answered a decline sent that late; a later release may refuse one, as it does an approval.
  */
 
 import type { Interrupt, Message } from "@ag-ui/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_TAG, MISSED_CALLS_EVENT } from "../src/constants.js";
+import { ELEMENT_TAG, MISSED_CALLS_EVENT, RUN_FINISHED_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type { ClientConversationStore, ThreadMeta } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
@@ -20,6 +21,13 @@ const FIRST = stale.first.row.interrupts as Interrupt[];
 const SECOND = stale.second.row.interrupts as Interrupt[];
 
 type Row = Record<string, unknown>;
+type Waits = (() => Promise<Interrupt[]>) | undefined;
+
+/** A host's stores that do not say what a thread waits on. */
+const SILENT_STORES: readonly [string, Waits][] = [
+  ["cannot say what a thread waits on", undefined],
+  ["names nothing", () => Promise.resolve([])],
+];
 
 beforeAll(() => {
   defineChat();
@@ -109,6 +117,11 @@ class Server {
     return this.calls.filter(({ url, stream }) => url === THREADS && !stream).length;
   }
 
+  /** The loads of `t4` sent so far. */
+  get loads(): number {
+    return this.calls.filter(({ url }) => url === `${THREADS}t4/`).length;
+  }
+
   get posts(): Row[] {
     return this.calls.filter(({ url }) => url === "/agent/").map(({ body }) => body);
   }
@@ -148,11 +161,15 @@ async function opened(attrs: Record<string, string> = {}) {
 async function hosted(waits?: () => Promise<Interrupt[]>) {
   let listen: ((threads: readonly ThreadMeta[]) => void) | undefined;
   let load: () => Promise<Message[]> = () => Promise.resolve([]);
+  let loaded = 0;
   const chat = mount(
     {},
     {
       threadId: () => "t4",
-      loadMessages: () => load(),
+      loadMessages: () => {
+        loaded += 1;
+        return load();
+      },
       saveMessages: () => {},
       loadCheckpoint: () => null,
       saveCheckpoint: () => {},
@@ -169,11 +186,17 @@ async function hosted(waits?: () => Promise<Interrupt[]>) {
   );
   await settle();
   chat.server.starts.push(() => sse(resumed.parkedRun));
-  void chat.el.sendMessage("Please delete invoice 7");
+  // What the send, which lasts as long as its run, was rejected with.
+  const failed = chat.el.sendMessage("Please delete invoice 7").then(
+    () => null,
+    (error: unknown) => error,
+  );
   await settle();
   expect(approve(chat.el, "delete_invoice")).not.toBeNull();
   return {
     ...chat,
+    failed,
+    loads: (): number => loaded,
     /** From now on the store loads the thread as it stood at `at`. */
     stand: (at: { detail: { body: { messages: unknown[] } } }): void => {
       load = () => Promise.resolve(structuredClone(at.detail.body.messages) as Message[]);
@@ -194,6 +217,12 @@ function shadow(el: AgUiChat): ShadowRoot {
 
 function approve(el: AgUiChat, tool: string): HTMLButtonElement | null {
   return shadow(el).querySelector(`[data-tool-name="${tool}"] .approval-btn--approve`);
+}
+
+function decline(el: AgUiChat, tool: string): HTMLButtonElement | null {
+  return shadow(el).querySelector(
+    `[data-tool-name="${tool}"] .approval-btn:not(.approval-btn--approve)`,
+  );
 }
 
 function card(el: AgUiChat, tool: string): string | null | undefined {
@@ -236,49 +265,80 @@ describe("a thread list, while the chat offers an approval with no run routes", 
 
   it("does not take it away when it is older than the offer, as the store then says", async () => {
     const { el, server } = await opened();
+    const button = approve(el, "delete_invoice");
+    const loads = server.loads;
     const now = server.rows;
     server.rows = [stale.second.row];
     const listed = server.list();
     server.rows = now;
     await listed;
 
-    expect(approve(el, "delete_invoice")).not.toBeNull();
+    expect(approve(el, "delete_invoice")).toBe(button);
+    expect(server.loads).toBe(loads);
   });
 
-  it.each<[string, (() => Promise<Interrupt[]>) | undefined]>([
-    ["cannot say on what", undefined],
-    ["names nothing", () => Promise.resolve([])],
-  ])("goes by what its row names when a host's store %s", async (_, waits) => {
-    const chat = await hosted(waits);
-    chat.stand(stale.second);
-    await chat.list({ status: "waiting", interrupts: FIRST });
-    expect(approve(chat.el, "delete_invoice")).not.toBeNull();
-    await chat.list({ status: "waiting", interrupts: SECOND });
+  it.each(SILENT_STORES)(
+    "keeps it for a late list naming an earlier one, when a host's store %s",
+    async (_, waits) => {
+      const chat = await hosted(waits);
+      const button = approve(chat.el, "delete_invoice");
+      chat.stand(stale.first);
+      const earlier: Interrupt = { id: "int-earlier", reason: "tool_call" };
+      await chat.list({ status: "waiting", interrupts: [earlier] });
 
-    expect(approve(chat.el, "delete_invoice")).toBeNull();
-    expect(card(chat.el, "delete_invoice")).toBe("done");
-  });
+      expect(approve(chat.el, "delete_invoice")).toBe(button);
+    },
+  );
+
+  it.each(SILENT_STORES)(
+    "keeps the run's next approval for a list from before the first answer, when the store %s",
+    async (_, waits) => {
+      const chat = await hosted(waits);
+      chat.stand(stale.second);
+      chat.server.starts.push(() =>
+        events(
+          { type: "RUN_STARTED", threadId: "t4", runId: "r8" },
+          { type: "TOOL_CALL_RESULT", messageId: "m1", toolCallId: "call-2", content: "deleted" },
+          { type: "TOOL_CALL_START", toolCallName: "send_receipt", toolCallId: "call-3" },
+          { type: "TOOL_CALL_END", toolCallId: "call-3" },
+          {
+            type: "RUN_FINISHED",
+            threadId: "t4",
+            runId: "r8",
+            outcome: { type: "interrupt", interrupts: SECOND },
+          },
+        ),
+      );
+      approve(chat.el, "delete_invoice")?.click();
+      await settle();
+      const button = approve(chat.el, "send_receipt");
+      expect(button).not.toBeNull();
+      await chat.list({ status: "waiting", interrupts: FIRST });
+
+      expect(approve(chat.el, "send_receipt")).toBe(button);
+    },
+  );
 });
 
 describe("an answer to an approval the server no longer waits for, with no run routes", () => {
-  it.each<[string, (() => Promise<Interrupt[]>) | undefined]>([
-    ["cannot say what a thread waits on", undefined],
-    ["names nothing", () => Promise.resolve([])],
-  ])("approves nothing else, and takes the card away, when the store %s", async (_, waits) => {
-    const chat = await hosted(waits);
-    chat.stand(stale.second);
-    await chat.list({ status: "waiting" });
-    chat.server.starts.push(refusal);
-    approve(chat.el, "delete_invoice")?.click();
-    await settle();
+  it.each(SILENT_STORES)(
+    "approves nothing else, and takes the card away, when the store %s",
+    async (_, waits) => {
+      const chat = await hosted(waits);
+      chat.stand(stale.second);
+      await chat.list({ status: "waiting" });
+      chat.server.starts.push(refusal);
+      approve(chat.el, "delete_invoice")?.click();
+      await settle();
 
-    expect(chat.server.posts.slice(1).map((body) => body["resume"])).toEqual([stale.resumeSent]);
-    expect(stale.afterRefusal.row).toEqual(stale.second.row);
-    expect(shadow(chat.el).querySelector(".approval")).toBeNull();
-    expect(card(chat.el, "delete_invoice")).toBe("done");
-    expect(chat.missed).toEqual(["delete_invoice"]);
-    expect(chat.el.running).toBe(false);
-  });
+      expect(chat.server.posts.slice(1).map((body) => body["resume"])).toEqual([stale.resumeSent]);
+      expect(stale.afterRefusal.row).toEqual(stale.second.row);
+      expect(shadow(chat.el).querySelector(".approval")).toBeNull();
+      expect(card(chat.el, "delete_invoice")).toBe("done");
+      expect(chat.missed).toEqual(["delete_invoice"]);
+      expect(chat.el.running).toBe(false);
+    },
+  );
 
   it("keeps what the server said on screen, without the Retry that would send the turn again", async () => {
     const chat = await hosted();
@@ -332,6 +392,19 @@ describe("an answer to an approval the server no longer waits for, with no run r
     expect(text(chat.el)).toContain("the receipt is sent.");
   });
 
+  it("keeps what the server said when a later list says the thread is idle", async () => {
+    const chat = await hosted();
+    chat.stand(stale.second);
+    chat.server.starts.push(refusal);
+    approve(chat.el, "delete_invoice")?.click();
+    await settle();
+    const loads = chat.loads();
+    await chat.list({ status: "idle" });
+
+    expect(chat.loads()).toBe(loads);
+    expect(text(chat.el)).toContain(stale.refused.body.error);
+  });
+
   it("changes nothing when the thread cannot be loaded", async () => {
     const chat = await hosted();
     chat.fail();
@@ -344,14 +417,56 @@ describe("an answer to an approval the server no longer waits for, with no run r
     expect(retry(chat.el)).not.toBeNull();
   });
 
-  it("is told from a failure that says nothing of the approval", async () => {
+  // A 400 is the server leaving parked calls open, so the approval still waits.
+  it.each([400, 500])("leaves the thread as drawn, with Retry, after a %i", async (status) => {
     const chat = await hosted();
     chat.stand(stale.second);
-    chat.server.starts.push(() => json(500, {}));
+    const loads = chat.loads();
+    chat.server.starts.push(() => json(status, {}));
     approve(chat.el, "delete_invoice")?.click();
     await settle();
 
+    expect(chat.loads()).toBe(loads);
     expect(card(chat.el, "delete_invoice")).toBe("interrupted");
+    expect(retry(chat.el)).not.toBeNull();
+  });
+
+  it("keeps the Retry of a later round when the approval named no call", async () => {
+    const chat = mount({});
+    chat.el.registerTool({
+      name: "pick_colour",
+      description: "Let the person pick a colour.",
+      parameters: { type: "object", properties: {} },
+      handler: () => "blue",
+    });
+    const interrupt: Interrupt = { id: "int-x", reason: "tool_call", message: "Go on?" };
+    const call = { toolCallId: "call-9" };
+    chat.server.starts.push(
+      () =>
+        events(
+          { type: "RUN_STARTED", threadId: "t4", runId: "r1" },
+          {
+            type: "RUN_FINISHED",
+            threadId: "t4",
+            runId: "r1",
+            outcome: { type: "interrupt", interrupts: [interrupt] },
+          },
+        ),
+      () =>
+        events(
+          { type: "RUN_STARTED", threadId: "t4", runId: "r2" },
+          { type: "TOOL_CALL_START", toolCallName: "pick_colour", ...call },
+          { type: "TOOL_CALL_END", ...call },
+          { type: "RUN_FINISHED", threadId: "t4", runId: "r2" },
+        ),
+      refusal,
+    );
+    void chat.el.sendMessage("Go");
+    await settle();
+    shadow(chat.el).querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await settle();
+
+    expect(chat.server.posts).toHaveLength(3);
     expect(retry(chat.el)).not.toBeNull();
   });
 
@@ -408,11 +523,13 @@ describe("an answer to an approval the server no longer waits for, with no run r
     input.value = "and now this";
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await settle();
+    const loads = chat.loads();
     refuse();
     await settle();
 
     expect(chat.server.posts).toHaveLength(3);
     expect(text(chat.el)).toContain("the next answer");
+    expect(chat.loads()).toBe(loads);
   });
 
   it("draws nothing in a conversation started meanwhile", async () => {
@@ -434,15 +551,67 @@ describe("an answer to an approval the server no longer waits for, with no run r
     expect(text(el)).not.toContain("invoice");
   });
 
+  it("draws nothing over a chat a listener starts as the refused run finishes", async () => {
+    const chat = await hosted();
+    chat.stand(stale.second);
+    chat.el.addEventListener(RUN_FINISHED_EVENT, () => chat.el.newChat(), { once: true });
+    chat.server.starts.push(refusal);
+    const loads = chat.loads();
+    approve(chat.el, "delete_invoice")?.click();
+    await settle();
+
+    expect(await chat.failed).toBeNull();
+    expect(chat.loads()).toBe(loads);
+    expect(text(chat.el)).not.toContain("invoice");
+  });
+
   it("is left to the run routes where there are some", async () => {
     const { el, server } = await opened({ "data-detach-runs": "" });
-    const loads = (): number => server.calls.filter(({ url }) => url === `${THREADS}t4/`).length;
-    const before = loads();
+    const before = server.loads;
     server.stand(stale.second);
     server.starts.push(refusal);
     approve(el, "delete_invoice")?.click();
     await settle();
 
-    expect(loads()).toBe(before);
+    expect(server.loads).toBe(before);
   });
+});
+
+describe("a decline of an approval the server no longer waits for, with no run routes", () => {
+  it("approves nothing where the server takes it, as django-ag-ui 0.126.0 does", async () => {
+    const chat = await hosted();
+    chat.stand(stale.second);
+    const { status, stream } = stale.lateDecline.answer;
+    expect(status).toBe(200);
+    chat.server.starts.push(() => sse(stream));
+    decline(chat.el, "delete_invoice")?.click();
+    await settle();
+
+    expect(chat.server.posts.slice(1).map((body) => body["resume"])).toEqual([
+      stale.lateDecline.resumeSent,
+    ]);
+    // The old card stays as the record of the answer, with nothing left to press.
+    expect(approve(chat.el, "delete_invoice")?.disabled).toBe(true);
+    expect(decline(chat.el, "delete_invoice")?.disabled).toBe(true);
+    expect(card(chat.el, "delete_invoice")).toBe("declined");
+  });
+
+  // The status and body recorded for a late approval, which a server refusing a decline sends too.
+  it.each(SILENT_STORES)(
+    "takes the old card away where the server refuses it, when the store %s",
+    async (_, waits) => {
+      const chat = await hosted(waits);
+      chat.stand(stale.second);
+      chat.server.starts.push(refusal);
+      decline(chat.el, "delete_invoice")?.click();
+      await settle();
+
+      expect(chat.server.posts.slice(1).map((body) => body["resume"])).toEqual([
+        stale.lateDecline.resumeSent,
+      ]);
+      expect(shadow(chat.el).querySelector(".approval")).toBeNull();
+      expect(card(chat.el, "delete_invoice")).toBe("done");
+      expect(retry(chat.el)).toBeNull();
+    },
+  );
 });
