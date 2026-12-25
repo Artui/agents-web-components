@@ -122,8 +122,8 @@ again. The caller's own sign-in goes at once. A credential that is everyone's as
 screen: "Sign everyone out of Linear?", and that everyone loses the connection until an editor
 connects it again. Cancel or Escape sends nothing. A refusal shows the server's message and leaves
 the screen as it was. Until the server answers, Turn off or on, Remove, Save, Approve changes and
-Test again wait for the sign-out, and Sign out waits for each of them: a waiting button keeps focus
-and a press does nothing. An answer that lands on the list is said there, and a sign-out reads the
+Test again wait for the sign-out, and Sign out waits for each of them but the test, whose answer it
+drops. A waiting button keeps focus and a press does nothing. An answer that lands on the list is said there, and a sign-out reads the
 list again. Nothing to opt into.
 
 ### The tools a connector's view calls

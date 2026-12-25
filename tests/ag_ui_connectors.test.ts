@@ -2097,7 +2097,7 @@ describe("<ag-ui-connectors>", () => {
       expect(writes()).toContain("PATCH /c/1/");
     });
 
-    it.each(OTHERS)(
+    it.each(OTHERS.slice(0, 3))(
       "holds Sign out while %s is unanswered, after a reopen too",
       async (text, key) => {
         const el = await screen(PERSONAL);
@@ -2130,6 +2130,20 @@ describe("<ag-ui-connectors>", () => {
       byText(el, "Sign out").click();
       await flush();
       expect(writes()).toContain("DELETE /c/1/authorize/");
+    });
+
+    it("signs out while Test again is unanswered, and drops the test", async () => {
+      const el = await screen(PERSONAL);
+      const answerTest = hold("POST /c/1/test/");
+      byText(el, "Test again").click();
+      await flush();
+      expect(waits(el, "Sign out")).toBe("false");
+      byText(el, "Sign out").click();
+      await flush();
+      answerTest();
+      await flush();
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+      expect(status(el)).toBe("Signed out of Linear");
     });
 
     it("holds Sign out until the last of two writes answers", async () => {

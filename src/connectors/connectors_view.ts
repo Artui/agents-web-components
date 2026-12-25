@@ -90,7 +90,7 @@ export class ConnectorsView {
   #shown: string | null = null;
   /** The connectors being signed out of; a reset starts another set, so an earlier answer is dropped. */
   #signingOut = new Set<string>();
-  /** The connector of each other write still unanswered, which Sign out waits for. */
+  /** The connector of each other write still unanswered, which Sign out waits for. A test is none. */
   #writing: string[] = [];
   /** That screen's Sign out and, for a shared credential, the question it asks first. */
   #signOutControls: SignOutControls | null = null;
@@ -804,16 +804,14 @@ export class ConnectorsView {
 
   // The connector's screen: its tools from a test.
 
-  #showDetail(entry: ConnectorEntry, announce = "", again = false): void {
+  #showDetail(entry: ConnectorEntry, announce = ""): void {
     this.#enter("detail");
     this.#shown = entry.id;
     const cached = this.#tests.get(entry.id);
     this.#drawDetail(entry, cached);
     this.#host.view.announce(announce);
     if (cached === undefined && entry.enabled && entry.authorized) {
-      const asked = this.#test(entry);
-      // Test again is one of the screen's writes; opening the screen is not.
-      this.#then(again ? this.#track(entry.id, asked) : asked, (test) => {
+      this.#then(this.#test(entry), (test) => {
         const draw = (): void => {
           this.#drawDetail(entry, test);
           this.#host.view.announce(announce);
@@ -1032,7 +1030,7 @@ export class ConnectorsView {
       again.addEventListener("click", () => {
         if (!this.#signingOut.has(entry.id)) {
           this.#forget(entry.id);
-          this.#showDetail(entry, "", true);
+          this.#showDetail(entry);
         }
       });
       this.#afterSignOut.push(again);
