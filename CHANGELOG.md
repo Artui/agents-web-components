@@ -33,6 +33,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   slot serves the pinned list and the whole one; your page knows which it has by its own `pinned` attribute.
   Host opt-in: give a child with `slot="empty"`. With none the list reads and looks as before.
 
+- **A page sets how often a chat checks for runs, or asks for a check itself.** `data-poll-interval` is the seconds
+  between two checks, from 1 to 3600, for the run log under `data-poll-runs`, the list under
+  `data-thread-status="poll"` and a routine still running in the chat's routines view. Anything else keeps five seconds
+  and logs a console error, and a change applies to a wait already running. `checkRuns()` makes the check of
+  `data-poll-runs` at once, for a page with its own push channel: it needs `data-detach-runs` and `data-threads-url`
+  but not `data-poll-runs`, and resolves `true` when the server was asked, or `false` when nothing was sent, as while
+  the chat is busy. Two calls at once make one request. See
+  [the docs](https://artui.github.io/agents-web-components/concepts/#how-often-a-chat-checks-and-asking-for-a-check).
+  Host opt-in: set the attribute or call the method. With neither, checks stay five seconds apart. A server slower than
+  that to answer the run log is now asked again after it has answered, where polls used to queue up behind it.
+
 ### Fixed
 
 - **A failed request for the waiting approvals no longer reads as a run that ended.** When a waiting thread was opened,

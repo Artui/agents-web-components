@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ThreadMeta } from "../src/core/conversation_store.js";
 import type { DetachedRuns, RunProbe } from "../src/core/detached_runs.js";
+import { PollClock } from "../src/core/poll_clock.js";
 import { RunFollower, type RunFollowerHost } from "../src/core/run_follower.js";
 
 afterEach(() => {
@@ -393,7 +394,7 @@ describe("RunFollower", () => {
     let idle = true;
     let threadId: string | null = null;
     const { follow, probes } = follower({ idle: () => idle, threadId: () => threadId });
-    const stop = follow.start();
+    const stop = follow.start(new PollClock().wait);
     await vi.advanceTimersByTimeAsync(5000);
     expect(probes).toEqual([]);
     idle = false;
@@ -408,17 +409,79 @@ describe("RunFollower", () => {
     expect(probes).toEqual(["t1"]);
   });
 
+  /** A follower whose run log answers when told to, oldest request first. */
+  function slow(overrides: Partial<RunFollowerHost> = {}): {
+    follow: RunFollower;
+    asked: string[];
+    answer: () => Promise<void>;
+  } {
+    const asked: string[] = [];
+    const waiting: (() => void)[] = [];
+    const runs = {
+      probe: (threadId: string): Promise<undefined> => {
+        asked.push(threadId);
+        return new Promise((resolve) => waiting.push(() => resolve(undefined)));
+      },
+    } as unknown as DetachedRuns;
+    const answer = async (): Promise<void> => {
+      waiting.shift()?.();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    return { follow: follower({ runs: () => runs, ...overrides }).follow, asked, answer };
+  }
+
+  it("polls once more, not once per interval, after an answer slower than the interval", async () => {
+    vi.useFakeTimers();
+    const { follow, asked, answer } = slow();
+    const stop = follow.start(new PollClock().wait);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(asked).toEqual(["t1"]);
+    await answer();
+    expect(asked).toEqual(["t1"]);
+    await vi.advanceTimersByTimeAsync(5000);
+    stop();
+    expect(asked).toEqual(["t1", "t1"]);
+  });
+
+  it("answers a check with the one a list or a poll already makes of the thread", async () => {
+    vi.useFakeTimers();
+    const { follow, asked, answer } = slow();
+    follow.listed([row("running")]);
+    const checked = follow.check();
+    await vi.advanceTimersByTimeAsync(0);
+    await answer();
+    expect(await checked).toBe(true);
+    expect(asked).toEqual(["t1"]);
+  });
+
+  it("checks another thread after the one being checked, and that one once", async () => {
+    vi.useFakeTimers();
+    let threadId = "t1";
+    const { follow, asked, answer } = slow({ threadId: () => threadId });
+    const first = follow.check();
+    threadId = "t2";
+    const second = follow.check();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked).toEqual(["t1"]);
+    await answer();
+    expect(asked).toEqual(["t1", "t2"]);
+    const third = follow.check();
+    await answer();
+    expect(await Promise.all([first, second, third])).toEqual([true, true, true]);
+    expect(asked).toEqual(["t1", "t2"]);
+  });
+
   describe("with no run routes", () => {
     it("warns once at the poll's start, naming data-detach-runs, and not with routes", async () => {
       vi.useFakeTimers();
       const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       const bare = follower({ runs: () => null });
-      const stop = bare.follow.start();
+      const stop = bare.follow.start(new PollClock().wait);
       await vi.advanceTimersByTimeAsync(5000);
       stop();
       expect(bare.join).not.toHaveBeenCalled();
-      bare.follow.start()();
-      follower().follow.start()();
+      bare.follow.start(new PollClock().wait)();
+      follower().follow.start(new PollClock().wait)();
 
       expect(warn).toHaveBeenCalledOnce();
       expect(String(warn.mock.calls[0]?.[0])).toContain("data-detach-runs");

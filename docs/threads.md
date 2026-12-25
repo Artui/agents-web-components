@@ -131,7 +131,8 @@ server, or a mount without a run store, lists none of them and nothing below hap
   A read made before such a list is held and sent with the first one; a page reloaded before
   any list loses it, and the thread shows unread until opened again.
 - **Keeping it fresh is the host's choice, and opt-in.** `data-thread-status="poll"` asks the
-  list again every five seconds with its ETag (a `304` costs nothing); `"stream"` follows the
+  list again every five seconds, or as often as
+  [`data-poll-interval`](concepts.md#how-often-a-chat-checks-and-asking-for-a-check) says, with its ETag (a `304` costs nothing); `"stream"` follows the
   same URL as Server-Sent Events, read with `fetch` so the headers and cookie policy apply,
   reconnecting when the server ends it. A server that answers the stream request with JSON (a
   WSGI deployment) is polled instead. Without the attribute the list is read when it always was:
@@ -152,7 +153,8 @@ server, or a mount without a run store, lists none of them and nothing below hap
   the thread's last run once it is over, and the chat compares it with those it has drawn, so
   its own finished run restores nothing and neither does a rename. While the chat is busy the
   check waits. Under the watch, the page is asked for once each time the open thread's row
-  moves; under `data-poll-runs`, every five seconds as before. A chat with neither attribute
+  moves; under `data-poll-runs`, every five seconds, or as often as
+  `data-poll-interval` says. A chat with neither attribute
   asks for nothing and shows such a run when the thread is next opened.
 - **A waiting approval is answered where it waits.** Opening a thread whose run is parked on an
   approval (`metadata.kind == "approval"`) shows the approval card on its tool call, as a live
@@ -169,9 +171,9 @@ server, or a mount without a run store, lists none of them and nothing below hap
   opened while the list request fails shows the call as still open (`running…`), with no buttons
   and no word of how the run ended. The next check asks again: it draws the approval, or says the
   call did not finish when the run is over. A check is a poll of `data-poll-runs`, or a list the
-  `data-thread-status` watch hands on. A polled list is handed on once more after such a failure
+  `data-thread-status` watch hands on, or a call of `checkRuns()`, which needs `data-detach-runs`. A polled list is handed on once more after such a failure
   even if it did not change; a stream sends one when the list changes, or when it reconnects.
-  With neither attribute, opening the thread again asks. Where the run log (`data-detach-runs`)
+  With none of these, opening the thread again asks. Where the run log (`data-detach-runs`)
   already says the run is over, nothing is unknown.
   A message sent meanwhile goes out at once and moves the conversation on: the call is answered
   as not finished in that request, the card then says so, and the approval is not looked for again

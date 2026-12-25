@@ -166,9 +166,11 @@ import type { MentionRef } from "./mention.js";
 import type { MessageActionsProvider } from "./message_actions_provider.js";
 import type { MessageFooterRenderer } from "./message_footer_renderer.js";
 import type { MessageRole } from "./message_role.js";
+import { PollClock } from "./poll_clock.js";
 import { readFlag } from "./read_flag.js";
 import { readJsonAttribute } from "./read_json_attribute.js";
 import { readMaxToolRounds } from "./read_max_tool_rounds.js";
+import { readPollMs } from "./read_poll_ms.js";
 import { readStallMs } from "./read_stall_ms.js";
 import { RemoteConversationStore } from "./remote_conversation_store.js";
 import type { RunErrorFormatter } from "./run_error_formatter.js";
@@ -1048,11 +1050,13 @@ export class AgUiChat extends HTMLElement {
   #unwatch: (() => void) | null = null;
   /** Stops the run log poll `data-poll-runs` started, while one runs. */
   #unpoll: (() => void) | null = null;
+  /** The wait between two checks, of the run log, the thread list and the routines view alike. */
+  readonly #pollClock = new PollClock(() => this.getAttribute("data-poll-interval"));
   /** Joins a run the server starts on the thread on screen; see {@link RunFollower}. */
   readonly #follower = new RunFollower({
     threadId: () => this.#sentThread(),
     runs: () => this.#detachedRuns(),
-    idle: () => !this.#busy() && this.#joined === null,
+    idle: () => this.isConnected && !this.#busy() && this.#joined === null,
     join: (status, forget, news) => this.#joinServerRun(status, forget, news),
   });
   /** A {@link newChat} asked for before the element connected, to start at connect. */
@@ -1743,6 +1747,7 @@ export class AgUiChat extends HTMLElement {
       "data-threads-search",
       "data-thread-status",
       "data-poll-runs",
+      "data-poll-interval",
       "credentials",
       "user-key",
       "user-name",
@@ -1784,6 +1789,15 @@ export class AgUiChat extends HTMLElement {
     }
     if (name === "data-thread-status" || name === "data-poll-runs") {
       this.#watchThreads();
+      return;
+    }
+    if (name === "data-poll-interval") {
+      if (value !== null && readPollMs(value) === undefined) {
+        console.error(
+          `<ag-ui-chat>: data-poll-interval="${value}" is not a number of seconds from 1 to 3600 — using 5.`,
+        );
+      }
+      this.#pollClock.changed();
       return;
     }
     if (name === "data-threads-search") {
@@ -2874,6 +2888,7 @@ export class AgUiChat extends HTMLElement {
         () => this.#requestCredentials(),
         this.getAttribute("data-threads-cache") !== "false",
         () => this.retryUnauthorized,
+        this.#pollClock.wait,
       );
       this.#threadStore = { remote, inner };
       this.conversationStore = remote;
@@ -2892,7 +2907,7 @@ export class AgUiChat extends HTMLElement {
       return;
     }
     if (this.hasAttribute("data-poll-runs")) {
-      this.#unpoll = this.#follower.start();
+      this.#unpoll = this.#follower.start(this.#pollClock.wait);
     }
     const transport = this.getAttribute("data-thread-status");
     const store = this.conversationStore;
@@ -2907,6 +2922,21 @@ export class AgUiChat extends HTMLElement {
         this.#follower.listed(threads);
         this.#emit<ThreadsChangeDetail>(THREADS_CHANGE_EVENT, { threads });
       }, transport) ?? null;
+  }
+
+  /**
+   * Ask now whether the server started, parked or ended a run on the thread on
+   * screen, as `data-poll-runs` asks on its timer, for a page told by a channel
+   * of its own. It needs `data-detach-runs` and `data-threads-url`, not
+   * `data-poll-runs`; what it finds is joined, offered or drawn the same way.
+   *
+   * Resolves once the server has answered, before what it found is drawn:
+   * `true` when it was asked, and `false`, with nothing sent, while the chat is
+   * busy, out of the page, without those attributes, or on a thread nothing was
+   * sent in. A call during a check of the same thread waits for that one.
+   */
+  checkRuns(): Promise<boolean> {
+    return this.#follower.check();
   }
 
   #stopWatch(): void {
@@ -3166,6 +3196,7 @@ export class AgUiChat extends HTMLElement {
         void this.switchThread(threadId).catch(() => {});
       },
       onClose: () => this.closeRoutines(),
+      wait: this.#pollClock.wait,
     };
   }
 

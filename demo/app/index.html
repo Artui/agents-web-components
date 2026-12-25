@@ -1888,6 +1888,51 @@
         </div>
       </section>
 
+      <section data-scenario="server-started-runs-poll" hidden>
+        <div class="panel">
+          <h2>When the chat checks</h2>
+          <div class="controls">
+            <label class="ctl check"
+              ><span>data-poll-runs</span> <input type="checkbox" id="poll-timer" checked
+            /></label>
+            <label class="ctl"
+              ><span>data-poll-interval</span>
+              <select id="poll-interval">
+                <option value="1">1</option>
+                <option value="5" selected>5</option>
+                <option value="60">60</option>
+                <option value="0">0 (keeps 5)</option>
+              </select></label
+            >
+            <div class="ctl wide">
+              <span>Ask now</span>
+              <span class="inline">
+                <button type="button" id="poll-now">chat.checkRuns()</button>
+                <output id="poll-said">-</output>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>No timer, one call.</strong> Untick <em>data-poll-runs</em>, ask to be reported
+              back to and wait ten seconds after the answer: nothing is drawn. Press
+              <em>chat.checkRuns()</em> and the server's second run is.
+            </li>
+            <li>
+              <strong>A busy chat sends nothing.</strong> Press it while an answer streams: it says
+              <em>false</em>.
+            </li>
+            <li>
+              <strong>A wait already running.</strong> Choose 60, ask, wait ten seconds after the
+              answer, then choose 1: the run is drawn at once, not at the end of the minute.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="child-sessions" hidden>
         <div class="panel">
           <h2>A parent and its children</h2>
