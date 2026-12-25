@@ -13,8 +13,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 /** How long the page may take to draw the message and answer again. A hung one takes far longer. */
 const ANSWERS_WITHIN_MS = 5_000;
 
-/** How long a browser may take to start, which on a busy machine passes the default 10 seconds. */
-const LAUNCHES_WITHIN_MS = 60_000;
+/** How long a browser may take to start or to close, which on a busy machine passes the default 10 seconds. */
+const BROWSER_WITHIN_MS = 60_000;
 
 const DEPTH = 100_000;
 
@@ -42,11 +42,11 @@ beforeEach(async () => {
   browser = await chromium.launch();
   page = await browser.newPage();
   await page.addScriptTag({ content: script });
-}, LAUNCHES_WITHIN_MS);
+}, BROWSER_WITHIN_MS);
 
 afterEach(async () => {
   await browser.close();
-});
+}, BROWSER_WITHIN_MS);
 
 /** What the page answers to `expression`, or how it failed to. */
 async function answer(expression: string): Promise<unknown> {
