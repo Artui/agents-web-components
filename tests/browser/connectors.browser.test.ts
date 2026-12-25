@@ -457,6 +457,35 @@ describe("connectors (real browser)", () => {
     },
   );
 
+  it("dims every other write while Sign out is unanswered, each still focusable", async () => {
+    let answer = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (init?.method === "DELETE") {
+        await gate;
+        return new Response(null, { status: 204 });
+      }
+      return real(url, init);
+    });
+    const el = mount("380px");
+    await toolsScreen(el);
+    const buttons = [...q(el, ".panel-view-footer").querySelectorAll<HTMLElement>("button")];
+    expect(buttons).toHaveLength(5);
+    q(el, ".connector-sign-out").click();
+    for (const button of buttons) {
+      const name = button.textContent ?? "";
+      await expect.poll(() => getComputedStyle(button).opacity, { message: name }).toBe("0.5");
+      expect(getComputedStyle(button).cursor, name).toBe("default");
+      button.focus();
+      expect(root(el).activeElement, name).toBe(button);
+    }
+    answer();
+    await settle();
+  });
+
   it.each([
     ["380px", "640px"],
     ["240px", "640px"],
