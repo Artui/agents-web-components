@@ -26,6 +26,7 @@ import { registerMcpApps } from "/mcp-apps.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
 import { withChart } from "/app/host-catalog.js";
 import { DEMO_ROOT, GROUPS, SCENARIOS, scenarioFor } from "/app/scenarios.js";
+import { bindPageLang } from "/app/page-lang.js";
 import { bindStateStyles } from "/app/state-styles.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1310,6 +1311,7 @@ function mount(pathname, restart) {
   // ── States named as parts ────────────────────────────────────────────────────
 
   bindStateStyles(signal);
+  bindPageLang(signal);
 
   // ── The place chip ───────────────────────────────────────────────────────────
 

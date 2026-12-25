@@ -300,6 +300,45 @@ function fillCell(
   return false;
 }
 
+/**
+ * Each key's label: its title, else its prettified name. A label made from a key that is blank or
+ * that another row also has gives way to the key as JSON writes it. A title stays as it is.
+ */
+function labelKeys(
+  keys: readonly string[],
+  displays: ArgumentDisplays | undefined,
+  written: Drawing["written"],
+): ReadonlyMap<string, string> {
+  const labels = new Map<string, string>();
+  const untitled = new Set<string>();
+  for (const key of keys) {
+    const title = displays?.get(key)?.title;
+    if (title === undefined) {
+      untitled.add(key);
+    }
+    labels.set(key, title ?? prettifyToolName(written(key)));
+  }
+  // Again after a change: another key can be spelled like the JSON one now reads.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const seen = new Set<string>();
+    const shared = new Set<string>();
+    for (const label of labels.values()) {
+      (seen.has(label) ? shared : seen).add(label);
+    }
+    for (const key of untitled) {
+      const label = labels.get(key) as string;
+      if (label.trim() === "" || shared.has(label)) {
+        labels.set(key, written(JSON.stringify(key)));
+        untitled.delete(key);
+        changed = true;
+      }
+    }
+  }
+  return labels;
+}
+
 /** One row per shown key of a record, at ``level``. */
 function drawRows(
   value: Fields,
@@ -308,18 +347,17 @@ function drawRows(
   drawing: Drawing,
 ): HTMLElement[] {
   const rows: HTMLElement[] = [];
-  for (const [key, entry] of Object.entries(value)) {
+  const shown = Object.keys(value).filter((key) => displays?.get(key)?.hidden !== true);
+  for (const [key, text] of labelKeys(shown, displays, drawing.written)) {
     const argument = displays?.get(key) ?? {};
-    if (argument.hidden === true) {
-      continue;
-    }
+    const entry = value[key];
     const row = piece("div", "tool-call-field");
     row.setAttribute("part", "tool-card-field");
     row.setAttribute("data-key", key);
 
     const label = piece("dt", "tool-call-field-label");
     label.setAttribute("part", "tool-card-field-label");
-    label.textContent = argument.title ?? prettifyToolName(drawing.written(key));
+    label.textContent = text;
 
     const cell = piece("dd", "tool-call-field-value");
     cell.setAttribute("part", "tool-card-field-value");
@@ -340,7 +378,8 @@ function drawRows(
  * A non-integer number draws through `Intl` in `display.locale`, at most two
  * fraction digits, unless `display.exact` leaves it unrounded; an integer draws as
  * sent. Keys are labelled by the rule {@link prettifyToolName} applies to a tool's
- * name. Every word lands as a text node, so a key or value that looks like markup
+ * name; where that leaves a label blank, or the same as another in its object, the
+ * key is written as JSON writes it. Every word lands as a text node, so a key or value that looks like markup
  * is shown as written and never parsed.
  *
  * A nested object or array draws as a count, unless `display.nested` is
@@ -355,8 +394,8 @@ function drawRows(
  * payload whose every key is hidden draws as an empty list, not as raw text. A
  * nested value with nothing left to show draws as its count.
  *
- * `written` rewrites each key before it is labelled, and each string value, for
- * a caller that spells out characters a person cannot see.
+ * `written` rewrites each key before it is labelled, a key written as JSON, and each
+ * string value, for a caller that spells out characters a person cannot see.
  */
 export function renderReadablePayload(
   value: unknown,

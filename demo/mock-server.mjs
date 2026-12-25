@@ -1021,7 +1021,10 @@ async function handleAgent(res, body, host) {
     const gauge = /\bgauge\b/i.test(prompt);
     const images = /\bimages\b/i.test(prompt);
     const chart = /\bchart\b/i.test(prompt);
-    const said = chart
+    const formats = /\bformats\b/i.test(prompt);
+    const said = formats
+      ? "Here are a number, an amount, a day and a plural, in the page's language."
+      : chart
       ? "Here is what was invoiced per month, on the Chart component."
       : images
       ? "Here are two images, one of this site's and one of another server's."
@@ -1030,14 +1033,16 @@ async function handleAgent(res, body, host) {
         : "Here is a small A2UI form.";
     await streamText(res, id("msg"), [said]);
     const messageId = id("a2ui-surface");
-    const operations = chart
+    const operations = formats
+      ? a2uiFormats(postedCatalogId(input.context))
+      : chart
       ? chartSurface(id("year"), postedCatalogId(input.context))
       : images
       ? a2uiImages(postedCatalogId(input.context), host)
       : gauge
         ? a2uiGauge(input.context)
         : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
-    drew(messageId, operations, chart ? "months" : gauge || images ? null : "release");
+    drew(messageId, operations, chart ? "months" : gauge || images || formats ? null : "release");
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
       messageId,
@@ -1822,6 +1827,16 @@ async function handleAgent(res, body, host) {
     await sleep(400);
     emitToolResult(res, call, JSON.stringify(group));
     await streamText(res, id("msg"), ["That is what we hold on Acme."]);
+  } else if (/\bmerge the two users\b/i.test(prompt)) {
+    // Keys whose labels would read alike, and an empty one, at the top and one level down.
+    const parent = id("msg");
+    const call = id("call");
+    const asked = { user_id: 41, userId: 42, "": "no name", reason: "One person, two accounts" };
+    emitToolCall(res, call, "merge_users", { ...asked, owner: { user_id: 7, userId: 8 } }, parent);
+    const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message: "Merge these users?" }];
+    emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+    res.end();
+    return;
   } else if (/\blist invoices\b/i.test(prompt)) {
     // A list result the catalog's result roles draw as titled rows; View raw keeps the JSON.
     const parent = id("msg");
@@ -1962,6 +1977,24 @@ function a2uiGauge(context) {
     { version: "1.0", updateComponents: { surfaceId, components } },
     { version: "1.0", updateDataModel: { surfaceId, path: "/", value: { disk: { used: "320" } } } },
   ];
+}
+
+/** A surface of values the catalog's functions write, each in the page's language. */
+function a2uiFormats(catalogId) {
+  const surfaceId = id("formats");
+  const call = (name, args) => ({ "@call": name, args });
+  const lines = [
+    ["number", call("formatNumber", { value: 1234.5 })],
+    ["amount", call("formatCurrency", { value: 1234.5, currency: "EUR" })],
+    ["day", call("formatDate", { value: "2026-12-01", format: "EEEE, d MMMM y" })],
+    ["plural", call("pluralize", { value: 0, one: "0: the form for one", other: "0: the form for many" })],
+  ];
+  const components = [
+    { id: "root", component: "Card", child: "body" },
+    { id: "body", component: "Column", children: lines.map(([line]) => line) },
+    ...lines.map(([line, text]) => ({ id: line, component: "Text", text })),
+  ];
+  return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
 }
 
 /** A surface with an image of this site's and one of another server's. */

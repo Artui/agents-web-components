@@ -1929,8 +1929,8 @@ describe("consentCard", () => {
     const card = ask({ to: 1, "to\u200b": 2, "to\\u200b": 3, "\u2028to": 4 });
     expect([...card.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
       "To",
-      String.raw`To\u200b`,
-      String.raw`To\u200b`,
+      String.raw`"to\u200b"`,
+      String.raw`"to\\u200b"`,
       String.raw`\u2028to`,
     ]);
     expect(card.querySelectorAll("dd")).toHaveLength(4);

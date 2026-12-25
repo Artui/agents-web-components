@@ -321,6 +321,7 @@ export const SCENARIOS = [
     prompts: [
       ["Approve a nested call", "register the acme group"],
       ["A nested result", "fetch the acme group"],
+      ["Keys that read alike", "merge the two users"],
     ],
     attrs: { "data-tools-url": "/tools/", "data-tool-result-nested": "expand" },
   },
@@ -438,6 +439,7 @@ export const SCENARIOS = [
       ["Host component", "a2ui gauge"],
       ["Chart component", "a2ui chart"],
       ["Basic catalog", "a2ui basic"],
+      ["Formatted values", "a2ui formats"],
       ["Broken surface", "a2ui broken"],
       ["Remote image", "a2ui images"],
     ],
