@@ -49,7 +49,7 @@ What reaches it, about:
   `**` closes nothing;
 - 14,000 `*` or `_` in a row, with one after them that closes emphasis;
 - one word of 17,000 letters with `!@` after them, 24 KB of `_ab_` repeated, 45 KB of a path like `some_long_name/`
-  repeated, or 230 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
+  repeated, or 200 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
   formatted;
 - 3 MB of ordinary markdown.
 
