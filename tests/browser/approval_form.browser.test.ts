@@ -195,6 +195,11 @@ describe("the approval form at a 240px panel", () => {
         expect(inside(drawn.getBoundingClientRect(), card), drawn.className).toBe(true);
         expect(drawn.getBoundingClientRect().height).toBeGreaterThan(0);
       }
+      // At the end of the line, as on every other card with a View raw.
+      expect(toggle.getBoundingClientRect().right).toBeCloseTo(
+        region.getBoundingClientRect().right,
+        0,
+      );
       expect(getComputedStyle(region).whiteSpace).toBe("normal");
       toggle.click();
       expect(getComputedStyle(region).whiteSpace).toBe("pre-wrap");
