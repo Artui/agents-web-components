@@ -148,7 +148,7 @@ export function requestApproval(
     body.textContent =
       typeof request.message === "string" ? escapeUnseen(request.message) : strings.approvalPrompt;
 
-    const provenance = renderConnectorProvenance(options.metadata, strings);
+    const provenance = renderConnectorProvenance(options.metadata, strings, escapeUnseen);
     const always = buildAlwaysAllow(provenance, options, strings);
     const asks = readOnlyConnector(provenance, options) ? asksLine(strings) : null;
     const editor = buildEditor(request, options, strings);
@@ -235,10 +235,11 @@ function buildAlwaysAllow(
   const box = document.createElement("input");
   box.type = "checkbox";
   const text = document.createElement("span");
-  text.textContent = fillUiString(strings.approvalAlwaysAllow, { tool: alwaysAllow.tool });
+  const tool = escapeUnseen(alwaysAllow.tool);
+  text.textContent = fillUiString(strings.approvalAlwaysAllow, { tool });
   root.append(box, text);
 
-  const failed = fillUiString(strings.approvalAlwaysAllowFailed, { tool: alwaysAllow.tool });
+  const failed = fillUiString(strings.approvalAlwaysAllowFailed, { tool });
   const show = (outcome: AlwaysAllowOutcome): void => {
     if (outcome.kind === "saved") {
       return;

@@ -1077,7 +1077,8 @@ export class AgUiChat extends HTMLElement {
     runs: () => this.#detachedRuns(),
     idle: () => this.isConnected && !this.#busy() && this.#joined === null,
     offering: () => this.#offer !== null && this.#sending === null,
-    answeredElsewhere: (threadId) => this.#answeredElsewhere(threadId),
+    answeredElsewhere: (threadId, listedWaiting = false) =>
+      this.#answeredElsewhere(threadId, listedWaiting),
     leftOpen: () => this.#missedCalls.leftOpen,
     join: (status, forget, heard) => this.#joinServerRun(status, forget, heard),
   });
@@ -3075,12 +3076,16 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * Whether the server says `threadId` no longer waits on what this chat offers. A request that
-   * failed says nothing, so the offer stays; a store that cannot say leaves it to the run log.
+   * failed says nothing, so the offer stays; a store that cannot say leaves it to the run log,
+   * or to a list. One `listedWaiting` keeps the offer unless the store names something else.
    */
-  async #answeredElsewhere(threadId: string): Promise<boolean> {
+  async #answeredElsewhere(threadId: string, listedWaiting: boolean): Promise<boolean> {
     const offered = this.#offer?.interrupts ?? [];
     const waiting = await this.conversationStore.waitingInterrupts?.(threadId).catch(() => offered);
-    return waiting?.some(({ id }) => offered.some((interrupt) => interrupt.id === id)) !== true;
+    if (waiting === undefined || waiting.length === 0) {
+      return !listedWaiting;
+    }
+    return !waiting.some(({ id }) => offered.some((interrupt) => interrupt.id === id));
   }
 
   /**
@@ -6331,8 +6336,7 @@ export class AgUiChat extends HTMLElement {
     const { earlier } = seed;
     let follows = seed.follows;
     const calls = this.#missedCalls;
-    let left = false;
-    let offered = false;
+    const approval = { left: false, offered: false };
     const client: AgUiClient = new AgUiClient({
       agent,
       repeats: seed.restored === true,
@@ -6354,7 +6358,7 @@ export class AgUiChat extends HTMLElement {
         this.#runHandlers.forClient(threadId),
         threadId,
         () => client.messages,
-        { left: () => left, offered: () => offered },
+        approval,
       ),
       // The place is read here because the client asks for the tools first,
       // so the round's tools and context answer from the same read.
@@ -6365,9 +6369,9 @@ export class AgUiChat extends HTMLElement {
       getContext: () => this.#dispatch.buildContext(),
       executeTool: (call) => this.#dispatch.execute(call),
       resolveInterrupts: (interrupts) => {
-        offered = true;
+        approval.offered = true;
         return this.#offerApprovals(interrupts, () => {
-          left = true;
+          approval.left = true;
           client.cancel();
         });
       },
@@ -6376,7 +6380,7 @@ export class AgUiChat extends HTMLElement {
       // Every save reaches the store through here, so this is the one tenure
       // gate for them, `onSaved` (the next client's seed) included.
       onPersist: (messages) => {
-        if (tenure !== this.#tenure || left) {
+        if (tenure !== this.#tenure || approval.left) {
           return;
         }
         const conversation = [...follows, ...messages];
@@ -6413,13 +6417,14 @@ export class AgUiChat extends HTMLElement {
    * the start: one the page was told of is drawn, and not listed a second time.
    *
    * A 409 after an approval was `offered` refuses the answer, not the turn, which the server took:
-   * sent again once the run that goes on is over, it would have the agent do it all twice.
+   * sent again once the run that goes on is over, it would have the agent do it all twice. The
+   * client serves later turns too, so that holds only until this one settles.
    */
   #reportingMissed(
     table: AgUiClientHandlers,
     threadId: string,
     messages: () => readonly Message[],
-    { left, offered }: { readonly left: () => boolean; readonly offered: () => boolean },
+    approval: { readonly left: boolean; offered: boolean },
   ): AgUiClientHandlers {
     const calls = this.#missedCalls;
     const conversation = this.#conversation;
@@ -6439,7 +6444,7 @@ export class AgUiChat extends HTMLElement {
         table.onToolCall(call);
       },
       onTurnRefused: (...turn) => {
-        if (!offered()) {
+        if (!approval.offered) {
           table.onTurnRefused?.(...turn);
         }
       },
@@ -6453,9 +6458,10 @@ export class AgUiChat extends HTMLElement {
         table.onCancelled();
       },
       onSettled: () => {
-        if (left()) {
+        if (approval.left) {
           return;
         }
+        approval.offered = false;
         const held = messages();
         // For a Retry, which nothing told of the turns before it.
         calls.opened(held, true);

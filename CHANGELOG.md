@@ -11,16 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`ag-ui-missed-calls` tells a page of the calls that no `ag-ui-run-finished` lists**, so a page that refetches when
   the agent changed something no longer misses them: what a run did before it waited for an approval, the approved
-  call itself, what a run did when its approval was answered elsewhere, and what one did after the chat lost it.
-  `detail` is `{ threadId, tools }` (`MissedCallsDetail`, and `MISSED_CALLS_EVENT` for the name), with `tools` as in
-  `ag-ui-run-finished` and never empty. A call that ran is listed once across the two events, also after a reload,
-  with one exception: a page can hear twice of a call that was still open when its run was cut off, by a lost
-  connection, a switch of thread or a Stop. `ag-ui-run-finished` lists it then, perhaps before it wrote anything, so
-  it is listed once more when it has run. A listener has to stand that; one that refetches does. See
-  [the docs](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story).
-  Host opt-in: a page that refetches on `ag-ui-run-finished` adds the same listener for `ag-ui-missed-calls`. Without
-  it the page hears what it heard, and stays stale after these calls as before. No run gets a second
-  `ag-ui-run-finished` for them.
+  call itself, what a run did when its approval was answered elsewhere while its thread is on screen, and what one did
+  after the chat lost it. `detail` is `{ threadId, tools }` (`MissedCallsDetail`, and `MISSED_CALLS_EVENT` for the
+  name), with `tools` as in `ag-ui-run-finished` and never empty. A call that ran is listed once across the two
+  events, also after a reload, with one exception: a page can hear twice of a call that was still open when its run
+  was cut off, by a lost connection, a switch of thread or a Stop. `ag-ui-run-finished` lists it then, perhaps before
+  it wrote anything, so it is listed once more when it has run. A listener has to stand that; one that refetches does.
+  See [the docs](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story). Host opt-in: a
+  page that refetches on `ag-ui-run-finished` adds the same listener for `ag-ui-missed-calls`. Without it the page
+  hears what it heard, and stays stale after these calls as before. No run gets a second `ag-ui-run-finished` for
+  them.
 
 ### Fixed
 
@@ -52,13 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A blank or unseen value reads as something on every card that asks about a call.** A string of only spaces or line
   breaks drew as an empty cell; it now reads as its JSON text, quotes included: `" "`, `"\n"`. Characters that do not
   show, or that turn the text around them, were written as escapes on a saved widget's consent card only; a
-  confirmation, an approval (its prompt, there and in the inbox, and its field labels too) and an MCP App's or
-  connector's question (the message, link and names it quotes too) now write them the same way, View raw included, as
-  does the tool card of a call once a person is asked about it. Text that uses them on purpose shows them too: a
-  family emoji reads with `\u200d` between its faces, an emoji drawn in color by a variation selector is followed by
-  `\ufe0f`, and Arabic, Hebrew and Persian text shows its direction marks (`\u200f`) and zero-width non-joiners
-  (`\u200c`). What is sent is unchanged, edit fields hold the real text, and a tool card nobody is asked about draws
-  as before. Host opt-in: none.
+  confirmation, an approval (its prompt, there and in the inbox, its field labels, its connector and the tool of
+  Always allow too) and an MCP App's or connector's question (the message, link and names it quotes too) now write
+  them the same way, View raw included, as does the tool card of a call once a person is asked about it. Text that
+  uses them on purpose shows them too: a family emoji reads with `\u200d` between its faces, an emoji drawn in color
+  by a variation selector is followed by `\ufe0f`, and Arabic, Hebrew and Persian text shows its direction marks
+  (`\u200f`) and zero-width non-joiners (`\u200c`). What is sent is unchanged, edit fields hold the real text, and a
+  tool card nobody is asked about draws as before. Host opt-in: none.
 
 - **A result whose row label is an object or a list opens.** Such a label could throw as the row's title was written,
   leaving the result with nothing to open; it is now titled by its JSON text. A card redrawn under a tool catalog that

@@ -21,6 +21,7 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type {
   ClientConversationStore,
   SessionStorageStore,
+  ThreadMeta,
 } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { DetachedHttpAgent } from "../src/core/detached_http_agent.js";
@@ -2312,6 +2313,75 @@ describe("a host's own store under a chat that follows", () => {
   });
 });
 
+describe("a host's own store under a chat that offers an approval, with no run routes", () => {
+  const OFFERED = "int-call-2";
+
+  /** The chat's own run asks; then a list says `status`, and the store says what it waits on. */
+  async function listed(
+    status: "waiting" | "idle",
+    waitingInterrupts?: () => Promise<Interrupt[]>,
+  ): Promise<AgUiChat> {
+    let listen: ((threads: readonly ThreadMeta[]) => void) | undefined;
+    let stored: Message[] = [];
+    const { el, server } = mount(
+      { "data-thread-status": "stream" },
+      {
+        threadId: () => "t4",
+        loadMessages: () => Promise.resolve(stored),
+        saveMessages: (_, messages) => {
+          stored = [...messages];
+        },
+        loadCheckpoint: () => null,
+        saveCheckpoint: () => {},
+        clear: () => {},
+        listThreads: () => Promise.resolve([]),
+        setActiveThread: () => {},
+        renameThread: () => {},
+        watchThreads: (listener) => {
+          listen = listener;
+          return () => {};
+        },
+        ...(waitingInterrupts === undefined ? {} : { waitingInterrupts }),
+      },
+    );
+    await settle();
+    server.starts.push(() => sse(resumed.parkedRun));
+    void el.sendMessage("Please delete invoice 7");
+    await settle();
+    expect(approveButton(el)).not.toBeNull();
+    listen?.([{ threadId: "t4", title: "", preview: "", updatedAt: 5, status }]);
+    await settle();
+    return el;
+  }
+
+  const waitsOn = (id: string) => () =>
+    Promise.resolve([{ id, reason: "tool_call", toolCallId: "call-9" } as Interrupt]);
+
+  it.each<[string, (() => Promise<Interrupt[]>) | undefined]>([
+    ["cannot say on what", undefined],
+    ["names nothing", () => Promise.resolve([])],
+    ["fails to say", () => Promise.reject(new Error("offline"))],
+    ["names this approval", waitsOn(OFFERED)],
+  ])("keeps the approval when the thread still waits and the store %s", async (_, waiting) => {
+    const el = await listed("waiting", waiting);
+
+    expect(approveButton(el)).not.toBeNull();
+    expect(el.running).toBe(true);
+  });
+
+  it("takes the approval away when the thread waits on another", async () => {
+    const el = await listed("waiting", waitsOn("int-other"));
+
+    expect(shadow(el).querySelector('.approval[data-tool-name="delete_invoice"]')).toBeNull();
+  });
+
+  it("takes the approval away when the thread is over and the store cannot say", async () => {
+    const el = await listed("idle");
+
+    expect(approveButton(el)).toBeNull();
+  });
+});
+
 describe("a thread the server renamed", () => {
   it("is not restored, though its row moved", async () => {
     const { el, server } = mount({ "data-detach-runs": "", "data-thread-status": "stream" });
@@ -2778,6 +2848,39 @@ describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
       "delete_invoice",
       "send_receipt",
     ]);
+  });
+
+  it.each([
+    ["found waiting", resumed.parked],
+    ["of its own", resumed.before],
+  ])("sends a later message a run holds up, after an approval of a run %s", async (_, at) => {
+    quietAgentErrors();
+    const { el, server } = await opened(at);
+    if (at === resumed.before) {
+      server.starts.push(() => sse(resumed.parkedRun));
+      void el.sendMessage("Please delete invoice 7");
+      await settle();
+    }
+    server.starts.push(() => sse(resumed.resumedRun));
+    approveButton(el)?.click();
+    await settle();
+    expect(el.running).toBe(false);
+    stand(server, resumed.after);
+    const before = server.starts_().length;
+    server.starts.push(
+      () => json(409, { error: "busy", thread_id: "t4", run_id: "r12" }),
+      () => sse(finishedRun("r13", "the next answer", "t4")),
+    );
+    server.replays.push(() => sse(finishedRun("r12", "a run of the server's", "t4")));
+    void el.sendMessage("and now this");
+    await settle();
+    await releaseWait();
+
+    expect(server.starts_().slice(before).map(lastUserTurn)).toEqual([
+      "and now this",
+      "and now this",
+    ]);
+    expect(transcriptText(el)).toContain("the next answer");
   });
 
   it("goes by the answer given here when one given elsewhere is still being looked for", async () => {

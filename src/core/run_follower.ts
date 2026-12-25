@@ -27,9 +27,10 @@ export interface RunFollowerHost {
   readonly offering: () => boolean;
   /**
    * Whether the server says `threadId` no longer waits on the approval offered: `false` while
-   * it does, and when it could not be asked.
+   * it does, and when it could not be asked. A thread `listedWaiting` still waits on something,
+   * so there an empty answer says nothing either.
    */
-  readonly answeredElsewhere: (threadId: string) => Promise<boolean>;
+  readonly answeredElsewhere: (threadId: string, listedWaiting?: boolean) => Promise<boolean>;
   /**
    * Whether the chat reported the end of a run whose approval it left open, by a Stop say. A run
    * found going then may be that one, answered elsewhere, so it is drawn once it is over.
@@ -173,7 +174,7 @@ export class RunFollower {
     }
     this.#chain = this.#chain.then(async () => {
       if (
-        (await this.#host.answeredElsewhere(threadId)) &&
+        (await this.#host.answeredElsewhere(threadId, status === "waiting")) &&
         this.#host.threadId() === threadId &&
         this.#host.offering()
       ) {

@@ -199,7 +199,9 @@ It lists a call once it has run, as soon as the chat knows of it:
 - **What a run did after the chat lost it**, once the run is found over.
 
 It leaves out a call that was declined, one that never finished, a capability load, and every call of a
-run that ended before the thread was opened.
+run that ended before the thread was opened. Opened counts anew when the person comes back from another
+thread and when the element is put back on the page: a run that went on and ended meanwhile is in no
+event, so refetch then.
 
 **A page can hear of one call twice, so write a listener that stands it.** A run can be cut off while a
 call is still open: by a lost connection, a switch of thread or a Stop. That run's `ag-ui-run-finished`
