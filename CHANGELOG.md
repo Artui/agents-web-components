@@ -65,6 +65,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A chat taken off the page no longer joins a run it was asking about.** A check of the run log answered after the
+  element left restored the thread into it. It now does nothing until the element is back.
+  Host opt-in: none.
+
 - **A failed request for the waiting approvals no longer reads as a run that ended.** When a waiting thread was opened,
   or its run found parked, and the thread list could not be read, the card said "Not finished: the run ended or moved
   on" and no Approve button came until the thread was opened again. The call now stays open, and the next check of

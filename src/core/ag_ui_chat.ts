@@ -608,8 +608,9 @@ export class AgUiChat extends HTMLElement {
   /**
    * Optional presentation hook for the two payload regions of a tool-call card
    * -- the arguments and the result -- and for the arguments on the cards that
-   * ask before a client tool, an MCP App or a connector's view runs one. Unset
-   * (the default) leaves each to its built-in list.
+   * ask before a client tool, an MCP App or a connector's view runs one, or
+   * before a server tool does under {@link approveWithEdits}. Unset (the
+   * default) leaves each to its built-in list.
    *
    * On a card that asks, the payload says `asked: true`, and `source` when the
    * call is not the agent's own.
