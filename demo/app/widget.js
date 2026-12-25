@@ -16,9 +16,11 @@ import {
   WIDGETS_LOADED_EVENT,
 } from "/agents-web-components/demo/widget.bundle.js";
 import { withChart } from "/agents-web-components/demo/app/host-catalog.js";
+import { bindPageLang } from "/agents-web-components/demo/app/page-lang.js";
 import { bindStateStyles } from "/agents-web-components/demo/app/state-styles.js";
 
 bindStateStyles();
+bindPageLang();
 
 const log = document.getElementById("log");
 const note = (line) => {

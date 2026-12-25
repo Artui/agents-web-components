@@ -2299,12 +2299,15 @@ without your page's knowledge: nothing else the element dispatches implies "some
 underneath you", so a page that fetched its data on mount has no reason to refetch and quietly goes
 stale. Approve a server-side booking on a calendar and the row exists while the calendar keeps
 showing the week it loaded.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-run-finished"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">refetch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="c1">// A "client" tool ran in your own handler, so you already know what it did.</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">tools</span><span class="p">.</span><span class="nx">some</span><span class="p">((</span><span class="nx">tool</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">tool</span><span class="p">.</span><span class="nx">side</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"server"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="ow">void</span><span class="w"> </span><span class="nx">refetchBoard</span><span class="p">();</span>
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">});</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">};</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-run-finished"</span><span class="p">,</span><span class="w"> </span><span class="nx">refetch</span><span class="p">);</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="c1">// The calls no run's end lists, below: one approved in another tab, say.</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-missed-calls"</span><span class="p">,</span><span class="w"> </span><span class="nx">refetch</span><span class="p">);</span>
 </code></pre></div>
 <p>It fires <strong>once per interaction</strong>, not once per tool round, and it fires on completion, error and
 cancellation alike — a partial write is still a write. A capability load (an agent skill activating)
@@ -2324,19 +2327,44 @@ between two checks, and fires once that run is on screen. The event differs from
 <p>It does not fire for a run that ended before the thread was opened, nor when the server did not say,
 as the thread opened, whether one had. It does not fire for a load that fails; the retry that draws the
 run fires. If the chat connected to a run and lost it, that was reported as <code>"failed"</code> then, and the
-later redraw reports nothing more: a call the run made after that is in no event.</p>
-<p><strong>A run found waiting for an approval is listed only in part</strong>, whether the chat found it while
-following the server's runs or by opening the thread. Nothing fires while it waits, although it may
-have written something first.</p>
+later redraw does not fire it again: the calls the run made after that are in <code>ag-ui-missed-calls</code>.</p>
+<p><strong><code>ag-ui-missed-calls</code></strong> <em>(event)</em>: calls ran that no <code>ag-ui-run-finished</code> lists, or that one
+listed before they had run.
+<code>detail: { threadId, tools }</code> (typed <code>MissedCallsDetail</code>), with <code>tools</code> as above and never empty. It
+says nothing of a run's end, so a page that counts runs or shows a notice stays with
+<code>ag-ui-run-finished</code>, which fires as often as before; one that refetches listens to both. A chat that
+does not follow its server's runs fires it too, for what a thread's approval did.</p>
+<p>It lists a call once it has run, as soon as the chat knows of it:</p>
 <ul>
-<li>Answered here, its event's <code>tools</code> holds only the calls made after the answer: neither the approved
-  call nor those before it.</li>
-<li>Answered elsewhere, the chat still offers the approval and fires nothing until the person presses
-  Stop. That fires <code>"stopped"</code> with no <code>tools</code>. If the run is then found over, a second event lists
-  only the calls that were not on screen.</li>
+<li><strong>What a run did before it waited for an approval</strong>, when the chat finds the run waiting, by following
+  the server's runs or by opening the thread. A run this chat drives lists such calls at its end instead.</li>
+<li><strong>A call approved in the chat, when the run was found waiting.</strong> It comes beside that run's
+  <code>ag-ui-run-finished</code>, which lists the calls made after the answer.</li>
+<li><strong>What a run did when its approval was answered elsewhere</strong>: the approved call and those before it. The
+  approval leaves the chat, the run that went on is drawn, and its end lists the calls made after the
+  answer. If the person pressed Stop first, the run's one end was <code>"stopped"</code>, and every call no end
+  listed comes here once the run is found over.</li>
+<li><strong>What a run did after the chat lost it</strong>, once the run is found over.</li>
 </ul>
-<p>The listener above skips an event that names no server call. A page that must not miss these writes
-refetches on every event, whatever <code>tools</code> holds.</p>
+<p>It leaves out a call that was declined, one that never finished, a capability load, and every call of a
+run that ended before the thread was opened. Opened counts anew when the person comes back from another
+thread and when the element is put back on the page: a run that went on and ended meanwhile is in no
+event, so refetch then.</p>
+<p><strong>A page can hear of one call twice, so write a listener that stands it.</strong> A run can be cut off while a
+call is still open: by a lost connection, a switch of thread or a Stop. That run's <code>ag-ui-run-finished</code>
+lists the call at once, and may come before the call wrote anything, so what the page refetches then can
+still be old. If the call turns out to have run, a later event lists it once more. A listener that
+refetches needs nothing for this. One that counts calls, or shows a notice for each, counts such a call
+twice, since <code>tools</code> has no ids to tell it by.</p>
+<p><strong>Every other call that ran is listed once across both events.</strong> The chat keeps the ids it listed for the
+tab, per <a href="../durability/#who-the-stored-conversation-belongs-to-user-key"><code>user-key</code></a>, so that holds after
+a reload, and for a thread left and opened again while its run goes on: such a run ends with a second
+<code>ag-ui-run-finished</code>, which lists only what the first did not.</p>
+<p><strong>An approval answered elsewhere leaves the chat by itself</strong>, with nothing for the page to do, at the next
+check of <code>data-thread-status</code>, <code>data-poll-runs</code> or <code>checkRuns()</code>. A check that cannot learn what the
+thread waits on leaves the approval where it is. An answer pressed here at the same moment goes to the
+server, which refuses the second: the chat then follows the run that goes on, or draws the one that is
+over at the next check, with <code>"failed"</code> as that run's one end.</p>
 <p>A run a switch stopped reports <code>outcome: "stopped"</code> whichever thread is on screen when it does,
 so a listener that marks attention or counts completions tells a cancelled run's late event from a
 finished one by <code>outcome</code>, not by <code>threadId</code>.</p>

@@ -2469,6 +2469,12 @@ none of them holds a message:</p>
 <td>the ids and titles of the open thread tabs (<code>ThreadTabs</code>), per principal</td>
 <td>once a host opens a tab or a stored set is found</td>
 </tr>
+<tr>
+<td><code>agents-web-components.told-calls</code></td>
+<td><code>sessionStorage</code></td>
+<td>the thread and call ids of the last 200 calls the page heard of in <a href="../host-seams/#host-seams-the-spa-story">an event</a>, per principal</td>
+<td>when an event lists a call that ran</td>
+</tr>
 </tbody>
 </table>
 <p>Each key carries the element's namespace after its name (<code>:&lt;id&gt;</code> or <code>@&lt;namespace&gt;</code>). The layout and

@@ -26,6 +26,7 @@ import { registerMcpApps } from "/agents-web-components/demo/mcp-apps.bundle.js"
 import { defineRoutines } from "/agents-web-components/demo/routines.bundle.js";
 import { withChart } from "/agents-web-components/demo/app/host-catalog.js";
 import { DEMO_ROOT, GROUPS, SCENARIOS, scenarioFor } from "/agents-web-components/demo/app/scenarios.js";
+import { bindPageLang } from "/agents-web-components/demo/app/page-lang.js";
 import { bindStateStyles } from "/agents-web-components/demo/app/state-styles.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1318,6 +1319,7 @@ function mount(pathname, restart) {
   // ── States named as parts ────────────────────────────────────────────────────
 
   bindStateStyles(signal);
+  bindPageLang(signal);
 
   // ── The place chip ───────────────────────────────────────────────────────────
 
@@ -1613,6 +1615,25 @@ function mount(pathname, restart) {
     $("poll-said").textContent =
       `${asked} at ${new Date().toLocaleTimeString()}: ${asked ? "the server was asked" : "nothing was sent"}`;
   }, { signal });
+
+  // ── An approval answered elsewhere ───────────────────────────────────────────
+
+  if (scenario?.slug === "approval-elsewhere") {
+    for (const name of ["ag-ui-run-finished", "ag-ui-missed-calls"]) {
+      chat.addEventListener(name, ({ detail }) => {
+        const line = document.createElement("li");
+        const calls = detail.tools.map((tool) => tool.name).join(", ") || "no calls";
+        const outcome = detail.outcome === undefined ? "" : ` (${detail.outcome})`;
+        line.textContent = `${name}${outcome}: ${calls}`;
+        $("ae-log").append(line);
+      }, { signal });
+    }
+    $("ae-approve").addEventListener("click", async () => {
+      const url = `/agents-web-components/demo/detached/threads/${encodeURIComponent(chat.threadId)}/answer/`;
+      const { ok } = await fetch(url, { method: "POST" });
+      $("ae-said").textContent = ok ? "approved, away from this page" : "nothing waits here";
+    }, { signal });
+  }
 
   // ── Child sessions ───────────────────────────────────────────────────────────
 

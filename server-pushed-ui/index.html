@@ -2951,7 +2951,9 @@ server pushes, never from markup, and sends what the user does back as a run.</p
 <p>The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
 and fourteen functions (required, regex, length, numeric, email, formatString,
-formatNumber, formatCurrency, formatDate, pluralize, openUrl, and, or, not).</p>
+formatNumber, formatCurrency, formatDate, pluralize, openUrl, and, or, not).
+The format functions and pluralize follow the nearest <code>lang</code> attribute of the chat or widget, else the
+browser's language, read as a surface is drawn; <code>formatDate</code> keeps the viewer's time zone.</p>
 <p>An Image loads only an <code>http:</code> or <code>https:</code> URL, an image <code>data:</code> URL, or a
 relative path on the page's own host; <code>openUrl</code> takes the same, minus <code>data:</code>.
 Anything else the agent names draws no image and opens nothing.

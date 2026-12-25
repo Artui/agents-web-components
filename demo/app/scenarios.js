@@ -304,6 +304,7 @@ export const SCENARIOS = [
       ["Three approvals, edited in fields", "import three rows"],
       ["An approval asked on several lines", "create a weekly routine"],
       ["A confirmation on several lines, its arguments listed", "publish the digest"],
+      ["Values that are blank or cannot be seen", "send the odd note"],
       ["A question", "ask me something"],
       ["Approved without asking", "approved without asking"],
       ["One pre-approved call", "one pre-approved call"],
@@ -321,6 +322,7 @@ export const SCENARIOS = [
     prompts: [
       ["Approve a nested call", "register the acme group"],
       ["A nested result", "fetch the acme group"],
+      ["Keys that read alike", "merge the two users"],
     ],
     attrs: { "data-tools-url": "/agents-web-components/demo/tools/", "data-tool-result-nested": "expand" },
   },
@@ -438,6 +440,7 @@ export const SCENARIOS = [
       ["Host component", "a2ui gauge"],
       ["Chart component", "a2ui chart"],
       ["Basic catalog", "a2ui basic"],
+      ["Formatted values", "a2ui formats"],
       ["Broken surface", "a2ui broken"],
       ["Remote image", "a2ui images"],
     ],
@@ -571,6 +574,21 @@ export const SCENARIOS = [
       "data-threads-url": "/agents-web-components/demo/detached/threads/",
       "data-detach-runs": "",
       "data-poll-runs": "",
+    },
+  },
+  {
+    slug: "approval-elsewhere",
+    group: "Conversation",
+    title: "An approval answered elsewhere, and the calls no run's end lists",
+    since: "0.66.0",
+    summary:
+      "The server writes a note, then asks before it deletes an invoice. Answer it from the panel, as another tab or the inbox would: the approval leaves the chat by itself and the run that goes on is drawn. ag-ui-run-finished lists the calls of the run that ended; ag-ui-missed-calls lists the ones it does not.",
+    prompts: [["Ask for the deletion", "Please delete invoice 7"]],
+    attrs: {
+      endpoint: "/agents-web-components/demo/detached/agent/",
+      "data-threads-url": "/agents-web-components/demo/detached/threads/",
+      "data-detach-runs": "",
+      "data-thread-status": "poll",
     },
   },
   {

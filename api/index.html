@@ -2744,6 +2744,11 @@ paths.</p>
 <td><code>ag-ui-run-finished</code> detail: the tools an interaction ran, which side ran them, and how it ended.</td>
 </tr>
 <tr>
+<td><code>MissedCallsDetail</code></td>
+<td>type</td>
+<td><code>ag-ui-missed-calls</code> detail: the thread, and the calls that ran on it that no <code>ag-ui-run-finished</code> lists, or that one listed before they had run.</td>
+</tr>
+<tr>
 <td><code>RunErrorDetail</code></td>
 <td>type</td>
 <td>Why a run failed: <code>{ message, code?, status? }</code>, the <code>error</code> of a failed run-finished detail and what <code>formatRunError</code> is handed.</td>
@@ -3363,6 +3368,10 @@ paths.</p>
 <tr>
 <td><code>RUN_FINISHED_EVENT</code></td>
 <td>The interaction-finished CustomEvent name (<code>ag-ui-run-finished</code>).</td>
+</tr>
+<tr>
+<td><code>MISSED_CALLS_EVENT</code></td>
+<td>The CustomEvent name for calls that no interaction-finished event lists as run (<code>ag-ui-missed-calls</code>); see <a href="../host-seams/#host-seams-the-spa-story">Host seams</a>.</td>
 </tr>
 <tr>
 <td><code>CUSTOM_AGENT_EVENT</code></td>

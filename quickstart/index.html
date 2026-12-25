@@ -2791,7 +2791,8 @@ as <code>data-poll-runs</code> does on its timer; see
 <a href="../concepts/#how-often-a-chat-checks-and-asking-for-a-check">How often a chat checks, and asking for a check</a>.</p>
 <p><code>colorScheme</code> is the scheme the panel is drawn in now (<code>"light"</code> or <code>"dark"</code>); a change of the
 <code>theme</code> attribute fires <code>ag-ui-theme</code> with <code>{ scheme }</code>. <code>locale</code> is the nearest <code>lang</code> attribute,
-looked for past any shadow root the element is in, else the browser's language.
+looked for past any shadow root the element is in, else the browser's language, which also stands in for
+a value that is no language tag, such as <code>de_DE</code>.
 <code>tokenValues(names)</code> returns the values the panel computes for the custom properties <code>names</code> (a
 colour resolved in the current scheme), leaving out any it does not declare. <code>./mcp-apps</code> hands a view the theme through these three.</p>
 <h2 id="sending-from-your-own-ui">Sending from your own UI<a class="headerlink" href="#sending-from-your-own-ui" title="Permanent link">&para;</a></h2>
