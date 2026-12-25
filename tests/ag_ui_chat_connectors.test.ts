@@ -365,6 +365,40 @@ describe("<ag-ui-chat>'s connectors panel", () => {
     expect(q(el, ".chat").hasAttribute("data-panel-view")).toBe(false);
   });
 
+  it("drops a sign-out's answer that lands once the page has changed its user", async () => {
+    rows = [{ ...A.reviewed.body, authorized: true }];
+    const el = chat({ "data-connectors-url": URL_BASE, "user-key": "ada" });
+    el.openConnectors();
+    await flush();
+    q<HTMLButtonElement>(el, ".skill-row-open").click();
+    await flush();
+    const real = globalThis.fetch;
+    let answer = (_: Response): void => {};
+    vi.stubGlobal("fetch", (url: string, init: RequestInit = {}) =>
+      init.method === "DELETE"
+        ? new Promise<Response>((resolve) => {
+            answer = resolve;
+          })
+        : real(url, init),
+    );
+    q<HTMLButtonElement>(el, "[part~='connector-sign-out']").click();
+    el.setAttribute("user-key", "grace");
+    await flush();
+    el.openConnectors();
+    await flush();
+    q<HTMLButtonElement>(el, ".skill-row-open").click();
+    await flush();
+    const footer = (): string => q(el, ".panel-view-footer").textContent ?? "";
+    const shown = footer();
+    expect(shown).toContain("Sign out");
+    answer(new Response(null, { status: 204 }));
+    await flush();
+    expect(footer()).toBe(shown);
+    expect(q(el, ".panel-view-status").textContent).toBe("");
+    const out = q(el, "[part~='connector-sign-out']");
+    expect(out.getAttribute("aria-disabled")).toBe("false");
+  });
+
   it("steps back through the panel's screens before closing", async () => {
     const el = chat({ "data-connectors-url": URL_BASE });
     el.openConnectors();

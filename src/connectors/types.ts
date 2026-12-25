@@ -190,6 +190,10 @@ export interface ConnectorsStrings {
   /** A read-only row the caller signed in to. */
   connectorMemberConnected: string;
   connectorSignOut: string;
+  /** The question an editor's Sign out asks where the credential is everyone's: `{name}`. */
+  connectorSignOutPrompt: string;
+  /** Under that question: what signing out does to everyone else. */
+  connectorSignOutShared: string;
   /** A shared credential an editor connected. */
   connectorTeamConnected: string;
   /** A shared credential nobody connected yet, which only an editor can. */
@@ -201,7 +205,7 @@ export interface ConnectorsStrings {
   /** The add form's switch for a shared credential. */
   connectorShared: string;
   connectorSharedHint: string;
-  /** Announced on the list: `{name}`. */
+  /** Announced on the list, or on an editor's screen: `{name}`. */
   connectorSignedOut: string;
   /** Announced on a read-only screen after Connect: `{name}`. */
   connectorMemberSignedIn: string;

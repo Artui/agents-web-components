@@ -388,7 +388,12 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
 
     all(el, ".skill-row-open")[0]?.click();
     await expect.poll(() => reached(el, "connector-turn-all-on")).toHaveLength(1);
-    for (const name of ["connector-remove", "connector-toggle", "connector-test"]) {
+    for (const name of [
+      "connector-remove",
+      "connector-toggle",
+      "connector-sign-out",
+      "connector-test",
+    ]) {
       expect(reached(el, name)).toHaveLength(1);
     }
     expect(reached(el, "connector-save")).toHaveLength(1);

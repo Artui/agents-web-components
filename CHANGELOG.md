@@ -17,6 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [The contract](https://artui.github.io/agents-web-components/contract/skill-editor/#scopes) has the answers.
   Host opt-in: none. A server adds the keys when its skills can move.
 
+- **Someone who edits a connector can sign out of it.** Its screen has Sign out beside Turn off while it is signed in,
+  in the panel and in `<ag-ui-connectors>`; until now dropping a sign-in meant removing the connector. The connector
+  and its tool choices stay, and the screen offers Connect again. Where one credential serves everyone, it asks first
+  and says that everyone loses the connection until an editor connects it again. The new parts are `connector-sign-out`,
+  `connector-sign-out-question`, `connector-sign-out-prompt`, `connector-sign-out-note` and `connector-sign-out-agree`;
+  see [Connectors](https://artui.github.io/agents-web-components/connectors/#what-it-shows).
+  Host opt-in: none. If you translate the strings, add `connectorSignOutPrompt` and `connectorSignOutShared`, or the
+  question reads in English.
+
 ### Fixed
 
 - **An approval card no longer offers an Always allow that the server will refuse.** A person who may edit a connector
@@ -27,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   at version 1.
   Host opt-in: none for the page, but the server has to send the key, and without it the card is as before. If you
   translate the chat's strings, add `approvalToolAsks`, or the line reads in English.
+
+- **The connectors panel no longer keeps a test that was still running when the panel was reset.** A test started for
+  one user could land after the page changed its user, and the next user's list then read its result.
+  Host opt-in: none.
 
 ## [0.68.0] — 2026-12-25
 
