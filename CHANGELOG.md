@@ -45,6 +45,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none.
 
+- **A thread list that still names the approval on offer costs no second request.** Without `data-detach-runs`, every
+  list the `data-thread-status` watch handed on while an approval was on offer made the chat read `GET threads/` again. It
+  now goes by the row's `interrupts` when they name that approval, and asks only before it takes the card away.
+
+  Host opt-in: none. A store of your own saves the request too when its rows carry `interrupts`.
+
+- **An approval already answered on another page leaves once its answer is refused.** Without `data-detach-runs`, and
+  with a store that cannot say what a thread waits on, the card stayed with its buttons after the server refused the
+  answer, and Retry sent the person's whole message again. The chat now loads the thread again, which takes the card
+  away, and keeps what the server said, without Retry. When the list's row names a newer approval, the old one leaves
+  before anyone answers it. The refused answer never approved the newer one.
+
+  Host opt-in: none.
+
 ## [0.68.0] — 2026-12-25
 
 ### Added

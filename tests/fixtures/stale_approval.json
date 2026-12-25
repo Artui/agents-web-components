@@ -1,0 +1,401 @@
+{
+  "generator": "scripts/record_stale_approval_fixture.py",
+  "djangoAgUi": "0.126.0",
+  "djangoSpecAgents": "0.68.0",
+  "agUiProtocol": "1.0.0",
+  "canonicalized": [
+    "uuid ids",
+    "timestamps, order kept"
+  ],
+  "first": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Please delete invoice 7",
+      "updated_at": "2026-01-01T00:00:00.000000+00:00",
+      "preview": "Please delete invoice 7",
+      "parent": null,
+      "routine": null,
+      "status": "waiting",
+      "last_read_at": null,
+      "interrupts": [
+        {
+          "id": "int-call-2",
+          "reason": "tool_call",
+          "message": "delete_invoice",
+          "toolCallId": "call-2",
+          "metadata": {
+            "destructive": true,
+            "kind": "approval"
+          }
+        }
+      ],
+      "run_id": "r7"
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r7",
+        "status": "waiting",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r7",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r7",
+                "messages": [
+                  {
+                    "id": "u-r7",
+                    "role": "user",
+                    "content": "Please delete invoice 7"
+                  }
+                ],
+                "tools": [],
+                "context": []
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r7",
+            "role": "user",
+            "content": "Please delete invoice 7"
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-1",
+                "type": "function",
+                "function": {
+                  "name": "add_note",
+                  "arguments": "{\"text\":\"Deleting invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-2",
+            "role": "tool",
+            "content": "noted",
+            "toolCallId": "call-1"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-2",
+                "type": "function",
+                "function": {
+                  "name": "delete_invoice",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "second": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Please delete invoice 7",
+      "updated_at": "2026-01-01T00:00:01.000000+00:00",
+      "preview": "Please delete invoice 7",
+      "parent": null,
+      "routine": null,
+      "status": "waiting",
+      "last_read_at": null,
+      "interrupts": [
+        {
+          "id": "int-call-3",
+          "reason": "tool_call",
+          "message": "send_receipt",
+          "toolCallId": "call-3",
+          "metadata": {
+            "destructive": true,
+            "kind": "approval"
+          }
+        }
+      ],
+      "run_id": "r8"
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r8",
+        "status": "waiting",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r8",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r8",
+                "parentRunId": "r7",
+                "messages": [],
+                "tools": [],
+                "context": [],
+                "resume": [
+                  {
+                    "interruptId": "int-call-2",
+                    "status": "resolved",
+                    "payload": {
+                      "approved": true
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r7",
+            "role": "user",
+            "content": "Please delete invoice 7"
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-1",
+                "type": "function",
+                "function": {
+                  "name": "add_note",
+                  "arguments": "{\"text\":\"Deleting invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-2",
+            "role": "tool",
+            "content": "noted",
+            "toolCallId": "call-1"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-2",
+                "type": "function",
+                "function": {
+                  "name": "delete_invoice",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-4",
+            "role": "tool",
+            "content": "deleted invoice-7",
+            "toolCallId": "call-2"
+          },
+          {
+            "id": "id-5",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-3",
+                "type": "function",
+                "function": {
+                  "name": "send_receipt",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "resumeSent": [
+    {
+      "interruptId": "int-call-2",
+      "status": "resolved",
+      "payload": {
+        "approved": true
+      }
+    }
+  ],
+  "refused": {
+    "status": 404,
+    "body": {
+      "error": "no call is held for that approval",
+      "calls": [
+        "call-2"
+      ],
+      "thread_id": "t4"
+    }
+  },
+  "afterRefusal": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Please delete invoice 7",
+      "updated_at": "2026-01-01T00:00:01.000000+00:00",
+      "preview": "Please delete invoice 7",
+      "parent": null,
+      "routine": null,
+      "status": "waiting",
+      "last_read_at": null,
+      "interrupts": [
+        {
+          "id": "int-call-3",
+          "reason": "tool_call",
+          "message": "send_receipt",
+          "toolCallId": "call-3",
+          "metadata": {
+            "destructive": true,
+            "kind": "approval"
+          }
+        }
+      ],
+      "run_id": "r8"
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r8",
+        "status": "waiting",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r8",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r8",
+                "parentRunId": "r7",
+                "messages": [],
+                "tools": [],
+                "context": [],
+                "resume": [
+                  {
+                    "interruptId": "int-call-2",
+                    "status": "resolved",
+                    "payload": {
+                      "approved": true
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r7",
+            "role": "user",
+            "content": "Please delete invoice 7"
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-1",
+                "type": "function",
+                "function": {
+                  "name": "add_note",
+                  "arguments": "{\"text\":\"Deleting invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-2",
+            "role": "tool",
+            "content": "noted",
+            "toolCallId": "call-1"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-2",
+                "type": "function",
+                "function": {
+                  "name": "delete_invoice",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "id-4",
+            "role": "tool",
+            "content": "deleted invoice-7",
+            "toolCallId": "call-2"
+          },
+          {
+            "id": "id-5",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "call-3",
+                "type": "function",
+                "function": {
+                  "name": "send_receipt",
+                  "arguments": "{\"target\":\"invoice-7\"}"
+                }
+              }
+            ]
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  }
+}

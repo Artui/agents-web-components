@@ -182,3 +182,10 @@ server, or a mount without a run store, lists none of them and nothing below hap
   first. A store of your own says "could not ask" by rejecting
   `waitingInterrupts`; an empty list still means that nothing waits. With no
   run routes, one already on offer stays all the same while your list says the thread is `waiting`.
+  A row's own `interrupts` count too: a list that names the approval on offer keeps it with no further
+  request, and one that names another replaces it when `waitingInterrupts` is absent or empty.
+- **An answer given too late approves nothing else.** An approval can be answered on another page while
+  this one still shows it. The answer sent from here names only its own approval, so the server refuses
+  it (404, 400, or 409 while a run goes on) and a newer approval of the thread keeps waiting. With no run
+  routes, the chat then loads the thread again: the old card goes, a newer approval is offered where the
+  store names it, and what the server said stays below, with no Retry, which would send the turn again.
