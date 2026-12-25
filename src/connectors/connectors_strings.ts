@@ -85,6 +85,8 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorOn: "On",
   connectorMemberConnected: "Connected",
   connectorSignOut: "Sign out",
+  connectorSignOutPrompt: "Sign everyone out of {name}?",
+  connectorSignOutShared: "Everyone loses the connection until an editor connects it again.",
   connectorTeamConnected: "Connected for the team",
   connectorTeamNotConnected: "Not connected: ask an editor",
   connectorReadOnlyNotice:

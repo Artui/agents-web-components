@@ -1049,6 +1049,7 @@ describe("<ag-ui-connectors>", () => {
       expect(all(el, ".panel-view-footer button").map((one) => one.textContent)).toEqual([
         "Remove",
         "Turn on",
+        "Sign out",
       ]);
       byText(el, "Remove").click();
       await flush();
@@ -1295,6 +1296,7 @@ describe("<ag-ui-connectors>", () => {
       expect(all(el, ".panel-view-footer button").map((one) => one.textContent)).toEqual([
         "Remove",
         "Turn off",
+        "Sign out",
         "Test again",
         "Connect",
       ]);
@@ -1693,6 +1695,326 @@ describe("<ag-ui-connectors>", () => {
       bare.querySelector<HTMLButtonElement>(".skill-row-open")?.click();
       expect(all(el, ".connector-tool")).toEqual([]);
       expect(root(el).querySelector(".connector-app-tools")).toBeNull();
+    });
+  });
+
+  describe("signing out where the caller edits", () => {
+    const FOOTER = ".panel-view-footer button";
+    const OUT = "[part~='connector-sign-out']";
+    const QUESTION = "[part='connector-sign-out-question']";
+    const AGREE = "[part~='connector-sign-out-agree']";
+    const PERSONAL = { id: "1", name: "Linear", authorized: true };
+    const SHARED = { ...PERSONAL, sharedCredential: true };
+
+    function sent(): readonly string[] {
+      return seen.filter((one) => one.method === "DELETE").map((one) => one.url);
+    }
+
+    function tested(): number {
+      return seen.filter((one) => one.url === "/c/1/test/").length;
+    }
+
+    function labels(el: Element): (string | null)[] {
+      return all(el, FOOTER).map((one) => one.textContent);
+    }
+
+    /** Hold every request `held` matches until the function returned is called. */
+    function hold(held: string): () => void {
+      const real = globalThis.fetch;
+      let release = (): void => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+        const answer = await real(url, init);
+        if (`${init.method ?? "GET"} ${url}` === held) {
+          await gate;
+        }
+        return answer;
+      });
+      return release;
+    }
+
+    /** The screen of the one connector listed, once its test has answered. */
+    async function screen(overrides: Record<string, unknown>): Promise<AgUiConnectors> {
+      rows = [entry(overrides)];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      return el;
+    }
+
+    it("signs out of a personal credential with no question, and offers Connect again", async () => {
+      const el = await screen(PERSONAL);
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Sign out", "Test again", "Save"]);
+      const out = q<HTMLButtonElement>(el, OUT);
+      expect(out.getAttribute("part")).toBe("editor-button connector-sign-out");
+      expect(root(el).querySelector(QUESTION)).toBeNull();
+      out.focus();
+      out.click();
+      await flush();
+      expect(sent()).toEqual(["/c/1/authorize/"]);
+      expect(title(el)).toBe("Linear");
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+      expect(q(el, ".connector-notice").textContent).toBe("Sign in to Linear to choose its tools.");
+      expect(status(el)).toBe("Signed out of Linear");
+      expect(root(el).activeElement).toBe(q(el, ".header-btn--back"));
+      byText(el, "Connect").click();
+      expect(opened.at(-1)).toBe("/c/1/authorize/");
+    });
+
+    it("drops the cached test, so a list that reads it signed in again tests it again", async () => {
+      const el = await screen(PERSONAL);
+      expect(tested()).toBe(1);
+      byText(el, "Sign out").click();
+      await flush();
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      expect(tested()).toBe(2);
+    });
+
+    it("keeps no test that was still running when it signed out", async () => {
+      rows = [entry(PERSONAL)];
+      const answerTest = hold("POST /c/1/test/");
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Sign out").click();
+      await flush();
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+      const before = tested();
+      answerTest();
+      await flush();
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      expect(tested()).toBe(before + 1);
+    });
+
+    it("signs out of one that is off, and of one that must sign in again", async () => {
+      const off = await screen({ ...PERSONAL, enabled: false });
+      expect(labels(off)).toEqual(["Remove", "Turn on", "Sign out"]);
+      off.remove();
+      tests.set("1", VIEWS.needsSignInTest);
+      const gone = await screen(PERSONAL);
+      expect(labels(gone)).toEqual(["Remove", "Turn off", "Sign out", "Test again", "Connect"]);
+    });
+
+    it("offers no Sign out while not connected, shared or not", async () => {
+      const el = await screen({ ...PERSONAL, authorized: false });
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+      el.remove();
+      const shared = await screen({ ...SHARED, authorized: false });
+      expect(labels(shared)).toEqual(["Remove", "Turn off", "Connect"]);
+      expect(root(shared).querySelector(QUESTION)).toBeNull();
+    });
+
+    it("asks before it signs everyone out, and refusing sends nothing", async () => {
+      const el = await screen(SHARED);
+      const out = q<HTMLButtonElement>(el, OUT);
+      const question = q(el, QUESTION);
+      expect(question.hidden).toBe(true);
+      expect(out.getAttribute("aria-expanded")).toBe("false");
+      out.click();
+      expect(question.hidden).toBe(false);
+      expect(out.getAttribute("aria-expanded")).toBe("true");
+      expect(question.getAttribute("role")).toBe("group");
+      const named = (attribute: string): string | null =>
+        q(el, `#${question.getAttribute(attribute)}`).textContent;
+      expect(named("aria-labelledby")).toBe("Sign everyone out of Linear?");
+      expect(named("aria-describedby")).toBe(
+        "Everyone loses the connection until an editor connects it again.",
+      );
+      expect(root(el).activeElement).toBe(question);
+      // Pressed again, it asks the same question.
+      out.click();
+      expect(root(el).activeElement).toBe(question);
+
+      byText(el, "Cancel").click();
+      expect(question.hidden).toBe(true);
+      expect(out.getAttribute("aria-expanded")).toBe("false");
+      expect(root(el).activeElement).toBe(out);
+
+      out.click();
+      const other = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
+      question.dispatchEvent(other);
+      expect(question.hidden).toBe(false);
+      const escaped = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      question.dispatchEvent(escaped);
+      expect(escaped.defaultPrevented).toBe(true);
+      expect(question.hidden).toBe(true);
+      await flush();
+      expect(title(el)).toBe("Linear");
+      expect(sent()).toEqual([]);
+    });
+
+    it("signs everyone out once the question is agreed to", async () => {
+      const el = await screen(SHARED);
+      q<HTMLButtonElement>(el, OUT).click();
+      const agree = q<HTMLButtonElement>(el, AGREE);
+      expect(agree.textContent).toBe("Sign out");
+      agree.focus();
+      agree.click();
+      await flush();
+      expect(sent()).toEqual(["/c/1/authorize/"]);
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+      expect(status(el)).toBe("Signed out of Linear");
+      expect(root(el).activeElement).toBe(q(el, ".header-btn--back"));
+    });
+
+    it("keeps the screen, and what was chosen on it, when the server refuses", async () => {
+      const el = await screen({ ...PERSONAL, allowedTools: [] });
+      const tool = q<HTMLInputElement>(el, "[part~='connector-tool-input']");
+      tool.click();
+      expect(tool.checked).toBe(true);
+      replies.set("DELETE /c/1/authorize/", A.notFound);
+      const out = q<HTMLButtonElement>(el, OUT);
+      out.focus();
+      out.click();
+      expect(out.getAttribute("aria-disabled")).toBe("true");
+      await flush();
+      expect(status(el)).toBe("not found");
+      expect(title(el)).toBe("Linear");
+      expect(q(el, OUT)).toBe(out);
+      expect(out.getAttribute("aria-disabled")).toBe("false");
+      expect(root(el).activeElement).toBe(out);
+      expect(q(el, "[part~='connector-tool-input']")).toBe(tool);
+      expect(tool.checked).toBe(true);
+      // The refusal kept the test too.
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      expect(tested()).toBe(1);
+    });
+
+    it("closes the question when the server refuses, and says so in its own words when it gave none", async () => {
+      const el = await screen(SHARED);
+      replies.set("DELETE /c/1/authorize/", { status: 500, body: null });
+      const out = q<HTMLButtonElement>(el, OUT);
+      out.click();
+      const agree = q<HTMLButtonElement>(el, AGREE);
+      agree.click();
+      await flush();
+      expect(status(el)).toBe("Could not save. Try again.");
+      expect(q(el, QUESTION).hidden).toBe(true);
+      expect(root(el).activeElement).toBe(out);
+      expect(agree.getAttribute("aria-disabled")).toBe("false");
+    });
+
+    it("sends one request however often it is pressed, and cannot be called off once sent", async () => {
+      const el = await screen(SHARED);
+      const answer = hold("DELETE /c/1/authorize/");
+      q<HTMLButtonElement>(el, OUT).click();
+      const agree = q<HTMLButtonElement>(el, AGREE);
+      agree.click();
+      agree.click();
+      byText(el, "Cancel").click();
+      expect(q(el, QUESTION).hidden).toBe(false);
+      for (const one of [agree, byText(el, "Cancel"), q(el, OUT)]) {
+        expect(one.getAttribute("aria-disabled")).toBe("true");
+      }
+      expect(sent()).toHaveLength(1);
+      answer();
+      await flush();
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+
+      el.remove();
+      const personal = await screen(PERSONAL);
+      const answerNext = hold("DELETE /c/1/authorize/");
+      byText(personal, "Sign out").click();
+      byText(personal, "Sign out").click();
+      expect(sent()).toHaveLength(2);
+      answerNext();
+      await flush();
+      expect(status(personal)).toBe("Signed out of Linear");
+    });
+
+    it("keeps one request through a visit to the list, and lands on the connector's screen", async () => {
+      const el = await screen(PERSONAL);
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(q(el, OUT).getAttribute("aria-disabled")).toBe("true");
+      byText(el, "Sign out").click();
+      expect(sent()).toHaveLength(1);
+      answer();
+      await flush();
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+    });
+
+    it("moves no other screen when its answer lands there", async () => {
+      const el = await screen(PERSONAL);
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      byText(el, "Add a connector").click();
+      answer();
+      await flush();
+      expect(title(el)).toBe("Add a connector");
+      expect(status(el)).toBe("");
+    });
+
+    it("drops an answer from before a reset, and lets the next caller sign out", async () => {
+      const el = await screen(PERSONAL);
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      el.reload();
+      await flush();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      const shown = labels(el);
+      expect(shown).toContain("Sign out");
+      expect(q(el, OUT).getAttribute("aria-disabled")).toBe("false");
+      const before = tested();
+      answer();
+      await flush();
+      expect(labels(el)).toEqual(shown);
+      expect(status(el)).toBe("");
+      // Nor does it drop the next caller's test.
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      expect(tested()).toBe(before);
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Sign out").click();
+      await flush();
+      expect(sent()).toHaveLength(2);
+      expect(status(el)).toBe("Signed out of Linear");
+    });
+
+    it("keeps no test from before a reset", async () => {
+      rows = [entry(PERSONAL)];
+      const answerTest = hold("POST /c/1/test/");
+      const el = await mounted();
+      rows = [entry({ ...PERSONAL, enabled: false })];
+      el.reload();
+      await flush();
+      answerTest();
+      await flush();
+      rows = [entry(PERSONAL)];
+      q<HTMLButtonElement>(el, ".skill-row > .skill-editor-btn").click();
+      await flush();
+      expect(tested()).toBe(2);
+    });
+
+    it("holds a test that answers under the question until it closes", async () => {
+      rows = [entry(SHARED)];
+      const answerTest = hold("POST /c/1/test/");
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      q<HTMLButtonElement>(el, OUT).click();
+      const question = q(el, QUESTION);
+      answerTest();
+      await flush();
+      expect(root(el).activeElement).toBe(question);
+      expect(labels(el)).not.toContain("Save");
+      byText(el, "Cancel").click();
+      expect(labels(el)).toContain("Save");
+      expect(q(el, QUESTION).hidden).toBe(true);
+      expect(root(el).activeElement).toBe(q(el, OUT));
     });
   });
 

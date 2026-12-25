@@ -214,7 +214,7 @@ function editorRoute(req, res, path) {
 // sees them read only through available/, Team wiki with one shared credential
 // and Team drive with one no editor has connected yet.
 // Sentry's search now declares an app view nobody approved, so it tests as View
-// changed (0.96.0); Notion's stored sign-in cannot be used, so it answers 409
+// changed (0.96.0); its credential is everyone's, so its Sign out asks first; Notion's stored sign-in cannot be used, so it answers 409
 // needs_sign_in until Connect signs in again. A tool's fourth item is its view.
 const CONNECTOR_TOOLS = {
   "mcp.linear.app": [
@@ -304,7 +304,7 @@ const CONNECTORS = [
     ],
     alwaysAllowedTools: [],
     editable: true,
-    sharedCredential: false,
+    sharedCredential: true,
   },
   {
     id: "5",
@@ -435,7 +435,7 @@ function connectorsRoute(req, res, match) {
     return;
   }
   if (req.method === "DELETE" && action === "authorize") {
-    // Sign out: the caller's credential goes, and nothing else.
+    // Sign out: the caller's credential goes, or everyone's for an editor, and nothing else.
     connector.authorized = false;
     json(204, null);
     return;

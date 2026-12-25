@@ -261,6 +261,32 @@ export const CONNECTORS_STYLES = `
   gap: 4px;
 }
 
+/* The question an editor's Sign out asks, last in the body, over the footer. */
+.connector-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--_wash);
+  font-size: var(--_text-sm);
+}
+
+.connector-question p {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.connector-sign-out[aria-disabled="true"],
+.connector-question .skill-editor-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.connector-question[hidden],
 .connector-wait[hidden],
 .connector-wait-actions[hidden],
 .connector-detail-status[hidden],
