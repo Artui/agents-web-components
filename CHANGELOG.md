@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.67.0] — 2026-12-25
+
 ### Added
 
 - **A page's CSS can style the states of the composer's controls, a code block's Copy button and an approval's edit
@@ -3660,7 +3662,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.66.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.67.0...HEAD
+[0.67.0]: https://github.com/Artui/agents-web-components/compare/v0.66.0...v0.67.0
 [0.66.0]: https://github.com/Artui/agents-web-components/compare/v0.65.0...v0.66.0
 [0.65.0]: https://github.com/Artui/agents-web-components/compare/v0.64.0...v0.65.0
 [0.64.0]: https://github.com/Artui/agents-web-components/compare/v0.63.0...v0.64.0
