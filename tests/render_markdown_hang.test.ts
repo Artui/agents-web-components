@@ -187,6 +187,41 @@ describe("a message the parser is slow to read", () => {
   );
 });
 
+const SPACES = `" ".repeat(${256 * 1024})`;
+
+// With line breaks kept, the parser looked for a line's end from each space, over the rest of the run.
+const RUNS = [
+  ["between two letters", `"a" + ${SPACES} + "b **c**"`],
+  ["after the last letter", `"**c** a" + ${SPACES}`],
+  ["in emphasis", `"**a" + ${SPACES} + "b**"`],
+  ["in a table's cell", `"|a|\\n|-|\\n|**b**" + ${SPACES} + "c|"`],
+] as const;
+
+describe("a message with 256 KB of spaces in one line", () => {
+  it.each(RUNS)(
+    "draws them %s, formatted, and the page still answers",
+    async (_name, text) => {
+      const counted = `(() => {
+        const bubble = document.createElement("div");
+        bubble.innerHTML = lib.renderMarkdown(${text});
+        document.body.append(bubble);
+        return { bold: bubble.querySelectorAll("strong").length, height: bubble.offsetHeight > 0 };
+      })()`;
+      expect(await answer(counted)).toEqual({ bold: 1, height: true });
+    },
+    20_000,
+  );
+
+  it.each(RUNS)(
+    "reads them %s in the thread preview, formatted",
+    async (_name, text) => {
+      const preview = `/[*|]/.test(lib.markdownToText(${text}))`;
+      expect(await answer(preview)).toBe(false);
+    },
+    20_000,
+  );
+});
+
 /** Texts the parser reads fast, in which each list ends where the next one starts. */
 const LISTS = [
   ["60,000 lists of one item", `"- a\\n+ b\\n".repeat(30000)`, 60_000],

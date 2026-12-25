@@ -55,6 +55,11 @@ What reaches it, about:
 The limit covers nested blocks, lines under a bullet, tables, emphasis and the look for an e-mail address, and not every
 text the parser is slow on.
 
+A long run of spaces in one line needs no limit. With line breaks kept, the parser looks for a line's end from each
+space and reads the rest of the run every time. The component has it look once for each run, so a line with 256 KB of spaces reads at
+once and is formatted, whether the run is in a sentence, in emphasis, in a link, in a table's cell or at the line's end.
+Tabs were never slow.
+
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.
 

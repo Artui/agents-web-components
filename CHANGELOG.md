@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none.
 
+- **A long run of spaces in one line no longer holds the page.** The markdown parser looked for the line's end again
+  from every space of the run: 64 KB of spaces between two letters held the page for about 0.7 seconds each time the
+  message was drawn, and 256 KB for over five. It now looks once for each run, so such a message is drawn at once and
+  stays formatted.
+
+  Host opt-in: none.
+
 ## [0.70.0] — 2026-12-25
 
 ### Fixed

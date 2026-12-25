@@ -55,6 +55,14 @@ const ADDRESS_END = /[^a-zA-Z0-9.!#$%&'*+/=?_`{|}~-]|$/;
 const ADDRESS = 1 / 5;
 
 /**
+ * How the parser's rule for text looks for spaces before a line's end: at each space of a run, reading
+ * the rest of the run every time. Only a run's first space can begin the match, so the look is made
+ * there alone, and what the rule matches stays the same.
+ */
+const SPACES_BEFORE_END = "| *\\n|";
+const RUN_BEFORE_END = "|(?<! ) *\\n|";
+
+/**
  * The most work a text may be to read. Of 9,078 markdown files, 92 MB in all, the most any took was
  * 6.8 million, for one of 911 KB.
  *
@@ -154,6 +162,8 @@ class MeteredTokenizer extends Tokenizer {
    * Emphasis is charged by its rules too: for each mark that may open some, the parser goes over the
    * marks after it until one closes it. An `emStrong` or `del` of ours would make the parser prepare
    * every text for them, one without a mark included.
+   *
+   * The rule for text is not charged but replaced by one that reads a run of spaces once.
    */
   watchRules(): void {
     const { block, inline, other } = this.rules;
@@ -173,6 +183,7 @@ class MeteredTokenizer extends Tokenizer {
       },
       inline: {
         ...inline,
+        text: new RegExp(inline.text.source.replace(SPACES_BEFORE_END, RUN_BEFORE_END)),
         // Tried at each mark of a run in turn, and reads to the run's end every time.
         emStrongLDelim: watched(inline.emStrongLDelim, (_src, found) => {
           this.spend(found.length * OPENER_MARK);

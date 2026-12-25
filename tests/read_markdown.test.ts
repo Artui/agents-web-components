@@ -65,6 +65,9 @@ const BASE64_URL = Buffer.from(
   Uint32Array.from({ length: 12_288 }, (_, index) => Math.imul(index + 1, 0x9e3779b1)).buffer,
 ).toString("base64url");
 
+/** Under the length at which marked itself takes long over a run of them. */
+const SPACES = " ".repeat(2000);
+
 const docs = (): string[] =>
   readdirSync("docs")
     .filter((name) => name.endsWith(".md"))
@@ -122,6 +125,23 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ],
     ["15,000 letters before an @ that makes no address", `${"a".repeat(15_000)}!@`],
     ["20,000 addresses", "Write to some.one_else@example.com, or a!b@c_d. ".repeat(10_000)],
+    [
+      "columns aligned with spaces",
+      "name    size      state\na.txt   12 KB     done\n".repeat(500),
+    ],
+    [
+      "columns aligned in a table",
+      "| a      | b          |\n|--------|------------|\n| **x**  | y          |",
+    ],
+    ["a run of spaces in a line", `**a**${SPACES}*b*`],
+    [
+      "a run of spaces in emphasis, a link and code",
+      `**a${SPACES}b** [c${SPACES}d](e) \`f${SPACES}g\``,
+    ],
+    ["a run of spaces before a line's end", `a${SPACES}\nb  \nc \nd`],
+    ["a run of spaces before the text's end", `- a${SPACES}`],
+    ["a space before a line's end after a mark", "**a** \n_b_   \n`c`  \n d"],
+    ["runs of spaces and tabs in turn", "a  \t  \t \nb \t  c".repeat(200)],
     ["a paragraph of 8,000 emphases", `${SENTENCE} It was *not* asleep. `.repeat(8000)],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
