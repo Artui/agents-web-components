@@ -294,6 +294,18 @@ describe("an answer to an approval the server no longer waits for, with no run r
     expect(retry(chat.el)).toBeNull();
   });
 
+  it("leaves no empty action row where Retry was the only action", async () => {
+    const chat = await hosted();
+    chat.el.setAttribute("data-message-actions", "retry");
+    chat.stand(stale.second);
+    chat.server.starts.push(refusal);
+    approve(chat.el, "delete_invoice")?.click();
+    await settle();
+
+    expect(shadow(chat.el).querySelector(".message--failed")).not.toBeNull();
+    expect(shadow(chat.el).querySelector(".message--failed + .message-actions")).toBeNull();
+  });
+
   it("offers the approval the thread waits on now", async () => {
     const { el, server } = await opened();
     server.stand(stale.second);

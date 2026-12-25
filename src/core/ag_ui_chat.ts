@@ -3214,18 +3214,17 @@ export class AgUiChat extends HTMLElement {
     if (this.#detachedRuns() !== null || this.#busy()) {
       return;
     }
-    const bubble = [...this.#messages.querySelectorAll<HTMLElement>(".message--failed")].at(-1);
-    const actions = bubble === undefined ? null : existingBar(bubble);
+    // The failure just drew one.
+    const failed = [...this.#messages.querySelectorAll(".message--failed")];
+    const bubble = failed.at(-1) as HTMLElement;
+    const actions = existingBar(bubble);
     this.#restoreInPlace(
       () => undefined,
       () => {
         this.#follower.joined(threadId, goesOn);
-        if (bubble !== undefined) {
-          actions?.querySelector(".message-action--retry")?.remove();
-          this.#transcript
-            .ensureGroup()
-            .append(bubble, ...(actions?.hasChildNodes() ? [actions] : []));
-        }
+        actions?.querySelector(".message-action--retry")?.remove();
+        const kept = actions?.hasChildNodes() ? [bubble, actions] : [bubble];
+        this.#transcript.ensureGroup().append(...kept);
         const { restored } = this.#history;
         this.#emitMissed(threadId, this.#missedCalls.take(threadId, restored));
       },
