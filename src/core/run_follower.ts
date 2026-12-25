@@ -48,7 +48,9 @@ export interface RunFollowerHost {
  * probe goes through one chain, so a list never outruns that record.
  *
  * A join that drew nothing forgets what was marked for it, so the next poll, or
- * the next list the watch hands on, asks and draws.
+ * the next list the watch hands on, asks and draws. So does a restore that could
+ * not learn what a run waits on ({@link approvalsUnknown}), run routes or not:
+ * a list says by itself that a thread waits or no longer does.
  */
 export class RunFollower {
   readonly #host: RunFollowerHost;
@@ -64,6 +66,10 @@ export class RunFollower {
   /** The run last found going, and the one the chat connected to, whose end that stream reports. */
   #going: string | null = null;
   #connected: string | null = null;
+  /** What the run log answered the latest restore; `undefined` for no answer. */
+  #page: RunProbe | null | undefined;
+  /** The thread restored without knowing what its run waits on, until a check or a send. */
+  #unknown: string | null = null;
   #chain: Promise<void> = Promise.resolve();
   /** The thread whose list rows may still echo a run this chat drove, until a list drops them. */
   #echo: string | null = null;
@@ -82,6 +88,15 @@ export class RunFollower {
       this.#echo = null;
     }
     const status = followed(row?.status);
+    if (
+      threadId !== null &&
+      this.#unknown === threadId &&
+      this.#host.runs() === null &&
+      status !== "running"
+    ) {
+      this.#again(threadId, status ?? "ended");
+      return;
+    }
     if (row === undefined || status === null) {
       this.#echo = null;
       return;
@@ -109,6 +124,23 @@ export class RunFollower {
   /** A restore is asking the run log: until it answers, a run found over may have ended before. */
   restoring(): void {
     this.#known = null;
+    this.#page = undefined;
+    this.#unknown = null;
+  }
+
+  /**
+   * The latest restore, of `threadId`, could not ask which approvals its run waits on. Whether
+   * the run may be waiting, so that the next check restores the thread again whatever is marked
+   * of it: not when the run log said that it goes on or is over, or that there is none.
+   */
+  approvalsUnknown(threadId: string): boolean {
+    const status = this.#page === null ? "ended" : followed(this.#page?.status);
+    if (status !== null && status !== "waiting") {
+      return false;
+    }
+    this.#unknown = threadId;
+    this.#asked = null;
+    return true;
   }
 
   /**
@@ -120,6 +152,7 @@ export class RunFollower {
     if (this.#host.threadId() !== threadId) {
       return;
     }
+    this.#page = page;
     if (page?.status === "waiting") {
       this.ran(threadId, page.runId);
     } else if (page?.status === "running") {
@@ -150,9 +183,11 @@ export class RunFollower {
 
   /**
    * `runId` on `threadId`, once over, is not to be drawn again: a restore drew it, or the chat
-   * asked for it, and a redraw would take the notice of one that failed unstarted.
+   * asked for it, and a redraw would take the notice of one that failed unstarted. So
+   * approvals still unknown by then are not looked for again either.
    */
   drew(threadId: string, runId: string): void {
+    this.#unknown = null;
     this.#drawn.add(JSON.stringify([threadId, runId]));
   }
 
@@ -201,6 +236,23 @@ export class RunFollower {
     );
   }
 
+  /** Restore `threadId` once more, now that the server says how it stands without naming a run. */
+  #again(threadId: string, status: FollowedStatus): void {
+    if (this.#host.threadId() !== threadId || !this.#host.idle()) {
+      return;
+    }
+    this.#unknown = null;
+    this.#host.join(
+      status,
+      (ranSince = false) => {
+        if (!ranSince) {
+          this.#unknown = threadId;
+        }
+      },
+      false,
+    );
+  }
+
   #enqueue(task: () => Promise<void>): void {
     this.#chain = this.#chain.then(task);
   }
@@ -211,6 +263,10 @@ export class RunFollower {
       return;
     }
     const page = await runs.probe(threadId);
+    if (page === null && this.#unknown === threadId) {
+      this.#again(threadId, "ended");
+      return;
+    }
     const status = followed(page?.status);
     if (!page || status === null) {
       return;
@@ -222,9 +278,10 @@ export class RunFollower {
     }
     const { runId } = page;
     const own = this.#own;
-    const known = over(status)
+    const marked = over(status)
       ? this.#drawn.has(JSON.stringify([threadId, runId]))
       : own?.threadId === threadId && own.runId === runId;
+    const known = marked && this.#unknown !== threadId;
     // The thread is asked again after the probe: the person may have moved on, or sent.
     if (known || this.#host.threadId() !== threadId) {
       return;
@@ -233,6 +290,7 @@ export class RunFollower {
       this.#pending = threadId;
       return;
     }
+    this.#unknown = null;
     this.#own = { threadId, runId };
     // One going is drawn once its stream declares it, which an agent that cannot connect never sees.
     if (status === "running") {
@@ -252,6 +310,7 @@ export class RunFollower {
     const own = this.#own;
     const asked = this.#asked;
     const known = this.#known;
+    const unknown = this.#unknown;
     const drawn = new Set(this.#drawn);
     return (ranSince = false) => {
       if (!ranSince || this.#own?.runId === runId) {
@@ -259,6 +318,7 @@ export class RunFollower {
       }
       if (!ranSince) {
         this.#known = known;
+        this.#unknown = unknown;
       }
       this.#asked = asked;
       for (const run of this.#drawn) {

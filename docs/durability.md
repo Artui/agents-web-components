@@ -68,7 +68,9 @@ later reload shows the same.
 It is not declined, although Stop declines an open card. Pressing Stop is a person answering the
 question; a reload answers nothing. The saved history is the same whether the round was waiting on a
 person or on a frontend tool the reload killed, so a decline would be unproven for one and false for
-the other, and "not finished" is true of both. The same goes for a server-side approval left open.
+the other, and "not finished" is true of both. The same goes for a server-side approval left open,
+unless the server lists the run as waiting for it, or could not be asked: see
+[Thread status](threads.md#thread-status).
 
 ### Who the stored conversation belongs to (`user-key`)
 

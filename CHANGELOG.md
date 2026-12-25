@@ -33,6 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   slot serves the pinned list and the whole one; your page knows which it has by its own `pinned` attribute.
   Host opt-in: give a child with `slot="empty"`. With none the list reads and looks as before.
 
+### Fixed
+
+- **A failed request for the waiting approvals no longer reads as a run that ended.** When a waiting thread was opened,
+  or its run found parked, and the thread list could not be read, the card said "Not finished: the run ended or moved
+  on" and no Approve button came until the thread was opened again. The call now stays open, and the next check of
+  `data-thread-status` or `data-poll-runs` asks again and draws the approval, or says the call did not finish when the
+  run is over. A message sent meanwhile still goes out at once and answers the call as not finished. A run with no
+  approval waiting, and a server that lists no status, are drawn as before.
+  Host opt-in: none; a chat with neither attribute asks again when the thread is next opened. A host that calls
+  `RemoteConversationStore.waitingInterrupts` itself now gets a rejection, where it got an empty list, when the thread
+  list could not be read. A host's own store can reject to say the same; an empty list still means none.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added
