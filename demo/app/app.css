@@ -340,8 +340,14 @@ h1 {
 /* A control is a label beside its input: two columns on a wide window, one on a phone. */
 .controls {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 10px 24px;
+}
+
+/* A dialog takes its width from its content, where a percentage minimum counts for
+   nothing, so its one column names its width and may shrink below it. */
+dialog .controls {
+  grid-template-columns: minmax(0, 320px);
 }
 
 .ctl {
