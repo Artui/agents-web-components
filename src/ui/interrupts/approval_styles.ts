@@ -33,14 +33,14 @@ export const APPROVAL_STYLES: string = `
   overflow-wrap: anywhere;
 }
 
-/* Wraps so that in a narrow card, where the card sits inside a tool card,
-   Approve drops under Deny rather than pushing Deny out of the card. */
 .approval .tool-call-raw-toggle {
   display: block;
   margin-inline-start: auto;
   font-size: 12px;
 }
 
+/* Wraps so that in a narrow card, where the card sits inside a tool card,
+   Approve drops under Deny rather than pushing Deny out of the card. */
 .approval-actions {
   display: flex;
   flex-wrap: wrap;
