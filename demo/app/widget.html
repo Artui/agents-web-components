@@ -141,6 +141,13 @@
             (<code>data-share-button="false"</code>).
           </li>
           <li>
+            <strong>An empty list.</strong> Under "The list is answered" pick "with no widgets" and press "Read the
+            list again": the cards go, and this page's own words and button stand in place of "No pinned widgets
+            yet.", in the slot <code>empty</code>. Clear "Only the pinned ones" and
+            the words change with it. A screen reader is still told the sentence. Clear "This page's own empty
+            list" for the sentence as it was. Pick 503 instead and Start the list anew: neither shows.
+          </li>
+          <li>
             <strong>This page's own mark.</strong> Clear "Only the pinned ones": Two images has two initials and
             a link in place of the word Shared, which this page put in the slot <code>shared-mark-images</code>,
             and Invoices at the end of November beside it keeps the word. Focus the link and press Tab: Pin is
@@ -273,8 +280,10 @@
               <option>401</option>
               <option>403</option>
               <option>503</option>
+              <option value="empty">with no widgets</option>
             </select>
           </label>
+          <label class="check"><input type="checkbox" id="own-empty" checked /> This page's own empty list</label>
           <label class="check"
             ><input type="checkbox" id="own-arguments" /> This page's words on the question an action asks</label
           >

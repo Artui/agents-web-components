@@ -61,6 +61,28 @@ function reached(el: Element, selector: string): Element[] {
   return found;
 }
 
+/** The states a surface's components name, which a widget list passes on. */
+const SURFACE_STATES: readonly string[] = [
+  "a2ui-text-caption",
+  "a2ui-image-avatar",
+  "a2ui-icon-unknown",
+  "a2ui-button-control-primary",
+  "a2ui-button-control-borderless",
+  "a2ui-choice-picker-option-chip",
+  "a2ui-choice-picker-option-selected",
+  "a2ui-choice-picker-invalid",
+  "a2ui-choice-picker-message-error",
+  "a2ui-choice-picker-message-warning",
+  "a2ui-check-box-input-invalid",
+  "a2ui-check-box-message-error",
+  "a2ui-check-box-message-warning",
+  "a2ui-text-field-input-invalid",
+  "a2ui-text-field-message-error",
+  "a2ui-text-field-message-warning",
+];
+
+const SMALL = { id: "small", component: "Text", text: "Small", variant: "caption" };
+
 /** `nodes` in a shadow root of their own, on a `div` a page can write a rule for. */
 function hosted(...nodes: readonly Node[]): HTMLElement {
   const host = document.createElement("div");
@@ -253,7 +275,7 @@ describe("the line that says what came of it, on a widget", () => {
   beforeEach(() => {
     defineWidgets();
     broken = new Set();
-    const detail = exportWidget([CUSTOMERS_TABLE], { customers: CUSTOMERS });
+    const detail = exportWidget([CUSTOMERS_TABLE, SMALL], { customers: CUSTOMERS });
     vi.stubGlobal("fetch", async (url: string, { method = "GET" }: RequestInit = {}) => {
       const refreshing = url.endsWith("refresh/");
       const kind = url === EXPORT_URL ? "list" : refreshing ? "refresh" : method;
@@ -346,6 +368,18 @@ describe("the line that says what came of it, on a widget", () => {
     press(card, `${name}-cancel`);
     press(card, name);
     await vi.waitFor(() => expect(failed()).toEqual([]));
+  });
+
+  it("is not the only state the list passes on: a surface's are too, and its plain parts are not", async () => {
+    const [el, card] = await mount<AgUiWidgets>(WIDGETS_TAG);
+    const at = (name: string) => reached(el, `${WIDGETS_TAG}::part(${name})`);
+    expect(find(card, "a2ui-text")).not.toBeNull();
+    expect(at("a2ui-text-caption")).toEqual([find(card, "a2ui-text-caption")]);
+    expect(at("a2ui-text")).toEqual([]);
+    const every = document.createElement("p");
+    every.setAttribute("part", SURFACE_STATES.join(" "));
+    find(card, "surface")?.replaceChildren(every);
+    expect(SURFACE_STATES.filter((name) => at(name)[0] !== every)).toEqual([]);
   });
 
   it("is reached under the list while the list cannot be read", async () => {

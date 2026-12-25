@@ -18,13 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A2UI: `a2ui-text-caption`, `a2ui-image-avatar`, `a2ui-icon-unknown`, `a2ui-button-control-primary`,
     `a2ui-button-control-borderless`, `a2ui-choice-picker-option-chip`, `a2ui-choice-picker-option-selected`, `-invalid`
     on `a2ui-text-field-input`, `a2ui-check-box-input` and `a2ui-choice-picker`, and `-error` and `-warning` on the
-    three inputs' messages.
+    three inputs' messages. `<ag-ui-widgets>` passes these on from its cards.
 
   They are listed for [sub-agents](https://artui.github.io/agents-web-components/tool-calls/#style-a-sub-agents-states)
   and for [surfaces](https://artui.github.io/agents-web-components/server-pushed-ui/#styling-a-surface).
   Host opt-in: none, and nothing looks different until a page styles one. Every attribute and part name stays. A test
   that finds one of these elements by its exact attribute, `[part="subagent"]`, needs `[part~="subagent"]`; a `::part()`
   rule needs no change.
+
+- **A page puts its own content in an empty widget list.** A child of `<ag-ui-widgets>` in the slot `empty` is shown in
+  place of "No widgets yet." or "No pinned widgets yet." while the list holds nothing: a link or a button, say. It is
+  not shown while the list is loading or after a read that failed or was refused. The sentence stays in the status
+  region, not seen, so a screen reader is still told the list is empty and your buttons are not announced from it. One
+  slot serves the pinned list and the whole one; your page knows which it has by its own `pinned` attribute.
+  Host opt-in: give a child with `slot="empty"`. With none the list reads and looks as before.
 
 ### Fixed
 

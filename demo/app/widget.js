@@ -167,6 +167,27 @@ const markShared = () => {
 };
 list.addEventListener(WIDGETS_LOADED_EVENT, markShared);
 ownMarks.addEventListener("change", markShared);
+// This page's own content for a list with nothing on it, in the slot "empty": it knows which list it has by the
+// "pinned" attribute it sets itself.
+const ownEmpty = document.getElementById("own-empty");
+const nothing = document.createElement("p");
+nothing.slot = "empty";
+const words = document.createElement("span");
+const ask = document.createElement("button");
+ask.type = "button";
+ask.textContent = "Ask the assistant for a chart";
+ask.addEventListener("click", () => chat.setCollapsed(false));
+nothing.append(words, " ", ask);
+const offerEmpty = () => {
+  words.textContent = list.hasAttribute("pinned") ? "You have pinned no chart." : "Nobody has saved a chart.";
+  if (ownEmpty.checked) {
+    list.append(nothing);
+  } else {
+    nothing.remove();
+  }
+};
+ownEmpty.addEventListener("change", offerEmpty);
+offerEmpty(); // A reload keeps the box as it was.
 // How the arguments read on the question: titles and a choice for one tool, this page's own drawing for another.
 const DISPLAYS = new Map([
   [
@@ -200,6 +221,7 @@ headerButtons.addEventListener("change", placeButtons);
 placeButtons(); // A reload keeps the choice as it was.
 document.getElementById("pinned").addEventListener("change", ({ target }) => {
   list.toggleAttribute("pinned", target.checked);
+  offerEmpty();
 });
 document.getElementById("reload").addEventListener("click", () => list.reload());
 // Another URL is another list, so the cards go and it is read as on a page that was just opened.
