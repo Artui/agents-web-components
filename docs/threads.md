@@ -147,7 +147,8 @@ server, or a mount without a run store, lists none of them and nothing below hap
   between two checks is drawn as well: the thread is restored where it stands, once per run,
   with what the composer holds, the reader's place and the focus kept. The conversation stays on
   screen until the new one has loaded, and a load that fails changes nothing and is tried at the
-  next check; a parked run is offered the same way. The run log's page names
+  next check. A parked run is offered the same way, and its load fails too when the request for
+  what it waits on does. The run log's page names
   the thread's last run once it is over, and the chat compares it with those it has drawn, so
   its own finished run restores nothing and neither does a rename. While the chat is busy the
   check waits. Under the watch, the page is asked for once each time the open thread's row
@@ -164,3 +165,15 @@ server, or a mount without a run store, lists none of them and nothing below hap
   entry to an approval, so answering one that way would approve it. A host driving its own `AgUiClient`
   answers a parked run the same way with `client.answerParked(interrupts)`, which asks its
   `resolveInterrupts` once and sends the resume.
+- **When the server cannot say what a run waits on, the approval is unknown, not gone.** A thread
+  opened while the list request fails shows the call as still open (`running…`), with no buttons
+  and no word of how the run ended. The next check asks again: it draws the approval, or says the
+  call did not finish when the run is over. A check is a poll of `data-poll-runs`, or a list the
+  `data-thread-status` watch hands on. A polled list is handed on once more after such a failure
+  even if it did not change; a stream sends one when the list changes, or when it reconnects.
+  With neither attribute, opening the thread again asks. Where the run log (`data-detach-runs`)
+  already says the run is over, nothing is unknown.
+  A message sent meanwhile goes out at once and moves the conversation on: the call is answered
+  as not finished in that request, the card then says so, and the approval is not looked for again
+  until the thread is opened again. A store of your own says "could not ask" by rejecting
+  `waitingInterrupts`; an empty list still means that nothing waits.

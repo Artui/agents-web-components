@@ -481,3 +481,175 @@ describe("RunFollower", () => {
     });
   });
 });
+
+describe("RunFollower.approvalsUnknown", () => {
+  /** A follower whose run log answers `page`, or that has no run routes for `null`. */
+  function following(page: { current: RunProbe | null | undefined } | null) {
+    const state = { idle: true, threadId: "t1" };
+    const runs = { probe: () => Promise.resolve(page?.current) } as unknown as DetachedRuns;
+    const made = follower({
+      runs: () => (page === null ? null : runs),
+      idle: () => state.idle,
+      threadId: () => state.threadId,
+    });
+    const listed = async (status: string): Promise<void> => {
+      made.follow.listed([row(status)]);
+      await flush();
+    };
+    return { ...made, state, listed };
+  }
+
+  /** What a restore of `t1` tells the follower: the run log's answer, then that it could not ask. */
+  function restore(follow: RunFollower, page: RunProbe | null | undefined): boolean {
+    follow.restoring();
+    follow.restored("t1", page);
+    return follow.approvalsUnknown("t1");
+  }
+
+  it.each([
+    [{ runId: "r3", status: "waiting" }, true],
+    [undefined, true],
+    [{ runId: "r3", status: "a status of a later server" }, true],
+    [{ runId: "r3", status: "running" }, false],
+    [{ runId: "r3", status: "idle" }, false],
+    [{ runId: "r3", status: "failed" }, false],
+    [null, false],
+  ])("reads a run the log answered %o of as one that may wait: %s", (page, may) => {
+    const { follow } = following({ current: page });
+    expect(restore(follow, page)).toBe(may);
+  });
+
+  it("forgets what the log said of the restore before", () => {
+    const { follow } = following({ current: null });
+    restore(follow, { runId: "r3", status: "idle" });
+    follow.restoring();
+
+    expect(follow.approvalsUnknown("t1")).toBe(true);
+  });
+
+  it("joins the parked run it knows once more, and again when that join drew nothing", async () => {
+    const page = { runId: "r3", status: "waiting" };
+    const { follow, join, listed } = following({ current: page });
+    restore(follow, page);
+    await listed("waiting");
+    expect(join.mock.lastCall?.[0]).toBe("waiting");
+    join.mock.lastCall?.[1]();
+    await listed("waiting");
+    expect(join).toHaveBeenCalledTimes(2);
+    await listed("waiting");
+    expect(join).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks of an idle row it asked about before", async () => {
+    const page: { current: RunProbe | undefined } = { current: { runId: "r3", status: "idle" } };
+    const { follow, join, listed } = following(page);
+    await listed("idle");
+    restore(follow, undefined);
+    await listed("idle");
+
+    expect(join).toHaveBeenCalledTimes(2);
+  });
+
+  it("joins a run going once, though the approvals were unknown", async () => {
+    const page = { current: { runId: "r3", status: "running" } };
+    const { follow, join, listed } = following(page);
+    restore(follow, undefined);
+    await listed("running");
+    await listed("running");
+
+    expect(join).toHaveBeenCalledOnce();
+  });
+
+  it.each(["waiting", "idle", "failed"])(
+    "restores on a list alone that says %s",
+    async (status) => {
+      const { follow, join, listed } = following(null);
+      follow.restoring();
+      follow.approvalsUnknown("t1");
+      await listed(status);
+      const joined = status === "idle" ? "ended" : status;
+      expect(join.mock.calls).toEqual([[joined, expect.any(Function), false]]);
+
+      join.mock.lastCall?.[1](true);
+      await listed(status);
+      expect(join).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("restores on a list alone that does not name the thread, as one whose run is over", async () => {
+    const { follow, join } = following(null);
+    follow.restoring();
+    follow.approvalsUnknown("t1");
+    follow.listed([]);
+
+    expect(join.mock.calls).toEqual([["ended", expect.any(Function), false]]);
+  });
+
+  it("restores again on a list alone when the join drew nothing", async () => {
+    const { follow, join, listed } = following(null);
+    follow.restoring();
+    follow.approvalsUnknown("t1");
+    await listed("waiting");
+    join.mock.lastCall?.[1]();
+    await listed("waiting");
+
+    expect(join).toHaveBeenCalledTimes(2);
+  });
+
+  it("restores nothing on a list alone once a later restore learned what the run waits on", async () => {
+    const { follow, join, listed } = following(null);
+    follow.restoring();
+    follow.approvalsUnknown("t1");
+    follow.restoring();
+    await listed("waiting");
+
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it("restores nothing on a list alone in a chat nothing was sent in", async () => {
+    const { follow, join } = follower({ runs: () => null, threadId: () => null });
+    follow.listed([row("waiting")]);
+    await flush();
+
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it("restores nothing on a list alone while the run goes on, the chat is busy or shows another", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { follow, join, state, listed } = following(null);
+    follow.restoring();
+    follow.approvalsUnknown("t1");
+    await listed("running");
+    state.idle = false;
+    await listed("waiting");
+    state.idle = true;
+    state.threadId = "t2";
+    await listed("waiting");
+    expect(join).not.toHaveBeenCalled();
+
+    state.threadId = "t1";
+    await listed("waiting");
+    expect(join).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it("restores nothing for a log with no run once the person moved on while it was asked", async () => {
+    const { follow, join, state } = following({ current: null });
+    restore(follow, undefined);
+    follow.listed([row("waiting")]);
+    state.threadId = "t2";
+    await flush();
+
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it("looks no more once the chat asked for a run of its own", async () => {
+    const page = { runId: "r3", status: "waiting" };
+    const { follow, join, listed } = following({ current: page });
+    restore(follow, page);
+    follow.drew("t1", "r4");
+    await listed("waiting");
+
+    expect(join).not.toHaveBeenCalled();
+  });
+});
