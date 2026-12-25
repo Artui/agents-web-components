@@ -354,7 +354,7 @@ function probe(res, threadId, row) {
 /**
  * The replay: the run's start, the conversation as it stands, then the rest
  * of the log, followed live. The snapshot carries the run's own user turn,
- * which django-ag-ui's replay does not yet. A prompt that asks for it has the
+ * as django-ag-ui's does. A prompt that asks for it has the
  * replay come late, or fail the first time.
  */
 function replay(res, row) {

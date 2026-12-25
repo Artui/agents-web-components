@@ -48,12 +48,13 @@ What reaches it, about:
 - 750 lines of `**Name:**value and more text here` with no blank line between them: with no space after it, the second
   `**` closes nothing;
 - 14,000 `*` or `_` in a row, with one after them that closes emphasis;
-- one word of 17,000 letters with `!@` after them, or 24 KB of `_ab_` repeated. A word of base64 or a URL reads
-  fast at 64 KB, and the message around it is formatted;
+- one word of 17,000 letters with `!@` after them, 24 KB of `_ab_` repeated, 45 KB of a path like `some_long_name/`
+  repeated, or 230 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
+  formatted;
 - 3 MB of ordinary markdown.
 
 The limit covers nested blocks, lines under a bullet, tables, emphasis and the look for an e-mail address, and not every
-text the parser is slow on.
+text the parser is slow on. A URL that ends in 128 KB of `_`, `*` or `)` still holds the page for about 5 seconds.
 
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.

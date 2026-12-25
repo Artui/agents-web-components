@@ -124,17 +124,20 @@ describe("joining a run", () => {
   it("sends the next turn on the history the screen shows", async () => {
     const { el, server } = mount();
     await el.switchThread(THREAD);
+    // Asked here with the turn before it never loaded, so this page holds only the thread's end.
+    const answered = secondTurn.replay.replace(/^data: .*"MESSAGES_SNAPSHOT".*\n\n/m, "");
+    expect(answered).not.toBe(secondTurn.replay);
     server.starts.push(
-      () => sse(secondTurn.drew),
+      () => sse(answered),
       () => json(409, { error: "busy", thread_id: THREAD, run_id: "t-second-2" }),
       () => sse(finishedRun("r9", "Afterwards", THREAD)),
     );
-    // The first turn under the id this page gave it, as the server that was posted it has it.
+    // That turn under the id this page gave it, as the server that was posted it has it.
     server.replays.push(() => {
       const [asked] = (server.starts_()[0]?.["messages"] ?? []) as { id: string }[];
-      return sse(secondTurn.replay.replaceAll("u-t-second-1", asked?.id ?? ""));
+      return sse(secondTurn.replay.replaceAll("u-t-second-2", asked?.id ?? ""));
     });
-    await el.sendMessage("Draw it");
+    await el.sendMessage("Tell me the rest");
     // Refused, since a second tab's run holds the thread: joined, then sent again.
     await el.sendMessage("And then?");
     await vi.waitFor(() => expect(drawn(el)).toContain("Afterwards"));
@@ -146,6 +149,7 @@ describe("joining a run", () => {
     const said = posted
       .filter(({ role, content }) => role !== "tool" && role !== "reasoning" && Boolean(content))
       .map(({ content }) => content);
+    expect(said.slice(0, 1)).toEqual(["Draw it"]);
     expect([...said, "Afterwards"]).toEqual(drawn(el));
   });
 });
