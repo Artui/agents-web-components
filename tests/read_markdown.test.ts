@@ -18,6 +18,8 @@ const table = (columns: number, rows: number, row: string): string =>
   `|${"a|".repeat(columns)}\n|${"-|".repeat(columns)}\n${`${row}\n`.repeat(rows)}`;
 
 const FULL_ROW = "|a|b|c|d|e|f|g|h|";
+const PROSE = "word ".repeat(200);
+const LONG_PROSE = "word ".repeat(12_000);
 
 /** One section of a long answer: a list of three levels, steps with code, a table and a quote. */
 const SECTION = `## Section
@@ -96,6 +98,12 @@ describe("readMarkdown", () => {
     ["a table of 380 columns by 380 rows left empty", table(380, 380, "|")],
     ["a table of 8 columns by 15,000 rows", table(8, 15_000, FULL_ROW)],
     ["100,000 paragraphs after a table", `${table(2, 1, "|")}\n${"a\n\n".repeat(100_000)}`],
+    ["900 unclosed emphases, each with another in it", "**a *b* ".repeat(900)],
+    ["900 of those in underscores", "__a _b_ ".repeat(900)],
+    ["1,700 unclosed strikes, each with another in it", "~~a ~b~ ".repeat(1700)],
+    ["emphasis opened twice and closed once, over prose", `**a ${PROSE}b* `.repeat(300)],
+    ["a run of 6,000 marks", `${"*".repeat(6000)}a*`],
+    ["a paragraph of 8,000 emphases", `${SENTENCE} It was *not* asleep. `.repeat(8000)],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
   });
@@ -149,6 +157,23 @@ describe("readMarkdown", () => {
     ["a table of 400 columns by 400 rows left empty", table(400, 400, "|")],
     ["two tables of 300 columns by 300 rows left empty", `${table(300, 300, "|")}\n`.repeat(2)],
     ["a table of 8 columns by 20,000 rows", table(8, 20_000, FULL_ROW)],
+    ["2,000 unclosed emphases, each with another in it", "**a *b* ".repeat(2000)],
+    ["2,000 of those in underscores", "__a _b_ ".repeat(2000)],
+    ["3,000 unclosed strikes, each with another in it", "~~a ~b~ ".repeat(3000)],
+    ["emphases opened twice and closed once, over long prose", `**a ${PROSE}b* `.repeat(1200)],
+    ["a run of 16,000 marks", `${"*".repeat(16_000)}a*`],
+    ["unclosed emphases before a run that opens", `${"**a ".repeat(1000)}${"*".repeat(8000)}b a*`],
+    ["the same in underscores", `${"__a ".repeat(1000)}${"_".repeat(8000)}b a_`],
+    [
+      "unclosed emphases before a run in spaces",
+      `${"**a ".repeat(1000)}${"*".repeat(20_000)} b a*`,
+    ],
+    ["unclosed strikes, prose and a closing mark", `${"~~a ".repeat(1200)}${LONG_PROSE}a~~`],
+    ["unclosed strikes, a closing mark and prose", `${"~~a ".repeat(1200)}a~~ ${LONG_PROSE}`],
+    [
+      "prose in 500 emphases, one in another",
+      `${"*a _b ".repeat(250)}${LONG_PROSE}${"b_ a* ".repeat(250)}`,
+    ],
   ])("gives up on %s", (_name, text) => {
     expect(() => readMarkdown(text)).toThrow(new RangeError("The text takes too long to read"));
   });
