@@ -26,6 +26,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that finds one of these elements by its exact attribute, `[part="subagent"]`, needs `[part~="subagent"]`; a `::part()`
   rule needs no change.
 
+- **A page's CSS can style the states of the composer's controls, a code block's Copy button and an approval's edit
+  fields**, which it could see only as attributes. Each is a second name beside the element's own:
+  - `voice-button-recording` and `voice-button-transcribing` on the mic button;
+  - `composer-counter-over` on the length counter, while the text is longer than `maxlength`;
+  - `code-copy-copied` and `code-copy-failed`, for the moment the Copy button says what came of a press;
+  - under `approveWithEdits`, `approval-field-kind-text`, `-number`, `-checkbox`, `-select` or `-date` on a field, and
+    `approval-field-input-invalid` on the control Approve was refused for.
+
+  Host opt-in: none, and nothing looks different until a page styles one. Every attribute and part name stays. Your rule
+  on the plain name also beats the component's colour for the state, so write the rule for the state after it. A test
+  that finds one of these elements by its exact attribute, `[part="approval-field"]`, needs `[part~="approval-field"]`;
+  a `::part()` rule needs no change.
+
 - **A page puts its own content in an empty widget list.** A child of `<ag-ui-widgets>` in the slot `empty` is shown in
   place of "No widgets yet." or "No pinned widgets yet." while the list holds nothing: a link or a button, say. It is
   not shown while the list is loading or after a read that failed or was refused. The sentence stays in the status
