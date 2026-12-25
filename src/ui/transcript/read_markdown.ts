@@ -1,4 +1,11 @@
-import { Lexer, type Token, Tokenizer, type Tokens, type TokensList } from "marked";
+import {
+  Lexer,
+  type MarkedOptions,
+  type Token,
+  Tokenizer,
+  type Tokens,
+  type TokensList,
+} from "marked";
 
 /** What going over a line costs beside its characters. All work here is in characters read once. */
 const LINE = 50;
@@ -55,12 +62,18 @@ const ADDRESS_END = /[^a-zA-Z0-9.!#$%&'*+/=?_`{|}~-]|$/;
 const ADDRESS = 1 / 5;
 
 /**
- * Where the parser's rule for text looks for spaces before a line's end: at each space of a run, reading
- * the rest of the run every time. The rule also looks for them after its first mark or character,
- * `(?= *\n)`, and after each other one, `[^ ](?= *\n)`. Those find the same end first, so without this look
- * it matches the same.
+ * A run of spaces that is slow to read whole, and the length of the pieces it is cut into. The parser's
+ * rule for text looks for a line's end from each space of a run, over the rest of it. A run before a
+ * line's end is left whole: it is read fast, and is no text.
  */
-const SPACES_BEFORE_END = "| *\\n|";
+const LONG_RUN = /(?<! ) {1000,}(?![ \n])/g;
+const PIECE = 1000;
+
+/**
+ * What a cut in a run costs, for each character the run has after it: the parser's other rules are tried
+ * there too, and read those spaces again. Measured in Chromium, 1 MB of spaces takes about 0.4 s.
+ */
+const CUT = 1 / 20;
 
 /**
  * The most work a text may be to read. Of 9,078 markdown files, 92 MB in all, the most any took was
@@ -68,7 +81,8 @@ const SPACES_BEFORE_END = "| *\\n|";
  *
  * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
  * within about half a second, a word that may be an address within about a second, strikes beside emoji
- * within a second and a half, and a table is drawn within about a second. Nothing else is bounded.
+ * within a second and a half, a run of spaces within half a second, and a table is drawn within about a
+ * second. Nothing else is bounded.
  */
 const MAX_WORK = 30_000_000;
 
@@ -137,6 +151,31 @@ function isBare(line: string, indent: number): boolean {
   );
 }
 
+/**
+ * Charges for the cuts, and gives an extension of the parser that ends a text at every {@link PIECE} of each {@link LONG_RUN} in `src`,
+ * and joins it to the next. Null when there is no such run. It finds no syntax of its own, since the
+ * parser reads `_a@b.c` otherwise beside an extension that does, or a rule for text of ours.
+ */
+function cutLongRuns(src: string, spend: Spend): NonNullable<MarkedOptions["extensions"]> | null {
+  /** How many characters there are after each cut, in order. */
+  const cuts = [...src.matchAll(LONG_RUN)].flatMap(({ 0: run, index }) => {
+    spend((run.length ** 2 / PIECE / 2) * CUT);
+    return Array.from(
+      { length: run.length / PIECE },
+      (_, piece) => src.length - index - piece * PIECE,
+    );
+  });
+  let at = 0;
+  const start = (rest: string): number => {
+    while ((cuts[at] ?? 0) > rest.length) {
+      at += 1;
+    }
+    const cut = cuts[at];
+    return cut === undefined ? -1 : rest.length - cut;
+  };
+  return cuts.length === 0 ? null : { renderers: {}, childTokens: {}, startInline: [start] };
+}
+
 class MeteredTokenizer extends Tokenizer {
   readonly spend: Spend;
   /** The work of going once over the lines that the rule for the quote being read matched. */
@@ -163,9 +202,6 @@ class MeteredTokenizer extends Tokenizer {
    * marks after it until one closes it. An `emStrong` or `del` of ours would make the parser prepare
    * every text for them, one without a mark included.
    *
-   * The rule for text is not charged but replaced by one that reads a run of spaces once: see
-   * {@link SPACES_BEFORE_END}.
-   *
    * The look for an e-mail address is charged there too: 18.4.0 tries that rule at each place it looks
    * from. 18.4.2 and later look only once, and 18.4.3 and later link `_a@b.c` otherwise once `url` or
    * `inlineText` is ours, the method or the rule.
@@ -188,7 +224,6 @@ class MeteredTokenizer extends Tokenizer {
       },
       inline: {
         ...inline,
-        text: new RegExp(inline.text.source.replace(SPACES_BEFORE_END, "|")),
         // Tried at each mark of a run in turn, and reads to the run's end every time.
         emStrongLDelim: watched(inline.emStrongLDelim, (src, found) => {
           this.spend(found.length * OPENER_MARK);
@@ -319,7 +354,10 @@ class MeteredLexer extends Lexer {
     this.#tokenizer.spend(src.length * INLINE);
     const outer = this.#tokenizer.address;
     this.#tokenizer.address = NO_ADDRESS;
+    const { extensions = null } = this.options;
+    this.options.extensions = cutLongRuns(src, this.#tokenizer.spend);
     const read = super.inlineTokens(src, tokens);
+    this.options.extensions = extensions;
     this.#tokenizer.address = outer;
     return read;
   }

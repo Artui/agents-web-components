@@ -193,6 +193,7 @@ const SPACES = `" ".repeat(${256 * 1024})`;
 const RUNS = [
   ["between two letters", `"a" + ${SPACES} + "b **c**"`],
   ["after the last letter", `"**c** a" + ${SPACES}`],
+  ["before a line's end", `"**c** a" + ${SPACES} + "\\nb"`],
   ["in emphasis", `"**a" + ${SPACES} + "b**"`],
   ["in a table's cell", `"|a|\\n|-|\\n|**b**" + ${SPACES} + "c|"`],
 ] as const;
