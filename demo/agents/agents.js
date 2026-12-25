@@ -1,7 +1,7 @@
 // The agents home demo: one <ag-ui-agents> provider over two agents, a button
 // per directory entry switching its chat, an <ag-ui-inbox> badge in the header
 // (its own icon and a "See all" footer) and its list in the rail (what waits on the
-// user, every agent, with each row's time and a toggle for a host-drawn row), and an
+// user, every agent, with each row's time and toggles for a host-drawn row and a host-worded time), and an
 // <ag-ui-threads> bound through the provider, and the chat as placement="page".
 // alone.html?piece=inbox|threads|chat imports each piece by itself. /agents/?stream watches the
 // inbox by SSE instead of polling.
@@ -83,6 +83,17 @@ document.getElementById("render-row").addEventListener("change", (event) => {
         return node;
       }
     : null;
+});
+
+// The host's words for the built-in rows' times. Rows already drawn take them by the
+// next minute's update, so this sets renderRow again, which draws the rows at once.
+const rowDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+document.getElementById("row-dates").addEventListener("change", (event) => {
+  railInbox.formatRelativeTime = event.target.checked
+    ? (timestamp) => (Number.isFinite(timestamp) ? rowDate.format(timestamp) : "")
+    : null;
+  const { renderRow } = railInbox;
+  railInbox.renderRow = renderRow;
 });
 
 // A widget of another agent: go to its agent and chat about it, in one go. The chip

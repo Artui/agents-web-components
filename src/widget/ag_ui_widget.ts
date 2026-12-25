@@ -14,10 +14,12 @@ import {
   CHAT_ABOUT_EVENT,
   ICON_PIN,
   WIDGET_ACTED_EVENT,
+  WIDGET_DELETED_EVENT,
   WIDGET_ERROR_EVENT,
   WIDGET_LOADED_EVENT,
   WIDGET_PINNED_EVENT,
   WIDGET_REFRESHED_EVENT,
+  WIDGET_SHARED_EVENT,
 } from "../constants.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { type ClientTool, ClientToolRegistry } from "../tools/client_tool_registry.js";
@@ -44,6 +46,7 @@ import type {
   WidgetActedDetail,
   WidgetAnswer,
   WidgetConsent,
+  WidgetDeletedDetail,
   WidgetDetail,
   WidgetErrorDetail,
   WidgetExport,
@@ -52,6 +55,7 @@ import type {
   WidgetPinnedDetail,
   WidgetRefresh,
   WidgetRefreshedDetail,
+  WidgetSharedDetail,
   WidgetStrings,
   WidgetStringsInput,
 } from "./types.js";
@@ -262,6 +266,8 @@ export class AgUiWidget extends HTMLElement {
   readonly #tries = new ReadTries(this.#clock);
   /** The last pin heard while this one was fetching or pressing, which a later answer must not undo. */
   #heardPin: boolean | null = null;
+  /** The last move of the widget heard since its fetch was sent, which is newer than what that reads. */
+  #heardShared: boolean | null = null;
   /** The `client` paths whose second leg has not come, so what they show is from before. */
   #owed: readonly string[] = [];
   /** Set while a second leg the server had nothing kept for is started over, which is done once. */
@@ -368,6 +374,14 @@ export class AgUiWidget extends HTMLElement {
     this.#strings = { ...DEFAULT_WIDGET_STRINGS, ...input };
     this.#drawFrame();
     this.#drawMessages();
+  }
+
+  /**
+   * Whether others see the widget too, as its fetch said, or a list on the page that shared it
+   * or took it back since; `null` while no widget is shown.
+   */
+  get shared(): boolean | null {
+    return this.#shown === null ? null : (this.#heardShared ?? this.#shown.detail.shared);
   }
 
   /**
@@ -480,6 +494,8 @@ export class AgUiWidget extends HTMLElement {
     }
     this.#connected = true;
     document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    document.addEventListener(WIDGET_DELETED_EVENT, this.#deletedOnPage);
+    document.addEventListener(WIDGET_SHARED_EVENT, this.#sharedOnPage);
     document.addEventListener(WIDGET_ACTED_EVENT, this.#actedOnPage);
     this.#clock.start();
     this.#schedule();
@@ -492,6 +508,8 @@ export class AgUiWidget extends HTMLElement {
     }
     this.#connected = false;
     document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    document.removeEventListener(WIDGET_DELETED_EVENT, this.#deletedOnPage);
+    document.removeEventListener(WIDGET_SHARED_EVENT, this.#sharedOnPage);
     document.removeEventListener(WIDGET_ACTED_EVENT, this.#actedOnPage);
     this.#clock.stop();
     this.#clear();
@@ -563,6 +581,7 @@ export class AgUiWidget extends HTMLElement {
     this.#loading = null;
     this.#tries.startOver();
     this.#heardPin = null;
+    this.#heardShared = null;
     this.#pinning = false;
     this.#owed = [];
     this.#restarted = false;
@@ -593,6 +612,7 @@ export class AgUiWidget extends HTMLElement {
       this.#life.abort();
       // The card is empty already. Its line and its button stay: the line is not said twice, nor focus lost.
       this.#heardPin = null;
+      this.#heardShared = null;
     } else {
       this.#clear();
     }
@@ -657,6 +677,19 @@ export class AgUiWidget extends HTMLElement {
       this.#loading = null;
       await this.#refreshNow();
     }
+  }
+
+  /** Empty the card of a widget that is gone; says whether an action was on its way, which this drops. */
+  #empty(): boolean {
+    const held = this.#root.activeElement;
+    // Read before the clear, which aborts the action's request and drops its line.
+    const acting = this.#message?.key === "acting";
+    this.#clear();
+    if (held !== null && held.closest(".of-list") === null) {
+      // What had it is gone, so it waits on the frame, as on Try again.
+      this.#frame.focus();
+    }
+    return acting;
   }
 
   /** `acting`: an action was on its way, which this drops unanswered, so the line says so. */
@@ -750,15 +783,7 @@ export class AgUiWidget extends HTMLElement {
     second: boolean,
   ): void {
     if (answer.status === 403 || answer.status === 404) {
-      const held = this.#root.activeElement;
-      // Read before the clear, which aborts the action's request and drops its line.
-      const acting = this.#message?.key === "acting";
-      this.#clear();
-      if (held !== null && held.closest(".of-list") === null) {
-        // What had it is gone, so it waits on the frame, as on Try again.
-        this.#frame.focus();
-      }
-      this.#notLoaded(answer.status, "refresh", acting);
+      this.#notLoaded(answer.status, "refresh", this.#empty());
       return;
     }
     if (this.#owed.length > 0) {
@@ -1051,10 +1076,10 @@ export class AgUiWidget extends HTMLElement {
 
   /** The server kept a pin of this widget drawn elsewhere on the page: this one shows it too. */
   readonly #pinnedOnPage = (event: Event): void => {
-    const { id, pinned } = (event as CustomEvent<WidgetPinnedDetail>).detail;
-    if (id !== this.#id || !isOfMount(event, this.getAttribute("data-widgets-url") ?? "")) {
+    if (!this.#isOfThis(event)) {
       return;
     }
+    const { pinned } = (event as CustomEvent<WidgetPinnedDetail>).detail;
     // One on its way from here says what it came to itself; a fetch on its way reads before this.
     if (this.#pinning || this.#shown === null) {
       this.#heardPin = pinned;
@@ -1062,6 +1087,29 @@ export class AgUiWidget extends HTMLElement {
       this.#setPinned(pinned);
     }
   };
+
+  /** Deleted from a list on the page: said as a refresh that finds it gone says it, with nothing asked. */
+  readonly #deletedOnPage = (event: Event): void => {
+    if (!this.#isOfThis(event)) {
+      return;
+    }
+    const acting = this.#empty();
+    this.#retry.hidden = false;
+    this.#say(acting ? "actionUnanswered" : "notFound");
+  };
+
+  /** Shared or taken back from a list on the page. */
+  readonly #sharedOnPage = (event: Event): void => {
+    if (this.#isOfThis(event)) {
+      this.#heardShared = (event as CustomEvent<WidgetSharedDetail>).detail.shared;
+    }
+  };
+
+  /** Whether an event tells of this widget: its id, from an element of the same widgets URL. */
+  #isOfThis(event: Event): boolean {
+    const { id } = (event as CustomEvent<WidgetDeletedDetail>).detail;
+    return id === this.#id && isOfMount(event, this.getAttribute("data-widgets-url") ?? "");
+  }
 
   /**
    * An action taken on this widget drawn elsewhere on the page: what this one

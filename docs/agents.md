@@ -296,6 +296,20 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   inbox's own `justNow` ... `weeksAgo` strings (`{n}` is the count), cut as `<ag-ui-threads>`
   cuts its times. It is written again once a minute, and when a hidden page is shown. Without the
   attribute nothing changes.
+- **`formatRelativeTime`**, a property, words those times yourself, with the chat's
+  `RelativeTimeFormatter` type (epoch milliseconds in, the text out): for plural forms or an
+  absolute date, which a `{n}` string cannot hold. The inbox does not read the chat's, so give both
+  the same function to word a time alike. Setting it redraws nothing: rows already drawn pick it up
+  by the next minute's update, and `null` (the default) returns to the strings, as `undefined` does.
+  A row whose time the function throws for says it in the strings, as every row does under any other
+  value that is not a function, and the console warns once, not again while that value stays set. A row the server
+  sent with no `updated_at` passes `NaN`, which `Intl` refuses with a `RangeError`, so check for it to
+  say something of your own there:
+
+  ```js
+  const date = new Intl.DateTimeFormat("pl", { dateStyle: "medium" });
+  inbox.formatRelativeTime = (ts) => (Number.isFinite(ts) ? date.format(ts) : "");
+  ```
 - **`renderRow(row)`**, a property, draws a row's content yourself: it is handed the
   `InboxItem` (its `threadId`, `agentId`, `title`, `updatedAt`, `interrupts`) and the node it
   returns goes inside the row's button in place of the mark, title, agent, time and summary, so

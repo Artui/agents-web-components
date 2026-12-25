@@ -49,6 +49,13 @@ describe("requestConfirmation's arguments", () => {
     expect(ASKED_VALUES.drawn(card)).toEqual(drawn);
   });
 
+  it("writes a date-time with its seconds", () => {
+    const display = { locale: "en-GB", arguments: new Map([["at", { format: "date-time" }]]) };
+    expect(rows(ask({ at: "2026-08-14T10:00:07" }, { display }))).toEqual([
+      ["At", "14 Aug 2026, 10:00:07"],
+    ]);
+  });
+
   it("opens a nested value as a group or a list", () => {
     const card = ask({ filter: { name: "Ana" }, ids: [1, 2] });
     expect(card.querySelector(".tool-call-field-group dt")?.textContent).toBe("Name");

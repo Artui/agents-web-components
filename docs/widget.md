@@ -78,6 +78,7 @@ server nothing and keeps the focus.
 | `catalog` | Your own A2UI components, or `null`. See [Your own components](#your-own-components). |
 | `strings` | Your text in place of the English. See [Text and styling](#text-and-styling). |
 | `exporters` | The formats you write, beside CSV and TSV. See [A format of your own](#a-format-of-your-own). |
+| `shared` | Only read: whether others see the widget too, as its fetch said or [a list on the page](#sharing) has moved it since. `null` while no widget is shown. |
 | `formatToolPayload` | Draws the arguments on the question before an action that writes; `null` keeps the list. The chat's [property of this name](tool-calls.md#on-a-card-that-asks), with `source: {kind: "widget", id}`. |
 | `argumentDisplays` | How those arguments read, a `Map` of tool name to `ArgumentDisplays`. See [Consent](#consent). |
 
@@ -148,8 +149,9 @@ the same waits, and not while the page is hidden. It says "Could not load the wi
 with Try again under it, and cards that are there already stay while it tries. Pressing Try again asks at once,
 in place of a try that waits, and the count starts over. A page that calls `reload()` while a try waits sends
 nothing: the try comes in its time and the promise resolves at once. Called when no try waits, `reload()` asks at
-once and starts the count over. Another `data-widgets-url`, a change of `pinned`, and a pin elsewhere on the
-page that the list does not show yet, also read at once in place of the try. Each card goes on as above by itself.
+once and starts the count over. Another `data-widgets-url`, a change of `pinned`, and a pin or a share elsewhere
+on the page that the list does not show yet, also read at once in place of the try. Each card goes on as above by
+itself.
 
 ### What the viewer sees
 
@@ -684,9 +686,11 @@ To have no button, write the attribute. A server template can do it with no scri
 <ag-ui-widgets data-widgets-url="/agent/widgets/" pinned data-delete-button="false"></ag-ui-widgets>
 ```
 
-A widget deleted from the list is not taken off the rest of the page. The same one drawn in an
-`<ag-ui-widget>` says "This widget could not be found." at its next refresh, and a snapshot stays until the
-page is loaded again. Another list shows it until it is read again, with `reload()`.
+The page hears [`ag-ui-widget-deleted`](#following-a-delete-or-a-share) once the widget is gone, and the rest of
+the page follows it. Another list of the same `data-widgets-url` drops its card, and the same widget drawn in an
+`<ag-ui-widget>` empties and says "This widget could not be found.", with nothing asked of the server. One of
+another URL does not follow. Neither does another tab: there the widget is found gone at the next refresh or
+read, and a snapshot stays until the page is loaded again.
 
 ### Sharing
 
@@ -744,7 +748,37 @@ To have no such button, write the attribute:
 <ag-ui-widgets data-widgets-url="/agent/widgets/" data-share-button="false"></ag-ui-widgets>
 ```
 
-Another list on the page shows the change once it is read again, with `reload()`.
+The page hears [`ag-ui-widget-shared`](#following-a-delete-or-a-share) once the server has kept a move. Another list
+of the same `data-widgets-url` that shows the widget reads itself again, once.
+
+An `<ag-ui-widget>` by itself draws no mark. Its [`shared`](#properties) says whether others
+see the widget, and follows such a move.
+
+### Following a delete or a share
+
+Two events tell your page what its viewer changed in a list, so that it can drop a copy of its own, log the
+action or show a message:
+
+```js
+document.addEventListener("ag-ui-widget-deleted", ({ detail }) => {
+  document.querySelector(`[data-widget-link="${CSS.escape(detail.id)}"]`)?.remove();
+});
+document.addEventListener("ag-ui-widget-shared", ({ detail }) => {
+  showMessage(detail.shared ? "Shared with your team." : "Only you see it now.");
+});
+```
+
+- Each is fired once for a change, however many elements show the widget, and cannot be prevented. To have no
+  such change, take [the button](#deleting) off or have the server refuse it.
+- One case can tell a delete twice: the same widget is being deleted from two lists at the same time, and the
+  second list reads itself again without the widget before the first one's answer comes. Write a handler that a second
+  event for the same `id` does no harm.
+- A delete is told on a `204`, and on a `404`, where the widget was gone already. A share is told on its `200`.
+  One that is refused or not answered fires `ag-ui-widget-error` alone. A share answered with a `404` fires none of
+  these: the card goes, and nobody deleted the widget here.
+- When your page hears one, the list's `widgets` has the change. The list a widget was deleted from is not
+  read again, so it fires no `ag-ui-widgets-loaded`, and the `count` of the last one is out of date.
+- A change whose answer comes after the list left the page, or was given another URL, fires nothing.
 
 ### As pins change
 
@@ -893,14 +927,17 @@ carries the widget's data.
 | `ag-ui-widget-refreshed` | A refresh was answered and drawn. | `{id, ok, refused, unread}`, how many parts ended each way |
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
 | `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |
+| `ag-ui-widget-deleted` | A widget was [deleted](#deleting) from a list. | `{id}` |
+| `ag-ui-widget-shared` | A widget was [shared or taken back](#sharing) from a list. | `{id, shared}`; `shared` is `false` once it was taken back |
 | `ag-ui-widgets-loaded` | A [list](#what-the-list-says) was read and its cards are there. | `{count, widgets}`; `widgets` has the `{id, title, shared}` of each |
 | `ag-ui-chat-about` | [Chat about this](#chat-about-this) was pressed. | `{id, title, include}`; `include` is `widget`, `data` or `both` |
 | `ag-ui-widget-error` | A request failed: each one, a [try](#when-the-server-does-not-answer) made by the element included. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` or `share` (Stop sharing too) |
 
 The names are exported as `WIDGET_LOADED_EVENT`, `WIDGET_REFRESHED_EVENT`, `WIDGET_ACTED_EVENT`,
-`WIDGET_PINNED_EVENT`, `WIDGETS_LOADED_EVENT`, `CHAT_ABOUT_EVENT` and `WIDGET_ERROR_EVENT`, and the details as
-the types `WidgetLoadedDetail`, `WidgetRefreshedDetail`, `WidgetActedDetail`, `WidgetPinnedDetail`,
-`WidgetsLoadedDetail`, `WidgetReference` and `WidgetErrorDetail`. `ListedWidget` is one entry of `widgets`.
+`WIDGET_PINNED_EVENT`, `WIDGET_DELETED_EVENT`, `WIDGET_SHARED_EVENT`, `WIDGETS_LOADED_EVENT`, `CHAT_ABOUT_EVENT` and
+`WIDGET_ERROR_EVENT`, and the details as the types `WidgetLoadedDetail`, `WidgetRefreshedDetail`, `WidgetActedDetail`,
+`WidgetPinnedDetail`, `WidgetDeletedDetail`, `WidgetSharedDetail`, `WidgetsLoadedDetail`, `WidgetReference` and
+`WidgetErrorDetail`. `ListedWidget` is one entry of `widgets`.
 
 ```js
 document.addEventListener("ag-ui-widget-error", (event) => {

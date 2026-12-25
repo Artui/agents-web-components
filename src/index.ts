@@ -235,6 +235,7 @@ export {
 } from "./ui/interrupts/approval_card.js";
 export {
   type ConfirmationOptions,
+  type ConfirmationRenderer,
   type ConfirmationRequest,
   requestConfirmation,
 } from "./ui/interrupts/confirmation_card.js";

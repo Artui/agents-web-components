@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.64.0] — 2026-12-24
+
+### Added
+
+- **`<ag-ui-inbox>` takes a `formatRelativeTime` property**, the `RelativeTimeFormatter` the chat takes, which words
+  the times its built-in rows draw under `data-row-detail`: plural forms or an absolute date, which the `{n}` strings
+  cannot hold. It is read at each write, so one set on drawn rows applies by the next minute's update. A time it
+  throws for is said by the `strings`, as every time is under a value that is neither a function, `null` nor
+  `undefined`; the console warns once, and not again while that value stays set.
+  Host opt-in: set the property; with none set the inbox reads as before. It does not follow the chat's, so a host that
+  sets `chat.formatRelativeTime` sets this one too.
+
+- **A page can ask for a client tool's confirmation in its own dialog**, by setting `confirmationRenderer`. It is called
+  in place of the confirmation card with the request (`toolName`, `args`, and `message` from `x-confirm`) and
+  `{ signal, onAlwaysAllow }`. Only `true` runs the call. `onAlwaysAllow` is there only where the card would offer
+  *Always allow*, and counts only with a `true`. A Stop declines the call at once, whatever the renderer then answers,
+  and a renderer that throws or rejects hands the question to the built-in card. The type `ConfirmationRenderer` is
+  exported from the package root.
+  Host opt-in: set `chat.confirmationRenderer`. Without it nothing changes.
+
+- **A page hears when a viewer deletes, shares or takes back a widget.** `<ag-ui-widgets>` fires `ag-ui-widget-deleted`
+  with `{id}` and `ag-ui-widget-shared` with `{id, shared}`, once for each change the server kept, bubbling and composed
+  as `ag-ui-widget-pinned` is. Until now only a failure was told, so a page could not drop its own copy, log the action
+  or show a message. The names are exported from `./widget` as `WIDGET_DELETED_EVENT` and `WIDGET_SHARED_EVENT`, with the
+  types `WidgetDeletedDetail` and `WidgetSharedDetail`. A delete of one widget from two lists at the same time can, rarely,
+  be told twice.
+  The rest of the page follows them, for elements of the same `data-widgets-url`: another list drops the deleted card, or
+  reads itself again after a move, and an `<ag-ui-widget>` of a deleted widget empties and says "This widget could not be
+  found." It used to stay until its next refresh, and a snapshot until the page was loaded again.
+  `<ag-ui-widget>` also has `shared`, only read: whether others see its widget too, `null` while none is shown.
+  Host opt-in: none to have the elements follow; listen for the events to act on them. A page that called `reload()` on
+  its other lists after a delete or a share no longer needs to, and one that removes the `<ag-ui-widget>` itself still can.
+
+### Fixed
+
+- **A card that asks for approval shows a `date-time` argument with its seconds.** Two times that differ only in their
+  seconds read the same there, and only View raw told them apart. It holds on the confirmation, a saved widget's
+  consent question, the approval card's list, and a tool card from the moment an approval is asked on it. Other tool
+  cards keep the short time. A fraction of a second is left out; View raw has it.
+  Host opt-in: none.
+- **A mention opened with an emoji is found when the emoji picker adds a skin tone or a variation selector.** The
+  extra character was searched for as the first character of the name, so nothing matched. It is now left out of the
+  search, and a pick replaces it with the trigger and the name. A server still offers one code point as a trigger.
+  Host opt-in: none, and hosts owe nothing.
+
 ## [0.63.0] — 2026-12-24
 
 ### Added
@@ -3425,7 +3470,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.63.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.64.0...HEAD
+[0.64.0]: https://github.com/Artui/agents-web-components/compare/v0.63.0...v0.64.0
 [0.63.0]: https://github.com/Artui/agents-web-components/compare/v0.62.0...v0.63.0
 [0.62.0]: https://github.com/Artui/agents-web-components/compare/v0.61.0...v0.62.0
 [0.61.0]: https://github.com/Artui/agents-web-components/compare/v0.60.0...v0.61.0

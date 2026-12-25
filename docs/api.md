@@ -197,6 +197,7 @@ paths.
 | `requestConfirmation(host, request, options?)` | function | Append the inline confirmation card to the transcript. |
 | `ConfirmationRequest` | type | What the card displays. |
 | `ConfirmationOptions` | type | `{ signal?, strings?, display?, formatPayload?, onAlwaysAllow? }` — abort resolves the card as declined; `strings` localizes it; `display` (a `PayloadDisplay`) titles and formats the arguments, without which each reads under its own name; `formatPayload` (a `ToolPayloadFormatter`) draws them itself; passing `onAlwaysAllow` is what adds the third button. |
+| `ConfirmationRenderer` | type | Replace the built-in confirmation card outright (`AgUiChat.confirmationRenderer`): `(request, { signal, onAlwaysAllow? }) => Promise<boolean>`, where only `true` runs the call. See [your own confirmation](concepts.md#your-own-confirmation-confirmationrenderer). |
 | `UiStrings` | type | The flat table of every user-facing string. |
 | `DEFAULT_UI_STRINGS` | const | The English defaults (the override floor). |
 | `mergeUiStrings(overrides)` | function | Merge a partial override over the defaults. |

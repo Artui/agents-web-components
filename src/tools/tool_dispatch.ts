@@ -11,6 +11,7 @@ import {
   requestApproval,
 } from "../ui/interrupts/approval_card.js";
 import {
+  type ConfirmationRenderer,
   type ConfirmationRequest,
   requestConfirmation,
 } from "../ui/interrupts/confirmation_card.js";
@@ -56,6 +57,8 @@ export interface ToolDispatchHost {
   readonly formatToolPayload: ToolPayloadFormatter;
   /** The element's `approvalRenderer`. */
   readonly approvalRenderer: () => ApprovalRenderer | null;
+  /** The element's `confirmationRenderer`. */
+  readonly confirmationRenderer: () => ConfirmationRenderer | null;
   /** Save a connector tool's Always allow, or `null` when the element has no connectors URL. */
   readonly alwaysAllow: () =>
     | ((connectorId: string, tool: string) => Promise<AlwaysAllowOutcome>)
@@ -189,28 +192,34 @@ export class ToolDispatch {
       // Into the turn's answer group: appending to the message list put the prompt after later streamed content.
       // A Stop while the card is open aborts the signal, declining it.
       const signal = this.#host.decision.open();
-      const locale = this.#host.locale();
-      // Asking for as long as the prompt is open, so a step row reads "waiting for you".
-      card.setAsking(true);
-      this.#announceAwaitingDecision(1);
-      let accepted: boolean;
-      try {
-        const decision = this.#askOnCard(call.name, locale, (display, redrawable) =>
+      // Only where it can be honoured: see `#confirmationRule`.
+      const waive =
+        rule === "destructive" ? () => void this.#sessionApproved.add(call.name) : undefined;
+      const builtIn = (): Promise<boolean> => {
+        const decision = this.#askOnCard(call.name, this.#host.locale(), (display, redrawable) =>
           requestConfirmation(this.#host.transcript.ensureGroup(), request, {
             signal,
             strings: this.#host.strings(),
             display,
             formatPayload: this.#host.formatToolPayload,
-            // Only where it can be honoured: see `#confirmationRule`.
-            ...(rule === "destructive"
-              ? { onAlwaysAllow: () => this.#sessionApproved.add(call.name) }
-              : {}),
+            ...(waive === undefined ? {} : { onAlwaysAllow: waive }),
             ...redrawable,
           }),
         );
         this.#host.transcript.updateEmptyState();
         this.#host.transcript.follow();
-        accepted = await decision;
+        return decision;
+      };
+      const renderer = this.#host.confirmationRenderer();
+      // Asking for as long as the prompt is open, so a step row reads "waiting for you".
+      card.setAsking(true);
+      this.#announceAwaitingDecision(1);
+      let accepted: boolean;
+      try {
+        accepted =
+          renderer === null
+            ? await builtIn()
+            : await this.#askConfirmationRenderer(renderer, request, signal, waive, builtIn);
       } finally {
         card.setAsking(false);
       }
@@ -444,6 +453,51 @@ export class ToolDispatch {
     });
     void decision.then(() => this.#openCards.delete(redraw as () => void));
     return decision;
+  }
+
+  /**
+   * Put a confirmation to the host's renderer, and to the built-in card should it fail.
+   *
+   * Raced with the signal, so a renderer that ignores a Stop holds no run open, as the
+   * built-in card does not. `waive` runs only with a `true` that Stop did not overtake: a
+   * late call would waive for whoever is signed in by then.
+   */
+  async #askConfirmationRenderer(
+    renderer: ConfirmationRenderer,
+    request: ConfirmationRequest,
+    signal: AbortSignal,
+    waive: (() => void) | undefined,
+    builtIn: () => Promise<boolean>,
+  ): Promise<boolean> {
+    const stopped = new Promise<false>((resolve) => {
+      signal.addEventListener("abort", () => resolve(false), { once: true });
+    });
+    let granted: (() => void) | undefined;
+    const onAlwaysAllow = (): void => {
+      granted = waive;
+    };
+    let accepted: boolean;
+    try {
+      // A copy: what the renderer changes in it must not be what runs.
+      const answer = renderer.call(this.#host.element, structuredClone(request), {
+        signal,
+        ...(waive === undefined ? {} : { onAlwaysAllow }),
+      });
+      accepted = (await Promise.race([answer, stopped])) === true;
+    } catch (error) {
+      if (signal.aborted) {
+        return false;
+      }
+      console.warn(
+        `ag-ui-chat: confirmationRenderer failed for tool ${request.toolName}, so the built-in confirmation card asks instead`,
+        error,
+      );
+      return builtIn();
+    }
+    if (accepted && !signal.aborted) {
+      granted?.();
+    }
+    return accepted;
   }
 
   /**

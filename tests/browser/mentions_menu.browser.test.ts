@@ -764,3 +764,25 @@ it("takes out all of a mention picked from an emoji trigger at one Backspace", a
   await userEvent.keyboard("{Backspace}");
   expect(input.value).toBe("Hi ");
 });
+
+it.each([
+  ["a variation selector", "\uFE0F"],
+  ["a skin tone", "\u{1F3FD}"],
+])("searches past %s after an emoji trigger, and replaces it at a pick", async (_what, added) => {
+  offerEmoji();
+  const { input, opened } = await mount();
+  await userEvent.keyboard("Ask  about the plan");
+  input.setSelectionRange(4, 4);
+  document.execCommand("insertText", false, `${EMOJI}${added}`);
+  await userEvent.keyboard("a");
+  expect(input.value).toBe(`Ask ${EMOJI}${added}a about the plan`);
+  await vi.waitFor(() => expect(server.searches.at(-1)?.get("q")).toBe("a"));
+  expect(server.searches.at(-1)?.get("trigger")).toBe("people");
+
+  await opened();
+  await userEvent.keyboard("{Enter}");
+  const chosen = `Ask ${EMOJI}Ana Silva about the plan`;
+  const after = `Ask ${EMOJI}Ana Silva`.length;
+  expect(field(input)).toEqual([chosen, after, after]);
+  expect(await sentOnEnter()).toEqual([chosen, ["42"]]);
+});

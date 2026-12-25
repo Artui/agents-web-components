@@ -1,9 +1,11 @@
 import type { A2uiHostCatalog } from "../a2ui/a2ui_host_catalog.js";
 import { hostCatalog } from "../a2ui/host_catalog.js";
 import {
+  WIDGET_DELETED_EVENT,
   WIDGET_ERROR_EVENT,
   WIDGET_LOADED_EVENT,
   WIDGET_PINNED_EVENT,
+  WIDGET_SHARED_EVENT,
   WIDGET_TAG,
   WIDGETS_LOADED_EVENT,
 } from "../constants.js";
@@ -27,10 +29,12 @@ import type {
   ListedWidget,
   Printable,
   WidgetAnswer,
+  WidgetDeletedDetail,
   WidgetExporter,
   WidgetPinnedDetail,
   WidgetRow,
   WidgetScope,
+  WidgetSharedDetail,
   WidgetStrings,
   WidgetStringsInput,
   WidgetsLoadedDetail,
@@ -196,6 +200,8 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  *
  * The pinned list takes away a card its viewer unpins, and reads itself again
  * when a widget of the same URL is pinned or unpinned elsewhere on the page.
+ * Every list drops a card whose widget is deleted from another one, and reads itself
+ * again when one it shows is shared or taken back there.
  *
  * Each card has a Delete button, which asks first, unless the host turns it off
  * with `data-delete-button="false"` or the server says the viewer may not. A card goes
@@ -252,6 +258,8 @@ export class AgUiWidgets extends HTMLElement {
   #cards: ReadonlyMap<string, Card> = new Map();
   /** The card that last left on its viewer's word and what is said of it, until the list has it again. */
   #left: { readonly row: WidgetRow; readonly said: Left } | null = null;
+  /** Cards dropped on hearing of their delete: the page was told, so their own answer tells nothing. */
+  readonly #heardGone = new WeakSet<AgUiWidget>();
 
   constructor() {
     super();
@@ -283,6 +291,10 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#root.addEventListener(WIDGET_PINNED_EVENT, (event) =>
       this.#pinnedHere((event as CustomEvent<WidgetPinnedDetail>).detail),
+    );
+    // Heard here before the page, which then finds the list without it.
+    this.#root.addEventListener(WIDGET_DELETED_EVENT, (event) =>
+      this.#goneHere(event.composedPath()[0] as AgUiWidget, "deleted"),
     );
     this.#say();
   }
@@ -435,6 +447,8 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#connected = true;
     document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    document.addEventListener(WIDGET_DELETED_EVENT, this.#deletedOnPage);
+    document.addEventListener(WIDGET_SHARED_EVENT, this.#sharedOnPage);
     this.#clock.start();
     this.#schedule();
   }
@@ -446,6 +460,8 @@ export class AgUiWidgets extends HTMLElement {
     }
     this.#connected = false;
     document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
+    document.removeEventListener(WIDGET_DELETED_EVENT, this.#deletedOnPage);
+    document.removeEventListener(WIDGET_SHARED_EVENT, this.#sharedOnPage);
     this.#clock.stop();
     this.#clear();
   }
@@ -608,27 +624,50 @@ export class AgUiWidgets extends HTMLElement {
    * server knows what the viewer may move it to now, and whether they still see it.
    */
   #movedHere(element: AgUiWidget, scope: WidgetScope): void {
+    const shared = scope === "shared";
     const card = this.#cardOf(element);
-    if (card === undefined) {
+    if (card !== undefined) {
+      const row = { ...card.row, shared, scopes: [] };
+      this.#cards = new Map(this.#cards).set(row.id, { ...card, row });
+      this.#drawControls();
+      if (!shared) {
+        // Said once the read finds it gone, and forgotten once it finds it there.
+        this.#left = { row, said: "unshared" };
+      }
+      this.#schedule();
+    }
+    this.#tell<WidgetSharedDetail>(element, WIDGET_SHARED_EVENT, { shared });
+  }
+
+  /**
+   * Tell the page of a change of this card's widget that the server kept: from the card,
+   * or from the list where a read took the card away meanwhile. A list that left the page,
+   * or lists another URL by now, has nobody to tell or would name another widget.
+   */
+  #tell<T extends { readonly id: string }>(
+    element: AgUiWidget,
+    type: string,
+    change: Omit<T, "id">,
+  ): void {
+    if (!this.isConnected || element.getAttribute("data-widgets-url") !== this.#url) {
       return;
     }
-    const row = { ...card.row, shared: scope === "shared", scopes: [] };
-    this.#cards = new Map(this.#cards).set(row.id, { ...card, row });
-    this.#drawControls();
-    if (scope === "personal") {
-      // Said once the read finds it gone, and forgotten once it finds it there.
-      this.#left = { row, said: "unshared" };
-    }
-    this.#schedule();
+    const detail = { id: element.getAttribute("widget-id"), ...change };
+    (this.#cardOf(element) === undefined ? this : element).dispatchEvent(
+      new CustomEvent(type, { detail, bubbles: true, composed: true }),
+    );
   }
 
   #cardOf(element: AgUiWidget): Card | undefined {
     return [...this.#cards.values()].find((each) => each.element === element);
   }
 
-  #takeAway({ row: gone }: Card, said: Left): void {
+  /** `said` is what is said of it; null where another list on the page says it. */
+  #takeAway({ row: gone }: Card, said: Left | null): void {
     this.#draw([...this.#cards.values()].flatMap(({ row }) => (row === gone ? [] : [row])));
-    this.#left = { row: gone, said };
+    if (said !== null) {
+      this.#left = { row: gone, said };
+    }
     this.#say();
   }
 
@@ -653,6 +692,36 @@ export class AgUiWidgets extends HTMLElement {
     }
     const { id, pinned } = (event as CustomEvent<WidgetPinnedDetail>).detail;
     if (this.#reading !== null || pinned !== this.#cards.has(id)) {
+      this.#schedule();
+    }
+  };
+
+  /**
+   * A widget of this URL was deleted on the page: its card goes, with nothing asked, unless
+   * {@link #goneHere} took it. A list on its way may have it still, so that one is read again.
+   */
+  readonly #deletedOnPage = (event: Event): void => {
+    if (!isOfMount(event, this.#url)) {
+      return;
+    }
+    const card = this.#cards.get((event as CustomEvent<WidgetDeletedDetail>).detail.id);
+    if (card !== undefined) {
+      this.#heardGone.add(card.element);
+      this.#takeAway(card, null);
+    }
+    if (this.#reading !== null) {
+      this.#schedule();
+    }
+  };
+
+  /** The same for one that was shared or taken back: only the server knows what a row says then. */
+  readonly #sharedOnPage = (event: Event): void => {
+    if (!isOfMount(event, this.#url)) {
+      return;
+    }
+    const { id, shared } = (event as CustomEvent<WidgetSharedDetail>).detail;
+    const row = this.#cards.get(id)?.row;
+    if (this.#reading !== null || (row !== undefined && row.shared !== shared)) {
       this.#schedule();
     }
   };
@@ -739,7 +808,11 @@ export class AgUiWidgets extends HTMLElement {
     const deletion = new DeleteControl(
       card,
       () => whole((signal) => client.remove(signal)),
-      () => this.#goneHere(card, "deleted"),
+      () => {
+        if (!this.#heardGone.has(card)) {
+          this.#tell<WidgetDeletedDetail>(card, WIDGET_DELETED_EVENT, {});
+        }
+      },
     );
     return { element: card, deletion, sharing, mark: new SharedMark(card, id) };
   }

@@ -299,7 +299,7 @@ export const SCENARIOS = [
     title: "Approvals and questions",
     since: "0.1.0",
     summary:
-      "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, and calls a reviewer model or a routine approved with no one asked (0.7.0).",
+      "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, a confirmation this page can ask in its own dialog (0.64.0), and calls a reviewer model or a routine approved with no one asked (0.7.0).",
     prompts: [
       ["Three approvals, edited in fields", "import three rows"],
       ["An approval asked on several lines", "create a weekly routine"],
@@ -452,6 +452,15 @@ export const SCENARIOS = [
       "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0), and shared or taken back where the server allows it, after one that says who will see it (0.50.0). A shared card is marked, one the viewer may not delete has no Delete, and one that cannot be shared says why (0.57.0). The page puts its own mark, initials and a link, on one of the shared cards (0.62.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0), and Print all prints the whole list as one report (0.51.0). Pin is beside its title and its other buttons under it, or where the page says (0.51.0). A card with a chart or this page's own table exports its rows as CSV, TSV or a format of the page's (0.51.0). A list that got no answer reads itself again, and says when the sign-in expired (0.51.0).",
     prompts: [],
     link: ["Open the widgets page", "/app/widget.html"],
+  },
+  {
+    slug: "widget-changes",
+    group: "Server-drawn content",
+    title: "Deleting and sharing widgets",
+    since: "0.64.0",
+    summary:
+      "A page hears what a viewer does in a list of widgets: ag-ui-widget-deleted once a widget is deleted and ag-ui-widget-shared once it is shared or taken back, each once and only when the server kept it. Here the page keeps a menu of its own in step with the list. A second list and a widget that stands by itself follow with nothing from the page.",
+    prompts: [],
   },
   {
     slug: "mcp-apps",

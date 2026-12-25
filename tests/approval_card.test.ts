@@ -107,6 +107,14 @@ describe("the values an approval card lists", () => {
     );
     expect(ASKED_VALUES.drawn(node)).toEqual(drawn);
   });
+
+  it("writes a date-time with its seconds", () => {
+    const node = host();
+    const display = { locale: "en-GB", arguments: new Map([["at", { format: "date-time" }]]) };
+    const request = { toolName: "x", args: { at: "2026-08-14T10:00:07" } };
+    void requestApproval(node, request, { onEdit: () => {}, display });
+    expect(ASKED_VALUES.drawn(node)).toEqual(["14 Aug 2026, 10:00:07"]);
+  });
 });
 
 describe("control characters in a call the card lists", () => {

@@ -100,11 +100,11 @@ the open field is for.
 
 ## Localizing the timestamps
 
-There is **no `Intl` anywhere in this component**. The relative timestamps in the
-thread drawer and checkpoint panel (`"5m ago"`, `"2d ago"`) are deliberately
-locale-neutral: a component that guessed a locale would disagree with the page
-it is embedded in, and being wrong in a second language is worse than being
-neutral in one.
+The relative timestamps in the thread drawer and checkpoint panel (`"5m ago"`,
+`"2d ago"`) come from the component's strings, **without `Intl`**. They are
+deliberately locale-neutral: a component that guessed a locale would disagree
+with the page it is embedded in, and being wrong in a second language is worse
+than being neutral in one.
 
 That is a good default and a bad requirement, so it is replaceable:
 
