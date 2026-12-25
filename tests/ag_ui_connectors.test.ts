@@ -2016,6 +2016,274 @@ describe("<ag-ui-connectors>", () => {
       expect(q(el, QUESTION).hidden).toBe(true);
       expect(root(el).activeElement).toBe(q(el, OUT));
     });
+
+    /** Every request that is not a read, as `METHOD url`. */
+    function writes(): readonly string[] {
+      return seen.filter((one) => one.method !== "GET").map((one) => `${one.method} ${one.url}`);
+    }
+
+    function waits(el: Element, text: string): string | null {
+      return byText(el, text).getAttribute("aria-disabled");
+    }
+
+    async function back(el: Element): Promise<void> {
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+    }
+
+    async function reopen(el: Element): Promise<void> {
+      await back(el);
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+    }
+
+    const OTHERS = [
+      ["Turn off", "PATCH /c/1/"],
+      ["Remove", "DELETE /c/1/"],
+      ["Save", "PUT /c/1/"],
+      ["Test again", "POST /c/1/test/"],
+    ] as const;
+
+    it("never offers Turn off on a connector that is off, after Sign out, Turn off and a reopen", async () => {
+      const el = await screen(PERSONAL);
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      byText(el, "Turn off").click();
+      await flush();
+      const enabled = !writes().includes("PATCH /c/1/");
+      rows = [entry({ ...PERSONAL, enabled })];
+      if (title(el) === "Linear") {
+        await back(el);
+      }
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      answer();
+      await flush();
+      expect(labels(el)).toContain(enabled ? "Turn off" : "Turn on");
+    });
+
+    it("keeps a Turn off's answer when Sign out is pressed before it", async () => {
+      const el = await screen(PERSONAL);
+      const answerToggle = hold("PATCH /c/1/");
+      byText(el, "Turn off").click();
+      byText(el, "Sign out").click();
+      await flush();
+      rows = [entry({ ...PERSONAL, enabled: false })];
+      answerToggle();
+      await flush();
+      expect(title(el)).toBe("Connectors");
+      expect(status(el)).toBe("Linear is off; its sign-in and tools are kept");
+    });
+
+    it("holds the screen's other writes while Sign out is unanswered, after a reopen too", async () => {
+      const el = await screen(PERSONAL);
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      const sentSoFar = writes();
+      for (const visit of [async () => {}, () => reopen(el)]) {
+        await visit();
+        for (const [text] of OTHERS) {
+          expect(waits(el, text)).toBe("true");
+          byText(el, text).click();
+        }
+        await flush();
+        expect(writes()).toEqual(sentSoFar);
+      }
+      answer();
+      await flush();
+      expect(labels(el)).toEqual(["Remove", "Turn off", "Connect"]);
+      expect(waits(el, "Remove")).toBe("false");
+      byText(el, "Turn off").click();
+      await flush();
+      expect(writes()).toContain("PATCH /c/1/");
+    });
+
+    it.each(OTHERS)(
+      "holds Sign out while %s is unanswered, after a reopen too",
+      async (text, key) => {
+        const el = await screen(PERSONAL);
+        const answer = hold(key);
+        byText(el, text).click();
+        await flush();
+        for (const visit of [async () => {}, () => reopen(el)]) {
+          await visit();
+          expect(waits(el, "Sign out")).toBe("true");
+          byText(el, "Sign out").click();
+          await flush();
+          expect(writes()).not.toContain("DELETE /c/1/authorize/");
+        }
+        answer();
+        await flush();
+        expect(waits(el, "Sign out")).toBe("false");
+        byText(el, "Sign out").click();
+        await flush();
+        expect(writes()).toContain("DELETE /c/1/authorize/");
+      },
+    );
+
+    it.each(OTHERS.slice(0, 3))("lets Sign out go again once %s is refused", async (text, key) => {
+      const el = await screen(PERSONAL);
+      replies.set(key, A.notFound);
+      byText(el, text).click();
+      await flush();
+      expect(status(el)).toBe("not found");
+      expect(waits(el, "Sign out")).toBe("false");
+      byText(el, "Sign out").click();
+      await flush();
+      expect(writes()).toContain("DELETE /c/1/authorize/");
+    });
+
+    it("holds Sign out until the last of two writes answers", async () => {
+      const el = await screen(PERSONAL);
+      const answerSave = hold("PUT /c/1/");
+      const answerToggle = hold("PATCH /c/1/");
+      byText(el, "Save").click();
+      byText(el, "Turn off").click();
+      answerToggle();
+      await flush();
+      await reopen(el);
+      expect(waits(el, "Sign out")).toBe("true");
+      answerSave();
+      await flush();
+      expect(waits(el, "Sign out")).toBe("false");
+    });
+
+    it("holds an open question's Sign out, and not its Cancel, while a write is unanswered", async () => {
+      const el = await screen(SHARED);
+      q<HTMLButtonElement>(el, OUT).click();
+      const answer = hold("PATCH /c/1/");
+      byText(el, "Turn off").click();
+      const agree = q<HTMLButtonElement>(el, AGREE);
+      expect(agree.getAttribute("aria-disabled")).toBe("true");
+      agree.click();
+      expect(writes()).not.toContain("DELETE /c/1/authorize/");
+      expect(waits(el, "Cancel")).toBe("false");
+      byText(el, "Cancel").click();
+      expect(q(el, QUESTION).hidden).toBe(true);
+      // Nor does it ask again.
+      q<HTMLButtonElement>(el, OUT).click();
+      expect(q(el, QUESTION).hidden).toBe(true);
+      answer();
+      await flush();
+    });
+
+    it("holds the list's Turn on while Sign out is unanswered, and Sign out while it is", async () => {
+      const el = await screen({ ...PERSONAL, enabled: false });
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      await back(el);
+      expect(waits(el, "Turn on")).toBe("true");
+      byText(el, "Turn on").click();
+      await flush();
+      expect(writes()).not.toContain("PATCH /c/1/");
+      answer();
+      await flush();
+      expect(byText(el, "Turn on").hasAttribute("aria-disabled")).toBe(false);
+
+      const answerToggle = hold("PATCH /c/1/");
+      byText(el, "Turn on").click();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(waits(el, "Sign out")).toBe("true");
+      answerToggle();
+      await flush();
+    });
+
+    it("leaves a list row's other button free while Sign out is unanswered", async () => {
+      tests.set("1", VIEWS.needsSignInTest);
+      const el = await screen(PERSONAL);
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      await back(el);
+      expect(byText(el, "Connect").hasAttribute("aria-disabled")).toBe(false);
+      answer();
+      await flush();
+    });
+
+    it("forgets a write from before a reset, so the next caller can sign out", async () => {
+      const el = await screen(PERSONAL);
+      const answer = hold("PATCH /c/1/");
+      byText(el, "Turn off").click();
+      el.reload();
+      await flush();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(waits(el, "Sign out")).toBe("false");
+      answer();
+      await flush();
+    });
+
+    it("reads the list again when the answer lands on it, and says so", async () => {
+      const el = await screen(PERSONAL);
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      await back(el);
+      expect(q(el, ".connector-status").textContent).toContain("Connected");
+      rows = [entry({ ...PERSONAL, authorized: false })];
+      answer();
+      await flush();
+      expect(status(el)).toBe("Signed out of Linear");
+      expect(q(el, ".connector-status").textContent).toBe("Needs authorization");
+    });
+
+    it("says a refusal on the list, one still loading included", async () => {
+      const el = await screen(SHARED);
+      replies.set("DELETE /c/1/authorize/", A.notFound);
+      const answer = hold("DELETE /c/1/authorize/");
+      q<HTMLButtonElement>(el, OUT).click();
+      q<HTMLButtonElement>(el, AGREE).click();
+      await back(el);
+      answer();
+      await flush();
+      expect(title(el)).toBe("Connectors");
+      expect(status(el)).toBe("not found");
+
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      const answerNext = hold("DELETE /c/1/authorize/");
+      const answerList = hold("GET /c/available/");
+      q<HTMLButtonElement>(el, OUT).click();
+      q<HTMLButtonElement>(el, AGREE).click();
+      await back(el);
+      answerNext();
+      await flush();
+      answerList();
+      await flush();
+      expect(title(el)).toBe("Connectors");
+      expect(status(el)).toBe("not found");
+    });
+
+    it("leaves another connector's screen as it is, its writes free", async () => {
+      rows = [entry(PERSONAL), entry({ ...PERSONAL, id: "2", name: "Wiki" })];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      const answer = hold("DELETE /c/1/authorize/");
+      byText(el, "Sign out").click();
+      await back(el);
+      all(el, ".skill-row-open")[1]?.click();
+      await flush();
+      expect(waits(el, "Remove")).toBe("false");
+      expect(waits(el, "Sign out")).toBe("false");
+      const shown = labels(el);
+      answer();
+      await flush();
+      expect(title(el)).toBe("Wiki");
+      expect(labels(el)).toEqual(shown);
+      expect(status(el)).toBe("");
+    });
+
+    it("never draws a test held under one connector's question over another's screen", async () => {
+      rows = [entry(SHARED), entry({ ...SHARED, id: "2", name: "Wiki" })];
+      const answerTest = hold("POST /c/1/test/");
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      q<HTMLButtonElement>(el, OUT).click();
+      answerTest();
+      await flush();
+      await back(el);
+      all(el, ".skill-row-open")[1]?.click();
+      await flush();
+      q<HTMLButtonElement>(el, OUT).click();
+      byText(el, "Cancel").click();
+      expect(title(el)).toBe("Wiki");
+    });
   });
 
   describe("one credential for everyone", () => {
