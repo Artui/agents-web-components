@@ -1051,6 +1051,14 @@
               exact call, with an id the list leaves out.
             </li>
             <li>
+              <strong>Blank and unseen values.</strong> <em>Values that are blank or cannot be
+              seen</em> asks for an approval whose subject is one space and whose footer is a line
+              break, each written as its JSON text in quotes. A family emoji, a Hebrew greeting and a
+              zero-width space in the reference show their escapes; <em>Edit</em> holds the real text,
+              under labels that keep <code>user_id</code> and <code>userId</code> apart. The
+              confirmation that <em>publish the digest</em> asks writes its last lines the same way.
+            </li>
+            <li>
               <strong>A question.</strong> <em>A question</em> reaches the built-in
               <code>ask_user</code> card.
             </li>
@@ -1097,6 +1105,11 @@
               <strong>Edit before approving.</strong> This page sets <code>approveWithEdits</code>, so the
               approval card repeats the list over <em>Edit as JSON</em>, which opens the JSON field in its
               place. A page that leaves it unset has the tool card's list alone.
+            </li>
+            <li>
+              <strong>Keys that read alike.</strong> <code>user_id</code>, <code>userId</code> and an empty
+              key are each written as JSON writes them, at the top and inside <em>Owner</em>. The other
+              rows keep their usual labels.
             </li>
             <li>
               <strong>A nested result.</strong> Open the step to see the result. It opens its groups only
@@ -1421,6 +1434,9 @@
             <label class="ctl check" title="registerA2ui's blockRemoteImages: the chat remounts"
               ><span>Block remote images</span> <input type="checkbox" id="a2ui-block-images"
             /></label>
+            <label class="ctl" title="The html element's lang, which dates and numbers follow: the page reloads"
+              ><span>Page language</span> <select class="page-lang"></select
+            ></label>
           </div>
         </div>
         <div class="notes">
@@ -1431,6 +1447,11 @@
               ChoicePicker, a CheckBox and a Button through <code>registerA2ui</code>, loaded from
               the second vendored file. The name is required: the button stays disabled with the
               rule's message until you type one.
+            </li>
+            <li>
+              <strong>The page's language.</strong> <em>Formatted values</em> draws a number, an amount, a
+              day and a plural. Pick another <em>Page language</em> and ask again: they follow it, not the
+              browser's.
             </li>
             <li>
               <strong>The action.</strong> The button sends
@@ -1719,6 +1740,9 @@
               </select></label
             >
             <label class="ctl check"><span>Dark</span> <input type="checkbox" id="rt-dark" /></label>
+            <label class="ctl" title="The html element's lang, which dates and numbers follow: the page reloads"
+              ><span>Page language</span> <select class="page-lang"></select
+            ></label>
           </div>
         </div>
       </section>
@@ -1930,6 +1954,45 @@
             <li>
               <strong>A wait already running.</strong> Choose 60, ask, wait ten seconds after the
               answer, then choose 1: the run is drawn at once, not at the end of the minute.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="approval-elsewhere" hidden>
+        <div class="panel">
+          <h2>Somewhere else, and what the page hears</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>As another tab would</span>
+              <span class="inline">
+                <button type="button" id="ae-approve">Approve it elsewhere</button>
+                <output id="ae-said">-</output>
+              </span>
+            </div>
+          </div>
+          <ol class="log" id="ae-log" aria-label="Calls the page hears of"></ol>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>The approval leaves by itself.</strong> Ask for the deletion, wait for the
+              card, then press <em>Approve it elsewhere</em>. Within five seconds the buttons go, the
+              run that went on is drawn to its end, and Stop is Send again.
+            </li>
+            <li>
+              <strong>Each call once.</strong> The log then holds <em>add_note</em>,
+              <em>delete_invoice</em> and <em>send_receipt</em>, one time each across both events.
+              Approve in the chat instead and it does too, under one <em>ag-ui-run-finished</em>.
+            </li>
+            <li>
+              <strong>Also after a reload.</strong> Ask, and reload while the card waits: the log now
+              names <em>add_note</em>, which no event had listed. Reload again: it stays empty.
+            </li>
+            <li>
+              <strong>Both at the same moment.</strong> Press <em>Approve it elsewhere</em>, then
+              Approve in the card at once: the chat follows the run that is already going.
             </li>
           </ul>
         </div>

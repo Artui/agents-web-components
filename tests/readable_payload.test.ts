@@ -294,3 +294,89 @@ describe("renderReadablePayload for a card that asks about a call", () => {
     ]);
   });
 });
+
+describe("renderReadablePayload with labels that would not tell two keys apart", () => {
+  const labels = (list: HTMLElement | null): string[] => rows(list).map(([label]) => label);
+
+  it("writes the key itself where two keys of one object read alike, at the top and nested", () => {
+    const pair = { user_id: 1, userId: 2 };
+    const list = renderReadablePayload({ ...pair, owner: pair, page_size: 3 }, DEFAULT_UI_STRINGS, {
+      nested: "expand",
+    });
+    const drawn = [...(list?.querySelectorAll("dt") ?? [])].map((label) => label.textContent);
+    expect(drawn).toEqual(['"user_id"', '"userId"', "Owner", '"user_id"', '"userId"', "Page size"]);
+  });
+
+  it("gives a blank key a label that shows", () => {
+    expect(labels(draw({ "": 1, " ": 2, _: 3 }, undefined))).toEqual(['""', '" "', "_"]);
+  });
+
+  it("leaves the labels of different objects alone", () => {
+    const list = renderReadablePayload({ user_id: 1, owner: { userId: 2 } }, DEFAULT_UI_STRINGS, {
+      nested: "expand",
+    });
+    const drawn = [...(list?.querySelectorAll("dt") ?? [])].map((label) => label.textContent);
+    expect(drawn).toEqual(["User id", "Owner", "User id"]);
+  });
+
+  it("leaves two catalog titles that are equal", () => {
+    const properties = { a: { title: "Name" }, b: { title: "Name" }, c: { title: "" } };
+    expect(labels(draw({ a: 1, b: 2, c: 3 }, properties))).toEqual(["Name", "Name", ""]);
+  });
+
+  it("writes the key where its label is a sibling's title, which stays", () => {
+    const properties = { owner: { title: "User id" } };
+    expect(labels(draw({ owner: 1, user_id: 2 }, properties))).toEqual(["User id", '"user_id"']);
+  });
+
+  it("does not count a hidden key", () => {
+    expect(labels(draw({ user_id: 1, userId: 2 }, { userId: { "x-hidden": true } }))).toEqual([
+      "User id",
+    ]);
+  });
+
+  it("writes a key that reads as another's written one as well", () => {
+    expect(labels(draw({ ab: 1, Ab: 2, '"ab"': 3 }, undefined))).toEqual([
+      '"ab"',
+      '"Ab"',
+      String.raw`"\"ab\""`,
+    ]);
+  });
+
+  it("writes the key through the caller's rewriting", () => {
+    const list = renderReadablePayload({ x_id: 1, xId: 2 }, DEFAULT_UI_STRINGS, {}, (text) =>
+      text.replaceAll("x", "y"),
+    );
+    expect(labels(list)).toEqual(['"y_id"', '"yId"']);
+  });
+});
+
+describe("a string of only white space", () => {
+  const value = { one: " ", many: " \t\r\n", wide: "\u00a0", none: "", text: " a " };
+
+  const cells = (exact: boolean) =>
+    [
+      ...(renderReadablePayload(value, DEFAULT_UI_STRINGS, { exact })?.querySelectorAll("dd") ??
+        []),
+    ].map((cell) => [cell.textContent, cell.getAttribute("data-kind")]);
+
+  it("draws as its JSON text where the list asks, and an empty one keeps its words", () => {
+    expect(cells(true)).toEqual([
+      ['" "', "text"],
+      [String.raw`" \t\r\n"`, "text"],
+      ['"\u00a0"', "text"],
+      [DEFAULT_UI_STRINGS.toolPayloadEmptyText, "empty"],
+      [" a ", "text"],
+    ]);
+  });
+
+  it("draws as it came on any other list", () => {
+    expect(cells(false)).toEqual([
+      [" ", "text"],
+      [" \t\r\n", "text"],
+      ["\u00a0", "text"],
+      [DEFAULT_UI_STRINGS.toolPayloadEmpty, "empty"],
+      [" a ", "text"],
+    ]);
+  });
+});

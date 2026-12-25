@@ -1,6 +1,6 @@
 import type { Message } from "@ag-ui/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_TAG, SUBMIT_EVENT } from "../src/constants.js";
+import { ELEMENT_TAG, MISSED_CALLS_EVENT, SUBMIT_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { FakeAgUiServer } from "./helpers/fake_ag_ui_server.js";
@@ -368,5 +368,47 @@ describe("a turn sent in a fork still on its first page", () => {
     open();
     expect(await retried).toBe(true);
     expect(asked).toEqual(["read", "run"]);
+  });
+});
+
+describe("a fork of a turn that made a call", () => {
+  /** A chat picked on a fork of "one", which called `look_up`, and what its page was told since. */
+  async function forkedCall(
+    ...answers: Parameters<typeof server.answers.push>
+  ): Promise<Chat & { missed: ReturnType<typeof vi.fn> }> {
+    const chat = await mount({ detach: true });
+    chat.el.registerTool({
+      name: "look_up",
+      description: "Look something up.",
+      parameters: { type: "object", properties: {} },
+      handler: () => "found",
+    });
+    server.answers.push({ call: "look_up" }, { text: "ok" }, ...answers);
+    await chat.say("one");
+    const missed = vi.fn();
+    chat.el.addEventListener(MISSED_CALLS_EVENT, missed);
+    chat.el.openCheckpoints();
+    await settle();
+    chat.input.value = "instead";
+    (chat.root.querySelector(".checkpoint-fork") as HTMLButtonElement).click();
+    await settle();
+    return { ...chat, missed };
+  }
+
+  it("tells the page of no call of the turns it copied, read for a turn after a failed one", async () => {
+    const chat = await forkedCall({ error: "down" }, { text: "ok" });
+    await chat.say("go on");
+
+    expect(server.posts.at(-1)?.messages.some(({ role }) => role === "tool")).toBe(true);
+    expect(chat.missed).not.toHaveBeenCalled();
+  });
+
+  it("keeps the approval it asks for through a check", async () => {
+    const chat = await forkedCall({ approval: "delete_card" });
+    await chat.el.checkRuns();
+    await settle();
+
+    expect(chat.root.querySelector(".approval-btn--approve")).not.toBeNull();
+    expect(chat.missed).not.toHaveBeenCalled();
   });
 });

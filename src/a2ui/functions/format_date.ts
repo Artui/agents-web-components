@@ -53,12 +53,12 @@ function fieldsOf(value: unknown): Fields {
 const pad = (value: number, width: number): string => String(value).padStart(width, "0");
 
 /** The Unicode TR35 pattern's tokens: runs of a letter, quoted text, anything else as is. */
-function render(pattern: string, fields: Fields): string {
+function render(pattern: string, fields: Fields, locale: string | undefined): string {
   const wall = new Date(
     Date.UTC(fields.year, fields.month - 1, fields.day, fields.hour, fields.minute, fields.second),
   );
   const name = (options: Intl.DateTimeFormatOptions): string =>
-    new Intl.DateTimeFormat(undefined, { ...options, timeZone: "UTC" }).format(wall);
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(wall);
   const hour12 = fields.hour % 12 === 0 ? 12 : fields.hour % 12;
   let out = "";
   for (let i = 0; i < pattern.length; ) {
@@ -117,7 +117,7 @@ function render(pattern: string, fields: Fields): string {
         out += pad(fields.second, run);
         break;
       case "a":
-        out += new Intl.DateTimeFormat(undefined, {
+        out += new Intl.DateTimeFormat(locale, {
           hour: "numeric",
           hour12: true,
           timeZone: "UTC",
@@ -134,6 +134,6 @@ function render(pattern: string, fields: Fields): string {
   return out;
 }
 
-/** `formatDate`: a date (ISO string, epoch milliseconds) by a Unicode TR35 `format`, names from `Intl` in the page's locale and time zone. */
-export const formatDate: A2uiFunction = (args) =>
-  render(stringArg(args["format"], "format"), fieldsOf(args["value"]));
+/** `formatDate`: a date (ISO string, epoch milliseconds) by a Unicode TR35 `format`, names from `Intl` in the page's language and the viewer's time zone. */
+export const formatDate: A2uiFunction = (args, { locale }) =>
+  render(stringArg(args["format"], "format"), fieldsOf(args["value"]), locale);

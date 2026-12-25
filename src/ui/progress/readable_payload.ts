@@ -1,8 +1,8 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { argumentChoiceTitle } from "./argument_choice_title.js";
+import { labelKeys } from "./label_keys.js";
 import type { PayloadStrings } from "./payload_strings.js";
-import { prettifyToolName } from "./prettify_tool_name.js";
 
 /** What a value drew as, stamped on its cell so the shadow CSS can mute the words it chose. */
 type ValueKind = "text" | "boolean" | "empty" | "count" | "group" | "list";
@@ -88,7 +88,12 @@ function describeValue(value: unknown, drawing: Drawing): { text: string; kind: 
     const format = drawing.exact ? writeExactNumber : formatNumber;
     return { text: format(value, locale), kind: "text" };
   }
-  return { text: written(String(value)), kind: "text" };
+  const text = String(value);
+  // Spaces and line breaks alone draw as an empty cell, so their JSON text stands for them.
+  return {
+    text: written(drawing.exact && text.trim() === "" ? JSON.stringify(text) : text),
+    kind: "text",
+  };
 }
 
 /** What a caller knows about the payload's keys beyond the payload itself. */
@@ -104,7 +109,8 @@ export interface PayloadDisplay {
   readonly nested?: "count" | "expand";
   /**
    * For a card that asks about a call: a number is not rounded, a `date-time` argument has its
-   * seconds, and an empty string, list and object each read as their own words, not as null does.
+   * seconds, an empty string, list and object each read as their own words, not as null does,
+   * and a string of only white space reads as its JSON text, quotes included.
    */
   readonly exact?: boolean;
 }
@@ -308,18 +314,17 @@ function drawRows(
   drawing: Drawing,
 ): HTMLElement[] {
   const rows: HTMLElement[] = [];
-  for (const [key, entry] of Object.entries(value)) {
+  const shown = Object.keys(value).filter((key) => displays?.get(key)?.hidden !== true);
+  for (const [key, text] of labelKeys(shown, displays, drawing.written)) {
     const argument = displays?.get(key) ?? {};
-    if (argument.hidden === true) {
-      continue;
-    }
+    const entry = value[key];
     const row = piece("div", "tool-call-field");
     row.setAttribute("part", "tool-card-field");
     row.setAttribute("data-key", key);
 
     const label = piece("dt", "tool-call-field-label");
     label.setAttribute("part", "tool-card-field-label");
-    label.textContent = argument.title ?? prettifyToolName(drawing.written(key));
+    label.textContent = text;
 
     const cell = piece("dd", "tool-call-field-value");
     cell.setAttribute("part", "tool-card-field-value");
@@ -340,7 +345,8 @@ function drawRows(
  * A non-integer number draws through `Intl` in `display.locale`, at most two
  * fraction digits, unless `display.exact` leaves it unrounded; an integer draws as
  * sent. Keys are labelled by the rule {@link prettifyToolName} applies to a tool's
- * name. Every word lands as a text node, so a key or value that looks like markup
+ * name; where that leaves a label blank, or the same as another in its object, the
+ * key is written as JSON writes it. Every word lands as a text node, so a key or value that looks like markup
  * is shown as written and never parsed.
  *
  * A nested object or array draws as a count, unless `display.nested` is
@@ -355,8 +361,8 @@ function drawRows(
  * payload whose every key is hidden draws as an empty list, not as raw text. A
  * nested value with nothing left to show draws as its count.
  *
- * `written` rewrites each key before it is labelled, and each string value, for
- * a caller that spells out characters a person cannot see.
+ * `written` rewrites each key before it is labelled, a key written as JSON, and each
+ * string value, for a caller that spells out characters a person cannot see.
  */
 export function renderReadablePayload(
   value: unknown,

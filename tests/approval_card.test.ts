@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { AlwaysAllowOutcome } from "../src/connectors/types.js";
-import type { ArgumentDisplay, ArgumentDisplays } from "../src/tools/parse_argument_displays.js";
+import {
+  type ArgumentDisplay,
+  type ArgumentDisplays,
+  parseArgumentDisplays,
+} from "../src/tools/parse_argument_displays.js";
 import { fillUiString } from "../src/ui/fill_ui_string.js";
 import { requestApproval } from "../src/ui/interrupts/approval_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
@@ -917,6 +921,25 @@ describe("a connector's call: its provenance line and Always allow", () => {
     expect(card.querySelector(".approval-always")).toBeNull();
   });
 
+  it("writes the unseen characters of the connector and the tool as escapes", async () => {
+    const node = host();
+    const connector = { id: "1", name: "Mail\u202eevil", host: "a\u200b.example", editable: true };
+    const { save } = always(Promise.reject(new Error("offline")));
+    const alwaysAllow = { tool: "se\u200bnd", save };
+    void requestApproval(node, {}, { metadata: { connector }, alwaysAllow });
+    expect(node.querySelector(".connector-provenance")?.textContent).toBe(
+      String.raw`From Mail\u202eevil (a\u200b.example), your connector`,
+    );
+    expect(node.querySelector(".approval-always")?.textContent).toBe(
+      String.raw`Always allow se\u200bnd`,
+    );
+    tick(node);
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await settled();
+    expect(node.textContent).toContain(String.raw`se\u200bnd`);
+    expect(node.textContent).not.toMatch(/[\u200b\u202e]/);
+  });
+
   it("offers Always allow beside the line, unticked, before the buttons", () => {
     const node = host();
     void requestApproval(node, {}, { metadata: CONNECTOR, alwaysAllow: always() });
@@ -1100,5 +1123,58 @@ describe("a connector's call: its provenance line and Always allow", () => {
     expect(note.getAttribute("part")).toBe("approval-always-note");
     expect(note.getAttribute("role")).toBe("status");
     expect(node.querySelector(".approval")?.getAttribute("data-resolved")).toBe("approved");
+  });
+});
+
+describe("requestApproval's Edit form, over keys that read alike", () => {
+  const args = { user_id: 41, userId: 42, "": "no name", "\u200b": " ", owner_id: 7 };
+  const display = parseArgumentDisplays({ owner_id: { title: "User id" } }) as ArgumentDisplays;
+
+  function edit(onEdit: (edited: Record<string, unknown>) => void = () => {}): HTMLElement {
+    const node = host();
+    void requestApproval(node, { args }, { onEdit, display: { arguments: display } });
+    node.querySelector<HTMLButtonElement>(".approval-mode--fields")?.click();
+    return node.querySelector(".approval-fields") as HTMLElement;
+  }
+
+  const labels = (form: HTMLElement) =>
+    [...form.querySelectorAll(".approval-field-label")].map((label) => label.textContent);
+
+  it("labels each field as the list labels its row, and leaves a title alone", () => {
+    expect(labels(edit())).toEqual(['"user_id"', '"userId"', '""', String.raw`\u200b`, "User id"]);
+  });
+
+  it("reads the keys the form shows, so a hidden one shares no label", () => {
+    const node = host();
+    const hidden = parseArgumentDisplays({ user_id: { "x-hidden": true } }) as ArgumentDisplays;
+    void requestApproval(
+      node,
+      { args: { user_id: 41, userId: 42 } },
+      { onEdit: () => {}, display: { arguments: hidden } },
+    );
+
+    expect(node.querySelector(".approval-field-label")?.textContent).toBe("User id");
+  });
+
+  it("holds each value as it is in its input, and sends the others as they came", () => {
+    const onEdit = vi.fn();
+    const form = edit(onEdit);
+    const inputs = [...form.querySelectorAll<HTMLInputElement>(".approval-field-input")];
+    expect(inputs.map((input) => input.value)).toEqual(["41", "42", "no name", " ", "7"]);
+
+    (inputs[0] as HTMLInputElement).value = "43";
+    form.closest(".approval")?.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+
+    expect(onEdit).toHaveBeenCalledWith({ ...args, user_id: 43 });
+  });
+
+  it("names a refused field by the label it shows", () => {
+    const form = edit();
+    (form.querySelector(".approval-field-input") as HTMLInputElement).value = "";
+    const card = form.closest(".approval") as HTMLElement;
+
+    card.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+
+    expect(card.querySelector(".approval-error")?.textContent).toContain('"user_id"');
   });
 });

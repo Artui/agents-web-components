@@ -1,7 +1,7 @@
 import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
 import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import type { ResultDisplay } from "../../tools/parse_result_display.js";
-import { escapeControls } from "../interrupts/escape_controls.js";
+import { escapeUnseen } from "../interrupts/escape_unseen.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
 import { drawHostPayload } from "./draw_host_payload.js";
@@ -290,6 +290,8 @@ export class ToolCallCard {
   /** The argument displays last asked for, so {@link showExactArguments} can redraw under them. */
   #argumentDisplays: ArgumentDisplays | undefined;
   #exactArguments = false;
+  /** Redraw the line naming the call's connector with its unseen characters as escapes. */
+  readonly #escapeProvenance: () => void;
   /**
    * The settled result as last drawn, kept so a late catalog can redraw it:
    * null until a non-blank result settles, and once the host's formatter drew it.
@@ -393,6 +395,11 @@ export class ToolCallCard {
 
     // Beside the head rather than in the body, so every display mode shows whose tool this is.
     const provenance = renderConnectorProvenance(options.metadata, strings);
+    this.#escapeProvenance = () => {
+      provenance?.replaceWith(
+        renderConnectorProvenance(options.metadata, strings, escapeUnseen) as HTMLElement,
+      );
+    };
     this.element.append(
       head,
       ...(provenance === null ? [] : [provenance]),
@@ -512,8 +519,8 @@ export class ToolCallCard {
    * over a region the host's formatter drew, which stays the host's. A reader
    * viewing the raw text keeps it, with the toggle now returning to the rows.
    *
-   * Never throws: the transcript refreshes every card in one pass, so a host
-   * formatter that throws here is logged and the next card still redraws.
+   * Never throws: the transcript refreshes every card in one pass, so a built-in
+   * drawing that fails under the new description is logged and the next card still redraws.
    */
   refreshResult(): void {
     const result = this.#result;
@@ -552,13 +559,15 @@ export class ToolCallCard {
   }
 
   /**
-   * Draw the arguments unrounded, each empty value in its own words and each control character
-   * as its escape, from now on: a person is asked to approve this call, and may read only this.
+   * Draw the arguments unrounded, empty and blank values written out and each character a person
+   * cannot see as its escape, the connector's line included, from now on: a person is asked to
+   * approve this call, and may read only this.
    * The host's formatter is asked again, told so, even over a region it drew. Never throws, as {@link refreshArguments}.
    */
   showExactArguments(): void {
     if (!this.#exactArguments) {
       this.#exactArguments = true;
+      this.#escapeProvenance();
       this.#redrawArguments();
     }
   }
@@ -613,10 +622,17 @@ export class ToolCallCard {
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
     const focused = toggle?.matches(":focus") === true;
     const held = body.querySelector<HTMLElement>(":focus");
-    toggle?.remove();
+    const formatted = body.dataset["formatted"] !== undefined;
     // A redraw that falls back to raw text sets no marker, so the old one goes first.
     markPayload(body, false);
-    draw();
+    try {
+      draw();
+    } catch (error) {
+      markPayload(body, formatted);
+      throw error;
+    }
+    // Only now: a redraw that failed has left the old rows, which keep their View raw.
+    toggle?.remove();
     // A formatter that has started drawing leaves no toggle to press.
     const redrawn = head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle");
     if (viewingRaw) {
@@ -692,8 +708,8 @@ export class ToolCallCard {
     const { body } = section;
     const asked = payload.kind === "arguments" && payload.asked === true;
     // Absent, each of the two that draws leaves the text as it came.
-    const written = asked ? escapeControls : undefined;
-    const exact = asked ? escapeControls(raw) : raw;
+    const written = asked ? escapeUnseen : undefined;
+    const exact = asked ? escapeUnseen(raw) : raw;
     if (
       this.#formatPayload !== null &&
       drawHostPayload(body, this.#formatPayload, payload, written)

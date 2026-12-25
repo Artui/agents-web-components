@@ -269,6 +269,25 @@ describe("<ag-ui-inbox> rows", () => {
     ]);
   });
 
+  it("writes an approval's unseen characters as escapes, and a question as it came", async () => {
+    const message = "Pay a\u202eb\u200b?";
+    const title = "Rent\u202e\u200b";
+    serve([
+      row("p", "board", { status: "waiting", interrupts: [{ ...ARCHIVE, message }], title }),
+      row("q", "board", { status: "waiting", interrupts: [{ ...QUESTION, message }], title }),
+    ]);
+    const home = provider();
+    const list = inbox({ variant: "list" });
+    home.append(list);
+    document.body.append(home);
+    await vi.advanceTimersByTimeAsync(0);
+
+    const summaries = rows(list).map((item) => item.querySelector(".summary")?.textContent);
+    expect(summaries).toEqual([String.raw`Approval: Pay a\u202eb\u200b?`, `Question: ${message}`]);
+    const titles = rows(list).map((item) => item.querySelector(".title")?.firstChild?.textContent);
+    expect(titles).toEqual([String.raw`Rent\u202e\u200b`, title]);
+  });
+
   it("draws a title as text, and an untitled row by the strings", async () => {
     serve([
       row("h", "board", { status: "waiting", interrupts: [ARCHIVE], title: "<img src=x>" }),

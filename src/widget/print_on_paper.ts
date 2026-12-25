@@ -100,12 +100,13 @@ type Sheet = (dropped: () => void) => Laid | null;
  * print at a time: it does nothing while another is under way, unless no dialog
  * opened for that one. An item dropped meanwhile goes back and the others stay;
  * once none is left, the print is over. `header` is the `data-print-page-header` of
- * the element that prints.
+ * the element that prints, and `locale` the language it is in.
  */
 export async function printOnPaper(
   title: string,
   items: readonly Printable[],
-  header: string | null = null,
+  header: string | null,
+  locale: string,
 ): Promise<void> {
   document.dispatchEvent(new Event(NEXT_PRINT));
   if (document.querySelector(PAPER_TAG) !== null) {
@@ -124,7 +125,7 @@ export async function printOnPaper(
   };
   const styles = [sheetOf(WIDGET_STYLES), sheetOf(PAPER_STYLES)];
   const sheets = items.map((item, at) => paperOf(item, papers[at] as HTMLElement, styles));
-  await dialog(title, sheets, sheetOf(PAGE_STYLES + pageHeaderStyles(header)), clear);
+  await dialog(title, sheets, sheetOf(PAGE_STYLES + pageHeaderStyles(header, locale)), clear);
 }
 
 /**

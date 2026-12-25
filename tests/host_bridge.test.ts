@@ -772,6 +772,14 @@ describe("what the bridge reads of <ag-ui-chat>", () => {
     expect(el.locale).toBe(navigator.language);
   });
 
+  it.each(["de_DE", "not a language"])("reads the browser's language for the lang %j", (lang) => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("lang", lang);
+    document.body.append(el);
+
+    expect(el.locale).toBe(navigator.language);
+  });
+
   it("fires ag-ui-theme with the drawn scheme when the theme attribute changes", () => {
     const el = document.createElement(ELEMENT_TAG) as AgUiChat;
     document.body.append(el);

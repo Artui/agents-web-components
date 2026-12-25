@@ -198,6 +198,24 @@ describe("printing a list of widgets", () => {
     expect(onPaper()[3]).toEqual(["Report 3", "drawn 9"]);
   });
 
+  it("writes every time and the page's date in the language of the list", async () => {
+    const list = await mount({ lang: "de", "data-print-page-header": "date" });
+    button(list).click();
+    const german = (options: Intl.DateTimeFormatOptions, at: Date) =>
+      new Intl.DateTimeFormat("de", options).format(at);
+    // The heading's, and those of the cards, which stand in the list's shadow root.
+    const times = papers().map((paper) => paper.shadowRoot?.querySelector("time"));
+    expect(times).toHaveLength(4);
+    for (const time of times) {
+      const at = new Date(time?.dateTime ?? "");
+      expect(time?.textContent).toContain(german({ dateStyle: "medium", timeStyle: "short" }, at));
+    }
+    const page = document.adoptedStyleSheets.flatMap((sheet) =>
+      [...sheet.cssRules].map((rule) => rule.cssText),
+    );
+    expect(page.join()).toContain(`"${german({ dateStyle: "medium" }, new Date())}"`);
+  });
+
   it("gives the cards back where the browser refuses, and lays them out as they are for a late dialog", async () => {
     const list = await mount();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

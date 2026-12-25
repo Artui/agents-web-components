@@ -404,6 +404,8 @@ The catalog is the A2UI basic catalog's twelve components (Text, Image, Icon,
 Row, Column, List, Card, Divider, Button, TextField, CheckBox, ChoicePicker)
 and fourteen functions (required, regex, length, numeric, email, formatString,
 formatNumber, formatCurrency, formatDate, pluralize, openUrl, and, or, not).
+The format functions and pluralize follow the nearest `lang` attribute of the chat or widget, else the
+browser's language, read as a surface is drawn; `formatDate` keeps the viewer's time zone.
 
 An Image loads only an `http:` or `https:` URL, an image `data:` URL, or a
 relative path on the page's own host; `openUrl` takes the same, minus `data:`.

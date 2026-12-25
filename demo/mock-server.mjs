@@ -659,6 +659,12 @@ const TOOL_CATALOG = [
     },
   },
   {
+    // The gated call of blank and unseen values: a projection, so that Edit offers its fields.
+    name: "send_note",
+    summary: "Send a note",
+    arguments: { subject: { title: "Subject" } },
+  },
+  {
     // The gated call whose arguments nest: titles, a date, choice labels and a
     // hidden key inside an object and a list, as django-spec-agents projects them.
     name: "register_group",
@@ -677,6 +683,16 @@ const TOOL_CATALOG = [
     },
   },
 ];
+
+// Blank strings, a family emoji held together by zero-width joiners, Hebrew with a right-to-left
+// mark, and a zero-width space nobody sees: what the cards that ask write out.
+const UNSEEN_NOTE = {
+  subject: " ",
+  footer: "\n",
+  byline: "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}",
+  greeting: "\u05e9\u05dc\u05d5\u05dd\u200f!",
+  reference: "INV\u200b-42",
+};
 
 function emitToolCall(res, id, name, args, parentMessageId) {
   emit(res, { type: "TOOL_CALL_START", toolCallId: id, toolCallName: name, parentMessageId });
@@ -1021,7 +1037,10 @@ async function handleAgent(res, body, host) {
     const gauge = /\bgauge\b/i.test(prompt);
     const images = /\bimages\b/i.test(prompt);
     const chart = /\bchart\b/i.test(prompt);
-    const said = chart
+    const formats = /\bformats\b/i.test(prompt);
+    const said = formats
+      ? "Here are a number, an amount, a day and a plural, in the page's language."
+      : chart
       ? "Here is what was invoiced per month, on the Chart component."
       : images
       ? "Here are two images, one of this site's and one of another server's."
@@ -1030,14 +1049,16 @@ async function handleAgent(res, body, host) {
         : "Here is a small A2UI form.";
     await streamText(res, id("msg"), [said]);
     const messageId = id("a2ui-surface");
-    const operations = chart
+    const operations = formats
+      ? a2uiFormats(postedCatalogId(input.context))
+      : chart
       ? chartSurface(id("year"), postedCatalogId(input.context))
       : images
       ? a2uiImages(postedCatalogId(input.context), host)
       : gauge
         ? a2uiGauge(input.context)
         : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
-    drew(messageId, operations, chart ? "months" : gauge || images ? null : "release");
+    drew(messageId, operations, chart ? "months" : gauge || images || formats ? null : "release");
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
       messageId,
@@ -1329,6 +1350,15 @@ async function handleAgent(res, body, host) {
     emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
     res.end();
     return;
+  } else if (/\bodd note\b/i.test(prompt)) {
+    // Values a person could not read as sent, and two keys whose labels would read alike.
+    const call = id("call");
+    const args = { user_id: 41, userId: 42, "": "a key with no name", ...UNSEEN_NOTE };
+    emitToolCall(res, call, "send_note", args, id("msg"));
+    const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message: "Send this note?" }];
+    emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+    res.end();
+    return;
   } else if (/\bpublish the digest\b/i.test(prompt)) {
     if (isFollowUp) {
       await streamText(res, id("msg"), ["The digest question is answered."]);
@@ -1348,6 +1378,7 @@ async function handleAgent(res, body, host) {
           intro_note: "",
           excluded_tags: [],
           overrides: {},
+          ...UNSEEN_NOTE,
           request_id: "req-90",
         },
         id("msg"),
@@ -1822,6 +1853,16 @@ async function handleAgent(res, body, host) {
     await sleep(400);
     emitToolResult(res, call, JSON.stringify(group));
     await streamText(res, id("msg"), ["That is what we hold on Acme."]);
+  } else if (/\bmerge the two users\b/i.test(prompt)) {
+    // Keys whose labels would read alike, and an empty one, at the top and one level down.
+    const parent = id("msg");
+    const call = id("call");
+    const asked = { user_id: 41, userId: 42, "": "no name", reason: "One person, two accounts" };
+    emitToolCall(res, call, "merge_users", { ...asked, owner: { user_id: 7, userId: 8 } }, parent);
+    const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message: "Merge these users?" }];
+    emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+    res.end();
+    return;
   } else if (/\blist invoices\b/i.test(prompt)) {
     // A list result the catalog's result roles draw as titled rows; View raw keeps the JSON.
     const parent = id("msg");
@@ -1962,6 +2003,24 @@ function a2uiGauge(context) {
     { version: "1.0", updateComponents: { surfaceId, components } },
     { version: "1.0", updateDataModel: { surfaceId, path: "/", value: { disk: { used: "320" } } } },
   ];
+}
+
+/** A surface of values the catalog's functions write, each in the page's language. */
+function a2uiFormats(catalogId) {
+  const surfaceId = id("formats");
+  const call = (name, args) => ({ "@call": name, args });
+  const lines = [
+    ["number", call("formatNumber", { value: 1234.5 })],
+    ["amount", call("formatCurrency", { value: 1234.5, currency: "EUR" })],
+    ["day", call("formatDate", { value: "2026-12-01", format: "EEEE, d MMMM y" })],
+    ["plural", call("pluralize", { value: 0, one: "0: the form for one", other: "0: the form for many" })],
+  ];
+  const components = [
+    { id: "root", component: "Card", child: "body" },
+    { id: "body", component: "Column", children: lines.map(([line]) => line) },
+    ...lines.map(([line, text]) => ({ id: line, component: "Text", text })),
+  ];
+  return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
 }
 
 /** A surface with an image of this site's and one of another server's. */

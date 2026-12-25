@@ -7,7 +7,7 @@ import { type PayloadDisplay, renderReadablePayload } from "../progress/readable
 import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { type ApprovalFields, buildApprovalFields } from "./approval_fields.js";
-import { escapeControls } from "./escape_controls.js";
+import { escapeUnseen } from "./escape_unseen.js";
 import { focusWhenFree } from "./focus_when_free.js";
 import type { RedrawableCard } from "./redrawable_card.js";
 
@@ -146,11 +146,9 @@ export function requestApproval(
     body.setAttribute("part", "approval-body");
     // A server writes the call's raw arguments into its prompt.
     body.textContent =
-      typeof request.message === "string"
-        ? escapeControls(request.message)
-        : strings.approvalPrompt;
+      typeof request.message === "string" ? escapeUnseen(request.message) : strings.approvalPrompt;
 
-    const provenance = renderConnectorProvenance(options.metadata, strings);
+    const provenance = renderConnectorProvenance(options.metadata, strings, escapeUnseen);
     const always = buildAlwaysAllow(provenance, options, strings);
     const asks = readOnlyConnector(provenance, options) ? asksLine(strings) : null;
     const editor = buildEditor(request, options, strings);
@@ -237,10 +235,11 @@ function buildAlwaysAllow(
   const box = document.createElement("input");
   box.type = "checkbox";
   const text = document.createElement("span");
-  text.textContent = fillUiString(strings.approvalAlwaysAllow, { tool: alwaysAllow.tool });
+  const tool = escapeUnseen(alwaysAllow.tool);
+  text.textContent = fillUiString(strings.approvalAlwaysAllow, { tool });
   root.append(box, text);
 
-  const failed = fillUiString(strings.approvalAlwaysAllowFailed, { tool: alwaysAllow.tool });
+  const failed = fillUiString(strings.approvalAlwaysAllowFailed, { tool });
   const show = (outcome: AlwaysAllowOutcome): void => {
     if (outcome.kind === "saved") {
       return;
@@ -333,12 +332,12 @@ function drawByHost(
   // A copy, so that a formatter which changes it does not change the call.
   const copy: NonNullable<typeof args> = JSON.parse(original);
   const payload = { kind: "arguments" as const, toolName, args: copy, asked: true as const };
-  if (!drawHostPayload(body, format, payload, escapeControls)) {
+  if (!drawHostPayload(body, format, payload, escapeUnseen)) {
     return null;
   }
   // No class: a display of its own would keep it on screen when a mode hides it.
   const root = document.createElement("div");
-  root.append(rawPayloadToggle(body, escapeControls(original), strings), body);
+  root.append(rawPayloadToggle(body, escapeUnseen(original), strings), body);
   return root;
 }
 
@@ -399,8 +398,8 @@ function replaceFields(
  * empty values exact, and Edit as JSON opens the JSON field. With an argument
  * projection (`options.display.arguments`) and a flat call, Edit opens a field per
  * argument too. With nothing to list (no argument, or every one hidden) the JSON
- * field shows at once. The list spells out control characters; the fields and the
- * JSON field hold the real text, which is what an edit sends.
+ * field shows at once. The list and the fields' labels spell out characters a person cannot
+ * see; the fields and the JSON field hold the real text, which is what an edit sends.
  *
  * The host's formatter may draw the call in the list's place, never an editing control.
  *
@@ -459,7 +458,7 @@ function buildEditor(
 
   const drawList = (shown: PayloadDisplay | undefined): HTMLElement | null => {
     const asked: PayloadDisplay = { ...shown, nested: "expand", exact: true };
-    return renderReadablePayload(args, strings, asked, escapeControls);
+    return renderReadablePayload(args, strings, asked, escapeUnseen);
   };
   // The rows rather than their containers, which opening a mode hides.
   const markup = (shown: HTMLElement, fields: ApprovalFields | null): string =>

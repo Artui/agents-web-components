@@ -5,6 +5,7 @@ import { BASIC_FUNCTIONS } from "../../src/a2ui/functions/basic_functions.js";
 export function functionContext(
   data: Record<string, unknown> = {},
   userActivation = false,
+  locale?: string,
 ): FunctionContext {
   const context: FunctionContext = {
     read: (path) => data[path],
@@ -16,6 +17,7 @@ export function functionContext(
       return fn(args, context);
     },
     userActivation,
+    locale,
   };
   return context;
 }
@@ -26,9 +28,10 @@ export function callBasic(
   args: Record<string, unknown>,
   data: Record<string, unknown> = {},
   userActivation = false,
+  locale?: string,
 ): unknown {
   return (BASIC_FUNCTIONS[name] as NonNullable<(typeof BASIC_FUNCTIONS)[string]>)(
     args,
-    functionContext(data, userActivation),
+    functionContext(data, userActivation, locale),
   );
 }

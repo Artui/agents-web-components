@@ -6,14 +6,14 @@ import { MONDAY, weekdayName } from "./utils.js";
 /**
  * A routine's schedule in plain words ("Weekdays at 8:00 AM", "Every 3 hours"),
  * naming the routine's own timezone when it is not the viewer's, since a weekly
- * time is wall time there.
+ * time is wall time there. Days and times are written in `locale`.
  */
 export function scheduleInWords(
   schedule: RoutineSchedule,
   timezone: string,
   strings: RoutinesStrings,
+  locale: string,
   viewerZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
-  locale?: string,
 ): string {
   if (schedule.kind === "interval") {
     return schedule.every_hours === 1

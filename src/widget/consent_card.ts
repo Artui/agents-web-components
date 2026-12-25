@@ -1,6 +1,5 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
-import { escapeControls } from "../ui/interrupts/escape_controls.js";
-import { escapeUnits } from "../ui/interrupts/escape_units.js";
+import { escapeUnseen } from "../ui/interrupts/escape_unseen.js";
 import type { AskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import type { WidgetConsent, WidgetStrings } from "./types.js";
@@ -34,13 +33,14 @@ export function consentCard(
   prompt.id = "consent-prompt";
   prompt.className = "consent-prompt";
   prompt.setAttribute("part", "consent-prompt");
-  prompt.textContent = consent.prompt === null ? strings.consentPrompt : visible(consent.prompt);
+  prompt.textContent =
+    consent.prompt === null ? strings.consentPrompt : escapeUnseen(consent.prompt);
 
   const tool = document.createElement("p");
   tool.id = "consent-tool";
   tool.className = "consent-tool";
   tool.setAttribute("part", "consent-tool");
-  tool.textContent = fillUiString(strings.consentTool, { tool: visible(consent.tool) });
+  tool.textContent = fillUiString(strings.consentTool, { tool: escapeUnseen(consent.tool) });
 
   const args = document.createElement("div");
   args.id = "consent-arguments";
@@ -51,7 +51,6 @@ export function consentCard(
     toolName: consent.tool,
     args: consent.arguments,
     rawPart: "consent-raw-toggle",
-    written: visible,
   });
 
   const buttons = document.createElement("div");
@@ -72,12 +71,4 @@ export function consentCard(
 
   card.append(prompt, tool, ...(raw === null ? [] : [raw]), args, buttons);
   return card;
-}
-
-/** `text` with each control, invisible character and line separator as its JSON escape. */
-function visible(text: string): string {
-  return escapeControls(text).replace(
-    /[\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu,
-    escapeUnits,
-  );
 }

@@ -7,6 +7,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.66.0] — 2026-12-25
+
+### Added
+
+- **`ag-ui-missed-calls` tells a page of the calls that no `ag-ui-run-finished` lists**, so a page that refetches when
+  the agent changed something no longer misses them: what a run did before it waited for an approval, the approved
+  call itself, what a run did when its approval was answered elsewhere while its thread is on screen, and what one did
+  after the chat lost it. `detail` is `{ threadId, tools }` (`MissedCallsDetail`, and `MISSED_CALLS_EVENT` for the
+  name), with `tools` as in `ag-ui-run-finished` and never empty. A call that ran is listed once across the two
+  events, also after a reload, with one exception: a page can hear twice of a call that was still open when its run
+  was cut off, by a lost connection, a switch of thread or a Stop. `ag-ui-run-finished` lists it then, perhaps before
+  it wrote anything, so it is listed once more when it has run. A listener has to stand that; one that refetches does.
+  See [the docs](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story). Host opt-in: a
+  page that refetches on `ag-ui-run-finished` adds the same listener for `ag-ui-missed-calls`. Without it the page
+  hears what it heard, and stays stale after these calls as before. No run gets a second `ag-ui-run-finished` for
+  them.
+
+### Fixed
+
+- **Dates, numbers and weekdays outside the tool cards follow the page's language**, the nearest `lang` attribute, as
+  the tool and approval cards do; they followed the browser's, so a German page in an English browser had German text
+  around English dates. It covers when a widget was saved, read or printed, the date `data-print-page-header` prints,
+  the schedule, next run and last run of each routine, the weekdays in the routine form, and what a surface's
+  `formatNumber`, `formatCurrency`, `formatDate` and `pluralize` write, in the chat and in a widget. Times stay in the
+  viewer's time zone.
+  A `lang` that is no language tag (`de_DE`) counts as none everywhere, `<ag-ui-chat>`'s `locale` included, which gave
+  it back as written: a fraction on a tool card then drew unformatted.
+  Host opt-in: none, but a page whose `lang` is not its viewer's browser language reads differently, and a page that
+  says `lang="en"` around text in another language now gets English dates in it: set `lang` to the language of the text.
+
+- **Two keys of one object no longer share a label in a payload's list.** `user_id` and `userId` both read `User id`,
+  so a person asked to agree could not tell which value was which without View raw. Where two keys of one object get
+  the same label, or a key's label is blank, as an empty key's was, those rows now show the key as JSON writes it:
+  `"user_id"`, `"userId"`, `""`. This applies to every such list: a tool card's arguments and result, result rows
+  included, and the arguments an approval, a confirmation, a widget's consent card and an MCP app's consent card list.
+  A catalog's `title` is never changed, two that are equal included; a key that would read as a sibling's title shows
+  itself. The fields of the approval card's Edit form are labelled by the same rule. Other rows look as before. Host
+  opt-in: none.
+
+- **A tool's result still shows when `formatToolPayload` throws on it.** The card said the call had finished and offered
+  nothing to open. Calls and text after it in a restored transcript could be left undrawn, and a client-side tool that
+  had run was reported to the agent as failed, with the formatter's error. The error is now logged and the built-in
+  result is drawn, as is already done for a call's arguments. Host opt-in: none.
+
+- **A blank or unseen value reads as something on every card that asks about a call.** A string of only spaces or line
+  breaks drew as an empty cell; it now reads as its JSON text, quotes included: `" "`, `"\n"`. Characters that do not
+  show, or that turn the text around them, were written as escapes on a saved widget's consent card only; a
+  confirmation, an approval (its prompt, there and in the inbox, its thread's title in the inbox, its field labels,
+  its connector and the tool of Always allow too) and an MCP App's or connector's question (the message, link and
+  names it quotes too) now write them the same way, View raw included, as does the tool card of a call once a person
+  is asked about it. Text that uses them on purpose shows them too: a family emoji reads with `\u200d` between its
+  faces, an emoji drawn in color by a variation selector is followed by `\ufe0f`, and Arabic, Hebrew and Persian text
+  shows its direction marks (`\u200f`) and zero-width non-joiners (`\u200c`). What is sent is unchanged, edit fields
+  hold the real text, and a tool card nobody is asked about draws as before. Host opt-in: none.
+
+- **A result whose row label is an object or a list opens.** Such a label could throw as the row's title was written,
+  leaving the result with nothing to open; it is now titled by its JSON text. A card redrawn under a tool catalog that
+  lands late also keeps its View raw control when that redraw fails, where the control went and the old rows stayed.
+  Host opt-in: none.
+
+- **An approval answered elsewhere leaves the chat.** Answered in another tab or an inbox, it stayed on offer with the
+  composer on Stop until the person pressed it. The chat now takes it away at the next check of `data-thread-status`,
+  `data-poll-runs` or `checkRuns()`, and draws the run that went on. A check that cannot learn what the thread waits
+  on changes nothing. `checkRuns()` resolves `true` while the chat only offers an approval, where it said `false`.
+  Host opt-in: none, for a chat that checks for runs.
+
+- **An approval given here just after one given elsewhere no longer sends the person's message again.** The server
+  refuses the second answer while the run goes on, and under `data-detach-runs` the chat took that for a refused
+  message: once the run was over it sent the turn again, and the agent did the whole of it twice. The chat now follows
+  the run that goes on, and sends nothing.
+  Host opt-in: none.
+
+- **A run whose connection dropped part way is drawn once it is over.** Under `data-detach-runs` the server finishes
+  such a run, but the chat kept the "connection lost" message until the thread was opened again. The next check now
+  draws what the run stored in its place, and `ag-ui-run-finished` still fires once, as `"failed"`.
+  Host opt-in: none.
+
+- **A run left and joined again no longer lists its calls twice.** Its log is replayed from the start, so the second
+  `ag-ui-run-finished` named the calls the first had. It now lists only the later ones, and may list none. A call that
+  was still open when the run was left is listed again once it has run.
+  Host opt-in: none.
+
 ## [0.65.0] — 2026-12-25
 
 ### Added
@@ -3545,7 +3627,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.65.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.66.0...HEAD
+[0.66.0]: https://github.com/Artui/agents-web-components/compare/v0.65.0...v0.66.0
 [0.65.0]: https://github.com/Artui/agents-web-components/compare/v0.64.0...v0.65.0
 [0.64.0]: https://github.com/Artui/agents-web-components/compare/v0.63.0...v0.64.0
 [0.63.0]: https://github.com/Artui/agents-web-components/compare/v0.62.0...v0.63.0

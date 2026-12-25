@@ -26,6 +26,7 @@ import { registerMcpApps } from "/mcp-apps.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
 import { withChart } from "/app/host-catalog.js";
 import { DEMO_ROOT, GROUPS, SCENARIOS, scenarioFor } from "/app/scenarios.js";
+import { bindPageLang } from "/app/page-lang.js";
 import { bindStateStyles } from "/app/state-styles.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1318,6 +1319,7 @@ function mount(pathname, restart) {
   // ── States named as parts ────────────────────────────────────────────────────
 
   bindStateStyles(signal);
+  bindPageLang(signal);
 
   // ── The place chip ───────────────────────────────────────────────────────────
 
@@ -1613,6 +1615,25 @@ function mount(pathname, restart) {
     $("poll-said").textContent =
       `${asked} at ${new Date().toLocaleTimeString()}: ${asked ? "the server was asked" : "nothing was sent"}`;
   }, { signal });
+
+  // ── An approval answered elsewhere ───────────────────────────────────────────
+
+  if (scenario?.slug === "approval-elsewhere") {
+    for (const name of ["ag-ui-run-finished", "ag-ui-missed-calls"]) {
+      chat.addEventListener(name, ({ detail }) => {
+        const line = document.createElement("li");
+        const calls = detail.tools.map((tool) => tool.name).join(", ") || "no calls";
+        const outcome = detail.outcome === undefined ? "" : ` (${detail.outcome})`;
+        line.textContent = `${name}${outcome}: ${calls}`;
+        $("ae-log").append(line);
+      }, { signal });
+    }
+    $("ae-approve").addEventListener("click", async () => {
+      const url = `/detached/threads/${encodeURIComponent(chat.threadId)}/answer/`;
+      const { ok } = await fetch(url, { method: "POST" });
+      $("ae-said").textContent = ok ? "approved, away from this page" : "nothing waits here";
+    }, { signal });
+  }
 
   // ── Child sessions ───────────────────────────────────────────────────────────
 
