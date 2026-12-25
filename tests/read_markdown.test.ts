@@ -13,6 +13,12 @@ const SENTENCE = "The **quick** brown fox [jumps](https://example.com) over `the
 const WORDS = "Check that the setting is on and that the worker restarts afterwards";
 const LOG = "2026-01-01 12:00:00 INFO the worker finished job 7 in 12 ms";
 
+/** A table of `columns` headings over `rows` lines, each `row`. */
+const table = (columns: number, rows: number, row: string): string =>
+  `|${"a|".repeat(columns)}\n|${"-|".repeat(columns)}\n${`${row}\n`.repeat(rows)}`;
+
+const FULL_ROW = "|a|b|c|d|e|f|g|h|";
+
 /** One section of a long answer: a list of three levels, steps with code, a table and a quote. */
 const SECTION = `## Section
 
@@ -85,6 +91,11 @@ describe("readMarkdown", () => {
     ["3,000 paragraphs, each before a bullet", `${SENTENCE}\n\n- ${SENTENCE}\n\n`.repeat(3000)],
     ["2,000 quoted lines, each before a line", `> ${SENTENCE}\n${SENTENCE}\n`.repeat(2000)],
     ["20,000 blank lines under a bullet", `- ${WORDS.repeat(3000)}\n${"\n  b\n".repeat(20_000)}`],
+    ["a table of 50 columns by 200 rows", table(50, 200, `|${"b|".repeat(50)}`)],
+    ["a table of 50 columns by 200 rows left empty", table(50, 200, "|")],
+    ["a table of 380 columns by 380 rows left empty", table(380, 380, "|")],
+    ["a table of 8 columns by 15,000 rows", table(8, 15_000, FULL_ROW)],
+    ["100,000 paragraphs after a table", `${table(2, 1, "|")}\n${"a\n\n".repeat(100_000)}`],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
   });
@@ -135,6 +146,9 @@ describe("readMarkdown", () => {
     ["quoted bullets, each before a line", "> - a\nb\n".repeat(5000)],
     ["double quotes, each before a line", "> > a\nb\n> # h\n".repeat(5000)],
     ["quoted lines, each before a line", "> a\nb\n".repeat(20_000)],
+    ["a table of 400 columns by 400 rows left empty", table(400, 400, "|")],
+    ["two tables of 300 columns by 300 rows left empty", `${table(300, 300, "|")}\n`.repeat(2)],
+    ["a table of 8 columns by 20,000 rows", table(8, 20_000, FULL_ROW)],
   ])("gives up on %s", (_name, text) => {
     expect(() => readMarkdown(text)).toThrow(new RangeError("The text takes too long to read"));
   });

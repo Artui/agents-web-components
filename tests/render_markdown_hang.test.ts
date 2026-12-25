@@ -129,13 +129,18 @@ describe("a message of very many nested tags", () => {
 const lines = (count: number, line: string): string =>
   `Array.from({ length: ${count} }, (_, index) => ${line}).join("\\n")`;
 
-// The parser reads a nested block again at every level. Read to the end, each takes 11 s or more.
+// The parser reads a nested block again at every level, and fills in the cells a table's row leaves
+// out. Read to the end and drawn, each takes 7 s or more.
 const SLOW = [
   ["30 lines, each quoted one level less", lines(30, `">".repeat(30 - index) + " a"`)],
   ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
   ["a log under a bullet", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(20000)`],
   ["100,000 lines of it", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(100000)`],
   ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
+  [
+    "a table of 1,500 columns by 1,500 rows left empty",
+    `"|" + "a|".repeat(1500) + "\\n|" + "-|".repeat(1500) + "\\n" + "|\\n".repeat(1500)`,
+  ],
 ] as const;
 
 describe("a message the parser is slow to read", () => {

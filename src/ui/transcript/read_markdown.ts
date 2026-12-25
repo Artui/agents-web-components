@@ -6,6 +6,13 @@ const LINE = 50;
 /** What looking for emphasis, links and code costs, for each character. */
 const INLINE = 5;
 
+/**
+ * What a table's cell costs beside its text, one that a row leaves out included: the parser adds it, so
+ * a header of 1,500 columns over 1,500 lines of `|` is 2 million cells. Most of it is the page's work.
+ * Measured in Chromium, a cell takes 3.4 to 7 microseconds to write out, sanitise and lay out.
+ */
+const CELL = 200;
+
 /** The bullets and quote marks a line starts with, and of those the bullets a rule is made of. */
 const MARKERS = /^(?:(?:[-*+>]|\d{1,9}[.)])[ \t]*)+/;
 const BULLETS = /^(?:[-*][ \t]+)+/;
@@ -27,8 +34,8 @@ const TAB_STOP = / {4}| {0,3}\t/g;
  * 6.3 million, for a changelog of 812 KB.
  *
  * Measured in Chromium, nested blocks and lines under a bullet are read, or given up on, within
- * about half a second. Nothing else is bounded: matching a long run of overlapping emphasis is
- * quadratic and not counted.
+ * about half a second, and a table is drawn within about a second. Nothing else is bounded: matching
+ * a long run of overlapping emphasis is quadratic and not counted.
  */
 const MAX_WORK = 30_000_000;
 
@@ -89,6 +96,8 @@ class MeteredTokenizer extends Tokenizer {
   #item = 0;
   /** The last look for a heading's underline in the text being read. */
   look = NO_LOOK;
+  /** What each text now taken for its emphasis, links and code costs beside its characters. */
+  cell = 0;
 
   constructor(spend: Spend) {
     super();
@@ -152,6 +161,14 @@ class MeteredTokenizer extends Tokenizer {
     return super.list(src);
   }
 
+  /** The parser has each cell read by {@link MeteredLexer.inline}, which charges for it there. */
+  override table(src: string): Tokens.Table | undefined {
+    this.cell = CELL;
+    const read = super.table(src);
+    this.cell = 0;
+    return read;
+  }
+
   /**
    * Tried at the start of each paragraph, and in an item at each line of one. Every try reads on for
    * the underline, so the lines of a paragraph in an item are each read again for every one above.
@@ -200,7 +217,7 @@ class MeteredLexer extends Lexer {
   }
 
   override inline(src: string, tokens?: Token[]): Token[] {
-    this.#tokenizer.spend(src.length * INLINE);
+    this.#tokenizer.spend(src.length * INLINE + this.#tokenizer.cell);
     return super.inline(src, tokens);
   }
 }
