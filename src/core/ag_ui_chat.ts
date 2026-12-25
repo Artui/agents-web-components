@@ -125,6 +125,7 @@ import { markMentions } from "../ui/transcript/mark_mentions.js";
 import { renderStarterChips } from "../ui/transcript/starter_chips.js";
 import { renderSuggestionChips } from "../ui/transcript/suggestion_chips.js";
 import { Transcript } from "../ui/transcript/transcript.js";
+import { existingBar } from "../ui/transcript/utils.js";
 import { DEFAULT_UI_STRINGS, mergeUiStrings, type UiStrings } from "../ui/ui_strings.js";
 import type { ActivityRegistration } from "./activity_registration.js";
 import { ActivityRegistry } from "./activity_registry.js";
@@ -268,6 +269,13 @@ interface Offer {
   readonly leave: () => void;
 }
 
+/** What a client's run asked the person for: `left` unanswered, or `offered` for these `calls`. */
+interface Approval {
+  left: boolean;
+  offered: boolean;
+  calls: readonly string[];
+}
+
 /** One capabilities document read, held by the chat for the URL it was read from. */
 interface HeldCapabilities {
   readonly url: string;
@@ -281,6 +289,9 @@ interface HeldCapabilities {
  * request the browser silently sent anonymously.
  */
 const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
+
+/** How a server refuses an answer to an approval it does not wait on: unknown, or a run goes on. */
+const ANSWER_REFUSALS: readonly (number | undefined)[] = [404, 409];
 
 const SERVER_PLACEHOLDER_TITLE = "New conversation";
 
@@ -1078,8 +1089,7 @@ export class AgUiChat extends HTMLElement {
     runs: () => this.#detachedRuns(),
     idle: () => this.isConnected && !this.#busy() && this.#joined === null,
     offering: () => this.#offer !== null && this.#sending === null,
-    answeredElsewhere: (threadId, listedWaiting = false) =>
-      this.#answeredElsewhere(threadId, listedWaiting),
+    answeredElsewhere: (threadId, listed) => this.#answeredElsewhere(threadId, listed),
     leftOpen: () => this.#missedCalls.leftOpen,
     join: (status, forget, heard) => this.#joinServerRun(status, forget, heard),
   });
@@ -3107,17 +3117,25 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
-   * Whether the server says `threadId` no longer waits on what this chat offers. A request that
-   * failed says nothing, so the offer stays; a store that cannot say leaves it to the run log,
-   * or to a list. One `listedWaiting` keeps the offer unless the store names something else.
+   * Whether the server says `threadId` no longer waits on what this chat offers. A list that
+   * names it in `listed` settles that with no request. Any other may be older than the offer, so
+   * the store is asked. A request that failed says nothing, so the offer stays. Where the store
+   * cannot say, a list that says the thread waits keeps it whatever it names, and only a list
+   * that says otherwise, or the run log, ends it.
    */
-  async #answeredElsewhere(threadId: string, listedWaiting: boolean): Promise<boolean> {
+  async #answeredElsewhere(
+    threadId: string,
+    listed: readonly Interrupt[] | undefined,
+  ): Promise<boolean> {
     const offered = this.#offer?.interrupts ?? [];
-    const waiting = await this.conversationStore.waitingInterrupts?.(threadId).catch(() => offered);
-    if (waiting === undefined || waiting.length === 0) {
-      return !listedWaiting;
+    const names = (waiting: readonly Interrupt[]): boolean =>
+      waiting.some(({ id }) => offered.some((interrupt) => interrupt.id === id));
+    if (listed !== undefined && names(listed)) {
+      return false;
     }
-    return !waiting.some(({ id }) => offered.some((interrupt) => interrupt.id === id));
+    const asked = await this.conversationStore.waitingInterrupts?.(threadId).catch(() => offered);
+    const waiting = asked ?? [];
+    return waiting.length === 0 ? listed === undefined : !names(waiting);
   }
 
   /**
@@ -3186,6 +3204,32 @@ export class AgUiChat extends HTMLElement {
       failed: () => forget(this.#runsStarted !== started),
       drew,
     });
+  }
+
+  /**
+   * The server refused the person's answer: with no run routes to look by, the thread is drawn as
+   * it now stands, and as one that `goesOn` when a run holds it. What the server said stays under
+   * it, with no Retry: that would send the person's turn again, which the server took.
+   */
+  #redrawRefused(threadId: string, goesOn: boolean): void {
+    if (this.#detachedRuns() !== null || this.#busy()) {
+      return;
+    }
+    // The failure just drew one.
+    const failed = [...this.#messages.querySelectorAll(".message--failed")];
+    const bubble = failed.at(-1) as HTMLElement;
+    const actions = existingBar(bubble);
+    this.#restoreInPlace(
+      () => undefined,
+      () => {
+        this.#follower.joined(threadId, goesOn);
+        actions?.querySelector(".message-action--retry")?.remove();
+        const kept = actions?.hasChildNodes() ? [bubble, actions] : [bubble];
+        this.#transcript.ensureGroup().append(...kept);
+        const { restored } = this.#history;
+        this.#emitMissed(threadId, this.#missedCalls.take(threadId, restored));
+      },
+    );
   }
 
   /**
@@ -6368,7 +6412,7 @@ export class AgUiChat extends HTMLElement {
     const { earlier } = seed;
     let follows = seed.follows;
     const calls = this.#missedCalls;
-    const approval = { left: false, offered: false };
+    const approval: Approval = { left: false, offered: false, calls: [] };
     const client: AgUiClient = new AgUiClient({
       agent,
       repeats: seed.restored === true,
@@ -6410,6 +6454,7 @@ export class AgUiChat extends HTMLElement {
       executeTool: (call) => this.#dispatch.execute(call),
       resolveInterrupts: (interrupts) => {
         approval.offered = true;
+        approval.calls = interrupts.flatMap(({ toolCallId }) => toolCallId ?? []);
         return this.#offerApprovals(interrupts, () => {
           approval.left = true;
           client.cancel();
@@ -6464,13 +6509,14 @@ export class AgUiChat extends HTMLElement {
     table: AgUiClientHandlers,
     threadId: string,
     messages: () => readonly Message[],
-    approval: { readonly left: boolean; offered: boolean },
+    approval: Approval,
     closeInterrupts: () => void,
   ): AgUiClientHandlers {
     const calls = this.#missedCalls;
     const conversation = this.#conversation;
     const listed = new Set<string>();
     let cut = false;
+    let refused: number | undefined;
     return {
       ...table,
       onToolCall: (call) => {
@@ -6491,6 +6537,16 @@ export class AgUiChat extends HTMLElement {
       },
       onError: (message, info) => {
         cut = true;
+        // An answer the server took has a result by now, and a later round's failure keeps its Retry.
+        const taken = messages().some(
+          (message) => message.role === "tool" && approval.calls.includes(message.toolCallId),
+        );
+        const status = info?.status;
+        // An interrupt that names no call gets no result to know a taken answer by.
+        const known = approval.calls.length > 0;
+        if (approval.offered && known && !taken && ANSWER_REFUSALS.includes(status)) {
+          refused = status;
+        }
         this.#follower.lost(threadId);
         table.onError(message, info);
       },
@@ -6515,6 +6571,10 @@ export class AgUiChat extends HTMLElement {
         cut = false;
         table.onSettled();
         this.#emitMissed(threadId, missed);
+        if (refused !== undefined && conversation === this.#conversation) {
+          this.#redrawRefused(threadId, refused === 409);
+        }
+        refused = undefined;
       },
     };
   }

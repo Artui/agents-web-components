@@ -1,3 +1,4 @@
+import type { Interrupt } from "@ag-ui/core";
 import type { ThreadMeta } from "./conversation_store.js";
 import type { DetachedRuns, RunProbe } from "./detached_runs.js";
 import type { PollWait } from "./poll_clock.js";
@@ -27,10 +28,10 @@ export interface RunFollowerHost {
   readonly offering: () => boolean;
   /**
    * Whether the server says `threadId` no longer waits on the approval offered: `false` while
-   * it does, and when it could not be asked. A thread `listedWaiting` still waits on something,
-   * so there an empty answer says nothing either.
+   * it does, and when it could not be asked. `listed` is what a list that says the thread waits
+   * names, empty when it names nothing: one that names the approval offered is not asked about.
    */
-  readonly answeredElsewhere: (threadId: string, listedWaiting?: boolean) => Promise<boolean>;
+  readonly answeredElsewhere: (threadId: string, listed?: readonly Interrupt[]) => Promise<boolean>;
   /**
    * Whether the chat reported the end of a run whose approval it left open, by a Stop say. A run
    * found going then may be that one, answered elsewhere, so it is drawn once it is over.
@@ -122,7 +123,7 @@ export class RunFollower {
     }
     const status = followed(row?.status);
     if (threadId !== null && this.#host.runs() === null && this.#host.offering()) {
-      this.#listedWhileOffering(threadId, status);
+      this.#listedWhileOffering(threadId, status, row?.interrupts);
       return;
     }
     if (
@@ -165,7 +166,11 @@ export class RunFollower {
    * A list while the chat offers an approval and has no run routes. One that says `running` may
    * still echo the run that parked, until a list says the thread waits.
    */
-  #listedWhileOffering(threadId: string, status: FollowedStatus | null): void {
+  #listedWhileOffering(
+    threadId: string,
+    status: FollowedStatus | null,
+    interrupts: readonly Interrupt[] = [],
+  ): void {
     if (status === "waiting") {
       this.#echo = null;
     }
@@ -174,7 +179,10 @@ export class RunFollower {
     }
     this.#chain = this.#chain.then(async () => {
       if (
-        (await this.#host.answeredElsewhere(threadId, status === "waiting")) &&
+        (await this.#host.answeredElsewhere(
+          threadId,
+          status === "waiting" ? interrupts : undefined,
+        )) &&
         this.#host.threadId() === threadId &&
         this.#host.offering()
       ) {

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.70.0] — 2026-12-25
+
+### Fixed
+
+- **A thread list that still names the approval on offer costs no second request.** Without `data-detach-runs`, every
+  list the `data-thread-status` watch handed on while an approval was on offer made the chat read `GET threads/` again. It
+  now goes by the row's `interrupts` when they name that approval, and asks only before it takes the card away.
+
+  Host opt-in: none. A store of your own saves the request too when its rows carry `interrupts`.
+
+- **An approval already answered on another page leaves once its answer is refused.** Without `data-detach-runs`, and
+  with a store that cannot say what a thread waits on, the card stayed with its buttons after the server refused the
+  answer, and Retry sent the person's whole message again. The chat now loads the thread again, which takes the card
+  away, and keeps what the server said, without Retry. A refused approval never approved a newer one. Whether a late
+  decline is refused depends on the server. Where the store can say what waits, the old card leaves before anyone
+  answers it, once a list shows that the thread waits on something else.
+
+  Host opt-in: none.
+
 ## [0.69.0] — 2026-12-25
 
 ### Added
@@ -3745,7 +3764,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.69.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.70.0...HEAD
+[0.70.0]: https://github.com/Artui/agents-web-components/compare/v0.69.0...v0.70.0
 [0.69.0]: https://github.com/Artui/agents-web-components/compare/v0.68.0...v0.69.0
 [0.68.0]: https://github.com/Artui/agents-web-components/compare/v0.67.0...v0.68.0
 [0.67.0]: https://github.com/Artui/agents-web-components/compare/v0.66.0...v0.67.0

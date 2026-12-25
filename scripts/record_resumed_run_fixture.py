@@ -110,7 +110,7 @@ class _Gate:
         return FunctionModel(stream_function=stream_fn)
 
 
-def _server(gate: _Gate) -> AGUIServer:
+def _server(gate: _Gate, *, receipt_waits: bool = False) -> AGUIServer:
     registry = ToolRegistry()
 
     @tool(registry)
@@ -128,7 +128,7 @@ def _server(gate: _Gate) -> AGUIServer:
         """Delete an invoice."""
         return f"deleted {target}"
 
-    @tool(registry)
+    @tool(registry, destructive=receipt_waits)
     def send_receipt(target: str) -> str:
         """Send the receipt of a deletion."""
         return f"sent for {target}"
