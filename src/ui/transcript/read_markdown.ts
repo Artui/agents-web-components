@@ -152,9 +152,10 @@ function isBare(line: string, indent: number): boolean {
 }
 
 /**
- * Charges for the cuts, and gives an extension of the parser that ends a text at every {@link PIECE} of each {@link LONG_RUN} in `src`,
- * and joins it to the next. Null when there is no such run. It finds no syntax of its own, since the
- * parser reads `_a@b.c` otherwise beside an extension that does, or a rule for text of ours.
+ * Charges for the cuts, and gives an extension of the parser that ends a text at every {@link PIECE} of
+ * each {@link LONG_RUN} in `src`, and joins it to the next. Null when there is no such run. It finds no
+ * syntax of its own, since the parser reads `_a@b.c` otherwise beside an extension that does, or a rule
+ * for text of ours.
  */
 function cutLongRuns(src: string, spend: Spend): NonNullable<MarkedOptions["extensions"]> | null {
   /** How many characters there are after each cut, in order. */

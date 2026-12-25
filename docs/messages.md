@@ -54,8 +54,8 @@ What reaches it, about:
 - 900 KB of spaces in a row within a line;
 - 3 MB of ordinary markdown.
 
-The limit covers nested blocks, lines under a bullet, tables, emphasis, runs of spaces and the look for an e-mail address, and not every
-text the parser is slow on.
+The limit covers nested blocks, lines under a bullet, tables, emphasis, runs of spaces and the look for an e-mail address,
+and not every text the parser is slow on.
 
 A long run of spaces within a line's text is formatted too, up to about 900 KB. With line breaks kept, the parser looks
 for a line's end from each space of a run, and reads the rest of the run every time. The component has it read a run of

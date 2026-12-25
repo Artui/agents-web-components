@@ -89,18 +89,6 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
 
   // marked 18.4.2 and later link `éwww.a.b@`, and 18.4.3 and later link `_a@b.c` whole, once one of these
   // is not its own. The version locked here does not, so the texts above read right either way.
-  // marked 18.4.3 and later link `_a@b.c` whole beside an extension that finds syntax, too.
-  it("has marked cut a long run of spaces, and only there, with no syntax of its own", () => {
-    const seen: (string[] | null)[] = [];
-    vi.spyOn(Lexer.prototype, "inlineTokens").mockImplementation(function (this: Lexer) {
-      const { extensions } = this.options;
-      seen.push(extensions ? Object.keys(extensions) : null);
-      return [];
-    });
-    readMarkdown(`a${SPACES}b\n\na b\n\na${SPACES}\nb`);
-    expect(seen).toEqual([["renderers", "childTokens", "startInline"], null, null]);
-  });
-
   it("leaves marked its own rules and methods for an address", () => {
     const reading = vi.spyOn(Lexer.prototype, "inlineTokens");
     readMarkdown("a");
@@ -111,6 +99,18 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     expect(tokenizer.inlineText).toBe(own.inlineText);
     expect(tokenizer.rules.inline.url).toBe(own.rules.inline.url);
     expect(tokenizer.rules.inline.text).toBe(own.rules.inline.text);
+  });
+
+  // marked 18.4.3 and later link `_a@b.c` whole beside an extension that finds syntax, too.
+  it("has marked cut a long run of spaces, and only there, with no syntax of its own", () => {
+    const seen: (string[] | null)[] = [];
+    vi.spyOn(Lexer.prototype, "inlineTokens").mockImplementation(function (this: Lexer) {
+      const { extensions } = this.options;
+      seen.push(extensions ? Object.keys(extensions) : null);
+      return [];
+    });
+    readMarkdown(`a${SPACES}b\n\na b\n\na${SPACES}\nb`);
+    expect(seen).toEqual([["renderers", "childTokens", "startInline"], null, null]);
   });
 
   it.each([
