@@ -46,13 +46,16 @@ const VIEW_SCRIPT = `
 `;
 
 interface Received {
+  readonly source: MessageEventSource | null;
   readonly data: Readonly<Record<string, unknown>>;
 }
 
 let received: Received[] = [];
+/** The chat of the running test: only its view's messages are read. */
+let drawnRoot: ShadowRoot | null = null;
 let bridge = "";
 const collect = (event: MessageEvent): void => {
-  received.push({ data: event.data });
+  received.push({ source: event.source, data: event.data });
 };
 
 beforeAll(async () => {
@@ -65,6 +68,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = "";
   received = [];
+  drawnRoot = null;
 });
 
 async function until<T>(read: () => T | undefined, what: string): Promise<T> {
@@ -78,9 +82,15 @@ async function until<T>(read: () => T | undefined, what: string): Promise<T> {
   throw new Error(`timed out waiting for ${what}`);
 }
 
+function frameOf(root: ShadowRoot): HTMLIFrameElement {
+  return root.querySelector(".mcp-app-view iframe") as HTMLIFrameElement;
+}
+
+/** The proxy forwards what its view sends, so the source is the frame the chat drew. */
 function reports(kind: string): Record<string, unknown>[] {
+  const view = drawnRoot && frameOf(drawnRoot)?.contentWindow;
   return received
-    .filter((entry) => entry.data?.["kind"] === kind)
+    .filter((entry) => view && entry.source === view && entry.data?.["kind"] === kind)
     .map((entry) => entry.data["data"] as Record<string, unknown>);
 }
 
@@ -156,19 +166,15 @@ async function drawn(
   document.body.append(box);
   void el.sendMessage("open bugs");
   const root = el.shadowRoot as ShadowRoot;
+  drawnRoot = root;
   return {
     el,
     root,
     request,
     act: (what, ...args) => {
-      const frame = root.querySelector(".mcp-app-view iframe") as HTMLIFrameElement;
-      frame.contentWindow?.postMessage({ kind: "do", what, args }, "*");
+      frameOf(root).contentWindow?.postMessage({ kind: "do", what, args }, "*");
     },
   };
-}
-
-function frameOf(root: ShadowRoot): HTMLIFrameElement {
-  return root.querySelector(".mcp-app-view iframe") as HTMLIFrameElement;
 }
 
 function calls(request: Drawn["request"], method: string): number {
@@ -215,6 +221,14 @@ describe("a connector's view, through the shipped sandbox proxy", () => {
     await drawn();
 
     expect((await report("init"))["hostCapabilities"]).toEqual({ openLinks: {}, serverTools: {} });
+  });
+
+  it("reads its own view's messages, not one a view of an earlier test left on its way", async () => {
+    window.postMessage({ kind: "result", data: { from: "an earlier test" } }, "*");
+    const { root } = await drawn();
+
+    expect(await report("result")).not.toHaveProperty("from");
+    expect(frameOf(root)).not.toBeNull();
   });
 
   it("refuses its ui/message with the specification's denial, asking nothing and sending nothing", async () => {
