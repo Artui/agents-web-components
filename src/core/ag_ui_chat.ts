@@ -1732,6 +1732,7 @@ export class AgUiChat extends HTMLElement {
           // it parked, and a host sees the run from the moment it is joined.
           // A host's send waiting on the restore has taken its hold over.
           const waited = this.#sending !== this.#restoreHold?.hold;
+          this.#missedCalls.opened(this.#history.restored, true);
           this.#setRunning(true);
           this.#follower.connecting();
           const run = client.reattach();
@@ -3011,6 +3012,7 @@ export class AgUiChat extends HTMLElement {
     }
     const client = this.#ensureClient();
     if (client.canReattach) {
+      this.#missedCalls.opened(before, true);
       this.#setRunning(true);
       this.#follower.connecting();
       void client.reattach();
@@ -3097,7 +3099,7 @@ export class AgUiChat extends HTMLElement {
     }
     this.#missedCalls.asks(interrupts.flatMap(({ toolCallId }) => toolCallId ?? []));
     const answers = this.#dispatch.resolveInterrupts(interrupts);
-    const offer: Offer = {
+    this.#offer = {
       interrupts,
       leave: () => {
         this.#offer = null;
@@ -3106,11 +3108,8 @@ export class AgUiChat extends HTMLElement {
         this.#decision.abort();
       },
     };
-    this.#offer = offer;
     const over = (): void => {
-      if (this.#offer === offer) {
-        this.#offer = null;
-      }
+      this.#offer = null;
     };
     answers.then(over, over);
     return answers;
@@ -3127,12 +3126,11 @@ export class AgUiChat extends HTMLElement {
     drew: (called: readonly string[]) => void,
   ): void {
     const started = this.#runsStarted;
-    const offer = this.#offer;
     void this.#history.rehydrate(null, {
       clear: () => {
         // A run sent once a Stop let go of the restore's hold is not to be dropped under it, nor
         // one the person's own answer is resuming.
-        if (this.#runsStarted !== started || this.#offer !== offer) {
+        if (this.#runsStarted !== started) {
           return null;
         }
         const putBack = holdPlace(this.#messages);
@@ -6454,10 +6452,11 @@ export class AgUiChat extends HTMLElement {
           return;
         }
         const held = messages();
-        // For a run joined as its thread was opened.
+        // For a Retry, which nothing told of the turns before it.
         calls.opened(held, true);
         calls.tell(threadId, held, listed);
         const missed = calls.take(threadId, held);
+        listed.clear();
         // Before the settle, which may look for a run at once.
         calls.ended(held, cut);
         cut = false;

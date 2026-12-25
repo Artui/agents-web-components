@@ -2600,6 +2600,7 @@ describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
     expect(approveButton(el)).toBeNull();
     expect(el.running).toBe(false);
     expect(transcriptText(el)).toContain("the receipt is sent.");
+    expect(transcriptText(el)).not.toContain("Stopped");
     expect(ends).toHaveLength(1);
     expect(ends[0]).toMatchObject({ outcome: "completed", tools: [{ name: "send_receipt" }] });
     expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
@@ -2785,11 +2786,18 @@ describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
     const load = server.holdLoad("t4");
     await way.look(server, "e3");
     expect(approveButton(el)).not.toBeNull();
-    server.starts.push(() => sse(resumed.resumedRun));
+    let run: Live | undefined;
+    server.starts.push((init) => {
+      run = live(init, "");
+      return run.response;
+    });
     approveButton(el)?.click();
-    // What a load answers that the server read before the run wrote the rest.
+    // The load answers before the run says that it started, with what it had stored by then.
     server.stored.set("t4", resumed.running.detail.body.messages);
     load();
+    await settle();
+    run?.push(resumed.resumedRun);
+    run?.end();
     await settle();
     expect(count(el, "the receipt is sent.")).toBe(1);
     stand(server, resumed.after);
@@ -2799,6 +2807,19 @@ describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
     expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
     expect(names(ends)).toEqual(["send_receipt"]);
     expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
+  });
+
+  it("is drawn to its end when Stop is pressed while its thread loads", async () => {
+    const { el, server, ends } = await foundWaiting();
+    stand(server, resumed.after);
+    const load = server.holdLoad("t4");
+    await way.look(server, "e3");
+    void el.stop();
+    load();
+    await settle();
+
+    expect(transcriptText(el)).toContain("the receipt is sent.");
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["stopped"]);
   });
 
   it("offers the next approval of a run answered elsewhere, which Stop then ends", async () => {
@@ -2942,6 +2963,34 @@ describe("a run that waits for an approval, with a thread watch and no run route
 
     expect(approveButton(el)).toBeNull();
     expect(ends).toHaveLength(1);
+  });
+
+  it("goes by the answer given here while the lists that came before it are looked into", async () => {
+    const { el, server, ends, calls } = await opened(resumed.parked);
+    await list(server, "e1");
+    stand(server, resumed.after);
+    const answer = server.handle;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url === THREADS) {
+        await held;
+      }
+      return answer(url, init);
+    });
+    await list(server, "e2");
+    await list(server, "e3");
+    server.starts.push(() => sse(resumed.resumedRun));
+    approveButton(el)?.click();
+    await settle();
+    release();
+    await settle();
+
+    expect(count(el, "the receipt is sent.")).toBe(1);
+    expect(ends.map(({ outcome }) => outcome)).toEqual(["completed"]);
+    expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
   });
 
   it("is told of after a Stop, when the redraw before it could not say what the run waits on", async () => {
@@ -3321,6 +3370,61 @@ describe("a call that a run's end and the event for missed calls could both list
     expect(heard).toEqual(["failed: send_receipt", EARLIER, "missed: send_receipt"]);
   });
 
+  it("is listed again when the chat lost its own run on it, and joined the one that went on", async () => {
+    quietAgentErrors();
+    const { el, server } = mount();
+    const heard = heardBy(el);
+    stand(server, resumed.before);
+    await el.switchThread("t4");
+    await settle();
+    const { parkedRun } = resumed;
+    server.starts.push(() =>
+      sse(parkedRun.slice(0, parkedRun.indexOf('data: {"type":"TOOL_CALL_RESULT"'))),
+    );
+    void el.sendMessage("Please delete invoice 7");
+    await settle();
+    expect(heard).toEqual(["failed: add_note"]);
+    stand(server, resumed.running);
+    goesOnToItsEnd(server);
+    await check();
+
+    expect(heard.slice(1)).toEqual(["completed: send_receipt", EARLIER]);
+  });
+
+  it.each([
+    ["as its thread was opened", 0],
+    ["by a check, its thread opened with no word of it", 1],
+  ])(
+    "is listed when it ran before a wait answered elsewhere, of a run joined %s",
+    async (_, unknown) => {
+      const { el, server } = mount();
+      const heard = heardBy(el);
+      stand(server, resumed.running);
+      const { parkedRun } = resumed;
+      // The recorded wait, as the resumed run's own.
+      const waits = parkedRun
+        .slice(
+          parkedRun.indexOf('data: {"type":"TOOL_CALL_START","timestamp":0,"toolCallId":"call-2"'),
+        )
+        .replaceAll("call-2", "call-9")
+        .replaceAll("delete_invoice", "send_email")
+        .replaceAll("id-6", "id-8")
+        .replaceAll('"r7"', '"r8"');
+      server.replays.push(() => sse(replayCut(5)[0] + waits));
+      server.probeAnswers.push(...Array.from({ length: unknown }, () => () => json(503, {})));
+      await el.switchThread("t4");
+      await settle();
+      await check();
+      expect(emailButton(el)).not.toBeNull();
+      stand(server, resumed.after);
+      server.pages.set("t4", { ...resumed.after.page.body, run_id: "r9" });
+      await check();
+
+      expect(emailButton(el)).toBeNull();
+      expect(heard).toEqual(["completed: send_receipt", EARLIER]);
+    },
+  );
+
   it("is listed again once it ran, when leaving its thread listed it while it was open", async () => {
     const { el, server, heard } = await joinedUpTo(8);
     await el.switchThread("t2");
@@ -3365,6 +3469,32 @@ describe("a call that a run's end and the event for missed calls could both list
     await check();
 
     expect(heard).toEqual(["completed: send_receipt", EARLIER]);
+  });
+
+  it("is in no event when the thread was opened with no word of its run, which is found over", async () => {
+    const { el, server } = mount();
+    const heard = heardBy(el);
+    stand(server, resumed.after);
+    server.probeAnswers.push(() => json(503, {}));
+    await el.switchThread("t4");
+    await settle();
+    await check();
+
+    expect(loads(server)).toBe(2);
+    expect(heard).toEqual([]);
+  });
+
+  it("is in no event when a Retry follows a turn that came after it", async () => {
+    const { el, server } = mount();
+    const heard = heardBy(el);
+    stand(server, resumed.after);
+    await el.switchThread("t4");
+    await settle();
+    server.starts.push(() => sse(finishedRun("r9", "Not this time.", "t4")));
+    expect(await el.retryLastTurn()).toBe(true);
+    await settle();
+
+    expect(heard).toEqual(["completed: "]);
   });
 
   it("is in no event when a run with no turn of a person's follows the one that made it", async () => {
