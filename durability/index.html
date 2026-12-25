@@ -2317,7 +2317,9 @@ later reload shows the same.</p>
 <p>It is not declined, although Stop declines an open card. Pressing Stop is a person answering the
 question; a reload answers nothing. The saved history is the same whether the round was waiting on a
 person or on a frontend tool the reload killed, so a decline would be unproven for one and false for
-the other, and "not finished" is true of both. The same goes for a server-side approval left open.</p>
+the other, and "not finished" is true of both. The same goes for a server-side approval left open,
+unless the server lists the run as waiting for it, or could not be asked: see
+<a href="../threads/#thread-status">Thread status</a>.</p>
 <h3 id="who-the-stored-conversation-belongs-to-user-key">Who the stored conversation belongs to (<code>user-key</code>)<a class="headerlink" href="#who-the-stored-conversation-belongs-to-user-key" title="Permanent link">&para;</a></h3>
 <p><code>sessionStorage</code> is scoped to a tab, not to a session. It survives every same-tab navigation,
 and a logout is a navigation — so on a shared workstation, one user's transcript is still sitting

@@ -1,2 +1,0 @@
-function t(e){let p=e.replace(/[._-]+/g," ").replace(new RegExp("(?<=[\\p{Ll}\\p{Nd}])\\p{Lu}(?=\\p{Ll})|(?<=\\p{Lu}{2})\\p{Lu}(?=\\p{Ll}{2})","gu"),r=>` ${r.toLowerCase()}`).replace(new RegExp("(?<=[\\p{Ll}\\p{Nd}])(?=\\p{Lu})","gu")," ").trim();return p===""?e:p.charAt(0).toUpperCase()+p.slice(1)}export{t as a};
-//# sourceMappingURL=chunk-7PPUZA4S.js.map

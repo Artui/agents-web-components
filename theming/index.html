@@ -3649,11 +3649,11 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Tool-step group</td>
-<td><code>tool-group</code> (plus one state modifier: <code>tool-group-waiting</code>, <code>tool-group-running</code>, <code>tool-group-done</code>, <code>tool-group-error</code>), <code>tool-group-head</code>, <code>tool-group-icon</code>, <code>tool-group-label</code>, <code>tool-group-meta</code>, <code>tool-group-list</code>, <code>tool-group-stop</code> (Stop beside the head while a sub-agent runs), <code>tool-group-stop-icon</code> (the mark it draws) and <code>tool-group-stop-error</code> (a refused one's words)</td>
+<td><code>tool-group</code> (plus one state modifier: <code>tool-group-waiting</code>, <code>tool-group-running</code>, <code>tool-group-done</code>, <code>tool-group-error</code>), <code>tool-group-head</code>, <code>tool-group-icon</code>, <code>tool-group-label</code>, <code>tool-group-meta</code>, <code>tool-group-list</code>, <code>tool-group-stop</code> (plus <code>tool-group-stop-sending</code> while its request is out; Stop beside the head while a sub-agent runs), <code>tool-group-stop-icon</code> (the mark it draws) and <code>tool-group-stop-error</code> (a refused one's words)</td>
 </tr>
 <tr>
 <td>Delegated sub-agents</td>
-<td><code>subagent</code>, <code>subagent-row</code>, <code>subagent-icon</code>, <code>subagent-status</code>, <code>subagent-steps</code>, <code>subagent-step</code>, <code>subagent-step-icon</code>, <code>subagent-step-name</code>, <code>subagent-controls</code>, <code>subagent-question</code>, <code>subagent-actions</code>, <code>subagent-steer</code>, <code>subagent-answer</code>, <code>subagent-cancel</code>, <code>subagent-stop</code>, <code>subagent-reply</code>, <code>subagent-reply-input</code>, <code>subagent-reply-send</code>, <code>subagent-control-error</code></td>
+<td><code>subagent</code> (plus a name for each of <a href="../tool-calls/#style-a-sub-agents-states">its states</a>, as the parts in it have), <code>subagent-row</code>, <code>subagent-icon</code>, <code>subagent-status</code>, <code>subagent-steps</code>, <code>subagent-step</code>, <code>subagent-step-icon</code>, <code>subagent-step-name</code>, <code>subagent-controls</code>, <code>subagent-question</code>, <code>subagent-actions</code>, <code>subagent-steer</code>, <code>subagent-answer</code>, <code>subagent-cancel</code>, <code>subagent-stop</code>, <code>subagent-reply</code>, <code>subagent-reply-input</code>, <code>subagent-reply-send</code>, <code>subagent-control-error</code></td>
 </tr>
 <tr>
 <td>Child sessions</td>
@@ -3677,7 +3677,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Server-side approval</td>
-<td><code>approval</code>, <code>approval-body</code>, <code>approval-actions</code>, <code>approval-button</code> (plus <code>approval-approve</code>, <code>approval-deny</code>), <code>approval-edit</code>, <code>approval-args</code>, <code>approval-error</code>, <code>approval-modes</code>, <code>approval-mode</code> (plus <code>approval-mode-fields</code>, <code>approval-mode-json</code>), and under an argument projection <code>approval-fields</code>, <code>approval-field</code>, <code>approval-field-label</code>, <code>approval-field-input</code>, and on a connector's call <code>connector-provenance</code>, <code>approval-always</code>, <code>approval-always-note</code>, <code>approval-always-asks</code></td>
+<td><code>approval</code>, <code>approval-body</code>, <code>approval-actions</code>, <code>approval-button</code> (plus <code>approval-approve</code>, <code>approval-deny</code>), <code>approval-edit</code>, <code>approval-args</code>, <code>approval-error</code>, <code>approval-modes</code>, <code>approval-mode</code> (plus <code>approval-mode-fields</code>, <code>approval-mode-json</code>), and under an argument projection <code>approval-fields</code>, <code>approval-field</code>, <code>approval-field-label</code>, <code>approval-field-input</code>, and on a connector's call <code>connector-provenance</code>, <code>approval-always</code>, <code>approval-always-note</code>, <code>approval-always-asks</code>. Arguments drawn by your <code>formatToolPayload</code> are in <code>tool-card-args</code>, under <code>tool-card-raw-toggle</code></td>
 </tr>
 <tr>
 <td>Typed question</td>

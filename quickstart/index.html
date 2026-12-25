@@ -2429,7 +2429,12 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-poll-runs</code></td>
 <td>—</td>
-<td>Opt-in, live. With <code>data-detach-runs</code> and <code>data-threads-url</code>, the chat asks the open thread's run log every five seconds while idle and joins a run the server started there by itself (a child's report waking its parent, say), or restores the thread when that run parked on an approval or was over before the chat looked, with no thread watch. Under <code>data-thread-status</code> the watch already does this; see <a href="../concepts/#runs-that-outlive-their-connection">Runs that outlive their connection</a>.</td>
+<td>Opt-in, live. With <code>data-detach-runs</code> and <code>data-threads-url</code>, the chat asks the open thread's run log every five seconds (or as often as <code>data-poll-interval</code> says) while idle and joins a run the server started there by itself (a child's report waking its parent, say), or restores the thread when that run parked on an approval or was over before the chat looked, with no thread watch. Under <code>data-thread-status</code> the watch already does this; see <a href="../concepts/#runs-that-outlive-their-connection">Runs that outlive their connection</a>.</td>
+</tr>
+<tr>
+<td><code>data-poll-interval</code></td>
+<td><code>5</code></td>
+<td>Live. The seconds between two checks, from 1 to 3600, for each of the chat's three timers: the run log under <code>data-poll-runs</code>, the list under <code>data-thread-status="poll"</code>, and a routine still running in the routines view. It starts none of them. Anything else keeps 5 and logs a console error. A change applies to a wait already running. See <a href="../concepts/#how-often-a-chat-checks-and-asking-for-a-check">How often a chat checks, and asking for a check</a>.</td>
 </tr>
 <tr>
 <td><code>data-retry-unauthorized</code></td>
@@ -2604,7 +2609,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-thread-status</code></td>
 <td>—</td>
-<td>Watch the conversation list for run status and unread: <code>poll</code> asks again every five seconds with the last ETag, <code>stream</code> follows the server's event stream (and polls when the server answers with JSON). Each list is handed on in <code>ag-ui-threads-change</code>. Needs a store with <code>watchThreads</code>, as <code>data-threads-url</code> gives. Live. See <a href="../threads/#thread-status">Thread status</a>.</td>
+<td>Watch the conversation list for run status and unread: <code>poll</code> asks again every five seconds (or as often as <code>data-poll-interval</code> says) with the last ETag, <code>stream</code> follows the server's event stream (and polls when the server answers with JSON). Each list is handed on in <code>ag-ui-threads-change</code>. Needs a store with <code>watchThreads</code>, as <code>data-threads-url</code> gives. Live. See <a href="../threads/#thread-status">Thread status</a>.</td>
 </tr>
 <tr>
 <td><code>data-small-viewport</code></td>
@@ -2716,7 +2721,7 @@ Nothing outside those groups is observed: a CSS-only attribute (<code>theme</cod
 neither camp is <code>data-launcher-icon-url</code>: it is read while the element connects, like the group
 below, but is not observed, so a late write is inert and says nothing.</p>
 <p><strong>Live attributes.</strong> Written at any time, before or after the element connects, and acted on
-either way: <code>title-text</code>, <code>placement</code>, <code>collapse-to</code>, <code>anchor</code>, <code>anchor-side</code>, <code>maximized</code>, <code>data-side</code>, <code>data-small-viewport</code>, <code>data-small-viewport-breakpoint</code>, <code>data-sheet-detents</code>, <code>data-sheet-dismissible</code>, <code>data-sheet-undimmed</code>, <code>data-threads-search</code>, <code>data-thread-status</code>, <code>data-poll-runs</code>, <code>credentials</code>, <code>user-key</code>,
+either way: <code>title-text</code>, <code>placement</code>, <code>collapse-to</code>, <code>anchor</code>, <code>anchor-side</code>, <code>maximized</code>, <code>data-side</code>, <code>data-small-viewport</code>, <code>data-small-viewport-breakpoint</code>, <code>data-sheet-detents</code>, <code>data-sheet-dismissible</code>, <code>data-sheet-undimmed</code>, <code>data-threads-search</code>, <code>data-thread-status</code>, <code>data-poll-runs</code>, <code>data-poll-interval</code>, <code>credentials</code>, <code>user-key</code>,
 <code>user-name</code>, <code>data-tool-group-display</code>, <code>data-collapse-icon</code>, <code>theme</code>, <code>data-starters</code>, <code>maxlength</code>.</p>
 <p><strong>Connect-time attributes.</strong> Read once, while the element connects, to decide what chrome exists at
 all — the tray, the mic, the skills menu, the header mark. Writing one afterwards has <strong>no effect</strong>;
@@ -2772,7 +2777,7 @@ the <code>copyCode</code> / <code>copied</code> / <code>copyFailed</code> string
 <code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>openConnectors</code>, <code>closeConnectors</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>chatAbout</code>, <code>offerQuoteInPage</code>,
 <code>enableCharts</code>, <code>newChat</code>, <code>setCollapsed</code>, <code>toggleCollapsed</code>, <code>setMaximized</code>, <code>toggleMaximized</code>,
 <code>describeSurface</code>, <code>moveTo</code>, <code>resetSize</code>, <code>toggleTheme</code>, <code>openThreads</code>, <code>closeThreads</code>, <code>switchThread</code>, <code>deleteThread</code>, <code>renameThread</code>, <code>stop</code>, <code>scrollToLatest</code>, <code>focusComposer</code>, <code>openTab</code>, <code>closeTab</code>,
-<code>openCheckpoints</code>, <code>closeCheckpoints</code>, <code>toggleCheckpoints</code>, <code>refreshPlace</code>, <code>request</code>, <code>getCapabilities</code>, <code>tokenValues</code> and <code>reload</code>.</p>
+<code>openCheckpoints</code>, <code>closeCheckpoints</code>, <code>toggleCheckpoints</code>, <code>refreshPlace</code>, <code>checkRuns</code>, <code>request</code>, <code>getCapabilities</code>, <code>tokenValues</code> and <code>reload</code>.</p>
 <p><code>request(url, init?)</code> is <code>fetch</code> as the element authenticates: <code>headers</code> and <code>getHeaders()</code> under
 <code>init.headers</code> (which win per key), and <code>credentials</code> unless <code>init</code> names its own. A destination
 outside <code>trustedOrigins</code> is reported as the element's own requests are. It is the seam a separate
@@ -2781,6 +2786,9 @@ entry such as <code>./mcp-apps</code> reaches the host's routes through.</p>
 elsewhere. <code>routineSeed()</code> is what Make this a routine would fill a form with: <code>{ prompt, name }</code>
 from the conversation's user messages, or <code>null</code> before anything is said. An
 <a href="../editors/#the-editors-on-a-page-of-their-own">editor element</a> bound to the chat calls both.</p>
+<p><code>checkRuns()</code> asks the server now whether it started, parked or ended a run on the thread on screen,
+as <code>data-poll-runs</code> does on its timer; see
+<a href="../concepts/#how-often-a-chat-checks-and-asking-for-a-check">How often a chat checks, and asking for a check</a>.</p>
 <p><code>colorScheme</code> is the scheme the panel is drawn in now (<code>"light"</code> or <code>"dark"</code>); a change of the
 <code>theme</code> attribute fires <code>ag-ui-theme</code> with <code>{ scheme }</code>. <code>locale</code> is the nearest <code>lang</code> attribute,
 looked for past any shadow root the element is in, else the browser's language.

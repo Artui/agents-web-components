@@ -542,6 +542,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-often-a-chat-checks-and-asking-for-a-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How often a chat checks, and asking for a check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-run-the-server-stops" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2269,6 +2280,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-often-a-chat-checks-and-asking-for-a-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How often a chat checks, and asking for a check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-run-the-server-stops" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2609,6 +2631,8 @@ mount with <code>run_store=</code> and <code>RUN_TIMEOUT_SECONDS</code> set, ser
 </ul>
 </li>
 </ul>
+<p>How often, and how a page asks for a check itself, is
+  <a href="#how-often-a-chat-checks-and-asking-for-a-check">below</a>.</p>
 <p>A run that started and ended between two checks is drawn too: the thread is restored once for
   it, and what the composer holds, the reader's place and the focus stay.</p>
 <p>Either way the join is the one a restore makes. A run still going is replayed: the replay's
@@ -2619,7 +2643,8 @@ mount with <code>run_store=</code> and <code>RUN_TIMEOUT_SECONDS</code> set, ser
   the probe names the run, and the chat compares it with the run its own stream last declared
   in <code>RUN_STARTED</code>, since a list read a moment after a run's end can still say <code>running</code>. A
   parked run a restore found is the chat's own too, so the thread is not restored again for it,
-  whether the restore offered its approvals or had nothing it could offer.
+  whether the restore offered its approvals or had nothing it could offer, unless the request for
+  them failed, which the next check repeats.
 - <strong>Stop asks the server.</strong> Stop, Escape and deleting the thread on screen post
   <code>&lt;url&gt;&lt;id&gt;/cancel/</code> with the element's headers and credentials, then abort as before. The run
   acts on it at its next lease renewal, about ten seconds on; a <code>404</code> means it had already ended
@@ -2644,6 +2669,64 @@ returning an agent that does not override <code>connect</code> gets the store-on
 wraps <code>createHttpAgent</code> passes <code>getEventsUrl</code> on with the rest of the options, which is how the
 late attribute reaches the default agent; <code>getEventsUrl</code> wins over <code>eventsUrl</code>, so a factory that
 points the run log elsewhere overrides <code>getEventsUrl</code>.</p>
+<h2 id="how-often-a-chat-checks-and-asking-for-a-check">How often a chat checks, and asking for a check<a class="headerlink" href="#how-often-a-chat-checks-and-asking-for-a-check" title="Permanent link">&para;</a></h2>
+<p>A chat with nothing to listen to asks the server again on a timer. There are three, each off until
+something turns it on, and five seconds apart unless <code>data-poll-interval</code> says otherwise:</p>
+<table>
+<thead>
+<tr>
+<th>Timer</th>
+<th>Runs while</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The open thread's run log</td>
+<td><code>data-poll-runs</code> is set, and the chat is idle</td>
+</tr>
+<tr>
+<td>The thread list</td>
+<td><code>data-thread-status</code> is <code>poll</code>, or is <code>stream</code> and the server answers with JSON</td>
+</tr>
+<tr>
+<td>A routine still running</td>
+<td>the routines view is open in the panel, and the tab shows</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-threads-url</span><span class="o">=</span><span class="s">"/agent/threads/"</span> <span class="na">data-detach-runs</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  <span class="na">data-poll-runs</span> <span class="na">data-poll-interval</span><span class="o">=</span><span class="s">"30"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<ul>
+<li><strong>The value is in seconds</strong>, from 1 to 3600, a fraction included. Anything else (<code>0</code>, a word, or
+  <code>5000</code> meant as milliseconds) keeps five seconds and logs a console error.</li>
+<li><strong>It is live.</strong> A wait already running ends at the new interval, counted from when it began, so
+  going from <code>60</code> to <code>10</code> after 30 seconds checks at once.</li>
+<li><strong>It starts no timer</strong>, and does not cover a stream: under <code>data-thread-status="stream"</code> a dropped
+  stream is opened again after five seconds as before, since no list comes while it is down.</li>
+<li><strong>It is the chat's.</strong> The inbox of <code>&lt;ag-ui-agents&gt;</code>, an <code>&lt;ag-ui-routines&gt;</code> of its own and a
+  store you made yourself keep their own waits.</li>
+</ul>
+<p><strong><code>checkRuns()</code></strong> makes the check of <code>data-poll-runs</code> now, for a page that hears of a run through a
+channel of its own:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">channel</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">checkRuns</span><span class="p">());</span>
+</code></pre></div>
+<p>It needs <code>data-detach-runs</code> and <code>data-threads-url</code>, and not <code>data-poll-runs</code>: with it the timer goes on
+as it was, without it the page's calls are the only checks. What it finds is joined, offered or drawn
+as a poll's is, an approval whose request failed included. It returns a <code>Promise&lt;boolean&gt;</code>, which
+resolves once the server has answered or failed to, before what it found is drawn:</p>
+<ul>
+<li><code>true</code> when the server was asked. A call during a check of the same thread sends nothing and waits
+  for that one, whose answer may be from just before the change you heard of. Where that matters, call
+  again once it resolves.</li>
+<li><code>false</code> when nothing was sent: the chat is busy (a run, a send or a restore of its own), is not on the
+  page, or shows a thread nothing was sent in. A call made while the chat is busy is not kept for later;
+  <code>ag-ui-run-finished</code> says when to call again.</li>
+<li><code>false</code>, with one console warning, without <code>data-detach-runs</code> or <code>data-threads-url</code>: there is no run
+  log to ask.</li>
+</ul>
+<p>Under <code>data-thread-status</code> it asks about the open thread only. The list is not read again, and
+<code>ag-ui-threads-change</code> does not fire for it.</p>
 <h2 id="a-run-the-server-stops">A run the server stops<a class="headerlink" href="#a-run-the-server-stops" title="Permanent link">&para;</a></h2>
 <p>A <code>RUN_FINISHED</code> whose outcome is <code>cancelled</code> is a run the server stopped, and it ends exactly as
 Stop does: the partial answer stays and is saved, the muted <strong>Stopped</strong> note is appended,
@@ -2717,16 +2800,16 @@ are grouped with commas whatever the locale; the three templates take <code>{inp
 <p>A tool is a <code>ClientTool</code>: <code>{ name, description, parameters, handler }</code>, where <code>parameters</code> is a
 <strong>JSON Schema</strong> and <code>handler</code> receives the parsed args and returns a value that is JSON-serialised
 into the tool-result message. Register them on the element:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">registerTool</span><span class="p">({</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"search_products"</span><span class="p">,</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Search the catalog."</span><span class="p">,</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nx">parameters</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nx">properties</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"query"</span><span class="p">],</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="p">},</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="nx">handler</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">search</span><span class="p">(</span><span class="nx">query</span><span class="p">),</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">registerTool</span><span class="p">({</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"search_products"</span><span class="p">,</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Search the catalog."</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nx">parameters</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nx">properties</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"query"</span><span class="p">],</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="nx">handler</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">search</span><span class="p">(</span><span class="nx">query</span><span class="p">),</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">});</span>
 </code></pre></div>
 <p>Registering a name twice replaces the earlier handler rather than throwing, so a re-fired
 host ref or React StrictMode's double-invoke is harmless -- but two different tools sharing
@@ -2788,18 +2871,18 @@ The first key to arrive keeps it, for the same reason it keeps the conversation.
 <p>Set <code>chat.confirmationRenderer</code> to ask in your own UI, such as the modal the rest of your page uses,
 in place of the card. It is the client-tool counterpart of
 <a href="#server-side-tool-approval-interrupts"><code>approvalRenderer</code></a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">confirmationRenderer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="p">,</span><span class="w"> </span><span class="nx">onAlwaysAllow</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">myConfirmDialog</span><span class="p">({</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">message</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="sb">`Run </span><span class="si">${</span><span class="nx">request</span><span class="p">.</span><span class="nx">toolName</span><span class="si">}</span><span class="sb">?`</span><span class="p">,</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nx">details</span><span class="o">:</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">args</span><span class="p">,</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nx">offerAlways</span><span class="o">:</span><span class="w"> </span><span class="nx">onAlwaysAllow</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nx">signal</span><span class="p">,</span><span class="w"> </span><span class="c1">// fires on Stop: close the dialog</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="p">});</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"always"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nx">onAlwaysAllow</span><span class="p">();</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"yes"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"always"</span><span class="p">;</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">};</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">confirmationRenderer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="p">,</span><span class="w"> </span><span class="nx">onAlwaysAllow</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">myConfirmDialog</span><span class="p">({</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">message</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="sb">`Run </span><span class="si">${</span><span class="nx">request</span><span class="p">.</span><span class="nx">toolName</span><span class="si">}</span><span class="sb">?`</span><span class="p">,</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nx">details</span><span class="o">:</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">args</span><span class="p">,</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nx">offerAlways</span><span class="o">:</span><span class="w"> </span><span class="nx">onAlwaysAllow</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nx">signal</span><span class="p">,</span><span class="w"> </span><span class="c1">// fires on Stop: close the dialog</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="p">});</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">answer</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"always"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="nx">onAlwaysAllow</span><span class="p">();</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"yes"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"always"</span><span class="p">;</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="p">};</span>
 </code></pre></div>
 <ul>
 <li><strong>It is asked where the card would be</strong>, by the same rules above, and called on the element with a
@@ -2840,17 +2923,17 @@ is the label catalog (<code>data-tools-url</code>), which carries <code>{ name, 
 flags. So marking a server tool destructive does not produce a card here; gate it server-side
 instead (see <a href="#server-side-tool-approval-interrupts">Server-side tool approval</a>), which surfaces as
 an approval card in the same transcript.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// Per-call: confirm a delete only when it would remove more than one row.</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">confirmPredicate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">args</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nx">name</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"delete_rows"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">Array</span><span class="p">.</span><span class="nx">isArray</span><span class="p">(</span><span class="nx">args</span><span class="p">.</span><span class="nx">ids</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">args</span><span class="p">.</span><span class="nx">ids</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1">// Prompt text via x-confirm:</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">registerTool</span><span class="p">({</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"activate_project"</span><span class="p">,</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Activate the current project."</span><span class="p">,</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="nx">parameters</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span><span class="w"> </span><span class="nx">properties</span><span class="o">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="p">[</span><span class="nx">X_DESTRUCTIVE_KEY</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nx">X_CONFIRM_KEY</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="s2">"Activate this project?"</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="nx">handler</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">activate</span><span class="p">(),</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1">// Per-call: confirm a delete only when it would remove more than one row.</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">confirmPredicate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">args</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nx">name</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"delete_rows"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">Array</span><span class="p">.</span><span class="nx">isArray</span><span class="p">(</span><span class="nx">args</span><span class="p">.</span><span class="nx">ids</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">args</span><span class="p">.</span><span class="nx">ids</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1">// Prompt text via x-confirm:</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">registerTool</span><span class="p">({</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"activate_project"</span><span class="p">,</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Activate the current project."</span><span class="p">,</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span><span class="nx">parameters</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span><span class="w"> </span><span class="nx">properties</span><span class="o">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="p">[</span><span class="nx">X_DESTRUCTIVE_KEY</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nx">X_CONFIRM_KEY</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="s2">"Activate this project?"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="nx">handler</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">activate</span><span class="p">(),</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">});</span>
 </code></pre></div>
 <p>The confirmation card gates <strong>client-registered</strong> tools <em>before</em> they run. A <strong>server-side</strong>
 tool runs on the server, so the browser can't intercept it the same way — that is what the
@@ -2884,9 +2967,9 @@ call spelled out — <code>Approve create_event({"title": "Design sync", …})?<
 something to put in front of a person. A server can supply its own wording as <strong><code>x-confirm</code> in the
 interrupt's <code>metadata</code></strong>, the same key a client-side confirmation reads off the tool's schema, and
 the card prefers it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"int-1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tool_call"</span><span class="p">,</span><span class="w"> </span><span class="nt">"toolCallId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"call-1"</span><span class="p">,</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Approve create_event({\"title\": \"Design sync\"})?"</span><span class="p">,</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"x-confirm"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Book Design sync on Friday at 14:00?"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"int-1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tool_call"</span><span class="p">,</span><span class="w"> </span><span class="nt">"toolCallId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"call-1"</span><span class="p">,</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Approve create_event({\"title\": \"Design sync\"})?"</span><span class="p">,</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"x-confirm"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Book Design sync on Friday at 14:00?"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>Anything non-string or blank under that key is ignored in favour of <code>message</code>, and with neither the
 card falls back to <code>strings.approvalPrompt</code>.</p>
@@ -2904,8 +2987,8 @@ if your page renders the data it touched, listen for
 via <code>chat.approvalRenderer</code> — given the request (<code>message</code> + <code>toolName</code>) and a Stop <code>AbortSignal</code>,
 render your own UI and resolve <code>true</code>/<code>false</code>. A renderer is called <strong>once per interrupt,
 concurrently</strong>, so a host that can only ask one thing at a time should queue inside it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approvalRenderer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nx">myConfirmDialog</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">message</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="sb">`Run </span><span class="si">${</span><span class="nx">request</span><span class="p">.</span><span class="nx">toolName</span><span class="si">}</span><span class="sb">?`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approvalRenderer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nx">myConfirmDialog</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">message</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="sb">`Run </span><span class="si">${</span><span class="nx">request</span><span class="p">.</span><span class="nx">toolName</span><span class="si">}</span><span class="sb">?`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
 <p><strong>A renderer that throws or rejects falls back to the built-in card</strong> for that interrupt, with a
 <code>console.warn</code> naming it. The renderer decides how the question looks, not whether it is asked, so
@@ -2916,7 +2999,7 @@ wait resolves as denied, as the built-in card does on the same signal, with no c
 <p>Set <code>chat.askUser = true</code> to offer the agent a built-in <code>ask_user</code> frontend tool. When the agent
 calls it, the element renders an <strong>inline question card</strong> (a <code>&lt;div class="question"&gt;</code>) via
 <a href="https://github.com/Artui/agents-web-components/blob/main/src/ui/interrupts/question_card.ts"><code>requestQuestion</code></a> and returns the user's answer as the tool result:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">askUser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// opt in; off by default so the tool catalog is unchanged otherwise</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">askUser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// opt in; off by default so the tool catalog is unchanged otherwise</span>
 </code></pre></div>
 <p><code>ask_user(question, options?, allow_custom?)</code> renders <code>options</code> as radio buttons, adds a free-text
 field when <code>allow_custom</code> is set (or when no options are given), and feeds the chosen or typed
@@ -2934,13 +3017,13 @@ question with an empty answer.</p>
   and an <code>AbortSignal</code> (fired on Stop), render anything — a native modal, a framework component —
   and resolve with the answer (empty string = no answer). The built-in card is bypassed entirely.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1">// Level 1+2: restyle the built-in card.</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">submit</span><span class="o">:</span><span class="w"> </span><span class="s2">"Answer"</span><span class="p">,</span><span class="w"> </span><span class="nx">answerPlaceholder</span><span class="o">:</span><span class="w"> </span><span class="s2">"Type here…"</span><span class="w"> </span><span class="p">};</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1">// ag-ui-chat::part(question) { border-radius: 0; }</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1">// Level 3: replace the card with your own UI.</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">askUserRenderer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="nx">myModal</span><span class="p">.</span><span class="nx">ask</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">question</span><span class="p">,</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">options</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">allowCustom</span><span class="o">:</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">allowCustom</span><span class="p">,</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1">// Level 1+2: restyle the built-in card.</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">submit</span><span class="o">:</span><span class="w"> </span><span class="s2">"Answer"</span><span class="p">,</span><span class="w"> </span><span class="nx">answerPlaceholder</span><span class="o">:</span><span class="w"> </span><span class="s2">"Type here…"</span><span class="w"> </span><span class="p">};</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1">// ag-ui-chat::part(question) { border-radius: 0; }</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1">// Level 3: replace the card with your own UI.</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">askUserRenderer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">  </span><span class="nx">myModal</span><span class="p">.</span><span class="nx">ask</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">question</span><span class="p">,</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">options</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">allowCustom</span><span class="o">:</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">allowCustom</span><span class="p">,</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
 <p><strong>A renderer that throws or rejects falls back to the built-in card</strong> for that call, with a
 <code>console.warn</code> naming the tool call. As with <code>approvalRenderer</code>, the renderer decides how the
@@ -3008,14 +3091,14 @@ operations a tool handler typically wants:</p>
   instead. Set them wherever they inherit to the elements the agent touches, usually <code>:root</code>. The
   ring colour is the one exception, read from the widget as well; see
   <a href="#ring-colour">Ring colour</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-ring-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#0f766e</span><span class="p">;</span><span class="w"> </span><span class="c">/* also read from ag-ui-chat; see Ring colour */</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-scrim</span><span class="p">:</span><span class="w"> </span><span class="nb">rgba</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span><span class="w"> </span><span class="mf">0.45</span><span class="p">);</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-gradient</span><span class="p">:</span><span class="w"> </span><span class="nb">linear-gradient</span><span class="p">(</span><span class="mi">115</span><span class="kt">deg</span><span class="p">,</span><span class="w"> </span><span class="kc">transparent</span><span class="w"> </span><span class="mi">20</span><span class="kt">%</span><span class="p">,</span><span class="w"> </span><span class="mh">#4f46e5</span><span class="w"> </span><span class="mi">50</span><span class="kt">%</span><span class="p">,</span><span class="w"> </span><span class="kc">transparent</span><span class="w"> </span><span class="mi">80</span><span class="kt">%</span><span class="p">);</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-ring-width</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w">    </span><span class="c">/* unitless; px */</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-flow-ms</span><span class="p">:</span><span class="w"> </span><span class="mi">2400</span><span class="p">;</span><span class="w">    </span><span class="c">/* one pass of the gradient */</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-z-index</span><span class="p">:</span><span class="w"> </span><span class="mi">2147483001</span><span class="p">;</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-ring-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#0f766e</span><span class="p">;</span><span class="w"> </span><span class="c">/* also read from ag-ui-chat; see Ring colour */</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-scrim</span><span class="p">:</span><span class="w"> </span><span class="nb">rgba</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span><span class="w"> </span><span class="mf">0.45</span><span class="p">);</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-gradient</span><span class="p">:</span><span class="w"> </span><span class="nb">linear-gradient</span><span class="p">(</span><span class="mi">115</span><span class="kt">deg</span><span class="p">,</span><span class="w"> </span><span class="kc">transparent</span><span class="w"> </span><span class="mi">20</span><span class="kt">%</span><span class="p">,</span><span class="w"> </span><span class="mh">#4f46e5</span><span class="w"> </span><span class="mi">50</span><span class="kt">%</span><span class="p">,</span><span class="w"> </span><span class="kc">transparent</span><span class="w"> </span><span class="mi">80</span><span class="kt">%</span><span class="p">);</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-ring-width</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w">    </span><span class="c">/* unitless; px */</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-flow-ms</span><span class="p">:</span><span class="w"> </span><span class="mi">2400</span><span class="p">;</span><span class="w">    </span><span class="c">/* one pass of the gradient */</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span><span class="nv">--ag-ui-highlight-z-index</span><span class="p">:</span><span class="w"> </span><span class="mi">2147483001</span><span class="p">;</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>ringWidth</code> and <code>flowMs</code> options override the tokens per call; <code>color</code>, <code>padding</code> and <code>radius</code>
   have no token because they are per-target rather than per-theme. The overlay's own styles are
@@ -3033,9 +3116,9 @@ rarely what you want just to <em>point at</em> something — it takes focus off 
 validation on whatever the user was mid-edit in, and can close an open menu. Reach for <code>flash(el)</code>
 to highlight, and keep <code>focusWithFlash(el)</code> for the case where the agent is about to type. Either
 way you can be explicit with <code>focus</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">await</span><span class="w"> </span><span class="nx">flash</span><span class="p">(</span><span class="nx">el</span><span class="p">);</span><span class="w">                            </span><span class="c1">// highlight, focus untouched</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="k">await</span><span class="w"> </span><span class="nx">focusWithFlash</span><span class="p">(</span><span class="nx">el</span><span class="p">);</span><span class="w">                   </span><span class="c1">// highlight and take focus</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">await</span><span class="w"> </span><span class="nx">focusWithFlash</span><span class="p">(</span><span class="nx">el</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">focus</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// same as flash(el)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">await</span><span class="w"> </span><span class="nx">flash</span><span class="p">(</span><span class="nx">el</span><span class="p">);</span><span class="w">                            </span><span class="c1">// highlight, focus untouched</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="k">await</span><span class="w"> </span><span class="nx">focusWithFlash</span><span class="p">(</span><span class="nx">el</span><span class="p">);</span><span class="w">                   </span><span class="c1">// highlight and take focus</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="k">await</span><span class="w"> </span><span class="nx">focusWithFlash</span><span class="p">(</span><span class="nx">el</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">focus</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// same as flash(el)</span>
 </code></pre></div>
 <p><code>focusWithFlash</code> focuses with <code>preventScroll: true</code>, so it cannot fight a smooth scroll that is
 still in flight.</p>
@@ -3066,8 +3149,8 @@ box: a white field on a dark page is ringed on the dark page. Background images 
 ring takes the first of these that holds 3:1 there (WCAG 2.4.13): the accent as the chat resolves
 it, the other half of the chat's <code>light-dark()</code> pair, or the accent stepped toward black or white.
 Steps 1 to 3 are a host's own choice and are drawn as given, contrast or not.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c">/* Rings in the brand colour, whatever the widget's accent. */</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-highlight-ring-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#0f766e</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c">/* Rings in the brand colour, whatever the widget's accent. */</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-highlight-ring-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#0f766e</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>The halo of <code>pressThenClick</code> and <code>toggleControl</code> is the chosen colour at 40%. "The chat" is the
 most recently connected <code>&lt;ag-ui-chat&gt;</code>; on a page with two, pass the one acting as the <code>chat</code>
@@ -3076,7 +3159,7 @@ option (<code>RingOwnerOptions</code>, which every ring-drawing primitive and <c
 <p>Two built-in client tools let the agent perform common page interactions without every host
 re-implementing them. They are <strong>opt-in</strong> via <code>data-page-actions</code> — a comma list of the tokens you
 want — so you control the agent's interaction surface:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-page-actions</span><span class="o">=</span><span class="s">"scroll,drag"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-page-actions</span><span class="o">=</span><span class="s">"scroll,drag"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
 <li><strong><code>scroll_to</code></strong> — scroll a target into view. <code>target</code> is <code>"top"</code>, <code>"bottom"</code>, or a CSS selector
@@ -3121,7 +3204,7 @@ says it is busy. It cannot wait for one that does not.</p>
 null</code>, defaulting to <code>document.querySelector</code> (which reaches into open shadow roots only for a
 <a href="../host-seams/#reading-the-page-pagemapfrom"><code>pageMapFrom</code> handle</a>). A host with a page map overrides it to map its own
 element ids (the same way the DOM-driver primitives are wrapped with environment-aware lookups):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">resolvePageTarget</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">myPageMap</span><span class="p">.</span><span class="nx">elementFor</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">resolvePageTarget</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">myPageMap</span><span class="p">.</span><span class="nx">elementFor</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span>
 </code></pre></div>
 <p><strong>Destructiveness.</strong> Page actions are <em>not</em> stamped <code>x-destructive</code> — a drag rearranges transient
 state, and the durable change happens at the page's explicit commit (a Save), which stays in the

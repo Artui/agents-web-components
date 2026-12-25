@@ -449,7 +449,7 @@ export const SCENARIOS = [
     title: "Saved widgets",
     since: "0.43.0",
     summary:
-      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0), and shared or taken back where the server allows it, after one that says who will see it (0.50.0). A shared card is marked, one the viewer may not delete has no Delete, and one that cannot be shared says why (0.57.0). The page puts its own mark, initials and a link, on one of the shared cards (0.62.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0), and Print all prints the whole list as one report (0.51.0). Pin is beside its title and its other buttons under it, or where the page says (0.51.0). A card with a chart or this page's own table exports its rows as CSV, TSV or a format of the page's (0.51.0). A list that got no answer reads itself again, and says when the sign-in expired (0.51.0).",
+      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0), and shared or taken back where the server allows it, after one that says who will see it (0.50.0). A shared card is marked, one the viewer may not delete has no Delete, and one that cannot be shared says why (0.57.0). The page puts its own mark, initials and a link, on one of the shared cards (0.62.0). An empty list shows the page's own words and button (0.65.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0), and Print all prints the whole list as one report (0.51.0). Pin is beside its title and its other buttons under it, or where the page says (0.51.0). A card with a chart or this page's own table exports its rows as CSV, TSV or a format of the page's (0.51.0). A list that got no answer reads itself again, and says when the sign-in expired (0.51.0).",
     prompts: [],
     link: ["Open the widgets page", "/agents-web-components/demo/app/widget.html"],
   },
@@ -558,10 +558,10 @@ export const SCENARIOS = [
   {
     slug: "server-started-runs-poll",
     group: "Conversation",
-    title: "A run the server starts, found by data-poll-runs",
+    title: "A run the server starts, found by data-poll-runs or checkRuns()",
     since: "0.16.0",
     summary:
-      "The same server run, with no thread watch: data-poll-runs asks the open thread's run log every five seconds and joins a run it did not start.",
+      "The same server run, with no thread watch: data-poll-runs asks the open thread's run log every five seconds, or as often as data-poll-interval says, and joins a run it did not start. chat.checkRuns() asks at once, with the timer or without it.",
     prompts: [
       ["Ask to be reported back to", "Answer, then report back"],
       ["Ask for a report too short to see start", "Answer, then report in brief"],

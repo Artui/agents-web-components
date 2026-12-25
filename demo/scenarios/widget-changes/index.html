@@ -1030,7 +1030,9 @@
             <li>
               <strong>The host's own arguments (0.60.0).</strong> Tick
               <em>Own arguments</em> and publish the digest: the host draws them on the card and on
-              the confirmation, where it is told a person is asked, and View raw still has the call.
+              the confirmation, where it is told a person is asked, and View raw still has the call. On a
+              server tool's approval it draws <em>Create an event</em> in the list's place, and Edit
+              still opens the card's own fields (0.65.0).
             </li>
             <li>
               <strong>The host's own confirmation (0.64.0).</strong> Set <em>Confirmation asked by</em> to
@@ -1211,6 +1213,14 @@
       </section>
 
       <section data-scenario="task-control" hidden>
+        <div class="panel">
+          <h2>Page CSS</h2>
+          <div class="controls">
+            <label class="ctl check" title="::part() rules for the states named as parts, from app/state-styles.js: each row is outlined by what its task is doing"
+              ><span>Style the states</span> <input type="checkbox" class="state-parts"
+            /></label>
+          </div>
+        </div>
         <div class="notes">
           <h2>What to look at</h2>
           <ul>
@@ -1875,6 +1885,51 @@
             <li>
               <strong>Both placements at both widths.</strong> Floating and embedded, at about 360px
               and at desktop width: the chip row, the Stop button and the replayed answer.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-scenario="server-started-runs-poll" hidden>
+        <div class="panel">
+          <h2>When the chat checks</h2>
+          <div class="controls">
+            <label class="ctl check"
+              ><span>data-poll-runs</span> <input type="checkbox" id="poll-timer" checked
+            /></label>
+            <label class="ctl"
+              ><span>data-poll-interval</span>
+              <select id="poll-interval">
+                <option value="1">1</option>
+                <option value="5" selected>5</option>
+                <option value="60">60</option>
+                <option value="0">0 (keeps 5)</option>
+              </select></label
+            >
+            <div class="ctl wide">
+              <span>Ask now</span>
+              <span class="inline">
+                <button type="button" id="poll-now">chat.checkRuns()</button>
+                <output id="poll-said">-</output>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>No timer, one call.</strong> Untick <em>data-poll-runs</em>, ask to be reported
+              back to and wait ten seconds after the answer: nothing is drawn. Press
+              <em>chat.checkRuns()</em> and the server's second run is.
+            </li>
+            <li>
+              <strong>A busy chat sends nothing.</strong> Press it while an answer streams: it says
+              <em>false</em>.
+            </li>
+            <li>
+              <strong>A wait already running.</strong> Choose 60, ask, wait ten seconds after the
+              answer, then choose 1: the run is drawn at once, not at the end of the minute.
             </li>
           </ul>
         </div>
