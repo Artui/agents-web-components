@@ -96,8 +96,10 @@ export class RemoteConversationStore implements ClientConversationStore {
   #active: string | null = null;
   /** The last list the server sent and its ETag, which a `304` confirms. */
   #listed: { readonly etag: string; readonly rows: readonly ServerThreadRow[] } | null = null;
-  /** Whether the last list carried status, so the server mounts the read route. */
-  #statusServed = false;
+  /** Whether the last list carried status, so the server mounts the read route; `null` before one. */
+  #statusServed: boolean | null = null;
+  /** Whether a restore went unanswered since a list was handed on: the next is, changed or not. */
+  #unanswered = false;
   /** Each thread read here, with the `updatedAt` it was read at: read until it moves on. */
   readonly #readAt = new Map<string, number>();
   /** Reads made before any list carried status, sent with the first one that does. */
@@ -265,11 +267,13 @@ export class RemoteConversationStore implements ClientConversationStore {
         if (rows === null) {
           return null;
         }
+        const unanswered = this.#unanswered;
+        this.#unanswered = false;
         if (listed === null) {
           handed = null;
           return rows;
         }
-        if (listed.etag === handed) {
+        if (listed.etag === handed && !unanswered) {
           return undefined;
         }
         handed = listed.etag;
@@ -277,10 +281,12 @@ export class RemoteConversationStore implements ClientConversationStore {
       },
       seen: (etag, rows) => {
         this.#seen(etag, rows);
+        this.#unanswered = false;
         handed = etag;
       },
       changed: (rows) => listener(this.#metasFrom(rows)),
-      etag: () => handed ?? null,
+      // A server sends no frame for the list a reconnect names, so none is named when it is owed.
+      etag: () => (this.#unanswered ? null : (handed ?? null)),
     });
     return watch.start();
   }
@@ -289,14 +295,21 @@ export class RemoteConversationStore implements ClientConversationStore {
    * The interrupts the server lists `threadId` as waiting on, asked again with
    * the ETag so a run answered elsewhere is not offered here. A server whose
    * listing carried no `status` has no run store, so it is not asked.
+   *
+   * Rejects when the list could not be read, unless the last one read carried no
+   * `status`. A watch then hands its next list on even if unchanged.
    */
   async waitingInterrupts(threadId: string): Promise<readonly Interrupt[]> {
     if (this.#listed !== null && !this.#statusServed) {
       return [];
     }
+    const rows = await this.#fetchThreads();
+    if (rows === null && this.#statusServed !== false) {
+      this.#unanswered = true;
+      throw new Error("The thread list could not be read, so what the run waits on is unknown.");
+    }
     // django-ag-ui lists interrupts only on a waiting row.
-    const row = (await this.#fetchThreads())?.find((listed) => listed.thread_id === threadId);
-    return row?.interrupts ?? [];
+    return rows?.find((listed) => listed.thread_id === threadId)?.interrupts ?? [];
   }
 
   #seen(etag: string | null, rows: readonly ServerThreadRow[]): void {
@@ -364,6 +377,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     }
     const response = await this.#get(`${this.#url}${encodeURIComponent(threadId)}/`);
     if (response === null || !response.ok) {
+      this.#unanswered = true;
       return null;
     }
     // A 200 whose body isn't JSON (a proxy's HTML error page, a truncated
@@ -374,6 +388,7 @@ export class RemoteConversationStore implements ClientConversationStore {
       guides_offered?: unknown;
     }>(response);
     if (body === null) {
+      this.#unanswered = true;
       return null;
     }
     // django-ag-ui 0.100.0 sends the union of the guides its runs offered; an older one, no key.

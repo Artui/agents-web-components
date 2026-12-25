@@ -85,6 +85,59 @@ describe("RemoteConversationStore watch beside other listings", () => {
     expect(got.at(-1)).toEqual(["new"]);
   });
 
+  it.each([
+    [
+      "the waiting approvals",
+      (store: RemoteConversationStore) => store.waitingInterrupts("t1"),
+      503,
+    ],
+    ["a thread", (store: RemoteConversationStore) => store.loadMessages("t1"), 503],
+    [
+      "a thread, answered with no JSON,",
+      (store: RemoteConversationStore) => store.loadMessages("t1"),
+      200,
+    ],
+  ])(
+    "hands an unchanged list on once more after a request for %s failed",
+    async (_name, ask, status) => {
+      const store = new RemoteConversationStore(URL_);
+      fetchMock.mockResolvedValueOnce(list([row("t1", "2026-01-01T00:00:01+00:00", null)], '"e1"'));
+      const got: string[][] = [];
+      const stop = store.watchThreads((t) => got.push(t.map((m) => m.threadId)), "poll");
+      await vi.advanceTimersByTimeAsync(0);
+      fetchMock.mockResolvedValueOnce(new Response("<html>", { status }));
+      await ask(store).catch(() => undefined);
+      fetchMock.mockImplementation(async () => notModified('"e1"'));
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(got).toEqual([["t1"], ["t1"]]);
+      await vi.advanceTimersByTimeAsync(10000);
+      stop();
+
+      expect(got).toHaveLength(2);
+    },
+  );
+
+  it("reconnects a stream for the whole list after a request for the approvals failed, once", async () => {
+    const store = new RemoteConversationStore(URL_);
+    const frame = `id: "e1"\ndata: ${JSON.stringify({ threads: [row("t1", "2026-01-01T00:00:01+00:00", null)] })}\n\n`;
+    const streamed = () =>
+      new Response(frame, { status: 200, headers: { "content-type": "text/event-stream" } });
+    fetchMock.mockResolvedValueOnce(streamed());
+    const stop = store.watchThreads(() => undefined, "stream");
+    await vi.advanceTimersByTimeAsync(0);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await store.waitingInterrupts("t1").catch(() => undefined);
+    fetchMock.mockImplementation(async () => streamed());
+    await vi.advanceTimersByTimeAsync(10000);
+    stop();
+    const named = fetchMock.mock.calls.map(([, init]) =>
+      new Headers((init as RequestInit).headers).get("Last-Event-ID"),
+    );
+
+    // The watch, the failed request, then the two reconnects.
+    expect(named).toEqual([null, null, null, '"e1"']);
+  });
+
   it("asks a stream watch started after a listing for the list from the start", async () => {
     fetchMock.mockResolvedValueOnce(list([row("t1", "2026-01-01T00:00:01+00:00", null)], '"e1"'));
     const store = new RemoteConversationStore(URL_);

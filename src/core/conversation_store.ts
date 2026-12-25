@@ -189,7 +189,9 @@ export interface ClientConversationStore {
   ): () => void;
   /**
    * The interrupts a thread's run is parked on, as the server lists them now;
-   * empty when it is not waiting, or the store cannot tell.
+   * empty when it is not waiting, or the store keeps no such thing. A store that
+   * could not ask this time rejects: the thread is then drawn with its approval
+   * unknown, rather than as a run that ended.
    *
    * Optional: asked when a thread is restored, so a run parked on an approval
    * before this page loaded can be offered for the person to answer.
