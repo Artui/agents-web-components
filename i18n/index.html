@@ -3677,6 +3677,11 @@ badge.</p>
 <td>In a read-only connector's approval card, where the Always allow box would be.</td>
 </tr>
 <tr>
+<td><code>approvalToolAsks</code></td>
+<td><code>Every call to this tool asks you first.</code></td>
+<td>In the approval card of a connector's tool the user may not always allow, where the box would be.</td>
+</tr>
+<tr>
 <td><code>approvalAlwaysAllow</code></td>
 <td><code>Always allow {tool}</code></td>
 <td>The box on a connector call's approval card that stops its tool asking. Token: <code>{tool}</code>.</td>
@@ -4122,6 +4127,16 @@ badge.</p>
 <td>The connectors panel.</td>
 </tr>
 <tr>
+<td><code>connectorSignOutPrompt</code></td>
+<td><code>Sign everyone out of {name}?</code></td>
+<td>The question an editor's Sign out asks where the credential is everyone's: <code>{name}</code>.</td>
+</tr>
+<tr>
+<td><code>connectorSignOutShared</code></td>
+<td><code>Everyone loses the connection until an editor connects it again.</code></td>
+<td>Under that question: what signing out does to everyone else.</td>
+</tr>
+<tr>
 <td><code>connectorTeamConnected</code></td>
 <td><code>Connected for the team</code></td>
 <td>A shared credential an editor connected.</td>
@@ -4159,7 +4174,7 @@ badge.</p>
 <tr>
 <td><code>connectorSignedOut</code></td>
 <td><code>Signed out of {name}</code></td>
-<td>Announced on the list: <code>{name}</code>.</td>
+<td>Announced on the list, or on an editor's screen: <code>{name}</code>.</td>
 </tr>
 <tr>
 <td><code>connectorMemberSignedIn</code></td>

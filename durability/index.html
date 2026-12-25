@@ -2410,7 +2410,7 @@ makes, and without a <code>wait</code> it polls every five seconds:</p>
 <a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="w">  </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="c1">// retryUnauthorized</span>
 <a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">  </span><span class="nx">everyThirtySeconds</span><span class="p">,</span>
 <a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="p">);</span>
-<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"data-thread-status"</span><span class="p">,</span><span class="w"> </span><span class="s2">"poll"</span><span class="p">);</span><span class="w"> </span><span class="c1">// after the store, which this starts watching</span>
+<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"data-thread-status"</span><span class="p">,</span><span class="w"> </span><span class="s2">"poll"</span><span class="p">);</span>
 </code></pre></div>
 <p>A <code>PollWait</code> is given <code>run</code>, which makes the next poll, and no duration. It calls <code>run</code> once, when
 its wait is over, and returns a function that cancels the wait. The watch calls that function when
@@ -2418,9 +2418,11 @@ it stops, which can be after <code>run</code> was called. It polls at once when 
 after each poll, a failed one too, so the time a request takes comes on top of yours. The watch
 does not pause for a hidden tab. Under <code>data-thread-status="stream"</code>, <code>wait</code> counts only where the
 server answers with JSON: a dropped stream is opened again after five seconds.</p>
-<p>Assigning a store starts no watch: the element starts one as it connects, and when
-<code>data-thread-status</code> is set. Leave <code>data-threads-url</code> off this element. Where it is set, connecting
-wraps your store in one the element makes, which polls as <code>data-poll-interval</code> says.</p>
+<p>The two lines can come in either order, before the element connects or after. While it is
+connected, the watch <code>data-thread-status</code> asks for is on the store it has: assigning another stops
+the old store's watch and starts one on the new store. The conversation on screen stays as it is.
+Leave <code>data-threads-url</code> off this element. Where it is set, connecting wraps your store in one the
+element makes, which polls as <code>data-poll-interval</code> says.</p>
 <p><code>RemoteConversationStore.local</code> <em>(read-only)</em> is the store it keeps the client-only state in (the
 thread pointer and the navigation checkpoint): the third constructor argument, a
 <code>SessionStorageStore</code> by default. A host wrapping the chat's store reads it to reach what the

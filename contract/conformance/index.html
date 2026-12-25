@@ -2272,7 +2272,7 @@ message), then each configured surface's routes, in the route map's order. The r
 that later routes use for <code>{thread}</code> and <code>{run}</code>. Every other placeholder is captured from an
 earlier answer (<code>{attachment}</code>, and <code>{skill}</code> or <code>{routine}</code> from what the kit created) or taken
 from <code>--param</code>: <code>{task}</code> and <code>{question}</code> for the task controls, <code>{answer}</code> and <code>{subject}</code> for
-answers, <code>{message}</code> and <code>{widget}</code> for <a href="../widgets/#the-conformance-kit">widgets</a>, <code>{trigger}</code> for <a href="../mentions/#the-conformance-kit">mentions</a> (taken from the trigger list unless given), <code>{delegation}</code> for the <a href="../thread-runs/#stopping-a-delegation">delegation stop</a>, <code>{server}</code> and <code>{uri}</code> for the MCP Apps bridge. <code>{uuid}</code> is neither: it is a fresh UUID at
+answers, <code>{message}</code> and <code>{widget}</code> for <a href="../widgets/#the-conformance-kit">widgets</a>, <code>{trigger}</code> for <a href="../mentions/#the-conformance-kit">mentions</a> (taken from the trigger list unless given), <code>{scope}</code> for the <a href="../skill-editor/#scopes">move of a skill</a> (a scope the disabled skill's <code>scopes</code> offers, never <code>--param</code>), <code>{delegation}</code> for the <a href="../thread-runs/#stopping-a-delegation">delegation stop</a>, <code>{server}</code> and <code>{uri}</code> for the MCP Apps bridge. <code>{uuid}</code> is neither: it is a fresh UUID at
 each use (the <code>runId</code> and message <code>id</code> of a resume or fork), and a <code>--param uuid=</code> is not read. The
 fork's <code>threadId</code> is a fresh UUID too, one the kit keeps to delete the thread afterwards, never a thread id the fork's stream names. A
 route with a placeholder nobody filled reads <code>skipped</code>, naming it.</p>
@@ -2311,7 +2311,9 @@ walk writes to the widget it saved, never to that one.</p>
 <p>Some of what it creates stays behind, because no route deletes it:</p>
 <ul>
 <li><strong>One skill per run of the command</strong>, left disabled. It is named <code>agui-conformance-</code> and eight
-  hex digits, fresh each time.</li>
+  hex digits, fresh each time. Where the answer to disabling it says it is off and
+  lists <code>scopes</code>, the kit then moves it to the first of them that is not its own, so it can stay
+  behind, still disabled, where others see it. Otherwise the move reads <code>skipped</code>.</li>
 <li><strong>One routine per run of the command</strong>, left disabled, only on a server without the
   <a href="../routines/#deleting">delete route</a> or while its firing is still running. The kit deletes the
   routine it created at the end of the walk: <code>404</code> or <code>405</code> reads the route as absent, and <code>409</code>
