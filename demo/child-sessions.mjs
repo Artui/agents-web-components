@@ -12,7 +12,7 @@
 // delegate_to call, whose work no worker has started: this server holds nothing for
 // that thread, lists no row for it and answers 404, as django-ag-ui does. The person
 // mentioned `archivist`, which runs on the `assistant` configuration, so the receipt
-// names that and the call the handle. One child is
+// names both. One child is
 // parked on an approval and reads "needs you" in the parent. The offsite plan
 // is ten days old and its child is from today, which is what keeps the child in
 // the parent's date group. The orphan's parent is not listed at all.
@@ -33,9 +33,10 @@ const NOTE =
 const receipt = (agentId, threadId) =>
   JSON.stringify({ agent_id: agentId, thread_id: threadId, run_id: `run-${threadId}`, note: NOTE });
 
-// What delegate_to returns, as django-spec-agents 0.64.0 does: queued work has no run yet.
-const queued = (agentId, threadId) =>
-  JSON.stringify({ agent_id: agentId, thread_id: threadId, run_id: null, note: NOTE });
+// What delegate_to returns, as django-spec-agents 0.67.0 does: queued work has no run yet, and
+// the handle is the agent the work went to.
+const queued = (agentId, threadId, handle) =>
+  JSON.stringify({ agent_id: agentId, thread_id: threadId, run_id: null, note: NOTE, handle });
 
 const delegate = (callId, handle, task) => ({
   id: callId,
@@ -182,7 +183,7 @@ const threads = new Map([
         },
         { id: "p-r1", role: "tool", toolCallId: "p-call-1", content: receipt("researcher", "children-invoices") },
         { id: "p-r2", role: "tool", toolCallId: "p-call-2", content: receipt("supplier-check", "children-suppliers") },
-        { id: "p-r3", role: "tool", toolCallId: "p-call-3", content: queued("assistant", "children-queued") },
+        { id: "p-r3", role: "tool", toolCallId: "p-call-3", content: queued("assistant", "children-queued", "archivist") },
         { id: "p-a2", role: "assistant", content: "Two child sessions are on it, and filing waits its turn; each has its own thread." },
         // A child's report woke this thread: the wake line and the framed report are marked
         // by origin, as django-ag-ui 0.91.0 replays them, and draw as no bubble and a card.

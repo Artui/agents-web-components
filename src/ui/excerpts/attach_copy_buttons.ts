@@ -1,3 +1,4 @@
+import { nameState } from "../name_state.js";
 import type { UiStrings } from "../ui_strings.js";
 
 /** How long the button shows its "copied" confirmation before reverting. */
@@ -64,10 +65,15 @@ async function writeText(text: string): Promise<boolean> {
 }
 
 function confirm(copy: HTMLButtonElement, message: string, strings: UiStrings): void {
+  const copied = message === strings.copied;
   copy.textContent = message;
-  copy.dataset["state"] = message === strings.copied ? "copied" : "failed";
+  copy.dataset["state"] = copied ? "copied" : "failed";
+  nameState(copy, "code-copy-copied", copied);
+  nameState(copy, "code-copy-failed", !copied);
   setTimeout(() => {
     copy.textContent = strings.copyCode;
     delete copy.dataset["state"];
+    nameState(copy, "code-copy-copied", false);
+    nameState(copy, "code-copy-failed", false);
   }, CONFIRM_MS);
 }

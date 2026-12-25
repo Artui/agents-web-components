@@ -56,6 +56,14 @@ const DYNAMIC: Record<string, readonly string[]> = {
   ],
   // result_rows renderRow — the catalog's kind of a row's field; any other word of a server's is its own.
   result_rows: ["tool-card-field-kind-moment", "tool-card-field-kind-duration"],
+  // approval_fields buildApprovalFields: the kind of control an argument is edited in.
+  approval_fields: [
+    "approval-field-kind-text",
+    "approval-field-kind-number",
+    "approval-field-kind-checkbox",
+    "approval-field-kind-select",
+    "approval-field-kind-date",
+  ],
   // ag_ui_chat #appendNotice(icon, text, kind).
   run_notice: [
     "run-notice",
@@ -255,7 +263,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 31, variable: 4 };
+const RUNTIME_ASSEMBLED = { template: 32, variable: 4 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

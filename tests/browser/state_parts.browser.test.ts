@@ -3,6 +3,9 @@ import { userEvent } from "vitest/browser";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { VoiceInput } from "../../src/ui/composer/voice_input.js";
+import { attachCopyButtons } from "../../src/ui/excerpts/attach_copy_buttons.js";
+import { buildApprovalFields } from "../../src/ui/interrupts/approval_fields.js";
 import { PlaceChip } from "../../src/ui/place/place_chip.js";
 import { ChildSessionLink } from "../../src/ui/progress/child_session_link.js";
 import type { ChildSessionMessage } from "../../src/ui/progress/child_session_message.js";
@@ -34,6 +37,7 @@ import {
 } from "../helpers/export_widget.js";
 
 import { type Emit, makeFakeAgent } from "../helpers/fake_agent.js";
+import { installFakeMedia } from "../helpers/fake_media.js";
 import { MentionsServer } from "../helpers/mentions_server.js";
 
 /**
@@ -92,7 +96,7 @@ function hosted(...nodes: readonly Node[]): HTMLElement {
 }
 
 it("names a child session's link while the child waits on a person, and only then", () => {
-  const receipt = { agentId: "helper", threadId: "c1", runId: null };
+  const receipt = { agentId: "helper", threadId: "c1", handle: null };
   const link = new ChildSessionLink(receipt, null, () => {});
   const host = hosted(link.element);
   const waiting = () => reached(host, "div::part(child-session-link-waiting)");
@@ -667,4 +671,122 @@ it("tells an input's warning from an error, and leaves its control valid", () =>
   expect(reached(host, "div::part(a2ui-text-field-message-warning)")).toHaveLength(1);
   expect(reached(host, "div::part(a2ui-text-field-message-error)")).toEqual([]);
   expect(reached(host, "div::part(a2ui-text-field-input-invalid)")).toEqual([]);
+});
+
+it("names the mic button while it records and while the clip is transcribed", async () => {
+  const media = installFakeMedia();
+  try {
+    let answer: (text: string) => void = () => {};
+    const transcribe = () =>
+      new Promise<string>((resolve) => {
+        answer = resolve;
+      });
+    const voice = new VoiceInput({ transcribe, onText: () => {} });
+    const host = hosted(voice.element);
+    const states = () =>
+      ["", "-recording", "-transcribing"].filter(
+        (state) => reached(host, `div::part(voice-button${state})`).length === 1,
+      );
+    expect(states()).toEqual([""]);
+    voice.element.click();
+    await vi.waitFor(() => expect(voice.element.dataset["state"]).toBe("recording"));
+    expect(states()).toEqual(["", "-recording"]);
+    voice.element.click();
+    await vi.waitFor(() => expect(voice.element.dataset["state"]).toBe("transcribing"));
+    expect(states()).toEqual(["", "-transcribing"]);
+    answer("hello");
+    await vi.waitFor(() => expect(voice.element.dataset["state"]).toBe("idle"));
+    expect(states()).toEqual([""]);
+  } finally {
+    media.restore();
+  }
+});
+
+it("names the length counter while the text is past the limit", () => {
+  const el = chat();
+  el.setAttribute("maxlength", "10");
+  document.body.append(el);
+  const counter = el.shadowRoot?.querySelector(".composer-counter") as HTMLElement;
+  const over = () => reached(el, "ag-ui-chat::part(composer-counter-over)");
+  el.draft = "123456789";
+  expect(counter.dataset["state"]).toBe("near");
+  expect(over()).toEqual([]);
+  expect(reached(el, "ag-ui-chat::part(composer-counter)")).toEqual([counter]);
+  el.draft = "12345678901";
+  expect(counter.dataset["state"]).toBe("over");
+  expect(over()).toEqual([counter]);
+  expect(reached(el, "ag-ui-chat::part(composer-counter)")).toEqual([counter]);
+  // Straight to hidden, with no stop at near.
+  el.draft = "";
+  expect(over()).toEqual([]);
+});
+
+it("names what came of a press on a code block's Copy button, until it reverts", async () => {
+  const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  try {
+    const bubble = document.createElement("div");
+    bubble.innerHTML = "<pre><code>x = 1</code></pre>";
+    attachCopyButtons(bubble, DEFAULT_UI_STRINGS);
+    const copy = bubble.querySelector("button") as HTMLButtonElement;
+    const host = hosted(bubble);
+    const states = () =>
+      ["", "-copied", "-failed"].filter(
+        (state) => reached(host, `div::part(code-copy${state})`)[0] === copy,
+      );
+    expect(states()).toEqual([""]);
+    copy.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(copy.dataset["state"]).toBe("copied");
+    expect(states()).toEqual(["", "-copied"]);
+    // Refused before the first answer reverts, so one name takes the other's place.
+    write.mockRejectedValue(new Error("denied"));
+    copy.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(copy.dataset["state"]).toBe("failed");
+    expect(states()).toEqual(["", "-failed"]);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(copy.dataset["state"]).toBeUndefined();
+    expect(states()).toEqual([""]);
+  } finally {
+    vi.useRealTimers();
+    write.mockRestore();
+  }
+});
+
+it("names an approval field by its control, and the control that refused", () => {
+  const args = { note: "hi", seats: 4, projector: true, room: "oak", day: "2026-08-14" };
+  const displays = new Map([
+    ["room", { choices: [{ const: "oak" }, { const: "elm" }] }],
+    ["day", { format: "date" }],
+  ]);
+  const build = (previous?: ReturnType<typeof buildApprovalFields>) =>
+    buildApprovalFields(args, displays, DEFAULT_UI_STRINGS, previous ?? undefined);
+  const form = build();
+  const root = form?.root as HTMLElement;
+  const host = hosted(root);
+  const row = (key: string) => host.shadowRoot?.querySelector(`[data-key="${key}"]`);
+  const kind = (name: string) => reached(host, `div::part(approval-field-kind-${name})`);
+  expect(kind("text")).toEqual([row("note")]);
+  expect(kind("number")).toEqual([row("seats")]);
+  expect(kind("checkbox")).toEqual([row("projector")]);
+  expect(kind("select")).toEqual([row("room")]);
+  expect(kind("date")).toEqual([row("day")]);
+  expect(reached(host, "div::part(approval-field)")).toEqual(Object.keys(args).map(row));
+
+  const invalid = () => reached(host, "div::part(approval-field-input-invalid)");
+  const seats = row("seats")?.querySelector("input") as HTMLInputElement;
+  expect(invalid()).toEqual([]);
+  seats.value = "";
+  form?.read();
+  expect(invalid()).toEqual([seats]);
+  expect(reached(host, "div::part(approval-field-input)")).toHaveLength(5);
+  // The same control in a form built over this one is still the one that refused.
+  const next = build(form);
+  root.replaceWith(next?.root as HTMLElement);
+  expect(invalid()).toEqual([seats]);
+  expect(reached(host, "div::part(approval-field-input)")).toHaveLength(5);
+  seats.value = "6";
+  next?.read();
+  expect(invalid()).toEqual([]);
 });

@@ -36,6 +36,14 @@ const MARK = {
   "export-status-failed": "#dc2626",
   "delete-status-failed": "#dc2626",
   "share-status-failed": "#dc2626",
+  "voice-button-recording": "#2563eb",
+  "voice-button-transcribing": "#d97706",
+  "composer-counter-over": "#dc2626",
+  "code-copy-copied": "#059669",
+  "code-copy-failed": "#dc2626",
+  "approval-field-kind-checkbox": "#7c3aed",
+  "approval-field-kind-date": "#2563eb",
+  "approval-field-input-invalid": "#dc2626",
 };
 const TAGS = ["ag-ui-chat", "ag-ui-widget", "ag-ui-widgets"];
 

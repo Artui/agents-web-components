@@ -3,6 +3,7 @@
 import DOMPurify, { type Config, type DOMPurify as Purifier } from "dompurify";
 import { Marked } from "marked";
 import { measureNesting } from "./measure_nesting.js";
+import { readMarkdown } from "./read_markdown.js";
 
 // A local instance, so configuration never leaks into a host's deduped `marked`.
 // Never mutated; per-call construction would re-pay setup on every streaming render.
@@ -187,13 +188,13 @@ const MAX_OPEN_ELEMENTS = 1_000;
 const MAX_REOPENING = 2_000_000;
 
 /**
- * marked recurses once per nesting level, so a deeply nested text overflows the stack. It is
- * then drawn as typed: a throw here would also take the messages drawn with it. So is one whose
- * HTML nests or reopens too much for the browser, which hangs or crashes on it and throws nothing.
+ * {@link readMarkdown} throws on a text that nests too deep or takes too long to read. It is then
+ * drawn as typed: a throw here would also take the messages drawn with it. So is one whose HTML
+ * nests or reopens too much for the browser, which hangs or crashes on it and throws nothing.
  */
 function parsed(text: string): string {
   try {
-    const html = parser.parse(text, { async: false });
+    const html = parser.parser(readMarkdown(text));
     const { open, reopening } = measureNesting(html);
     return open > MAX_OPEN_ELEMENTS || reopening > MAX_REOPENING ? asTyped(text) : html;
   } catch {
@@ -209,7 +210,7 @@ function parsed(text: string): string {
  * handlers, `javascript:` URLs, `data-*`/`aria-*`, and every class but a code
  * fence's `language-*` hint. Links come out with `target="_blank"` and
  * `rel="noopener noreferrer"`. A text nested too deeply for the parser or the browser,
- * or with too many formatting tags left open, comes out escaped instead, through the same sanitiser.
+ * too slow to read, or with too many formatting tags left open, comes out escaped instead, through the same sanitiser.
  *
  * The returned string is the sanitiser's own output, trimmed. Nothing edits it
  * afterwards, so what a caller inserts is what DOMPurify approved.

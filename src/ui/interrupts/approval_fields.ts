@@ -1,4 +1,5 @@
 import type { ArgumentDisplay, ArgumentDisplays } from "../../tools/parse_argument_displays.js";
+import { nameState } from "../name_state.js";
 import { labelKeys } from "../progress/label_keys.js";
 import type { UiStrings } from "../ui_strings.js";
 import { escapeUnseen } from "./escape_unseen.js";
@@ -66,6 +67,16 @@ function stateOf(control: Field["control"]): string {
   return control instanceof HTMLInputElement && control.type === "checkbox"
     ? String(control.checked)
     : control.value;
+}
+
+/** Mark whether `control` refuses what it holds, for a screen reader and by a part for a page's CSS. */
+function markInvalid(control: Field["control"], invalid: boolean): void {
+  if (invalid) {
+    control.setAttribute("aria-invalid", "true");
+  } else {
+    control.removeAttribute("aria-invalid");
+  }
+  nameState(control, "approval-field-input-invalid", invalid);
 }
 
 /** A number field; empty or unreadable text refuses rather than sending zero. */
@@ -196,7 +207,7 @@ export function buildApprovalFields(
     }
     const row = document.createElement("label");
     row.className = "approval-field";
-    row.setAttribute("part", "approval-field");
+    row.setAttribute("part", `approval-field approval-field-kind-${field.kind}`);
     row.setAttribute("data-key", key);
     row.setAttribute("data-kind", field.kind);
     const text = document.createElement("span");
@@ -204,7 +215,8 @@ export function buildApprovalFields(
     text.setAttribute("part", "approval-field-label");
     text.textContent = label;
     field.control.classList.add("approval-field-input");
-    field.control.setAttribute("part", "approval-field-input");
+    // Added rather than set: a control kept from `previous` may be named invalid.
+    nameState(field.control, "approval-field-input", true);
     row.append(text, field.control);
     root.append(row);
     fields.set(key, { field, label, shown: kept?.shown ?? stateOf(field.control) });
@@ -224,7 +236,7 @@ export function buildApprovalFields(
     },
     read: () => {
       for (const { field } of fields.values()) {
-        field.control.removeAttribute("aria-invalid");
+        markInvalid(field.control, false);
       }
       const out: [string, unknown][] = [];
       for (const [key, value] of Object.entries(args)) {
@@ -237,7 +249,7 @@ export function buildApprovalFields(
         }
         const read = entry.field.read();
         if (read === null) {
-          entry.field.control.setAttribute("aria-invalid", "true");
+          markInvalid(entry.field.control, true);
           return { invalid: entry.label, control: entry.field.control };
         }
         out.push([key, read.value]);

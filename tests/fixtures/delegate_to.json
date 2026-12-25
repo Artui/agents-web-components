@@ -1,7 +1,7 @@
 {
   "generator": "scripts/record_delegate_to_fixture.py",
-  "djangoAgUi": "0.124.0",
-  "djangoSpecAgents": "0.66.0",
+  "djangoAgUi": "0.125.0",
+  "djangoSpecAgents": "0.67.0",
   "pydanticAi": "2.84.0",
   "canonicalized": [
     "messageId",
@@ -9,7 +9,7 @@
     "threadId of the child",
     "timestamp"
   ],
-  "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"delegate_to\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{\\\"handle\\\":\\\"resea\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"rcher\\\",\\\"task\\\":\\\"Check the \"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"March invoices\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"{\\\"agent_id\\\":\\\"assistant\\\",\\\"thread_id\\\":\\\"child-1\\\",\\\"run_id\\\":null,\\\"note\\\":\\\"The child session is running in its own thread. This is an acceptance receipt, not a result. Do not claim completion or invent findings. Its report will be delivered after it settles.\\\"}\",\"role\":\"tool\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m2\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m2\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c2\",\"toolCallName\":\"collect\",\"parentMessageId\":\"m2\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c2\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c2\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m3\",\"toolCallId\":\"c2\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m4\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m5\",\"role\":\"user\",\"metadata\":{\"origin\":\"task_output\",\"task\":{\"taskId\":\"child-1\",\"threadId\":\"child-1\",\"agentName\":\"assistant\",\"outcome\":\"ok\",\"body\":\"All four are paid.\"}},\"content\":\"<task_output task_id=\\\"child-1\\\" agent_name=\\\"assistant\\\">\\nAll four are paid.\\n</task_output>\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m6\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m6\",\"delta\":\"The researcher is done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m6\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"outcome\":{\"type\":\"success\"}}\n\n",
+  "sse": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m0\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"delegate_to\",\"parentMessageId\":\"m0\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{\\\"handle\\\":\\\"resea\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"rcher\\\",\\\"task\\\":\\\"Check the \"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"March invoices\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m1\",\"toolCallId\":\"c1\",\"content\":\"{\\\"agent_id\\\":\\\"assistant\\\",\\\"thread_id\\\":\\\"child-1\\\",\\\"run_id\\\":null,\\\"note\\\":\\\"The child session is running in its own thread. This is an acceptance receipt, not a result. Do not claim completion or invent findings. Its report will be delivered after it settles.\\\",\\\"handle\\\":\\\"researcher\\\"}\",\"role\":\"tool\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m2\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m2\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c2\",\"toolCallName\":\"collect\",\"parentMessageId\":\"m2\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c2\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c2\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"m3\",\"toolCallId\":\"c2\",\"content\":\"ok\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"m4\",\"activityType\":\"pydantic_ai_enqueued_messages\",\"content\":{\"messages\":[{\"id\":\"m5\",\"role\":\"user\",\"metadata\":{\"origin\":\"task_output\",\"task\":{\"taskId\":\"child-1\",\"threadId\":\"child-1\",\"agentName\":\"assistant\",\"outcome\":\"ok\",\"body\":\"All four are paid.\"}},\"content\":\"<task_output task_id=\\\"child-1\\\" agent_name=\\\"assistant\\\">\\nAll four are paid.\\n</task_output>\"}]}}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"m6\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"m6\",\"delta\":\"The researcher is done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::_drive\"},\"messageId\":\"m6\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"outcome\":{\"type\":\"success\"}}\n\n",
   "stored": [
     {
       "id": "u1",
@@ -33,7 +33,86 @@
     {
       "id": "m1",
       "role": "tool",
-      "content": "{\"agent_id\":\"assistant\",\"thread_id\":\"child-1\",\"run_id\":null,\"note\":\"The child session is running in its own thread. This is an acceptance receipt, not a result. Do not claim completion or invent findings. Its report will be delivered after it settles.\"}",
+      "content": "{\"agent_id\":\"assistant\",\"thread_id\":\"child-1\",\"run_id\":null,\"note\":\"The child session is running in its own thread. This is an acceptance receipt, not a result. Do not claim completion or invent findings. Its report will be delivered after it settles.\",\"handle\":\"researcher\"}",
+      "toolCallId": "c1"
+    },
+    {
+      "id": "m2",
+      "role": "assistant",
+      "toolCalls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "collect",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "m3",
+      "role": "tool",
+      "content": "ok",
+      "toolCallId": "c2"
+    },
+    {
+      "id": "m4",
+      "role": "activity",
+      "activityType": "pydantic_ai_enqueued_messages",
+      "content": {
+        "messages": [
+          {
+            "id": "m5",
+            "role": "user",
+            "metadata": {
+              "origin": "task_output",
+              "task": {
+                "taskId": "child-1",
+                "threadId": "child-1",
+                "agentName": "assistant",
+                "outcome": "ok",
+                "body": "All four are paid."
+              }
+            },
+            "content": "<task_output task_id=\"child-1\" agent_name=\"assistant\">\nAll four are paid.\n</task_output>"
+          }
+        ]
+      }
+    },
+    {
+      "id": "m6",
+      "role": "assistant",
+      "metadata": {
+        "model_id": "function:function::_drive"
+      },
+      "content": "The researcher is done."
+    }
+  ],
+  "approvedForAnother": [
+    {
+      "id": "u1",
+      "role": "user",
+      "content": "@researcher check the March invoices"
+    },
+    {
+      "id": "m0",
+      "role": "assistant",
+      "toolCalls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "delegate_to",
+            "arguments": "{\"handle\":\"researcher\",\"task\":\"Check the March invoices\"}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "role": "tool",
+      "content": "{\"agent_id\":\"assistant\",\"thread_id\":\"child-1\",\"run_id\":null,\"note\":\"The child session is running in its own thread. This is an acceptance receipt, not a result. Do not claim completion or invent findings. Its report will be delivered after it settles.\",\"handle\":\"writer\"}",
       "toolCallId": "c1"
     },
     {

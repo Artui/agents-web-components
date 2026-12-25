@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.67.0] — 2026-12-25
+
+### Added
+
+- **A page's CSS can style the states of the composer's controls, a code block's Copy button and an approval's edit
+  fields**, which it could see only as attributes. Each is a second name beside the element's own:
+  - `voice-button-recording` and `voice-button-transcribing` on the mic button;
+  - `composer-counter-over` on the length counter, while the text is longer than `maxlength`;
+  - `code-copy-copied` and `code-copy-failed`, for the moment the Copy button says what came of a press;
+  - under `approveWithEdits`, `approval-field-kind-text`, `-number`, `-checkbox`, `-select` or `-date` on a field, and
+    `approval-field-input-invalid` on the control Approve was refused for.
+
+  Host opt-in: none, and nothing looks different until a page styles one. Every attribute and part name stays. Your rule
+  on the plain name also beats the component's colour for the state, so write the rule for the state after it. A test
+  that finds one of these elements by its exact attribute, `[part="approval-field"]`, needs `[part~="approval-field"]`;
+  a `::part()` rule needs no change.
+
+### Fixed
+
+- **A delegated task keeps the name of the agent the person approved.** When a `delegate_to` call was approved with
+  another handle, a reload, a thread opened again or a Retry named the agent first proposed, on the link and on what
+  the agent sent back. The handle is now read from the call's receipt, which holds the agent the work went to.
+  Host opt-in: none. It needs a server that sends the receipt's `handle`, as django-spec-agents does from 0.67.0; with
+  an older one the name is read from the call, as before.
+
+- **A short message of nested blocks can no longer hold the page while its markdown is read.** The parser reads a
+  nested block again at every level, so 21 lines of 300 characters in all, each quoted one level less than the line
+  before, took over a second and each further line doubled that; so did a bullet followed by 3,200 lines of a log with
+  no blank line, and a list nested 1,000 levels took 3.6 s. A message whose nested blocks, or lines under a bullet, take
+  more than a fixed amount of work is now drawn as typed, as one whose HTML nests too deep already was, and reads as
+  typed in a thread's preview. The limit is nearly five times what the most demanding of 3,580 markdown files took.
+  Long runs of overlapping emphasis are not covered and stay slow. What reaches the limit is
+  [in the docs](https://artui.github.io/agents-web-components/messages/#markdown-rendering).
+  Host opt-in: none.
+
 ## [0.66.0] — 2026-12-25
 
 ### Added
@@ -3627,7 +3662,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.66.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.67.0...HEAD
+[0.67.0]: https://github.com/Artui/agents-web-components/compare/v0.66.0...v0.67.0
 [0.66.0]: https://github.com/Artui/agents-web-components/compare/v0.65.0...v0.66.0
 [0.65.0]: https://github.com/Artui/agents-web-components/compare/v0.64.0...v0.65.0
 [0.64.0]: https://github.com/Artui/agents-web-components/compare/v0.63.0...v0.64.0

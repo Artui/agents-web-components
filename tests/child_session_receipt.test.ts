@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { childSessionReceipt } from "../src/ui/progress/child_session_receipt.js";
+import fixture from "./fixtures/delegate_to.json";
 import {
   DELEGATE_RECEIPT_CONTENT,
   DELEGATE_REFUSAL_CONTENT,
@@ -15,14 +16,34 @@ describe("childSessionReceipt", () => {
     expect(childSessionReceipt(START_SESSION, RECEIPT_CONTENT)).toEqual({
       agentId: "researcher",
       threadId: "child-thread-1",
+      handle: null,
     });
   });
 
-  it("reads a delegate_to receipt, whose run has no id yet", () => {
+  it("reads the handle the work was given to", () => {
+    const content = fixture.approvedForAnother.find((m) => m.role === "tool")?.content as string;
+    expect(childSessionReceipt(DELEGATE_TO, content)).toEqual({
+      agentId: "assistant",
+      threadId: "child-1",
+      handle: "writer",
+    });
+  });
+
+  it.each([null, "", "  ", 7])("reads no handle off %j, and keeps the receipt", (handle) => {
+    const content = JSON.stringify({ agent_id: "assistant", thread_id: "child-1", handle });
+    expect(childSessionReceipt(DELEGATE_TO, content)).toEqual({
+      agentId: "assistant",
+      threadId: "child-1",
+      handle: null,
+    });
+  });
+
+  it("reads a delegate_to receipt of before it held a handle, whose run has no id yet", () => {
     expect(JSON.parse(DELEGATE_RECEIPT_CONTENT)).toHaveProperty("run_id", null);
     expect(childSessionReceipt(DELEGATE_TO, DELEGATE_RECEIPT_CONTENT)).toEqual({
       agentId: "assistant",
       threadId: DELEGATE_THREAD_ID,
+      handle: null,
     });
   });
 

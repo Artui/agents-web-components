@@ -18,7 +18,7 @@ import type { ChildSessionReceipt } from "./child_session_receipt.js";
 export class ChildSessionLink {
   readonly element: HTMLButtonElement;
   readonly receipt: ChildSessionReceipt;
-  /** The handle the person mentioned the agent by, `null` where the call named none. */
+  /** The handle of the agent the work was given to, `null` where nothing names one. */
   readonly handle: string | null;
 
   constructor(

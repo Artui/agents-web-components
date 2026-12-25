@@ -124,3 +124,71 @@ describe("a message of very many nested tags", () => {
     expect(await answer(preview)).toBe(true);
   }, 20_000);
 });
+
+/** `count` lines, the text of each from `line`, a function of its index. */
+const lines = (count: number, line: string): string =>
+  `Array.from({ length: ${count} }, (_, index) => ${line}).join("\\n")`;
+
+// The parser reads a nested block again at every level. Read to the end, each takes 11 s or more.
+const SLOW = [
+  ["30 lines, each quoted one level less", lines(30, `">".repeat(30 - index) + " a"`)],
+  ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
+  ["a log under a bullet", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(20000)`],
+  ["100,000 lines of it", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(100000)`],
+  ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
+] as const;
+
+describe("a message the parser is slow to read", () => {
+  it.each(SLOW)(
+    "draws %s, as typed, and the page still answers",
+    async (_name, text) => {
+      const kept = `(() => {
+        const text = ${text};
+        const bubble = document.createElement("div");
+        bubble.innerHTML = lib.renderMarkdown(text);
+        document.body.append(bubble);
+        return {
+          asTyped: bubble.textContent === text.replaceAll("\\n", ""),
+          paragraphs: bubble.querySelectorAll("p").length,
+          height: bubble.offsetHeight > 0,
+        };
+      })()`;
+      expect(await answer(kept)).toEqual({ asTyped: true, paragraphs: 1, height: true });
+    },
+    20_000,
+  );
+
+  it.each(SLOW)(
+    "reads %s, as typed in the thread preview",
+    async (_name, text) => {
+      const preview = `(() => {
+        const text = ${text};
+        return lib.markdownToText(text) === text.replace(/\\s+/g, " ").trim();
+      })()`;
+      expect(await answer(preview)).toBe(true);
+    },
+    20_000,
+  );
+});
+
+/** Texts the parser reads fast, in which each list ends where the next one starts. */
+const LISTS = [
+  ["60,000 lists of one item", `"- a\\n+ b\\n".repeat(30000)`, 60_000],
+  ["15,000 steps with bullets", `"1. Step\\n\\n- one\\n- two\\n\\n".repeat(15000)`, 45_000],
+] as const;
+
+describe("a long message of many short lists", () => {
+  it.each(LISTS)(
+    "draws %s as lists, and the page still answers",
+    async (_name, text, items) => {
+      const counted = `(() => {
+        const bubble = document.createElement("div");
+        bubble.innerHTML = lib.renderMarkdown(${text});
+        document.body.append(bubble);
+        return bubble.querySelectorAll("li").length;
+      })()`;
+      expect(await answer(counted)).toBe(items);
+    },
+    20_000,
+  );
+});

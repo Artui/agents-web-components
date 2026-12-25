@@ -71,10 +71,11 @@ export class ChildSessions {
     if (receipt === null) {
       return;
     }
-    // The result ends a call, so its arguments are whole here, live as after a reload.
+    // The receipt says who got the work, which an approval may have changed from the stored call.
+    // For one without a handle, the arguments are whole here: the result ends the call.
     const link = new ChildSessionLink(
       receipt,
-      mentionedHandle(toolName, card.approvedArgs ?? card.args),
+      receipt.handle ?? mentionedHandle(toolName, card.approvedArgs ?? card.args),
       (target) => this.#open(target.agentId, target.threadId),
     );
     this.#word(link);
