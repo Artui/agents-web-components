@@ -97,6 +97,9 @@ describe("readMarkdown", () => {
     ["code", "```\n  b\n  ```", 5000],
     ["code in tildes", "~~~\n  b\n  ~~~", 5000],
     ["lines under it", "===", 5000],
+    ["rules", "***", 5000],
+    ["rules of underscores", "_ _ _", 5000],
+    ["comments", "<!-- c -->", 5000],
   ])("reads text and %s in turn under one bullet as marked does", (_name, block, count) => {
     const text = `- a\n${`  text\n  ${block}\n`.repeat(count)}`;
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
@@ -124,6 +127,10 @@ describe("readMarkdown", () => {
     ["short lines after a long one", `- ${"a ".repeat(500_000)}\n${"b\n".repeat(2500)}`],
     ["a line after many bullets of two kinds", `${"- + ".repeat(3000)}a\nb`],
     ["more bullets with a tab, each after a line", "b\n-\t<div>\n".repeat(5000)],
+    [
+      "lines under a bullet, each before code in three backticks",
+      `- a\n${"  b\n  ```c```\n".repeat(6000)}`,
+    ],
     ["quoted headings, each before a line", "> # b\na\n".repeat(6000)],
     ["quoted bullets, each before a line", "> - a\nb\n".repeat(5000)],
     ["double quotes, each before a line", "> > a\nb\n> # h\n".repeat(5000)],

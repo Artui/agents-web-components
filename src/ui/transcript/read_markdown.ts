@@ -12,10 +12,12 @@ const BULLETS = /^(?:[-*][ \t]+)+/;
 
 /**
  * Where the parser stops looking for the line of `===` or `---` that makes a heading of the text above
- * it: at one, or where another block starts. A bullet with a tab after it does not stop it.
+ * it: at one, or where another block starts. A bullet with a tab after it does not stop it, nor do
+ * three backticks with another on their line, which are code in a sentence. It also stops at a table
+ * and at an HTML tag. Those are left out here, so lines before one are charged for more than they cost.
  */
 const TITLE_END =
-  /\n(?:[ \t]*\n| {0,3}(?:(?:[-*+]|\d{1,9}[.)]) |>|#{1,6}\s|`{3}|~{3}|(?:=+|-+)[ \t]*(?:\n|$)))/;
+  /\n(?:[ \t]*\n| {0,3}(?:(?:[-*+]|\d{1,9}[.)]) |>|#{1,6}\s|`{3,}(?=[^`\n]*(?:\n|$))|~{3}|<!--|(?:(?:=+|-+)[ \t]*|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})(?:\n|$)))/;
 
 /** Four columns of indentation, as spaces or up to a tab. */
 const TAB_STOP = / {4}| {0,3}\t/g;
