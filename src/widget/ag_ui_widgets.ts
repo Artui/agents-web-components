@@ -216,6 +216,9 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * `data-print-button="false"` and `data-export-button="false"` take each card's Print and
  * Export buttons off the same way, and `data-header-buttons` names the buttons that
  * stand beside a card's title.
+ *
+ * A child of the list in the slot `empty` is shown in place of the sentence while the list
+ * holds no widget, and the sentence is then only heard.
  */
 export class AgUiWidgets extends HTMLElement {
   static readonly observedAttributes: string[] = [
@@ -233,6 +236,8 @@ export class AgUiWidgets extends HTMLElement {
   readonly #messages = part("div", "widgets-messages");
   readonly #status = part("p", "widgets-status");
   readonly #empty = part("p", "widgets-empty");
+  /** The page's content for an empty list: outside the status region, so its buttons are not announced. */
+  readonly #given = document.createElement("slot");
   readonly #retry = button("widgets-retry");
   readonly #heard = document.createElement("div");
 
@@ -280,9 +285,12 @@ export class AgUiWidgets extends HTMLElement {
     this.#heard.className = "heard";
     this.#heard.setAttribute("role", "status");
     this.#messages.append(this.#status, this.#empty);
+    this.#given.name = "empty";
+    this.#given.className = "empty-slot";
+    this.#given.addEventListener("slotchange", () => this.#offerEmpty());
     const list = document.createElement("div");
     list.className = "list";
-    list.append(this.#print, this.#grid, this.#messages, this.#retry, this.#heard);
+    list.append(this.#print, this.#grid, this.#messages, this.#given, this.#retry, this.#heard);
     this.#root.append(list);
     this.#retry.addEventListener("click", () => void this.#load());
     this.#print.addEventListener("click", () => void this.#printAll());
@@ -864,6 +872,18 @@ export class AgUiWidgets extends HTMLElement {
     );
   }
 
+  /** Show the page's content while the list holds nothing, with the sentence then only heard. */
+  #offerEmpty(): void {
+    const given = this.#given.assignedElements().length > 0;
+    const shown = given && this.#state === "drawn" && this.#cards.size === 0;
+    if (!shown && this.#given.matches(":focus-within")) {
+      this.#messages.focus();
+    }
+    this.#given.hidden = !shown;
+    this.#empty.classList.toggle("replaced", given);
+    this.#messages.classList.toggle("emptied", shown);
+  }
+
   /** The lines under the cards, the one that is only heard, and the buttons. */
   #say(): void {
     const strings = this.#strings;
@@ -876,6 +896,7 @@ export class AgUiWidgets extends HTMLElement {
     write(this.#empty, none ? strings[this.#pinned ? "noPinnedWidgets" : "noWidgets"] : "");
     this.#status.hidden = key === null;
     this.#empty.hidden = !none;
+    this.#offerEmpty();
     const left = this.#left;
     write(this.#heard, left && fillUiString(strings[left.said], { title: left.row.title }));
     this.#messages.toggleAttribute("data-failed", failed);

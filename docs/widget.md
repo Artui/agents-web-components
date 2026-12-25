@@ -794,7 +794,7 @@ list without `pinned` does neither: there, the Pin button only changes.
 | The list | What the viewer sees |
 | --- | --- |
 | Is on its way for the first time | "Loading the widgets..." |
-| Has nothing on it | "No pinned widgets yet.", or "No widgets yet." without `pinned` |
+| Has nothing on it | "No pinned widgets yet.", or "No widgets yet." without `pinned`; [your own content](#your-own-content-on-an-empty-list) where you give some |
 | Is refused, `401` | "Your sign-in has expired. Sign in again to see these widgets." and Try again; the cards go |
 | Is refused, `403` | "You may not see these widgets." and Try again; the cards go |
 | Got no answer, or a `502`, `503` or `504` | "Could not load the widgets. Trying again..." and Try again while the list [tries by itself](#when-the-server-does-not-answer), then as the next row; the cards that were there stay |
@@ -814,6 +814,30 @@ taking back `unshare`, `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbi
 `unshared`; for both `shareCancel` and `shareGone`; `shareFrozenPath` for a widget that cannot be shared, and
 `sharedMark` for one that is, where an empty text leaves the word out. The two prompts, `shared`, `unshared` and `shareGone`
 take `{title}`.
+
+### Your own content on an empty list
+
+A child of the list in the slot `empty` is shown in place of the sentence while the list holds no widget:
+a link, a button, a few words about how to get one.
+
+```html
+<ag-ui-widgets data-widgets-url="/agent/widgets/" pinned>
+  <p slot="empty">Nothing is pinned here yet. <a href="/widgets/">Pick from all the widgets</a></p>
+</ag-ui-widgets>
+```
+
+- It shows only once an answer of the list had no widget in it, or its last card has gone. It is not there
+  while the list is loading, after a read that failed or was refused, or before `data-widgets-url` is set.
+- The sentence is still there for a screen reader, and is what it announces: your content is not part of the
+  status region. Put nothing in it that has to be announced by itself. `::part(widgets-empty)` styles the
+  sentence, which is not seen while you give content, so style your own element with your own CSS.
+- One slot serves both lists. `pinned` is an attribute your page sets, so where it changes it, change the
+  content with it.
+- It stays in your page, so your own events and styles reach it. Add it, change it or take it away whenever
+  you like. With none, the sentence shows as before.
+- A `hidden` element in the slot shows nothing, and the sentence is still not seen.
+- Where the focus is in your content and the list reads itself again, the content goes while it loads, and
+  the focus moves to the list's status region.
 
 ## Saving a widget
 
