@@ -84,6 +84,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. It needs a server that sends the receipt's `handle`, as django-spec-agents does from 0.67.0; with
   an older one the name is read from the call, as before.
 
+- **A short message can no longer hold the page while its markdown is read.** The parser reads a nested block again at
+  every level, so 21 lines of 300 characters in all, each quoted one level less than the line before, took over a
+  second and each further line doubled that; so did a bullet followed by 3,200 lines of a log with no blank line, and a
+  list nested 1,000 levels took 3.6 s. A message that takes more than a fixed amount of work is now drawn as typed, as
+  one whose HTML nests too deep already was, and reads as typed in a thread's preview. The limit is five times what the
+  largest of 3,551 markdown files took. What reaches it is
+  [in the docs](https://artui.github.io/agents-web-components/messages/#markdown-rendering).
+  Host opt-in: none.
+
 - **A chat taken off the page no longer joins a run it was asking about.** A check of the run log answered after the
   element left restored the thread into it. It now does nothing until the element is back.
   Host opt-in: none.
