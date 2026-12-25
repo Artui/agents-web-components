@@ -9,10 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **One very long word no longer holds the page.** The markdown parser looks for an e-mail address again at many places
-  of a word, and goes to its end each time: 64 KB of letters with `!@` after them held the page for about 11 seconds each
-  time the message was drawn, and 64 KB of `_ab_` repeated for over one. That look now counts towards the work a message
-  may take, so such a message is drawn as typed. A message around a long URL or 64 KB of base64 is formatted as before.
+- **A long run of spaces in one line no longer holds the page.** The markdown parser looked for the line's end again
+  from every space of the run: 64 KB of spaces between two letters held the page for about 0.7 seconds each time the
+  message was drawn, and 256 KB for over five. The chat now has it read such a run in pieces, so 256 KB takes under
+  a tenth of a second and the message stays formatted.
+
+  Host opt-in: none.
+
+## [0.71.0] — 2026-12-25
+
+### Fixed
+
+- **The look for an e-mail address in a very long word no longer holds the page.** The markdown parser looks for an
+  e-mail address again at many places of a word, and goes to its end each time: 64 KB of letters with `!@` after them
+  held the page for about 11 seconds each time the message was drawn, and 64 KB of `_ab_` repeated for over one. That
+  look now counts towards the work a message may take, so such a message is drawn as typed. A message around 64 KB of
+  base64, or of an ordinary URL, is formatted as before.
 
   Host opt-in: none.
 
@@ -26,13 +38,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own. The run that is joined is sent whole and loses nothing. [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
 
   Host opt-in: none, and no newer server is needed.
-
-- **A long run of spaces in one line no longer holds the page.** The markdown parser looked for the line's end again
-  from every space of the run: 64 KB of spaces between two letters held the page for about 0.7 seconds each time the
-  message was drawn, and 256 KB for over five. The chat now has it read such a run in pieces, so 256 KB takes under
-  a tenth of a second and the message stays formatted.
-
-  Host opt-in: none.
 
 ## [0.70.0] — 2026-12-25
 
@@ -3791,7 +3796,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.70.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.71.0...HEAD
+[0.71.0]: https://github.com/Artui/agents-web-components/compare/v0.70.0...v0.71.0
 [0.70.0]: https://github.com/Artui/agents-web-components/compare/v0.69.0...v0.70.0
 [0.69.0]: https://github.com/Artui/agents-web-components/compare/v0.68.0...v0.69.0
 [0.68.0]: https://github.com/Artui/agents-web-components/compare/v0.67.0...v0.68.0

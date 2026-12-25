@@ -48,14 +48,16 @@ What reaches it, about:
 - 750 lines of `**Name:**value and more text here` with no blank line between them: with no space after it, the second
   `**` closes nothing;
 - 14,000 `*` or `_` in a row, with one after them that closes emphasis;
-- one word of 17,000 letters with `!@` after them, or 24 KB of `_ab_` repeated. A word of base64 or a URL reads
-  fast at 64 KB, and the message around it is formatted;
+- one word of 17,000 letters with `!@` after them, 24 KB of `_ab_` repeated, 45 KB of a path like `some_long_name/`
+  repeated, or 200 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
+  formatted;
 - 15,000 spaces or tabs in a row right after the `-` or `*` that starts a list;
 - 900 KB of spaces in a row within a line;
 - 3 MB of ordinary markdown.
 
 The limit covers nested blocks, lines under a bullet, tables, emphasis, runs of spaces and the look for an e-mail address,
-and not every text the parser is slow on.
+and not every text the parser is slow on. A URL that ends in 128 KB of `_`, `*` or `)` still holds the page for about 5
+seconds.
 
 A long run of spaces within a line's text is formatted too, up to about 900 KB. With line breaks kept, the parser looks
 for a line's end from each space of a run, and reads the rest of the run every time. The component has it read a run of
