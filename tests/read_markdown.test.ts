@@ -62,7 +62,9 @@ const docs = (): string[] =>
     .filter((name) => name.endsWith(".md"))
     .map((name) => join("docs", name));
 
-describe("readMarkdown", () => {
+// The texts are sized to the limit, and a CI runner under coverage takes over 5 seconds for some. How
+// long the page may take is tested in render_markdown_hang.test.ts.
+describe("readMarkdown", { timeout: 20_000 }, () => {
   it.each([
     ["a long answer with nested lists", SECTION.repeat(150)],
     ["a list 100 levels deep", lines(100, (index) => `${"  ".repeat(index)}- ${SENTENCE}`)],
