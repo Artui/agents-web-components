@@ -170,6 +170,9 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
     - with `data-poll-runs`, the chat asks that probe itself every five seconds while idle, with
       no thread watch, and joins a run it finds `running` or `waiting`.
 
+  How often, and how a page asks for a check itself, is
+  [below](#how-often-a-chat-checks-and-asking-for-a-check).
+
   A run that started and ended between two checks is drawn too: the thread is restored once for
   it, and what the composer holds, the reader's place and the focus stay.
 
@@ -181,7 +184,8 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   the probe names the run, and the chat compares it with the run its own stream last declared
   in `RUN_STARTED`, since a list read a moment after a run's end can still say `running`. A
   parked run a restore found is the chat's own too, so the thread is not restored again for it,
-  whether the restore offered its approvals or had nothing it could offer.
+  whether the restore offered its approvals or had nothing it could offer, unless the request for
+  them failed, which the next check repeats.
 - **Stop asks the server.** Stop, Escape and deleting the thread on screen post
   `<url><id>/cancel/` with the element's headers and credentials, then abort as before. The run
   acts on it at its next lease renewal, about ten seconds on; a `404` means it had already ended
@@ -207,6 +211,55 @@ returning an agent that does not override `connect` gets the store-only restore.
 wraps `createHttpAgent` passes `getEventsUrl` on with the rest of the options, which is how the
 late attribute reaches the default agent; `getEventsUrl` wins over `eventsUrl`, so a factory that
 points the run log elsewhere overrides `getEventsUrl`.
+
+## How often a chat checks, and asking for a check
+
+A chat with nothing to listen to asks the server again on a timer. There are three, each off until
+something turns it on, and five seconds apart unless `data-poll-interval` says otherwise:
+
+| Timer | Runs while |
+| --- | --- |
+| The open thread's run log | `data-poll-runs` is set, and the chat is idle |
+| The thread list | `data-thread-status` is `poll`, or is `stream` and the server answers with JSON |
+| A routine still running | the routines view is open in the panel, and the tab shows |
+
+```html
+<ag-ui-chat endpoint="/agent/" data-threads-url="/agent/threads/" data-detach-runs
+  data-poll-runs data-poll-interval="30"></ag-ui-chat>
+```
+
+- **The value is in seconds**, from 1 to 3600, a fraction included. Anything else (`0`, a word, or
+  `5000` meant as milliseconds) keeps five seconds and logs a console error.
+- **It is live.** A wait already running ends at the new interval, counted from when it began, so
+  going from `60` to `10` after 30 seconds checks at once.
+- **It starts no timer**, and does not cover a stream: under `data-thread-status="stream"` a dropped
+  stream is opened again after five seconds as before, since no list comes while it is down.
+- **It is the chat's.** The inbox of `<ag-ui-agents>`, an `<ag-ui-routines>` of its own and a
+  store you made yourself keep their own waits.
+
+**`checkRuns()`** makes the check of `data-poll-runs` now, for a page that hears of a run through a
+channel of its own:
+
+```js
+channel.addEventListener("message", () => chat.checkRuns());
+```
+
+It needs `data-detach-runs` and `data-threads-url`, and not `data-poll-runs`: with it the timer goes on
+as it was, without it the page's calls are the only checks. What it finds is joined, offered or drawn
+as a poll's is, an approval whose request failed included. It returns a `Promise<boolean>`, which
+resolves once the server has answered or failed to, before what it found is drawn:
+
+- `true` when the server was asked. A call during a check of the same thread sends nothing and waits
+  for that one, whose answer may be from just before the change you heard of. Where that matters, call
+  again once it resolves.
+- `false` when nothing was sent: the chat is busy (a run, a send or a restore of its own), is not on the
+  page, or shows a thread nothing was sent in. A call made while the chat is busy is not kept for later;
+  `ag-ui-run-finished` says when to call again.
+- `false`, with one console warning, without `data-detach-runs` or `data-threads-url`: there is no run
+  log to ask.
+
+Under `data-thread-status` it asks about the open thread only. The list is not read again, and
+`ag-ui-threads-change` does not fire for it.
 
 ## A run the server stops
 

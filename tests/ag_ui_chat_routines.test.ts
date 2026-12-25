@@ -126,13 +126,16 @@ function json(status: number, body: unknown): Response {
   });
 }
 
+/** The real one, for a test that fakes the timer the chat waits on. */
+const realTimeout = globalThis.setTimeout;
+
 async function flush(): Promise<void> {
   // A panel loads its chunk on first open; the first load in a file outlasts the microtasks below.
   await vi.dynamicImportSettled();
   for (let i = 0; i < 20; i += 1) {
     await Promise.resolve();
   }
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => realTimeout(resolve, 0));
   for (let i = 0; i < 20; i += 1) {
     await Promise.resolve();
   }
@@ -1163,7 +1166,7 @@ describe("the routines view in <ag-ui-chat>", () => {
     beforeEach(() => {
       hidden = false;
       Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
-      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     });
 
     afterEach(() => {
@@ -1216,6 +1219,22 @@ describe("the routines view in <ag-ui-chat>", () => {
       expect(asked("1")).toBe(4);
     });
 
+    it("asks as often as data-poll-interval says, a wait already running included", async () => {
+      const el = await ranNow();
+      el.setAttribute("data-poll-interval", "20");
+      await tick();
+      await tick();
+      await tick();
+      expect(asked("1")).toBe(1);
+      await tick();
+      expect(asked("1")).toBe(2);
+      el.setAttribute("data-poll-interval", "10");
+      await tick();
+      expect(asked("1")).toBe(2);
+      await tick();
+      expect(asked("1")).toBe(3);
+    });
+
     it("asks after a routine that was already running when the list loaded", async () => {
       server.routines = [{ ...STANDUP }];
       server.runs.set("1", [{ runId: "r", threadId: null, state: "pending" }]);
@@ -1246,6 +1265,18 @@ describe("the routines view in <ag-ui-chat>", () => {
       document.dispatchEvent(new Event("visibilitychange"));
       await tick();
       expect(asked("1")).toBe(2);
+    });
+
+    it("goes on asking a run still going once the tab shows again", async () => {
+      await ranNow();
+      hidden = true;
+      document.dispatchEvent(new Event("visibilitychange"));
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      expect(asked("1")).toBe(2);
+      await tick();
+      expect(asked("1")).toBe(3);
     });
 
     it("starts no asking while the tab is hidden", async () => {

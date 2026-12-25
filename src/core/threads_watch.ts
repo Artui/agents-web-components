@@ -1,11 +1,12 @@
 import type { ThreadsTransport } from "./conversation_store.js";
 import { normalizeLineEndings } from "./normalize_line_endings.js";
+import { PollClock, type PollWait } from "./poll_clock.js";
 import type { ServerThreadRow } from "./remote_conversation_store.js";
 import { retryUnauthorized, withCredentials } from "./utils.js";
 import type { MaybeAsync } from "./when_ready.js";
 
-/** How often a poll asks again, and how long a stream waits before it reconnects. */
-const INTERVAL_MS = 5000;
+/** How long a stream waits before it reconnects, whatever a poll waits: no list comes meanwhile. */
+const RECONNECT_MS = 5000;
 const EVENT_STREAM = "text/event-stream";
 
 /** What a {@link ThreadsWatch} needs from the store it watches for. */
@@ -16,6 +17,8 @@ export interface ThreadsWatchConfig {
   readonly credentials: () => RequestCredentials | undefined;
   /** Read per connection: whether a stream request refused with `401` goes once more. */
   readonly retryUnauthorized?: () => boolean;
+  /** The wait between two polls; five seconds when not given. */
+  readonly wait?: PollWait | undefined;
   /** One listing: rows when changed, `undefined` when unchanged, `null` on failure. */
   readonly poll: () => Promise<readonly ServerThreadRow[] | null | undefined>;
   /** Record a list a stream frame (or a stream request's JSON answer) carried. */
@@ -38,31 +41,41 @@ export interface ThreadsWatchConfig {
  */
 export class ThreadsWatch {
   readonly #config: ThreadsWatchConfig;
+  readonly #wait: PollWait;
   readonly #abort = new AbortController();
   #transport: ThreadsTransport;
-  #timer: ReturnType<typeof setTimeout> | null = null;
+  #cancel: (() => void) | null = null;
 
   constructor(config: ThreadsWatchConfig) {
     this.#config = config;
+    this.#wait = config.wait ?? new PollClock().wait;
     this.#transport = config.transport;
   }
 
   /** Begin watching; the function returned stops it. */
   start(): () => void {
-    this.#schedule(0);
+    this.#lookIn(0);
     return () => {
       this.#abort.abort();
-      if (this.#timer !== null) {
-        clearTimeout(this.#timer);
-      }
+      (this.#cancel as () => void)();
     };
   }
 
-  #schedule(delay: number): void {
-    this.#timer = setTimeout(() => {
-      this.#timer = null;
-      void (this.#transport === "stream" ? this.#follow() : this.#pollOnce());
-    }, delay);
+  readonly #look = (): void => {
+    void (this.#transport === "stream" ? this.#follow() : this.#pollOnce());
+  };
+
+  #lookIn(delay: number): void {
+    const timer = setTimeout(this.#look, delay);
+    this.#cancel = () => clearTimeout(timer);
+  }
+
+  #lookAgain(): void {
+    if (this.#transport === "stream") {
+      this.#lookIn(RECONNECT_MS);
+    } else {
+      this.#cancel = this.#wait(this.#look);
+    }
   }
 
   async #pollOnce(): Promise<void> {
@@ -73,7 +86,7 @@ export class ThreadsWatch {
     if (rows !== null && rows !== undefined) {
       this.#config.changed(rows);
     }
-    this.#schedule(INTERVAL_MS);
+    this.#lookAgain();
   }
 
   async #follow(): Promise<void> {
@@ -103,7 +116,7 @@ export class ThreadsWatch {
       // A dropped connection or a stop; the stop is checked below.
     }
     if (!this.#abort.signal.aborted) {
-      this.#schedule(INTERVAL_MS);
+      this.#lookAgain();
     }
   }
 

@@ -40,6 +40,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none beyond a `formatToolPayload` already set, with `approveWithEdits`. Such a formatter is asked once
   more per approval; `null` keeps the list as it was.
 
+- **A page sets how often a chat checks for runs, or asks for a check itself.** `data-poll-interval` is the seconds
+  between two checks, from 1 to 3600, for the run log under `data-poll-runs`, the list under
+  `data-thread-status="poll"` and a routine still running in the chat's routines view. Anything else keeps five seconds
+  and logs a console error, and a change applies to a wait already running. `checkRuns()` makes the check of
+  `data-poll-runs` at once, for a page with its own push channel: it needs `data-detach-runs` and `data-threads-url`
+  but not `data-poll-runs`, and resolves `true` when the server was asked, or `false` when nothing was sent, as while
+  the chat is busy. Two calls at once make one request. See
+  [the docs](https://artui.github.io/agents-web-components/concepts/#how-often-a-chat-checks-and-asking-for-a-check).
+  Host opt-in: set the attribute or call the method. With neither, checks stay five seconds apart. A server slower than
+  that to answer the run log is now asked again after it has answered, where polls used to queue up behind it.
+
 ### Changed
 
 - **The tool card above a client tool's confirmation shows the call exactly while a person is asked, and after.** It

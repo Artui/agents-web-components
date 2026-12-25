@@ -1600,6 +1600,20 @@ function mount(pathname, restart) {
     attributeFilter: ["data-running"],
   });
 
+  // ── Checking for a run ───────────────────────────────────────────────────────
+
+  $("poll-timer").addEventListener("change", (event) => {
+    chat.toggleAttribute("data-poll-runs", event.target.checked);
+  }, { signal });
+  $("poll-interval").addEventListener("change", (event) => {
+    chat.setAttribute("data-poll-interval", event.target.value);
+  }, { signal });
+  $("poll-now").addEventListener("click", async () => {
+    const asked = await chat.checkRuns();
+    $("poll-said").textContent =
+      `${asked} at ${new Date().toLocaleTimeString()}: ${asked ? "the server was asked" : "nothing was sent"}`;
+  }, { signal });
+
   // ── Child sessions ───────────────────────────────────────────────────────────
 
   $("cs-parent").addEventListener("click", () => void chat.switchThread("children-parent"), { signal });
