@@ -289,6 +289,9 @@ export class RunFollower {
       (ranSince = false) => {
         if (!ranSince) {
           this.#unknown = threadId;
+          // A list heard during a restore that drew nothing waits for the next one, or restores
+          // that keep failing would follow each other with a queued message held behind them.
+          this.#heard = null;
         }
       },
       false,

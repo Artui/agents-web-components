@@ -327,25 +327,30 @@ describe.each(WATCHING)("a waiting thread whose list fails once, under $by", (wa
 
 const WITHOUT_RUN_ROUTES = WATCHING.filter(({ attrs }) => attrs["data-detach-runs"] === undefined);
 
+const queuedChips = (el: AgUiChat) =>
+  [...(el.shadowRoot?.querySelectorAll(".queued-chip") ?? [])].map((chip) => chip.textContent);
+
 describe.each(WITHOUT_RUN_ROUTES)("a message typed while such a thread loads, under $by", (way) => {
-  it("stays in the row beside the approval, and goes out after it is answered", async () => {
+  /** The parked thread still loading, slowly, once a list came after its approvals had failed. */
+  async function loading(): Promise<{ el: AgUiChat; server: ParkedThreadServer }> {
     const server = new ParkedThreadServer();
     server.loadDelay = 7000;
     const el = await mounted(way.attrs, server);
     server.listDown = true;
-    const opening = el.switchThread(PARKED);
+    void el.switchThread(PARKED);
     await settle();
     server.listDown = false;
     await way.check(server);
+    return { el, server };
+  }
+
+  it("stays in the row beside the approval, and goes out after it is answered", async () => {
+    const { el, server } = await loading();
     send(el, "And the next one");
     await vi.advanceTimersByTimeAsync(20_000);
-    await opening;
     await settle();
-
-    const chips = () =>
-      [...(el.shadowRoot?.querySelectorAll(".queued-chip") ?? [])].map((c) => c.textContent);
     expect(parkedCard(el).buttons).toEqual(["Deny", "Approve"]);
-    expect(chips()).toEqual(["And the next one"]);
+    expect(queuedChips(el)).toEqual(["And the next one"]);
     expect(server.starts()).toHaveLength(0);
 
     [...(el.shadowRoot?.querySelectorAll<HTMLButtonElement>(".approval-btn") ?? [])]
@@ -353,11 +358,34 @@ describe.each(WITHOUT_RUN_ROUTES)("a message typed while such a thread loads, un
       ?.click();
     await vi.advanceTimersByTimeAsync(20_000);
     await settle();
-    expect(chips()).toEqual([]);
+    expect(queuedChips(el)).toEqual([]);
     expect(server.starts()[0]?.["resume"]).toBeDefined();
     expect(server.starts().at(-1)?.["messages"]).toContainEqual(
       expect.objectContaining({ role: "user", content: "And the next one" }),
     );
+  });
+
+  it("goes out once the thread cannot be loaded again, however slowly that fails", async () => {
+    const { el, server } = await loading();
+    server.loadDown = true;
+    send(el, "And the next one");
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settle();
+
+    expect(queuedChips(el)).toEqual([]);
+    expect(server.starts()).toHaveLength(1);
+  });
+
+  it("is shown in the row when it is typed after a host's own message was stopped", async () => {
+    const { el } = await loading();
+    void el.sendMessage("From the page");
+    await settle();
+    void el.stop();
+    await vi.advanceTimersByTimeAsync(20_000);
+    send(el, "And the next one");
+    await settle();
+
+    expect(queuedChips(el)).toEqual(["And the next one"]);
   });
 });
 

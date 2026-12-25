@@ -5722,8 +5722,9 @@ export class AgUiChat extends HTMLElement {
     // Every way the chat goes idle comes through here, so a list it was busy for is asked again.
     this.#follower.idled();
     this.#applyDeferredCapabilities();
-    // That may restore the thread again, and the turn stays in the row behind it.
+    // That may restore the thread again, and the turn stays in the row behind it, one just pushed too.
     if (this.#sending !== null) {
+      this.#renderQueued();
       return;
     }
     // A fork a reload brought back unread is read ahead of its next turn, which
