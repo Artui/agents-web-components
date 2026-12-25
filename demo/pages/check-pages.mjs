@@ -2,12 +2,13 @@
 // service worker has to carry (streams, uploads, a sign-in window, shared state, hanging
 // up), and that no request leaves the demo's own path. The scenarios themselves are
 // `HOSTED=1 node demo/check-reset.mjs`. Run it after `make demo-pages`.
-import { spawn } from "node:child_process";
-import { cp, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { rmSync } from "node:fs";
+import { cp, mkdtemp, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 import { SCENARIOS } from "../app/scenarios.js";
+import { startDemoServer } from "../start-demo-server.mjs";
 
 const PORT = Number(process.env.PORT ?? 5198);
 // Not localhost or 127.0.0.1, which the Connectors scenario treats as a second origin at hand.
@@ -15,20 +16,10 @@ const ORIGIN = `http://demo.localhost:${PORT}`;
 const BASE = `${ORIGIN}/agents-web-components/demo/`;
 // A copy, since one check publishes a release over it.
 const DIR = await mkdtemp(join(tmpdir(), "pages-demo-"));
+// On every way out, a refused port and an interrupt included.
+process.once("exit", () => rmSync(DIR, { recursive: true, force: true }));
 await cp("build/pages-demo", DIR, { recursive: true });
-const server = spawn(process.execPath, ["demo/pages/static-server.mjs"], {
-  env: { ...process.env, PORT: String(PORT), DEMO_DIR: DIR },
-  stdio: "ignore",
-});
-for (let i = 0; ; i += 1) {
-  try {
-    await fetch(BASE.replace("demo.localhost", "127.0.0.1"));
-    break;
-  } catch (error) {
-    if (i > 50) throw error;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-}
+const stopServer = await startDemoServer("demo/pages/static-server.mjs", PORT, { env: { DEMO_DIR: DIR } });
 
 const failures = [];
 const browser = await { chromium, firefox, webkit }[process.env.BROWSER ?? "chromium"].launch();
@@ -286,8 +277,7 @@ await check("the first visit after a release loads, under the old worker", async
 });
 
 await browser.close();
-server.kill();
-await rm(DIR, { recursive: true, force: true });
+stopServer();
 if (failures.length > 0) {
   console.error([...new Set(failures)].join("\n"));
   process.exit(1);

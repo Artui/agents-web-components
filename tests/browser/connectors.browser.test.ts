@@ -422,6 +422,7 @@ describe("connectors (real browser)", () => {
     expect(buttons.map((button) => button.textContent)).toEqual([
       "Remove",
       "Turn off",
+      "Sign out",
       "Test again",
       "Connect",
     ]);
@@ -438,14 +439,112 @@ describe("connectors (real browser)", () => {
       const footer = q(el, ".panel-view-footer");
       const box = footer.getBoundingClientRect();
       const buttons = [...footer.querySelectorAll<HTMLElement>("button")];
-      expect(buttons.length).toBeGreaterThanOrEqual(4);
+      expect(buttons.map((button) => button.textContent)).toEqual([
+        "Remove",
+        "Turn off",
+        "Sign out",
+        "Test again",
+        "Approve changes",
+      ]);
       for (const button of buttons) {
         const rect = button.getBoundingClientRect();
         const name = button.textContent ?? "";
         expect(rect.width, name).toBeGreaterThan(20);
+        expect(button.scrollWidth, name).toBeLessThanOrEqual(button.clientWidth);
         expect(rect.left, name).toBeGreaterThanOrEqual(box.left - 1);
         expect(rect.right, name).toBeLessThanOrEqual(box.right + 1);
       }
+    },
+  );
+
+  it("dims every other write while Sign out is unanswered, each still focusable", async () => {
+    let answer = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (init?.method === "DELETE") {
+        await gate;
+        return new Response(null, { status: 204 });
+      }
+      return real(url, init);
+    });
+    const el = mount("380px");
+    await toolsScreen(el);
+    const buttons = [...q(el, ".panel-view-footer").querySelectorAll<HTMLElement>("button")];
+    expect(buttons).toHaveLength(5);
+    q(el, ".connector-sign-out").click();
+    for (const button of buttons) {
+      const name = button.textContent ?? "";
+      await expect.poll(() => getComputedStyle(button).opacity, { message: name }).toBe("0.5");
+      expect(getComputedStyle(button).cursor, name).toBe("default");
+      button.focus();
+      expect(root(el).activeElement, name).toBe(button);
+    }
+    answer();
+    await settle();
+  });
+
+  it.each([
+    ["380px", "640px", "system-ui"],
+    ["240px", "640px", "system-ui"],
+    ["240px", "420px", "system-ui"],
+    // As wide as the fonts CI's Linux falls back to.
+    ["240px", "420px", "Verdana"],
+  ])(
+    "asks before signing everyone out, all of the question in sight over the footer at %s by %s in %s",
+    async (width, height, font) => {
+      const linear = recorded.answers.reviewed.body;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          url.endsWith("/test/")
+            ? json(TOOLS)
+            : json({
+                connectors: [
+                  {
+                    ...linear,
+                    name: `Linear_${"for_everyone_".repeat(4)}`,
+                    sharedCredential: true,
+                  },
+                ],
+              }),
+        ),
+      );
+      const el = mount(width);
+      el.style.setProperty("--ag-ui-height", height);
+      el.style.setProperty("--ag-ui-font", font);
+      await toolsScreen(el);
+      const question = q(el, ".connector-question");
+      expect(getComputedStyle(question).display).toBe("none");
+      q(el, ".connector-sign-out").click();
+      await settle();
+      expect(root(el).activeElement).toBe(question);
+
+      const body = q(el, ".panel-view-body").getBoundingClientRect();
+      const box = question.getBoundingClientRect();
+      const parts = [...question.children] as HTMLElement[];
+      expect(parts.map((part) => part.getAttribute("part"))).toEqual([
+        "connector-sign-out-prompt",
+        "connector-sign-out-note",
+        "editor-button connector-sign-out-agree",
+        "editor-button connector-cancel",
+      ]);
+      for (const part of parts) {
+        const rect = part.getBoundingClientRect();
+        const name = part.textContent ?? "";
+        // What is read and pressed, since the shortest panel may cut the box's own padding.
+        expect(rect.top, name).toBeGreaterThanOrEqual(body.top);
+        expect(rect.bottom, name).toBeLessThanOrEqual(body.bottom);
+        expect(part.scrollWidth, name).toBeLessThanOrEqual(part.clientWidth);
+        expect(rect.left, name).toBeGreaterThanOrEqual(box.left);
+        expect(rect.right, name).toBeLessThanOrEqual(box.right);
+      }
+
+      (parts[3] as HTMLElement).click();
+      expect(getComputedStyle(question).display).toBe("none");
+      expect(root(el).activeElement).toBe(q(el, ".connector-sign-out"));
     },
   );
 
@@ -458,6 +557,7 @@ describe("connectors (real browser)", () => {
 
     const body = q(el, ".connector-tools");
     for (const name of [
+      "connector-question",
       "connector-reason",
       "connector-wait",
       "connector-wait-actions",

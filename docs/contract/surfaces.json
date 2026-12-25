@@ -361,6 +361,18 @@
               "enabled": false
             }
           }
+        },
+        {
+          "method": "PATCH",
+          "path": "{skill}/",
+          "def": "skill",
+          "writes": true,
+          "optional": true,
+          "request": {
+            "json": {
+              "scope": "{scope}"
+            }
+          }
         }
       ]
     },

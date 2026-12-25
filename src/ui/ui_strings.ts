@@ -743,6 +743,8 @@ export interface UiStrings extends ConnectorsStrings {
   connectorProvenanceShared: string;
   /** In a read-only connector's approval card, where the Always allow box would be. */
   approvalSharedAsks: string;
+  /** In the approval card of a connector's tool the user may not always allow, where the box would be. */
+  approvalToolAsks: string;
   /** The box on a connector call's approval card that stops its tool asking. Token: `{tool}`. */
   approvalAlwaysAllow: string;
   /** Shown in the box's place when its write failed; the call itself is still approved. Token: `{tool}`. */
@@ -784,6 +786,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   connectorProvenance: "From {name} ({host}), your connector",
   connectorProvenanceShared: "From {name} ({host}), a shared connector",
   approvalSharedAsks: "Every call to a shared connector asks you first.",
+  approvalToolAsks: "Every call to this tool asks you first.",
   approvalAlwaysAllow: "Always allow {tool}",
   approvalAlwaysAllowFailed: "Always allow {tool} was not saved, so it will ask again next time.",
   connectorViewWithheld: "This connector's app view is not shown here.",

@@ -114,8 +114,17 @@ none. When a tool changed on the server after its test, the server refuses the S
 Save answers `409` with `status: "needs_sign_in"`: the row reads Sign in again, its screen says
 so, and Connect signs in through the same popup.
 
-**Off and Remove.** Turn off keeps the sign-in and the choices; Remove deletes the connector and
-signs out of it.
+**Off, Sign out and Remove.** Turn off keeps the sign-in and the choices; Remove deletes the
+connector and signs out of it. Sign out is on the screen of a connector the caller edits while it is
+signed in, on or off, and sends `DELETE connectors/<id>/authorize/`: the connector and its tool
+choices stay, the screen reads not connected and offers Connect again, and its next sign-in tests it
+again. The caller's own sign-in goes at once. A credential that is everyone's asks first, on the
+screen: "Sign everyone out of Linear?", and that everyone loses the connection until an editor
+connects it again. Cancel or Escape sends nothing. A refusal shows the server's message and leaves
+the screen as it was. Until the server answers, Connect, Turn off or on, Remove, Save, Approve
+changes and Test again wait for the sign-out, and Sign out waits for each write but not for the
+test, whose answer it drops. A waiting button keeps focus and a press does nothing. A sign-out
+answered once the list is showing is said there, and the list is read again. Nothing to opt into.
 
 ### The tools a connector's view calls
 
@@ -152,7 +161,8 @@ the tool's own name on the server: the run offers it as `<prefix>__<tool>` (the 
 connector toolset; the prefix and the split are [the contract's](contract/connectors.md#in-the-run), which the server follows), and the box takes what follows the first `__`. It is left out for a
 connector whose `editable` is `false`, whose always-allow
 answer the server would not apply: that card says instead "Every call to a shared connector asks
-you first." An older server's connector, with no `editable`, keeps the box.
+you first." It is also left out when the call's connector metadata says `canAlwaysAllow: false`,
+and that card says "Every call to this tool asks you first." An older server's connector, with no `editable`, keeps the box.
 
 Approving with the box ticked approves the call at once; the write runs beside the resumed
 run and never holds it. The write reads the list, finds the connector by id and puts its entry
@@ -225,9 +235,11 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | `editor-button` | On every button here that reads a word except the two of `connector-seg`, beside its own name; the skill editor's and the routines' buttons carry it too. |
 | `connector-add` | Add a connector, under the list and in the empty state. |
 | `connector-save` | The add form's Save and connect, and a tools screen's Save or Approve changes. |
-| `connector-cancel` | Cancel, on the add form and the waiting screen. |
+| `connector-cancel` | Cancel, on the add form, the waiting screen and the question Sign out asks. |
 | `connector-open-again` | The waiting screen's button that opens the popup again (Open again). |
-| `connector-remove`, `connector-toggle`, `connector-test` | On a connector's screen: Remove, Turn off or Turn on, and Test again. |
+| `connector-remove`, `connector-toggle`, `connector-sign-out`, `connector-test` | On the screen of a connector the caller edits: Remove, Turn off or Turn on, Sign out while it is signed in, and Test again. |
+| `connector-sign-out-question` | What that Sign out asks where the credential is everyone's, at the end of the screen. |
+| `connector-sign-out-prompt`, `connector-sign-out-note`, `connector-sign-out-agree` | In it, the question, what signing out does to everyone else, and the Sign out that sends it. |
 | `connector-turn-all-on` | Turn all on, above a connector's tools. |
 | `connector-shared` | The add form's "One credential for everyone" switch. |
 | `connector-shared-label`, `connector-shared-hint`, `connector-shared-input` | That switch's words, the line under them and its box, beside `editor-switch-label`, `editor-hint` and `editor-switch-input`. |
@@ -257,7 +269,7 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | `connector-provenance` | In the chat, the line on a connector's tool-call card and its approval card; `data-connector-id` is its id. |
 | `approval-always` | On a connector call's approval card, the Always allow box and its label. |
 | `approval-always-note` | The line in the box's place when its write was refused or failed. |
-| `approval-always-asks` | The line in the box's place on a read-only connector's card: every call asks. |
+| `approval-always-asks` | The line in the box's place on a read-only connector's card, or on the card of a tool the user may not always allow: every call asks. |
 | `connector-connect` | In the chat's transcript, the row for a connector a run left out for want of the caller's credential; `data-connector-id` is its id. |
 | `connector-connect-button` | That row's Connect. |
 
@@ -267,14 +279,16 @@ Every label is a key of the strings table, overridable like the chat's
 ([Internationalization](i18n.md)): `connectors`, `connectorAdd`, `connectorConnected`,
 `connectorNeedsAuth`, `connectorChanged`, `connectorRefused`, `connectorUnreachable`,
 `connectorOff`, `connectorAsk`, `connectorAlwaysAllow`, `connectorAsksEveryTime`,
-`connectorTurnAllOn` and the rest of the `connector*` keys in `ConnectorsStrings`. Templates take
+`connectorTurnAllOn`, the question's `connectorSignOutPrompt` and `connectorSignOutShared`, and the
+rest of the `connector*` keys in `ConnectorsStrings`. Templates take
 `{name}`, `{on}` and `{count}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
 line on a connector's card, `connectorProvenanceShared` the same for a connector the caller
 may not edit, and `connectorViewWithheld` the line in place of its view; a drawn view's
 `connectorViewProvenance`, `connectorViewProvenanceShared`, `connectorViewRefusedDomains`,
 `connectorViewSignIn`, `connectorViewConfirmLink` and `connectorViewConfirmTool` are in
 [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors); `approvalSharedAsks`
-is the line in a read-only connector's approval card;
+is the line in a read-only connector's approval card, and `approvalToolAsks` the line for a tool
+the user may not always allow;
 `approvalAlwaysAllow` (`{tool}`) labels the approval card's box and `approvalAlwaysAllowFailed`
 (`{tool}`) is the line when its write failed. `connectorNeedsConnect` (`{name}`, `{host}`) is the
 transcript row for a connector a run left out, with `connectorConnect` on its button, and

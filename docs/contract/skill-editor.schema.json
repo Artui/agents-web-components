@@ -5,7 +5,7 @@
   "description": "The bodies of the skill editor surface (skill-editor.md), one per $defs entry. Only the required part is stated; every other key is allowed.",
   "$defs": {
     "skill": {
-      "description": "One skill, as the list, a create, a replace and a toggle answer it. The component drops a skill missing any required key, since a half-read skill would save back over the real one.",
+      "description": "One skill, as the list, a create, a replace, a toggle and a move (PATCH <url><id>/ with scope) answer it. The component drops a skill missing any required key, since a half-read skill would save back over the real one.",
       "type": "object",
       "required": ["id", "name", "description", "body", "userInvocable", "modelInvocable", "enabled"],
       "properties": {
@@ -16,7 +16,12 @@
         "userInvocable": { "type": "boolean" },
         "modelInvocable": { "type": "boolean" },
         "enabled": { "type": "boolean" },
-        "scope": { "type": "string" }
+        "scope": { "type": "string" },
+        "scopes": {
+          "description": "The scopes this caller may move the skill to, [] for none. Absent when the server offers no move.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
       },
       "additionalProperties": true
     },
@@ -25,7 +30,12 @@
       "type": "object",
       "required": ["skills"],
       "properties": {
-        "skills": { "type": "array", "items": { "$ref": "#/$defs/skill" } }
+        "skills": { "type": "array", "items": { "$ref": "#/$defs/skill" } },
+        "createScopes": {
+          "description": "The scopes a create may use, the server's default first. Absent when the server offers no choice.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
       },
       "additionalProperties": true
     },
@@ -38,7 +48,11 @@
         "description": { "type": "string" },
         "body": { "type": "string" },
         "userInvocable": { "type": "boolean" },
-        "modelInvocable": { "type": "boolean" }
+        "modelInvocable": { "type": "boolean" },
+        "scope": {
+          "description": "Where a create puts the skill, one of the list's createScopes. A replace ignores it.",
+          "type": "string"
+        }
       },
       "additionalProperties": true
     },

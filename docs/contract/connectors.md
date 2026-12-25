@@ -8,7 +8,7 @@ django-ag-ui ([its profile](django-ag-ui-profile.md)). Its schema is
 [`connectors.schema.json`](connectors.schema.json), and it states only the required part. What
 the panel draws, and its attributes, parts and strings, are on [Connectors](../connectors.md).
 
-Every example below is quoted from `tests/fixtures/connectors.json`,
+Every example below, except one marked as not recorded, is quoted from `tests/fixtures/connectors.json`,
 `tests/fixtures/connector_views.json` and `tests/fixtures/connectors_need_connect.json`, recorded
 by `scripts/record_connectors_fixture.py`, `scripts/record_connector_views.py` and the
 `ag_ui.connectors_need_connect` encoder of django-ag-ui installed from PyPI.
@@ -32,7 +32,7 @@ host's [headers and credentials](../authentication.md); every write is a JSON bo
 | `POST <url><id>/test/` with `{}` | `200` a test; `409`, `422` or `502` with a condition word | tools screen |
 | `GET <url><id>/authorize/` | `302` to the provider; the popup is pointed here | Connect |
 | `POST <url><id>/authorize/` with `{"token"}` | `200 {"id", "authorized"}` | a token preset |
-| `DELETE <url><id>/authorize/` | `204` | sign out the caller's own credential |
+| `DELETE <url><id>/authorize/` | `204`; `403` when the credential is shared and the caller may not edit | Sign out: the caller's own credential, or everyone's where it is shared |
 
 A refusal carries `{"error": "<message>"}`, plus `field` when it is about one request field and
 `status`, a **condition word** (not the HTTP status): `needs_sign_in` (`409`: the server holds a
@@ -480,6 +480,26 @@ box:
     "host": "mcp.wiki.example",
     "editable": false,
     "sharedCredential": false
+  }
+}
+```
+
+`canAlwaysAllow`, an optional boolean beside them, is about the call's own tool: whether the caller
+may always allow it, the same answer the test route gives per tool. `false` on a connector the
+caller may edit draws a line in the box's place that says every call to the tool asks. Only
+`false` does that. A server that leaves the key out gets the box, and refuses the write with the
+`403` above if its policy does not let the tool be always allowed. This example is **not recorded**:
+it is written by hand, since no released server sends the key yet.
+
+```json
+{
+  "connector": {
+    "id": "1",
+    "name": "Linear",
+    "host": "mcp.linear.app",
+    "editable": true,
+    "sharedCredential": false,
+    "canAlwaysAllow": false
   }
 }
 ```

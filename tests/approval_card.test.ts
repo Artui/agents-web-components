@@ -987,6 +987,63 @@ describe("a connector's call: its provenance line and Always allow", () => {
     expect(asks.nextElementSibling?.className).toBe("approval-actions");
   });
 
+  it("offers no box for a tool the caller may not always allow, only the line that it asks", async () => {
+    const node = host();
+    const alwaysAllow = always();
+    const metadata = { connector: { ...CONNECTOR.connector, canAlwaysAllow: false } };
+    const decision = requestApproval(node, {}, { metadata, alwaysAllow });
+    expect(node.querySelector(".connector-provenance")?.textContent).toBe(
+      "From Linear (mcp.linear.app), your connector",
+    );
+    expect(node.querySelector(".approval-always")).toBeNull();
+    const asks = node.querySelectorAll<HTMLElement>(".approval-always-asks");
+    expect([...asks].map((line) => line.textContent)).toEqual([
+      "Every call to this tool asks you first.",
+    ]);
+    expect(asks[0]?.getAttribute("part")).toBe("approval-always-asks");
+    expect(asks[0]?.previousElementSibling?.className).toBe("connector-provenance");
+    expect(asks[0]?.nextElementSibling?.className).toBe("approval-actions");
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    expect(await decision).toBe(true);
+    expect(alwaysAllow.save).not.toHaveBeenCalled();
+  });
+
+  it("says such a tool asks for a connector with no editable, and with no Always allow on offer", () => {
+    const node = host();
+    const connector = { id: "1", name: "Linear", host: "mcp.linear.app", canAlwaysAllow: false };
+    void requestApproval(node, {}, { metadata: { connector } });
+    expect(node.querySelector(".approval-always-asks")?.textContent).toBe(
+      "Every call to this tool asks you first.",
+    );
+  });
+
+  it.each([
+    ["true", true],
+    ["null", null],
+    ["a string", "false"],
+    ["zero", 0],
+  ])("keeps the box when canAlwaysAllow is %s", (_case, canAlwaysAllow) => {
+    const node = host();
+    const metadata = { connector: { ...CONNECTOR.connector, canAlwaysAllow } };
+    void requestApproval(node, {}, { metadata, alwaysAllow: always() });
+    expect(node.querySelector(".approval-always")).not.toBeNull();
+    expect(node.querySelector(".approval-always-asks")).toBeNull();
+  });
+
+  it.each([true, false])(
+    "says a read-only connector is shared whatever its canAlwaysAllow, here %s",
+    (canAlwaysAllow) => {
+      const node = host();
+      const metadata = { connector: { ...READ_ONLY?.connector, canAlwaysAllow } };
+      void requestApproval(node, {}, { metadata, alwaysAllow: always() });
+      expect(node.querySelector(".approval-always")).toBeNull();
+      const asks = node.querySelectorAll(".approval-always-asks");
+      expect([...asks].map((line) => line.textContent)).toEqual([
+        "Every call to a shared connector asks you first.",
+      ]);
+    },
+  );
+
   it("says a shared connector asks even where the chat offers no Always allow", () => {
     const node = host();
     void requestApproval(node, {}, { metadata: READ_ONLY });

@@ -214,7 +214,7 @@ function editorRoute(req, res, path) {
 // sees them read only through available/, Team wiki with one shared credential
 // and Team drive with one no editor has connected yet.
 // Sentry's search now declares an app view nobody approved, so it tests as View
-// changed (0.96.0); Notion's stored sign-in cannot be used, so it answers 409
+// changed (0.96.0); its credential is everyone's, so its Sign out asks first; Notion's stored sign-in cannot be used, so it answers 409
 // needs_sign_in until Connect signs in again. A tool's fourth item is its view.
 const CONNECTOR_TOOLS = {
   "mcp.linear.app": [
@@ -304,7 +304,7 @@ const CONNECTORS = [
     ],
     alwaysAllowedTools: [],
     editable: true,
-    sharedCredential: false,
+    sharedCredential: true,
   },
   {
     id: "5",
@@ -435,7 +435,7 @@ function connectorsRoute(req, res, match) {
     return;
   }
   if (req.method === "DELETE" && action === "authorize") {
-    // Sign out: the caller's credential goes, and nothing else.
+    // Sign out: the caller's credential goes, or everyone's for an editor, and nothing else.
     connector.authorized = false;
     json(204, null);
     return;
@@ -1096,7 +1096,9 @@ async function handleAgent(res, body, host) {
   // pull requests may be always allowed, and once it is a later ask runs straight
   // through; merging may not, so ticking the box shows the editor's 403 rule.
   // A shared connector's call (Linear, which an editor added) is stamped
-  // editable: false, so its card offers no box, only the line that it asks.
+  // editable: false, so its card offers no box, only the line that it asks. A
+  // server that says canAlwaysAllow: false for the call's tool gets the same for
+  // GitHub's merge, in place of a box whose save is refused.
   // Capability loads, as pydantic-ai streams load_capability: a run that offered
   // guides names them once first (django-ag-ui 0.100.0's ag_ui.guides_offered),
   // and the chat draws a load of one as reading it. An older server sends no event.
@@ -1160,10 +1162,12 @@ async function handleAgent(res, body, host) {
     res.end();
     return;
   }
-  if (resume.length === 0 && /\b(approve|merge with) a connector's\b/i.test(prompt)) {
-    const tool = /\bmerge\b/i.test(prompt) ? "merge_pull_request" : "list_pull_requests";
+  const alwaysAsks = /\bask about a connector's call that always asks\b/i.test(prompt);
+  if (resume.length === 0 && (alwaysAsks || /\b(approve|merge with) a connector's\b/i.test(prompt))) {
+    const tool = alwaysAsks || /\bmerge\b/i.test(prompt) ? "merge_pull_request" : "list_pull_requests";
     const github = CONNECTORS.find((one) => one.id === "1");
     const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
+    if (alwaysAsks) connector.canAlwaysAllow = false;
     const parent = id("msg");
     const call = id("call");
     const args = tool === "merge_pull_request" ? { number: 42 } : { state: "open" };

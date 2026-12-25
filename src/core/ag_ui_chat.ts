@@ -577,7 +577,8 @@ export class AgUiChat extends HTMLElement {
   /**
    * Persistence for the conversation + navigation checkpoint. Defaults to
    * per-tab `sessionStorage` so the chat survives full page reloads; inject a
-   * server-backed store for cross-tab/device durability.
+   * server-backed store for cross-tab/device durability. One assigned while the
+   * element is connected takes over the watch `data-thread-status` asks for.
    */
   conversationStore: ClientConversationStore = new SessionStorageStore();
 
@@ -2487,7 +2488,7 @@ export class AgUiChat extends HTMLElement {
     this.#reference.heldFor(this.userKey);
     // Namespace the built-in default store too (a host-injected store is used
     // verbatim). Must precede #wireThreadStore, which wraps the current store.
-    this.conversationStore = this.#storage.scopeStore(this.#unwrappedStore(), this.userKey);
+    this.#holdStore(this.#storage.scopeStore(this.#unwrappedStore(), this.userKey));
     // Back on another namespace -- another agent, id or endpoint -- the client
     // stopped on the way out is the last one's: its stopped run saves a moment
     // from now, and read live that save would land under this namespace, the
@@ -2926,16 +2927,36 @@ export class AgUiChat extends HTMLElement {
         this.#pollClock.wait,
       );
       this.#threadStore = { remote, inner };
-      this.conversationStore = remote;
+      this.#holdStore(remote);
     }
     this.#watchThreads();
   }
 
   /**
-   * Watch the store's thread list while connected, as `data-thread-status`
-   * asks (`poll` or `stream`), handing each list on in
-   * {@link THREADS_CHANGE_EVENT} and counting what it lists unread.
+   * Set {@link conversationStore} without starting a watch, which the caller does once, and hear
+   * a host assign it from here on.
+   *
+   * The property is redefined on the instance rather than declared as an accessor, so that it
+   * stays the own field a host and a subclass see, and a subclass's own field is heard too.
    */
+  #holdStore(store: ClientConversationStore): void {
+    let held = store;
+    Object.defineProperty(this, "conversationStore", {
+      configurable: true,
+      enumerable: true,
+      get: () => held,
+      set: (next: ClientConversationStore) => {
+        const changed = next !== held;
+        held = next;
+        // Connecting starts the watch itself, over the store it settles on.
+        if (changed && this.#connected) {
+          this.#watchStore();
+        }
+      },
+    });
+  }
+
+  /** Watch the thread list, and poll the open thread's run log as `data-poll-runs` asks. */
   #watchThreads(): void {
     this.#stopWatch();
     if (!this.isConnected) {
@@ -2944,6 +2965,17 @@ export class AgUiChat extends HTMLElement {
     if (this.hasAttribute("data-poll-runs")) {
       this.#unpoll = this.#follower.start(this.#pollClock.wait);
     }
+    this.#watchStore();
+  }
+
+  /**
+   * Watch the store's thread list, in place of any watch under way, as
+   * `data-thread-status` asks (`poll` or `stream`), handing each list on in
+   * {@link THREADS_CHANGE_EVENT} and counting what it lists unread.
+   */
+  #watchStore(): void {
+    this.#unwatch?.();
+    this.#unwatch = null;
     const transport = this.getAttribute("data-thread-status");
     const store = this.conversationStore;
     if (transport !== "poll" && transport !== "stream") {
@@ -4465,7 +4497,7 @@ export class AgUiChat extends HTMLElement {
     if (store === null) {
       return;
     }
-    this.conversationStore = store;
+    this.#holdStore(store);
     this.#wireThreadStore();
   }
 
@@ -6330,7 +6362,7 @@ export class AgUiChat extends HTMLElement {
     // The thread id alone cannot do it, because the store is still read live --
     // it has to be, since an adoption rescopes it under a run that keeps going.
     const tenure = this.#tenure;
-    const agent = this.#buildAgent(threadId, seed.endpoint, seed.initialMessages);
+    let agent = this.#buildAgent(threadId, seed.endpoint, seed.initialMessages);
     // A resumed run forgets the fork first, so this is the fork's own client.
     this.#history.fork?.prepare(agent);
     const { earlier } = seed;
@@ -6351,7 +6383,8 @@ export class AgUiChat extends HTMLElement {
               calls.knew(before);
               // The agent built here carries them itself, so a save must not add them again.
               follows = [];
-              return this.#buildAgent(threadId, this.endpoint, [...before, ...own]);
+              agent = this.#buildAgent(threadId, this.endpoint, [...before, ...own]);
+              return agent;
             },
           }),
       handlers: this.#reportingMissed(
@@ -6359,6 +6392,13 @@ export class AgUiChat extends HTMLElement {
         threadId,
         () => client.messages,
         approval,
+        () => {
+          // The agent refuses a request that leaves an interrupt of the last run unanswered, and
+          // keeps one a Stop or a failure ended. The next request answers its call in the history,
+          // as declined or not finished, which is all a restored conversation has to send too. One that
+          // names no call is cancelled by the client's `resume`.
+          agent.pendingInterrupts = [];
+        },
       ),
       // The place is read here because the client asks for the tools first,
       // so the round's tools and context answer from the same read.
@@ -6425,6 +6465,7 @@ export class AgUiChat extends HTMLElement {
     threadId: string,
     messages: () => readonly Message[],
     approval: { readonly left: boolean; offered: boolean },
+    closeInterrupts: () => void,
   ): AgUiClientHandlers {
     const calls = this.#missedCalls;
     const conversation = this.#conversation;
@@ -6458,6 +6499,7 @@ export class AgUiChat extends HTMLElement {
         table.onCancelled();
       },
       onSettled: () => {
+        closeInterrupts();
         if (approval.left) {
           return;
         }

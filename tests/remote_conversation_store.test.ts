@@ -565,16 +565,21 @@ describe("a chat given a RemoteConversationStore built with its own wait", () =>
     expect(runs).toHaveLength(0);
   });
 
-  it("is not watched when assigned after the watch started, until the attribute is set", async () => {
+  it("is watched at once when assigned after the watch started, and polled once a wait", async () => {
     const { store, runs } = built();
-    const chat = chatElement({ "data-thread-status": "poll" });
+    const chat = chatElement({
+      "data-thread-status": "poll",
+      "data-threads-url": "https://x/own/",
+    });
     document.body.append(chat);
+    await vi.advanceTimersByTimeAsync(0);
+    const before = listings("https://x/own/");
     chat.conversationStore = store;
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(runs).toHaveLength(0);
 
-    chat.setAttribute("data-thread-status", "poll");
-    await vi.advanceTimersByTimeAsync(0);
+    expect(listings("https://x/own/")).toBe(before);
+    expect(listings("https://x/threads/")).toBe(1);
     expect(runs).toHaveLength(1);
+    chat.remove();
   });
 });

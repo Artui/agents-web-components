@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.69.0] — 2026-12-25
+
+### Added
+
+- **The skill editor contract names a move between scopes, and a scope on a create.** `PATCH <url><id>/` with
+  `{"scope"}` moves a stored skill, a skill's `scopes` lists where the caller may move it, the list's `createScopes`
+  lists where a create may put one, and the draft of a `POST` takes a `scope`. All are optional and `contractVersion`
+  stays 1. The component does not send them yet. `agui-conformance --writes` moves the skill it created, turned off, when
+  that skill's `scopes` offers another scope, and sends no move otherwise, so an older server passes as before.
+  [The contract](https://artui.github.io/agents-web-components/contract/skill-editor/#scopes) has the answers.
+  Host opt-in: none. A server adds the keys when its skills can move.
+
+- **Someone who edits a connector can sign out of it.** Its screen has Sign out beside Turn off while it is signed in,
+  in the panel and in `<ag-ui-connectors>`; until now dropping a sign-in meant removing the connector. The connector
+  and its tool choices stay, and the screen offers Connect again. Where one credential serves everyone, it asks first
+  and says that everyone loses the connection until an editor connects it again. The new parts are `connector-sign-out`,
+  `connector-sign-out-question`, `connector-sign-out-prompt`, `connector-sign-out-note` and `connector-sign-out-agree`;
+  see [Connectors](https://artui.github.io/agents-web-components/connectors/#what-it-shows).
+  Host opt-in: none. If you translate the strings, add `connectorSignOutPrompt` and `connectorSignOutShared`, or the
+  question reads in English.
+
+### Fixed
+
+- **An approval card no longer offers an Always allow that the server will refuse.** A person who may edit a connector
+  but may not always allow one of its tools was offered the box, and ticking it saved nothing. A server can now send
+  `canAlwaysAllow: false` in the call's connector metadata, and the card then says "Every call to this tool asks you
+  first." where the box would be, in the part `approval-always-asks`. It is an optional key of
+  [the connectors contract](https://artui.github.io/agents-web-components/contract/connectors/#in-the-run), which stays
+  at version 1.
+  Host opt-in: none for the page, but the server has to send the key, and without it the card is as before. If you
+  translate the chat's strings, add `approvalToolAsks`, or the line reads in English.
+
+- **A `conversationStore` assigned to a connected chat is the one it watches.** With `data-thread-status` set, the chat
+  went on polling the store it had, or holding its stream, and took the thread list, the tabs' titles and the unread
+  count from there. It now stops that watch and starts one on the store assigned. Assigning the store it already has
+  changes nothing.
+
+  Host opt-in: none. Setting `data-thread-status` again after the store, which the docs asked for, is no longer needed
+  and does no harm.
+
+- **A message sent after Stop on an approval goes through.** It failed with `Thread has 1 pending interrupt(s) not
+  addressed by resume`, and so did every message after it until a reload. So did a message sent after an approval whose
+  resumed run failed. The call that was stopped does not run: the next message tells the agent `User declined the
+  action.`, or that the call did not finish where it had been approved before the Stop. An interrupt that names no
+  `toolCallId` has no call to answer, so the next message's `resume` answers it as `cancelled`, approved or not.
+
+  Where the server keeps parked runs, a reload between the Stop and the message offers the approval again, as before.
+
+  Host opt-in: none.
+
+- **The connectors panel no longer keeps a test that was still running when the panel was reset.** A test started for
+  one user could land after the page changed its user, and the next user's list then read its result.
+
+  Host opt-in: none.
+
 ## [0.68.0] — 2026-12-25
 
 ### Added
@@ -3690,7 +3745,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.68.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.69.0...HEAD
+[0.69.0]: https://github.com/Artui/agents-web-components/compare/v0.68.0...v0.69.0
 [0.68.0]: https://github.com/Artui/agents-web-components/compare/v0.67.0...v0.68.0
 [0.67.0]: https://github.com/Artui/agents-web-components/compare/v0.66.0...v0.67.0
 [0.66.0]: https://github.com/Artui/agents-web-components/compare/v0.65.0...v0.66.0
