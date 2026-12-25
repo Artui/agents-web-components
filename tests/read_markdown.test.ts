@@ -102,6 +102,7 @@ describe("readMarkdown", () => {
     ["900 of those in underscores", "__a _b_ ".repeat(900)],
     ["1,700 unclosed strikes, each with another in it", "~~a ~b~ ".repeat(1700)],
     ["emphasis opened twice and closed once, over prose", `**a ${PROSE}b* `.repeat(300)],
+    ["600 lines whose bold closes nothing", "**Name:**value and more text here\n".repeat(600)],
     ["a run of 6,000 marks", `${"*".repeat(6000)}a*`],
     ["a paragraph of 8,000 emphases", `${SENTENCE} It was *not* asleep. `.repeat(8000)],
   ])("reads %s as marked does", (_name, text) => {
@@ -161,6 +162,7 @@ describe("readMarkdown", () => {
     ["2,000 of those in underscores", "__a _b_ ".repeat(2000)],
     ["3,000 unclosed strikes, each with another in it", "~~a ~b~ ".repeat(3000)],
     ["emphases opened twice and closed once, over long prose", `**a ${PROSE}b* `.repeat(1200)],
+    ["800 lines whose bold closes nothing", "**Name:**value and more text here\n".repeat(800)],
     ["a run of 16,000 marks", `${"*".repeat(16_000)}a*`],
     ["unclosed emphases before a run that opens", `${"**a ".repeat(1000)}${"*".repeat(8000)}b a*`],
     ["the same in underscores", `${"__a ".repeat(1000)}${"_".repeat(8000)}b a_`],

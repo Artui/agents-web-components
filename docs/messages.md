@@ -44,12 +44,14 @@ What reaches it, about:
 - a quote of 2,700 lines where every other line is a bullet and the next has no `>`;
 - tables of 150,000 cells in all, with those a short row leaves out: 380 columns over as many rows of one `|`;
 - 8 KB of unclosed emphasis with more inside, as `**a *b* ` or `__a _b_ ` repeated, or 15 KB of `~~a ~b~ `;
+- 750 lines of `**Name:**value and more text here` with no blank line between them: with no space after it, the second
+  `**` closes nothing;
 - 14,000 `*` or `_` in a row, with one after them that closes emphasis;
 - 3 MB of ordinary markdown.
 
 The limit covers nested blocks, lines under a bullet, tables and emphasis, and not every text the parser is slow on. The
-look for an e-mail address is not covered: a word of 64,000 letters with `!@` after it still holds the page for
-about 11 seconds.
+look for an e-mail address is not covered, in a long text with no space in it: 64,000 letters with `!@` after them
+still hold the page for about 11 seconds, and 64 KB of `_ab_` repeated for about 3.
 
 An animated 3-dot "thinking" indicator (`role="status"`, with an aria-label) appears before the
 first token and between tool rounds, honouring `prefers-reduced-motion`. It has no public API.

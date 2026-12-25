@@ -35,7 +35,7 @@ const TAB_STOP = / {4}| {0,3}\t/g;
 /**
  * What a look for the next mark that may close emphasis costs, and for each character it goes over: of
  * text, of `*` or `_`, and of anything after the first `~~`. Measured in Chromium and Node, a look takes
- * 60 to 100 nanoseconds, and a character of these about 1, 40 and 12.
+ * 60 to 100 nanoseconds, up to 150 beside an emoji, and a character of these about 1, 40 and 12.
  */
 const CLOSER = 4;
 const CLOSER_TEXT = 1 / 16;
@@ -50,7 +50,8 @@ const OPENER_MARK = 1 / 3;
  * 6.8 million, for one of 911 KB.
  *
  * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
- * within about half a second, and a table is drawn within about a second. Nothing else is bounded.
+ * within about half a second, strikes beside emoji within a second and a half, and a table is drawn
+ * within about a second. Nothing else is bounded.
  */
 const MAX_WORK = 30_000_000;
 
