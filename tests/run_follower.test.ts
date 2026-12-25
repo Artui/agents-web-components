@@ -659,6 +659,89 @@ describe("RunFollower.approvalsUnknown", () => {
     expect(join).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ["one parked", ["waiting"], ["waiting"]],
+    ["one over", ["idle"], ["ended"]],
+    ["one parked that then went on", ["waiting", "running"], []],
+  ])(
+    "restores once idle on a list alone that came before the approvals were unknown: %s",
+    async (_name, lists, joins) => {
+      const { follow, join, state, listed } = following(null);
+      follow.restoring();
+      state.idle = false;
+      for (const status of lists) {
+        await listed(status);
+      }
+      follow.approvalsUnknown("t1");
+      state.idle = true;
+      follow.idled();
+      follow.idled();
+
+      expect(join.mock.calls.map(([status]) => status)).toEqual(joins);
+    },
+  );
+
+  it("restores nothing of a list that came before a restore that learned the approvals", async () => {
+    const { follow, join, state, listed } = following(null);
+    follow.restoring();
+    state.idle = false;
+    await listed("waiting");
+    state.idle = true;
+    follow.idled();
+    follow.approvalsUnknown("t1");
+    follow.idled();
+
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it("leaves a list that came before the restore began to the next check", async () => {
+    const { follow, join, state, listed } = following(null);
+    await listed("waiting");
+    state.idle = false;
+    follow.restoring();
+    follow.approvalsUnknown("t1");
+    state.idle = true;
+    follow.idled();
+
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it("joins once of a list that came while busy when there is a run log to ask", async () => {
+    const { follow, join, state, listed } = following({
+      current: { runId: "r3", status: "waiting" },
+    });
+    state.idle = false;
+    await listed("waiting");
+    follow.approvalsUnknown("t1");
+    state.idle = true;
+    follow.idled();
+    await flush();
+
+    expect(join).toHaveBeenCalledOnce();
+  });
+
+  it("restores nothing of a list that came for another thread", async () => {
+    const { follow, join, state, listed } = following(null);
+    state.idle = false;
+    await listed("waiting");
+    state.threadId = "t2";
+    follow.restoring();
+    follow.approvalsUnknown("t2");
+    state.idle = true;
+    follow.idled();
+
+    expect(join).not.toHaveBeenCalled();
+  });
+
+  it("restores once more when the run log does not answer a check", async () => {
+    const page: { current: RunProbe | undefined } = { current: undefined };
+    const { follow, join, listed } = following(page);
+    restore(follow, undefined);
+    await listed("waiting");
+
+    expect(join.mock.calls).toEqual([["ended", expect.any(Function), false]]);
+  });
+
   it("restores nothing on a list alone once a later restore learned what the run waits on", async () => {
     const { follow, join, listed } = following(null);
     follow.restoring();

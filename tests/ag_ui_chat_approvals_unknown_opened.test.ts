@@ -76,14 +76,10 @@ const FOLLOWING: readonly Following[] = [
   },
 ];
 
-/** A chat that opens the parked thread, with the thread list out of reach meanwhile when `down`. */
-async function opened(
+async function mounted(
   attrs: Record<string, string>,
-  down: boolean,
-  before: (server: ParkedThreadServer) => void = () => undefined,
-): Promise<{ el: AgUiChat; server: ParkedThreadServer }> {
-  const server = new ParkedThreadServer();
-  before(server);
+  server: ParkedThreadServer,
+): Promise<AgUiChat> {
   vi.stubGlobal("fetch", vi.fn(server.handle));
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
@@ -93,6 +89,18 @@ async function opened(
   }
   document.body.appendChild(el);
   await settle();
+  return el;
+}
+
+/** A chat that opens the parked thread, with the thread list out of reach meanwhile when `down`. */
+async function opened(
+  attrs: Record<string, string>,
+  down: boolean,
+  before: (server: ParkedThreadServer) => void = () => undefined,
+): Promise<{ el: AgUiChat; server: ParkedThreadServer }> {
+  const server = new ParkedThreadServer();
+  before(server);
+  const el = await mounted(attrs, server);
   server.listDown = down;
   await el.switchThread(PARKED);
   await settle();
@@ -295,3 +303,37 @@ it("leaves the call open with nothing to follow the runs, until the thread is op
   await settle();
   expect(parkedCard(el).buttons).toEqual(["Deny", "Approve"]);
 });
+
+const WATCHING = FOLLOWING.filter(({ attrs }) => attrs["data-thread-status"] !== undefined);
+
+describe.each(WATCHING)("a waiting thread whose list fails once, under $by", (way) => {
+  it("draws the approval of a list that came before the messages did, with no other list", async () => {
+    const server = new ParkedThreadServer();
+    server.loadDelay = 7000;
+    const el = await mounted(way.attrs, server);
+    server.listDown = true;
+    const opening = el.switchThread(PARKED);
+    await settle();
+    server.listDown = false;
+    await way.check(server);
+    expect(parkedCard(el).text).toBe("(no card)");
+
+    await vi.advanceTimersByTimeAsync(20_000);
+    await opening;
+    await settle();
+    expect(parkedCard(el).buttons).toEqual(["Deny", "Approve"]);
+  });
+});
+
+describe.each(WATCHING.filter(({ attrs }) => attrs["data-detach-runs"] !== undefined))(
+  "a waiting thread whose run log fails at the next check, under $by",
+  (way) => {
+    it("draws the approval from the list, with no other list", async () => {
+      const { el, server } = await opened(way.attrs, true);
+      server.log = "down";
+      await way.check(server);
+
+      expect(parkedCard(el).buttons).toEqual(["Deny", "Approve"]);
+    });
+  },
+);
