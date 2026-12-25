@@ -341,15 +341,20 @@ describe("printing a widget", () => {
       life.abort();
       say("afterprint");
     });
-    await printOnPaper("Report", [
-      {
-        element,
-        pending: () => null,
-        surface: () => surface,
-        lines: () => [],
-        signal: () => life.signal,
-      },
-    ]);
+    await printOnPaper(
+      "Report",
+      [
+        {
+          element,
+          pending: () => null,
+          surface: () => surface,
+          lines: () => [],
+          signal: () => life.signal,
+        },
+      ],
+      null,
+      "en",
+    );
     await settled();
     // Not laid out again on a paper that is gone, which would keep it.
     expect(surface.parentNode).toBe(element);

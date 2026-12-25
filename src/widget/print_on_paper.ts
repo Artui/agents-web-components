@@ -105,8 +105,8 @@ type Sheet = (dropped: () => void) => Laid | null;
 export async function printOnPaper(
   title: string,
   items: readonly Printable[],
-  header: string | null = null,
-  locale?: string,
+  header: string | null,
+  locale: string,
 ): Promise<void> {
   document.dispatchEvent(new Event(NEXT_PRINT));
   if (document.querySelector(PAPER_TAG) !== null) {

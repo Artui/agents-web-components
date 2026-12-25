@@ -7,8 +7,8 @@ const BOX = "font: 8pt sans-serif; color: #555555;";
 
 /**
  * The page's styles, for as long as it prints, that take the browser's own lines off
- * the paper, all but what `value` names, a date in `locale`, else the browser's; none
- * where it says to print as ever.
+ * the paper, all but what `value` names, a date in `locale`; none where it says to
+ * print as ever.
  *
  * A browser leaves a line out where the page's margin has no room for it, so the space
  * there is the body's padding, on each page anew: where a browser cannot repeat that,
@@ -16,7 +16,7 @@ const BOX = "font: 8pt sans-serif; color: #555555;";
  * place of Chromium's whole line. Firefox draws no such box and keeps its line, which
  * has the page number and the date and no address.
  */
-export function pageHeaderStyles(value: string | null, locale?: string): string {
+export function pageHeaderStyles(value: string | null, locale: string): string {
   const kept = keptNames(value, NAMES);
   if (kept === null) {
     return "";

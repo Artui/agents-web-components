@@ -13,6 +13,7 @@ import type { MaybeAsync } from "../core/when_ready.js";
 import type { ClientTool } from "../tools/client_tool_registry.js";
 import type { ArgumentDisplays } from "../tools/parse_argument_displays.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
+import { nearestLocale } from "../ui/nearest_locale.js";
 import type { ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { DeleteControl } from "./delete_control.js";
@@ -864,6 +865,7 @@ export class AgUiWidgets extends HTMLElement {
     const strings = this.#strings;
     const title = strings[this.#pinned ? "reportPinned" : "report"];
     const now = new Date();
+    const locale = nearestLocale(this);
     const heading: Printable = {
       element: this,
       pending: () => null,
@@ -873,7 +875,9 @@ export class AgUiWidgets extends HTMLElement {
         report.textContent = title;
         const time = part("time", "saved");
         time.dateTime = now.toISOString();
-        time.textContent = fillUiString(strings.printedAt, { time: timeInWords(time.dateTime) });
+        time.textContent = fillUiString(strings.printedAt, {
+          time: timeInWords(time.dateTime, locale),
+        });
         return [report, time];
       },
       signal: () => null,
@@ -886,6 +890,7 @@ export class AgUiWidgets extends HTMLElement {
         ...[...this.#cards.values()].map(({ row, element }) => element[ON_PAPER](row.title, kept)),
       ],
       this.getAttribute(PAGE_HEADER),
+      locale,
     );
   }
 

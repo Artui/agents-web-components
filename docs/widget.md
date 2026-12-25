@@ -271,7 +271,9 @@ this is enough. Then no question is shown: the line says "Done." and the widget 
 ## Snapshots
 
 A snapshot shows when its data was saved and by whom: "Saved Nov 30, 2026, 5:30 PM by Ana Sousa",
-in the viewer's own language and time zone. It has no Refresh button, and the controls drawn on it
+in the language of the widget's nearest `lang` attribute, else of the viewer's browser, and in the viewer's time
+zone. So do the lines that say when it was read or printed, and the date
+[`data-print-page-header`](#the-browsers-own-lines) keeps. It has no Refresh button, and the controls drawn on it
 are disabled. A shared snapshot shows every viewer the data its saver saw, so a server may not
 allow one.
 
