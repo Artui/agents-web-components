@@ -77,14 +77,14 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     vi.restoreAllMocks();
   });
 
-  it.each(["_a@b.c", "__a@b.c", "x_ _a@b.c", "(_a@b.c)", "_a@b.c_", "a_b@c.d"])(
+  it.each(["_a@b.c", "__a@b.c", "x_ _a@b.c", "(_a@b.c)", "_a@b.c_", "a_b@c.d", "éwww.a.b@"])(
     "reads the address in %s as marked does",
     (text) => {
       expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
     },
   );
 
-  // marked 18.4.3 and later look for an address another way, and link `_a@b.c` whole, once one of these
+  // marked 18.4.2 and later link `éwww.a.b@`, and 18.4.3 and later link `_a@b.c` whole, once one of these
   // is not its own. The version locked here does not, so the texts above read right either way.
   it("leaves marked its own rules and methods for an address", () => {
     const reading = vi.spyOn(Lexer.prototype, "inlineTokens");
