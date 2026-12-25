@@ -328,3 +328,21 @@ describe("nested values in a result", () => {
     ).toEqual(["Fields (1)", "Fields (0)", "Items (0)"]);
   });
 });
+
+describe("a row whose label is an object or a list", () => {
+  it.each([
+    ["an object with a toString key", '{"toString":1}'],
+    ["a list", '["a",null]'],
+  ])("is titled by its JSON text through settle, and opens: %s", (_, label) => {
+    const card = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      resultDisplay: () => INVOICES,
+    });
+
+    card.settle("done", `{"items":[{"number":${label}}]}`);
+
+    const section = card.element.querySelector<HTMLElement>(".tool-call-section--result");
+    expect(section?.hidden).toBe(false);
+    expect(card.element.hasAttribute("data-has-result")).toBe(true);
+    expect(section?.querySelector(".tool-call-row-title")?.textContent).toBe(label);
+  });
+});

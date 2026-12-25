@@ -613,10 +613,17 @@ export class ToolCallCard {
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
     const focused = toggle?.matches(":focus") === true;
     const held = body.querySelector<HTMLElement>(":focus");
-    toggle?.remove();
+    const formatted = body.dataset["formatted"] !== undefined;
     // A redraw that falls back to raw text sets no marker, so the old one goes first.
     markPayload(body, false);
-    draw();
+    try {
+      draw();
+    } catch (error) {
+      markPayload(body, formatted);
+      throw error;
+    }
+    // Only now: a redraw that failed has left the old rows, which keep their View raw.
+    toggle?.remove();
     // A formatter that has started drawing leaves no toggle to press.
     const redrawn = head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle");
     if (viewingRaw) {

@@ -114,6 +114,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`\u200f`) and zero-width non-joiners (`\u200c`). What is sent is unchanged, edit fields hold the real text, and a
   tool card nobody is asked about draws as before. Host opt-in: none.
 
+- **A result whose row label is an object or a list opens.** Such a label could throw as the row's title was written,
+  leaving the result with nothing to open; it is now titled by its JSON text. A card redrawn under a tool catalog that
+  lands late also keeps its View raw control when that redraw fails, where the control went and the old rows stayed.
+  Host opt-in: none.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added
