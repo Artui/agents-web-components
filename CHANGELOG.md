@@ -16,6 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none.
 
+- **A chat that joins a run starts its history over from the replay's snapshot.** With `data-detach-runs`, the messages
+  the chat already held were merged with the snapshot's, so the next request and the next save could carry them out of
+  order, or with messages the screen no longer showed. The history is now what the screen shows. A replay that fails, is
+  stopped or is cut off before its snapshot leaves the conversation as it was, and so does one without a snapshot, which
+  adds its run. What the snapshot lacks of earlier turns, such as a chart, an A2UI surface or an app view the server
+  pushed and does not store, or the reasoning of a failed run, was already gone from the screen after a join. It now
+  leaves the saved conversation too, so Retry no longer brings it back, and neither does a reload from a store of your
+  own. The run that is joined is sent whole and loses nothing. [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none, and no newer server is needed.
+
 - **A long run of spaces in one line no longer holds the page.** The markdown parser looked for the line's end again
   from every space of the run: 64 KB of spaces between two letters held the page for about 0.7 seconds each time the
   message was drawn, and 256 KB for over five. It now looks once for each run, so such a message is drawn at once and
