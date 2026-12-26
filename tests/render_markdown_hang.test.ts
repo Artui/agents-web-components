@@ -133,14 +133,17 @@ const lines = (count: number, line: string): string =>
 const long = (text: string): string => `"${text}".repeat(${Math.ceil(65_536 / text.length)})`;
 
 // The parser reads a nested block again at every level, the marks after each unclosed emphasis, and a
-// long word at each place an address may start, and fills in the cells a row leaves out. Read to the
-// end and drawn, each takes over 5 s, but for 64 KB of emphasis in one word, which takes over 1 s.
+// long word at each place an address may start, and an address for each mark it takes off its end, and
+// fills in the cells a row leaves out. Read to the end and drawn, each takes over 5 s, but for 64 KB of
+// emphasis in one word, which takes over 1 s.
 const SLOW = [
   ["30 lines, each quoted one level less", lines(30, `">".repeat(30 - index) + " a"`)],
   ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
   ["a log under a bullet", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(20000)`],
   ["100,000 lines of it", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(100000)`],
   ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
+  ["lines after bullets four spaces apart", `("-    ".repeat(400) + "a\\nb\\n\\n").repeat(100)`],
+  ["a line after bullets and dashes", `"- ".repeat(200) + ${long("-")} + "a\\nb"`],
   [
     "a table of 1,500 columns by 1,500 rows left empty",
     `"|" + "a|".repeat(1500) + "\\n|" + "-|".repeat(1500) + "\\n" + "|\\n".repeat(1500)`,
@@ -152,6 +155,10 @@ const SLOW = [
   ["a long word before an @", `${long("a")} + "!@"`],
   ["emphasis in one long word", long("_ab_")],
   ["twice as much of it", `${long("_ab_")}.repeat(2)`],
+  ["an address before underscores", `"https://example.com/a" + ${long("_")}.repeat(2)`],
+  ["an address before stars", `"https://example.com/a" + ${long("*")}.repeat(2)`],
+  ["an address before brackets", `"https://example.com/a" + ${long(")")}.repeat(2)`],
+  ["an address before entities", `"www.example.com/a" + ${long("&a;")}.repeat(2)`],
 ] as const;
 
 describe("a message the parser is slow to read", () => {

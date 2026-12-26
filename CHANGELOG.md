@@ -53,6 +53,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. A host that drives `AgUiClient` itself gets `onTurnRefused` for a refused `resume()` too, when the
   history ends on a user message that the joined run's snapshot lacks.
 
+- **A message with a long run of spaces or tabs after a bullet is formatted.** From about 15,000 of them after the `-` or
+  `*` that starts a list, the whole message was drawn as typed, though the markdown parser reads it in a few
+  milliseconds. The chat now counts the bullets in such a line, and not only its length. Many bullets in one line count
+  as before, and now also with a long run of dashes or stars after them, which held the page for over five seconds.
+
+  Host opt-in: none.
+
+- **A web address with a very long run of marks after it no longer holds the page.** The markdown parser takes the marks
+  off the end of an address one at a time and reads the whole address again for each: 128 KB of `_`, `*` or `)` held
+  the page for about five seconds each time the message was drawn, and entities such as `&lt;` for longer. That now
+  counts towards the work a message may take, so from about 24,000 marks such a message is drawn as typed. Ordinary
+  addresses are links as before, one of 64 KB included.
+
+  Host opt-in: none.
+
 ## [0.72.0] — 2026-12-25
 
 ### Fixed
