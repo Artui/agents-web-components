@@ -567,6 +567,27 @@ describe.each(["chat", "standalone"] as const)("the default theme's looks, in th
     },
   );
 
+  it.each(DEFAULT_THEMES)(
+    "keeps the line of a filled or red button while it is disabled, '%s'",
+    async (theme) => {
+      const el = await sharedSkill(where, theme);
+      const disabled = (part: string) => {
+        const each = one(el, `[part~='${part}']`) as HTMLButtonElement;
+        const { line } = looks(each);
+        each.disabled = true;
+        return [part, looks(each).line === line];
+      };
+      const primary = disabled("skill-save");
+      const danger = disabled("skill-turn-off");
+      one(el, "[part~='skill-share']").click();
+      expect([primary, danger, disabled("skill-share-agree")]).toEqual([
+        ["skill-save", true],
+        ["skill-turn-off", true],
+        ["skill-share-agree", true],
+      ]);
+    },
+  );
+
   it("draws Cancel with a line beside a filled Save", async () => {
     const el = await sharedSkill(where);
     const [cancel, save] = [one(el, "[part~='skill-cancel']"), one(el, "[part~='skill-save']")];

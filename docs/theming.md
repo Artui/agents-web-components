@@ -74,7 +74,7 @@ connector's tag) is a soft wash with no line, and is fully round, as is a day yo
 day or tool permission is filled with `--ag-ui-accent`, and the editors' checkboxes take it too.
 On a delegated task the filled button is the next one to press: *Answer*, then *Send* once a reply is
 open. Above the composer a starter is an outlined choice, an attached file a label, and a queued
-message has the fill of your user bubble and a dashed line.
+message has a dashed line in the colour of its muted text (`--ag-ui-muted`).
 `classic`, `code`, `soft` and `ledger` share the sizes and keep their own looks.
 
 The sizes are a `min-height`, so a `::part()` rule that makes one of these buttons shorter sets

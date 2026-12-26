@@ -70,12 +70,12 @@ ${THEME_HOST.quiet} .subagent-actions:has([aria-expanded="true"]) .subagent-answ
   color: var(--_danger);
 }
 
-/* A mark alone, in a full target for a finger; its name and tooltip say what it
-   stops, and so does the row beside it. */
 ${THEME_HOST.quiet} :is(.subagent-cancel, .subagent-stop, .tool-group-stop) {
   border-color: currentColor;
 }
 
+/* A mark alone, in a full target for a finger; its name and tooltip say what it
+   stops, and so does the row beside it. */
 .tool-group-stop {
   box-sizing: border-box;
   flex: none;

@@ -15,15 +15,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list, on *Connect* in the transcript, and for the starters, files and queued messages above the composer, and 24px
   on a delegated task. In the default theme they also share the editors' looks: one filled button per row, the others
   with a hairline, *Cancel* and *Stop* on a task outlined in red. An open *Steer* no longer looks like the main
-  action; *Send* is filled in its place. A file is a soft wash without a line, and a queued message has the fill of
-  the user's bubble. `classic`, `code`, `soft` and `ledger` keep their looks.
+  action; *Send* is filled in its place. A file is a soft wash without a line, and the dashed line of a queued message
+  is darker, in the colour of its text (`--ag-ui-muted`). `classic`, `code`, `soft` and `ledger` keep their looks.
 
-  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice four things, the last three in
+  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice six things, the last five in
   the default theme only: a `::part()` rule that made one of these buttons shorter with `padding` now needs
   `min-height` as well, or the size token; the corner of *New chat* and *Connect* is `--ag-ui-control-radius`, two
-  thirds of `--ag-ui-radius`; *Connect* is written in `--ag-ui-fg` and not in the accent, as in the connectors list; and
-  a rule that sets only `color` on `subagent-reply-send` or `queued-chip` now has a fill behind it, `--ag-ui-accent`
-  and `--ag-ui-user-bg`.
+  thirds of `--ag-ui-radius`; *Connect* is written in `--ag-ui-fg` and not in the accent, as in the connectors list; a
+  rule that sets only `color` on `subagent-reply-send` or `subagent-answer` can now have another fill behind it,
+  `--ag-ui-accent` behind *Send*, and `--ag-ui-bg` behind *Answer* while a reply is open; `--ag-ui-border` no longer
+  changes the line of a queued message; and a gradient in `--ag-ui-assistant-bg` no longer paints a file chip, which
+  is then left with no fill, so give it one with `::part(attachment-chip)`.
+
+- **A screen reader is told when a message starts to wait**, with the words of the `queued` string, *Waiting to send*:
+  a message typed while a run is going on, one held while a conversation is read, and one the server hands back because
+  another run holds the thread. Nothing is said of a message sent at once, or of one taken back.
+
+  Host opt-in: none. A host that rewrote `queued` in `strings` hears its own words.
 
 - **The conversation list draws the package's own icons** for closing it and for renaming and deleting a conversation,
   in place of text characters and a colour emoji. Each is 30px to press.

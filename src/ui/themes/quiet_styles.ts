@@ -98,15 +98,15 @@ ${THEME_HOST.quiet} :is(.suggestion-chip, .skill-chip):hover {
 }
 
 /* A starter is an outlined choice. A file is a label: a fill with no line, under the
-   host's own answer tint. A queued message has the fill of the bubble it will be. */
+   host's own answer tint. A queued message is dashed in the ink of its own text,
+   which a line in the border colour is too faint to be told by. */
 ${THEME_HOST.quiet} .attachment-chip:not(.attachment-chip--error) {
   border-color: transparent;
   background: linear-gradient(var(--_assistant-bg), var(--_assistant-bg)) var(--_hover);
 }
 
 ${THEME_HOST.quiet} .queued-chip {
-  background: var(--_user-bg);
-  color: var(--_user-fg);
+  border-color: currentColor;
 }
 
 ${THEME_HOST.quiet} .confirm {

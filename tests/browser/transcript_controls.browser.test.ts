@@ -4,12 +4,14 @@ import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import type { ClientConversationStore } from "../../src/core/conversation_store.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { viewConsent } from "../../src/mcp_apps/view_consent.js";
 import { requestApproval } from "../../src/ui/interrupts/approval_card.js";
 import { requestConfirmation } from "../../src/ui/interrupts/confirmation_card.js";
 import { requestQuestion } from "../../src/ui/interrupts/question_card.js";
 import { SubAgentPanel } from "../../src/ui/progress/subagent_panel.js";
 import { subAgentUpdate } from "../../src/ui/progress/subagent_update.js";
 import { ToolCallCard } from "../../src/ui/progress/tool_call_card.js";
+import { DEFAULT_UI_STRINGS } from "../../src/ui/ui_strings.js";
 import connectors from "../fixtures/connectors.json";
 import recorded from "../fixtures/connectors_need_connect.json";
 import routines from "../fixtures/routines.json";
@@ -82,7 +84,10 @@ function chat(
 }
 
 /** A card that asks for a decision, drawn in a chat's transcript. */
-function asking(kind: "approval" | "confirm" | "question", options: Options = {}): AgUiChat {
+function asking(
+  kind: "approval" | "confirm" | "consent" | "question",
+  options: Options = {},
+): AgUiChat {
   const el = chat(options);
   const list = one(el, ".messages");
   if (kind === "approval") {
@@ -93,6 +98,13 @@ function asking(kind: "approval" | "confirm" | "question", options: Options = {}
   } else if (kind === "confirm") {
     const request = { toolName: "delete_rows", args: { count: 12 } };
     void requestConfirmation(list, request, { onAlwaysAllow: () => {} });
+  } else if (kind === "consent") {
+    const consent = viewConsent(
+      list,
+      () => DEFAULT_UI_STRINGS,
+      () => "en",
+    );
+    void consent.ask({ method: "tools/call", name: "delete_rows", arguments: { count: 12 } });
   } else {
     void requestQuestion(list, { question: "Which?", options: ["One", "Two"] });
   }
@@ -100,8 +112,8 @@ function asking(kind: "approval" | "confirm" | "question", options: Options = {}
 }
 
 /** The history drawer, open on two conversations. */
-async function drawer(options: Options = {}): Promise<AgUiChat> {
-  const el = chat(options);
+async function drawer(options: Options = {}, set: Tokens = {}): Promise<AgUiChat> {
+  const el = chat(options, set);
   el.openThreads();
   await expect.poll(() => all(el, ".drawer-row").length).toBe(2);
   return el;
@@ -249,6 +261,43 @@ const looks = (el: HTMLElement) => {
 };
 const CLEAR = "rgba(0, 0, 0, 0)";
 
+/** The sRGB a screen shows where `colours` are painted one over the other on white. */
+function painted(...colours: readonly string[]): number[] {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  for (const each of ["#ffffff", ...colours]) {
+    context.fillStyle = each;
+    context.fillRect(0, 0, 1, 1);
+  }
+  return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+}
+
+function luminance(rgb: readonly number[]): number {
+  const [r = 0, g = 0, b = 0] = rgb.map((channel) => {
+    const part = channel / 255;
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The contrast of an element's line against what is painted behind the element. */
+function lineContrast(el: HTMLElement): number {
+  const behind: string[] = [];
+  for (let node: Node | null = el.parentNode; node !== null; ) {
+    if (node instanceof Element) {
+      behind.unshift(getComputedStyle(node).backgroundColor);
+    }
+    node = node instanceof ShadowRoot ? node.host : node.parentNode;
+  }
+  const [light, dark] = [
+    luminance(painted(...behind, getComputedStyle(el).borderTopColor)),
+    luminance(painted(...behind)),
+  ].sort((a, b) => b - a) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
 /** What `name` draws in the element, as a computed colour. */
 function colour(el: HTMLElement, name: string): string {
   const probe = document.createElement("span");
@@ -279,6 +328,7 @@ describe.each(THEMES)("the rows of a chat under theme '%s'", (theme) => {
     expectOneRow(all(approval, ".approval-modes button"), 36, 2);
     expectOneRow(all(approval, ".approval-actions button"), 36, 2);
     expectOneRow(all(asking("confirm", options), ".confirm-actions button"), 36, 3);
+    expectOneRow(all(asking("consent", options), ".confirm-actions button"), 36, 2);
     expectOneRow(all(asking("question", options), ".question-actions button"), 36, 1);
   });
 
@@ -311,7 +361,7 @@ describe.each(THEMES)("the rows of a chat under theme '%s'", (theme) => {
 });
 
 describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (theme) => {
-  it("draws the button that agrees alike on the three cards, and the others alike", () => {
+  it("draws the button that agrees alike on every card, and the others alike", () => {
     const approval = asking("approval", { theme });
     const confirm = asking("confirm", { theme });
     const approve = looks(one(approval, ".approval-btn--approve"));
@@ -321,6 +371,9 @@ describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (them
     const deny = looks(one(approval, ".approval-btn--deny"));
     expect(deny.fill).toBe(colour(approval, "--_bg"));
     expect(looks(one(confirm, ".confirm-btn--cancel"))).toEqual(deny);
+    const consent = asking("consent", { theme });
+    expect(looks(one(consent, ".confirm-btn--confirm"))).toEqual(approve);
+    expect(looks(one(consent, ".confirm-btn--cancel"))).toEqual(deny);
     for (const mode of all(approval, ".approval-mode")) {
       expect(looks(mode)).toEqual(deny);
     }
@@ -393,7 +446,7 @@ describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (them
     const queued = looks(one(el, ".queued-chip"));
     expect([starter.fill, starter.line]).toEqual([CLEAR, `1px solid ${colour(el, "--_line")}`]);
     expect([file.fill, file.line]).toEqual([colour(el, "--_hover"), `1px solid ${CLEAR}`]);
-    expect([queued.fill, queued.ink]).toEqual([colour(el, "--_user-bg"), colour(el, "--_user-fg")]);
+    expect([queued.fill, queued.ink]).toEqual([colour(el, "--_bg"), colour(el, "--_muted")]);
     expect(queued.line).toContain("dashed");
     const refused = looks(one(el, ".attachment-chip--error"));
     expect(refused.line).toBe(`1px solid ${colour(el, "--_danger")}`);
@@ -416,11 +469,91 @@ describe.each(OTHER_THEMES)("theme '%s'", (theme) => {
     expect([send.fill, send.ink]).toEqual([colour(el, "--_bg"), accent]);
     expect(looks(one(el, ".subagent-cancel")).line).toBe(`1px solid ${colour(el, "--_border")}`);
     const above = await composing({ theme });
-    expect(looks(one(above, ".queued-chip")).fill).toBe(colour(above, "--_bg"));
+    const queued = looks(one(above, ".queued-chip"));
+    expect([queued.fill, queued.ink, queued.line]).toEqual([
+      colour(above, "--_bg"),
+      colour(above, "--_muted"),
+      `1px dashed ${colour(above, "--_border")}`,
+    ]);
     expect(looks(one(above, ".attachment-chip--ready")).line).toBe(
       `1px solid ${colour(above, "--_border")}`,
     );
   });
+});
+
+describe.each(DEFAULT_THEMES)("a message waiting its turn, under theme '%s'", (theme) => {
+  it("is dashed in the colour of its muted text, on the panel's own fill", async () => {
+    const el = await composing({ theme });
+    const chip = one(el, ".queued-chip");
+    const muted = colour(el, "--_muted");
+    expect([looks(chip).fill, looks(chip).ink]).toEqual([colour(el, "--_bg"), muted]);
+    expect(looks(chip).fill).not.toBe(colour(el, "--_user-bg"));
+    expect(looks(chip).line).toBe(`1px dashed ${muted}`);
+    expect(lineContrast(chip)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("turns its line solid and its text full under the pointer", async () => {
+    const el = await composing({ theme });
+    const chip = one(el, ".queued-chip");
+    await userEvent.hover(chip);
+    const full = colour(el, "--_fg");
+    expect([looks(chip).ink, looks(chip).line]).toEqual([full, `1px solid ${full}`]);
+    await userEvent.unhover(chip);
+  });
+});
+
+describe("a label longer than its place", () => {
+  it("wraps an answer inside a card 280px wide", () => {
+    const el = chat({ width: 280 });
+    const approve = "Genehmigen und die Buchung sofort und verbindlich ausführen";
+    void requestApproval(
+      one(el, ".messages"),
+      { message: "Book it?" },
+      { strings: { ...DEFAULT_UI_STRINGS, approve } },
+    );
+    const card = one(el, ".approval").getBoundingClientRect();
+    const button = one(el, ".approval-btn--approve");
+    expect(height(button)).toBeGreaterThan(36);
+    expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(card.right);
+    expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(card.left);
+  });
+
+  const LABELS = [
+    { delete: "Endgültig löschen", cancel: "Vorgang abbrechen" },
+    {
+      delete: "Diese Unterhaltung mit allen Nachrichten endgültig und unwiderruflich löschen",
+      cancel: "Unterhaltungslöschungsvorgangsabbruchbestätigungsschaltfläche",
+    },
+  ];
+  const PANELS = [
+    { placement: "floating", width: 375 },
+    { placement: "embedded", width: 280 },
+  ];
+  const CASES = PANELS.flatMap((panel) =>
+    LABELS.map((labels, index) => ({ ...panel, labels, short: index === 0 })),
+  );
+
+  it.each(CASES)(
+    "keeps the question Delete asks inside the drawer, $placement at $width, $labels.delete",
+    async ({ placement, width, labels, short }) => {
+      const set = { placement, "data-start-open": "", "data-strings": JSON.stringify(labels) };
+      const el = await drawer({ width }, set);
+      one(el, ".drawer-row-delete").click();
+      const panel = one(el, ".drawer-panel").getBoundingClientRect();
+      const buttons = all(el, ".drawer-confirm button");
+      expect(buttons).toHaveLength(2);
+      for (const each of buttons) {
+        const { left, right } = each.getBoundingClientRect();
+        expect(left, each.textContent ?? "").toBeGreaterThanOrEqual(panel.left);
+        expect(right, each.textContent ?? "").toBeLessThanOrEqual(panel.right);
+        expect(each.scrollWidth, each.textContent ?? "").toBeLessThanOrEqual(each.clientWidth);
+      }
+      // A label that fits a line of the panel moves to one, rather than breaking where it stands.
+      if (short) {
+        expect(buttons.map(height)).toEqual([30, 30]);
+      }
+    },
+  );
 });
 
 describe("the history drawer's marks", () => {
@@ -454,6 +587,12 @@ describe("a host's own tokens and parts", () => {
     }
   });
 
+  it("give the line of a queued message the colour of the text, not of the borders", async () => {
+    const tokens = { "--ag-ui-border": "rgb(1, 1, 1)", "--ag-ui-muted": "rgb(90, 20, 20)" };
+    const el = await composing({ tokens });
+    expect(looks(one(el, ".queued-chip")).line).toBe("1px dashed rgb(90, 20, 20)");
+  });
+
   it("keep a part's rule over the shared one", async () => {
     addRule(
       "ag-ui-chat::part(question-button) { min-height: 0; padding: 1px; border-radius: 3px; }",
@@ -462,6 +601,7 @@ describe("a host's own tokens and parts", () => {
     addRule("ag-ui-chat::part(drawer-new) { border-color: rgb(4, 5, 6); }");
     addRule("ag-ui-chat::part(drawer-close) { font-size: 24px; }");
     addRule("ag-ui-chat::part(subagent-answer) { color: rgb(7, 8, 9); }");
+    addRule("ag-ui-chat::part(queued-chip) { border-color: rgb(10, 11, 12); }");
     const submit = one(asking("question"), ".question-btn");
     expect(looks(submit).radius).toBe("3px");
     expect(height(submit)).toBeLessThan(24);
@@ -471,6 +611,7 @@ describe("a host's own tokens and parts", () => {
     expect(looks(one(el, ".drawer-new")).line).toBe("1px solid rgb(4, 5, 6)");
     expect(one(el, ".drawer-close .glyph").getBoundingClientRect().width).toBe(24);
     expect(looks(one(await delegated(), ".subagent-answer")).ink).toBe("rgb(7, 8, 9)");
+    expect(looks(one(await composing(), ".queued-chip")).line).toBe("1px dashed rgb(10, 11, 12)");
   });
 
   it("keep the effect of the colours and corners set before", async () => {
