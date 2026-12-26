@@ -505,12 +505,20 @@ export const HISTORY_STYLES: string = `
   font: inherit;
 }
 
+/* A label is the host's to write, so the row wraps, and so does a label longer
+   than the panel. */
 .drawer-confirm {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
   font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.drawer-confirm button {
+  white-space: normal;
 }
 
 .drawer-confirm-label {
