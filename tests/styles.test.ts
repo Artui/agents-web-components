@@ -375,8 +375,7 @@ describe("STYLES token indirection", () => {
     }
     const declared = new Set([...defaults.matchAll(/^\s*(--_[a-z0-9-]+):/gm)].map((m) => m[1]));
     expect([...used].filter((name) => !declared.has(name))).toEqual([]);
-    // Declared ahead of its reader: the cards that ask for a decision take it when they convert.
-    expect([...declared].filter((name) => !used.has(name))).toEqual(["--_control-size-lg"]);
+    expect([...declared].filter((name) => !used.has(name))).toEqual([]);
   });
 
   it("gives every alias, wherever it is set, a public token to read", () => {

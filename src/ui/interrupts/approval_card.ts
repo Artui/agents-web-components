@@ -5,6 +5,7 @@ import { drawHostPayload } from "../progress/draw_host_payload.js";
 import { rawPayloadToggle } from "../progress/raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
+import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { type ApprovalFields, buildApprovalFields } from "./approval_fields.js";
 import { escapeUnseen } from "./escape_unseen.js";
@@ -30,12 +31,12 @@ export interface ApprovalRequest {
 
 /** Build a labelled action button. */
 function actionButton(modifier: string, label: string): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `approval-btn approval-btn--${modifier}`;
-  button.setAttribute("part", `approval-button approval-${modifier}`);
-  button.textContent = label;
-  return button;
+  const primary = modifier === "approve" ? " skill-editor-btn--primary" : "";
+  return textButton(
+    `approval-btn approval-btn--${modifier}${primary}`,
+    `approval-button approval-${modifier}`,
+    label,
+  );
 }
 
 /** Options for {@link requestApproval}. */
@@ -296,11 +297,11 @@ function buildAsksLine(
 
 /** A button on the approval card that opens one way of editing the call. */
 function modeButton(mode: "fields" | "json", label: string): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `approval-mode approval-mode--${mode}`;
-  button.textContent = label;
-  return button;
+  return textButton(
+    `approval-mode approval-mode--${mode}`,
+    `approval-mode approval-mode-${mode}`,
+    label,
+  );
 }
 
 /** Show an approval card's refusal and put the cursor where it is fixed. */
@@ -482,11 +483,9 @@ function buildEditor(
   modes.className = "approval-modes";
   modes.setAttribute("part", "approval-modes");
   const editJson = modeButton("json", strings.approvalEditJson);
-  editJson.setAttribute("part", "approval-mode approval-mode-json");
   modes.append(editJson);
   field.hidden = true;
   const editFields = modeButton("fields", strings.approvalEditFields);
-  editFields.setAttribute("part", "approval-mode approval-mode-fields");
 
   // Approving from the list sends the call as proposed; a mode, once opened, stays.
   let commit = (): boolean => true;

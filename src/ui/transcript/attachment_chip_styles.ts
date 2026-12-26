@@ -19,6 +19,7 @@ export const ATTACHMENT_CHIP_STYLES: string = `
      the name. */
   box-sizing: border-box;
   max-width: 100%;
+  min-height: var(--_control-size-md);
   padding: 4px 8px;
   border: 1px solid var(--_border);
   border-radius: 999px;

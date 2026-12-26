@@ -2,6 +2,7 @@ import { fillUiString } from "../ui/fill_ui_string.js";
 import { escapeUnseen } from "../ui/interrupts/escape_unseen.js";
 import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import type { ToolPayloadFormatter, ToolPayloadSource } from "../ui/progress/tool_call_card.js";
+import { textButton } from "../ui/shell/text_button.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 
 /** The connector a view came from, as its consent card names it. */
@@ -43,11 +44,13 @@ interface Pending {
   readonly resolve: (allowed: boolean) => void;
 }
 
-function button(className: string, label: string, onClick: () => void): HTMLButtonElement {
-  const control = document.createElement("button");
-  control.type = "button";
-  control.className = className;
-  control.textContent = label;
+function button(
+  classes: string,
+  part: string,
+  label: string,
+  onClick: () => void,
+): HTMLButtonElement {
+  const control = textButton(classes, part, label);
   control.addEventListener("click", onClick);
   return control;
 }
@@ -111,10 +114,18 @@ function card(
   const actions = document.createElement("div");
   actions.className = "confirm-actions";
   actions.setAttribute("part", "confirm-actions");
-  const cancel = button("confirm-btn confirm-btn--cancel", strings.cancel, () => answer(false));
-  cancel.setAttribute("part", "confirm-button confirm-cancel");
-  const confirm = button("confirm-btn confirm-btn--confirm", strings.confirm, () => answer(true));
-  confirm.setAttribute("part", "confirm-button confirm-confirm");
+  const cancel = button(
+    "confirm-btn confirm-btn--cancel",
+    "confirm-button confirm-cancel",
+    strings.cancel,
+    () => answer(false),
+  );
+  const confirm = button(
+    "confirm-btn confirm-btn--confirm skill-editor-btn--primary",
+    "confirm-button confirm-confirm",
+    strings.confirm,
+    () => answer(true),
+  );
   actions.append(cancel, confirm);
   node.append(body, ...(raw === null ? [] : [raw]), detail, actions);
   return node;

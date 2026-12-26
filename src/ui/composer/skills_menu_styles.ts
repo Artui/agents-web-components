@@ -2,7 +2,8 @@
 // menu, which is drawn with the palette's classes. Loaded with whichever comes first,
 // into the slot just ahead of the suggestions and the skill hint.
 export const SKILLS_MENU_STYLES: string = `
-/* Skills — chips row + the /-command palette, above the input. */
+/* Skills — chips row + the /-command palette, above the input. A chip itself is
+   drawn with the suggestions, in skill_styles.ts. */
 .skill-chips {
   display: flex;
   flex-wrap: wrap;
@@ -17,21 +18,6 @@ export const SKILLS_MENU_STYLES: string = `
    under whatever the transcript ends with. */
 .skill-chips[hidden] {
   display: none;
-}
-
-.skill-chip {
-  border: 1px solid var(--_border);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font: inherit;
-  font-size: 0.9em;
-  cursor: pointer;
-  background: var(--_assistant-bg);
-  color: var(--_fg);
-}
-
-.skill-chip:hover {
-  border-color: var(--_accent);
 }
 
 .skill-palette {

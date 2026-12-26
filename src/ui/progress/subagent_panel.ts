@@ -2,6 +2,7 @@ import { SUBAGENT_PHASE } from "../../constants.js";
 import type { TaskControlAction, TaskControlResult } from "../../core/task_controls.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { nameState } from "../name_state.js";
+import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { leaveSubagentStop } from "./leave_subagent_stop.js";
 
@@ -305,16 +306,16 @@ export class SubAgentPanel {
     const actions = document.createElement("div");
     actions.className = "subagent-actions";
     actions.setAttribute("part", "subagent-actions");
-    this.#steer = controlButton("subagent-steer", strings.subAgentSteer);
-    this.#answer = controlButton("subagent-answer", strings.subAgentAnswer);
-    this.#cancel = controlButton("subagent-cancel", strings.subAgentCancelTask);
-    this.#steer.setAttribute("part", "subagent-steer");
-    this.#answer.setAttribute("part", "subagent-answer");
-    this.#cancel.setAttribute("part", "subagent-cancel");
+    this.#steer = textButton("subagent-steer", "subagent-steer", strings.subAgentSteer);
+    this.#answer = textButton(
+      "subagent-answer skill-editor-btn--primary",
+      "subagent-answer",
+      strings.subAgentAnswer,
+    );
+    this.#cancel = textButton("subagent-cancel", "subagent-cancel", strings.subAgentCancelTask);
     this.#steer.setAttribute("aria-expanded", "false");
     this.#answer.setAttribute("aria-expanded", "false");
-    this.#stop = controlButton("subagent-stop", strings.stop);
-    this.#stop.setAttribute("part", "subagent-stop");
+    this.#stop = textButton("subagent-stop", "subagent-stop", strings.stop);
     actions.append(this.#steer, this.#answer, this.#cancel, this.#stop);
 
     this.#reply = document.createElement("form");
@@ -326,8 +327,11 @@ export class SubAgentPanel {
     this.#replyInput.className = "subagent-reply-input";
     this.#replyInput.setAttribute("part", "subagent-reply-input");
     this.#replyInput.maxLength = TASK_TEXT_LIMIT;
-    this.#replySend = controlButton("subagent-reply-send", strings.subAgentSend);
-    this.#replySend.setAttribute("part", "subagent-reply-send");
+    this.#replySend = textButton(
+      "subagent-reply-send",
+      "subagent-reply-send",
+      strings.subAgentSend,
+    );
     this.#replySend.type = "submit";
     this.#reply.append(this.#replyInput, this.#replySend);
 
@@ -672,13 +676,4 @@ export class SubAgentPanel {
     this.#steps.hidden = !expanded;
     this.#row.setAttribute("aria-expanded", String(expanded));
   }
-}
-
-/** One of the task's control buttons; the caller sets its part, so the parts stay literal. */
-function controlButton(className: string, label: string): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = className;
-  button.textContent = label;
-  return button;
 }

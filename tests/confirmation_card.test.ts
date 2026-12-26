@@ -248,9 +248,9 @@ describe("the session waiver", () => {
     void requestConfirmation(node, { toolName: "x", args: {} }, { onAlwaysAllow: () => {} });
 
     const labels = [...node.querySelectorAll(".confirm-actions button")].map(
-      (b) => b.className.split("--")[1],
+      (b) => b.getAttribute("part")?.split(" ")[1],
     );
-    expect(labels).toEqual(["cancel", "always", "confirm"]);
+    expect(labels).toEqual(["confirm-cancel", "confirm-always", "confirm-confirm"]);
   });
 
   it("does not report a waiver when the card is answered any other way", async () => {

@@ -48,28 +48,6 @@ export const APPROVAL_STYLES: string = `
   justify-content: flex-end;
 }
 
-.approval-btn {
-  border: 1px solid var(--_border);
-  border-radius: 8px;
-  padding: 8px 14px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  background: var(--_bg);
-  color: var(--_fg);
-}
-
-.approval-btn:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.approval-btn--approve {
-  border-color: var(--_accent);
-  background: var(--_accent);
-  color: var(--_on-accent);
-}
-
 /* The approval form, under approveWithEdits with an argument projection: the
    call read as a labelled list, the two ways to edit it, and a field per
    argument. A field stacks its label over its control, which the column
@@ -79,17 +57,6 @@ export const APPROVAL_STYLES: string = `
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.approval-mode {
-  border: 1px solid var(--_border);
-  border-radius: 8px;
-  padding: 4px 10px;
-  font: inherit;
-  font-size: 0.85em;
-  cursor: pointer;
-  background: var(--_bg);
-  color: var(--_fg);
 }
 
 .approval-fields {
