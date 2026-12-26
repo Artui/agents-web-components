@@ -354,7 +354,9 @@ describe("STYLES token indirection", () => {
       // A switch reads its token bare, with no fallback, so it is unset with
       // the token; it carries the token's name and -set, so it cannot read
       // another token.
-      .filter((line) => !/^\s*--_([a-z0-9-]+)-set: var\(--ag-ui-\1\);$/.test(line));
+      .filter((line) => !/^\s*--_([a-z0-9-]+)-set: var\(--ag-ui-\1\);$/.test(line))
+      // The second text on danger, an editor's own fill, reads the token of the first.
+      .filter((line) => !/^\s*--_on-danger-fill: var\(--ag-ui-on-danger, /.test(line));
     expect(stray).toEqual([]);
   });
 
