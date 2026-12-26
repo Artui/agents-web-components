@@ -26,7 +26,7 @@ const PHONE = { width: 400, height: 720 };
 /** The viewport the rest of the browser project expects to run at. */
 const DESKTOP = { width: 1280, height: 800 };
 
-const INNER = [".answer", ".drawer-new", ".drawer-filter", ".run-notice-undo"] as const;
+const INNER = [".answer", ".drawer-filter", ".run-notice-undo"] as const;
 
 function mount(
   placement: string,
@@ -80,6 +80,8 @@ describe("corners inside the panel (real browser)", () => {
       for (const selector of INNER) {
         expect(radius(el, selector), selector).toBe("12px");
       }
+      // A control's corner is two thirds of the theme's.
+      expect(radius(el, ".drawer-new")).toBe("8px");
     });
   }
 
@@ -87,7 +89,7 @@ describe("corners inside the panel (real browser)", () => {
     // Classic's frame takes the theme's radius, like everything inside it.
     const el = mount("floating", {}, "classic");
     expect(radius(el, ".chat")).toBe("12px");
-    for (const selector of INNER) {
+    for (const selector of [...INNER, ".drawer-new"]) {
       expect(radius(el, selector), selector).toBe("12px");
     }
   });
@@ -108,6 +110,7 @@ describe("corners inside the panel (real browser)", () => {
     for (const selector of INNER) {
       expect(radius(rounded, selector), selector).toBe("4px");
     }
+    expect(Number.parseFloat(radius(rounded, ".drawer-new"))).toBeCloseTo(8 / 3, 3);
     document.body.innerHTML = "";
 
     const floating = mount("floating", { "--ag-ui-radius": "4px" });
@@ -116,7 +119,7 @@ describe("corners inside the panel (real browser)", () => {
 
     const square = mount("floating", { "--ag-ui-radius": "0px" });
     expect(radius(square, ".chat")).toBe("0px");
-    for (const selector of INNER) {
+    for (const selector of [...INNER, ".drawer-new"]) {
       expect(radius(square, selector), selector).toBe("0px");
     }
   });
@@ -132,7 +135,7 @@ describe("corners inside the panel (real browser)", () => {
   it("gives the well a radius of its own that moves nothing else", () => {
     const el = mount("sidebar", { "--ag-ui-well-radius": "20px" });
     expect(radius(el, ".answer")).toBe("20px");
-    expect(radius(el, ".drawer-new")).toBe("12px");
+    expect(radius(el, ".drawer-new")).toBe("8px");
     expect(radius(el, ".chat")).toBe("0px");
   });
 });

@@ -106,7 +106,16 @@ const DYNAMIC: Record<string, readonly string[]> = {
   bubble: ["message", "message-user", "message-assistant"],
   // message_avatar's wrapper, by role.
   message_avatar: ["avatar", "avatar-user", "avatar-assistant"],
-  approval_card: ["approval-button", "approval-approve", "approval-deny"],
+  approval_card: [
+    "approval-button",
+    "approval-approve",
+    "approval-deny",
+    "approval-mode",
+    "approval-mode-json",
+    "approval-mode-fields",
+  ],
+  // thread_drawer iconButton(name, …) — the drawer's marks.
+  thread_drawer: ["drawer-close", "drawer-row-rename", "drawer-row-delete"],
   confirmation_card: ["confirm-button", "confirm-confirm", "confirm-cancel", "confirm-always"],
   // message_action_button messageActionButton(modifier, …) — retry / copy / thumbs — and
   // host_action_button hostActionButton (message-action-<id>, its label holder when it has no icon),
@@ -273,7 +282,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 34, variable: 5 };
+const RUNTIME_ASSEMBLED = { template: 31, variable: 7 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -303,6 +312,9 @@ function literalParts(): string[] {
     for (const token of (match[1] ?? "").split(" ")) {
       found.add(token);
     }
+  }
+  for (const match of SOURCE.matchAll(/textButton\(\s*"[^"]+",\s*"([^"]+)"/g)) {
+    found.add(match[1] ?? "");
   }
   for (const match of SOURCE.matchAll(/nameState\([^"`]+"([^"]+)"/g)) {
     found.add(match[1] ?? "");

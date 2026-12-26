@@ -7,7 +7,8 @@ released server::
 
     uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.130.0' python scripts/record_resumed_run_fixture.py
 
-Ids the server mints and timestamps are replaced by stable placeholders.
+Ids the server mints and timestamps are replaced by stable placeholders. From 0.131.0 a replay's
+event ids are one higher, which ``ag_ui_chat_detached_missed_calls.test.ts`` counts.
 """
 
 from __future__ import annotations

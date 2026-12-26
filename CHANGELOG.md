@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.77.0] — 2026-12-26
+
+### Changed
+
+- **The chat's own buttons follow the rule of the editors' buttons.** Under every theme each row of them is one
+  height. On the cards that ask for a decision it is 36px, by `--ag-ui-control-size-lg`, which nothing read before: an
+  approval's *Edit* was 28px over a 40px *Approve*, and a confirmation's buttons 35px. It is 30px in the conversation
+  list, on *Connect* in the transcript, and for the starters, files and queued messages above the composer, and 24px
+  on a delegated task. In the default theme they also share the editors' looks: one filled button per row, the others
+  with a hairline, *Cancel* and *Stop* on a task outlined in red. An open *Steer* no longer looks like the main
+  action; *Send* is filled in its place. A file is a soft wash without a line, and the dashed line of a queued message
+  is darker, in the colour of its text (`--ag-ui-muted`). `classic`, `code`, `soft` and `ledger` keep their looks.
+
+  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice six things, the last five in
+  the default theme only: a `::part()` rule that made one of these buttons shorter with `padding` now needs
+  `min-height` as well, or the size token; the corner of *New chat* and *Connect* is `--ag-ui-control-radius`, two
+  thirds of `--ag-ui-radius`; *Connect* is written in `--ag-ui-fg` and not in the accent, as in the connectors list; a
+  rule that sets only `color` on `subagent-reply-send` or `subagent-answer` can now have another fill behind it,
+  `--ag-ui-accent` behind *Send*, and `--ag-ui-bg` behind *Answer* while a reply is open; `--ag-ui-border` no longer
+  changes the line of a queued message; and a gradient in `--ag-ui-assistant-bg` no longer paints a file chip, which
+  is then left with no fill, so give it one with `::part(attachment-chip)`.
+
+- **A screen reader is told when a message starts to wait**, with the words of the `queued` string, *Waiting to send*:
+  a message typed while a run is going on, one held while a conversation is read, and one the server hands back because
+  another run holds the thread. Nothing is said of a message sent at once, or of one taken back. The same
+  words twice within a moment are now said twice, for this and for the chat's other announcements.
+
+  Host opt-in: none. A host that rewrote `queued` in `strings` hears its own words.
+
+- **The conversation list draws the package's own icons** for closing it and for renaming and deleting a conversation,
+  in place of text characters and a colour emoji. Each is 30px to press.
+
+  Host opt-in: none. The icons take the button's `color` and `font-size`, so a `::part()` rule on `drawer-close`,
+  `drawer-row-rename` or `drawer-row-delete` keeps its effect.
+
+- **The thread-runs contract says that an event stream may start over, whatever `after` a client sent.** A server may
+  send the whole run each time, as django-ag-ui does since 0.131.0, or only the events past `after`, and both conform:
+  the contract version stays 1. The page says what the opening snapshot of a whole run must leave out, quotes a stream
+  recorded from 0.131.0, and says that a page of the JSON log can hold fewer events than `limit` before the last one.
+  [The run log](https://artui.github.io/agents-web-components/contract/thread-runs/#the-run-log).
+
+  Host opt-in: none. The chat always asks for the whole run, so it works as before with a django-ag-ui on either side of
+  0.131.0; before it, a rejoined run could show messages out of order or twice, which that release mostly fixes. A
+  client of your own that reads this stream with an `after` must replace its messages with the opening snapshot; one
+  that adds the events to what it holds shows text twice.
+
 ## [0.76.0] — 2026-12-26
 
 ### Added
@@ -3954,7 +4000,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.76.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.77.0...HEAD
+[0.77.0]: https://github.com/Artui/agents-web-components/compare/v0.76.0...v0.77.0
 [0.76.0]: https://github.com/Artui/agents-web-components/compare/v0.75.0...v0.76.0
 [0.75.0]: https://github.com/Artui/agents-web-components/compare/v0.74.0...v0.75.0
 [0.74.0]: https://github.com/Artui/agents-web-components/compare/v0.73.0...v0.74.0

@@ -74,6 +74,7 @@ says what a server must serve; this is where the release lives.
 | `run_id` and `message_id` on a stored answer | 0.102.0 |
 | A tools catalog entry's `result`, from django-spec-agents 0.41.0 | 0.103.0 |
 | A skill's `scopes`, its move between scopes, `createScopes` | 0.129.0 |
+| The whole run on every event stream of `threads/<id>/events/`, whatever `after` says; an older release starts after `after` | 0.131.0 |
 
 ## Where its own docs are
 

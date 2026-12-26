@@ -1457,6 +1457,7 @@ export class AgUiChat extends HTMLElement {
         // Ahead of the row: what is there was typed after this one was asked.
         this.#queued.unshift(turn);
         this.#renderQueued();
+        this.#announceWaiting(turn);
       },
     });
     this.#placement = new PanelPlacement({
@@ -6078,8 +6079,10 @@ export class AgUiChat extends HTMLElement {
     const mentions = this.#takeTurn(content);
     if (this.#busy()) {
       if (content !== "") {
-        this.#queued.push({ content, attachments: [], mentions });
+        const turn = { content, attachments: [], mentions };
+        this.#queued.push(turn);
         this.#renderQueued();
+        this.#announceWaiting(turn);
       }
       return;
     }
@@ -6097,8 +6100,17 @@ export class AgUiChat extends HTMLElement {
     // still uploading for a follow-up message.
     this.#attachments.clearReady();
     // Through the queue, which sends it now unless something has to be read first.
-    this.#queued.push({ content, attachments, mentions });
+    const turn = { content, attachments, mentions };
+    this.#queued.push(turn);
     this.#flushQueued();
+    this.#announceWaiting(turn);
+  }
+
+  /** Say that `turn` waits, if it is still in the row: one sent at once says nothing. */
+  #announceWaiting(turn: UserTurn): void {
+    if (this.#queued.includes(turn)) {
+      this.#announcer.announce(this.#strings.queued);
+    }
   }
 
   /**

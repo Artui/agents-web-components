@@ -55,15 +55,16 @@ inside), and a host's `--ag-ui-radius` still sets both.
 
 ### Control sizes
 
-The buttons and labels of the Skills, Routines and Connectors editors, in the chat and on their own
-elements, share one rule, so the controls of a row are one height whatever their text or look. These
-tokens move it, under every theme:
+The buttons and labels of the chat's cards, its conversation list and its task controls, and those of
+the Skills, Routines and Connectors editors, in the chat and on their own elements, share one rule, so
+the controls of a row are one height whatever their text or look. These tokens move it, under every
+theme:
 
 | Token | Default | What it sets |
 | --- | --- | --- |
-| `--ag-ui-control-size-sm` | `24px` | The least height of a small control: a day of the week, a connector tool's choice |
-| `--ag-ui-control-size-md` | `30px` | The least height of a button in a row, a question or a footer |
-| `--ag-ui-control-size-lg` | `36px` | The least height of a button on a card that asks for a decision. Nothing reads it yet |
+| `--ag-ui-control-size-sm` | `24px` | The least height of a small control: a day of the week, a connector tool's choice, *Steer*, *Answer*, *Cancel* and *Stop* on a delegated task |
+| `--ag-ui-control-size-md` | `30px` | The least height of a button in a row, a question or a footer, of *Connect* in the transcript, and of a starter, a file and a queued message above the composer |
+| `--ag-ui-control-size-lg` | `36px` | The least height of a button on a card that asks for a decision: an approval, a confirmation, a question |
 | `--ag-ui-control-radius` | two thirds of `--ag-ui-radius` (`8px`) | The corner of those buttons, in the default theme and a theme word of your own |
 
 In the default theme a filled button is the main action, a hairline the other ones, a red outline
@@ -71,7 +72,13 @@ one that takes something away, and a red fill the button that confirms it. An ac
 every row has no line, and gets a soft wash under the pointer. A label (a skill's scope, a
 connector's tag) is a soft wash with no line, and is fully round, as is a day you can pick. A chosen
 day or tool permission is filled with `--ag-ui-accent`, and the editors' checkboxes take it too.
+On a delegated task the filled button is the next one to press: *Answer*, then *Send* once a reply is
+open. Above the composer a starter is an outlined choice, an attached file a label, and a queued
+message has a dashed line in the colour of its muted text (`--ag-ui-muted`).
 `classic`, `code`, `soft` and `ledger` share the sizes and keep their own looks.
+
+The sizes are a `min-height`, so a `::part()` rule that makes one of these buttons shorter sets
+`min-height` as well as `padding`.
 
 ## Themes
 

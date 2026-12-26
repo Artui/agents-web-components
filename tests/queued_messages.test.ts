@@ -1,7 +1,8 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
+import { RunAnnouncer } from "../src/ui/progress/run_announcer.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { settleChunks } from "./helpers/settle_chunks.js";
 
@@ -294,5 +295,109 @@ describe("messages typed during a run", () => {
     release();
     await flush();
     expect(row.hidden).toBe(true);
+  });
+});
+
+describe("what a screen reader hears of a waiting message", () => {
+  beforeAll(() => {
+    defineChat();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+    sessionStorage.clear();
+  });
+
+  /** How many times "Waiting to send" has been said, from here on. */
+  function listen(): () => number {
+    const spy = vi.spyOn(RunAnnouncer.prototype, "announce");
+    return () => spy.mock.calls.filter(([said]) => said === "Waiting to send").length;
+  }
+
+  async function send(el: AgUiChat, text: string): Promise<void> {
+    enter(el, text);
+    await flush();
+  }
+
+  /** A chat that has read its conversation, before which a turn typed waits for the read. */
+  async function ready(options: Parameters<typeof mountWithHeldRun>[0] = {}) {
+    const chat = mountWithHeldRun(options);
+    await flush();
+    return chat;
+  }
+
+  it("says nothing of a message sent at once", async () => {
+    const said = listen();
+    const { el, sent } = await ready();
+    await send(el, "first");
+
+    expect(sent).toEqual(["run0"]);
+    expect(said()).toBe(0);
+  });
+
+  it("says once for a turn typed while the conversation is still being read", async () => {
+    const said = listen();
+    const { el, sent } = mountWithHeldRun();
+    await send(el, "first");
+
+    expect(sent).toEqual(["run0"]);
+    expect(said()).toBe(1);
+  });
+
+  it("says once for each message that starts to wait", async () => {
+    const said = listen();
+    const { el } = await ready();
+    await send(el, "first");
+    await send(el, "second");
+    expect(said()).toBe(1);
+    await send(el, "third");
+
+    expect(said()).toBe(2);
+  });
+
+  it("says nothing when the row is redrawn", async () => {
+    const said = listen();
+    const { el, release } = await ready();
+    await send(el, "first");
+    await send(el, "second");
+    await send(el, "third");
+    release();
+    await settleChunks();
+
+    expect(chips(el)).toEqual(["third"]);
+    expect(said()).toBe(2);
+  });
+
+  it("says nothing when a waiting message is taken back", async () => {
+    const said = listen();
+    const { el } = await ready();
+    await send(el, "first");
+    await send(el, "second");
+    await send(el, "third");
+    el.shadowRoot?.querySelector<HTMLButtonElement>(".queued-chip")?.click();
+
+    expect(chips(el)).toEqual(["third"]);
+    expect(said()).toBe(2);
+  });
+
+  it("says nothing of files sent with no words mid-run, which are not queued", async () => {
+    const said = listen();
+    const { el } = await ready({
+      attributes: { "data-attachments-url": "/uploads/" },
+      uploadHandler: async (file: File) => ({
+        id: file.name,
+        name: file.name,
+        mime: file.type,
+        size: file.size,
+      }),
+    });
+    await send(el, "first");
+    el.attachFile(new File(["x"], "note.txt", { type: "text/plain" }));
+    await settleChunks();
+    await send(el, "");
+
+    expect(chips(el)).toEqual([]);
+    expect(said()).toBe(0);
   });
 });

@@ -4,6 +4,8 @@
 // declares a display has its own hidden rule, since the panel hides each part
 // with the hidden attribute.
 
+import { THEME_HOST } from "../themes/theme_hosts.js";
+
 export const SUBAGENT_CONTROL_STYLES: string = `
 .subagent-controls {
   display: flex;
@@ -35,21 +37,11 @@ export const SUBAGENT_CONTROL_STYLES: string = `
   min-width: 0;
 }
 
-.subagent-steer,
-.subagent-answer,
-.subagent-cancel,
-.subagent-stop,
-.subagent-reply-send,
-.tool-group-stop {
+/* Inline in the transcript, so smaller than a row's buttons. */
+.subagent-controls .skill-editor-btn {
   flex: none;
-  padding: 3px 10px;
-  border: 1px solid var(--_border);
-  border-radius: 6px;
-  background: var(--_bg);
-  color: var(--_fg);
-  font: inherit;
-  font-size: 0.9em;
-  cursor: pointer;
+  min-height: var(--_control-size-sm);
+  padding: 2px 10px;
 }
 
 .subagent-steer[aria-expanded="true"],
@@ -58,11 +50,18 @@ export const SUBAGENT_CONTROL_STYLES: string = `
   color: var(--_accent);
 }
 
-/* Answer is the control a waiting task needs, so it is the filled one. */
-.subagent-answer {
+/* The default theme fills one button at a time, the next one to press: Send while a
+   reply is open, so an open Steer or Answer is no more than a button. */
+${THEME_HOST.quiet} .subagent-reply-send {
   border-color: var(--_accent);
   background: var(--_accent);
   color: var(--_on-accent);
+}
+
+${THEME_HOST.quiet} .subagent-actions:has([aria-expanded="true"]) .subagent-answer {
+  border-color: var(--_border);
+  background: var(--_bg);
+  color: var(--_fg);
 }
 
 .subagent-cancel,
@@ -71,13 +70,22 @@ export const SUBAGENT_CONTROL_STYLES: string = `
   color: var(--_danger);
 }
 
+${THEME_HOST.quiet} :is(.subagent-cancel, .subagent-stop, .tool-group-stop) {
+  border-color: currentColor;
+}
+
 /* A mark alone, in a full target for a finger; its name and tooltip say what it
    stops, and so does the row beside it. */
 .tool-group-stop {
   box-sizing: border-box;
-  min-width: 24px;
-  min-height: 24px;
+  flex: none;
+  min-width: var(--_control-size-sm);
+  min-height: var(--_control-size-sm);
   padding: 2px;
+  border: 1px solid var(--_border);
+  border-radius: 6px;
+  background: var(--_bg);
+  cursor: pointer;
   line-height: 0;
 }
 
@@ -137,12 +145,13 @@ export const SUBAGENT_CONTROL_STYLES: string = `
   flex: 1 1 auto;
   min-width: 0;
   box-sizing: border-box;
-  padding: 4px 8px;
+  padding: 1px 8px;
   border: 1px solid var(--_border);
   border-radius: 6px;
   background: var(--_bg);
   color: var(--_fg);
   font: inherit;
+  line-height: 1.4;
 }
 
 .subagent-control-error,
