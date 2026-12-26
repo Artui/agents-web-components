@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.73.0] — 2026-12-26
+
 ### Added
 
 - **A skill can be shared from its form, and taken back.** "Who can use it" shows whose a stored skill is, with Share
@@ -3834,7 +3836,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.72.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.73.0...HEAD
+[0.73.0]: https://github.com/Artui/agents-web-components/compare/v0.72.0...v0.73.0
 [0.72.0]: https://github.com/Artui/agents-web-components/compare/v0.71.0...v0.72.0
 [0.71.0]: https://github.com/Artui/agents-web-components/compare/v0.70.0...v0.71.0
 [0.70.0]: https://github.com/Artui/agents-web-components/compare/v0.69.0...v0.70.0
