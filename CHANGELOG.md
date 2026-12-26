@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A screen reader is told when a message starts to wait**, with the words of the `queued` string, *Waiting to send*:
   a message typed while a run is going on, one held while a conversation is read, and one the server hands back because
   another run holds the thread. Nothing is said of a message sent at once, or of one taken back. The same
-  words twice within a moment are now said twice, for this and for every other status.
+  words twice within a moment are now said twice, for this and for the chat's other announcements.
 
   Host opt-in: none. A host that rewrote `queued` in `strings` hears its own words.
 
