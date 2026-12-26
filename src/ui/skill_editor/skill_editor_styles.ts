@@ -1,4 +1,5 @@
-// The skill editor inside the full-panel view: its rows, empty state, form and buttons.
+// What the skill, routine and connector editors share: rows, empty state, form, question
+// and footer. What only the skill editor draws is in skill_only_styles.ts.
 export const SKILL_EDITOR_STYLES: string = `
 /* Several classes below set a display, which beats the user-agent rule for the
    hidden attribute; this outweighs each of them, in every editor. */
@@ -41,25 +42,6 @@ export const SKILL_EDITOR_STYLES: string = `
   font-family: var(--_code-font);
   font-size: var(--_text-sm);
   font-weight: 600;
-}
-
-/* The name and its scope badge share a line; a long name wraps rather than
-   pushing the badge out of the row. */
-.skill-row-line {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-
-.skill-row-line > .skill-row-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.skill-row-scope {
-  flex: 0 0 auto;
-  color: var(--_muted);
 }
 
 /* One line of a longer text, cut rather than wrapped. */
@@ -144,7 +126,7 @@ export const SKILL_EDITOR_STYLES: string = `
 .skill-field input[type="text"],
 .skill-field textarea,
 .skill-form select,
-.skill-form :is([type="number"], [type="url"], [type="password"]) {
+.skill-field > input {
   box-sizing: border-box;
   width: 100%;
   padding: 6px 8px;
@@ -153,23 +135,6 @@ export const SKILL_EDITOR_STYLES: string = `
   background: var(--_input-bg);
   color: inherit;
   font: inherit;
-}
-
-.skill-field-slash {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-family: var(--_code-font);
-}
-
-.skill-form-body {
-  min-height: 160px;
-  resize: vertical;
-}
-
-.skill-field--bad input[type="text"],
-.skill-field--bad textarea {
-  border-color: var(--_danger);
 }
 
 .skill-field-hint,
@@ -202,27 +167,6 @@ export const SKILL_EDITOR_STYLES: string = `
   font-weight: 500;
 }
 
-/* The scope and its button share a line, and wrap in a narrow panel. */
-.skill-share-row,
-.skill-create-scopes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 4px 0;
-}
-
-.skill-create-scope {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.skill-create-scope input {
-  margin: 0;
-}
-
 /* What a view says, and the question it asks before a write. */
 .skill-notice,
 .routine-confirm {
@@ -245,27 +189,10 @@ export const SKILL_EDITOR_STYLES: string = `
   overflow-wrap: anywhere;
 }
 
-.skill-share-question {
-  margin: 4px 0;
-}
-
 /* A question takes focus itself, so it needs a ring where a key opened it. */
 .routine-confirm:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
-}
-
-.skill-share-question p:first-child {
-  font-weight: 600;
-}
-
-.skill-share-question p[role="status"] {
-  flex: 1;
-  color: var(--_muted);
-}
-
-.skill-share-unsaved {
-  margin: 0;
 }
 
 /* The end of a footer: the primary action with the button before it, which move
@@ -280,7 +207,7 @@ export const SKILL_EDITOR_STYLES: string = `
 }
 
 .skill-editor-btn:disabled,
-.skill-share-question .skill-editor-btn[aria-disabled="true"] {
+.routine-delete-question .skill-editor-btn[aria-disabled="true"] {
   border-color: var(--_border);
   opacity: 0.5;
   cursor: default;

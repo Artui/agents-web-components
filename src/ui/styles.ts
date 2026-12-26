@@ -76,6 +76,7 @@ import { TRANSCRIPT_STYLES } from "./transcript/transcript_styles.js";
 export interface LazyStyles {
   readonly controls?: string;
   readonly skillEditor?: string;
+  readonly skillOnly?: string;
   readonly routines?: string;
   readonly connectors?: string;
   readonly subagents?: string;
@@ -134,6 +135,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     // The shared buttons and labels, ahead of the editors that place them.
     lazy.controls ?? "",
     lazy.skillEditor ?? "",
+    lazy.skillOnly ?? "",
     lazy.routines ?? "",
     DRAWER_ROUTINE_STYLES,
     ANSWERED_BY_MODEL_STYLES,

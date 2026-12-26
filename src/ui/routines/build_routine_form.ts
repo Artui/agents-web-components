@@ -51,6 +51,8 @@ export function buildRoutineForm(
   formError.setAttribute("role", "alert");
   formError.hidden = true;
 
+  const hintLine = (text: string): HTMLElement =>
+    partElement("div", "skill-field-hint", "editor-hint routine-field-hint", text);
   const field = (
     key: string,
     label: string,
@@ -66,8 +68,7 @@ export function buildRoutineForm(
     caption.htmlFor = control.id;
     wrap.append(caption, shown);
     if (hint !== undefined) {
-      const note = partElement("div", "skill-field-hint", "editor-hint routine-field-hint", hint);
-      wrap.append(note);
+      wrap.append(hintLine(hint));
     }
     return wrap;
   };
@@ -186,10 +187,7 @@ export function buildRoutineForm(
 
   const grant = partElement("fieldset", "skill-field routine-tools", "routine-tools");
   const grantLegend = fieldLabel("legend", strings.routineTools);
-  const grantHint = partElement(
-    "div",
-    "skill-field-hint",
-    "editor-hint routine-field-hint",
+  const grantHint = hintLine(
     tools.length === 0 ? strings.routineNoTools : strings.routineToolsHint,
   );
   grant.append(grantLegend, grantHint);
@@ -283,12 +281,10 @@ function toolRow(
   const confirm = partElement("div", "routine-confirm", "routine-grant-question");
   confirm.setAttribute("role", "alertdialog");
   confirm.hidden = true;
-  const question = document.createElement("p");
   const asked = fillUiString(strings.routineGrantDestructive, {
     name: prettifyToolName(tool.name),
   });
-  question.setAttribute("part", "routine-grant-prompt");
-  question.textContent = asked;
+  const question = partElement("p", "", "routine-grant-prompt", asked);
   const yes = editorButton("routine-grant-agree", strings.routineGrant, "danger");
   const no = editorButton("routine-grant-cancel", strings.cancel, "ghost");
   confirm.append(question, yes, no);

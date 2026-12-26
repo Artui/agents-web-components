@@ -20,9 +20,11 @@ export const ROUTINES_STYLES: string = `
   padding: 0 10px 8px;
 }
 
-/* The buttons are one flex item that never splits: when the result and the
-   buttons do not fit one line, the group drops to the next line whole. */
+/* The buttons are one flex item: when the result and the buttons do not fit one
+   line, the group drops to the next line whole, and wraps only where that is too short. */
 .routine-buttons {
+  flex-wrap: wrap;
+  justify-content: flex-end;
   margin-inline-start: auto;
 }
 

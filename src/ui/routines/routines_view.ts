@@ -338,13 +338,14 @@ export class RoutinesView {
     }
     const said = sending ? strings.routineDeleting : this.#refused.get(routine.id);
     if (said !== undefined) {
-      const status = partElement("p", "routine-delete-status", "routine-delete-status");
+      const status = partElement(
+        "p",
+        "routine-delete-status",
+        sending ? "routine-delete-status" : "routine-delete-status routine-delete-status-failed",
+        said,
+      );
       status.setAttribute("role", sending ? "status" : "alert");
       status.toggleAttribute("data-failed", !sending);
-      if (!sending) {
-        status.setAttribute("part", "routine-delete-status routine-delete-status-failed");
-      }
-      status.textContent = said;
       row.append(status);
     }
   }
@@ -361,14 +362,16 @@ export class RoutinesView {
     question.setAttribute("aria-labelledby", "routine-delete-prompt");
     question.setAttribute("aria-describedby", "routine-delete-kept");
     question.tabIndex = -1;
-    const prompt = document.createElement("p");
-    prompt.id = "routine-delete-prompt";
-    prompt.setAttribute("part", "routine-delete-prompt");
-    prompt.textContent = fillUiString(strings.routineDeletePrompt, { name: routine.name });
-    const kept = document.createElement("p");
-    kept.id = "routine-delete-kept";
-    kept.setAttribute("part", "routine-delete-kept");
-    kept.textContent = strings.routineDeleteKept;
+    const line = (id: string, text: string): HTMLElement => {
+      const said = partElement("p", "", id, text);
+      said.id = id;
+      return said;
+    };
+    const prompt = line(
+      "routine-delete-prompt",
+      fillUiString(strings.routineDeletePrompt, { name: routine.name }),
+    );
+    const kept = line("routine-delete-kept", strings.routineDeleteKept);
     const agree = editorButton("routine-delete-agree", strings.routineDelete, "danger");
     const cancel = editorButton("routine-delete-cancel", strings.cancel, "ghost");
     for (const each of [agree, cancel]) {
