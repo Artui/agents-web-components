@@ -464,7 +464,7 @@ chat.addEventListener("ag-ui-unread", (e) => setDockBadge(e.detail.unread, e.det
 ```css
 ag-ui-chat {
   --ag-ui-badge-bg: #b91c1c;   /* defaults to --ag-ui-danger */
-  --ag-ui-badge-fg: #ffffff;
+  --ag-ui-badge-fg: #ffffff;   /* #111111 in the dark scheme, while neither colour is set */
   --ag-ui-badge-size: 18px;
   --ag-ui-badge-font-size: 11px;
 }
