@@ -1053,7 +1053,11 @@ For the [export](#exporting) they are `export`, `exportPrompt` (with `{title}`),
 What a [chart](#charts) with nothing to draw says is set in the catalog instead.
 
 It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and follows the page's
-`color-scheme`. Its parts:
+`color-scheme`. Its buttons take the [control sizes](theming.md#control-sizes): `--ag-ui-control-size-md`
+in its rows, `--ag-ui-control-size-lg` where they answer a question, and at least 44px on a touch
+screen. A filled button is on, as a pressed *Pin*, or the answer that goes ahead, which is
+`--ag-ui-danger` in the question *Delete* asks. A ring around a button is always the keyboard's focus.
+Its parts:
 
 | Parts | What they are |
 | --- | --- |

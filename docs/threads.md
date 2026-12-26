@@ -73,9 +73,11 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
   `mark` (plus `mark-running`, `mark-waiting`, `mark-failed` or `mark-unread`), `row-time`,
   `row-preview`, `row-unread`, `rename`, `rename-input`, `delete`, `confirm`, `empty`; slot
   `empty`. The chat's colour tokens apply, plus `--ag-ui-danger` (the delete
-  confirmation and the failed mark) and `--ag-ui-waiting` (the waiting mark). The list takes the
-  light or dark half of each from the page's own `color-scheme`, since it sits in your chrome
-  rather than in the chat's. The host carries `data-empty` when the chat has no conversations.
+  confirmation, filled with it, and the failed mark), `--ag-ui-on-danger` (the text on it),
+  `--ag-ui-waiting` (the waiting mark) and the [control sizes](theming.md#control-sizes): a row's
+  icons and the confirmation are `--ag-ui-control-size-md`, and `--ag-ui-control-size-sm` in pills.
+  The list takes the light or dark half of each colour from the page's own `color-scheme`, since it
+  sits in your chrome rather than in the chat's. The host carries `data-empty` when the chat has no conversations.
 
 The main `/bundle` does not carry the element. Without a build step, load
 `/threads/bundle` beside it:

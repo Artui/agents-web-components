@@ -200,7 +200,7 @@ button:focus-visible {
   border-radius: var(--_control-radius);
 }
 .confirm .yes {
-  border-width: 0;
+  border-color: var(--_danger);
   background: var(--_danger);
   color: var(--_on-danger, light-dark(#ffffff, #111111));
 }

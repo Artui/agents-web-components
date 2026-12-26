@@ -2116,7 +2116,7 @@ function a2uiSurface(catalogId) {
   const surfaceId = id("release");
   const components = [
     { id: "root", component: "Card", child: "body" },
-    { id: "body", component: "Column", children: ["title", "name", "channel", "notify", "send"] },
+    { id: "body", component: "Column", children: ["title", "name", "channel", "announce", "notify", "send"] },
     { id: "title", component: "Text", text: "Name the release", variant: "body" },
     {
       id: "name",
@@ -2139,6 +2139,19 @@ function a2uiSurface(catalogId) {
         { label: "Beta", value: "beta" },
       ],
       value: { "@path": "/release/channel" },
+    },
+    {
+      id: "announce",
+      component: "ChoicePicker",
+      label: "Announce it in",
+      variant: "multipleSelection",
+      displayStyle: "chips",
+      options: [
+        { label: "Blog", value: "blog" },
+        { label: "Newsletter", value: "newsletter" },
+        { label: "Forum", value: "forum" },
+      ],
+      value: { "@path": "/release/announce" },
     },
     { id: "notify", component: "CheckBox", label: "Notify subscribers", value: { "@path": "/release/notify" } },
     { id: "send-label", component: "Text", text: "Submit" },
@@ -2170,7 +2183,7 @@ function a2uiSurface(catalogId) {
     { version: "1.0", updateComponents: { surfaceId, components } },
     {
       version: "1.0",
-      updateDataModel: { surfaceId, path: "/", value: { release: { name: "", channel: ["stable"], notify: true } } },
+      updateDataModel: { surfaceId, path: "/", value: { release: { name: "", channel: ["stable"], announce: ["blog"], notify: true } } },
     },
   ];
 }
@@ -2885,6 +2898,11 @@ const server = createServer((req, res) => {
       const headers = new TextDecoder("latin1").decode(body.subarray(0, 1024));
       const name = /filename="([^"]*)"/.exec(headers)?.[1] || "upload.bin";
       const mime = /Content-Type:\s*([^\r\n]+)/i.exec(headers)?.[1]?.trim() || "";
+      if (name.includes("refused")) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "This server refuses the file." }));
+        return;
+      }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
         JSON.stringify({

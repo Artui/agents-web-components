@@ -434,7 +434,7 @@ export class AgUiThreads extends HTMLElement {
       item.append(this.#renameField(row));
       return item;
     }
-    if (this.#canRename) {
+    if (this.#canRename && this.#confirming !== row.threadId) {
       item.append(this.#renameButton(row, title));
     }
     this.#addDelete(item, main, row.threadId, title);

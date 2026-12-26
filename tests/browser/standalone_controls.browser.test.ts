@@ -328,6 +328,27 @@ it("draws a surface's controls in a chat as in a widget", async () => {
 });
 
 describe("a button's states", () => {
+  it("draw an answer's icons in outline, as a chat does", async () => {
+    document.documentElement.style.colorScheme = "dark";
+    const marks = all(await answer(), ".message-action svg").map((each) => {
+      const { fill, stroke, strokeWidth, strokeLinecap, strokeLinejoin } = getComputedStyle(each);
+      const ink = getComputedStyle(each.parentElement as HTMLElement).color;
+      return [fill, stroke === ink, strokeWidth, strokeLinecap, strokeLinejoin];
+    });
+    const el = await surfaced();
+    const { strokeWidth, strokeLinecap, strokeLinejoin } = getComputedStyle(one(el, ".send svg"));
+    expect(marks).toEqual(
+      Array(3).fill(["none", true, strokeWidth, strokeLinecap, strokeLinejoin]),
+    );
+  });
+
+  it("draw nothing of the inbox that is hidden", async () => {
+    const root = (await inbox()).shadowRoot as ShadowRoot;
+    const hidden = [...root.querySelectorAll("[hidden]")];
+    expect(hidden.map((each) => each.className)).toEqual(["badge", "heading", "empty"]);
+    expect([...new Set(hidden.map((each) => getComputedStyle(each).display))]).toEqual(["none"]);
+  });
+
   const wash = (each: HTMLElement) =>
     getComputedStyle(each).backgroundImage.startsWith("linear-gradient(");
 
@@ -335,6 +356,7 @@ describe("a button's states", () => {
     const card = await savedWidget();
     const [cancel, agree] = ask(card, "delete");
     const list = await threads();
+    const el = await surfaced();
     const controls = [
       ...all(await inbox(), ".action"),
       ...confirming(list),
@@ -342,15 +364,17 @@ describe("a button's states", () => {
       cancel,
       agree,
       ...all(await answer(), ".trigger, .regenerate"),
-      ...all(await surfaced(), A2UI_BUTTONS),
+      ...all(el, A2UI_BUTTONS),
+      ...(await saving(el)),
     ] as HTMLElement[];
-    expect(controls).toHaveLength(12);
+    expect(controls).toHaveLength(14);
+    expect(new Set(controls.map((each) => looks(each).radius))).toEqual(new Set(["8px"]));
     for (const each of controls) {
       const { fill } = looks(each);
       expect(wash(each), each.outerHTML.slice(0, 80)).toBe(false);
       await userEvent.hover(each);
       expect(wash(each), each.outerHTML.slice(0, 80)).toBe(true);
-      expect(looks(each).fill).toBe(fill);
+      expect([looks(each).fill, getComputedStyle(each).filter]).toEqual([fill, "none"]);
       await userEvent.unhover(each);
     }
   });
@@ -410,6 +434,20 @@ describe("a host's own tokens", () => {
     expect(heights(all(await checkpoints({ tokens }), ".checkpoint-action"))).toEqual([33]);
   });
 
+  it("grow every control alike with larger text", async () => {
+    const tokens = { "--ag-ui-text-sm": "20px" };
+    const list = await threads({ tokens });
+    const card = await savedWidget({ tokens });
+    const controls = [
+      ...confirming(list),
+      ...all(card, `${FOOTER}, ${A2UI_BUTTONS}`),
+      ...all(await answer({ tokens }), ".trigger, .regenerate"),
+      ...all(await surfaced({ tokens }), A2UI_BUTTONS),
+    ];
+    // Lines of 1.4, a padding of 4px and a line of 1px on both sides.
+    expect(new Set(controls.map(height))).toEqual(new Set([38]));
+  });
+
   it.each(["--ag-ui-line", "--ag-ui-border"])("colour the lines by %s", async (name) => {
     const tokens = { [name]: "rgb(1, 2, 3)" };
     const card = await savedWidget({ tokens });
@@ -430,7 +468,7 @@ describe("a host's own tokens", () => {
     const tokens = {
       "--ag-ui-accent": "rgb(10, 20, 200)",
       "--ag-ui-danger": "rgb(200, 20, 10)",
-      "--ag-ui-radius": "0px",
+      "--ag-ui-radius": "9px",
     };
     const card = await savedWidget({ tokens });
     const [cancel, agree] = ask(card, "delete") as [HTMLElement, HTMLElement];
@@ -447,8 +485,8 @@ describe("a host's own tokens", () => {
       "rgb(200, 20, 10)",
     ]);
     expect(looks(one(card, ".frame-button.delete")).ink).toBe("rgb(200, 20, 10)");
-    const square = [...main, agree, cancel, yes, no, one(await answer({ tokens }), ".trigger")];
-    expect(square.map((each) => looks(each).radius)).toEqual(square.map(() => "0px"));
+    const cornered = [...main, agree, cancel, yes, no, one(await answer({ tokens }), ".trigger")];
+    expect(cornered.map((each) => looks(each).radius)).toEqual(cornered.map(() => "6px"));
   });
 });
 

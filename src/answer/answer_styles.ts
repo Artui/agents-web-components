@@ -171,6 +171,11 @@ button:focus-visible {
 .message-action-icon .glyph {
   width: 100%;
   height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ag-ui-glyph-stroke, 1.75);
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .message-action[aria-pressed="true"],
 .message-action--confirmed {
