@@ -225,8 +225,8 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
 - **A queued mount's start is followed.** A mount with a `firing_queue=`
   answers a detached start with `200 {"thread_id", "run_id"}` and leaves the run to a worker; the
   element then reads that run through `events/?after=0` and streams it as it would have streamed
-  the start, each frontend-tool round alike. The replay's opening snapshot is the stored
-  conversation, without the turn just sent, so it is not applied.
+  the start, each frontend-tool round alike. The replay's opening snapshot is not applied: the
+  chat holds the turn just sent, which a server may leave out of it.
 - **The run routes follow `data-threads-url`.** A replay and a cancel read the attribute when they
   are made, so a host that sets or changes it after the element connected sends the next of each
   to the new URL; the thread list and its store still read it while connecting.
