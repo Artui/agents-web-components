@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none.
 
-- **An answer's *Copy*, *Good response* and *Bad response* are drawn in outline, in their text colour**, as in the
+- **An answer's *Copy*, *Good answer* and *Poor answer* are drawn in outline, in their text colour**, as in the
   chat. They were solid black, so they could not be seen on a dark page. `--ag-ui-glyph-stroke` sets their line.
 
   Host opt-in: none.
