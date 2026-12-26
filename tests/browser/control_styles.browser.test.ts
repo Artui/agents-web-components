@@ -745,6 +745,22 @@ describe("text on the danger fill", () => {
     },
   );
 
+  it.each(["light", "dark"])(
+    "reads at 4.5:1 on an editor's main action in an accent of the host's, %s",
+    async (theme) => {
+      for (const where of ["chat", "standalone"] as const) {
+        for (const accent of ["#1d4ed8", "#fde68a"]) {
+          const el = await mount("routines", where, theme, { "--ag-ui-accent": accent });
+          const save = document.createElement("button");
+          save.className = "skill-editor-btn skill-editor-btn--primary";
+          one(el, ".panel-view").append(save);
+          expect(painted(looks(save).fill)).toEqual(painted(accent));
+          expect(contrast(save), `${where} ${accent}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    },
+  );
+
   it.each(["light", "dark", "classic dark"])(
     "draws the recording microphone at 4.5:1, at rest and under the pointer, '%s'",
     async (theme) => {

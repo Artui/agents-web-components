@@ -55,6 +55,7 @@ const HOST_STYLES = `
 
 @supports (color: ${readableOn("red")}) {
   :host {
+    --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
     --_on-danger-fill: var(--ag-ui-on-danger, ${readableOn("var(--_danger)")});
   }
 }
