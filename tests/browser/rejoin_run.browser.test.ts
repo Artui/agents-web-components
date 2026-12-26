@@ -153,3 +153,142 @@ describe("joining a run", () => {
     expect([...said, "Afterwards"]).toEqual(drawn(el));
   });
 });
+
+describe("a Retry the server refuses because a run holds the thread", () => {
+  const FILE = { id: "f1", name: "plan.png", mime: "image/png", size: 1 };
+  const ANA = { id: "42", kind: "person", label: "Ana Silva", text: "@Ana Silva" };
+  const QUESTION = "Ask @Ana Silva";
+  const JOINED = [...TURNS, "partial answer and the rest"];
+  const [opening = "", rest = ""] = secondTurn.replay.split(/(?<="MESSAGES_SNAPSHOT".*\n\n)/);
+
+  interface Posted {
+    readonly id: string;
+    readonly content?: unknown;
+    readonly metadata?: unknown;
+  }
+
+  function posted(server: Server): Posted[][] {
+    return server.starts_().map((body) => body["messages"] as Posted[]);
+  }
+
+  function waiting(el: AgUiChat): string[] {
+    const chips = el.shadowRoot?.querySelectorAll<HTMLElement>(".queued-chip") ?? [];
+    return [...chips].filter((chip) => chip.offsetHeight > 0).map((chip) => chip.textContent ?? "");
+  }
+
+  function pressRetry(el: AgUiChat): void {
+    const buttons = transcript(el).querySelectorAll<HTMLButtonElement>(".message-action--retry");
+    [...buttons].at(-1)?.click();
+  }
+
+  /** `stream` with the question as the server stores it once a start carrying it was taken. */
+  function holding(stream: string, server: Server): string {
+    const asked = posted(server)[0]?.at(-1);
+    return stream.replace(
+      '{"id":"u-t-second-2"',
+      () => `${JSON.stringify(asked)},{"id":"u-t-second-2"`,
+    );
+  }
+
+  /** A question whose send failed, then its Retry refused and the run that holds the thread joined. */
+  async function retried(firstSend: () => Response) {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { el, server } = mount();
+    let replay: Live | undefined;
+    server.starts.push(firstSend, () =>
+      json(409, { error: "busy", thread_id: THREAD, run_id: "t-second-2" }),
+    );
+    server.replays.push((init) => {
+      replay = live(init, "");
+      return replay.response;
+    });
+    await el.switchThread(THREAD);
+    await el.sendMessage(QUESTION, { attachments: [FILE], mentions: [ANA] });
+    pressRetry(el);
+    const joined = await vi.waitFor(() => {
+      if (replay === undefined) {
+        throw new Error("no run joined");
+      }
+      return replay;
+    });
+    return { el, server, joined };
+  }
+
+  it("waits in the row, whole, and goes out once when that run has ended", async () => {
+    const { el, server, joined } = await retried(() => json(503, { error: "down" }));
+    // Until the thread as the server has it arrives, the question stays where it was.
+    expect(drawn(el).filter((text) => text.startsWith(QUESTION))).toHaveLength(1);
+    expect(waiting(el)).toEqual([]);
+
+    joined.push(opening);
+    await vi.waitFor(() => expect(waiting(el)).toEqual([QUESTION]));
+    expect(drawn(el)).toEqual(TURNS);
+    server.starts.push(() => sse(finishedRun("r9", "Asked her", THREAD)));
+    joined.push(rest);
+    joined.end();
+
+    await vi.waitFor(() => expect(drawn(el)).toContain("Asked her"));
+    await vi.waitFor(() => expect(el.running).toBe(false));
+    expect(waiting(el)).toEqual([]);
+    expect(posted(server)).toHaveLength(3);
+    const sent = posted(server)[2] ?? [];
+    expect(sent.at(-1)).toMatchObject({
+      content: QUESTION,
+      metadata: { attachments: [FILE], mentions: [ANA] },
+    });
+    expect(sent.filter(({ content }) => content === QUESTION)).toHaveLength(1);
+    const asked = drawn(el).filter((text) => text.startsWith(QUESTION));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain(FILE.name);
+    expect(transcript(el).querySelector(".mention")?.textContent).toBe(ANA.text);
+  });
+
+  it.each([
+    ["the failed send had reached it", () => json(503, { error: "down" })],
+    ["it had answered", () => sse(finishedRun("r1", "Asked her", THREAD))],
+  ])("does not go out again when the server holds the question: %s", async (_name, firstSend) => {
+    const { el, server, joined } = await retried(firstSend);
+
+    joined.push(holding(secondTurn.replay, server));
+    joined.end();
+
+    await vi.waitFor(() => expect(drawn(el)).toHaveLength(JOINED.length + 1));
+    await vi.waitFor(() => expect(el.running).toBe(false));
+    expect(waiting(el)).toEqual([]);
+    expect(posted(server)).toHaveLength(2);
+    expect(drawn(el).filter((text) => text.startsWith(QUESTION))).toHaveLength(1);
+  });
+
+  it("keeps the question on screen, with its Retry, when joining that run fails", async () => {
+    const { el, server, joined } = await retried(() => json(503, { error: "down" }));
+
+    joined.end();
+
+    await vi.waitFor(() => expect(el.running).toBe(false));
+    expect(waiting(el)).toEqual([]);
+    expect(drawn(el).filter((text) => text.startsWith(QUESTION))).toHaveLength(1);
+    server.starts.push(() => sse(finishedRun("r9", "Asked her", THREAD)));
+    pressRetry(el);
+    await vi.waitFor(() => expect(drawn(el)).toContain("Asked her"));
+    expect(posted(server)[2]?.at(-1)).toMatchObject({ content: QUESTION });
+  });
+
+  it("asks again and replaces the failure when it is not refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { el, server } = mount();
+    await el.switchThread(THREAD);
+    server.starts.push(
+      () => json(503, { error: "down" }),
+      () => sse(finishedRun("r9", "Asked her", THREAD)),
+    );
+    await el.sendMessage(QUESTION, { attachments: [FILE], mentions: [ANA] });
+    pressRetry(el);
+
+    await vi.waitFor(() => expect(drawn(el)).toContain("Asked her"));
+    expect(transcript(el).querySelector(".message--failed")).toBeNull();
+    expect(waiting(el)).toEqual([]);
+    const [first, second] = posted(server);
+    expect(second).toEqual(first);
+    expect(drawn(el)).toHaveLength(2);
+  });
+});

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A question asked again with Retry is kept when the chat joins another run instead.** With `data-detach-runs`, a
+  Retry that the server refused because another tab's run held the thread joined that run, and the question left the
+  transcript for good. It now waits above the composer, with its attachments and mentions, and goes out once when that
+  run has ended, as a newly sent one does. A question the server already holds, because the failed send had reached it
+  or it was answered before, stays in the thread and is not sent a second time.
+  [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none. A host that drives `AgUiClient` itself gets `onTurnRefused` for a refused `resume()` too, when the
+  history ends on a user message that the joined run's snapshot lacks.
+
 ## [0.72.0] — 2026-12-25
 
 ### Fixed
