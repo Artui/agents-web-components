@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.78.0] — 2026-12-26
+
 ### Changed
 
 - **The inbox, the thread list, a saved widget, an answer and an A2UI surface take the button sizes of the chat.**
@@ -4089,7 +4091,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.77.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.78.0...HEAD
+[0.78.0]: https://github.com/Artui/agents-web-components/compare/v0.77.0...v0.78.0
 [0.77.0]: https://github.com/Artui/agents-web-components/compare/v0.76.0...v0.77.0
 [0.76.0]: https://github.com/Artui/agents-web-components/compare/v0.75.0...v0.76.0
 [0.75.0]: https://github.com/Artui/agents-web-components/compare/v0.74.0...v0.75.0
