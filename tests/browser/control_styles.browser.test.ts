@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { defineConnectors } from "../../src/connectors/define_connectors.js";
 import { CONNECTORS_TAG, ELEMENT_TAG, ROUTINES_TAG, SKILLS_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
@@ -86,12 +87,14 @@ async function mount(
   theme = "",
   tokens: Readonly<Record<string, string>> = {},
   width = 375,
+  strings: Readonly<Record<string, string>> = {},
 ): Promise<HTMLElement> {
   const { tag, attribute } = EDITORS[editor];
   const box = document.createElement("div");
   box.style.cssText = `width: ${width}px; height: 640px; display: flex; flex-direction: column`;
   const el = document.createElement(where === "chat" ? ELEMENT_TAG : tag);
   el.setAttribute(attribute, `/${editor}/`);
+  Object.assign(el, { strings });
   el.style.flex = "1 1 auto";
   if (theme !== "") {
     el.setAttribute("theme", theme);
@@ -263,6 +266,245 @@ describe.each(["chat", "standalone"] as const)("an editor's footer, in the %s", 
     }
   });
 });
+
+/** The footer's buttons, a list for each line they take, top to bottom. */
+function footerLines(el: HTMLElement): string[][] {
+  const lines = new Map<number, string[]>();
+  for (const each of all(el, ".panel-view-footer button")) {
+    const at = Math.round(centre(each));
+    lines.set(at, [...(lines.get(at) ?? []), each.textContent ?? ""]);
+  }
+  return [...lines.entries()].sort(([a], [b]) => a - b).map(([, line]) => line);
+}
+
+describe.each(["chat", "standalone"] as const)(
+  "the lines of an editor's footer, in the %s",
+  (where) => {
+    // One font with the same widths on every system, since a line breaks by them.
+    const FONT = { "--ag-ui-font": "Arial, sans-serif" };
+
+    describe.each(["", "classic"])("under theme '%s'", (theme) => {
+      it.each([280, 320, 340, 375])(
+        "are two for a connector's five buttons at %ipx",
+        async (width) => {
+          const el = await changedConnector(where, theme, FONT, width);
+          expect(footerLines(el)).toEqual([
+            ["Remove", "Turn off", "Sign out"],
+            ["Test again", "Approve changes"],
+          ]);
+        },
+      );
+
+      it("are two at most at 480px, the primary action beside another", async () => {
+        const el = await changedConnector(where, theme, FONT, 480);
+        const lines = footerLines(el);
+        expect(lines.flat()).toHaveLength(5);
+        expect(lines.length).toBeLessThanOrEqual(2);
+        expect(lines.at(-1)?.length).toBeGreaterThan(1);
+      });
+
+      it("are three at most at 240px", async () => {
+        const el = await changedConnector(where, theme, FONT, 240);
+        expect(footerLines(el).flat()).toHaveLength(5);
+        expect(footerLines(el).length).toBeLessThanOrEqual(3);
+      });
+
+      it.each([240, 375])(
+        "stay one for a skill and a routine at %ipx, at the end",
+        async (width) => {
+          const skill = await sharedSkill(where, theme, FONT, width);
+          expect(footerLines(skill)).toEqual([["Turn off", "Cancel", "Save"]]);
+          const routine = await mount("routines", where, theme, FONT, width);
+          one(routine, ".skill-row-open").click();
+          expect(footerLines(routine)).toEqual([["Cancel", "Save"]]);
+          for (const el of [skill, routine]) {
+            const end = one(el, ".panel-view-footer").getBoundingClientRect().right;
+            const save = all(el, ".panel-view-footer button").at(-1) as HTMLElement;
+            expect(end - save.getBoundingClientRect().right).toBeLessThan(14);
+          }
+        },
+      );
+    });
+  },
+);
+
+describe.each(["chat", "standalone"] as const)("a routine's row, in the %s", (where) => {
+  it.each([240, 375])("wraps long words inside the list at %ipx", async (width) => {
+    const strings = {
+      pause: "Vor\u00fcbergehend pausieren",
+      runNow: "Jetzt sofort ausf\u00fchren",
+      routineDelete: "Endg\u00fcltig l\u00f6schen",
+    };
+    const el = await mount("routines", where, "", {}, width, strings);
+    const [row] = all(el, ".routine-buttons");
+    expect([...(row as HTMLElement).children].map((each) => each.textContent)).toEqual(
+      expect.arrayContaining(Object.values(strings)),
+    );
+    const body = one(el, ".panel-view-body");
+    expect(body.scrollWidth).toBe(body.clientWidth);
+    const { left, right } = body.getBoundingClientRect();
+    for (const each of all(el, ".routine-buttons button")) {
+      const box = each.getBoundingClientRect();
+      expect([box.left >= left, box.right <= right], each.textContent ?? "").toEqual([true, true]);
+    }
+  });
+});
+
+describe.each(["chat", "standalone"] as const)(
+  "a state of the default theme, in the %s",
+  (where) => {
+    const wash = (el: HTMLElement): string => getComputedStyle(el).backgroundImage;
+
+    it("washes a row's repeated action under the pointer and draws no line round it", async () => {
+      const el = await mount("routines", where);
+      const action = one(el, "[part~='routine-toggle']");
+      expect(wash(action)).toBe("none");
+      await userEvent.hover(action);
+      expect(action.matches(":hover")).toBe(true);
+      expect(wash(action)).toContain("linear-gradient");
+      expect(looks(action).line).toBe(CLEAR);
+      action.setAttribute("aria-disabled", "true");
+      expect(wash(action)).toBe("none");
+      action.setAttribute("aria-disabled", "false");
+      expect(wash(action)).toContain("linear-gradient");
+      (action as HTMLButtonElement).disabled = true;
+      expect(wash(action)).toBe("none");
+      await userEvent.unhover(action);
+    });
+
+    it("tells a chosen day from the others and from a label, with no line, at 24px or more", async () => {
+      const el = await mount("routines", where);
+      one(el, ".routine-row:nth-child(2) .skill-row-open").click();
+      one(el, ".routine-kinds input").click();
+      const days = all(el, ".routine-day");
+      expect(days).toHaveLength(7);
+      for (const day of days) {
+        expect(height(day)).toBeGreaterThanOrEqual(24);
+      }
+      const [chosen, other] = [one(el, ".routine-day:has(:checked)"), days.at(-1) as HTMLElement];
+      expect(other.querySelector("input")?.checked).toBe(false);
+      const label = looks(one(el, ".routine-destructive"));
+      expect(looks(chosen).line).toBe(CLEAR);
+      expect(looks(chosen).fill).not.toBe(looks(other).fill);
+      expect([looks(chosen).fill, looks(chosen).ink]).not.toEqual([label.fill, label.ink]);
+      const panel = getComputedStyle(one(el, ".panel-view")).backgroundColor;
+      expect(contrast(chosen, panel)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("draws a connector's tag and a routine's destructive mark as a label: 20px, a wash, no line", async () => {
+      const connector = await changedConnector(where);
+      const routine = await mount("routines", where);
+      one(routine, ".skill-row-open").click();
+      for (const label of [
+        one(connector, ".connector-tag"),
+        one(routine, ".routine-destructive"),
+      ]) {
+        expect([label.className, height(label)]).toEqual([label.className, 20]);
+        expect(looks(label).line).toBe(CLEAR);
+        expect(looks(label).fill).not.toBe(CLEAR);
+      }
+    });
+
+    it("fills the button that agrees to a move as the primary one", async () => {
+      const el = await sharedSkill(where);
+      one(el, "[part~='skill-share']").click();
+      const agree = looks(one(el, "[part~='skill-share-agree']"));
+      expect(agree).toEqual(looks(one(el, "[part~='skill-save']")));
+      expect(agree.fill).not.toBe(looks(one(el, "[part~='skill-share-cancel']")).fill);
+    });
+
+    it("outlines the action of a row that waits for a sign-in or a review, and no other", async () => {
+      const changed = connectors.answers.changedTest.body;
+      const tool = {
+        ...changed.tools[0],
+        status: "approved",
+        viewUri: "ui://view",
+        viewChanged: true,
+      };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          if (url.endsWith("/2/test/")) {
+            return json({ tools: [tool], removed: [] });
+          }
+          if (url.endsWith("/3/test/")) {
+            return new Response(JSON.stringify({ error: "Again.", status: "needs_sign_in" }), {
+              status: 409,
+              headers: { "content-type": "application/json" },
+            });
+          }
+          return url.endsWith("/test/")
+            ? json(changed)
+            : json({
+                connectors: [
+                  LINEAR,
+                  { ...LINEAR, id: "2" },
+                  { ...LINEAR, id: "3" },
+                  { ...LINEAR, id: "4", authorized: false },
+                  { ...LINEAR, id: "5", enabled: false },
+                ],
+              });
+        }),
+      );
+      const el = await mount("connectors", where);
+      const lined = () =>
+        all(el, ".skill-row").map((row) => [
+          row.dataset["status"],
+          looks(row.querySelector(":scope > .skill-editor-btn") as HTMLElement).line !== CLEAR,
+        ]);
+      await expect.poll(() => all(el, ".skill-row > .skill-editor-btn").length).toBe(5);
+      expect(lined()).toEqual([
+        ["changed", true],
+        ["view-changed", true],
+        ["sign-in", true],
+        ["auth", true],
+        ["off", false],
+      ]);
+    });
+
+    it("rings a question a key opened", async () => {
+      const skill = await sharedSkill(where);
+      const routine = await mount("routines", where);
+      const connector = await changedConnector(where);
+      for (const [el, opener, question] of [
+        [skill, "[part~='skill-share']", "[part='skill-share-question']"],
+        [routine, "[part~='routine-delete']", "[part='routine-delete-question']"],
+        [connector, "[part~='connector-sign-out']", "[part='connector-sign-out-question']"],
+      ] as const) {
+        one(el, opener).focus();
+        await userEvent.keyboard("{Enter}");
+        await expect.poll(() => el.shadowRoot?.activeElement).toBe(one(el, question));
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(one(el, question));
+        expect([question, outlineStyle, outlineWidth, outlineOffset]).toEqual([
+          question,
+          "solid",
+          "2px",
+          "-2px",
+        ]);
+      }
+    });
+
+    it("dims the buttons of a routine's question while its delete is being sent", async () => {
+      const el = await mount("routines", where);
+      const never = new Promise<Response>(() => {});
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string, init?: RequestInit) =>
+          init?.method === "DELETE" ? never : answer(url),
+        ),
+      );
+      one(el, "[part~='routine-delete']").click();
+      const dim = () =>
+        all(el, "[part='routine-delete-question'] button").map((each) => {
+          const { opacity, cursor } = getComputedStyle(each);
+          return [each.getAttribute("aria-disabled"), opacity, cursor];
+        });
+      expect(dim()).toEqual(Array(2).fill(["false", "1", "pointer"]));
+      one(el, "[part~='routine-delete-agree']").click();
+      await expect.poll(dim).toEqual(Array(2).fill(["true", "0.5", "default"]));
+    });
+  },
+);
 
 describe.each(["chat", "standalone"] as const)("the default theme's looks, in the %s", (where) => {
   it.each(DEFAULT_THEMES)(
@@ -459,6 +701,47 @@ describe("text on the danger fill", () => {
       expect(contrast(agree)).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it.each(["light", "dark"])(
+    "reads at 4.5:1 on an editor's filled Delete in a danger colour of the host's, %s",
+    async (theme) => {
+      const agreeOn = async (where: Where, tokens: Record<string, string>) => {
+        const el = await mount("routines", where, theme, tokens);
+        one(el, "[part~='routine-delete']").click();
+        return one(el, "[part~='routine-delete-agree']");
+      };
+      for (const where of ["chat", "standalone"] as const) {
+        for (const danger of ["#f87171", "#fecaca", "#dc2626", "#7f1d1d"]) {
+          const agree = await agreeOn(where, { "--ag-ui-danger": danger });
+          expect(painted(looks(agree).fill)).toEqual(painted(danger));
+          expect(contrast(agree), `${where} ${danger}`).toBeGreaterThanOrEqual(4.5);
+        }
+        const own = { "--ag-ui-danger": "#f87171", "--ag-ui-on-danger": "#fef3c7" };
+        expect(looks(await agreeOn(where, own)).ink).toBe("rgb(254, 243, 199)");
+      }
+    },
+  );
+
+  it.each(["light", "dark", "classic dark"])(
+    "draws the recording microphone at 4.5:1, at rest and under the pointer, '%s'",
+    async (theme) => {
+      const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+      el.setAttribute("placement", "embedded");
+      el.setAttribute("theme", theme);
+      el.setAttribute("data-transcribe-url", "/transcribe/");
+      document.body.append(el);
+      await expect.poll(() => all(el, ".voice-btn").length).toBe(1);
+      const mic = one(el, ".voice-btn");
+      mic.setAttribute("data-state", "recording");
+      const fill = drawn(el, "--_danger", "--_on-danger");
+      await expect.poll(() => looks(mic).fill).toBe(looks(fill).fill);
+      expect(contrast(mic)).toBeGreaterThanOrEqual(4.5);
+      await userEvent.hover(mic);
+      expect(mic.matches(":hover")).toBe(true);
+      expect(contrast(mic)).toBeGreaterThanOrEqual(4.5);
+      await userEvent.unhover(mic);
+    },
+  );
 
   it.each(["light", "dark"])("keeps what a host's own tokens drew, %s", async (theme) => {
     const inks = async (tokens: Record<string, string>) => {
