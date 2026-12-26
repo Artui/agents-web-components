@@ -20,15 +20,30 @@ export type SkillEditorStrings = Pick<
   | "skillDescriptionHint"
   | "skillInMenu"
   | "skillInMenuHint"
+  | "skillMoveUnsaved"
   | "skillName"
   | "skillNameHint"
   | "skillOff"
   | "skillReach"
   | "skillSaveFailed"
   | "skillSaved"
+  | "skillShare"
+  | "skillShareAgent"
+  | "skillShareCheck"
+  | "skillShareFailed"
+  | "skillSharePrompt"
+  | "skillShareWho"
+  | "skillShared"
+  | "skillSharing"
   | "skillTurnedOff"
   | "skillTurnedOn"
   | "skillUnreachable"
+  | "skillUnshare"
+  | "skillUnshareFailed"
+  | "skillUnsharePrompt"
+  | "skillUnshareWho"
+  | "skillUnshared"
+  | "skillUnsharing"
   | "skills"
   | "skillsUnavailable"
   | "turnOff"
@@ -68,6 +83,23 @@ export const DEFAULT_SKILL_EDITOR_STRINGS: SkillEditorStrings = {
   skillSaveFailed: "The skill could not be saved.",
   skillSaved: "Saved /{name}",
   skillTurnedOff: "/{name} is off",
+  skillShare: "Share",
+  skillSharePrompt: "Share /{name}?",
+  skillShareWho:
+    "Everyone who sees the shared skills here can use it, and can have the agent repeat its instructions.",
+  skillShareCheck: "Check the instructions for private details first.",
+  skillShareAgent: "The agent may also load it on its own for any of them.",
+  skillSharing: "Sharing...",
+  skillShared: "/{name} is shared",
+  skillShareFailed: "The skill could not be shared.",
+  skillUnshare: "Stop sharing",
+  skillUnsharePrompt: "Stop sharing /{name}?",
+  skillUnshareWho:
+    "Everyone else loses it, and it returns to the person who made it. If that is not you, it leaves your list.",
+  skillUnsharing: "Taking it back...",
+  skillUnshared: "/{name} is no longer shared",
+  skillUnshareFailed: "The skill could not be taken back.",
+  skillMoveUnsaved: "Save your changes first. This applies to the skill as it is saved.",
   skillTurnedOn: "/{name} is on again",
   skillUnreachable:
     "With both off nobody can reach this skill. Turn it off instead if that is the intent.",

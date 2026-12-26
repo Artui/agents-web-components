@@ -5,7 +5,7 @@ Each entry holds what the client streamed before it left and the replay it is se
 ``?after=0`` as ``DetachedHttpAgent`` reads it. The model thinks and pushes a chart, since a
 client holds both in messages a server need not list. Run it with the released server::
 
-    uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.128.0' python scripts/record_rejoin_fixture.py
+    uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.130.0' python scripts/record_rejoin_fixture.py
 """
 
 from __future__ import annotations

@@ -1783,7 +1783,60 @@
             <label class="ctl check"
               ><span>Send the CSRF header</span> <input type="checkbox" id="skills-csrf" checked
             /></label>
+            <div class="ctl wide">
+              <span>Others' skills</span>
+              <button type="button" id="skills-colleagues">Add two shared ones</button>
+            </div>
+            <label class="ctl" title="What the server says of where a skill may go; it opens the editor again"
+              ><span>Sharing</span>
+              <select id="skills-moves">
+                <option value="both" selected>both ways</option>
+                <option value="may-not-share">may not share</option>
+                <option value="refuse">refused with 403</option>
+                <option value="older">an older server</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Panel width</span>
+              <select id="skills-width">
+                <option value="" selected>unset</option>
+                <option value="240px">240px</option>
+              </select></label
+            >
+            <label class="ctl check"
+              ><span>Dark</span> <input type="checkbox" id="skills-dark"
+            /></label>
           </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Sharing a skill.</strong> Open the editor, press <em>New skill</em> and create one
+              as Personal, then open it: under <em>Who can use it</em> are its badge and
+              <em>Share</em>. It asks first, and names the agent only where <em>Agent may load it on
+              its own</em> is on. After it, the skill reads Company.
+            </li>
+            <li>
+              <strong>Unsaved changes.</strong> Change any field: <em>Share</em> goes off, and a line
+              says to save first. Undo the change and it comes back.
+            </li>
+            <li>
+              <strong>Taking one back.</strong> <em>Add two shared ones</em>, open /weekly-report and
+              press <em>Stop sharing</em>: it returns to the colleague who made it, so it leaves the
+              list. Nobody is known to have made /house-style, so the server refuses that one and
+              its words stay under the button.
+            </li>
+            <li>
+              <strong>A name taken.</strong> With the colleague's /weekly-report shared, create a
+              personal weekly-report and share it: the refusal is under Name.
+            </li>
+            <li>
+              <strong>What the server offers.</strong> <em>may not share</em> leaves a personal skill
+              its badge alone and a new one no choice, and <em>an older server</em> has the form as it
+              was, with neither.
+            </li>
+          </ul>
         </div>
       </section>
       <section data-scenario="requests" hidden>

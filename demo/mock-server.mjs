@@ -119,28 +119,78 @@ const id = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 
 // The stored skills behind the skill editor scenario, shaped as django-ag-ui's
 // SkillEditorView answers them. A write without a CSRF header is refused as
-// Django's middleware refuses it, so the page has to send the live header. The
-// policy scopes them as django-ag-ui 0.91.0 does: a skill the user writes is
-// "personal", the one the agent drafts "shared", so the list shows both badges.
+// Django's middleware refuses it, so the page has to send the live header. A
+// skill the user writes is "personal" unless they choose otherwise, the one the
+// agent drafts "shared", so the list shows both badges. `by` is who made it, which
+// the wire does not say: a skill taken back is that person's alone.
 const EDITOR_SKILLS = [];
 let editorNextId = 1;
 
-function editorSkill(draft, scope = "personal") {
-  const skill = { ...draft, id: String(editorNextId), enabled: true, scope };
+function editorSkill(draft, scope = "personal", by = "me") {
+  const skill = { ...draft, id: String(editorNextId), enabled: true, scope, by };
   editorNextId += 1;
   EDITOR_SKILLS.push(skill);
   return skill;
 }
 
+const editorVisible = () =>
+  EDITOR_SKILLS.filter((skill) => skill.scope === "shared" || skill.by === "me");
+
+// Whether skills move is the policy's say on a real server; here the page asks for one by header:
+// "may-not-share", "refuse" (offered, then a 403) or "older" (neither key).
+const editorMoves = (req) => req.headers["x-demo-skills"] ?? "both";
+
+function skillEntry({ by: _by, ...skill }, moves) {
+  if (moves === "older") {
+    return skill;
+  }
+  const to = skill.scope === "shared" ? "personal" : "shared";
+  return { ...skill, scopes: to === "shared" && moves === "may-not-share" ? [] : [to] };
+}
+
+// Two shared skills of other people: one of a name the user may want too, and one whose
+// maker is not known, which cannot be taken back.
+function colleaguesSkills() {
+  const flags = { userInvocable: true, modelInvocable: true };
+  for (const [name, by] of [["weekly-report", "colleague"], ["house-style", null]]) {
+    if (!EDITOR_SKILLS.some((skill) => skill.name === name && skill.by === by)) {
+      const description = `A colleague's shared skill, /${name}.`;
+      editorSkill({ name, description, body: "Collect the tickets.", ...flags }, "shared", by);
+    }
+  }
+}
+
+function editorNameTaken({ name, scope, by = "me", id }) {
+  return EDITOR_SKILLS.some(
+    (each) =>
+      each.name === name && each.id !== id && each.scope === scope && (scope === "shared" || each.by === by),
+  );
+}
+
+/** What a move of `skill` to `scope` is refused with, as the released server words it, or null. */
+function moveRefusal(skill, scope, moves) {
+  if (moves === "refuse") {
+    return [403, { error: "This skill may not be written by this caller." }];
+  }
+  if (scope === "personal" && skill.by === null) {
+    return [400, { error: "Nobody made this skill, so turn it off instead.", field: "scope" }];
+  }
+  return editorNameTaken({ ...skill, scope })
+    ? [400, { error: `Another skill in the same scope is already named '${skill.name}'.`, field: "name" }]
+    : null;
+}
+
+/** What a draft is refused with: the message and the field, or null. */
 function editorRefusal(draft) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.name ?? "")) {
-    return `Skill name '${draft.name ?? ""}' must be kebab-case: lowercase letters, digits and single hyphens.`;
+    const error = `Skill name '${draft.name ?? ""}' must be kebab-case: lowercase letters, digits and single hyphens.`;
+    return { error, field: "name" };
   }
   if ((draft.description ?? "").trim() === "") {
-    return "A skill needs a description.";
+    return { error: "A skill needs a description.", field: "description" };
   }
-  if (EDITOR_SKILLS.some((skill) => skill.name === draft.name && skill.id !== draft.id)) {
-    return `A skill named '${draft.name}' already exists.`;
+  if (editorNameTaken(draft)) {
+    return { error: `Another skill in the same scope is already named '${draft.name}'.`, field: "name" };
   }
   return null;
 }
@@ -150,10 +200,11 @@ function editorRoute(req, res, path) {
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(JSON.stringify(body));
   };
+  const moves = editorMoves(req);
   if (req.method === "GET" && path === "/skills/") {
     json(
       200,
-      EDITOR_SKILLS.filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
+      editorVisible().filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
         name: skill.name,
         title: skill.name,
         description: skill.description,
@@ -162,7 +213,11 @@ function editorRoute(req, res, path) {
     return;
   }
   if (req.method === "GET") {
-    json(200, { skills: EDITOR_SKILLS });
+    const createScopes = moves === "may-not-share" ? ["personal"] : ["personal", "shared"];
+    json(200, {
+      skills: editorVisible().map((skill) => skillEntry(skill, moves)),
+      ...(moves === "older" ? {} : { createScopes }),
+    });
     return;
   }
   if (req.headers["x-csrftoken"] === undefined) {
@@ -176,13 +231,19 @@ function editorRoute(req, res, path) {
   req.on("end", () => {
     const draft = JSON.parse(body || "{}");
     const id = path.slice("/skills/editor/".length).replace(/\/$/, "");
+    if (path === "/skills/colleagues/") {
+      colleaguesSkills();
+      json(200, {});
+      return;
+    }
     if (req.method === "POST") {
-      const refusal = editorRefusal(draft);
+      const { scope = "personal", ...fields } = draft;
+      const refusal = editorRefusal({ ...fields, scope });
       if (refusal !== null) {
-        json(400, { error: refusal });
+        json(400, refusal);
         return;
       }
-      json(201, editorSkill(draft));
+      json(201, skillEntry(editorSkill(fields, scope), moves));
       return;
     }
     const index = EDITOR_SKILLS.findIndex((skill) => skill.id === id);
@@ -191,18 +252,34 @@ function editorRoute(req, res, path) {
       return;
     }
     const current = EDITOR_SKILLS[index];
+    if (req.method === "PATCH" && draft.scope !== undefined) {
+      // Slowly, so that what the form says meanwhile can be read.
+      setTimeout(() => {
+        const refusal = moveRefusal(current, draft.scope, moves);
+        if (refusal !== null) {
+          json(...refusal);
+          return;
+        }
+        current.scope = draft.scope;
+        const seen = editorVisible().includes(current);
+        json(200, { ...skillEntry(current, moves), ...(seen ? {} : { scopes: [] }) });
+      }, 900);
+      return;
+    }
     if (req.method === "PATCH") {
-      EDITOR_SKILLS[index] = { ...current, enabled: draft.enabled === true };
-      json(200, EDITOR_SKILLS[index]);
+      current.enabled = draft.enabled === true;
+      json(200, skillEntry(current, moves));
       return;
     }
-    const refusal = editorRefusal({ ...draft, id });
+    // A replace moves nothing, whatever scope it names.
+    const { scope: _scope, ...fields } = draft;
+    const refusal = editorRefusal({ ...current, ...fields });
     if (refusal !== null) {
-      json(400, { error: refusal });
+      json(400, refusal);
       return;
     }
-    EDITOR_SKILLS[index] = { ...current, ...draft, id, enabled: current.enabled };
-    json(200, EDITOR_SKILLS[index]);
+    Object.assign(current, fields, { id });
+    json(200, skillEntry(current, moves));
   });
 }
 
@@ -2835,7 +2912,7 @@ const server = createServer((req, res) => {
     mentionsRoute(res, new URL(req.url, "http://demo").searchParams);
     return;
   }
-  if (path === "/skills/" || path.startsWith("/skills/editor/")) {
+  if (path === "/skills/" || path === "/skills/colleagues/" || path.startsWith("/skills/editor/")) {
     editorRoute(req, res, path);
     return;
   }

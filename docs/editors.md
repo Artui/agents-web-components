@@ -103,7 +103,8 @@ list, Pause or Resume, Run now and the form are the chat's [routines](skills.md#
 ## The skills element
 
 `<ag-ui-skills>` reads **`data-skill-editor-url`** (the server's `skills/editor/` route, from
-0.83.0). The list, Turn on and the form are the chat's [skill editor](skills.md#the-skill-editor).
+0.83.0). The list, Turn on and the form, with [Share and Stop
+sharing](skills.md#sharing-a-skill-and-taking-it-back), are the chat's [skill editor](skills.md#the-skill-editor).
 
 - **Draft one with the agent** sends `/create-skill` to the bound chat. Bound to nothing, it is
   absent.

@@ -1504,8 +1504,26 @@ function mount(pathname, restart) {
     }, { signal });
   }
   if (on("skill-editor")) {
-    chat.getHeaders = () => ($("skills-csrf").checked ? { "X-CSRFToken": "demo-token" } : {});
+    chat.getHeaders = () => ({
+      ...($("skills-csrf").checked ? { "X-CSRFToken": "demo-token" } : {}),
+      "X-Demo-Skills": $("skills-moves").value,
+    });
     $("skills-open").addEventListener("click", () => chat.openSkillEditor(), { signal });
+    $("skills-moves").addEventListener("change", () => chat.openSkillEditor(), { signal });
+    $("skills-colleagues").addEventListener("click", async () => {
+      await chat.request("/skills/colleagues/", { method: "POST" });
+      chat.openSkillEditor();
+    }, { signal });
+    $("skills-width").addEventListener("change", (event) => {
+      chat.style.setProperty("--ag-ui-width", event.target.value);
+    }, { signal });
+    $("skills-dark").addEventListener("change", (event) => {
+      if (event.target.checked) {
+        chat.setAttribute("theme", "dark");
+      } else {
+        chat.removeAttribute("theme");
+      }
+    }, { signal });
   }
   if (on("connectors")) {
     $("cn-open").addEventListener("click", () => chat.openConnectors(), { signal });

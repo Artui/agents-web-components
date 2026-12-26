@@ -1,6 +1,6 @@
 {
   "recordedBy": "record_skill_editor_fixture.py",
-  "djangoAgUi": "0.91.0",
+  "djangoAgUi": "0.130.0",
   "answers": {
     "listEmpty": {
       "status": 200,
@@ -107,7 +107,7 @@
     "refused": {
       "status": 403,
       "body": {
-        "error": "The skill 'late-delivery' may not be written by this caller."
+        "error": "This skill may not be written by this caller."
       }
     },
     "limit": {
@@ -153,6 +153,216 @@
             "enabled": true,
             "scope": "shared"
           }
+        ]
+      }
+    },
+    "placingListEmpty": {
+      "status": 200,
+      "body": {
+        "skills": [],
+        "createScopes": [
+          "personal",
+          "shared"
+        ]
+      }
+    },
+    "createdInDefaultScope": {
+      "status": 201,
+      "body": {
+        "id": "103",
+        "name": "weekly-report",
+        "description": "Summarise the week.",
+        "body": "Collect the tickets.",
+        "userInvocable": true,
+        "modelInvocable": false,
+        "enabled": true,
+        "scope": "personal",
+        "scopes": [
+          "shared"
+        ]
+      }
+    },
+    "createdShared": {
+      "status": 201,
+      "body": {
+        "id": "104",
+        "name": "team-handbook",
+        "description": "Summarise the week.",
+        "body": "Collect the tickets.",
+        "userInvocable": true,
+        "modelInvocable": false,
+        "enabled": true,
+        "scope": "shared",
+        "scopes": [
+          "personal"
+        ]
+      }
+    },
+    "createScopeInvalid": {
+      "status": 400,
+      "body": {
+        "error": "The scope is personal or shared.",
+        "field": "scope"
+      }
+    },
+    "placingList": {
+      "status": 200,
+      "body": {
+        "skills": [
+          {
+            "id": "103",
+            "name": "weekly-report",
+            "description": "Summarise the week.",
+            "body": "Collect the tickets.",
+            "userInvocable": true,
+            "modelInvocable": false,
+            "enabled": true,
+            "scope": "personal",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "104",
+            "name": "team-handbook",
+            "description": "Summarise the week.",
+            "body": "Collect the tickets.",
+            "userInvocable": true,
+            "modelInvocable": false,
+            "enabled": true,
+            "scope": "shared",
+            "scopes": [
+              "personal"
+            ]
+          }
+        ],
+        "createScopes": [
+          "personal",
+          "shared"
+        ]
+      }
+    },
+    "moveShared": {
+      "status": 200,
+      "body": {
+        "id": "103",
+        "name": "weekly-report",
+        "description": "Summarise the week.",
+        "body": "Collect the tickets.",
+        "userInvocable": true,
+        "modelInvocable": false,
+        "enabled": true,
+        "scope": "shared",
+        "scopes": [
+          "personal"
+        ]
+      }
+    },
+    "movePersonal": {
+      "status": 200,
+      "body": {
+        "id": "103",
+        "name": "weekly-report",
+        "description": "Summarise the week.",
+        "body": "Collect the tickets.",
+        "userInvocable": true,
+        "modelInvocable": false,
+        "enabled": true,
+        "scope": "personal",
+        "scopes": [
+          "shared"
+        ]
+      }
+    },
+    "moveNameTaken": {
+      "status": 400,
+      "body": {
+        "error": "Another skill in the same scope is already named 'weekly-report'.",
+        "field": "name"
+      }
+    },
+    "moveLeavesCaller": {
+      "status": 200,
+      "body": {
+        "id": "105",
+        "name": "weekly-report",
+        "description": "d",
+        "body": "b",
+        "userInvocable": true,
+        "modelInvocable": true,
+        "enabled": true,
+        "scope": "personal",
+        "scopes": []
+      }
+    },
+    "listAfterMoveLeavesCaller": {
+      "status": 200,
+      "body": {
+        "skills": [
+          {
+            "id": "103",
+            "name": "weekly-report",
+            "description": "Summarise the week.",
+            "body": "Collect the tickets.",
+            "userInvocable": true,
+            "modelInvocable": false,
+            "enabled": true,
+            "scope": "personal",
+            "scopes": [
+              "shared"
+            ]
+          },
+          {
+            "id": "104",
+            "name": "team-handbook",
+            "description": "Summarise the week.",
+            "body": "Collect the tickets.",
+            "userInvocable": true,
+            "modelInvocable": false,
+            "enabled": true,
+            "scope": "shared",
+            "scopes": [
+              "personal"
+            ]
+          }
+        ],
+        "createScopes": [
+          "personal",
+          "shared"
+        ]
+      }
+    },
+    "moveScopeRefused": {
+      "status": 400,
+      "body": {
+        "error": "Nobody made this skill, so turn it off instead.",
+        "field": "scope"
+      }
+    },
+    "moveForbidden": {
+      "status": 403,
+      "body": {
+        "error": "This skill may not be written by this caller."
+      }
+    },
+    "placingListCannotShare": {
+      "status": 200,
+      "body": {
+        "skills": [
+          {
+            "id": "103",
+            "name": "weekly-report",
+            "description": "Summarise the week.",
+            "body": "Collect the tickets.",
+            "userInvocable": true,
+            "modelInvocable": false,
+            "enabled": true,
+            "scope": "personal",
+            "scopes": []
+          }
+        ],
+        "createScopes": [
+          "personal"
         ]
       }
     }

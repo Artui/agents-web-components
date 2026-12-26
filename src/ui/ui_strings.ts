@@ -490,7 +490,7 @@ export interface UiStrings extends ConnectorsStrings {
   skillBody: string;
   /** Under the instructions field. */
   skillBodyHint: string;
-  /** The group of the two reach flags. */
+  /** The group of whose a skill is, or is to be, and of the two reach flags. */
   skillReach: string;
   /** The user-invocable flag. */
   skillInMenu: string;
@@ -518,6 +518,36 @@ export interface UiStrings extends ConnectorsStrings {
   skillTurnedOn: string;
   /** Status line after turning a skill off. Token: `{name}`. */
   skillTurnedOff: string;
+  /** Shares a personal skill, in the editor, and agrees to it in the question. */
+  skillShare: string;
+  /** The question before a skill is shared. Token: `{name}`. */
+  skillSharePrompt: string;
+  /** Under that question: who gets the skill. */
+  skillShareWho: string;
+  /** Under that question: what to look for. */
+  skillShareCheck: string;
+  /** Under that question, for a skill the agent may load on its own. */
+  skillShareAgent: string;
+  /** While a skill is being shared. */
+  skillSharing: string;
+  /** Status line after sharing a skill. Token: `{name}`. */
+  skillShared: string;
+  /** Shown for a refused share whose answer carried no message. */
+  skillShareFailed: string;
+  /** Takes a shared skill back, in the editor, and agrees to it in the question. */
+  skillUnshare: string;
+  /** The question before a skill is taken back. Token: `{name}`. */
+  skillUnsharePrompt: string;
+  /** Under that question: what happens to the skill. */
+  skillUnshareWho: string;
+  /** While a skill is being taken back. */
+  skillUnsharing: string;
+  /** Status line after taking a skill back. Token: `{name}`. */
+  skillUnshared: string;
+  /** Shown for a refused take back whose answer carried no message. */
+  skillUnshareFailed: string;
+  /** Under Share or Stop sharing while the form holds changes, which turn the button off. */
+  skillMoveUnsaved: string;
   /** Shown when the list will not load. */
   skillsUnavailable: string;
   /** Shown for a refused write whose answer carried no message. */
@@ -1038,6 +1068,23 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   skillSaved: "Saved /{name}",
   skillTurnedOn: "/{name} is on again",
   skillTurnedOff: "/{name} is off",
+  skillShare: "Share",
+  skillSharePrompt: "Share /{name}?",
+  skillShareWho:
+    "Everyone who sees the shared skills here can use it, and can have the agent repeat its instructions.",
+  skillShareCheck: "Check the instructions for private details first.",
+  skillShareAgent: "The agent may also load it on its own for any of them.",
+  skillSharing: "Sharing...",
+  skillShared: "/{name} is shared",
+  skillShareFailed: "The skill could not be shared.",
+  skillUnshare: "Stop sharing",
+  skillUnsharePrompt: "Stop sharing /{name}?",
+  skillUnshareWho:
+    "Everyone else loses it, and it returns to the person who made it. If that is not you, it leaves your list.",
+  skillUnsharing: "Taking it back...",
+  skillUnshared: "/{name} is no longer shared",
+  skillUnshareFailed: "The skill could not be taken back.",
+  skillMoveUnsaved: "Save your changes first. This applies to the skill as it is saved.",
   skillsUnavailable: "Skills could not be loaded.",
   skillSaveFailed: "The skill could not be saved.",
 

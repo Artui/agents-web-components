@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EditorSkill } from "../src/skills/editor_skill.js";
-import type { SkillEditorClient, SkillEditorResult } from "../src/skills/skill_editor_client.js";
+import type {
+  SkillEditorClient,
+  SkillEditorList,
+  SkillEditorResult,
+} from "../src/skills/skill_editor_client.js";
 import { PanelView } from "../src/ui/shell/panel_view.js";
 import { SkillEditor } from "../src/ui/skill_editor/skill_editor.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../src/ui/ui_strings.js";
@@ -29,6 +33,10 @@ function ok<T>(value: T): SkillEditorResult<T> {
   return { ok: true, value };
 }
 
+function listed(skills: readonly EditorSkill[]): SkillEditorResult<SkillEditorList> {
+  return ok({ skills, createScopes: [] });
+}
+
 const REFUSED = { ok: false, status: 502, message: null, field: null } as const;
 
 function setup(strings: UiStrings = DEFAULT_UI_STRINGS) {
@@ -46,7 +54,7 @@ function setup(strings: UiStrings = DEFAULT_UI_STRINGS) {
   };
   const editor = new SkillEditor(host);
   const client = {
-    list: vi.fn(async () => ok([WEEKLY, DAILY])),
+    list: vi.fn(async () => listed([WEEKLY, DAILY])),
     create: vi.fn(async () => ok(WEEKLY)),
     update: vi.fn(async () => ok(WEEKLY)),
     setEnabled: vi.fn(async () => ok(WEEKLY)),
@@ -98,11 +106,11 @@ describe("SkillEditor", () => {
 
   it("drops a list that lands after a reset", async () => {
     const { editor, client, stub, view } = setup();
-    const slow = pending<SkillEditorResult<EditorSkill[]>>();
+    const slow = pending<SkillEditorResult<SkillEditorList>>();
     stub.list.mockReturnValueOnce(slow.promise);
     editor.open(client);
     editor.reset();
-    slow.resolve(ok([WEEKLY]));
+    slow.resolve(listed([WEEKLY]));
     await flush();
     expect(view.element.querySelector(".skill-row")).toBeNull();
   });
@@ -158,7 +166,7 @@ describe("SkillEditor", () => {
 
   it("words a refusal without a message with the generic failure", async () => {
     const { editor, client, stub, button, $ } = setup();
-    stub.list.mockResolvedValueOnce(ok([]));
+    stub.list.mockResolvedValueOnce(listed([]));
     stub.create.mockResolvedValueOnce(REFUSED);
     editor.open(client);
     await flush();
@@ -171,7 +179,7 @@ describe("SkillEditor", () => {
   it("shows the empty state's words whole when a translation drops the example", async () => {
     const strings = { ...DEFAULT_UI_STRINGS, noSkillsBody: "Nothing here." };
     const { editor, client, stub, $ } = setup(strings);
-    stub.list.mockResolvedValueOnce(ok([]));
+    stub.list.mockResolvedValueOnce(listed([]));
     editor.open(client);
     await flush();
     expect($(".skill-empty p").innerHTML).toBe("Nothing here.");

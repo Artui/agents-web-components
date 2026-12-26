@@ -2,8 +2,8 @@
  * An approval on offer in a chat with a thread watch and no run routes: what a list costs, and
  * what an answer the server no longer waits for does. The bodies are what
  * `scripts/record_stale_approval_fixture.py` recorded from a real mount, whose thread asks for a
- * second approval once the first is answered elsewhere. `lateDecline` is what django-ag-ui
- * 0.126.0 answered a decline sent that late; a later release may refuse one, as it does an approval.
+ * second approval once the first is answered elsewhere. A decline sent that late is refused as an
+ * approval is, by django-ag-ui 0.128.0 and later; `late_decline.json` is what 0.127.0 answered one.
  */
 
 import type { Interrupt, Message } from "@ag-ui/client";
@@ -13,6 +13,7 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type { ClientConversationStore, ThreadMeta } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { MissedCallsDetail } from "../src/core/events/missed_calls_detail.js";
+import taken from "./fixtures/late_decline.json";
 import resumed from "./fixtures/resumed_run.json";
 import stale from "./fixtures/stale_approval.json";
 
@@ -593,31 +594,29 @@ describe("an answer to an approval the server no longer waits for, with no run r
 });
 
 describe("a decline of an approval the server no longer waits for, with no run routes", () => {
-  it("approves nothing where the server takes it, as django-ag-ui 0.126.0 does", async () => {
+  it("approves nothing where the server takes it, as django-ag-ui 0.127.0 does", async () => {
     const chat = await hosted();
     chat.stand(stale.second);
-    const { status, stream } = stale.lateDecline.answer;
+    const { status, stream } = taken.answer;
     expect(status).toBe(200);
     chat.server.starts.push(() => sse(stream));
     decline(chat.el, "delete_invoice")?.click();
     await settle();
 
-    expect(chat.server.posts.slice(1).map((body) => body["resume"])).toEqual([
-      stale.lateDecline.resumeSent,
-    ]);
+    expect(chat.server.posts.slice(1).map((body) => body["resume"])).toEqual([taken.resumeSent]);
     // The old card stays as the record of the answer, with nothing left to press.
     expect(approve(chat.el, "delete_invoice")?.disabled).toBe(true);
     expect(decline(chat.el, "delete_invoice")?.disabled).toBe(true);
     expect(card(chat.el, "delete_invoice")).toBe("declined");
   });
 
-  // The answer recorded for a late approval. One to a decline has the same status, which is all the chat reads.
   it.each(SILENT_STORES)(
     "takes the old card away where the server refuses it, when the store %s",
     async (_, waits) => {
       const chat = await hosted(waits);
       chat.stand(stale.second);
-      chat.server.starts.push(refusal);
+      const { status, body } = stale.lateDecline.refused;
+      chat.server.starts.push(() => json(status, body));
       decline(chat.el, "delete_invoice")?.click();
       await settle();
 

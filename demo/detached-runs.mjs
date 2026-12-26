@@ -206,7 +206,7 @@ function startRun(res, body, queued = false, script = ANSWER) {
   const given = body.resume?.[0];
   const waiting = row.run?.asked ?? null;
   if (given !== undefined && (waiting === null || given.interruptId !== waiting.id)) {
-    json(res, 404, { error: "no call is held for that approval", thread_id: threadId });
+    json(res, 404, { error: "no call is held for that answer", thread_id: threadId });
     return;
   }
   const input = Array.isArray(body.messages) ? body.messages : [];

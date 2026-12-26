@@ -14,7 +14,7 @@ import {
 } from "../helpers/detached_server.js";
 
 /**
- * A run joined in a real engine, on the streams django-ag-ui 0.128.0 sends: the whole thread is
+ * A run joined in a real engine, on the streams django-ag-ui 0.130.0 sends: the whole thread is
  * drawn, and what was drawn stays while the replay is slow, or never comes.
  */
 

@@ -23,7 +23,15 @@ export interface EditorSkill {
    * absent when the server does not say.
    */
   readonly scope?: string;
+  /**
+   * The scopes the caller may move it to, none when empty; absent when the
+   * server offers no move.
+   */
+  readonly scopes?: readonly string[];
 }
 
-/** What a create or a replace sends: an {@link EditorSkill} less `id`, `enabled` and `scope`. */
-export type EditorSkillDraft = Omit<EditorSkill, "id" | "enabled" | "scope">;
+/**
+ * What a create or a replace sends: an {@link EditorSkill} less `id`, `enabled`
+ * and `scopes`. Only a create sends `scope`, where the person chose one.
+ */
+export type EditorSkillDraft = Omit<EditorSkill, "id" | "enabled" | "scopes">;

@@ -1,5 +1,6 @@
 import type { EditorSkill, EditorSkillDraft } from "./editor_skill.js";
 import { parseEditorSkill } from "./parse_editor_skill.js";
+import { parseScopes } from "./parse_scopes.js";
 
 /** A write or a list the server refused, with what it said. */
 export interface SkillEditorRefusal {
@@ -15,12 +16,20 @@ export interface SkillEditorRefusal {
 /** What one call to the editor endpoint came back with. */
 export type SkillEditorResult<T> = { readonly ok: true; readonly value: T } | SkillEditorRefusal;
 
+/** What the list answers. */
+export interface SkillEditorList {
+  readonly skills: readonly EditorSkill[];
+  /** The scopes a create may use, the server's default first; empty when it offers no choice. */
+  readonly createScopes: readonly string[];
+}
+
 /** `fetch` as the element authenticates, read at the moment of each request. */
 export type SkillEditorRequest = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
  * The calls django-ag-ui's `SkillEditorView` answers, over the element's own
- * authenticated `request`: list, create, replace, and turn off or on.
+ * authenticated `request`: list, create, replace, turn off or on, and
+ * move to another scope.
  *
  * The view is CSRF-checked by default, so every call goes through `request`,
  * which reads the host's headers live rather than once: a rotated token
@@ -36,14 +45,17 @@ export class SkillEditorClient {
     this.#request = request;
   }
 
-  /** Every skill the caller may write, disabled ones included. */
-  list(): Promise<SkillEditorResult<readonly EditorSkill[]>> {
+  /** Every skill the caller may write, disabled ones included, and where a new one may go. */
+  list(): Promise<SkillEditorResult<SkillEditorList>> {
     return this.#call(this.#url, { method: "GET" }, (body) => {
       const skills = (body as { skills?: unknown } | null)?.skills;
       if (!Array.isArray(skills)) {
         return null;
       }
-      return skills.map(parseEditorSkill).filter((skill) => skill !== null);
+      return {
+        skills: skills.map(parseEditorSkill).filter((skill) => skill !== null),
+        createScopes: parseScopes((body as { createScopes?: unknown }).createScopes) ?? [],
+      };
     });
   }
 
@@ -60,6 +72,11 @@ export class SkillEditorClient {
   /** Turn a skill off, or back on. */
   setEnabled(id: string, enabled: boolean): Promise<SkillEditorResult<EditorSkill>> {
     return this.#write(this.#item(id), "PATCH", { enabled });
+  }
+
+  /** Move a skill to `scope`: only one of its own `scopes`, since an older server has no such call. */
+  move(id: string, scope: string): Promise<SkillEditorResult<EditorSkill>> {
+    return this.#write(this.#item(id), "PATCH", { scope });
   }
 
   #item(id: string): string {

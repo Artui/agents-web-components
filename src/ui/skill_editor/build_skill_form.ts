@@ -1,5 +1,6 @@
 import type { EditorSkillDraft } from "../../skills/editor_skill.js";
 import type { SkillEditorStrings } from "./skill_editor_strings.js";
+import type { SkillScopePart } from "./skill_scope_part.js";
 
 /** The editor's form, what it holds now, and where a refusal is shown. */
 export interface SkillForm {
@@ -11,6 +12,10 @@ export interface SkillForm {
    * names none the form has: the server's words, never rewritten.
    */
   showError(message: string, field: string | null): void;
+  /** Take what the last refusal said away. */
+  clearErrors(): void;
+  /** Keep the fields as they are while a move of the saved skill is on its way. */
+  hold(held: boolean): void;
 }
 
 const TEXT_FIELDS = ["name", "description", "body"] as const;
@@ -21,11 +26,15 @@ function inputPart(key: TextField, invalid: boolean): string {
   return invalid ? `skill-${key}-input skill-input-invalid` : `skill-${key}-input`;
 }
 
-/** Build the editor's fields over `draft`; `onSubmit` runs on Enter in a one-line field. */
+/**
+ * Build the editor's fields over `draft`, with `scope` among who can use the
+ * skill; `onSubmit` runs on Enter in a one-line field.
+ */
 export function buildSkillForm(
   draft: EditorSkillDraft,
   strings: SkillEditorStrings,
   onSubmit: () => void,
+  scope: SkillScopePart | null = null,
 ): SkillForm {
   const form = document.createElement("form");
   form.className = "skill-form";
@@ -58,6 +67,14 @@ export function buildSkillForm(
   body.spellcheck = false;
   body.value = draft.body;
 
+  const errorLine = (): HTMLDivElement => {
+    const error = document.createElement("div");
+    error.className = "skill-field-error";
+    error.setAttribute("part", "editor-error skill-field-error");
+    error.setAttribute("role", "alert");
+    error.hidden = true;
+    return error;
+  };
   const parts = new Map<
     TextField,
     { readonly wrap: HTMLDivElement; readonly error: HTMLDivElement }
@@ -78,11 +95,7 @@ export function buildSkillForm(
     const id = `skill-field-${key}`;
     control.id = id;
     caption.htmlFor = id;
-    const error = document.createElement("div");
-    error.className = "skill-field-error";
-    error.setAttribute("part", "editor-error skill-field-error");
-    error.setAttribute("role", "alert");
-    error.hidden = true;
+    const error = errorLine();
     const note = document.createElement("div");
     note.className = "skill-field-hint";
     note.setAttribute("part", "editor-hint skill-field-hint");
@@ -139,6 +152,10 @@ export function buildSkillForm(
     return box;
   };
   reach.append(legend);
+  const scopeError = errorLine();
+  if (scope !== null) {
+    reach.append(scope.element, scopeError);
+  }
   const inMenu = toggle(strings.skillInMenu, strings.skillInMenuHint, draft.userInvocable);
   const mayLoad = toggle(
     strings.skillAgentMayLoad,
@@ -159,22 +176,44 @@ export function buildSkillForm(
     body,
   };
 
+  const fields = (): EditorSkillDraft => ({
+    name: name.value,
+    description: description.value,
+    body: body.value,
+    userInvocable: inMenu.checked,
+    modelInvocable: mayLoad.checked,
+  });
+  // As the fields give it back: a textarea rewrites the line ends of what it is given.
+  const saved = JSON.stringify(fields());
+  form.addEventListener("input", () => scope?.edited?.(JSON.stringify(fields()) !== saved));
+
+  const clearErrors = (): void => {
+    formError.hidden = true;
+    scopeError.hidden = true;
+    for (const [key, { wrap, error }] of parts) {
+      error.hidden = true;
+      wrap.classList.remove("skill-field--bad");
+      controls[key].removeAttribute("aria-invalid");
+      controls[key].setAttribute("part", inputPart(key, false));
+    }
+  };
+
   return {
     form,
-    read: () => ({
-      name: name.value,
-      description: description.value,
-      body: body.value,
-      userInvocable: inMenu.checked,
-      modelInvocable: mayLoad.checked,
-    }),
+    read: () => ({ ...fields(), ...(scope?.chosen ? { scope: scope.chosen() } : {}) }),
+    clearErrors,
+    hold: (held) => {
+      for (const each of form.querySelectorAll<HTMLElement>("[data-field], .skill-switch")) {
+        each.inert = held;
+      }
+    },
     showError: (message, named) => {
-      formError.hidden = true;
-      for (const [key, { wrap, error }] of parts) {
-        error.hidden = true;
-        wrap.classList.remove("skill-field--bad");
-        controls[key].removeAttribute("aria-invalid");
-        controls[key].setAttribute("part", inputPart(key, false));
+      clearErrors();
+      if (named === "scope" && scope !== null) {
+        scopeError.textContent = message;
+        scopeError.hidden = false;
+        scope.focus?.();
+        return;
       }
       const key = TEXT_FIELDS.find((candidate) => candidate === named);
       if (key === undefined) {

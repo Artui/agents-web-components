@@ -2,9 +2,10 @@
 """Record django-ag-ui's skill editor answers into ``tests/fixtures/skill_editor.json``.
 
 Every body is written by the released ``SkillEditorView`` over a real model, and the
-skills-changed event by ``skills_changed``. Run it from the repository root::
+skills-changed event by ``skills_changed``. The moves between scopes are answered over a policy that
+defines ``place`` and ``name_taken``, which reads who may see a skill from its owner. Run it from the repository root::
 
-    uv run --no-project --with 'django-ag-ui==0.91.0' python scripts/record_skill_editor_fixture.py
+    uv run --no-project --with 'django-ag-ui==0.130.0' python scripts/record_skill_editor_fixture.py
 """
 
 from __future__ import annotations
@@ -26,9 +27,9 @@ django.setup()
 
 from django.contrib.auth.models import AnonymousUser, User  # noqa: E402
 from django.core.management import call_command  # noqa: E402
-from django.db import connection  # noqa: E402
+from django.db import connection, models  # noqa: E402
 from django.test import RequestFactory  # noqa: E402
-from django_spec_agents.skills import AbstractSkill  # noqa: E402
+from django_spec_agents.skills import AbstractSkill, InvalidSkillError  # noqa: E402
 from django_spec_agents.skills.types.max_visible_skills import MAX_VISIBLE_SKILLS  # noqa: E402
 
 from django_ag_ui.skills.skill_editor_view import SkillEditorView  # noqa: E402
@@ -38,6 +39,8 @@ OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "skill_edi
 
 
 class Skill(AbstractSkill):
+    owner = models.ForeignKey(User, null=True, on_delete=models.CASCADE, related_name="+")
+
     class Meta:
         app_label = "auth"
 
@@ -58,6 +61,34 @@ class Policy:
 class ScopedPolicy(Policy):
     def scope(self, request, skill):
         return {"weekly-report": "personal", "team-handbook": "shared"}.get(skill.name)
+
+
+class PlacingPolicy(Policy):
+    """A skill with an owner is that person's alone, and one without is everyone's."""
+
+    may_share = True
+
+    def visible(self, request):
+        mine = models.Q(owner=request.user) | models.Q(owner=None)
+        return Skill.objects.filter(mine).order_by("pk")
+
+    def can_write(self, request, skill):
+        return skill.owner_id is not None or self.may_share
+
+    def new_skill(self, request):
+        return Skill(owner=request.user)
+
+    def scope(self, request, skill):
+        return "shared" if skill.owner_id is None else "personal"
+
+    def place(self, request, skill, scope):
+        if scope == "personal" and skill.created_by is None:
+            raise InvalidSkillError("Nobody made this skill, so turn it off instead.", field="scope")
+        skill.owner = None if scope == "shared" else skill.created_by
+
+    def name_taken(self, request, skill):
+        others = Skill.objects.filter(name=skill.name, owner=skill.owner)
+        return others.exclude(pk=skill.pk).exists()
 
 
 def main() -> None:
@@ -115,6 +146,30 @@ def main() -> None:
     view = SkillEditorView(ScopedPolicy(), csrf_exempt=True)
     answers["scopedCreated"] = answer("post", {**draft, "name": "team-handbook"})
     answers["scopedList"] = answer("get")
+    Skill.objects.all().delete()
+    placing = PlacingPolicy()
+    view = SkillEditorView(placing, csrf_exempt=True)
+    answers["placingListEmpty"] = answer("get")
+    answers["createdInDefaultScope"] = answer("post", draft)
+    mine = answers["createdInDefaultScope"]["body"]["id"]
+    answers["createdShared"] = answer("post", {**draft, "name": "team-handbook", "scope": "shared"})
+    answers["createScopeInvalid"] = answer("post", {**draft, "name": "x", "scope": "everyone"})
+    answers["placingList"] = answer("get")
+    answers["moveShared"] = answer("patch", {"scope": "shared"}, skill_id=mine)
+    answers["movePersonal"] = answer("patch", {"scope": "personal"}, skill_id=mine)
+    colleague = User.objects.create(username="colleague")
+    theirs = Skill.objects.create(
+        name="weekly-report", description="d", body="b", created_by=colleague
+    )
+    answers["moveNameTaken"] = answer("patch", {"scope": "shared"}, skill_id=mine)
+    answers["moveLeavesCaller"] = answer("patch", {"scope": "personal"}, skill_id=str(theirs.pk))
+    answers["listAfterMoveLeavesCaller"] = answer("get")
+    seeded = Skill.objects.create(name="seeded", description="d", body="b")
+    answers["moveScopeRefused"] = answer("patch", {"scope": "personal"}, skill_id=str(seeded.pk))
+    seeded.delete()
+    placing.may_share = False
+    answers["moveForbidden"] = answer("patch", {"scope": "shared"}, skill_id=mine)
+    answers["placingListCannotShare"] = answer("get")
     event = skills_changed("weekly-report").model_dump(mode="json", by_alias=True)
     event = {key: value for key, value in event.items() if value is not None}
     event.pop("timestamp")

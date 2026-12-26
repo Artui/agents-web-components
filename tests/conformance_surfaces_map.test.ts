@@ -26,7 +26,7 @@ const MAP = routeMap();
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
 // The skill's move shares its method and path with the toggle, so its key names its body too.
 const MOVE = "skill-editor PATCH {skill}/ scope";
-const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal", MOVE]);
+const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal"]);
 
 function keyOf(name: string, route: Route): string {
   const key = `${name} ${route.method} ${route.path}`;
@@ -181,6 +181,7 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     SKILL_EDITOR,
     'this.#write(this.#item(id), "PATCH", { enabled })',
   ],
+  [MOVE]: [SKILL_EDITOR, 'this.#write(this.#item(id), "PATCH", { scope })'],
   "routines GET ": [ROUTINES, 'this.#call(this.#url, { method: "GET" }'],
   "routines POST ": [ROUTINES, 'this.#write(this.#url, "POST", draft, parseRoutine)'],
   "routines PUT {routine}/": [ROUTINES, 'this.#write(this.#item(id), "PUT", draft, parseRoutine)'],
@@ -260,7 +261,8 @@ function literalKeys(line: string): readonly string[] {
   return inner.split(",").flatMap((part) => /^\s*(\w+)/.exec(part)?.[1] ?? []);
 }
 
-const SKILL_DRAFT = keysOf<EditorSkillDraft>({
+// A create adds `scope` only where the server offers a choice.
+const SKILL_DRAFT = keysOf<Omit<EditorSkillDraft, "scope">>({
   name: true,
   description: true,
   body: true,
@@ -310,6 +312,7 @@ const BODIES: Record<string, readonly [string, string, (readonly string[])?]> = 
     SKILL_EDITOR,
     'this.#write(this.#item(id), "PATCH", { enabled })',
   ],
+  [MOVE]: [SKILL_EDITOR, 'this.#write(this.#item(id), "PATCH", { scope })'],
   "routines POST ": [
     ROUTINES,
     'this.#write(this.#url, "POST", draft, parseRoutine)',

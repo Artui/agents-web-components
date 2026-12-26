@@ -1,7 +1,7 @@
 {
   "generator": "scripts/record_resumed_run_fixture.py",
-  "djangoAgUi": "0.125.0",
-  "djangoSpecAgents": "0.67.0",
+  "djangoAgUi": "0.130.0",
+  "djangoSpecAgents": "0.69.0",
   "agUiProtocol": "1.0.0",
   "canonicalized": [
     "uuid ids",
@@ -278,6 +278,7 @@
               "input": {
                 "threadId": "t4",
                 "runId": "r8",
+                "parentRunId": "r7",
                 "messages": [],
                 "tools": [],
                 "context": [],
@@ -409,6 +410,7 @@
               "input": {
                 "threadId": "t4",
                 "runId": "r8",
+                "parentRunId": "r7",
                 "messages": [],
                 "tools": [],
                 "context": [],
@@ -556,7 +558,7 @@
   "answeredAfter": {
     "status": 404,
     "body": {
-      "error": "no call is held for that approval",
+      "error": "no call is held for that answer",
       "calls": [
         "call-2"
       ],

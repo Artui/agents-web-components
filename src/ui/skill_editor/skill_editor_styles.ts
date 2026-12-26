@@ -212,6 +212,71 @@ export const SKILL_EDITOR_STYLES: string = `
   font-size: var(--_text-xs);
 }
 
+/* The scope and its button share a line, and wrap in a narrow panel. */
+.skill-share-row,
+.skill-create-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 0;
+}
+
+.skill-create-scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.skill-create-scope input {
+  margin: 0;
+}
+
+.skill-share-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--_wash);
+  font-size: var(--_text-sm);
+}
+
+.skill-share-question[hidden] {
+  display: none;
+}
+
+/* It takes focus itself, so it needs a ring where a key opened it. */
+.skill-share-question:focus {
+  outline: none;
+}
+
+.skill-share-question:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: -2px;
+}
+
+.skill-share-question p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.skill-share-question p:first-child {
+  font-weight: 600;
+}
+
+.skill-share-question p[role="status"] {
+  flex: 1;
+  color: var(--_muted);
+}
+
+.skill-share-unsaved {
+  margin: 0;
+}
+
 .skill-notice {
   padding: 8px 10px;
   border-radius: 6px;
@@ -237,6 +302,13 @@ export const SKILL_EDITOR_STYLES: string = `
 
 .skill-editor-btn:hover {
   border-color: var(--_accent);
+}
+
+.skill-editor-btn:disabled,
+.skill-share-question .skill-editor-btn[aria-disabled="true"] {
+  border-color: var(--_border);
+  opacity: 0.5;
+  cursor: default;
 }
 
 .skill-editor-btn--primary {

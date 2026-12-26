@@ -49,3 +49,27 @@ describe("parseEditorSkill on a scoped server", () => {
     },
   );
 });
+
+describe("parseEditorSkill on a server that moves skills", () => {
+  const moved = recorded.answers.moveLeavesCaller.body;
+
+  it("keeps where the caller may move it, none included", () => {
+    for (const skill of recorded.answers.placingList.body.skills) {
+      expect(parseEditorSkill(skill)).toStrictEqual(skill);
+    }
+    expect(parseEditorSkill(moved)?.scopes).toEqual([]);
+  });
+
+  it("adds no scopes key when the server sends none", () => {
+    expect(parseEditorSkill(CREATED)).not.toHaveProperty("scopes");
+  });
+
+  it.each([[null], ["shared"], [[3]], [["shared", null]]])(
+    "keeps the skill and drops scopes of %j",
+    (scopes) => {
+      const skill = parseEditorSkill({ ...moved, scopes });
+      expect(skill?.name).toBe("weekly-report");
+      expect(skill).not.toHaveProperty("scopes");
+    },
+  );
+});
