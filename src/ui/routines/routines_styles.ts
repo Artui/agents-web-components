@@ -23,10 +23,14 @@ export const ROUTINES_STYLES: string = `
 /* The buttons are one flex item that never splits: when the result and the
    buttons do not fit one line, the group drops to the next line whole. */
 .routine-buttons {
+  margin-inline-start: auto;
+}
+
+.routine-buttons,
+.routine-time {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-inline-start: auto;
 }
 
 .routine-last {
@@ -109,9 +113,7 @@ button.routine-last {
   width: 1px;
   height: 1px;
   margin: 0;
-  overflow: hidden;
   clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .routine-weekly {
@@ -127,12 +129,6 @@ button.routine-last {
 
 /* The time is two selects drawn by the panel's tokens, not the browser's
    time popup; they size to their two digits. */
-.routine-time {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .routine-time select {
   width: auto;
 }

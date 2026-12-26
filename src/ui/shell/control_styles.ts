@@ -11,7 +11,6 @@ export const CONTROL_STYLES: string = `
 /* The line height is a number of its own, so a button is as tall in the chat
    as in an element on the page. The height is a floor: larger text grows it. */
 .skill-editor-btn {
-  box-sizing: border-box;
   min-height: var(--_control-size-md);
   padding: 4px 12px;
   border: 1px solid var(--_border);

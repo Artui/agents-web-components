@@ -74,7 +74,7 @@ describe("the editor elements in a real browser", () => {
     const empty = () =>
       names.filter((name) => style.getPropertyValue(`--_${name}`).trim() === "").sort();
     // The switch for a danger colour of the host's own is unset until there is one.
-    expect(empty()).toEqual(["danger-set", "on-danger-auto"]);
+    expect(empty()).toEqual(["on-danger-auto"]);
     el.style.setProperty("--ag-ui-danger", "#7f1d1d");
     expect(empty()).toEqual([]);
   });

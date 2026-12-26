@@ -249,12 +249,8 @@ export const SKILL_EDITOR_STYLES: string = `
   margin: 4px 0;
 }
 
-/* It takes focus itself, so it needs a ring where a key opened it. */
-.skill-share-question:focus {
-  outline: none;
-}
-
-.skill-share-question:focus-visible {
+/* A question takes focus itself, so it needs a ring where a key opened it. */
+.routine-confirm:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
 }

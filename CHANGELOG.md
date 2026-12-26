@@ -21,8 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Skills, Routines and Connectors editors draw their buttons and labels by one rule.** Under every theme the
   buttons of a row are one height (30px, up to 6px more than before), a label is 20px, and the main action of a footer
   no longer ends alone on a second line in a narrow panel. In the default theme a label is a soft wash without a line,
-  so it no longer reads as a button; *Cancel*, *Connect* and the actions of a form have a line; *Turn off* and *Remove*
-  are outlined in red; the button that confirms a delete or a sign-out is filled; and a chosen day or tool permission
+  so it no longer reads as a button; *Cancel*, *Connect* and the actions of a form have a line; a skill's *Turn off*
+  and a connector's *Remove* are outlined in red; the button that confirms a delete or a sign-out is filled; and a chosen day or tool permission
   is a wash. `classic`, `code`, `soft` and `ledger` keep their looks.
 
   Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice two things: a `::part()` rule

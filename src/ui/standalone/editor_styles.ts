@@ -28,8 +28,7 @@ const HOST_STYLES = `
   --_muted: var(--ag-ui-muted, var(--_ink-3));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
   --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
-  --_danger-set: var(--ag-ui-danger);
-  --_on-danger-auto: color-mix(in srgb, #ffffff, var(--_danger-set) 0%);
+  --_on-danger-auto: color-mix(in srgb, #ffffff, var(--ag-ui-danger) 0%);
   --_on-danger: var(--ag-ui-on-danger, var(--_on-danger-auto, light-dark(#ffffff, #111111)));
   --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
   --_control-size-md: var(--ag-ui-control-size-md, 30px);
@@ -108,11 +107,6 @@ const HOST_STYLES = `
   stroke-width: var(--_glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* The heading takes focus only when the element is asked to show itself. */
-.panel-view-title:focus:not(:focus-visible) {
-  outline: none;
 }
 `;
 
