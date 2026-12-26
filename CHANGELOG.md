@@ -60,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   seconds, when another line followed it. It now takes about a second. The chat counts those bullets wherever they stand
   among the markers a line starts with, behind a `>` too.
 
+  Host opt-in: none.
+
 - **Text on the danger colour is readable in the dark scheme.** The filled *Delete* of the conversation list was white
   on a light red (2.77:1), and so was the count on an unread badge. Both are near-black there now, at 4.5:1 or more.
   `classic` keeps white, on its darker red.
