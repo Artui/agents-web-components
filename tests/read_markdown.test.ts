@@ -198,6 +198,8 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["10 bullets before 64 KB of spaces, and a line", `${"- ".repeat(10)}${long(" ")}a\nb`],
     ["200 bullets four spaces apart, and a line", `${"-    ".repeat(200)}a\nb`],
     ["a bullet before 64 KB of dashes", `- ${long("-")}a`],
+    ["bullets behind other marks", "1. - one\n+ - two\n> - * three\n".repeat(1500)],
+    ["a bullet behind other marks before 64 KB of spaces", `+ 1. > - ${long(" ")}a`],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
   });

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A message of many bullets behind other list markers no longer holds the page.** A line that started with `+` or a
+  number, followed by many `-` or `*` bullets and a long run of dashes, was drawn as typed only after some 15 to 20
+  seconds, when another line followed it. It now takes about a second. The chat counts those bullets wherever they stand
+  among the markers a line starts with, behind a `>` too.
+
+  Host opt-in: none.
+
 ## [0.74.0] — 2026-12-26
 
 ### Fixed
