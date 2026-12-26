@@ -187,6 +187,10 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["emphasis with a run in it and one after", `**a${SPACES}_b${SPACES}c_ d** ~~e~~${SPACES}_f_`],
     ["runs of spaces and tabs in turn", "a  \t  \t \nb \t  c".repeat(200)],
     ["a paragraph of 8,000 emphases", `${SENTENCE} It was *not* asleep. `.repeat(8000)],
+    ["a bullet before 64 KB of spaces", `- ${long(" ")}a`],
+    ["a bullet before 64 KB of tabs", `*${long("\t")}a`],
+    ["10 bullets before 64 KB of spaces, and a line", `${"- ".repeat(10)}${long(" ")}a\nb`],
+    ["200 bullets four spaces apart, and a line", `${"-    ".repeat(200)}a\nb`],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
   });
@@ -235,6 +239,7 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["text under 40 bullets", `${"- ".repeat(40)}a\n${lines(1300, () => LOG)}`],
     ["2,200 lines of a log under a bullet", `- the log\n${lines(2200, () => LOG)}`],
     ["short lines after a long one", `- ${"a ".repeat(500_000)}\n${"b\n".repeat(2500)}`],
+    ["a line after 500 bullets four spaces apart", `${"-    ".repeat(500)}a\nb`],
     ["a line after many bullets of two kinds", `${"- + ".repeat(3000)}a\nb`],
     ["more bullets with a tab, each after a line", "b\n-\t<div>\n".repeat(5000)],
     [

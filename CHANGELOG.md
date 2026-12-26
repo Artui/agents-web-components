@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A message with a long run of spaces or tabs after a bullet is formatted.** From about 15,000 of them after the `-` or
+  `*` that starts a list, the whole message was drawn as typed, though the markdown parser reads it in a few
+  milliseconds. The chat now counts the bullets in such a line, and not only its length. Many bullets in one line count
+  as before, and now also with a long run of dashes or stars after them, which held the page for over five seconds.
+
+  Host opt-in: none.
+
 ## [0.72.0] — 2026-12-25
 
 ### Fixed

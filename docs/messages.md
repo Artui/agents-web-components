@@ -51,7 +51,6 @@ What reaches it, about:
 - one word of 17,000 letters with `!@` after them, 24 KB of `_ab_` repeated, 45 KB of a path like `some_long_name/`
   repeated, or 200 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
   formatted;
-- 15,000 spaces or tabs in a row right after the `-` or `*` that starts a list;
 - 900 KB of spaces in a row within a line;
 - 3 MB of ordinary markdown.
 

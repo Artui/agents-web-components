@@ -141,6 +141,8 @@ const SLOW = [
   ["a log under a bullet", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(20000)`],
   ["100,000 lines of it", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(100000)`],
   ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
+  ["lines after bullets four spaces apart", `("-    ".repeat(400) + "a\\nb\\n\\n").repeat(100)`],
+  ["a line after bullets and dashes", `"- ".repeat(200) + ${long("-")} + "a\\nb"`],
   [
     "a table of 1,500 columns by 1,500 rows left empty",
     `"|" + "a|".repeat(1500) + "\\n|" + "-|".repeat(1500) + "\\n" + "|\\n".repeat(1500)`,
