@@ -20,9 +20,9 @@ const INLINE = 5;
  */
 const CELL = 200;
 
-/** The bullets and quote marks a line starts with, and how far a rule may be read from its start. */
+/** The bullets and quote marks a line starts with, and in them each stretch a rule may be read over. */
 const MARKERS = /^(?:(?:[-*+>]|\d{1,9}[.)])[ \t]*)+/;
-const RULE = /^(?:[-*][ \t]*)+/;
+const RULE = /(?:[-*][ \t]*)+/g;
 
 /**
  * Where the parser stops looking for the line of `===` or `---` that makes a heading of the text above
@@ -291,13 +291,16 @@ class MeteredTokenizer extends Tokenizer {
 
   /**
    * Under `- + > a`, a line that is not indented makes the parser step over each mark. Each bullet of
-   * `- - - a` is tried as the start of a rule, `- - -`, which reads up to the `a`, spaces included.
+   * `- - - a` it comes to, behind other marks too, is tried as the start of a rule, `- - -`, which
+   * reads up to the `a`, spaces included.
    */
   override list(src: string): Tokens.List | undefined {
-    const markers = MARKERS.exec(src)?.[0].length ?? 0;
-    const rule = RULE.exec(src)?.[0] ?? "";
-    const bullets = rule.split(/[-*][ \t]/).length - 1;
-    this.spend(markers * 2 + (bullets * rule.length) / 4);
+    const markers = MARKERS.exec(src)?.[0] ?? "";
+    this.spend(markers.length * 2);
+    for (const [rule] of markers.matchAll(RULE)) {
+      const bullets = rule.split(/[-*][ \t]/).length - 1;
+      this.spend((bullets * rule.length) / 4);
+    }
     return super.list(src);
   }
 
