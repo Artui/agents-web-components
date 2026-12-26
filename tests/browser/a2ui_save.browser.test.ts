@@ -347,6 +347,8 @@ describe("saving a surface from the chat", () => {
     await vi.waitUntil(() => find("-offer") !== null);
     expect(root.activeElement).toBe(find("-offer"));
     inside();
+    // Inside a sentence it takes the smallest size.
+    expect(find("-offer").offsetHeight).toBe(24);
     await userEvent.click(option("Everyone who can see shared widgets") as HTMLElement);
     await userEvent.click(option("Stays as it is now") as HTMLElement);
     inside();

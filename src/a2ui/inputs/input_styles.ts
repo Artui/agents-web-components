@@ -125,6 +125,7 @@ textarea[part~="a2ui-text-field-input"] {
 }
 [data-display="chips"] [part~="a2ui-choice-picker-option"] {
   position: relative;
+  box-sizing: border-box;
   min-height: var(--_control-size-md);
   padding: 4px 12px;
   border: 1px solid var(--_border);
@@ -181,7 +182,8 @@ textarea[part~="a2ui-text-field-input"] {
   display: none;
 }
 @media (pointer: coarse) {
-  [part~="a2ui-button-control"] {
+  [part~="a2ui-button-control"],
+  [data-display="chips"] [part~="a2ui-choice-picker-option"] {
     min-height: 44px;
   }
 }

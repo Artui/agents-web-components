@@ -174,9 +174,11 @@ button {
 }
 .action {${BUTTON_BOX}${DECISION_BOX}
   border-radius: var(--_control-radius);
-  font-weight: 600;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .approve {${PRIMARY_LOOK}
+  font-weight: 600;
 }
 .action:hover:enabled {${HOVER_LOOK}
 }

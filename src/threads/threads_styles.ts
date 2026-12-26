@@ -17,7 +17,7 @@ export const THREADS_STYLES: string = `
   --_waiting: var(--ag-ui-waiting, light-dark(#b54708, #fdb022));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
-  --_border: var(--ag-ui-border, var(--_line));
+  --_border: var(--ag-ui-border, var(--ag-ui-line, color-mix(in oklch, var(--_fg) 20%, var(--_bg))));
   --_on-danger: var(--ag-ui-on-danger, color-mix(in srgb, #ffffff, var(--ag-ui-danger) 0%));
   --_text-sm: var(--ag-ui-text-sm, 12.5px);
   --_control-size-md: var(--ag-ui-control-size-md, 30px);
@@ -191,6 +191,7 @@ button:focus-visible {
   gap: 6px;
   min-width: 0;
   padding: 6px 10px;
+  overflow-wrap: anywhere;
 }
 .confirm span {
   flex: 1 1 auto;

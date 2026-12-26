@@ -1,6 +1,7 @@
 import { A2UI_STYLES } from "../a2ui/a2ui_styles.js";
 import { CHART_STYLES } from "../ui/charts/chart_styles.js";
 import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
+import { readableOn } from "../ui/shell/readable_on.js";
 
 // The widget's shadow stylesheet, then the a2ui rules its surface is drawn
 // with and the rules inside a chart, which a chat has in its own sheet. Public
@@ -53,6 +54,12 @@ const HOST_STYLES = `
   font-family: var(--_font);
   font-size: 14px;
   line-height: 1.45;
+}
+/* The colour that reads on the accent, as the chat picks it. */
+@supports (color: ${readableOn("red")}) {
+  :host {
+    --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
+  }
 }
 :host([hidden]) {
   display: none;
@@ -125,6 +132,9 @@ const HOST_STYLES = `
 .frame-button:is([aria-pressed="true"], .consent-agree, .share-agree) {${PRIMARY_LOOK}
 }
 .consent-buttons .frame-button {${DECISION_BOX}
+  font-weight: 500;
+}
+.consent-buttons [part$="agree"] {
   font-weight: 600;
 }
 /* The icon and the label centre on each other in a row of their own, and wrap with the label if a host gives a long one. */
@@ -206,7 +216,9 @@ const HOST_STYLES = `
 .messages[data-failed] .status {
   color: var(--_danger);
 }
+/* Its buttons lie on a wash, where the lighter line is lost. */
 .consent {
+  --_border: var(--ag-ui-border, var(--ag-ui-line, var(--_line-strong)));
   display: flex;
   flex-direction: column;
   gap: 8px;

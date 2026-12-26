@@ -185,7 +185,9 @@ export const HISTORY_STYLES: string = `
   font-weight: 600;
 }
 
+/* The row under them is a wash, where the lighter line is lost. */
 ${THEME_HOST.quiet} .checkpoint-action {
+  --_border: var(--ag-ui-border, var(--ag-ui-line, var(--_line-strong)));
   font-weight: inherit;
 }
 

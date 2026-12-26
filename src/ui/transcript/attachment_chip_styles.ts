@@ -98,6 +98,7 @@ export const ATTACHMENT_CHIP_STYLES: string = `
   border-radius: 6px;
   background: none;
   color: inherit;
+  font: inherit;
   cursor: pointer;
   padding: 0;
   opacity: 0.7;
