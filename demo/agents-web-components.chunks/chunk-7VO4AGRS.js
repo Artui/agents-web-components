@@ -1,2 +1,0 @@
-function r(e,o,s){let t=document.createElement("button");t.type="button",t.className=`header-btn header-btn--${e}`,t.setAttribute("part",`header-button ${e}-button`),t.title=o,t.setAttribute("aria-label",o);let n=document.createElement("slot");return n.name=`icon-${e}`,n.innerHTML=s,t.append(n),t}var a={modern:':host(:not([theme~="classic"], [theme~="code"]))',quiet:':host(:not([theme~="classic"], [theme~="code"], [theme~="soft"], [theme~="ledger"]))'};export{r as a,a as b};
-//# sourceMappingURL=chunk-7VO4AGRS.js.map

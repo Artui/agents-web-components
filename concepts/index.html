@@ -2684,8 +2684,8 @@ mount with <code>run_store=</code> and <code>RUN_TIMEOUT_SECONDS</code> set, ser
 - <strong>A queued mount's start is followed.</strong> A mount with a <code>firing_queue=</code>
   answers a detached start with <code>200 {"thread_id", "run_id"}</code> and leaves the run to a worker; the
   element then reads that run through <code>events/?after=0</code> and streams it as it would have streamed
-  the start, each frontend-tool round alike. The replay's opening snapshot is the stored
-  conversation, without the turn just sent, so it is not applied.
+  the start, each frontend-tool round alike. The replay's opening snapshot is not applied: the
+  chat holds the turn just sent, which a server may leave out of it.
 - <strong>The run routes follow <code>data-threads-url</code>.</strong> A replay and a cancel read the attribute when they
   are made, so a host that sets or changes it after the element connected sends the next of each
   to the new URL; the thread list and its store still read it while connecting.</p>

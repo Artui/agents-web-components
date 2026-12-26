@@ -2340,26 +2340,41 @@ and <code>tests/fixtures/task_routes.json</code> (<code>scripts/record_task_rout
 </table>
 <h2 id="the-run-log">The run log<a class="headerlink" href="#the-run-log" title="Permanent link">&para;</a></h2>
 <p><code>events/</code> is the log of the thread's current run, or its last one when none is live. Asked as
-<code>text/event-stream</code>, it is an AG-UI stream: the log from <code>?after=&lt;seq&gt;</code> replayed, then followed
-until the run's <code>RUN_FINISHED</code> or <code>RUN_ERROR</code>. A frame that comes from the log carries <code>id: &lt;seq&gt;</code>;
-a server may open with a <code>MESSAGES_SNAPSHOT</code> of the stored transcript so a replay from mid-run
-draws what came before. A run that stopped with no terminal event in its log is closed with a
-<code>RUN_ERROR</code>, so a replay always ends. From mid-run, as recorded (<code>?after=2</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>data: {"type":"RUN_STARTED","timestamp":0,"threadId":"t1","runId":"r1",...}
+<code>text/event-stream</code>, it is an AG-UI stream: the run replayed, then followed until its
+<code>RUN_FINISHED</code> or <code>RUN_ERROR</code>. A frame that comes from the log carries <code>id: &lt;seq&gt;</code>, and the numbers
+may have gaps. A run that stopped with no terminal event in its log is closed with a <code>RUN_ERROR</code>, so
+a replay always ends.</p>
+<p><strong>A client must accept a stream that starts over, whatever <code>after</code> it sent.</strong> A server may send the
+whole run each time, or only the events past <code>?after=&lt;seq&gt;</code>; both conform, and django-ag-ui sends the
+whole run <a href="../django-ag-ui-profile/#versions">since 0.131.0</a>. So a client that held part of the run
+replaces its messages with the opening <code>MESSAGES_SNAPSHOT</code>, then applies every event that follows,
+those it has seen included. The component always asks for <code>?after=0</code>, for which every server sends the
+whole run, and a chat that rejoins a run starts over at that snapshot. The JSON page below always
+starts after <code>after</code>.</p>
+<p>A server that replays the whole run should open with one <code>MESSAGES_SNAPSHOT</code> of the thread the run
+began on, the run's own user turn included. The snapshot must not hold text the run wrote: the events
+write it again, so a client would show it twice. A server that starts after <code>after</code> puts what came
+before in its snapshot instead.</p>
+<p>As recorded, for a client that had read the log up to <code>3</code> and asked for <code>?after=3</code>. The stream starts
+over, and <code>3</code> is sent again:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>data: {"type":"RUN_STARTED","timestamp":0,"threadId":"t1","runId":"r1","protocolVersion":"1.0"}
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"u-r1","role":"user","content":"Tell me the rest"},{"id":"id-1","role":"assistant","content":""}]}
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"u-r1","role":"user","content":"Tell me the rest"}],"metadata":{"@ag-ui/client":{"authoritativeActivityTypes":null}}}
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>data: {"type":"TEXT_MESSAGE_START","timestamp":0,"messageId":"id-1","role":"assistant"}
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>id: 3
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>data: {"type":"TEXT_MESSAGE_CONTENT","timestamp":0,"messageId":"id-1","delta":"partial answer and the rest"}
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>id: 4
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>data: {"type":"TEXT_MESSAGE_END","timestamp":0,"messageId":"id-1",...}
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>id: 5
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>data: {"type":"RUN_FINISHED","timestamp":0,"threadId":"t1","runId":"r1","outcome":{"type":"success"}}
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>id: 3
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>data: {"type":"TEXT_MESSAGE_START","timestamp":0,"messageId":"id-1","role":"assistant"}
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>id: 4
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>data: {"type":"TEXT_MESSAGE_CONTENT","timestamp":0,"messageId":"id-1","delta":"partial answer and the rest"}
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>id: 5
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>data: {"type":"TEXT_MESSAGE_END","timestamp":0,"metadata":{"model_id":"function:function::stream_fn"},"messageId":"id-1"}
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>id: 6
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>data: {"type":"RUN_FINISHED","timestamp":0,"threadId":"t1","runId":"r1","outcome":{"type":"success"}}
 </code></pre></div>
+<p>The snapshot's <code>metadata</code> tells <code>@ag-ui/client</code> to drop every activity, such as a chart, that the
+snapshot leaves out. The component drops them without it.</p>
 <p>The same route asked as <code>application/json</code> answers one page of the log. The component asks for
 one event (<code>?after=0&amp;limit=1</code>) and reads two keys:</p>
 <table>
@@ -2413,9 +2428,11 @@ without the route. A thread that never ran:</p>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="what-a-server-may-add-to-the-page">What a server may add to the page<a class="headerlink" href="#what-a-server-may-add-to-the-page" title="Permanent link">&para;</a></h3>
-<p><code>thread_id</code>; <code>events</code>, each <code>{"seq", "event"}</code> with the AG-UI event as sent; <code>after</code>, the last
-<code>seq</code> in the page (the next page's <code>?after=</code>); <code>done</code>, true once the run ended and the page holds
-the rest of its log. django-ag-ui also answers a strong <code>ETag</code> over the page and <code>304</code> to an
+<p><code>thread_id</code>; <code>events</code>, each <code>{"seq", "event"}</code> with the AG-UI event as logged; <code>after</code>, the last
+<code>seq</code> the page read (the next page's <code>?after=</code>); <code>done</code>, true once the run ended and the page holds
+the rest of its log. A server may leave out entries it sends to no client, so a page can hold fewer
+events than <code>limit</code>, or none, before the last one: read on by <code>after</code> until <code>done</code>, never by the
+number of events. django-ag-ui also answers a strong <code>ETag</code> over the page and <code>304</code> to an
 <code>If-None-Match</code> carrying it. The component reads none of these.</p>
 <h2 id="cancel">Cancel<a class="headerlink" href="#cancel" title="Permanent link">&para;</a></h2>
 <p><code>POST &lt;url&gt;&lt;id&gt;/cancel/</code> asks the server to stop the thread's run, which acts on it when it next

@@ -114,7 +114,7 @@ export const SCENARIOS = [
     title: "Composer and skills",
     since: "0.1.0",
     summary:
-      "Prompt chips and the slash palette, a server-resolved skill, a template skill, attachments, voice input, the above-composer slot and quoting a selection.",
+      "Prompt chips and the slash palette, a server-resolved skill, a template skill, attachments, voice input, the above-composer slot and quoting a selection. A starter, an attached file and a message queued behind a run are one height and look apart (0.77.0).",
     prompts: [["Server-resolved skill", "/triage"]],
     skills: true,
   },
@@ -200,7 +200,7 @@ export const SCENARIOS = [
     title: "Threads and durability",
     since: "0.1.0",
     summary:
-      "The thread API, the history drawer, restoring a conversation after a reload, and a slow store.",
+      "The thread API, the history drawer with its own icons and one height of button, its Delete question included (0.77.0), restoring a conversation after a reload, and a slow store.",
     prompts: [["Start a thread", "echo first message"]],
   },
   {
@@ -299,7 +299,7 @@ export const SCENARIOS = [
     title: "Approvals and questions",
     since: "0.1.0",
     summary:
-      "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, a confirmation this page can ask in its own dialog (0.64.0), and calls a reviewer model or a routine approved with no one asked (0.7.0).",
+      "Three server-side approvals in one run, each answered on its own and editable before approving in fields or as JSON, the built-in ask_user question card, a confirmation this page can ask in its own dialog (0.64.0), and calls a reviewer model or a routine approved with no one asked (0.7.0). Every button on a card that asks is 36px (0.77.0).",
     prompts: [
       ["Three approvals, edited in fields", "import three rows"],
       ["An approval asked on several lines", "create a weekly routine"],
@@ -377,7 +377,7 @@ export const SCENARIOS = [
     title: "Task controls",
     since: "0.17.0",
     summary:
-      "Steer, answer and cancel a background task from its row: each control POSTs to the task route, and the row changes only when the server's step for the act arrives.",
+      "Steer, answer and cancel a background task from its row: each control POSTs to the task route, and the row changes only when the server's step for the act arrives. The filled button is the next one to press: Answer, then Send once the reply is open (0.77.0).",
     prompts: [["Start a task", "start a task"]],
     attrs: {
       endpoint: "/agents-web-components/demo/tasks/agent/",
