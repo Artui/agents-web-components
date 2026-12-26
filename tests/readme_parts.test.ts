@@ -238,6 +238,10 @@ const DYNAMIC: Record<string, readonly string[]> = {
   ],
   // ag_ui_threads #row: mark mark-<status>, one per row the store marks.
   "#row mark": ["mark", "mark-running", "mark-waiting", "mark-failed", "mark-unread"],
+  // ag_ui_threads #row: the row, the open one, and one nested under another.
+  "#row state": ["row", "row-active", "row-child"],
+  // ag_ui_inbox #action(name, …): the two answers to an approval.
+  "inbox #action": ["approve-button", "deny-button"],
   // widget/utils part(): the frame of the widget and of the list of them, one name per call.
   "widget part()": [
     "widget",
@@ -274,15 +278,22 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "widgets-status",
     "widgets-empty",
     "widgets-retry",
+    "consent",
+    "consent-prompt",
+    "consent-tool",
+    "consent-arguments",
+    "consent-decline",
+    "consent-agree",
   ],
 };
 
 /**
  * How many `setAttribute("part", …)` calls build their value rather than stating
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
- * which is the point.
+ * which is the point. `helper` counts the templates that reach one through the
+ * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 31, variable: 7 };
+const RUNTIME_ASSEMBLED = { template: 29, variable: 9, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -316,6 +327,9 @@ function literalParts(): string[] {
   for (const match of SOURCE.matchAll(/textButton\(\s*"[^"]+",\s*"([^"]+)"/g)) {
     found.add(match[1] ?? "");
   }
+  for (const match of SOURCE.matchAll(/\bma(?:k|d)e\(\s*"[^"]*",\s*"[^"]*",\s*"([^"]+)"/g)) {
+    found.add(match[1] ?? "");
+  }
   for (const match of SOURCE.matchAll(/nameState\([^"`]+"([^"]+)"/g)) {
     found.add(match[1] ?? "");
   }
@@ -339,12 +353,13 @@ describe("the README's parts list", () => {
   });
 
   it("accounts for every part it cannot read from the source", () => {
-    // The literal scan above cannot see a value built from a modifier. These two
+    // The literal scan above cannot see a value built from a modifier. These
     // counts are the tripwire: add a template or variable form and this fails,
     // pointing at the list that has to grow with it.
     expect({
       template: count(/setAttribute\("part", `/g),
       variable: count(/setAttribute\("part", [a-z][A-Za-z]*\)/g),
+      helper: count(/\bma(?:k|d)e\(\s*"[^"]*",\s*[^,]+,\s*`/g),
     }).toEqual(RUNTIME_ASSEMBLED);
   });
 });
