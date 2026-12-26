@@ -172,10 +172,13 @@ white in both schemes, so set `--ag-ui-on-danger` too when your danger colour is
 count on an unread badge (`--ag-ui-badge-fg`) follows the same rule, and is white once you set
 `--ag-ui-badge-bg`. The filled button that confirms in the Skills, Routines and Connectors editors is
 the exception: its text is white or black by the luminance of your danger colour, as on the accent.
+Firefox 120 to 127 and Safari 17.5 and 17.6 cannot compute that either and take the scheme's colour,
+white in light and near-black in dark, so set `--ag-ui-on-danger` yourself if you support them.
 
-All of this needs a plain colour. When `--ag-ui-danger` or `--ag-ui-badge-bg` is a gradient, no text
-colour can be worked out from it and the text takes the colour of what is around it, so set
-`--ag-ui-on-danger` or `--ag-ui-badge-fg` as well.
+All of this needs a plain colour, and so does the accent. When `--ag-ui-accent`, `--ag-ui-danger` or
+`--ag-ui-badge-bg` is a gradient, no text colour can be worked out from it and the text takes the
+colour of what is around it, so set `--ag-ui-on-accent`, `--ag-ui-on-danger` or `--ag-ui-badge-fg` as
+well.
 
 ### Keeping a brand accent on the header
 

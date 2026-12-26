@@ -52,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<ag-ui-connectors>` the words on *Save* and on a chosen day followed the scheme and not the accent, so a dark
   `--ag-ui-accent` had near-black text in the dark scheme. They are white or black by the accent now, as in the chat.
 
-  Host opt-in: none. A host that sets `--ag-ui-on-accent` keeps its colour.
+  Host opt-in: none for a plain colour. A host that sets `--ag-ui-on-accent` keeps its colour. A host whose
+  `--ag-ui-accent` is a gradient sets `--ag-ui-on-accent` too, because no text colour can be worked out from one.
 
 - **The checkboxes of the three editors take the accent** in the default theme, a host's own `--ag-ui-accent` included,
   in place of the browser's blue.
