@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. A host that drives `AgUiClient` itself no longer gets `onTurnRefused` at once for a question
   refused after its first round: it comes with the joined run's snapshot, and only when that lacks the question.
 
+- **Nothing is sent once drawing the joined run has stopped it.** After a Retry the server refused, an activity
+  renderer that removed the chat or stopped the run while the thread was drawn again did not keep the question from
+  going out. No request is made now, and the question stays at the end of the saved conversation and on screen.
+
+  Host opt-in: none. A host that drives `AgUiClient` itself gets `onMessagesSnapshot` a second time then, with the
+  question in the list, and no `onTurnRefused`.
+
 ## [0.74.0] — 2026-12-26
 
 ### Fixed

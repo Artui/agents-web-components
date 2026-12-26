@@ -85,6 +85,12 @@ function watch(el: AgUiChat): string[][] {
   return seen;
 }
 
+/** The opening snapshot with a host's own activity in it, which its renderer draws. */
+function openingWithCard(): string {
+  const card = { id: "card", role: "activity", activityType: "host-card", content: {} };
+  return opening.replace('"messages":[', () => `"messages":[${JSON.stringify(card)},`);
+}
+
 interface Posted {
   readonly id: string;
   readonly role: string;
@@ -318,6 +324,48 @@ describe("a Retry the server refuses because a run holds the thread", () => {
     expect(second).toEqual(first);
     expect(drawn(el)).toHaveLength(2);
   });
+
+  /** The snapshot of the run a Retry joins, which draws a host's own activity as `drawing` does. */
+  async function redrawn(drawing: (el: AgUiChat) => void) {
+    const { el, server, joined } = await retried(() => json(503, { error: "down" }));
+    const saved = vi.spyOn(el.conversationStore, "saveMessages");
+    const render = vi.fn(() => {
+      drawing(el);
+      return document.createElement("p");
+    });
+    el.registerActivityRenderer({ type: "host-card", render });
+    // Would answer a request that should not be made.
+    server.starts.push(() => sse(finishedRun("r9", "Asked her", THREAD)));
+    joined.push(openingWithCard());
+    await vi.waitFor(() => expect(render).toHaveBeenCalled());
+    await vi.waitFor(() => expect(el.running).toBe(false));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return { el, server, saved };
+  }
+
+  it.each([
+    ["removes the chat", (el: AgUiChat) => el.remove()],
+    [
+      "stops the run",
+      (el: AgUiChat) => el.shadowRoot?.querySelector<HTMLButtonElement>(".send")?.click(),
+    ],
+  ])("sends nothing and keeps the question when the redraw %s", async (_name, drawing) => {
+    const { el, server, saved } = await redrawn(drawing);
+
+    expect(posted(server)).toHaveLength(2);
+    expect(waiting(el)).toEqual([]);
+    const [thread, history = []] = saved.mock.lastCall ?? [];
+    expect(thread).toBe(THREAD);
+    expect(history.filter(({ content }) => content === QUESTION)).toHaveLength(1);
+    expect(history.at(-1)).toMatchObject({
+      content: QUESTION,
+      metadata: { attachments: [FILE], mentions: [ANA] },
+    });
+    // With the thread the snapshot redrew.
+    expect(history.map(({ id }) => id)).toContain("u-t-second-2");
+    const asked = [...transcript(el).querySelectorAll(".message--user")].at(-1);
+    expect(asked?.textContent).toContain(QUESTION);
+  });
 });
 
 describe("a question whose page tool ran before another tab's run took the thread", () => {
@@ -407,5 +455,26 @@ describe("a question whose page tool ran before another tab's run took the threa
     await vi.waitFor(() => expect(drawn(el)).toContain("Picked"));
     expect(posted(server)).toHaveLength(3);
     expect(posted(server)[2]?.filter(({ content }) => content === QUESTION)).toHaveLength(1);
+  });
+
+  it("is kept and not sent when the redraw without it removes the chat", async () => {
+    const { el, server, joined } = await refusedAfterItsTool();
+    const saved = vi.spyOn(el.conversationStore, "saveMessages");
+    el.registerActivityRenderer({
+      type: "host-card",
+      render: () => {
+        el.remove();
+        return document.createElement("p");
+      },
+    });
+    server.starts.push(() => sse(finishedRun("r9", "Picked", THREAD)));
+    joined.push(openingWithCard());
+    await vi.waitFor(() => expect(el.isConnected).toBe(false));
+    await vi.waitFor(() => expect(el.running).toBe(false));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(posted(server)).toHaveLength(2);
+    const history = saved.mock.lastCall?.[1] ?? [];
+    expect(history.filter(({ content }) => content === QUESTION)).toHaveLength(1);
   });
 });

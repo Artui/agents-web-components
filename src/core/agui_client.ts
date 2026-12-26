@@ -1378,7 +1378,7 @@ export class AgUiClient {
       onSubagentErrorEvent({ event }) {
         h.onSubAgentError(event.subagentRunId, event.message, event.code ?? null);
       },
-      onMessagesSnapshotEvent({ event }) {
+      onMessagesSnapshotEvent({ event, messages }) {
         // A queued start's stream is its run log's replay, which opens on the
         // stored conversation, without the turn this round just posted: the
         // client's own history is the newer one, so that snapshot is not applied.
@@ -1399,7 +1399,13 @@ export class AgUiClient {
         opened = true;
         // A question the server holds is in the snapshot, and would go out twice.
         if (turn !== null && !event.messages.some(({ id }) => id === turn.id)) {
-          h.onTurnRefused?.(turn.content, turn.attachments, turn.mentions);
+          if (cancelled()) {
+            // Drawing it stopped the run, so nothing sends the question again: the thread keeps it.
+            event.messages.push(...messages.filter(({ id }) => id === turn.id));
+            h.onMessagesSnapshot(event.messages as readonly Message[], true);
+          } else {
+            h.onTurnRefused?.(turn.content, turn.attachments, turn.mentions);
+          }
         }
         return startsOver ? { messages: [] } : undefined;
       },

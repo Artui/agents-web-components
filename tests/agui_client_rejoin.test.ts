@@ -141,7 +141,7 @@ function configuredClient(
     ...config,
     onPersist: (saved) => saves.push(ids(saved)),
   });
-  return { agent, client, saves, reported, snapshots, handedBack };
+  return { agent, client, handlers, saves, reported, snapshots, handedBack };
 }
 
 /** A page that streamed the first turn, then left the second mid-answer, about to join it. */
@@ -356,6 +356,26 @@ describe("a question asked again and refused because a run holds the thread", ()
     expect(handedBack).toEqual([["Which one?", [], []]]);
     expect(ids(client.messages)).toEqual([...SNAPSHOT_IDS, ...REPLAYED]);
     expect(reported).toEqual([]);
+  });
+
+  it("is kept after the snapshot, and not handed back, when drawing that stops the run", async () => {
+    const { client, handlers, handedBack, saves, reported } = detachingClient(
+      [user("u-t-second-1", "Draw it"), asked],
+      busy,
+      (init) => live(init, streamOf(eventsOf(secondTurn.replay).slice(0, 2))).response,
+    );
+    const redrawn: string[][] = [];
+    handlers.onMessagesSnapshot = (messages) => {
+      redrawn.push(ids(messages));
+      client.cancel();
+    };
+
+    await client.resume();
+
+    expect(redrawn).toEqual([SNAPSHOT_IDS, [...SNAPSHOT_IDS, "u-asked"]]);
+    expect(saves.at(-1)).toEqual([...SNAPSHOT_IDS, "u-asked"]);
+    expect(handedBack).toEqual([]);
+    expect(reported).toEqual(["cancelled"]);
   });
 
   it("is not handed back when the snapshot holds it", async () => {
