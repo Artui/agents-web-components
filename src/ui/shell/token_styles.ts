@@ -106,6 +106,13 @@ export const TOKEN_STYLES: string = `
   --_header-btn-size: var(--ag-ui-header-btn-size, 30px);
   --_header-gap: var(--ag-ui-header-gap, 4px);
   --_action-icon-size: var(--ag-ui-action-icon-size, 15px);
+  /* The least height of a text button: inline in the transcript, in a row or a
+     footer, and on a card that asks for a decision. */
+  --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
+  --_control-size-md: var(--ag-ui-control-size-md, 30px);
+  --_control-size-lg: var(--ag-ui-control-size-lg, 36px);
+  /* Two thirds of the host's radius, so 8px at the default 12px. */
+  --_control-radius: var(--ag-ui-control-radius, calc(var(--_radius) * 2 / 3));
   --_tooltip-bg: var(--ag-ui-tooltip-bg, var(--_fg));
   --_tooltip-fg: var(--ag-ui-tooltip-fg, var(--_bg));
 
@@ -119,7 +126,12 @@ export const TOKEN_STYLES: string = `
      accent in both schemes. Classic and code take white instead, in the
      second block. */
   --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
-  --_on-danger: var(--ag-ui-on-danger, #ffffff);
+  /* On the danger fill, white in light and near-black on the pale red of the
+     dark scheme. A host that sets the fill keeps the white it had: the switch
+     is white once --ag-ui-danger is set and unset otherwise. */
+  --_danger-set: var(--ag-ui-danger);
+  --_on-danger-auto: color-mix(in srgb, #ffffff, var(--_danger-set) 0%);
+  --_on-danger: var(--ag-ui-on-danger, var(--_on-danger-auto, light-dark(#ffffff, #111111)));
 
   /* Resize grips: the corner squares and the edge strips between them. Wide
      enough to hit without being wide enough to swallow a click on the content
@@ -197,7 +209,10 @@ export const TOKEN_STYLES: string = `
 
   /* Unread badge on the launcher. */
   --_badge-bg: var(--ag-ui-badge-bg, var(--_danger));
-  --_badge-fg: var(--ag-ui-badge-fg, #ffffff);
+  /* The same pick as the text on the danger fill, with the badge's own switch. */
+  --_badge-bg-set: var(--ag-ui-badge-bg);
+  --_badge-fg-auto: color-mix(in srgb, #ffffff, var(--_badge-bg-set, var(--_danger-set)) 0%);
+  --_badge-fg: var(--ag-ui-badge-fg, var(--_badge-fg-auto, light-dark(#ffffff, #111111)));
   --_badge-size: var(--ag-ui-badge-size, 18px);
   --_badge-font-size: var(--ag-ui-badge-font-size, 11px);
 

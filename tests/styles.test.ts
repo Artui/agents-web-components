@@ -373,7 +373,8 @@ describe("STYLES token indirection", () => {
     }
     const declared = new Set([...defaults.matchAll(/^\s*(--_[a-z0-9-]+):/gm)].map((m) => m[1]));
     expect([...used].filter((name) => !declared.has(name))).toEqual([]);
-    expect([...declared].filter((name) => !used.has(name))).toEqual([]);
+    // Declared ahead of its reader: the cards that ask for a decision take it when they convert.
+    expect([...declared].filter((name) => !used.has(name))).toEqual(["--_control-size-lg"]);
   });
 
   it("gives every alias, wherever it is set, a public token to read", () => {
@@ -407,9 +408,10 @@ describe("STYLES token indirection", () => {
           return false;
         }
         // A switch reads its own token with no fallback, which is the point:
-        // unset, it is unset too. The header buttons' default hover square is the
-        // one alias derived from a switch, and is unset with it: named exactly,
-        // in both its forms (the second behind relative colour syntax).
+        // unset, it is unset too. An alias derived from a switch is unset with it:
+        // the header buttons' default hover square, in both its forms (the second
+        // behind relative colour syntax), and the white on a fill the host set.
+        // Named exactly.
         if (name?.endsWith("-set") && value === `var(--ag-ui-${name.slice(3, -4)})`) {
           return false;
         }
@@ -417,6 +419,8 @@ describe("STYLES token indirection", () => {
           [
             "--_header-btn-hover-auto: color-mix(in srgb, var(--_header-fg-set) 18%, transparent)",
             "--_header-btn-hover-auto: color-mix(in srgb, rgb(from var(--_header-fg-set) calc(255 - r) calc(255 - g) calc(255 - b)) 18%, transparent)",
+            "--_on-danger-auto: color-mix(in srgb, #ffffff, var(--_danger-set) 0%)",
+            "--_badge-fg-auto: color-mix(in srgb, #ffffff, var(--_badge-bg-set, var(--_danger-set)) 0%)",
           ].includes(declaration)
         ) {
           return false;

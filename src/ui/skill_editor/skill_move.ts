@@ -1,5 +1,6 @@
 import type { EditorSkill } from "../../skills/editor_skill.js";
 import { fillUiString } from "../fill_ui_string.js";
+import { editorButton } from "./editor_button.js";
 import type { SkillEditorStrings } from "./skill_editor_strings.js";
 import { skillScopeBadge } from "./skill_scope_badge.js";
 import type { SkillScopePart } from "./skill_scope_part.js";
@@ -45,15 +46,6 @@ function line(name: string, text: string): HTMLParagraphElement {
   return element;
 }
 
-function button(name: string, look: string, text: string): HTMLButtonElement {
-  const element = document.createElement("button");
-  element.type = "button";
-  element.className = `skill-editor-btn${look}`;
-  element.setAttribute("part", `editor-button ${name}`);
-  element.textContent = text;
-  return element;
-}
-
 /**
  * Whose a stored skill is, and Share or Stop sharing where the server lets the
  * caller move it. It asks first, and moves the text as it is saved: while the
@@ -80,7 +72,7 @@ export class SkillMove implements SkillScopePart {
     agreed: () => void,
   ) {
     this.#sendingText = strings[move.sending];
-    this.#button = button("skill-share", "", strings[move.button]);
+    this.#button = editorButton("skill-share", strings[move.button]);
     this.#unsaved = line("unsaved", strings.skillMoveUnsaved);
     this.#unsaved.setAttribute("part", "editor-hint skill-share-unsaved");
     this.#unsaved.className = "skill-field-hint skill-share-unsaved";
@@ -97,13 +89,13 @@ export class SkillMove implements SkillScopePart {
         lines.push(line("agent", strings.skillShareAgent));
       }
     }
-    const agree = button("skill-share-agree", "", strings[move.button]);
-    const cancel = button("skill-share-cancel", " skill-editor-btn--ghost", strings.cancel);
+    const agree = editorButton("skill-share-agree", strings[move.button], "agree");
+    const cancel = editorButton("skill-share-cancel", strings.cancel, "ghost");
     this.#answers = [agree, cancel];
     this.#status = line("status", "");
     this.#status.setAttribute("role", "status");
     this.#question = document.createElement("div");
-    this.#question.className = "skill-share-question";
+    this.#question.className = "routine-confirm skill-share-question";
     this.#question.setAttribute("part", "skill-share-question");
     this.#question.setAttribute("role", "group");
     this.#question.setAttribute("aria-labelledby", prompt.id);

@@ -1,4 +1,5 @@
 import { ROUTINES_STYLES } from "../routines/routines_styles.js";
+import { CONTROL_STYLES } from "../shell/control_styles.js";
 import { PANEL_VIEW_STYLES } from "../shell/panel_view_styles.js";
 import { SELECT_STYLES } from "../shell/select_styles.js";
 import { SKILL_EDITOR_STYLES } from "../skill_editor/skill_editor_styles.js";
@@ -27,6 +28,12 @@ const HOST_STYLES = `
   --_muted: var(--ag-ui-muted, var(--_ink-3));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
   --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
+  --_danger-set: var(--ag-ui-danger);
+  --_on-danger-auto: color-mix(in srgb, #ffffff, var(--_danger-set) 0%);
+  --_on-danger: var(--ag-ui-on-danger, var(--_on-danger-auto, light-dark(#ffffff, #111111)));
+  --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
+  --_control-size-md: var(--ag-ui-control-size-md, 30px);
+  --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
   --_font: var(--ag-ui-font, Inter, ui-sans-serif, system-ui, sans-serif);
   --_code-font: var(--ag-ui-code-font, ui-monospace, "SF Mono", Menlo, monospace);
   --_text-xs: var(--ag-ui-text-xs, 11.5px);
@@ -93,11 +100,6 @@ const HOST_STYLES = `
   background: var(--_header-btn-hover);
 }
 
-/* The first screen has no back arrow; the display above beats the user-agent rule. */
-.header-btn[hidden] {
-  display: none;
-}
-
 .glyph {
   width: var(--_glyph-size);
   height: var(--_glyph-size);
@@ -118,6 +120,7 @@ export const EDITOR_STYLES: string = [
   HOST_STYLES,
   PANEL_VIEW_STYLES,
   SELECT_STYLES,
+  CONTROL_STYLES,
   SKILL_EDITOR_STYLES,
   ROUTINES_STYLES,
 ].join("");

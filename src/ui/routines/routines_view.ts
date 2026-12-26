@@ -4,7 +4,10 @@ import { fillUiString } from "../fill_ui_string.js";
 import { nearestLocale } from "../nearest_locale.js";
 import { headerButton } from "../shell/header_button.js";
 import type { PanelView } from "../shell/panel_view.js";
+import { editorButton } from "../skill_editor/editor_button.js";
+import { footerEnd } from "../skill_editor/footer_end.js";
 import { buildRoutineForm } from "./build_routine_form.js";
+import { partElement } from "./part_element.js";
 import type {
   GrantableTool,
   Routine,
@@ -149,9 +152,7 @@ export class RoutinesView {
     }
     if (!result.ok) {
       const strings = this.#host.strings();
-      const line = document.createElement("p");
-      line.className = "skill-editor-unavailable";
-      line.setAttribute("part", "routine-unavailable");
+      const line = partElement("p", "skill-editor-unavailable", "routine-unavailable");
       line.setAttribute("role", "alert");
       line.textContent = strings.routinesUnavailable;
       this.#host.view.show({ title: strings.routines, body: [line] });
@@ -189,18 +190,12 @@ export class RoutinesView {
     this.#question = null;
     const footer: HTMLElement[] = [];
     if (this.#host.fromConversation() !== null) {
-      const make = document.createElement("button");
-      make.type = "button";
-      make.className = "skill-editor-btn skill-editor-btn--block";
-      make.setAttribute("part", "editor-button make-routine");
-      make.textContent = strings.makeRoutine;
+      const make = editorButton("make-routine", strings.makeRoutine, "block");
       make.addEventListener("click", () => this.#edit(null, this.#host.fromConversation()));
       footer.push(make);
     }
     if (this.#routines.length === 0) {
-      const wrap = document.createElement("div");
-      wrap.className = "skill-empty";
-      wrap.setAttribute("part", "routine-empty");
+      const wrap = partElement("div", "skill-empty", "routine-empty");
       const heading = document.createElement("h3");
       heading.textContent = strings.noRoutines;
       const text = document.createElement("p");
@@ -209,9 +204,7 @@ export class RoutinesView {
       this.#host.view.show({ title: strings.routines, actions: [add], body: [wrap], footer });
       return;
     }
-    const rows = document.createElement("div");
-    rows.className = "skill-rows";
-    rows.setAttribute("part", "routine-rows");
+    const rows = partElement("div", "skill-rows", "routine-rows");
     for (const routine of this.#routines) {
       rows.append(this.#row(routine));
     }
@@ -266,35 +259,30 @@ export class RoutinesView {
       : "skill-row routine-row skill-row--off";
     row.setAttribute("part", routine.enabled ? "routine-row" : "routine-row routine-row-paused");
     row.dataset["routineId"] = routine.id;
-    const open = document.createElement("button");
+    const open = partElement("button", "skill-row-open", "routine-row-button");
     open.type = "button";
-    open.className = "skill-row-open";
-    open.setAttribute("part", "routine-row-button");
-    const name = document.createElement("span");
-    name.className = "skill-row-name routine-row-name";
-    name.setAttribute("part", "routine-name");
-    name.textContent = routine.name;
+    const name = partElement(
+      "span",
+      "skill-row-name routine-row-name",
+      "routine-name",
+      routine.name,
+    );
     open.append(name);
     const asked = (routine.prompt.trim().split("\n", 1)[0] as string).trim();
     if (asked !== "") {
-      const question = document.createElement("span");
-      question.className = "routine-question";
-      question.setAttribute("part", "routine-question");
-      question.textContent = asked;
+      const question = partElement("span", "routine-question", "routine-question", asked);
       open.append(question);
     }
-    const schedule = document.createElement("span");
-    schedule.className = "skill-row-desc routine-schedule";
-    schedule.setAttribute("part", "routine-schedule");
+    const schedule = partElement("span", "skill-row-desc routine-schedule", "routine-schedule");
     const locale = nearestLocale(this.#host.element);
     schedule.textContent = scheduleInWords(routine.schedule, routine.timezone, strings, locale);
-    const next = document.createElement("span");
-    next.className = "routine-next";
-    next.setAttribute("part", "routine-next");
-    next.textContent = nextInWords(routine, strings, locale);
-    const meta = document.createElement("span");
-    meta.className = "skill-row-meta";
-    meta.setAttribute("part", "routine-meta");
+    const next = partElement(
+      "span",
+      "routine-next",
+      "routine-next",
+      nextInWords(routine, strings, locale),
+    );
+    const meta = partElement("span", "skill-row-meta", "routine-meta");
     meta.append(next);
     open.append(schedule, meta);
     open.addEventListener("click", () => this.#edit(routine, null));
@@ -302,37 +290,31 @@ export class RoutinesView {
     const last = this.#last.get(routine.id);
     const lastText = lastInWords(routine, last, strings, locale);
     const threadId = routine.canOpenThread ? (last?.threadId ?? routine.lastThreadId) : null;
-    const result = document.createElement(threadId === null ? "span" : "button");
-    result.className = "routine-last";
-    result.setAttribute("part", "routine-last");
-    result.textContent = lastText;
+    const result = partElement(
+      threadId === null ? "span" : "button",
+      "routine-last",
+      "routine-last",
+      lastText,
+    );
     if (result instanceof HTMLButtonElement && threadId !== null) {
       result.type = "button";
       result.addEventListener("click", () => this.#host.onOpenThread(threadId));
     }
 
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "skill-editor-btn skill-editor-btn--ghost";
-    toggle.setAttribute("part", "editor-button routine-toggle");
-    toggle.textContent = routine.enabled ? strings.pause : strings.resume;
+    const toggle = editorButton(
+      "routine-toggle",
+      routine.enabled ? strings.pause : strings.resume,
+      "ghost",
+    );
     toggle.addEventListener("click", () => {
       void this.#setEnabled(routine, !routine.enabled);
     });
-    const run = document.createElement("button");
-    run.type = "button";
-    run.className = "skill-editor-btn skill-editor-btn--ghost";
-    run.setAttribute("part", "editor-button routine-run");
-    run.textContent = strings.runNow;
+    const run = editorButton("routine-run", strings.runNow, "ghost");
     run.addEventListener("click", () => {
       void this.#runNow(routine);
     });
-    const actions = document.createElement("div");
-    actions.className = "routine-actions";
-    actions.setAttribute("part", "routine-actions");
-    const buttons = document.createElement("div");
-    buttons.className = "routine-buttons";
-    buttons.setAttribute("part", "routine-buttons");
+    const actions = partElement("div", "routine-actions", "routine-actions");
+    const buttons = partElement("div", "routine-buttons", "routine-buttons");
     buttons.append(toggle, run);
     actions.append(result, buttons);
     row.append(open, actions);
@@ -346,11 +328,7 @@ export class RoutinesView {
   /** Delete on the row, the question it asks first, and what a refusal said. */
   #deleteControls(routine: Routine, row: HTMLElement, buttons: HTMLElement): void {
     const strings = this.#host.strings();
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "skill-editor-btn skill-editor-btn--ghost";
-    remove.setAttribute("part", "editor-button routine-delete");
-    remove.textContent = strings.routineDelete;
+    const remove = editorButton("routine-delete", strings.routineDelete, "ghost");
     remove.setAttribute("aria-expanded", String(this.#asking === routine.id));
     remove.addEventListener("click", () => this.#ask(routine.id));
     buttons.append(remove);
@@ -360,9 +338,7 @@ export class RoutinesView {
     }
     const said = sending ? strings.routineDeleting : this.#refused.get(routine.id);
     if (said !== undefined) {
-      const status = document.createElement("p");
-      status.className = "routine-delete-status";
-      status.setAttribute("part", "routine-delete-status");
+      const status = partElement("p", "routine-delete-status", "routine-delete-status");
       status.setAttribute("role", sending ? "status" : "alert");
       status.toggleAttribute("data-failed", !sending);
       if (!sending) {
@@ -375,9 +351,11 @@ export class RoutinesView {
 
   #deleteQuestion(routine: Routine, sending: boolean): HTMLElement {
     const strings = this.#host.strings();
-    const question = document.createElement("div");
-    question.className = "routine-confirm routine-delete-question";
-    question.setAttribute("part", "routine-delete-question");
+    const question = partElement(
+      "div",
+      "routine-confirm routine-delete-question",
+      "routine-delete-question",
+    );
     question.setAttribute("role", "group");
     // One question is open at a time, so these ids are unique in the root.
     question.setAttribute("aria-labelledby", "routine-delete-prompt");
@@ -391,16 +369,8 @@ export class RoutinesView {
     kept.id = "routine-delete-kept";
     kept.setAttribute("part", "routine-delete-kept");
     kept.textContent = strings.routineDeleteKept;
-    const agree = document.createElement("button");
-    agree.type = "button";
-    agree.className = "skill-editor-btn skill-editor-btn--danger";
-    agree.setAttribute("part", "editor-button routine-delete-agree");
-    agree.textContent = strings.routineDelete;
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "skill-editor-btn skill-editor-btn--ghost";
-    cancel.setAttribute("part", "editor-button routine-delete-cancel");
-    cancel.textContent = strings.cancel;
+    const agree = editorButton("routine-delete-agree", strings.routineDelete, "danger");
+    const cancel = editorButton("routine-delete-cancel", strings.cancel, "ghost");
     for (const each of [agree, cancel]) {
       each.setAttribute("aria-disabled", String(sending));
     }
@@ -507,28 +477,22 @@ export class RoutinesView {
               .filter((tool) => tool.destructive)
               .map((tool) => tool.name),
           };
-    const save = document.createElement("button");
+    const save = editorButton(
+      "routine-save",
+      routine === null ? strings.create : strings.save,
+      "primary",
+    );
     const form = buildRoutineForm(draft, tools, strings, () => save.click(), this.#host.element);
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "skill-editor-btn skill-editor-btn--ghost";
-    cancel.setAttribute("part", "editor-button routine-cancel");
-    cancel.textContent = strings.cancel;
+    const cancel = editorButton("routine-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
-    save.type = "button";
-    save.className = "skill-editor-btn skill-editor-btn--primary";
-    save.setAttribute("part", "editor-button routine-save");
-    save.textContent = routine === null ? strings.create : strings.save;
     save.addEventListener("click", () => {
       void this.#save(routine, form.read(), (message) => form.showError(message));
     });
-    const grow = document.createElement("span");
-    grow.className = "skill-editor-grow";
     this.#host.view.show({
       title: routine === null ? strings.newRoutineTitle : strings.editRoutineTitle,
       ...(routine === null ? {} : { sub: routine.name }),
       body: [form.form],
-      footer: [grow, cancel, save],
+      footer: [footerEnd(cancel, save)],
     });
   }
 

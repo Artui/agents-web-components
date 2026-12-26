@@ -12,15 +12,6 @@ export const ROUTINES_STYLES: string = `
   font-family: inherit;
 }
 
-/* The first line of what the routine asks, cut to one line rather than wrapped. */
-.routine-question {
-  overflow: hidden;
-  color: var(--_muted);
-  font-size: var(--_text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .routine-actions {
   display: flex;
   flex-wrap: wrap;
@@ -93,10 +84,13 @@ button.routine-last {
    accessibility tree, out of sight, and the pill shows its state. */
 .routine-day {
   position: relative;
+  box-sizing: border-box;
+  min-height: var(--_control-size-sm);
   padding: 2px 10px;
   border: 1px solid var(--_border);
   border-radius: 999px;
   color: var(--_muted);
+  line-height: 1.4;
 }
 
 .routine-day:has(:checked) {
@@ -126,24 +120,9 @@ button.routine-last {
   gap: 8px;
 }
 
-.routine-time[hidden],
-.routine-weekly[hidden],
-.routine-interval[hidden],
-.routine-confirm[hidden] {
-  display: none;
-}
-
 .routine-form select,
 .routine-form input[type="number"] {
-  box-sizing: border-box;
-  width: 100%;
   max-width: 12em;
-  padding: 6px 8px;
-  border: 1px solid var(--_border);
-  border-radius: 6px;
-  background: var(--_input-bg);
-  color: inherit;
-  font: inherit;
 }
 
 /* The time is two selects drawn by the panel's tokens, not the browser's
@@ -171,27 +150,8 @@ button.routine-last {
 }
 
 .routine-destructive {
-  padding: 0 6px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
+  border-color: currentColor;
   color: var(--_danger);
-  font-size: var(--_text-xs);
-}
-
-.routine-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--_wash);
-  font-size: var(--_text-sm);
-}
-
-.routine-confirm p {
-  flex-basis: 100%;
-  margin: 0;
 }
 
 /* The question Delete asks sits under the row's actions, inset as they are. */

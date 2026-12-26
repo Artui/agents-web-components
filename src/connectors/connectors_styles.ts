@@ -1,9 +1,16 @@
+import { THEME_HOST } from "../ui/themes/theme_hosts.js";
+
 // The connectors panel's own rules, adopted after the chat's stylesheet and after
 // an editor element's, never inside them. The panel draws its rows, fields,
 // buttons and switches with the skill editor's classes, so this holds only what
 // is new: statuses, the tool rows with their Ask or Always allow, and the
-// waiting screen. Every class here that sets a display has a hidden rule too.
-export const CONNECTORS_STYLES = `
+// waiting screen. The panel view hides what is hidden, whatever its display.
+export const CONNECTORS_STYLES: string = `
+/* The action a row waits for has the secondary button's hairline. */
+${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"], [data-status="changed"], [data-status="view-changed"]) > .skill-editor-btn {
+  border-color: var(--_border);
+}
+
 .connector-status,
 .connector-state {
   font-weight: 500;
@@ -42,10 +49,6 @@ export const CONNECTORS_STYLES = `
 
 .connector-notice {
   margin: 0;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--_wash);
-  font-size: var(--_text-sm);
 }
 
 .panel-view-body > .connector-notice:not(:first-child) {
@@ -65,39 +68,12 @@ export const CONNECTORS_STYLES = `
   font-size: var(--_text-xs);
 }
 
-.connector-form select {
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--_border);
-  border-radius: 6px;
-  background: var(--_input-bg);
-  color: inherit;
-  font: inherit;
-}
-
-.connector-form input[type="url"],
-.connector-form input[type="password"] {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--_border);
-  border-radius: 6px;
-  background: var(--_input-bg);
-  color: inherit;
-  font: inherit;
-}
-
 .connector-form input[readonly] {
   color: var(--_muted);
 }
 
 .connector-form .skill-field--bad input {
   border-color: var(--_danger);
-}
-
-/* The skill field sets a flex display, so a field the form hides needs this. */
-.connector-form .skill-field[hidden] {
-  display: none;
 }
 
 .connector-wait {
@@ -211,10 +187,7 @@ export const CONNECTORS_STYLES = `
 
 .connector-tag {
   align-self: flex-start;
-  padding: 0 6px;
-  border: 1px solid var(--_line);
-  border-radius: 999px;
-  font-size: var(--_text-xs);
+  border-color: var(--_line);
 }
 
 .connector-tool[data-status="changed"] .connector-tag,
@@ -241,12 +214,14 @@ export const CONNECTORS_STYLES = `
 }
 
 .connector-seg-btn {
+  box-sizing: border-box;
+  min-height: calc(var(--_control-size-sm) - 2px);
   padding: 2px 8px;
   border: none;
   background: transparent;
   color: var(--_fg);
   font: inherit;
-  line-height: 1.5;
+  line-height: 1.4;
   cursor: pointer;
 }
 
@@ -263,21 +238,7 @@ export const CONNECTORS_STYLES = `
 
 /* The question an editor's Sign out asks, last in the body, over the footer. */
 .connector-question {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
   margin-top: 12px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--_wash);
-  font-size: var(--_text-sm);
-}
-
-.connector-question p {
-  flex-basis: 100%;
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .connector-sign-out[aria-disabled="true"],
@@ -285,20 +246,5 @@ export const CONNECTORS_STYLES = `
 .connector-question .skill-editor-btn[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
-}
-
-.connector-question[hidden],
-.connector-wait[hidden],
-.connector-wait-actions[hidden],
-.connector-detail-status[hidden],
-.connector-tools-head[hidden],
-.connector-tools[hidden],
-.connector-app-tools[hidden],
-.connector-tool[hidden],
-.connector-ask[hidden],
-.connector-seg[hidden],
-.connector-locked[hidden],
-.connector-reason[hidden] {
-  display: none;
 }
 `;

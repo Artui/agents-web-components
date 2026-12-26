@@ -71,7 +71,12 @@ describe("the editor elements in a real browser", () => {
     ];
     expect(names.length).toBeGreaterThan(10);
     const style = getComputedStyle(el);
-    expect(names.filter((name) => style.getPropertyValue(`--_${name}`).trim() === "")).toEqual([]);
+    const empty = () =>
+      names.filter((name) => style.getPropertyValue(`--_${name}`).trim() === "").sort();
+    // The switch for a danger colour of the host's own is unset until there is one.
+    expect(empty()).toEqual(["danger-set", "on-danger-auto"]);
+    el.style.setProperty("--ag-ui-danger", "#7f1d1d");
+    expect(empty()).toEqual([]);
   });
 
   it("draws a form's select with the chat's chevron, in the host's chevron ink", async () => {

@@ -1,4 +1,5 @@
 import { SkillEditorClient, type SkillEditorRequest } from "../../skills/skill_editor_client.js";
+import { CONTROL_STYLES } from "../shell/control_styles.js";
 import type { LazyStyles } from "../styles.js";
 import { SkillEditor, type SkillEditorHost } from "./skill_editor.js";
 import { SKILL_EDITOR_STYLES } from "./skill_editor_styles.js";
@@ -17,7 +18,7 @@ export interface SkillEditorPanel {
 export function skillEditorPanel(host: SkillEditorHost): SkillEditorPanel {
   return {
     view: new SkillEditor(host),
-    styles: { skillEditor: SKILL_EDITOR_STYLES },
+    styles: { controls: CONTROL_STYLES, skillEditor: SKILL_EDITOR_STYLES },
     client: (url, request) => new SkillEditorClient(url, request),
   };
 }

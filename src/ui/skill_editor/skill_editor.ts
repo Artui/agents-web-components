@@ -5,6 +5,8 @@ import { fillUiString } from "../fill_ui_string.js";
 import { headerButton } from "../shell/header_button.js";
 import type { PanelView } from "../shell/panel_view.js";
 import { buildSkillForm, type SkillForm } from "./build_skill_form.js";
+import { type EditorButtonLook, editorButton } from "./editor_button.js";
+import { footerEnd } from "./footer_end.js";
 import type { SkillEditorStrings } from "./skill_editor_strings.js";
 import { SKILL_MOVES, SkillMove, type SkillMoveKind } from "./skill_move.js";
 import { skillScopeBadge } from "./skill_scope_badge.js";
@@ -158,7 +160,7 @@ export class SkillEditor {
       sub: String(this.#skills.length),
       actions: [add],
       body: [rows],
-      footer: this.#draftButtons("skill-editor-btn skill-editor-btn--block"),
+      footer: this.#draftButtons("block"),
     });
   }
 
@@ -201,11 +203,7 @@ export class SkillEditor {
     open.addEventListener("click", () => this.#edit(skill));
     row.append(open);
     if (!skill.enabled) {
-      const turnOn = document.createElement("button");
-      turnOn.type = "button";
-      turnOn.className = "skill-editor-btn skill-editor-btn--ghost";
-      turnOn.setAttribute("part", "editor-button skill-turn-on");
-      turnOn.textContent = strings.turnOn;
+      const turnOn = editorButton("skill-turn-on", strings.turnOn, "ghost");
       turnOn.addEventListener("click", () => {
         void this.#setEnabled(skill, true);
       });
@@ -231,32 +229,19 @@ export class SkillEditor {
       chip.textContent = "/weekly-report";
       text.append(words.slice(0, at), chip, words.slice(at + "{example}".length));
     }
-    const write = document.createElement("button");
-    write.type = "button";
-    write.className = "skill-editor-btn skill-editor-btn--ghost";
-    write.setAttribute("part", "editor-button skill-write");
-    write.textContent = strings.writeSkill;
+    const write = editorButton("skill-write", strings.writeSkill, "ghost");
     write.addEventListener("click", () => this.#edit(null));
-    wrap.append(
-      heading,
-      text,
-      ...this.#draftButtons("skill-editor-btn skill-editor-btn--primary"),
-      write,
-    );
+    wrap.append(heading, text, ...this.#draftButtons("primary"), write);
     return wrap;
   }
 
   /** The draft-with-the-agent button, or none when the host has no chat to ask. */
-  #draftButtons(className: string): HTMLButtonElement[] {
+  #draftButtons(look: EditorButtonLook): HTMLButtonElement[] {
     const onDraft = this.#host.onDraft;
     if (onDraft === null) {
       return [];
     }
-    const draft = document.createElement("button");
-    draft.type = "button";
-    draft.className = className;
-    draft.setAttribute("part", "editor-button skill-draft");
-    draft.textContent = this.#host.strings().draftSkill;
+    const draft = editorButton("skill-draft", this.#host.strings().draftSkill, look);
     draft.addEventListener("click", () => onDraft());
     return [draft];
   }
@@ -264,42 +249,32 @@ export class SkillEditor {
   #edit(skill: EditorSkill | null): void {
     const strings = this.#host.strings();
     this.#screen = "edit";
-    const save = document.createElement("button");
+    const save = editorButton(
+      "skill-save",
+      skill === null ? strings.create : strings.save,
+      "primary",
+    );
     const scope =
       skill === null
         ? skillScopeChoice(this.#createScopes, strings)
         : this.#scopeOf(skill, strings, () => form);
     const form: SkillForm = buildSkillForm(skill ?? BLANK, strings, () => save.click(), scope);
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "skill-editor-btn skill-editor-btn--ghost";
-    cancel.setAttribute("part", "editor-button skill-cancel");
-    cancel.textContent = strings.cancel;
+    const cancel = editorButton("skill-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
-    save.type = "button";
-    save.className = "skill-editor-btn skill-editor-btn--primary";
-    save.setAttribute("part", "editor-button skill-save");
-    save.textContent = skill === null ? strings.create : strings.save;
     save.addEventListener("click", () => {
       void this.#save(skill, form.read(), (refusal) => {
         form.showError(refusal.message ?? strings.skillSaveFailed, refusal.field);
       });
     });
-    const grow = document.createElement("span");
-    grow.className = "skill-editor-grow";
     const footer: HTMLElement[] = [];
     if (skill?.enabled === true) {
-      const turnOff = document.createElement("button");
-      turnOff.type = "button";
-      turnOff.className = "skill-editor-btn skill-editor-btn--danger";
-      turnOff.setAttribute("part", "editor-button skill-turn-off");
-      turnOff.textContent = strings.turnOff;
+      const turnOff = editorButton("skill-turn-off", strings.turnOff, "danger");
       turnOff.addEventListener("click", () => {
         void this.#setEnabled(skill, false);
       });
       footer.push(turnOff);
     }
-    footer.push(grow, cancel, save);
+    footer.push(footerEnd(cancel, save));
     this.#host.view.show({
       title: skill === null ? strings.newSkillTitle : strings.editSkillTitle,
       ...(skill === null ? {} : { sub: `/${skill.name}` }),

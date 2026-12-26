@@ -1,5 +1,6 @@
 import { CONNECTOR_AUTHORIZED_MESSAGE, ICON_PLUS } from "../constants.js";
 import { headerButton } from "../ui/shell/header_button.js";
+import { footerEnd } from "../ui/skill_editor/footer_end.js";
 import type {
   AlwaysAllowOutcome,
   ApprovedConnectorTool,
@@ -498,7 +499,7 @@ export class ConnectorsView {
       const act = button("skill-editor-btn skill-editor-btn--primary", action[0]);
       act.setAttribute("part", "editor-button connector-action");
       act.addEventListener("click", action[1]);
-      footer.push(element("span", "skill-editor-grow"), act);
+      footer.push(footerEnd(act));
     }
     this.#host.view.show({ title: entry.name, body, footer });
     this.#host.view.announce(announce);
@@ -637,7 +638,7 @@ export class ConnectorsView {
     this.#host.view.show({
       title: strings.connectorAdd,
       body: [form],
-      footer: [element("span", "skill-editor-grow"), cancel, save],
+      footer: [footerEnd(cancel, save)],
     });
   }
 
@@ -842,7 +843,7 @@ export class ConnectorsView {
       out.addEventListener("click", () => this.#signOutHere(entry));
       return { button: out, question: null, waits: [out] };
     }
-    const question = element("div", "connector-question");
+    const question = element("div", "routine-confirm connector-question");
     question.setAttribute("part", "connector-sign-out-question");
     question.setAttribute("role", "group");
     question.setAttribute("aria-labelledby", "connector-sign-out-prompt");
@@ -1015,7 +1016,8 @@ export class ConnectorsView {
     this.#afterSignOut = [remove, toggle];
     const signOut = entry.authorized ? this.#signOutOf(entry) : null;
     this.#signOutControls = signOut;
-    if (signOut !== null) {
+    // One that can be tested has it in the footer's end, which is a line shorter in a narrow panel.
+    if (signOut !== null && !entry.enabled) {
       footer.push(signOut.button);
     }
     if (!entry.authorized) {
@@ -1026,7 +1028,7 @@ export class ConnectorsView {
       connect.setAttribute("part", "editor-button connector-action");
       connect.addEventListener("click", () => this.#connect(entry));
       body.push(notice(fill(strings.connectorNeedsAuthBody, entry)));
-      footer.push(element("span", "skill-editor-grow"), connect);
+      footer.push(footerEnd(connect));
     } else if (entry.enabled) {
       const again = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorTestAgain);
       again.setAttribute("part", "editor-button connector-test");
@@ -1037,7 +1039,8 @@ export class ConnectorsView {
         }
       });
       this.#afterSignOut.push(again);
-      footer.push(again, element("span", "skill-editor-grow"));
+      const end = footerEnd(...(signOut === null ? [] : [signOut.button]), again);
+      footer.push(end);
       if (test === undefined) {
         body.push(notice(strings.connectorTesting));
       } else if (test.kind === "refused") {
@@ -1055,9 +1058,9 @@ export class ConnectorsView {
         connect.addEventListener("click", () => this.#connect(entry));
         body.push(notice(fill(strings.connectorSignInAgainBody, entry)));
         this.#afterSignOut.push(connect);
-        footer.push(connect);
+        end.append(connect);
       } else {
-        footer.push(this.#tools(entry, test, body));
+        end.append(this.#tools(entry, test, body));
       }
     }
     if (signOut !== null && signOut.question !== null) {
@@ -1334,7 +1337,7 @@ function element(tag: string, className: string, text = ""): HTMLElement {
 }
 
 function notice(text: string, className = "connector-notice"): HTMLElement {
-  const node = element("p", className, text);
+  const node = element("p", `skill-notice ${className}`, text);
   node.setAttribute("part", "connector-notice");
   return node;
 }

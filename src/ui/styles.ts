@@ -74,6 +74,7 @@ import { TRANSCRIPT_STYLES } from "./transcript/transcript_styles.js";
 
 /** The rules of the features loaded on first use, each once its chunk has arrived. */
 export interface LazyStyles {
+  readonly controls?: string;
   readonly skillEditor?: string;
   readonly routines?: string;
   readonly connectors?: string;
@@ -130,6 +131,8 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     // New modules with no rule restated elsewhere; ahead of the themes like the rest.
     PANEL_VIEW_STYLES,
     SELECT_STYLES,
+    // The shared buttons and labels, ahead of the editors that place them.
+    lazy.controls ?? "",
     lazy.skillEditor ?? "",
     lazy.routines ?? "",
     DRAWER_ROUTINE_STYLES,
