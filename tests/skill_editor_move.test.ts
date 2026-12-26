@@ -206,6 +206,32 @@ describe("the newest read of the list", () => {
     await flush();
     expect(at.names()).toEqual(["/team-handbook"]);
   });
+
+  it("leaves the form of the later move, where the earlier one lands after it", async () => {
+    const at = await open();
+    at.edit(0);
+    at.agree();
+    at.editor.back();
+    at.edit(1);
+    const later = pending<SkillEditorResult<EditorSkill>>();
+    at.stub.move.mockReturnValueOnce(later.promise);
+    at.agree();
+    const [first, second] = [
+      pending<SkillEditorResult<SkillEditorList>>(),
+      pending<SkillEditorResult<SkillEditorList>>(),
+    ];
+    at.stub.list.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    later.resolve(MOVED);
+    await flush();
+    at.move.resolve(MOVED);
+    await flush();
+    first.resolve(listed([OURS]));
+    second.resolve(listed([OURS]));
+    await flush();
+    expect(at.title()).toBe(STRINGS.skills);
+    expect(at.all("[inert]")).toEqual([]);
+    expect(at.names()).toEqual(["/team-handbook"]);
+  });
 });
 
 describe("the form while a move is on its way", () => {

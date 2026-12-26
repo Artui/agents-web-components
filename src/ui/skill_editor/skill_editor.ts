@@ -52,6 +52,8 @@ export class SkillEditor {
   #generation = 0;
   /** The reads of the list so far: only the newest one is drawn. */
   #reads = 0;
+  /** The form on screen when its move landed: whichever read is newest may draw over it. */
+  #moved: HTMLFormElement | null = null;
   #client: SkillEditorClient | null = null;
 
   constructor(host: SkillEditorHost) {
@@ -98,12 +100,13 @@ export class SkillEditor {
   reset(): void {
     this.#generation += 1;
     this.#skills = [];
+    this.#moved = null;
     this.#client = null;
     this.#screen = "closed";
   }
 
-  /** Read the list and draw it, over `form` if that still shows; another form stays on screen. */
-  async #loadList(form: HTMLElement | null = null): Promise<void> {
+  /** Read the list and draw it. A form stays on screen, unless its own move has landed. */
+  async #loadList(): Promise<void> {
     const generation = this.#generation;
     this.#reads += 1;
     const read = this.#reads;
@@ -115,7 +118,7 @@ export class SkillEditor {
       this.#skills = result.value.skills;
       this.#createScopes = result.value.createScopes;
     }
-    if (this.#screen === "edit" && form?.isConnected !== true) {
+    if (this.#screen === "edit" && this.#moved?.isConnected !== true) {
       return;
     }
     this.#screen = "list";
@@ -355,7 +358,11 @@ export class SkillEditor {
       return;
     }
     this.#host.onChanged();
-    await this.#loadList(form.form);
+    // A form that is gone must not take the place of a later one, whose move may have landed first.
+    if (form.form.isConnected) {
+      this.#moved = form.form;
+    }
+    await this.#loadList();
     if (client === this.#client) {
       this.#host.view.announce(fillUiString(strings[kind.done], { name: skill.name }));
     }

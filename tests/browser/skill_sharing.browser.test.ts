@@ -169,6 +169,7 @@ describe.each(["chat", "standalone"] as const)("sharing a skill, in the %s", (wh
     press("skill-share-agree");
     press("skill-share-cancel");
     expect(one("skill-share-status").textContent).toBe("Sharing...");
+    expect(one("skill-share-agree").getAttribute("aria-disabled")).toBe("true");
     expect(shown("skill-share-question")).toBe(true);
     await expect.poll(() => writes().length).toBe(1);
     release?.();
@@ -245,6 +246,7 @@ describe.each(["chat", "standalone"] as const)("sharing a skill, in the %s", (wh
 
     type("skill-field-body", "Collect the tickets.");
     expect([button.disabled, shown("skill-share-unsaved")]).toEqual([false, false]);
+    expect(button.hasAttribute("aria-describedby")).toBe(false);
     const flag = all("[part~='skill-switch-input']")[0] as HTMLInputElement;
     flag.click();
     expect(button.disabled).toBe(true);
@@ -263,6 +265,7 @@ describe.each(["chat", "standalone"] as const)("sharing a skill, in the %s", (wh
     expect(radios.map((radio) => radio.checked)).toEqual([false, true]);
 
     write = "createScopeInvalid";
+    one("skill-save").focus();
     press("skill-save");
     const { error } = recorded.answers.createScopeInvalid.body;
     await expect.poll(() => all(".skill-reach .skill-field-error")[0]?.textContent).toBe(error);

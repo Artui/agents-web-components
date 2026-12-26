@@ -20,9 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A new skill can be given its scope**, where the server offers two or more. Its default is chosen first, and the
   choice goes with the create as `scope`.
 
-  Host opt-in: none on the page; the server decides. With django-ag-ui 0.129.0 or later, a skill policy with
-  django-spec-agents' `place` shows both, and `name_taken` lets it say that a name is taken. Any other server's form stays
-  as it was. If you translate the chat or `<ag-ui-skills>`, there are 15 new strings: `skillShare`,
+  Host opt-in: none on the page; the server decides. With django-ag-ui 0.129.0 or later, a skill policy with `scope`
+  and django-spec-agents' `place` shows both, and `name_taken` lets it say that a name is taken. Any other server's form
+  stays as it was. If you translate the chat or `<ag-ui-skills>`, there are 15 new strings: `skillShare`,
   `skillSharePrompt`, `skillShareWho`, `skillShareCheck`, `skillShareAgent`, `skillSharing`, `skillShared`,
   `skillShareFailed`, `skillUnshare`, `skillUnsharePrompt`, `skillUnshareWho`, `skillUnsharing`, `skillUnshared`,
   `skillUnshareFailed` and `skillMoveUnsaved`. If shared means less than everyone on your site, such as one team, say so in
