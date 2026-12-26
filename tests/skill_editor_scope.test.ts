@@ -37,7 +37,7 @@ async function open(
     onClose: vi.fn(),
   });
   const stub = {
-    list: vi.fn(async () => ok(skills)),
+    list: vi.fn(async () => ok({ skills, createScopes: [] })),
     create: vi.fn(async () => ok(SHARED as EditorSkill)),
     update: vi.fn(async () => ok(PERSONAL as EditorSkill)),
     setEnabled: vi.fn(async () => ok(PERSONAL as EditorSkill)),

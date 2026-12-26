@@ -54,6 +54,15 @@
         gap: 16px;
         min-height: 0;
       }
+      main.narrow {
+        height: auto;
+      }
+      main.narrow .settings {
+        grid-template-columns: 240px;
+      }
+      main.narrow .card {
+        height: 520px;
+      }
       .card {
         display: flex;
         flex-direction: column;
@@ -96,12 +105,14 @@
       <nav>
         <a href="/editors/" id="nav-bound">Beside a chat</a>
         <a href="/editors/?alone" id="nav-alone">Alone</a>
+        <a href="/editors/?alone&amp;narrow" id="nav-narrow">Alone, 240px wide</a>
         <a href="/scenarios/routines/">Back to the demo</a>
       </nav>
     </header>
     <main id="main">
       <div class="settings">
         <p class="try" id="hint"></p>
+        <p class="try"><button type="button" id="colleagues">Add two shared skills of others</button></p>
         <div class="card" id="routines-card"></div>
         <div class="card" id="skills-card"></div>
       </div>

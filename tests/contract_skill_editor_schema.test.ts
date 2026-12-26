@@ -21,6 +21,19 @@ const DEFS: Record<string, string> = {
   unsupportedMediaType: "error",
   unauthenticated: "error",
   refused: "error",
+  placingListEmpty: "list",
+  placingList: "list",
+  placingListCannotShare: "list",
+  listAfterMoveLeavesCaller: "list",
+  createdInDefaultScope: "skill",
+  createdShared: "skill",
+  moveShared: "skill",
+  movePersonal: "skill",
+  moveLeavesCaller: "skill",
+  createScopeInvalid: "error",
+  moveNameTaken: "error",
+  moveScopeRefused: "error",
+  moveForbidden: "error",
   limit: "error",
 };
 const cases: Case[] = Object.entries(DEFS).map(([key, def]) => ({
@@ -71,19 +84,23 @@ describe("the optional scope keys", () => {
   });
 });
 
-describe("the page's scope examples, which nothing recorded", () => {
+describe("the contract page's examples", () => {
   const page = readFileSync("docs/contract/skill-editor.md", "utf8");
-  const section = page.split("## Scopes")[1]?.split("## Writes and refusals")[0] ?? "";
-  const examples = [...section.matchAll(/```json\n([\s\S]*?)```/g)].map(
-    (match) => JSON.parse(match[1] as string) as { body: unknown },
+  const examples = [...page.matchAll(/```json\n([\s\S]*?)```/g)].map(
+    (match) => JSON.parse(match[1] as string) as unknown,
   );
 
-  it("validate as the list, the moved skill and the refusal", () => {
-    expect(section).toContain("**not recorded**");
-    const check = validatorFor(schema);
-    expect(examples).toHaveLength(3);
-    for (const [index, def] of ["list", "skill", "error"].entries()) {
-      expect(check(def, examples[index]?.body), def).toBeNull();
+  it("are each a recorded answer, or the recorded event", () => {
+    const quoted = [...Object.values(answers), recorded.skillsChanged];
+    expect(examples).toHaveLength(15);
+    for (const example of examples) {
+      expect(quoted).toContainEqual(example);
+    }
+  });
+
+  it("show the moves and their refusals", () => {
+    for (const key of ["placingList", "moveShared", "moveLeavesCaller", "moveNameTaken"]) {
+      expect(examples, key).toContainEqual(answers[key]);
     }
   });
 });
@@ -95,7 +112,7 @@ describe("the component's parser accepts the recorded bodies", () => {
       const request = async () => new Response(JSON.stringify(body), { status: 200 });
       const result = await new SkillEditorClient("/e/", request).list();
       const skills = (body as { skills: { id: string }[] }).skills;
-      expect(result.ok && result.value.map((skill) => skill.id)).toEqual(
+      expect(result.ok && result.value.skills.map((skill) => skill.id)).toEqual(
         skills.map((skill) => skill.id),
       );
     },

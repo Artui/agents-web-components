@@ -7,8 +7,7 @@ server, django-ag-ui ([its profile](django-ag-ui-profile.md)). Its schema is
 [`skill-editor.schema.json`](skill-editor.schema.json), and it states only the required part.
 
 Every example below is quoted from `tests/fixtures/skill_editor.json`, recorded by
-`scripts/record_skill_editor_fixture.py` against django-ag-ui installed from PyPI, except those under
-[Scopes](#scopes), which are marked as not recorded.
+`scripts/record_skill_editor_fixture.py` against django-ag-ui installed from PyPI.
 
 ## Routes
 
@@ -64,7 +63,8 @@ As recorded:
 
 Two keys are optional. `scope` (a string, such as `personal` or `shared`) is where the skill is, which
 a server adds when skills can be shared. The component shows it, and a replace never changes it: only
-[a move](#scopes) does. `scopes` lists where the caller may move it. As recorded, with `scope` alone:
+[a move](#scopes) does. `scopes` lists where the caller may move it. As recorded from a
+server that moves none, with `scope` alone:
 
 ```json
 {
@@ -140,8 +140,7 @@ After a move the caller may no longer see the skill, so a client reads the list 
 Send the move only for a skill that has `scopes`. A server older than the move answers it `400`, not
 `404`, so the status does not say whether the route is there.
 
-These examples are **not recorded**: no released server sends them yet, and the component does not
-send a move or a create's `scope` yet. A list with both keys:
+As recorded, a list with both keys:
 
 ```json
 {
@@ -149,52 +148,117 @@ send a move or a create's `scope` yet. A list with both keys:
   "body": {
     "skills": [
       {
-        "id": "1",
+        "id": "103",
         "name": "weekly-report",
-        "description": "Summarise the week per team.",
+        "description": "Summarise the week.",
         "body": "Collect the tickets.",
         "userInvocable": true,
         "modelInvocable": false,
         "enabled": true,
         "scope": "personal",
-        "scopes": ["shared"]
+        "scopes": [
+          "shared"
+        ]
+      },
+      {
+        "id": "104",
+        "name": "team-handbook",
+        "description": "Summarise the week.",
+        "body": "Collect the tickets.",
+        "userInvocable": true,
+        "modelInvocable": false,
+        "enabled": true,
+        "scope": "shared",
+        "scopes": [
+          "personal"
+        ]
       }
     ],
-    "createScopes": ["personal", "shared"]
+    "createScopes": [
+      "personal",
+      "shared"
+    ]
   }
 }
 ```
 
-The answer to `{"scope": "shared"}` on it:
+The answer to `{"scope": "shared"}` on the first of them:
 
 ```json
 {
   "status": 200,
   "body": {
-    "id": "1",
+    "id": "103",
     "name": "weekly-report",
-    "description": "Summarise the week per team.",
+    "description": "Summarise the week.",
     "body": "Collect the tickets.",
     "userInvocable": true,
     "modelInvocable": false,
     "enabled": true,
     "scope": "shared",
-    "scopes": ["personal"]
+    "scopes": [
+      "personal"
+    ]
   }
 }
 ```
 
-And when the name is taken in that scope:
+A move after which the caller no longer sees the skill, here a colleague's that was shared. It offers no
+other move, and the next list does not hold the skill:
+
+```json
+{
+  "status": 200,
+  "body": {
+    "id": "105",
+    "name": "weekly-report",
+    "description": "d",
+    "body": "b",
+    "userInvocable": true,
+    "modelInvocable": true,
+    "enabled": true,
+    "scope": "personal",
+    "scopes": []
+  }
+}
+```
+
+A name taken in the scope asked for, a skill that cannot go there, and a caller who may not write the
+result:
 
 ```json
 {
   "status": 400,
   "body": {
-    "error": "A shared skill is already named 'weekly-report'.",
+    "error": "Another skill in the same scope is already named 'weekly-report'.",
     "field": "name"
   }
 }
 ```
+
+```json
+{
+  "status": 400,
+  "body": {
+    "error": "Nobody made this skill, so turn it off instead.",
+    "field": "scope"
+  }
+}
+```
+
+```json
+{
+  "status": 403,
+  "body": {
+    "error": "This skill may not be written by this caller."
+  }
+}
+```
+
+The component shows Share or Stop sharing where `scopes` names the other of `personal` and `shared`, asks
+before it sends the move, and reads the list again after a `200`. It offers a new skill's scope where
+`createScopes` holds two or more, each with [a word to show](../skills.md#whose-skill-it-is); otherwise it
+sends no `scope`.
 
 ## Writes and refusals
 

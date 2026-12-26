@@ -32,7 +32,7 @@ const DRAFT = {
 describe("SkillEditorClient over django-ag-ui's recorded answers", () => {
   it("was recorded from the released view", () => {
     expect(recorded.recordedBy).toBe("record_skill_editor_fixture.py");
-    expect(recorded.djangoAgUi).toBe("0.91.0");
+    expect(recorded.djangoAgUi).toBe("0.130.0");
   });
 
   it("lists the skills the server serves", async () => {
@@ -42,7 +42,7 @@ describe("SkillEditorClient over django-ag-ui's recorded answers", () => {
     expect(request).toHaveBeenCalledWith("/agent/skills/editor/", { method: "GET" });
     expect(result).toEqual({
       ok: true,
-      value: (answer("list").body as { skills: unknown }).skills,
+      value: { skills: (answer("list").body as { skills: unknown }).skills, createScopes: [] },
     });
   });
 
@@ -53,7 +53,51 @@ describe("SkillEditorClient over django-ag-ui's recorded answers", () => {
     const request = vi.fn(async () => new Response(JSON.stringify(broken), { status: 200 }));
     const result = await new SkillEditorClient("/e/", request).list();
 
-    expect(result.ok && result.value.map((skill) => skill.name)).toEqual(["weekly-report"]);
+    expect(result.ok && result.value.skills.map((skill) => skill.name)).toEqual(["weekly-report"]);
+  });
+
+  it("lists where a skill may be moved and where a new one may go", async () => {
+    const request = vi.fn(async () => respond("placingList"));
+    const result = await new SkillEditorClient("/e/", request).list();
+
+    expect(result).toEqual({ ok: true, value: answer("placingList").body });
+    expect(result.ok && result.value.createScopes).toEqual(["personal", "shared"]);
+  });
+
+  it.each([["personal"], [["personal", 1]], [null], [{}]])(
+    "reads createScopes of %j as no choice",
+    async (createScopes) => {
+      const body = { ...(answer("placingList").body as object), createScopes };
+      const request = async () => new Response(JSON.stringify(body), { status: 200 });
+      const result = await new SkillEditorClient("/e/", request).list();
+
+      expect(result.ok && result.value.createScopes).toEqual([]);
+      expect(result.ok && result.value.skills).toHaveLength(2);
+    },
+  );
+
+  it("moves with a PATCH of the scope alone", async () => {
+    const request = vi.fn(async (_url: string, _init: RequestInit) => respond("moveShared"));
+    const result = await new SkillEditorClient("/e/", request).move("1", "shared");
+
+    expect(request).toHaveBeenCalledWith("/e/1/", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: '{"scope":"shared"}',
+    });
+    expect(result).toEqual({ ok: true, value: answer("moveShared").body });
+  });
+
+  it.each([
+    ["moveNameTaken", 400, "name"],
+    ["moveScopeRefused", 400, "scope"],
+    ["moveForbidden", 403, null],
+  ])("reads the refusal %s", async (key, status, field) => {
+    const request = async () => respond(key);
+    const result = await new SkillEditorClient("/e/", request).move("1", "shared");
+
+    const message = (answer(key).body as { error: string }).error;
+    expect(result).toEqual({ ok: false, status, message, field });
   });
 
   it("creates with a JSON POST to the collection, adding the trailing slash", async () => {

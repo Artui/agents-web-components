@@ -21,6 +21,16 @@ import { describe, expect, it } from "vitest";
 
 /** Parts assembled at runtime, by the call site that builds them. */
 const DYNAMIC: Record<string, readonly string[]> = {
+  // skill_move line(name, …) and button(name, …) — the question about a skill's scope.
+  skill_move: [
+    "skill-share",
+    "skill-share-prompt",
+    "skill-share-who",
+    "skill-share-check",
+    "skill-share-agent",
+    "skill-share-agree",
+    "skill-share-cancel",
+  ],
   // ag_ui_chat #iconElement(slotName, part, …) — the header mark and the launcher's.
   "#iconElement": ["icon", "launcher-icon"],
   // ag_ui_chat #headerButton(modifier, …) — history / checkpoints / new / collapse.
@@ -263,7 +273,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * it. Every one is accounted for in {@link DYNAMIC}; a new one moves this number,
  * which is the point.
  */
-const RUNTIME_ASSEMBLED = { template: 32, variable: 4 };
+const RUNTIME_ASSEMBLED = { template: 34, variable: 4 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A skill can be shared from its form, and taken back.** "Who can use it" shows whose a stored skill is, with Share
+  or Stop sharing where the server lets the person move it. It asks first: who gets the skill, that they can have the
+  agent repeat its instructions, to check those for private details, and, for a skill the agent may load on its own,
+  that it may do so for them; or, for a skill taken back, that everyone else loses it and it returns to the person who
+  made it. While the form holds changes the button is off and a line says to save first. After a move the list and the
+  `/` palette are read again, so a skill the person no longer sees is gone. A refusal stays on the form with the
+  server's message. This is in the chat's panel and in `<ag-ui-skills>`.
+  [Sharing a skill](https://artui.github.io/agents-web-components/skills/#sharing-a-skill-and-taking-it-back).
+- **A new skill can be given its scope**, where the server offers two or more. Its default is chosen first, and the
+  choice goes with the create as `scope`.
+
+  Host opt-in: none on the page; the server decides. With django-ag-ui 0.129.0 or later, a skill policy with
+  django-spec-agents' `place` shows both, and `name_taken` lets it say that a name is taken. Any other server's form stays
+  as it was. If you translate the chat or `<ag-ui-skills>`, there are 15 new strings: `skillShare`,
+  `skillSharePrompt`, `skillShareWho`, `skillShareCheck`, `skillShareAgent`, `skillSharing`, `skillShared`,
+  `skillShareFailed`, `skillUnshare`, `skillUnsharePrompt`, `skillUnshareWho`, `skillUnsharing`, `skillUnshared`,
+  `skillUnshareFailed` and `skillMoveUnsaved`. If shared means less than everyone on your site, such as one team, say so in
+  `skillShareWho` and `skillUnshareWho`.
+- `EditorSkill` has an optional `scopes`, and `EditorSkillDraft` an optional `scope`.
+
+### Changed
+
+- **The skill editor's contract page quotes recorded answers for scopes**, from django-ag-ui 0.130.0, where its examples
+  were written by hand.
+
+  Host opt-in: none.
+
+### Fixed
+
+- **A list of skills that was still loading no longer takes the place of a skill's form.** When a run saved a skill, the
+  open list was read again, and a skill opened before the answer came lost its form, with what was typed in it.
+
+  Host opt-in: none.
+
 ## [0.72.0] — 2026-12-25
 
 ### Fixed

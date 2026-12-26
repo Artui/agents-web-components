@@ -63,6 +63,20 @@ describe("buildSkillForm", () => {
     built.form.remove();
   });
 
+  it("shows a refusal of the scope beside the scope, and above the fields where there is none", () => {
+    const element = document.createElement("div");
+    const alone = buildSkillForm(DRAFT, DEFAULT_UI_STRINGS, () => {}, { element });
+    alone.showError("Not there.", "scope");
+    const beside = element.nextElementSibling as HTMLElement;
+    expect([beside.hidden, beside.textContent]).toEqual([false, "Not there."]);
+    alone.showError("Bad name.", "name");
+    expect(beside.hidden).toBe(true);
+
+    const without = buildSkillForm(DRAFT, DEFAULT_UI_STRINGS, () => {});
+    without.showError("Not there.", "scope");
+    expect(without.form.querySelector(".skill-form-error")?.textContent).toBe("Not there.");
+  });
+
   it("shows a refusal naming a field the form lacks above the fields", () => {
     const built = buildSkillForm(DRAFT, DEFAULT_UI_STRINGS, () => {});
     built.showError("No.", "owner");

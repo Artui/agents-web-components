@@ -147,6 +147,39 @@ chat.strings = {
 };
 ```
 
+#### Sharing a skill, and taking it back
+
+A server whose skill policy can move a skill says so on each entry with `scopes`, the scopes the caller
+may move it to, and on the list with `createScopes`, the scopes a new skill may have
+([the contract](contract/skill-editor.md#scopes)). The form's "Who can use it" then shows it:
+
+- **A stored skill** has its badge there and, where the server allows the move, **Share** (from
+  `"personal"` to `"shared"`) or **Stop sharing** (back). Either asks first. The question before a share
+  says that everyone who sees the shared skills gets it and can have the agent repeat its
+  instructions, that they should be checked for private details, and, for a skill the agent may load on its
+  own, that it may do so for them too. The question before a take back says that everyone else loses the
+  skill and that it returns to the person who made it.
+- **A new skill** has a choice of scope where `createScopes` holds two or more, with the first, the server's
+  default, chosen. A scope is offered by its `skillScope:<value>` word; where one has none there is no
+  choice, and the server's default applies.
+
+The move is of the skill as it is saved, so the button is off while the form holds changes, and a line
+says to save them first. When it is done, the list and the `/` palette are read again: a colleague's skill
+that was taken back is then gone from the list. A refusal stays on the form with the server's message,
+under Name when the name is taken in the other scope.
+
+There is nothing to switch on in the page, and nothing to switch it off: the server's policy decides, and
+one that sends neither key has the form without this part. What "shared" means is the server's too. The words
+assume that it is everyone who sees the shared skills; when yours is a team or a tenant, override
+`skillShareWho` and `skillUnshareWho`:
+
+```js
+chat.strings = {
+  "skillScope:shared": "Team",
+  skillShareWho: "Everyone in your team can use it, and can have the agent repeat its instructions.",
+};
+```
+
 **Writes are CSRF-checked by default** on the server, and each one sends `headers` and
 `getHeaders()` as read at that moment, so a `getHeaders` returning the current CSRF token is all a
 host needs:
@@ -155,7 +188,7 @@ host needs:
 chat.getHeaders = () => ({ "X-CSRFToken": readCookie("csrftoken") }); // names per the server (the django-ag-ui profile)
 ```
 
-The palette catches up without a reload: after each save from the editor, on every change of
+The palette catches up without a reload: after each save or move from the editor, on every change of
 `user-key`, and whenever a run sends `ag_ui.skills_changed` CUSTOM event (still
 forwarded to the page as `ag-ui-custom`). A `user-key` handover also closes the editor and drops
 what it held, the previous principal's skill bodies included.

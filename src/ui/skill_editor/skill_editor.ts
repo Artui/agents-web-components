@@ -4,8 +4,12 @@ import type { SkillEditorClient, SkillEditorRefusal } from "../../skills/skill_e
 import { fillUiString } from "../fill_ui_string.js";
 import { headerButton } from "../shell/header_button.js";
 import type { PanelView } from "../shell/panel_view.js";
-import { buildSkillForm } from "./build_skill_form.js";
+import { buildSkillForm, type SkillForm } from "./build_skill_form.js";
 import type { SkillEditorStrings } from "./skill_editor_strings.js";
+import { SKILL_MOVES, SkillMove, type SkillMoveKind } from "./skill_move.js";
+import { skillScopeBadge } from "./skill_scope_badge.js";
+import { skillScopeChoice } from "./skill_scope_choice.js";
+import type { SkillScopePart } from "./skill_scope_part.js";
 
 /** What the skill editor needs from the element that owns it. */
 export interface SkillEditorHost {
@@ -18,22 +22,6 @@ export interface SkillEditorHost {
   readonly onChanged: () => void;
   /** Leave the editor for the conversation. */
   readonly onClose: () => void;
-}
-
-/** The badge after a skill's name, or none for no scope or a scope the strings give no words. */
-function scopeBadge(skill: EditorSkill, strings: SkillEditorStrings): HTMLElement[] {
-  const { scope } = skill;
-  const label = scope === undefined ? undefined : strings[`skillScope:${scope}`];
-  if (scope === undefined || typeof label !== "string") {
-    return [];
-  }
-  const badge = document.createElement("span");
-  badge.className = "skill-row-scope";
-  // The value is the host's own word, and a space in it would end the part's name.
-  badge.setAttribute("part", `skill-scope skill-scope-${scope.replace(/\s+/g, "-")}`);
-  badge.dataset["scope"] = scope;
-  badge.textContent = label;
-  return [badge];
 }
 
 const BLANK: EditorSkillDraft = {
@@ -52,12 +40,18 @@ const BLANK: EditorSkillDraft = {
  * reserved names, who may write); a refusal is shown as the server worded it.
  * A generation number drops any answer that lands after the editor was reset
  * or reopened, so a slow list for one principal never paints for the next.
+ *
+ * A skill's scope decides who sees it, so after a move the list is read again:
+ * the caller may no longer see the skill.
  */
 export class SkillEditor {
   readonly #host: SkillEditorHost;
   #skills: readonly EditorSkill[] = [];
+  #createScopes: readonly string[] = [];
   #screen: "closed" | "list" | "edit" = "closed";
   #generation = 0;
+  /** The reads of the list so far: only the newest one is drawn. */
+  #reads = 0;
   #client: SkillEditorClient | null = null;
 
   constructor(host: SkillEditorHost) {
@@ -108,18 +102,28 @@ export class SkillEditor {
     this.#screen = "closed";
   }
 
-  async #loadList(): Promise<void> {
+  /** Read the list and draw it, over `form` if that still shows; another form stays on screen. */
+  async #loadList(form: HTMLElement | null = null): Promise<void> {
     const generation = this.#generation;
+    this.#reads += 1;
+    const read = this.#reads;
     const result = await (this.#client as SkillEditorClient).list();
-    if (generation !== this.#generation) {
+    if (generation !== this.#generation || read !== this.#reads) {
       return;
     }
-    if (!result.ok) {
+    if (result.ok) {
+      this.#skills = result.value.skills;
+      this.#createScopes = result.value.createScopes;
+    }
+    if (this.#screen === "edit" && form?.isConnected !== true) {
+      return;
+    }
+    this.#screen = "list";
+    if (result.ok) {
+      this.#drawList();
+    } else {
       this.#drawUnavailable();
-      return;
     }
-    this.#skills = result.value;
-    this.#drawList();
   }
 
   #drawUnavailable(): void {
@@ -174,7 +178,7 @@ export class SkillEditor {
     description.textContent = skill.description;
     const line = document.createElement("span");
     line.className = "skill-row-line";
-    line.append(name, ...scopeBadge(skill, strings));
+    line.append(name, ...skillScopeBadge(skill, strings));
     const meta = document.createElement("span");
     meta.className = "skill-row-meta";
     meta.setAttribute("part", "skill-meta");
@@ -258,7 +262,11 @@ export class SkillEditor {
     const strings = this.#host.strings();
     this.#screen = "edit";
     const save = document.createElement("button");
-    const form = buildSkillForm(skill ?? BLANK, strings, () => save.click());
+    const scope =
+      skill === null
+        ? skillScopeChoice(this.#createScopes, strings)
+        : this.#scopeOf(skill, strings, () => form);
+    const form: SkillForm = buildSkillForm(skill ?? BLANK, strings, () => save.click(), scope);
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "skill-editor-btn skill-editor-btn--ghost";
@@ -295,6 +303,62 @@ export class SkillEditor {
       body: [form.form],
       footer,
     });
+  }
+
+  /** Whose a stored skill is, with the move the server lets the caller make; `null` where it offers none. */
+  #scopeOf(
+    skill: EditorSkill,
+    strings: SkillEditorStrings,
+    form: () => SkillForm,
+  ): SkillScopePart | null {
+    const { scope, scopes } = skill;
+    if (scopes === undefined) {
+      return null;
+    }
+    const kind = scope === "personal" || scope === "shared" ? SKILL_MOVES[scope] : null;
+    if (kind === null || !scopes.includes(kind.to)) {
+      const element = document.createElement("div");
+      element.className = "skill-share-row";
+      element.append(...skillScopeBadge(skill, strings));
+      return { element };
+    }
+    const move = new SkillMove(skill, kind, strings, () => {
+      void this.#moveSkill(skill, kind, move, form());
+    });
+    return move;
+  }
+
+  /** Move a skill the person agreed to move. The client stands for who asked: another drops the answer. */
+  async #moveSkill(
+    skill: EditorSkill,
+    kind: SkillMoveKind,
+    move: SkillMove,
+    form: SkillForm,
+  ): Promise<void> {
+    const client = this.#client as SkillEditorClient;
+    form.clearErrors();
+    form.hold(true);
+    const result = await client.move(skill.id, kind.to);
+    if (client !== this.#client) {
+      return;
+    }
+    const strings = this.#host.strings();
+    if (!result.ok) {
+      form.hold(false);
+      move.refused();
+      const message = result.message ?? strings[kind.failed];
+      if (form.form.isConnected) {
+        form.showError(message, result.field ?? "scope");
+      } else {
+        this.#host.view.announce(message);
+      }
+      return;
+    }
+    this.#host.onChanged();
+    await this.#loadList(form.form);
+    if (client === this.#client) {
+      this.#host.view.announce(fillUiString(strings[kind.done], { name: skill.name }));
+    }
   }
 
   async #save(
