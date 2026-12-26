@@ -4,7 +4,7 @@ import { delimitedText } from "./delimited_text.js";
 import { exportFileName } from "./export_file_name.js";
 import { saveFile } from "./save_file.js";
 import type { WidgetExport, WidgetExporter, WidgetStrings } from "./types.js";
-import { button, markFailed, part, write } from "./utils.js";
+import { asQuestion, button, markFailed, part, write } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 
 /** What reads the data of one component. */
@@ -55,11 +55,7 @@ export class ExportControl {
     this.#prompt.id = "export-prompt";
     this.#prompt.classList.add("question-prompt");
     this.#incomplete.id = "export-incomplete";
-    this.#question.classList.add("consent");
-    this.#question.setAttribute("role", "group");
-    this.#question.setAttribute("aria-labelledby", this.#prompt.id);
-    this.#question.setAttribute("aria-describedby", this.#incomplete.id);
-    this.#question.tabIndex = -1;
+    asQuestion(this.#question, this.#prompt.id, this.#incomplete.id);
     this.#question.hidden = true;
     this.#choice.append(this.#which, this.#select);
     const buttons = document.createElement("div");
