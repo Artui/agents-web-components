@@ -349,8 +349,7 @@ describe("a button's states", () => {
     expect([...new Set(hidden.map((each) => getComputedStyle(each).display))]).toEqual(["none"]);
   });
 
-  const wash = (each: HTMLElement) =>
-    getComputedStyle(each).backgroundImage.startsWith("linear-gradient(");
+  const wash = (each: HTMLElement) => getComputedStyle(each).boxShadow.endsWith("inset");
 
   it("wash it under the pointer, over its own fill", async () => {
     const card = await savedWidget();
@@ -375,6 +374,32 @@ describe("a button's states", () => {
       await userEvent.hover(each);
       expect(wash(each), each.outerHTML.slice(0, 80)).toBe(true);
       expect([looks(each).fill, getComputedStyle(each).filter]).toEqual([fill, "none"]);
+      await userEvent.unhover(each);
+    }
+  });
+
+  it("keep a gradient accent's fill under the pointer", async () => {
+    const tokens = {
+      "--ag-ui-accent": "linear-gradient(rgb(30, 58, 138), rgb(126, 34, 206))",
+      "--ag-ui-on-accent": "#ffffff",
+    };
+    const card = await savedWidget({ tokens });
+    const el = await surfaced({ tokens });
+    const controls = [
+      one(await inbox({ tokens }), ".approve"),
+      one(card, ".frame-button.pin"),
+      one(card, A2UI_BUTTONS),
+      one(el, A2UI_BUTTONS),
+      (await saving(el))[0] as HTMLElement,
+      one(await checkpoints({ tokens }), ".checkpoint-resume"),
+    ];
+    for (const each of controls) {
+      await userEvent.hover(each);
+      const { backgroundImage } = getComputedStyle(each);
+      expect([backgroundImage.includes("rgb(30, 58, 138)"), wash(each)], each.outerHTML).toEqual([
+        true,
+        true,
+      ]);
       await userEvent.unhover(each);
     }
   });
@@ -405,12 +430,94 @@ describe("a button's states", () => {
     expect(looks(one(card, ".frame-button.delete")).ink).toBe(colour(card, "--_danger"));
   });
 
+  it("wash neither a surface's button nor its save while one is on its way", async () => {
+    const card = await savedWidget();
+    const el = await surfaced();
+    const [submit] = (await saving(el)) as [HTMLElement];
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    const pay = one(card, A2UI_BUTTONS) as HTMLButtonElement;
+    pay.click();
+    await expect.poll(() => pay.disabled).toBe(true);
+    submit.click();
+    await expect.poll(() => submit.getAttribute("aria-disabled")).toBe("true");
+    for (const each of [pay, submit]) {
+      await userEvent.hover(each, { force: true });
+      expect(wash(each), each.outerHTML.slice(0, 80)).toBe(false);
+    }
+  });
+
+  it("fill the button that agrees to a Share with the accent", async () => {
+    const card = await savedWidget();
+    const [, agree] = ask(card, "share") as [HTMLElement, HTMLElement];
+    const { fill, text } = looks(agree);
+    expect([fill, text]).toEqual([colour(card, "--_accent"), "600 14px"]);
+  });
+
+  it("ring the export's choice around it, as a button is ringed", async () => {
+    const card = await savedWidget();
+    ask(card, "export");
+    await userEvent.keyboard("{Shift}");
+    const choice = one(card, ".export-item");
+    choice.focus();
+    const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(choice);
+    expect([outlineStyle, outlineWidth, outlineOffset, outlineColor]).toEqual([
+      "solid",
+      "2px",
+      "2px",
+      colour(card, "--_ring"),
+    ]);
+  });
+
+  it("fill an unread dot with a page's colour, and draw no ring on it", async () => {
+    addRule("ag-ui-threads::part(row-unread) { background: rgb(0, 160, 0) }");
+    const list = await threads();
+    list.rowDetail = true;
+    await expect.poll(() => all(list, '[part~="row-unread"]').length).toBe(1);
+    const { backgroundColor, boxShadow } = getComputedStyle(one(list, '[part~="row-unread"]'));
+    expect([backgroundColor, boxShadow]).toEqual(["rgb(0, 160, 0)", "none"]);
+  });
+
   it("leave the mark of a shared widget a label, 20px and without a line", async () => {
     const card = await savedWidget({ scope: "shared" });
     const { fill, line } = looks(one(card, ".shared-mark"));
     expect(height(one(card, ".shared-mark"))).toBe(20);
     expect([fill, line.split(" ")[0]]).toEqual([colour(card, "--_hover"), "0px"]);
   });
+});
+
+/** The focus ring of each button lies outside its fill, and no box around it cuts the ring off. */
+async function expectRingOutside(buttons: readonly HTMLElement[]): Promise<void> {
+  await userEvent.keyboard("{Shift}");
+  expect(buttons).toHaveLength(2);
+  for (const each of buttons) {
+    each.focus();
+    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(each);
+    expect([outlineStyle, outlineWidth, outlineOffset]).toEqual(["solid", "2px", "1px"]);
+    const reach = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+    const box = each.getBoundingClientRect();
+    for (let node = each.parentElement; node !== null; node = node.parentElement) {
+      if (getComputedStyle(node).overflow !== "visible") {
+        const edge = node.getBoundingClientRect();
+        expect(box.left - reach).toBeGreaterThanOrEqual(edge.left);
+        expect(box.top - reach).toBeGreaterThanOrEqual(edge.top);
+        expect(box.right + reach).toBeLessThanOrEqual(edge.left + node.clientWidth);
+        expect(box.bottom + reach).toBeLessThanOrEqual(edge.top + node.clientHeight);
+      }
+    }
+  }
+}
+
+describe("the focus ring of a filled button and the one beside it", () => {
+  it("lies outside both of the inbox's answers", async () => {
+    await expectRingOutside(all(await inbox(), ".action"));
+  });
+
+  it.each(["list", "pills"] as const)(
+    "lies outside both of a conversation's confirm, in %s",
+    async (variant) => {
+      await expectRingOutside(confirming(await threads({ variant })));
+    },
+  );
 });
 
 describe("a host's own tokens", () => {

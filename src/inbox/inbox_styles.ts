@@ -197,6 +197,10 @@ button:focus-visible,
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
 }
+/* Around a filled answer, where a ring inside its fill is not seen. */
+.action:focus-visible {
+  outline-offset: 1px;
+}
 .mark {
   width: 8px;
   height: 8px;

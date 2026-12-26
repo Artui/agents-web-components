@@ -191,8 +191,8 @@ describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (them
     const row = one(el, ".connect-row-button");
     const drawn = looks(row);
     await userEvent.hover(row);
-    const hovered = [looks(row), getComputedStyle(row).backgroundImage];
-    expect(hovered[1]).toContain("linear-gradient");
+    const hovered = [looks(row), getComputedStyle(row).boxShadow];
+    expect(hovered[1]).toContain("inset");
     await userEvent.unhover(row);
     el.openConnectors();
     await expect.poll(() => all(el, ".skill-row > .skill-editor-btn").length).toBe(1);
@@ -200,7 +200,7 @@ describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (them
     expect(listed.textContent).toBe("Connect");
     expect(looks(listed)).toEqual(drawn);
     await userEvent.hover(listed);
-    expect([looks(listed), getComputedStyle(listed).backgroundImage]).toEqual(hovered);
+    expect([looks(listed), getComputedStyle(listed).boxShadow]).toEqual(hovered);
     await userEvent.unhover(listed);
   });
 

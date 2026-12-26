@@ -34,6 +34,9 @@ export const PRIMARY_LOOK: string = `
   background: var(--_accent);
   color: var(--_on-accent);`;
 
-/** Under the pointer: a wash in the button's own ink, over any look. */
+/**
+ * Under the pointer: a wash in the button's own ink, over any look. An inset shadow lies over the
+ * fill, where a background image would take the place of a gradient accent's.
+ */
 export const HOVER_LOOK: string = `
-  background-image: linear-gradient(${WASH}, ${WASH});`;
+  box-shadow: inset 0 0 0 100vmax ${WASH};`;

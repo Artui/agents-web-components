@@ -35,7 +35,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     it in the default theme only.
   - A widget's buttons and an answer's *Regenerate*, *Generate* and *Stop* are written in `--ag-ui-fg` on `--ag-ui-bg`.
     They were muted text on no fill.
-  - A rule that sets only `color` on `pin` has `--ag-ui-accent` behind it while the widget is pinned.
+  - A rule that sets only `color` on `pin` has `--ag-ui-accent` behind it while the widget is pinned, and one on
+    `delete-agree` or `share-agree` has a fill behind it too.
+  - A light `--ag-ui-danger` now needs `--ag-ui-on-danger`. The *Delete* that confirms, in the thread list and on a
+    widget (`delete-agree`), is filled, and its text is white once you set the colour: 2.77:1 on `#f87171`.
+  - *Share*'s agreeing button is filled with the accent, and is 36px with 14px semibold text.
+  - The text of the thread list's confirm buttons and of an answer's buttons is 12.5px, where it was 14px. *Resume* is in
+    regular weight in the default theme, where it was semibold.
+  - *Resume* and *Fork* no longer move when pressed or fade from one state to another, under any theme.
 
 - **Icons in place of characters**, the package's own: *Rename* and *Delete* in the thread list, *Remove* and
   *Retry* on a file in the composer, and *Remove* on the widget a conversation is about. The two on a file are 20px to
@@ -53,7 +60,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The text on a filled button of a widget or of the inbox is white or black by the accent's luminance**, as in the
   chat. It was the scheme's, so a light accent in a light page had white text on it. Set `--ag-ui-on-accent` to choose it
-  yourself.
+  yourself. A gradient accent has no luminance to read: without the token the text takes the colour around it, as on the
+  chat's buttons.
+
+  Host opt-in: none for an accent that is one colour. With a gradient one, set `--ag-ui-on-accent`.
+
+- **A gradient accent keeps a button's fill under the pointer.** The hover's wash took the gradient's place, so a filled
+  button of the chat turned clear, and white text on it could not be read. The wash is an inset `box-shadow` now, over the
+  fill, so a `::part()` rule with a `box-shadow` of its own replaces it.
+
+  Host opt-in: none.
+
+- **The focus ring of the inbox's *Approve* and *Deny* is drawn around the button.** It was drawn inside, where it could
+  not be seen on the filled *Approve*.
 
   Host opt-in: none.
 

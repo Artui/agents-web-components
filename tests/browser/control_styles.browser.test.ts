@@ -353,7 +353,7 @@ describe.each(["chat", "standalone"] as const)("a routine's row, in the %s", (wh
 describe.each(["chat", "standalone"] as const)(
   "a state of the default theme, in the %s",
   (where) => {
-    const wash = (el: HTMLElement): string => getComputedStyle(el).backgroundImage;
+    const wash = (el: HTMLElement): string => getComputedStyle(el).boxShadow;
 
     it("washes a row's repeated action under the pointer and draws no line round it", async () => {
       const el = await mount("routines", where);
@@ -361,12 +361,12 @@ describe.each(["chat", "standalone"] as const)(
       expect(wash(action)).toBe("none");
       await userEvent.hover(action);
       expect(action.matches(":hover")).toBe(true);
-      expect(wash(action)).toContain("linear-gradient");
+      expect(wash(action)).toContain("inset");
       expect(looks(action).line).toBe(CLEAR);
       action.setAttribute("aria-disabled", "true");
       expect(wash(action)).toBe("none");
       action.setAttribute("aria-disabled", "false");
-      expect(wash(action)).toContain("linear-gradient");
+      expect(wash(action)).toContain("inset");
       (action as HTMLButtonElement).disabled = true;
       expect(wash(action)).toBe("none");
       await userEvent.unhover(action);

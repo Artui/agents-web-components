@@ -115,11 +115,13 @@ button:focus-visible {
 .mark[part~="mark-failed"] {
   color: var(--_danger);
 }
-/* Filled where it reports a thing done, a ring while one goes on. */
+/* Filled where it reports a thing done, a ring while one goes on. A dot's fill is all of it, so a
+   page's colour on the part is not ringed in another. */
 .mark[part~="mark-failed"],
 .mark[part~="mark-unread"],
 .unread {
   background: currentColor;
+  box-shadow: none;
 }
 .row-main[data-detail] {
   flex-direction: column;
@@ -199,6 +201,8 @@ button:focus-visible {
 }
 .confirm button {${BUTTON_BOX}
   border-radius: var(--_control-radius);
+  /* Around the fill, not in it; a pill's scrolling row cuts off more than this. */
+  outline-offset: 1px;
 }
 .confirm .yes {
   border-color: var(--_danger);
