@@ -24,8 +24,10 @@ import { ANNOUNCE_CLEAR_MS } from "../../constants.js";
 export class RunAnnouncer {
   /** The invisible `role="status"` region the statuses are written into. */
   readonly region: HTMLDivElement = document.createElement("div");
-  /** Pending clear of {@link region}; see {@link announce} for why it is cleared at all. */
+  /** Pending clear of {@link region}, or repeat of its words; see {@link announce}. */
   #timer: ReturnType<typeof setTimeout> | null = null;
+  /** The words last announced. */
+  #said = "";
 
   /** Stamp the region's live-region semantics, before the element places it. */
   mount(): void {
@@ -40,24 +42,27 @@ export class RunAnnouncer {
   /**
    * Say one short thing to a screen reader, without touching the transcript.
    *
-   * **The clear is load-bearing, twice.** A reader announces a live region when
-   * its content *changes*, so setting the same string twice running -- two turns
-   * in a row both starting -- is not a change and is silently not announced.
-   * Emptying first makes the next set a change again. It also stops a stale
-   * status being read out when a reader later lands on the region.
+   * A reader announces a live region when its content *changes*, so the region
+   * is cleared after each status, which also keeps a stale one from being read
+   * later. The same words again before that are no change, so they are taken out
+   * now and said once the region has been empty for as long.
    */
   announce(message: string): void {
-    if (this.#timer !== null) {
-      clearTimeout(this.#timer);
-    }
-    this.region.textContent = message;
+    const again = this.#timer !== null && message === this.#said;
+    this.dispose();
+    this.#said = message;
+    this.region.textContent = again ? "" : message;
     this.#timer = setTimeout(() => {
       this.#timer = null;
-      this.region.textContent = "";
+      if (again) {
+        this.announce(message);
+      } else {
+        this.region.textContent = "";
+      }
     }, ANNOUNCE_CLEAR_MS);
   }
 
-  /** Cancel a pending clear, so no timer outlives the element's connection. */
+  /** Cancel what is pending, so no timer outlives the element's connection. */
   dispose(): void {
     if (this.#timer !== null) {
       clearTimeout(this.#timer);
