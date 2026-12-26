@@ -206,7 +206,8 @@ export const SKILL_EDITOR_STYLES: string = `
   gap: 8px;
 }
 
-.panel-view .skill-editor-btn:disabled,
+/* Scoped at no weight, so a filled button keeps its own line. */
+:where(.panel-view) .skill-editor-btn:disabled,
 .routine-delete-question .skill-editor-btn[aria-disabled="true"] {
   border-color: var(--_border);
   opacity: 0.5;
