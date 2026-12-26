@@ -4,12 +4,19 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { THREADS_CHANGE_EVENT, THREADS_TAG } from "../src/constants.js";
+import { ICON_DELETE, ICON_RENAME, THREADS_CHANGE_EVENT, THREADS_TAG } from "../src/constants.js";
 import type { AgUiThreads } from "../src/threads/ag_ui_threads.js";
 import { defineThreads } from "../src/threads/define_threads.js";
 import type { ThreadRow, ThreadsChat } from "../src/threads/types.js";
 
 defineThreads();
+
+/** An icon's markup as a document writes it out. */
+const [RENAME, DELETE] = [ICON_RENAME, ICON_DELETE].map((icon) => {
+  const holder = document.createElement("span");
+  holder.innerHTML = icon;
+  return holder.innerHTML;
+});
 
 /** What two rows without children drew before the list nested any, one of them on screen. */
 const LIST_MARKUP = [
@@ -21,14 +28,14 @@ const LIST_MARKUP = [
   '<span class="unread" part="row-unread">Unread</span></span>',
   '<span class="sub"><span class="time" part="row-time">just now</span>',
   '<span class="preview" part="row-preview">bold</span></span></button>',
-  '<button type="button" class="rename" part="rename" aria-label="Rename One">✎</button>',
-  '<button type="button" class="delete" part="delete" aria-label="Delete One">×</button></li>',
+  `<button type="button" class="rename" part="rename" aria-label="Rename One">${RENAME}</button>`,
+  `<button type="button" class="delete" part="delete" aria-label="Delete One">${DELETE}</button></li>`,
   '<li class="row" part="row row-active" data-thread-id="t2" data-active="">',
   '<button type="button" class="row-main" part="row-button" aria-current="true" data-detail="">',
   '<span class="head"><span class="title">New conversation</span></span>',
   '<span class="sub"><span class="time" part="row-time">just now</span></span></button>',
-  '<button type="button" class="rename" part="rename" aria-label="Rename New conversation">✎</button>',
-  '<button type="button" class="delete" part="delete" aria-label="Delete New conversation">×</button></li>',
+  `<button type="button" class="rename" part="rename" aria-label="Rename New conversation">${RENAME}</button>`,
+  `<button type="button" class="delete" part="delete" aria-label="Delete New conversation">${DELETE}</button></li>`,
   '</ul><p class="empty" part="empty" hidden=""><slot name="empty">No conversations yet</slot></p>',
 ].join("");
 
@@ -38,13 +45,13 @@ const PILLS_MARKUP = [
   '<button type="button" class="row-main" part="row-button">',
   '<span class="title">One</span>',
   '<span class="mark" part="mark mark-waiting">Waiting</span></button>',
-  '<button type="button" class="rename" part="rename" aria-label="Rename One">✎</button>',
-  '<button type="button" class="delete" part="delete" aria-label="Delete One">×</button></li>',
+  `<button type="button" class="rename" part="rename" aria-label="Rename One">${RENAME}</button>`,
+  `<button type="button" class="delete" part="delete" aria-label="Delete One">${DELETE}</button></li>`,
   '<li class="row" part="row row-active" data-thread-id="t2" data-active="">',
   '<button type="button" class="row-main" part="row-button" aria-current="true">',
   '<span class="title">New conversation</span></button>',
-  '<button type="button" class="rename" part="rename" aria-label="Rename New conversation">✎</button>',
-  '<button type="button" class="delete" part="delete" aria-label="Delete New conversation">×</button></li>',
+  `<button type="button" class="rename" part="rename" aria-label="Rename New conversation">${RENAME}</button>`,
+  `<button type="button" class="delete" part="delete" aria-label="Delete New conversation">${DELETE}</button></li>`,
   '</ul><p class="empty" part="empty" hidden=""><slot name="empty">No conversations yet</slot></p>',
 ].join("");
 
