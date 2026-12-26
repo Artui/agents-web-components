@@ -144,6 +144,7 @@ const SLOW = [
   ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
   ["lines after bullets four spaces apart", `("-    ".repeat(400) + "a\\nb\\n\\n").repeat(100)`],
   ["a line after bullets and dashes", `"- ".repeat(200) + ${long("-")} + "a\\nb"`],
+  ["lines after 500 stars each", `("* ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
   [
     "a table of 1,500 columns by 1,500 rows left empty",
     `"|" + "a|".repeat(1500) + "\\n|" + "-|".repeat(1500) + "\\n" + "|\\n".repeat(1500)`,
