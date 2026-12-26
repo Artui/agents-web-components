@@ -162,7 +162,7 @@ export const PLACE_STYLES: string = `
   flex: none;
 }
 
-.reference-icon .glyph {
+:is(.reference-icon, .reference-remove) .glyph {
   width: 14px;
   height: 14px;
 }
