@@ -372,24 +372,49 @@ describe.each(["chat", "standalone"] as const)(
       await userEvent.unhover(action);
     });
 
-    it("tells a chosen day from the others and from a label, with no line, at 24px or more", async () => {
+    it("keeps every day of the week at 24px or more", async () => {
       const el = await mount("routines", where);
-      one(el, ".routine-row:nth-child(2) .skill-row-open").click();
-      one(el, ".routine-kinds input").click();
+      one(el, ".skill-row-open").click();
       const days = all(el, ".routine-day");
       expect(days).toHaveLength(7);
       for (const day of days) {
         expect(height(day)).toBeGreaterThanOrEqual(24);
       }
-      const [chosen, other] = [one(el, ".routine-day:has(:checked)"), days.at(-1) as HTMLElement];
-      expect(other.querySelector("input")?.checked).toBe(false);
-      const label = looks(one(el, ".routine-destructive"));
-      expect(looks(chosen).line).toBe(CLEAR);
-      expect(looks(chosen).fill).not.toBe(looks(other).fill);
-      expect([looks(chosen).fill, looks(chosen).ink]).not.toEqual([label.fill, label.ink]);
-      const panel = getComputedStyle(one(el, ".panel-view")).backgroundColor;
-      expect(contrast(chosen, panel)).toBeGreaterThanOrEqual(4.5);
     });
+
+    it.each([
+      ["light", "", "rgb(35, 35, 38)"],
+      ["dark", "", "rgb(240, 240, 242)"],
+      ["light", "#7c2d12", "rgb(124, 45, 18)"],
+      ["dark", "#fdba74", "rgb(253, 186, 116)"],
+    ])(
+      "fills a chosen day and a chosen permission with the accent, %s '%s'",
+      async (theme, own, accent) => {
+        const tokens: Record<string, string> = own === "" ? {} : { "--ag-ui-accent": own };
+        const routine = await mount("routines", where, theme, tokens);
+        one(routine, ".skill-row-open").click();
+        const connector = await changedConnector(where, theme, tokens);
+        for (const [el, chosen, other] of [
+          [routine, ".routine-day:has(:checked)", ".routine-day:not(:has(:checked))"],
+          [
+            connector,
+            ".connector-seg-btn[aria-pressed='true']",
+            ".connector-seg-btn[aria-pressed='false']",
+          ],
+        ] as const) {
+          const { fill, ink } = looks(one(el, chosen));
+          expect([chosen, fill, ink]).toEqual([
+            chosen,
+            accent,
+            looks(one(el, "[part$='-save']")).ink,
+          ]);
+          expect(contrast(one(el, chosen)), chosen).toBeGreaterThanOrEqual(7);
+          expect(looks(one(el, other)).fill).toBe(CLEAR);
+          expect(looks(one(el, other)).ink).not.toBe(ink);
+        }
+        expect(looks(one(routine, ".routine-day:has(:checked)")).line).toBe(accent);
+      },
+    );
 
     it("draws a connector's tag and a routine's destructive mark as a label: 20px, a wash, no line", async () => {
       const connector = await changedConnector(where);
@@ -558,14 +583,6 @@ describe.each(["chat", "standalone"] as const)("the default theme's looks, in th
     const el = await mount("connectors", where);
     expect(looks(button(el, "Connect", ".skill-row")).line).not.toBe(CLEAR);
     expect(looks(button(el, "Turn on", ".skill-row")).line).toBe(CLEAR);
-  });
-
-  it("marks a selected choice with a wash, not with an outline or the accent", async () => {
-    const el = await changedConnector(where);
-    const choice = one(el, ".connector-seg-btn[aria-pressed='true']");
-    const other = one(el, ".connector-seg-btn[aria-pressed='false']");
-    expect(looks(choice).fill).not.toBe(looks(other).fill);
-    expect(looks(choice).ink).toBe(looks(other).ink);
   });
 
   it("takes the corner from the host's radius, or from the control's own token", async () => {

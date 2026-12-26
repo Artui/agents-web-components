@@ -3,7 +3,7 @@ import { THEME_HOST } from "../themes/theme_hosts.js";
 /** A wash in the ink of the control that draws it. */
 const WASH = "color-mix(in srgb, currentColor 10%, transparent)";
 
-// The one rule for a text button, a label and a selected choice: the heights
+// The one rule for a text button and a label: the heights
 // every theme takes, then the looks of the default theme. The skill, routine
 // and connector editors use it; another surface joins by adding its class to
 // these selectors. The other built-in themes keep the looks set at rest.
@@ -88,14 +88,11 @@ ${THEME_HOST.quiet} .skill-editor-btn:hover:not(:disabled, [aria-disabled="true"
   background-image: linear-gradient(${WASH}, ${WASH});
 }
 
-/* A label, and a selected choice: a wash, so that an outline means focus alone. */
-${THEME_HOST.quiet} :is(.skill-row-scope, .connector-tag, .routine-destructive, .connector-seg-btn[aria-pressed="true"], .routine-day:has(:checked)) {
+/* A label: a wash, with no line for a button's to be mistaken for. .panel-view is there
+   for weight: a changed tool's tag sets its line later in the sheet. */
+${THEME_HOST.quiet} .panel-view :is(.skill-row-scope, .connector-tag, .routine-destructive) {
   border-color: transparent;
   background: ${WASH};
-}
-
-${THEME_HOST.quiet} :is(.connector-seg-btn[aria-pressed="true"], .routine-day:has(:checked)) {
-  color: var(--_fg);
 }
 
 /* Inherited by every checkbox and radio of the view. */
