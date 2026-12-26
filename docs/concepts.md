@@ -205,9 +205,12 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   another run holds the thread (a Stop's cancel has not landed yet, or a second tab) joins that run
   instead, and the turn waits in the composer's queue, attachments included, sent once that run
   has ended (a turn that is only files is shown by their names); a refused `run()` action is not
-  sent again. The server logs a run's end a moment before it lets go of the thread, so a turn
-  refused by the very run it just waited out is asked once more, a quarter second later, and a
-  second refusal is shown as the error.
+  sent again. A question asked again with Retry waits in the queue too, once the joined run's
+  snapshot has arrived and only when it lacks the question. One the server already holds is in the
+  thread, answered or not, and is not sent a second time; when the join fails before a snapshot, the
+  question stays on screen with its Retry. The server logs a run's end a moment before it lets go of
+  the thread, so a turn refused by the very run it just waited out is asked once more, a quarter
+  second later, and a second refusal is shown as the error.
 - **A queued mount's start is followed.** A mount with a `firing_queue=`
   answers a detached start with `200 {"thread_id", "run_id"}` and leaves the run to a worker; the
   element then reads that run through `events/?after=0` and streams it as it would have streamed

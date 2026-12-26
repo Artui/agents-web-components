@@ -15,10 +15,10 @@ import {
   type Tool,
 } from "@ag-ui/core";
 import { MAX_TOOL_ROUNDS, TOOL_OUTCOME } from "../constants.js";
-import type { AttachmentRef } from "./attachment.js";
+import { type AttachmentRef, messageAttachments } from "./attachment.js";
 import { ConnectionLostError } from "./connection_lost_error.js";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
-import type { MentionRef } from "./mention.js";
+import { type MentionRef, messageMentions } from "./mention.js";
 import type { SendMessageOptions } from "./send_message_options.js";
 import { StalledStreamError } from "./stalled_stream_error.js";
 import type { ToolOutcome } from "./tool_outcome.js";
@@ -219,6 +219,9 @@ export interface AgUiClientHandlers {
    * `content`, `attachments` and `mentions` are the refused turn's, the turn
    * already taken back out of the history, for the host to send again once that
    * run has ended.
+   *
+   * Also for a question asked again through {@link AgUiClient.resume}, once the
+   * joined run's snapshot shows that the server does not hold it.
    */
   onTurnRefused?(
     content: string,
@@ -608,7 +611,8 @@ export class AgUiClient {
     };
     this.#agent.addMessage(message);
     this.#persist();
-    await this.#run(undefined, { id: message.id, content, attachments, mentions });
+    const turn = { id: message.id, content, attachments, mentions, retried: false };
+    await this.#run(undefined, turn);
   }
 
   /**
@@ -709,11 +713,16 @@ export class AgUiClient {
    * Resume the run loop after a navigating tool's result was supplied
    * post-reload (via {@link addToolResult}). Unlike {@link send}, adds no user
    * message; it continues the conversation already in history.
+   *
+   * A history that ends on a user message, as {@link truncateToLastUser} leaves
+   * it, asks that question again. If another run holds the thread and the server
+   * does not have the question, it is handed back through
+   * {@link AgUiClientHandlers.onTurnRefused}.
    */
   async resume(): Promise<void> {
     // A new interaction, as in send(); no host code runs between here and the loop.
     this.#cancelled = false;
-    await this.#run(undefined, null);
+    await this.#run(undefined, retriedTurn(this.#agent.messages.at(-1)));
   }
 
   /**
@@ -787,7 +796,7 @@ export class AgUiClient {
         } else if (connect || !this.#rejoin(error, turn)) {
           throw error;
         } else {
-          await this.#runLoop(undefined, true);
+          await this.#runLoop(undefined, true, turn?.retried === true ? turn : null);
         }
       }
       // `@ag-ui/client` filters abort errors inside `runAgent` (it resolves
@@ -831,6 +840,9 @@ export class AgUiClient {
    * the history and handed to the host, which sends it again once the run it
    * joins has ended; a host action refused this way is not kept, since it is
    * not a turn there is anywhere to put back.
+   *
+   * A retried turn is left where it is: the send before it may have reached the
+   * server, so the joined run's snapshot settles whether it goes back.
    */
   #rejoin(error: unknown, turn: Turn | null): boolean {
     const holder = this.#holder(error);
@@ -838,7 +850,7 @@ export class AgUiClient {
       return false;
     }
     this.#rejoined = holder;
-    if (turn !== null) {
+    if (turn !== null && !turn.retried) {
       this.#agent.setMessages(this.#agent.messages.filter((message) => message.id !== turn.id));
       this.#persist();
       this.#handlers.onTurnRefused?.(turn.content, turn.attachments, turn.mentions);
@@ -1005,7 +1017,11 @@ export class AgUiClient {
     this.#onPersist(this.#agent.messages);
   }
 
-  async #runLoop(action: Action | undefined, connect = false): Promise<void> {
+  async #runLoop(
+    action: Action | undefined,
+    connect = false,
+    refused: Turn | null = null,
+  ): Promise<void> {
     // Carries resolved approval answers into the next run when a round finished
     // on a server-side-tool interrupt. Distinct from the public resume(), which
     // continues an unfinished frontend-tool round after a page load; this stays
@@ -1097,7 +1113,7 @@ export class AgUiClient {
         onStarted?.();
       };
       this.#asked = true;
-      const subscriber = this.#buildSubscriber(pending, runState, turn, started, replay);
+      const subscriber = this.#buildSubscriber(pending, runState, turn, started, replay, refused);
       await (replay
         ? this.#agent.connectAgent(params, subscriber)
         : this.#agent.runAgent(params, subscriber));
@@ -1198,6 +1214,7 @@ export class AgUiClient {
     turn: Message | undefined,
     started: () => void,
     replay: boolean,
+    refused: Turn | null,
   ): AgentSubscriber {
     const h = this.#handlers;
     const closed = this.#closedMessageIds;
@@ -1363,8 +1380,13 @@ export class AgUiClient {
         // the history starts over with the screen: here and no sooner, since a replay may fail
         // first or have none. A snapshot the run sent later lacks what was replayed before it.
         const startsOver = !opened && !wrote;
+        const retried = opened ? null : refused;
         h.onMessagesSnapshot(event.messages as readonly Message[], !opened);
         opened = true;
+        // A retried question the server holds is in the snapshot, and would go out twice.
+        if (retried !== null && !event.messages.some(({ id }) => id === retried.id)) {
+          h.onTurnRefused?.(retried.content, retried.attachments, retried.mentions);
+        }
         return startsOver ? { messages: [] } : undefined;
       },
       // Emitted after the client has written the patched messages, which is the
@@ -1442,9 +1464,25 @@ export class AgUiClient {
   }
 }
 
-/** A typed turn {@link AgUiClient.send} added, which a refused start takes back out. */
+/** The user's turn a run asks, which a refused start hands back to the host. */
 interface Turn extends UserTurn {
   readonly id: string;
+  /** Asked before, so the server may hold it already. */
+  readonly retried: boolean;
+}
+
+/** The question a history ending on `last` asks again, or `null` when it ends on anything else. */
+function retriedTurn(last: Message | undefined): Turn | null {
+  if (last?.role !== "user") {
+    return null;
+  }
+  return {
+    id: last.id,
+    content: contentToText(last.content),
+    attachments: messageAttachments(last),
+    mentions: messageMentions(last),
+    retried: true,
+  };
 }
 
 /** Per-run mutable flags the subscriber writes and {@link AgUiClient} reads. */

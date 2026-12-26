@@ -6,7 +6,11 @@
 
 import type { Message } from "@ag-ui/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AgUiClient, type AgUiClientHandlers } from "../src/core/agui_client.js";
+import {
+  AgUiClient,
+  type AgUiClientConfig,
+  type AgUiClientHandlers,
+} from "../src/core/agui_client.js";
 import { DetachedHttpAgent } from "../src/core/detached_http_agent.js";
 import recorded from "./fixtures/rejoin.json";
 import { json, type Live, live, sse } from "./helpers/detached_server.js";
@@ -84,9 +88,18 @@ const WITHOUT_SNAPSHOT = eventsOf(secondTurn.replay).filter(
 
 /** A client whose requests are answered in turn, and everything it saved and reported. */
 function clientWith(messages: readonly Message[], ...answers: Answer[]) {
+  return configuredClient({}, messages, ...answers);
+}
+
+function configuredClient(
+  config: Partial<AgUiClientConfig>,
+  messages: readonly Message[],
+  ...answers: Answer[]
+) {
   const saves: string[][] = [];
   const reported: string[] = [];
   const snapshots: boolean[] = [];
+  const handedBack: unknown[] = [];
   const agent = new DetachedHttpAgent({
     url: "/agent/",
     threadId: "t-second",
@@ -103,6 +116,7 @@ function clientWith(messages: readonly Message[], ...answers: Answer[]) {
   const handlers: AgUiClientHandlers = {
     onRunStart: () => {},
     onMessagesSnapshot: (_messages, authoritative) => snapshots.push(authoritative),
+    onTurnRefused: (...turn) => handedBack.push(turn),
     onCustomEvent: () => {},
     onTextDelta: () => {},
     onTextEnd: () => {},
@@ -124,9 +138,10 @@ function clientWith(messages: readonly Message[], ...answers: Answer[]) {
   const client = new AgUiClient({
     agent,
     handlers,
+    ...config,
     onPersist: (saved) => saves.push(ids(saved)),
   });
-  return { agent, client, saves, reported, snapshots };
+  return { agent, client, saves, reported, snapshots, handedBack };
 }
 
 /** A page that streamed the first turn, then left the second mid-answer, about to join it. */
@@ -306,5 +321,115 @@ describe("the history when joining fails", () => {
 
     expect(reported).toEqual(["The run failed. The failure has been recorded."]);
     expect(textOf(client.messages, "id-26")).toBe("partial answer");
+  });
+});
+
+describe("a question asked again and refused because a run holds the thread", () => {
+  const busy = () => json(409, { error: "busy", thread_id: "t-second", run_id: "t-second-2" });
+  const asked = user("u-asked", "Which one?");
+  const snapshot = eventsOf(secondTurn.replay).find(({ type }) => type === "MESSAGES_SNAPSHOT");
+  const holding = {
+    ...snapshot,
+    messages: [asked, ...((snapshot?.["messages"] ?? []) as Message[])],
+  };
+
+  function detachingClient(messages: readonly Message[], ...answers: Answer[]) {
+    const executeTool = () => Promise.resolve({ content: "done" });
+    return configuredClient({ detach: () => true, executeTool }, messages, ...answers);
+  }
+
+  function heldReplay(): string {
+    return streamOf(
+      eventsOf(secondTurn.replay).map((event) =>
+        event["type"] === "MESSAGES_SNAPSHOT" ? holding : event,
+      ),
+    );
+  }
+
+  it("is handed back once, out of the history, when the snapshot lacks it", async () => {
+    const { client, handedBack, reported } = detachingClient([asked], busy, () =>
+      sse(secondTurn.replay),
+    );
+
+    await client.resume();
+
+    expect(handedBack).toEqual([["Which one?", [], []]]);
+    expect(ids(client.messages)).toEqual([...SNAPSHOT_IDS, ...REPLAYED]);
+    expect(reported).toEqual([]);
+  });
+
+  it("is not handed back when the snapshot holds it", async () => {
+    const { client, handedBack } = detachingClient([asked], busy, () => sse(heldReplay()));
+
+    await client.resume();
+
+    expect(handedBack).toEqual([]);
+    expect(ids(client.messages)).toEqual(["u-asked", ...SNAPSHOT_IDS, ...REPLAYED]);
+  });
+
+  it("stays in the history when the replay has no snapshot", async () => {
+    const { client, handedBack } = detachingClient([asked], busy, () =>
+      sse(streamOf(WITHOUT_SNAPSHOT)),
+    );
+
+    await client.resume();
+
+    expect(handedBack).toEqual([]);
+    expect(ids(client.messages)).toEqual(["u-asked", ...REPLAYED]);
+  });
+
+  it("leaves the history when the snapshot comes after the run's first messages", async () => {
+    const late = [...WITHOUT_SNAPSHOT.slice(0, -1), snapshot ?? {}, ...WITHOUT_SNAPSHOT.slice(-1)];
+    const { client, handedBack } = detachingClient([asked], busy, () => sse(streamOf(late)));
+
+    await client.resume();
+
+    expect(handedBack).toHaveLength(1);
+    expect(ids(client.messages)).not.toContain("u-asked");
+  });
+
+  it("is handed back by the opening snapshot alone, not by a later one", async () => {
+    const [started = {}, , ...events] = eventsOf(secondTurn.replay);
+    const twice = [started, holding, ...events.slice(0, -1), snapshot ?? {}, ...events.slice(-1)];
+    const { client, handedBack, snapshots } = detachingClient([asked], busy, () =>
+      sse(streamOf(twice)),
+    );
+
+    await client.resume();
+
+    expect(snapshots).toEqual([true, false]);
+    expect(handedBack).toEqual([]);
+  });
+
+  it("is not handed back when a later round is the one refused", async () => {
+    const called = eventsOf(secondTurn.drew).filter(
+      ({ type, toolCallId }) =>
+        ["RUN_STARTED", "RUN_FINISHED"].includes(String(type)) ||
+        (toolCallId === "call-draw" && type !== "TOOL_CALL_RESULT"),
+    );
+    const { client, handedBack } = detachingClient(
+      [asked],
+      () => sse(streamOf(called)),
+      busy,
+      () => sse(heldReplay()),
+    );
+
+    await client.resume();
+
+    expect(client.messages.at(-1)?.id).toBe(REPLAYED.at(-1));
+    expect(handedBack).toEqual([]);
+  });
+
+  it("hands nothing back when what was refused is a call's result", async () => {
+    const { client, handedBack, reported } = detachingClient([asked], busy, () =>
+      sse(secondTurn.replay),
+    );
+    client.addToolResult("call-nav", "landed");
+
+    await client.resume();
+
+    expect(ids(client.messages)).toEqual([...SNAPSHOT_IDS, ...REPLAYED]);
+    expect(handedBack).toEqual([]);
+    expect(reported).toEqual([]);
   });
 });

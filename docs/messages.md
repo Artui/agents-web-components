@@ -31,12 +31,12 @@ draws as a listing. The count errs towards more: where it cannot be sure a tag e
 quoted attribute that follows an HTML comment or a `<style>`, it takes the tag as never closed.
 
 **A message that takes too much work to read or draw is drawn as typed too**, and stays as typed in a thread's preview.
-The markdown parser reads a nested block again at every level, and the lines under a bullet again at every
-line. For each mark that may open emphasis it goes over the marks after it, until one closes it, and it fills
-each row of a table out to the width of its header. It looks for an e-mail address again at each `_` of a word, and
-goes to the word's end each time. So a short message could hold the page for seconds. The
-limit counts work and not time, so a message is drawn the same on every machine. Of 9,000 markdown files, the
-one that took the most took under a quarter of it.
+The markdown parser reads a nested block again at every level, and the lines under a bullet again at every line. For
+each mark that may open emphasis it goes over the marks after it, until one closes it, and it fills each row of a
+table out to the width of its header. It looks for an e-mail address again at each `_` of a word, and goes to the
+word's end each time. It takes the marks off the end of a web address one at a time, and reads the address again for
+each. So a short message could hold the page for seconds. The limit counts work and not time, so a message is drawn
+the same on every machine. Of 9,000 markdown files, the one that took the most took under a quarter of it.
 What reaches it, about:
 
 - a list 420 levels deep, one item on each line;
@@ -51,13 +51,13 @@ What reaches it, about:
 - one word of 17,000 letters with `!@` after them, 24 KB of `_ab_` repeated, 45 KB of a path like `some_long_name/`
   repeated, or 200 KB of URL-safe base64. 64 KB of base64 or of an ordinary URL reads fast, and the message around it is
   formatted;
-- 15,000 spaces or tabs in a row right after the `-` or `*` that starts a list;
+- 24,000 marks in a row at the end of a web address, as `_`, `*`, `)` or `.`, or 45 KB of entities such as `&lt;`. An
+  address of 64 KB with a few marks after it is still a link;
 - 900 KB of spaces in a row within a line;
 - 3 MB of ordinary markdown.
 
-The limit covers nested blocks, lines under a bullet, tables, emphasis, runs of spaces and the look for an e-mail address,
-and not every text the parser is slow on. A URL that ends in 128 KB of `_`, `*` or `)` still holds the page for about 5
-seconds.
+The limit covers nested blocks, lines under a bullet, tables, emphasis, runs of spaces, the look for an e-mail address
+and the marks at the end of a web address, and not every text the parser is slow on.
 
 A long run of spaces within a line's text is formatted too, up to about 900 KB. With line breaks kept, the parser looks
 for a line's end from each space of a run, and reads the rest of the run every time. The component has it read a run of
