@@ -1016,8 +1016,7 @@ export class ConnectorsView {
     this.#afterSignOut = [remove, toggle];
     const signOut = entry.authorized ? this.#signOutOf(entry) : null;
     this.#signOutControls = signOut;
-    // One that can be tested has it in the footer's end, which is a line shorter in a narrow panel.
-    if (signOut !== null && !entry.enabled) {
+    if (signOut !== null) {
       footer.push(signOut.button);
     }
     if (!entry.authorized) {
@@ -1039,7 +1038,8 @@ export class ConnectorsView {
         }
       });
       this.#afterSignOut.push(again);
-      const end = footerEnd(...(signOut === null ? [] : [signOut.button]), again);
+      const end = footerEnd(again);
+      end.classList.add("connector-end");
       footer.push(end);
       if (test === undefined) {
         body.push(notice(strings.connectorTesting));

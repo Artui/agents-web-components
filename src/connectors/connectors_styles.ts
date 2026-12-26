@@ -11,6 +11,12 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
   border-color: var(--_border);
 }
 
+/* A long name wraps rather than widening the row. */
+.skill-row-line {
+  display: flex;
+  overflow-wrap: anywhere;
+}
+
 .connector-status,
 .connector-state {
   font-weight: 500;
@@ -234,6 +240,18 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* Test again and the primary action take a second line together. Where that line
+   cannot hold the two, the pair dissolves and the buttons fill the lines in turn. */
+.panel-view-footer {
+  container-type: inline-size;
+}
+
+@container (width < 230px) {
+  .connector-end {
+    display: contents;
+  }
 }
 
 /* The question an editor's Sign out asks, last in the body, over the footer. */
