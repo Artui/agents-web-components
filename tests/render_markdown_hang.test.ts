@@ -148,6 +148,10 @@ const SLOW = [
   ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
   ["lines after bullets four spaces apart", `("-    ".repeat(400) + "a\\nb\\n\\n").repeat(100)`],
   ["a line after bullets and dashes", `"- ".repeat(200) + ${long("-")} + "a\\nb"`],
+  [
+    "a line after bullets and dashes before more bullets",
+    `"- ".repeat(1000) + "-".repeat(20000) + "+ - a\\nb"`,
+  ],
   ["lines after 500 stars each", `("* ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
   ["a line after bullets behind pluses", behind(`"+ ".repeat(150)`)],
   ["a line after bullets behind numbers", behind(`"1. 1) ".repeat(75)`)],

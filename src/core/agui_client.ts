@@ -23,7 +23,7 @@ import type { SendMessageOptions } from "./send_message_options.js";
 import { StalledStreamError } from "./stalled_stream_error.js";
 import type { ToolOutcome } from "./tool_outcome.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
-import { answerUnansweredCalls, metadataOrTopLevel, toolCallIds } from "./utils.js";
+import { answerUnansweredCalls, toolCallIds } from "./utils.js";
 
 /**
  * How long a turn refused by the run it just joined waits before it is sent
@@ -210,7 +210,8 @@ export interface AgUiClientHandlers {
    * `authoritative` is true for the first snapshot of a reattach
    * ({@link AgUiClient.reattach}): the server's replay opens with the
    * conversation as it stands, which the host draws in place of its own, since
-   * nothing of the run it joins is on screen yet.
+   * nothing of the run it joins is on screen yet. It is true too, with no event, when a streamed
+   * result is about to take the place of this page's own, so that its call is drawn open again.
    */
   onMessagesSnapshot(messages: readonly Message[], authoritative: boolean): void;
   /**
@@ -498,7 +499,7 @@ export class AgUiClient {
   // the next request's `resume` does, until a run starts.
   #stoppedUnnamed: readonly string[] = [];
   // The results of calls this page ran, by call, that no run the server started was sent yet.
-  readonly #unsent = new Map<string, Message>();
+  readonly #unsent = new Map<string, Extract<Message, { role: "tool" }>>();
 
   constructor(config: AgUiClientConfig) {
     this.#agent = config.agent;
@@ -764,7 +765,14 @@ export class AgUiClient {
   }
 
   #answerCall(result: Extract<Message, { role: "tool" }>): void {
-    this.#agent.addMessage(result);
+    // A result no run has taken yet gives way where it stands: one for each call.
+    const own = this.#unsent.get(result.toolCallId)?.id;
+    const at = this.#agent.messages.findIndex(({ id }) => id === own);
+    if (at < 0) {
+      this.#agent.addMessage(result);
+    } else {
+      this.#agent.messages[at] = result;
+    }
     this.#unsent.set(result.toolCallId, result);
     this.#persist();
   }
@@ -1314,7 +1322,18 @@ export class AgUiClient {
         pending.push(call);
         h.onToolCall(call);
       },
-      onToolCallResultEvent({ event }) {
+      onToolCallResultEvent({ event, messages }) {
+        // This page's result stands against a not-finished one, as in a snapshot, and gives way
+        // to any other.
+        const own = unsent.get(event.toolCallId);
+        if (own && unfinished(event)) {
+          return { stopPropagation: true };
+        }
+        const others = own && messages.filter(({ id }) => id !== own.id);
+        // A card keeps the first result it is given, so the thread is drawn again without ours.
+        if (others) {
+          h.onMessagesSnapshot(others, true);
+        }
         // In the event's `metadata`, the one place on it `@ag-ui/client` 1.0
         // declares open by key. Its enforcement stage strips every undeclared
         // key before a subscriber runs, so an `outcome` stated at the top level
@@ -1336,6 +1355,7 @@ export class AgUiClient {
           outcome,
           event.metadata?.["answered_by"],
         );
+        return others && { messages: others };
       },
       onActivitySnapshotEvent({ event, messages }) {
         // A snapshot for an id already in the list is a replacement, not a new
@@ -1496,8 +1516,6 @@ interface Turn extends UserTurn {
  * which is how another tab answers a call it did not run.
  */
 function withOwnResults(sent: readonly Message[], unsent: ReadonlyMap<string, Message>): Message[] {
-  const unfinished = (message: Message): boolean =>
-    metadataOrTopLevel(message, "outcome") === TOOL_OUTCOME.INTERRUPTED;
   const settled = sent.map(
     (message) =>
       (message.role === "tool" && unfinished(message) && unsent.get(message.toolCallId)) || message,
@@ -1506,6 +1524,15 @@ function withOwnResults(sent: readonly Message[], unsent: ReadonlyMap<string, Me
     .flatMap((message) => (message.role === "assistant" ? toolCallIds(message.toolCalls) : []))
     .filter((id) => !unsent.has(id));
   return [...answerUnansweredCalls(settled, (id) => unsent.get(id) as Message, new Set(others))];
+}
+
+/**
+ * Whether a result, streamed or in a snapshot, says its call did not finish. The client strips an
+ * `outcome` stated outside `metadata` from both.
+ */
+function unfinished(result: object): boolean {
+  const { metadata } = result as { metadata?: { outcome?: unknown } };
+  return metadata?.outcome === TOOL_OUTCOME.INTERRUPTED;
 }
 
 /** The question a history ending on `last` asks again, or `null` when it ends on anything else. */
