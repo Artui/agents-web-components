@@ -150,8 +150,9 @@ button:focus-visible {
   border-radius: 6px;
   color: var(--_ink-3);
 }
-/* Flush with the row, whose own padding puts the marks' centre under the delete's. At rest they hold no width, so every row's mark ends at the same edge; they stay
-   focusable, and their negative margin takes back the row's gap. */
+/* Flush with the row, whose own padding puts the marks' centre under the delete's. At rest
+   they hold no width, so every row's mark ends at the same edge; they stay focusable, and
+   their negative margin takes back the row's gap. */
 .row:not(:hover, :focus-within) :is(.rename, .delete) {
   width: 0;
   margin-inline: -4px 0;
